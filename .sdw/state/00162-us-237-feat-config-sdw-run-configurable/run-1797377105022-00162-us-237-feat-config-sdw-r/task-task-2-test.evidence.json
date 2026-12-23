@@ -1,0 +1,79 @@
+{
+  "taskId": "task-2-test",
+  "status": "success",
+  "acIds": ["AC3", "AC4"],
+  "filesChanged": ["tests/sdw_00162_dag_chunk_and_config_check.test.cjs"],
+  "tests": [
+    {
+      "name": "AC3: dag.maxAcsPerUnit 3 chunks a 9-AC complex spec into exactly [3,3,3] criteria per unit",
+      "file": "tests/sdw_00162_dag_chunk_and_config_check.test.cjs",
+      "status": "passed",
+      "command": "node --test tests/sdw_00162_dag_chunk_and_config_check.test.cjs",
+      "result": "exit 1 overall (10 tests: 6 passed, 4 failed); this case passed: exact AC chunks [3,3,3], every unit <= 3 criteria"
+    },
+    {
+      "name": "AC3: dag.maxFilesPerUnit 2 chunks a 12-file complex spec into exactly [2,2,2,2,2,2] files per unit",
+      "file": "tests/sdw_00162_dag_chunk_and_config_check.test.cjs",
+      "status": "passed",
+      "command": "node --test tests/sdw_00162_dag_chunk_and_config_check.test.cjs",
+      "result": "exit 1 overall (10 tests: 6 passed, 4 failed); this case passed: cap 8 admits 6 units, exact file chunks [2,2,2,2,2,2]"
+    },
+    {
+      "name": "AC3: both thresholds configured chunk complex units by both configured sizes at once",
+      "file": "tests/sdw_00162_dag_chunk_and_config_check.test.cjs",
+      "status": "passed",
+      "command": "node --test tests/sdw_00162_dag_chunk_and_config_check.test.cjs",
+      "result": "exit 1 overall (10 tests: 6 passed, 4 failed); this case passed: AC chunks [2,2,2,2,1], file chunks [3,3,3,2,1], disjoint"
+    },
+    {
+      "name": "AC3: configuring only maxAcsPerUnit keeps the exact default file size 3 and default cap 5",
+      "file": "tests/sdw_00162_dag_chunk_and_config_check.test.cjs",
+      "status": "passed",
+      "command": "node --test tests/sdw_00162_dag_chunk_and_config_check.test.cjs",
+      "result": "exit 1 overall (10 tests: 6 passed, 4 failed); this case passed: sibling maxFilesPerUnit resolves to exactly 3, sibling cap to exactly 5"
+    },
+    {
+      "name": "AC3: named producer resolveDagThresholds preserves sibling defaults for partial dag objects",
+      "file": "tests/sdw_00162_dag_chunk_and_config_check.test.cjs",
+      "status": "passed",
+      "command": "node --test tests/sdw_00162_dag_chunk_and_config_check.test.cjs",
+      "result": "exit 1 overall (10 tests: 6 passed, 4 failed); this case passed: resolveDagThresholds returns exact 5/5/3 defaults and per-key overrides"
+    },
+    {
+      "name": "AC3: repeated planning follows the current chunk config and reverting restores exact default chunks",
+      "file": "tests/sdw_00162_dag_chunk_and_config_check.test.cjs",
+      "status": "passed",
+      "command": "node --test tests/sdw_00162_dag_chunk_and_config_check.test.cjs",
+      "result": "exit 1 overall (10 tests: 6 passed, 4 failed); this case passed: configured [4,4,4,1] then reverted to exact [5,5,3] / [3,2,1]"
+    },
+    {
+      "name": "AC4: dag.maxUnits \"eight\" fails sdw-config check naming the key and writes nothing",
+      "file": "tests/sdw_00162_dag_chunk_and_config_check.test.cjs",
+      "status": "failed",
+      "command": "node --test tests/sdw_00162_dag_chunk_and_config_check.test.cjs",
+      "result": "TDD red: exit 1 overall; this case failed because check exits 0 and does not name dag.maxUnits (no dag validation yet)"
+    },
+    {
+      "name": "AC4: every non-positive-integer dag threshold fails check naming that exact key",
+      "file": "tests/sdw_00162_dag_chunk_and_config_check.test.cjs",
+      "status": "failed",
+      "command": "node --test tests/sdw_00162_dag_chunk_and_config_check.test.cjs",
+      "result": "TDD red: check exits 0 for 0/-1/float/string/null across all three keys; none names the offending dag key yet"
+    },
+    {
+      "name": "AC4: valid dag passes, then distinct invalid values fail after success on repeated checks",
+      "file": "tests/sdw_00162_dag_chunk_and_config_check.test.cjs",
+      "status": "failed",
+      "command": "node --test tests/sdw_00162_dag_chunk_and_config_check.test.cjs",
+      "result": "TDD red: valid config passes, but re-injected maxFilesPerUnit 0 still exits 0 instead of failing naming dag.maxFilesPerUnit"
+    },
+    {
+      "name": "AC4: named validator validateConfigSchema rejects a non-positive dag value by key",
+      "file": "tests/sdw_00162_dag_chunk_and_config_check.test.cjs",
+      "status": "failed",
+      "command": "node --test tests/sdw_00162_dag_chunk_and_config_check.test.cjs",
+      "result": "TDD red: validateConfigSchema returns valid=true for dag.maxUnits 0 instead of naming dag.maxUnits"
+    }
+  ],
+  "summary": "Added tests/sdw_00162_dag_chunk_and_config_check.test.cjs with AC3 chunk-size assertions (all pass against the already-landed planner core) and AC4 sdw-config check / validateConfigSchema assertions that are intentional TDD reds until dag threshold validation lands. No production code was modified; the four AC4 failures are the reds the implementation task must turn green."
+}

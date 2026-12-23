@@ -1,0 +1,43 @@
+{
+  "taskId": "task-3-impl",
+  "status": "success",
+  "acIds": ["AC7", "AC8", "AC9"],
+  "filesChanged": [
+    "skills/sdw-run/SKILL.md",
+    "skills/sdw-run/references/orchestrator_protocol.md",
+    "FEATURES.md"
+  ],
+  "tests": [
+    {
+      "name": "governance focused suite AC7-AC9 guarded (follow-up iteration)",
+      "status": "passed",
+      "command": "SDW_00116_AC7_NESTED_NPM_TEST=1 node --test tests/sdw_fault_injection_governance.test.cjs",
+      "result": "exit 0: 6 pass, 1 skipped (AC7 nested npm spawn skipped under its recursion guard), 0 fail; AC8 config/schema sync and AC9 no-revival pins all pass"
+    },
+    {
+      "name": "sdw-rules doctor standalone",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0: sdw-rules doctor passed, 15 skills verified with 0 violations (Node v22.23.5 via nvm); sdw-run SKILL.md is 106 lines, within the 120-line budget"
+    },
+    {
+      "name": "site island focused suite (diagnostic for full-suite failures)",
+      "status": "failed",
+      "command": "node --test tests/sdw_site_interactions.test.cjs",
+      "result": "exit 1: 15 tests, 13 pass, 1 fail (AC9 island verbatim), remainder skipped; sole failure is the expected docs-island verbatim mismatch from the sdw-run SKILL.md edit, pending host regeneration of docs/index.html after finish (worker instructed not to regenerate)"
+    },
+    {
+      "name": "governance focused suite AC7-AC9 unguarded (diagnostic)",
+      "status": "failed",
+      "command": "node --test tests/sdw_fault_injection_governance.test.cjs",
+      "result": "exit 1: 6 pass, 1 fail; sole failure is AC7 'npm test passes' subtest, whose recursion-guarded nested npm run hits the same pending docs-island verbatim mismatch; AC8 and both AC9 subtests pass"
+    },
+    {
+      "name": "full test suite once before reporting",
+      "status": "failed",
+      "command": "npm test",
+      "result": "exit 1: 1098 tests, 1095 pass, 2 fail, 1 skipped (~104s, Node v22.23.5 via nvm, NODE_TEST_CONTEXT unset); both failures trace to the single pending docs-island verbatim mismatch (island AC9 test in tests/sdw_site_interactions.test.cjs plus the AC7 nested-npm governance subtest that spawns the same suite), which resolves only when the host regenerates docs/index.html after finish per instructions; no other test fails"
+    }
+  ],
+  "summary": "Docs follow-up closing AC7-AC9 auditability: documented the standalone fault-injection gate in skills/sdw-run/SKILL.md (subcommand-style `fault-injection` entry with the CLI's real flags from parseArgs in skills/sdw-run/scripts/fault_injection.cjs: `--root`, `--faults` default `<root>/.sdw/faults.json` with no `--catalog` alias, `--json`, `--timeout-ms`; exit codes 0=all detected, 1=at least one undetected, 2=invalid/isolation fail-closed; isolated-copy application with SHA-256-verified byte-identical restoration and never mutating the original tree; dogfood catalog `.sdw/faults.json`; and the explicit not-revived-from-spec-00018 list — verifier agent, scratch-worktree lifecycle, `audit` command, ship-blocking verdicts — with the lean-successor rationale that 00018 was excluded from the lean baseline because the Step 5 verdict plus Step 7 review cover that ground), added a Fault Injection Gate subsection in skills/sdw-run/references/orchestrator_protocol.md under Build & Test Verification Gates (standalone-first integration order, not a default sdw-run gate in this delivery; detection rule requiring non-zero test exit plus a named failing test with optional expectTest pin; fail-closed edges for absent/ambiguous anchors, missing targets, malformed faults/catalog/options and isolation failure), and one matching FEATURES.md bullet in the sdw-run section; docs/index.html deliberately not regenerated (host regenerates the island after finish). Invariants considered: SKILL.md stays at 106/120 lines; CLI help surface unchanged (no worktree/verdict/ship-blocking/fresh terms introduced into fault_injection.cjs HELP, which production code was not touched); no config key added so AC8 sync remains owed-zero (both schemas byte-identical, schema-only keys exactly [availableModels]); AC9 negative pins (freshVerifyEnabled absent, no fresh/verif/audit scripts, audit/--audit exit 2) unaffected by docs-only edits. Sibling writers checked by grep: sdw-run SKILL.md, orchestrator_protocol.md, README.md and FEATURES.md had zero fault_injection/faults.json mentions before this edit (only the CLI script, tests, .sdw/directory-structure.md and spec 00116 referenced them); no other writer of these docs surfaces was found. Differential/corpus check: not applicable (docs-only change, no parsing/inference/classification logic touched), diff count 0 logic files. Known transient: the 2 full-suite failures are both caused by the pending docs-island regeneration (host step after finish), confirmed by focused runs; all other 1095 tests pass."
+}

@@ -1,0 +1,27 @@
+{
+  "taskId": "task-5-test",
+  "status": "success",
+  "acIds": ["AC7"],
+  "filesChanged": ["tests/sdw_batch.test.cjs"],
+  "tests": [
+    {
+      "name": "syntax check of sdw_batch.test.cjs",
+      "status": "passed",
+      "command": "node --check tests/sdw_batch.test.cjs",
+      "result": "exit 0, SYNTAX_OK"
+    },
+    {
+      "name": "focused AC7 tests (5 new tests: raw byte-identical --json with timestamps, repeated/read-only, legacy, failure-after-completion, executeQueue producer consumer)",
+      "status": "passed",
+      "command": "node --test --test-name-pattern=\"00163 AC7\" tests/sdw_batch.test.cjs",
+      "result": "exit 0, tests 5, pass 5, fail 0, skipped 0"
+    },
+    {
+      "name": "full sdw_batch.test.cjs file (honest overall state)",
+      "status": "failed",
+      "command": "node --test tests/sdw_batch.test.cjs",
+      "result": "exit 1, tests 76, pass 62, fail 14. All 14 failures are superseded 00146 Duration-column pins (not owned by task-5/AC7); left untouched per scope. The 5 new AC7 tests pass."
+    }
+  ],
+  "summary": "Added 5 AC7 tests to tests/sdw_batch.test.cjs asserting `sdw-batch status --json` prints the raw manifest byte-for-byte including new queue- and item-level startedAt/endedAt fields, with read-only/repeated, legacy, failure-after-completion, and executeQueue-producer dimensions. New tests land green; the 14 pre-existing superseded 00146 Duration pins remain red and were not assigned to this task, so they were left untouched."
+}

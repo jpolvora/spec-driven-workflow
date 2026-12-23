@@ -1,0 +1,1314 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797042852592-00095-fix-sdw-batch-to-await-p",
+  "specSlug": "00095-fix-sdw-batch-to-await-pull-request-conv",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00095-fix-sdw-batch-to-await-pull-request-conv.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-12T02:34:12.595Z",
+  "updatedAt": "2026-12-12T03:30:16.805Z",
+  "baseCommit": "35190aa8b073205f9a4db282673fc2d05c9ebda3",
+  "refineMode": false,
+  "deliveryCommitCreated": true,
+  "branch": "feature/00095-fix-sdw-batch-to-await-pull-request-conv",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00095-fix-sdw-batch-to-await-pull-request-conv",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "skipped",
+    "reason": "pull request not observed as MERGED",
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-12T03:30:16.692Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "d7e9d968bc06fdabc8bd39de43160591586cfc9f",
+  "reviewCommit": "0ca9f9ab4187fb65c5c0934846b80bb10c5fd723",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "00095-fix-sdw-batch-to-await-pull-request-conv — Test Authoring (Core Logic & Foundation)",
+      "description": "Author failing tests strictly asserting core logic acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4"
+      ],
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "One delivery contract everywhere: an item is not done because its run exited `0`, it is done when its pull request landed (or, with auto-merge disabled, when delivery is recorded for manual merging). The batch pauses on `awaiting_merge`, reconciles the observed pull-request state on resume exactly as it already reconciles completed runs and implemented specs, and only then syncs the work branch and delegates the next spec, so every feature branch starts from a base that already contains all previously queued work.",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are authoring tests for Task 1 (Core Logic) of \"00095-fix-sdw-batch-to-await-pull-request-conv\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When `automation.autoMerge` is enabled and a delegated run completes with an open pull request, the system shall record the queue item as `awaiting_merge`, pause the batch manifest, and shall not delegate the next queued spec.\n- AC2: When `sdw-batch resume` runs, the system shall reconcile each `awaiting_merge` item against the observed pull-request state, and an observed `MERGED` state shall clear the item without re-executing its run.\n- AC3: When the batch delegates the next spec after a merge, the system shall create its feature branch from the synchronized work-branch tip containing every previously merged queue item.\n- AC4: If the awaited pull request has failing required checks, unresolved blocking review threads, or a refused merge, then the system shall keep the item in `awaiting_merge` (or halt the queue under the failure policy) naming the pull request and the blocking reason, and shall not advance silently.\n\nArchitectural Approach:\nOne delivery contract everywhere: an item is not done because its run exited `0`, it is done when its pull request landed (or, with auto-merge disabled, when delivery is recorded for manual merging). The batch pauses on `awaiting_merge`, reconciles the observed pull-request state on resume exactly as it already reconciles completed runs and implemented specs, and only then syncs the work branch and delegates the next spec, so every feature branch starts from a base that already contains all previously queued work.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "00095-fix-sdw-batch-to-await-pull-request-conv — Core Logic & Foundation",
+      "description": "Implement core modules, state management, and baseline logic to satisfy test suite without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4"
+      ],
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-batch/scripts/batch_queue.cjs",
+        "skills/sdw-batch/scripts/sdw_batch.cjs",
+        "skills/sdw-batch/SKILL.md",
+        "skills/sdw-batch/references/batch_protocol.md",
+        "skills/sdw-run/scripts/sdw_run.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "One delivery contract everywhere: an item is not done because its run exited `0`, it is done when its pull request landed (or, with auto-merge disabled, when delivery is recorded for manual merging). The batch pauses on `awaiting_merge`, reconciles the observed pull-request state on resume exactly as it already reconciles completed runs and implemented specs, and only then syncs the work branch and delegates the next spec, so every feature branch starts from a base that already contains all previously queued work.",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are implementing Task 1 (Core Logic) for \"00095-fix-sdw-batch-to-await-pull-request-conv\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When `automation.autoMerge` is enabled and a delegated run completes with an open pull request, the system shall record the queue item as `awaiting_merge`, pause the batch manifest, and shall not delegate the next queued spec.\n- AC2: When `sdw-batch resume` runs, the system shall reconcile each `awaiting_merge` item against the observed pull-request state, and an observed `MERGED` state shall clear the item without re-executing its run.\n- AC3: When the batch delegates the next spec after a merge, the system shall create its feature branch from the synchronized work-branch tip containing every previously merged queue item.\n- AC4: If the awaited pull request has failing required checks, unresolved blocking review threads, or a refused merge, then the system shall keep the item in `awaiting_merge` (or halt the queue under the failure policy) naming the pull request and the blocking reason, and shall not advance silently.\n\nArchitectural Approach:\nOne delivery contract everywhere: an item is not done because its run exited `0`, it is done when its pull request landed (or, with auto-merge disabled, when delivery is recorded for manual merging). The batch pauses on `awaiting_merge`, reconciles the observed pull-request state on resume exactly as it already reconciles completed runs and implemented specs, and only then syncs the work branch and delegates the next spec, so every feature branch starts from a base that already contains all previously queued work."
+    },
+    {
+      "id": "task-2-test",
+      "role": "test_author",
+      "title": "00095-fix-sdw-batch-to-await-pull-request-conv — Test Authoring (Workflows & Integration)",
+      "description": "Author failing tests strictly asserting downstream workflow and integration criteria without modifying production code.",
+      "coveredAcs": [
+        "AC5",
+        "AC6",
+        "AC7",
+        "AC8"
+      ],
+      "dependencies": [
+        "task-1-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "One delivery contract everywhere: an item is not done because its run exited `0`, it is done when its pull request landed (or, with auto-merge disabled, when delivery is recorded for manual merging). The batch pauses on `awaiting_merge`, reconciles the observed pull-request state on resume exactly as it already reconciles completed runs and implemented specs, and only then syncs the work branch and delegates the next spec, so every feature branch starts from a base that already contains all previously queued work.",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are authoring tests for Task 2 (Workflows & Integration) of \"00095-fix-sdw-batch-to-await-pull-request-conv\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC5: While `automation.autoMerge` is disabled, the system shall advance on run completion as today, recording the open pull request number and state on the queue item.\n- AC6: The system shall record the Step 8 merge attempt outcome (requested, attempted, ok, reason) and the observed merged state in run state, so batch reconciliation reads recorded facts instead of re-deriving them.\n- AC7: The batch summary and `sdw-batch status` shall show `awaiting_merge` items with their pull request number and observed state.\n- AC8: The sdw-batch test suites shall cover the `awaiting_merge` pause, resume-after-merge advancement with a synced base for the next branch, halt on failed checks or refused merge, and autoMerge-disabled advancement, and the full `npm test` suite shall pass.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    },
+    {
+      "id": "task-2-impl",
+      "role": "implementation",
+      "title": "00095-fix-sdw-batch-to-await-pull-request-conv — Workflows, Verification & PR Integration",
+      "description": "Implement downstream workflow loops, reviews, and integrations to satisfy test suite without modifying test files.",
+      "coveredAcs": [
+        "AC5",
+        "AC6",
+        "AC7",
+        "AC8"
+      ],
+      "dependencies": [
+        "task-2-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-batch/scripts/batch_queue.cjs",
+        "skills/sdw-batch/scripts/sdw_batch.cjs",
+        "skills/sdw-batch/SKILL.md",
+        "skills/sdw-batch/references/batch_protocol.md",
+        "skills/sdw-run/scripts/sdw_run.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "One delivery contract everywhere: an item is not done because its run exited `0`, it is done when its pull request landed (or, with auto-merge disabled, when delivery is recorded for manual merging). The batch pauses on `awaiting_merge`, reconciles the observed pull-request state on resume exactly as it already reconciles completed runs and implemented specs, and only then syncs the work branch and delegates the next spec, so every feature branch starts from a base that already contains all previously queued work.",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are implementing Task 2 (Workflows & Integration) for \"00095-fix-sdw-batch-to-await-pull-request-conv\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC5: While `automation.autoMerge` is disabled, the system shall advance on run completion as today, recording the open pull request number and state on the queue item.\n- AC6: The system shall record the Step 8 merge attempt outcome (requested, attempted, ok, reason) and the observed merged state in run state, so batch reconciliation reads recorded facts instead of re-deriving them.\n- AC7: The batch summary and `sdw-batch status` shall show `awaiting_merge` items with their pull request number and observed state.\n- AC8: The sdw-batch test suites shall cover the `awaiting_merge` pause, resume-after-merge advancement with a synced base for the next branch, halt on failed checks or refused merge, and autoMerge-disabled advancement, and the full `npm test` suite shall pass.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00095-fix-sdw-batch-to-await-pull-request-conv/run-1797042852592-00095-fix-sdw-batch-to-await-p",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-12T02:34:12.597Z",
+      "completedAt": "2026-12-12T02:34:12.601Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-12T02:34:12.603Z",
+      "completedAt": "2026-12-12T02:34:12.612Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-batch/scripts/batch_queue.cjs",
+            "skills/sdw-batch/scripts/sdw_batch.cjs",
+            "skills/sdw-batch/SKILL.md",
+            "skills/sdw-batch/references/batch_protocol.md",
+            "skills/sdw-run/scripts/sdw_run.cjs"
+          ],
+          "architecturalApproach": "One delivery contract everywhere: an item is not done because its run exited `0`, it is done when its pull request landed (or, with auto-merge disabled, when delivery is recorded for manual merging). The batch pauses on `awaiting_merge`, reconciles the observed pull-request state on resume exactly as it already reconciles completed runs and implemented specs, and only then syncs the work branch and delegates the next spec, so every feature branch starts from a base that already contains all previously queued work.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      },
+      "artifact": ".sdw/state/00095-fix-sdw-batch-to-await-pull-request-conv/run-1797042852592-00095-fix-sdw-batch-to-await-p/00095-fix-sdw-batch-to-await-pull-request-conv-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-12T02:34:12.613Z",
+      "completedAt": "2026-12-12T02:34:12.625Z",
+      "output": {
+        "complexity": {
+          "acCount": 8,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "complex",
+          "isComplex": true
+        },
+        "totalTasks": 4,
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00095-fix-sdw-batch-to-await-pull-request-conv — Test Authoring (Core Logic & Foundation)",
+            "description": "Author failing tests strictly asserting core logic acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "One delivery contract everywhere: an item is not done because its run exited `0`, it is done when its pull request landed (or, with auto-merge disabled, when delivery is recorded for manual merging). The batch pauses on `awaiting_merge`, reconciles the observed pull-request state on resume exactly as it already reconciles completed runs and implemented specs, and only then syncs the work branch and delegates the next spec, so every feature branch starts from a base that already contains all previously queued work.",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are authoring tests for Task 1 (Core Logic) of \"00095-fix-sdw-batch-to-await-pull-request-conv\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When `automation.autoMerge` is enabled and a delegated run completes with an open pull request, the system shall record the queue item as `awaiting_merge`, pause the batch manifest, and shall not delegate the next queued spec.\n- AC2: When `sdw-batch resume` runs, the system shall reconcile each `awaiting_merge` item against the observed pull-request state, and an observed `MERGED` state shall clear the item without re-executing its run.\n- AC3: When the batch delegates the next spec after a merge, the system shall create its feature branch from the synchronized work-branch tip containing every previously merged queue item.\n- AC4: If the awaited pull request has failing required checks, unresolved blocking review threads, or a refused merge, then the system shall keep the item in `awaiting_merge` (or halt the queue under the failure policy) naming the pull request and the blocking reason, and shall not advance silently.\n\nArchitectural Approach:\nOne delivery contract everywhere: an item is not done because its run exited `0`, it is done when its pull request landed (or, with auto-merge disabled, when delivery is recorded for manual merging). The batch pauses on `awaiting_merge`, reconciles the observed pull-request state on resume exactly as it already reconciles completed runs and implemented specs, and only then syncs the work branch and delegates the next spec, so every feature branch starts from a base that already contains all previously queued work.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00095-fix-sdw-batch-to-await-pull-request-conv — Core Logic & Foundation",
+            "description": "Implement core modules, state management, and baseline logic to satisfy test suite without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-batch/scripts/batch_queue.cjs",
+              "skills/sdw-batch/scripts/sdw_batch.cjs",
+              "skills/sdw-batch/SKILL.md",
+              "skills/sdw-batch/references/batch_protocol.md",
+              "skills/sdw-run/scripts/sdw_run.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "One delivery contract everywhere: an item is not done because its run exited `0`, it is done when its pull request landed (or, with auto-merge disabled, when delivery is recorded for manual merging). The batch pauses on `awaiting_merge`, reconciles the observed pull-request state on resume exactly as it already reconciles completed runs and implemented specs, and only then syncs the work branch and delegates the next spec, so every feature branch starts from a base that already contains all previously queued work.",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are implementing Task 1 (Core Logic) for \"00095-fix-sdw-batch-to-await-pull-request-conv\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When `automation.autoMerge` is enabled and a delegated run completes with an open pull request, the system shall record the queue item as `awaiting_merge`, pause the batch manifest, and shall not delegate the next queued spec.\n- AC2: When `sdw-batch resume` runs, the system shall reconcile each `awaiting_merge` item against the observed pull-request state, and an observed `MERGED` state shall clear the item without re-executing its run.\n- AC3: When the batch delegates the next spec after a merge, the system shall create its feature branch from the synchronized work-branch tip containing every previously merged queue item.\n- AC4: If the awaited pull request has failing required checks, unresolved blocking review threads, or a refused merge, then the system shall keep the item in `awaiting_merge` (or halt the queue under the failure policy) naming the pull request and the blocking reason, and shall not advance silently.\n\nArchitectural Approach:\nOne delivery contract everywhere: an item is not done because its run exited `0`, it is done when its pull request landed (or, with auto-merge disabled, when delivery is recorded for manual merging). The batch pauses on `awaiting_merge`, reconciles the observed pull-request state on resume exactly as it already reconciles completed runs and implemented specs, and only then syncs the work branch and delegates the next spec, so every feature branch starts from a base that already contains all previously queued work."
+          },
+          {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00095-fix-sdw-batch-to-await-pull-request-conv — Test Authoring (Workflows & Integration)",
+            "description": "Author failing tests strictly asserting downstream workflow and integration criteria without modifying production code.",
+            "coveredAcs": [
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "One delivery contract everywhere: an item is not done because its run exited `0`, it is done when its pull request landed (or, with auto-merge disabled, when delivery is recorded for manual merging). The batch pauses on `awaiting_merge`, reconciles the observed pull-request state on resume exactly as it already reconciles completed runs and implemented specs, and only then syncs the work branch and delegates the next spec, so every feature branch starts from a base that already contains all previously queued work.",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are authoring tests for Task 2 (Workflows & Integration) of \"00095-fix-sdw-batch-to-await-pull-request-conv\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC5: While `automation.autoMerge` is disabled, the system shall advance on run completion as today, recording the open pull request number and state on the queue item.\n- AC6: The system shall record the Step 8 merge attempt outcome (requested, attempted, ok, reason) and the observed merged state in run state, so batch reconciliation reads recorded facts instead of re-deriving them.\n- AC7: The batch summary and `sdw-batch status` shall show `awaiting_merge` items with their pull request number and observed state.\n- AC8: The sdw-batch test suites shall cover the `awaiting_merge` pause, resume-after-merge advancement with a synced base for the next branch, halt on failed checks or refused merge, and autoMerge-disabled advancement, and the full `npm test` suite shall pass.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          },
+          {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00095-fix-sdw-batch-to-await-pull-request-conv — Workflows, Verification & PR Integration",
+            "description": "Implement downstream workflow loops, reviews, and integrations to satisfy test suite without modifying test files.",
+            "coveredAcs": [
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-batch/scripts/batch_queue.cjs",
+              "skills/sdw-batch/scripts/sdw_batch.cjs",
+              "skills/sdw-batch/SKILL.md",
+              "skills/sdw-batch/references/batch_protocol.md",
+              "skills/sdw-run/scripts/sdw_run.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "One delivery contract everywhere: an item is not done because its run exited `0`, it is done when its pull request landed (or, with auto-merge disabled, when delivery is recorded for manual merging). The batch pauses on `awaiting_merge`, reconciles the observed pull-request state on resume exactly as it already reconciles completed runs and implemented specs, and only then syncs the work branch and delegates the next spec, so every feature branch starts from a base that already contains all previously queued work.",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are implementing Task 2 (Workflows & Integration) for \"00095-fix-sdw-batch-to-await-pull-request-conv\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC5: While `automation.autoMerge` is disabled, the system shall advance on run completion as today, recording the open pull request number and state on the queue item.\n- AC6: The system shall record the Step 8 merge attempt outcome (requested, attempted, ok, reason) and the observed merged state in run state, so batch reconciliation reads recorded facts instead of re-deriving them.\n- AC7: The batch summary and `sdw-batch status` shall show `awaiting_merge` items with their pull request number and observed state.\n- AC8: The sdw-batch test suites shall cover the `awaiting_merge` pause, resume-after-merge advancement with a synced base for the next branch, halt on failed checks or refused merge, and autoMerge-disabled advancement, and the full `npm test` suite shall pass.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00095-fix-sdw-batch-to-await-pull-request-conv/run-1797042852592-00095-fix-sdw-batch-to-await-p/00095-fix-sdw-batch-to-await-pull-request-conv-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00095-fix-sdw-batch-to-await-pull-request-conv — Test Authoring (Core Logic & Foundation)",
+          "description": "Author failing tests strictly asserting core logic acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "One delivery contract everywhere: an item is not done because its run exited `0`, it is done when its pull request landed (or, with auto-merge disabled, when delivery is recorded for manual merging). The batch pauses on `awaiting_merge`, reconciles the observed pull-request state on resume exactly as it already reconciles completed runs and implemented specs, and only then syncs the work branch and delegates the next spec, so every feature branch starts from a base that already contains all previously queued work.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are authoring tests for Task 1 (Core Logic) of \"00095-fix-sdw-batch-to-await-pull-request-conv\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When `automation.autoMerge` is enabled and a delegated run completes with an open pull request, the system shall record the queue item as `awaiting_merge`, pause the batch manifest, and shall not delegate the next queued spec.\n- AC2: When `sdw-batch resume` runs, the system shall reconcile each `awaiting_merge` item against the observed pull-request state, and an observed `MERGED` state shall clear the item without re-executing its run.\n- AC3: When the batch delegates the next spec after a merge, the system shall create its feature branch from the synchronized work-branch tip containing every previously merged queue item.\n- AC4: If the awaited pull request has failing required checks, unresolved blocking review threads, or a refused merge, then the system shall keep the item in `awaiting_merge` (or halt the queue under the failure policy) naming the pull request and the blocking reason, and shall not advance silently.\n\nArchitectural Approach:\nOne delivery contract everywhere: an item is not done because its run exited `0`, it is done when its pull request landed (or, with auto-merge disabled, when delivery is recorded for manual merging). The batch pauses on `awaiting_merge`, reconciles the observed pull-request state on resume exactly as it already reconciles completed runs and implemented specs, and only then syncs the work branch and delegates the next spec, so every feature branch starts from a base that already contains all previously queued work.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00095-fix-sdw-batch-to-await-pull-request-conv — Core Logic & Foundation",
+          "description": "Implement core modules, state management, and baseline logic to satisfy test suite without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-batch/scripts/batch_queue.cjs",
+            "skills/sdw-batch/scripts/sdw_batch.cjs",
+            "skills/sdw-batch/SKILL.md",
+            "skills/sdw-batch/references/batch_protocol.md",
+            "skills/sdw-run/scripts/sdw_run.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "One delivery contract everywhere: an item is not done because its run exited `0`, it is done when its pull request landed (or, with auto-merge disabled, when delivery is recorded for manual merging). The batch pauses on `awaiting_merge`, reconciles the observed pull-request state on resume exactly as it already reconciles completed runs and implemented specs, and only then syncs the work branch and delegates the next spec, so every feature branch starts from a base that already contains all previously queued work.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are implementing Task 1 (Core Logic) for \"00095-fix-sdw-batch-to-await-pull-request-conv\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When `automation.autoMerge` is enabled and a delegated run completes with an open pull request, the system shall record the queue item as `awaiting_merge`, pause the batch manifest, and shall not delegate the next queued spec.\n- AC2: When `sdw-batch resume` runs, the system shall reconcile each `awaiting_merge` item against the observed pull-request state, and an observed `MERGED` state shall clear the item without re-executing its run.\n- AC3: When the batch delegates the next spec after a merge, the system shall create its feature branch from the synchronized work-branch tip containing every previously merged queue item.\n- AC4: If the awaited pull request has failing required checks, unresolved blocking review threads, or a refused merge, then the system shall keep the item in `awaiting_merge` (or halt the queue under the failure policy) naming the pull request and the blocking reason, and shall not advance silently.\n\nArchitectural Approach:\nOne delivery contract everywhere: an item is not done because its run exited `0`, it is done when its pull request landed (or, with auto-merge disabled, when delivery is recorded for manual merging). The batch pauses on `awaiting_merge`, reconciles the observed pull-request state on resume exactly as it already reconciles completed runs and implemented specs, and only then syncs the work branch and delegates the next spec, so every feature branch starts from a base that already contains all previously queued work."
+        },
+        {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00095-fix-sdw-batch-to-await-pull-request-conv — Test Authoring (Workflows & Integration)",
+          "description": "Author failing tests strictly asserting downstream workflow and integration criteria without modifying production code.",
+          "coveredAcs": [
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "One delivery contract everywhere: an item is not done because its run exited `0`, it is done when its pull request landed (or, with auto-merge disabled, when delivery is recorded for manual merging). The batch pauses on `awaiting_merge`, reconciles the observed pull-request state on resume exactly as it already reconciles completed runs and implemented specs, and only then syncs the work branch and delegates the next spec, so every feature branch starts from a base that already contains all previously queued work.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are authoring tests for Task 2 (Workflows & Integration) of \"00095-fix-sdw-batch-to-await-pull-request-conv\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC5: While `automation.autoMerge` is disabled, the system shall advance on run completion as today, recording the open pull request number and state on the queue item.\n- AC6: The system shall record the Step 8 merge attempt outcome (requested, attempted, ok, reason) and the observed merged state in run state, so batch reconciliation reads recorded facts instead of re-deriving them.\n- AC7: The batch summary and `sdw-batch status` shall show `awaiting_merge` items with their pull request number and observed state.\n- AC8: The sdw-batch test suites shall cover the `awaiting_merge` pause, resume-after-merge advancement with a synced base for the next branch, halt on failed checks or refused merge, and autoMerge-disabled advancement, and the full `npm test` suite shall pass.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        },
+        {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00095-fix-sdw-batch-to-await-pull-request-conv — Workflows, Verification & PR Integration",
+          "description": "Implement downstream workflow loops, reviews, and integrations to satisfy test suite without modifying test files.",
+          "coveredAcs": [
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-batch/scripts/batch_queue.cjs",
+            "skills/sdw-batch/scripts/sdw_batch.cjs",
+            "skills/sdw-batch/SKILL.md",
+            "skills/sdw-batch/references/batch_protocol.md",
+            "skills/sdw-run/scripts/sdw_run.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "One delivery contract everywhere: an item is not done because its run exited `0`, it is done when its pull request landed (or, with auto-merge disabled, when delivery is recorded for manual merging). The batch pauses on `awaiting_merge`, reconciles the observed pull-request state on resume exactly as it already reconciles completed runs and implemented specs, and only then syncs the work branch and delegates the next spec, so every feature branch starts from a base that already contains all previously queued work.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are implementing Task 2 (Workflows & Integration) for \"00095-fix-sdw-batch-to-await-pull-request-conv\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC5: While `automation.autoMerge` is disabled, the system shall advance on run completion as today, recording the open pull request number and state on the queue item.\n- AC6: The system shall record the Step 8 merge attempt outcome (requested, attempted, ok, reason) and the observed merged state in run state, so batch reconciliation reads recorded facts instead of re-deriving them.\n- AC7: The batch summary and `sdw-batch status` shall show `awaiting_merge` items with their pull request number and observed state.\n- AC8: The sdw-batch test suites shall cover the `awaiting_merge` pause, resume-after-merge advancement with a synced base for the next branch, halt on failed checks or refused merge, and autoMerge-disabled advancement, and the full `npm test` suite shall pass.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-12T02:50:09.156Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00095-fix-sdw-batch-to-await-pull-request-conv — Test Authoring (Core Logic & Foundation)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00095-fix-sdw-batch-to-await-pull-request-conv/run-1797042852592-00095-fix-sdw-batch-to-await-p/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00095-fix-sdw-batch-to-await-pull-request-conv/run-1797042852592-00095-fix-sdw-batch-to-await-p/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-12T02:34:12.631Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "low",
+            "commitSha": "25cb0850f938e251edac2d9b7bdcbae319c0de0f",
+            "checkpointTag": "sdw-checkpoint-run-1797042852592-00095-fix-sdw-batch-to-await-p-task-1-test",
+            "filesChanged": [
+              "tests/sdw_batch_awaiting_merge.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "summary": "Authored TDD-red tests in tests/sdw_batch_awaiting_merge.test.cjs strictly asserting spec 00095 AC1-AC4 (awaiting_merge pause with autoMerge, resume-after-MERGED clearing without re-execution, next spec delegated from the synchronized work-branch tip containing merged work, and halt/keep-awaiting on failing checks, blocking threads, refused merge, or an unrecognized PR state) using the existing _invoke seam plus recorded/observed pull-request state; no production code modified. Seven of eight new tests fail against current behavior as intended; the MERGED-at-completion guard passes.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-12T02:37:36.568Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00095-fix-sdw-batch-to-await-pull-request-conv — Core Logic & Foundation",
+            "status": "completed",
+            "promptPath": ".sdw/state/00095-fix-sdw-batch-to-await-pull-request-conv/run-1797042852592-00095-fix-sdw-batch-to-await-p/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00095-fix-sdw-batch-to-await-pull-request-conv/run-1797042852592-00095-fix-sdw-batch-to-await-p/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-12T02:37:38.928Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "high",
+            "commitSha": "1f47cff21ed3973879888d5854b43eca994ad997",
+            "checkpointTag": "sdw-checkpoint-run-1797042852592-00095-fix-sdw-batch-to-await-p-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-batch/scripts/batch_queue.cjs",
+              "skills/sdw-batch/scripts/sdw_batch.cjs",
+              "skills/sdw-batch/SKILL.md",
+              "skills/sdw-batch/references/batch_protocol.md"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "summary": "With automation.autoMerge enabled, a completed run with an open pull request now records awaiting_merge, pauses the manifest with exit 1, and does not delegate the next spec; resume reconciles the observed pull-request state (MERGED clears without re-execution, then fast-forwards the work branch to the synchronized integration tip before delegating the next spec), while failing checks, blocking threads, a refused merge, a closed or unrecognized state, or a divergent work branch keep awaiting_merge naming the pull request and blocking reason. No test files or sdw_run.cjs were modified.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-12T02:42:15.347Z"
+          },
+          "task-2-test": {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00095-fix-sdw-batch-to-await-pull-request-conv — Test Authoring (Workflows & Integration)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00095-fix-sdw-batch-to-await-pull-request-conv/run-1797042852592-00095-fix-sdw-batch-to-await-p/task-task-2-test.prompt.md",
+            "evidencePath": ".sdw/state/00095-fix-sdw-batch-to-await-pull-request-conv/run-1797042852592-00095-fix-sdw-batch-to-await-p/task-task-2-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "sequence": 3,
+            "dispatchedAt": "2026-12-12T02:42:18.001Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "low",
+            "commitSha": "d1f98f17016854c83c393b78cf8c079c6ca3ded6",
+            "checkpointTag": "sdw-checkpoint-run-1797042852592-00095-fix-sdw-batch-to-await-p-task-2-test",
+            "filesChanged": [
+              "tests/sdw_batch_awaiting_merge.test.cjs"
+            ],
+            "acIds": [
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8"
+            ],
+            "summary": "Authored AC5-AC8 workflow/integration tests in tests/sdw_batch_awaiting_merge.test.cjs: autoMerge-disabled advancement recording PR number/state (config, option, and resume paths), AC6 Step 8 merge-outcome recording via a fake sdw-ship-pr skills root plus observer-free batch reconciliation on recorded facts, and AC7 summary/`sdw-batch status` display of awaiting_merge items. AC6 sdw-run recording is red by design (state.merge and top-level reviewConvergence are not persisted by sdw-run Step 8); AC5/AC7 and the batch half of AC6 pass on task-1-impl.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-12T02:46:40.378Z"
+          },
+          "task-2-impl": {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00095-fix-sdw-batch-to-await-pull-request-conv — Workflows, Verification & PR Integration",
+            "status": "completed",
+            "promptPath": ".sdw/state/00095-fix-sdw-batch-to-await-pull-request-conv/run-1797042852592-00095-fix-sdw-batch-to-await-p/task-task-2-impl.prompt.md",
+            "evidencePath": ".sdw/state/00095-fix-sdw-batch-to-await-pull-request-conv/run-1797042852592-00095-fix-sdw-batch-to-await-p/task-task-2-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "sequence": 4,
+            "dispatchedAt": "2026-12-12T02:46:42.939Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "high",
+            "commitSha": "962bdbec7a58fa704097fd0cab15cf119b958161",
+            "checkpointTag": "sdw-checkpoint-run-1797042852592-00095-fix-sdw-batch-to-await-p-task-2-impl",
+            "filesChanged": [
+              "skills/sdw-run/scripts/sdw_run.cjs"
+            ],
+            "acIds": [
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8"
+            ],
+            "summary": "sdw-run Step 8 now records the sdw-ship-pr merge outcome (requested, attempted, ok, reason/error) and review-convergence facts at run-state top level (state.merge, state.reviewConvergence) as well as in steps[8].output (prPayload.merge), re-applied after updateStepState reloads state from disk so the facts persist for batch reconciliation. AC5/AC7 behavior was already delivered by task-1-impl and verified green; full npm test passes.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-12T02:49:12.562Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 56581
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00095-fix-sdw-batch-to-await-pull-request-conv — Test Authoring (Core Logic & Foundation)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00095-fix-sdw-batch-to-await-pull-request-conv/run-1797042852592-00095-fix-sdw-batch-to-await-p/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00095-fix-sdw-batch-to-await-pull-request-conv/run-1797042852592-00095-fix-sdw-batch-to-await-p/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-12T02:34:12.631Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "low",
+          "commitSha": "25cb0850f938e251edac2d9b7bdcbae319c0de0f",
+          "checkpointTag": "sdw-checkpoint-run-1797042852592-00095-fix-sdw-batch-to-await-p-task-1-test",
+          "filesChanged": [
+            "tests/sdw_batch_awaiting_merge.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "summary": "Authored TDD-red tests in tests/sdw_batch_awaiting_merge.test.cjs strictly asserting spec 00095 AC1-AC4 (awaiting_merge pause with autoMerge, resume-after-MERGED clearing without re-execution, next spec delegated from the synchronized work-branch tip containing merged work, and halt/keep-awaiting on failing checks, blocking threads, refused merge, or an unrecognized PR state) using the existing _invoke seam plus recorded/observed pull-request state; no production code modified. Seven of eight new tests fail against current behavior as intended; the MERGED-at-completion guard passes.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-12T02:37:36.568Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00095-fix-sdw-batch-to-await-pull-request-conv — Core Logic & Foundation",
+          "status": "completed",
+          "promptPath": ".sdw/state/00095-fix-sdw-batch-to-await-pull-request-conv/run-1797042852592-00095-fix-sdw-batch-to-await-p/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00095-fix-sdw-batch-to-await-pull-request-conv/run-1797042852592-00095-fix-sdw-batch-to-await-p/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-12T02:37:38.928Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "high",
+          "commitSha": "1f47cff21ed3973879888d5854b43eca994ad997",
+          "checkpointTag": "sdw-checkpoint-run-1797042852592-00095-fix-sdw-batch-to-await-p-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-batch/scripts/batch_queue.cjs",
+            "skills/sdw-batch/scripts/sdw_batch.cjs",
+            "skills/sdw-batch/SKILL.md",
+            "skills/sdw-batch/references/batch_protocol.md"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "summary": "With automation.autoMerge enabled, a completed run with an open pull request now records awaiting_merge, pauses the manifest with exit 1, and does not delegate the next spec; resume reconciles the observed pull-request state (MERGED clears without re-execution, then fast-forwards the work branch to the synchronized integration tip before delegating the next spec), while failing checks, blocking threads, a refused merge, a closed or unrecognized state, or a divergent work branch keep awaiting_merge naming the pull request and blocking reason. No test files or sdw_run.cjs were modified.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-12T02:42:15.347Z"
+        },
+        "task-2-test": {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00095-fix-sdw-batch-to-await-pull-request-conv — Test Authoring (Workflows & Integration)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00095-fix-sdw-batch-to-await-pull-request-conv/run-1797042852592-00095-fix-sdw-batch-to-await-p/task-task-2-test.prompt.md",
+          "evidencePath": ".sdw/state/00095-fix-sdw-batch-to-await-pull-request-conv/run-1797042852592-00095-fix-sdw-batch-to-await-p/task-task-2-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "sequence": 3,
+          "dispatchedAt": "2026-12-12T02:42:18.001Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "low",
+          "commitSha": "d1f98f17016854c83c393b78cf8c079c6ca3ded6",
+          "checkpointTag": "sdw-checkpoint-run-1797042852592-00095-fix-sdw-batch-to-await-p-task-2-test",
+          "filesChanged": [
+            "tests/sdw_batch_awaiting_merge.test.cjs"
+          ],
+          "acIds": [
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8"
+          ],
+          "summary": "Authored AC5-AC8 workflow/integration tests in tests/sdw_batch_awaiting_merge.test.cjs: autoMerge-disabled advancement recording PR number/state (config, option, and resume paths), AC6 Step 8 merge-outcome recording via a fake sdw-ship-pr skills root plus observer-free batch reconciliation on recorded facts, and AC7 summary/`sdw-batch status` display of awaiting_merge items. AC6 sdw-run recording is red by design (state.merge and top-level reviewConvergence are not persisted by sdw-run Step 8); AC5/AC7 and the batch half of AC6 pass on task-1-impl.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-12T02:46:40.378Z"
+        },
+        "task-2-impl": {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00095-fix-sdw-batch-to-await-pull-request-conv — Workflows, Verification & PR Integration",
+          "status": "completed",
+          "promptPath": ".sdw/state/00095-fix-sdw-batch-to-await-pull-request-conv/run-1797042852592-00095-fix-sdw-batch-to-await-p/task-task-2-impl.prompt.md",
+          "evidencePath": ".sdw/state/00095-fix-sdw-batch-to-await-pull-request-conv/run-1797042852592-00095-fix-sdw-batch-to-await-p/task-task-2-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "sequence": 4,
+          "dispatchedAt": "2026-12-12T02:46:42.939Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "high",
+          "commitSha": "962bdbec7a58fa704097fd0cab15cf119b958161",
+          "checkpointTag": "sdw-checkpoint-run-1797042852592-00095-fix-sdw-batch-to-await-p-task-2-impl",
+          "filesChanged": [
+            "skills/sdw-run/scripts/sdw_run.cjs"
+          ],
+          "acIds": [
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8"
+          ],
+          "summary": "sdw-run Step 8 now records the sdw-ship-pr merge outcome (requested, attempted, ok, reason/error) and review-convergence facts at run-state top level (state.merge, state.reviewConvergence) as well as in steps[8].output (prPayload.merge), re-applied after updateStepState reloads state from disk so the facts persist for batch reconciliation. AC5/AC7 behavior was already delivered by task-1-impl and verified green; full npm test passes.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-12T02:49:12.562Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 56581
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 4,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {}
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-12T02:50:12.145Z",
+      "completedAt": "2026-12-12T02:51:51.799Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 8,
+        "totalAcs": 8,
+        "verifiedCount": 8,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "When `automation.autoMerge` is enabled and a delegated run completes with an open pull request, the system shall record the queue item as `awaiting_merge`, pause the batch manifest, and shall not delegate the next queued spec.",
+            "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:994-1011"
+          },
+          {
+            "id": "AC2",
+            "text": "When `sdw-batch resume` runs, the system shall reconcile each `awaiting_merge` item against the observed pull-request state, and an observed `MERGED` state shall clear the item without re-executing its run.",
+            "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:886-938"
+          },
+          {
+            "id": "AC3",
+            "text": "When the batch delegates the next spec after a merge, the system shall create its feature branch from the synchronized work-branch tip containing every previously merged queue item.",
+            "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:699-768"
+          },
+          {
+            "id": "AC4",
+            "text": "If the awaited pull request has failing required checks, unresolved blocking review threads, or a refused merge, then the system shall keep the item in `awaiting_merge` (or halt the queue under the failure policy) naming the pull request and the blocking reason, and shall not advance silently.",
+            "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:635-677"
+          },
+          {
+            "id": "AC5",
+            "text": "While `automation.autoMerge` is disabled, the system shall advance on run completion as today, recording the open pull request number and state on the queue item.",
+            "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:509-513"
+          },
+          {
+            "id": "AC6",
+            "text": "The system shall record the Step 8 merge attempt outcome (requested, attempted, ok, reason) and the observed merged state in run state, so batch reconciliation reads recorded facts instead of re-deriving them.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:611-636"
+          },
+          {
+            "id": "AC7",
+            "text": "The batch summary and `sdw-batch status` shall show `awaiting_merge` items with their pull request number and observed state.",
+            "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:815-822"
+          },
+          {
+            "id": "AC8",
+            "text": "The sdw-batch test suites shall cover the `awaiting_merge` pause, resume-after-merge advancement with a synced base for the next branch, halt on failed checks or refused merge, and autoMerge-disabled advancement, and the full `npm test` suite shall pass.",
+            "evidence": "tests/sdw_batch_awaiting_merge.test.cjs:1-16"
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          "skills/sdw-batch/SKILL.md",
+          "skills/sdw-batch/references/batch_protocol.md",
+          "skills/sdw-batch/scripts/batch_queue.cjs",
+          "skills/sdw-batch/scripts/sdw_batch.cjs",
+          "skills/sdw-run/scripts/sdw_run.cjs",
+          "tests/sdw_batch_awaiting_merge.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/muse-spark-1.3-contributor",
+          "provider": null,
+          "effort": "high",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "All 8 ACs verified against diff and working tree; new suite 16/16 pass; full npm test 899 pass / 0 fail / 1 skipped. Diff fully visible, not truncated.",
+          "diffBytes": 75012,
+          "diffTruncated": false
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 8/10). 8/8 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:994-1011"
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:886-938"
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:699-768"
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:635-677"
+            },
+            {
+              "id": "AC5",
+              "verdict": "verified",
+              "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:509-513"
+            },
+            {
+              "id": "AC6",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:611-636"
+            },
+            {
+              "id": "AC7",
+              "verdict": "verified",
+              "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:815-822"
+            },
+            {
+              "id": "AC8",
+              "verdict": "verified",
+              "evidence": "tests/sdw_batch_awaiting_merge.test.cjs:1-16"
+            }
+          ],
+          "qualitativeFindings": {
+            "performance": "No hot loops or extra subprocesses on the happy path; git sync runs only after MERGED observation with fetch scoped to one branch. Observer seam iterates a small alias list once per reconcile.",
+            "quality": "Implementation sound: recognized-state set, normalized PR states, recorded-fact fallback with no observer, named blocking reasons, paused manifest, no silent advance. Mirrors existing _invoke/_retroDeps seam conventions.",
+            "simplicity": "YAGNI acceptable: observer alias fan-out (7 fn names + 4 provider aliases) is broader than minimal but mirrors the test seam contract; single-purpose helpers (recordPullRequest, blockingReasons, syncWorkBranchAfterMerge) each serve a distinct AC."
+          },
+          "notes": "All 8 ACs verified against diff and working tree; new suite 16/16 pass; full npm test 899 pass / 0 fail / 1 skipped. Diff fully visible, not truncated."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00095-fix-sdw-batch-to-await-pull-request-conv/run-1797042852592-00095-fix-sdw-batch-to-await-p/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00095-fix-sdw-batch-to-await-pull-request-conv/run-1797042852592-00095-fix-sdw-batch-to-await-p/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4",
+          "AC5",
+          "AC6",
+          "AC7",
+          "AC8"
+        ],
+        "judgedAt": "2026-12-12T02:51:51.797Z"
+      },
+      "artifact": ".sdw/state/00095-fix-sdw-batch-to-await-pull-request-conv/run-1797042852592-00095-fix-sdw-batch-to-await-p/00095-fix-sdw-batch-to-await-pull-request-conv-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-12T02:51:52.084Z",
+      "completedAt": "2026-12-12T02:51:52.394Z",
+      "output": {
+        "deliveryCommit": "d7e9d968bc06fdabc8bd39de43160591586cfc9f",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [
+          {
+            "id": "CR-001",
+            "defectClass": "silent-sync-failure-on-final-item",
+            "file": "skills/sdw-batch/scripts/batch_queue.cjs",
+            "line": 945,
+            "evidence": "Both merged paths only pause on a failed work-branch sync when a later queue item exists (`sync.status === 'failed' && hasNextItem`, resume line 945, completion line 1072), so when the awaited item is the last entry the item is marked `completed`, the manifest ends `completed`, and the batch exits 0 although `workBranchSync.status` is `failed`. Reproduced through the real CLI with a scratch repo (PR merged, `branching.workBranch: develop`, `integrationBranch: main`, an unowned dirty `base.txt`): resume printed only \"cleared awaiting_merge without re-executing its run\" (no sync-failure message), exited 0, and `queue[0].workBranchSync.reason` was \"working tree is dirty; refusing to switch branches\" while `develop` stayed at the pre-merge tip. This does not violate AC3 literally (no next feature branch is created in this batch), but spec Notes line 53 expects a non-fast-forwardable work branch to halt naming the branch, and the only trace of the failure is the manifest JSON.",
+            "suggestedFix": "Surface the failed sync even when no next item remains, e.g.:\n-      if (sync.status === 'failed' && hasNextItem) {\n+      if (sync.status === 'failed') {\n         item.status = 'awaiting_merge';\n...\n       }\nand let the operator resume after cleaning the tree, or at minimum emit a `say(...)` warning naming `sync.reason` and exit non-zero when the sync failed on the final item.",
+            "otherLocations": [
+              "skills/sdw-batch/scripts/batch_queue.cjs:1072"
+            ],
+            "severity": "info"
+          },
+          {
+            "id": "CR-002",
+            "defectClass": "duplicated-sync-drops-push-key",
+            "file": "skills/sdw-batch/scripts/batch_queue.cjs",
+            "line": 768,
+            "evidence": "`syncWorkBranchAfterMerge` duplicates the post-merge sync that `sdw-ship-pr` already owns, but the copy omits the supported `branching.pushSyncedWorkBranch` option (schema default false; `sdw-ship-pr` pushes at skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:907). In a distinct-lane gitflow (`workBranch: develop`, `integrationBranch: main`) the batch fast-forwards local `develop` to the `origin/main` tip by `update-ref` (line 768) and never pushes, so local `develop` is ahead of `origin/develop`. The next delegated `sdw-run` activation runs `git fetch origin develop:develop` (skills/sdw-run/scripts/sdw_run.cjs:1368) because the checkout is left on the previous feature branch; the fetch is refused as non-fast-forward (reproduced in a scratch repo: `! [rejected] develop -> develop (non-fast-forward)`), activation returns 1, and the next item fails/halts. This repo's same-lane config (`workBranch == integrationBranch == develop`) is unaffected, and the same activation fetch can already fail on a locally-ahead work branch without this spec, so it is not introduced by AC3 for the configured lane; it is a fidelity gap against the sibling implementation and a surprise for consumers using distinct lanes with `pushSyncedWorkBranch`.",
+            "suggestedFix": "Reuse the ship-pr helper (export `syncWorkBranchAfterMerge` from skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs and call it here), or at least honor the option after the ref-only fast-forward:\n+  if (syncResult.ok && branching.pushSyncedWorkBranch) {\n+    const push = runGit(config, ['push', 'origin', workBranch]);\n+    if (!push.ok) return { status: 'failed', workBranch, integrationBranch, target: targetSha, reason: `fast-forward applied but push failed: ${push.stderr || push.stdout}` };\n+  }",
+            "otherLocations": [
+              "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:907",
+              "skills/sdw-run/scripts/sdw_run.cjs:1368",
+              ".sdw/config.schema.json:315"
+            ],
+            "severity": "info"
+          }
+        ],
+        "summary": "Fresh-context round 4: no blocking findings. Round-3 CR-001 is fixed and verified end-to-end: the retro follow-up stage now runs before the `hasNextItem` decision on both merged paths, and a reproduction (dirty tree, queued high-severity retro candidate, gh reporting MERGED) leaves the item `awaiting_merge`, keeps the follow-up `pending`, and exits 1 naming the sync failure. Round-3 CR-002 (dead `state.reviewConvergence`) is removed. Production CLI reproductions with a stubbed `gh` confirm AC1/AC2/AC3/AC4/AC7: MERGED clears the item without re-execution and fast-forwards the work branch so the next base contains the merge; OPEN with recorded failing checks/threads/refused merge pauses with the PR number and each reason; autoMerge-disabled completion records `prNumber`/`prState`. AC6 is recorded at run-state top level (`pullRequest`, `merge` with requested/attempted/ok/reason, `reviewConvergence`, `branchingSync`) after `updateStepState` reload. Tests: `sdw_batch_awaiting_merge.test.cjs` 21/21 pass; full `npm test` 905 tests, 904 pass, 0 fail, 1 skipped. Spec authoring validation PASS (8 ACs); `sdw-rules doctor` PASS; registry/FEATURES counts match (65 completed, 15 archived). Remaining non-blocking notes: a failed work-branch sync on the final item completes silently (manifest-only evidence), and the batch's duplicated sync helper ignores `pushSyncedWorkBranch`, which can strand the next delegation in a distinct-lane gitflow.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 4,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": false,
+                "blockingCount": 3,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "missing-production-pr-observation",
+                    "file": "skills/sdw-batch/scripts/batch_queue.cjs",
+                    "line": 580,
+                    "evidence": "observePullRequest only returns a live observation when the caller injects one of the _observe*/_isPullRequestMerged/provider aliases on options (lines 580-633); the CLI passes only parsed flags (skills/sdw-batch/scripts/sdw_batch.cjs:80-82), so `sdw-batch resume` has no observer. reconcileAwaitingMerge then falls back to the recorded pullRequest, but sdw-ship-pr writes it as {number,url,head,base,reused,dryRun} with no state/merged (skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1394-1401), and recordPullRequest only derives prState/prMerged from those missing fields (batch_queue.cjs:551-561). Result: `merged` is always false, so an awaiting_merge item can never clear after the operator, CI, or the merge queue merges the pull request. Reproduced with a real-shaped run state (PR #122, merge.ok=false, branchingSync skipped) and a paused manifest: resume exits 1 and keeps awaiting_merge with prState undefined on every attempt; the only escape is --no-auto-merge. The same gap means a run whose merge actually succeeded still pauses (isMergedPr cannot see it), and AC7 'observed state' renders as `PR #122` with no state. AC2 ('reconcile against the observed pull-request state') and AC7 are unmet in production; only the injected test seam exercises the clearing path.",
+                    "suggestedFix": "Query the configured SCM provider when no seam is injected:\n- const observed = observePullRequest(options, item, state);\n+ const number = prNumberOf(item) ?? prNumberOf(state);\n+ const observed = observePullRequest(options, item, state)\n+   || readScmPullRequestState(config, number); // spawnSync gh/az pr view <n> --json state,mergedAt\nand record the observed state on the item so prState/prMerged render in summary/status. Keep the recorded run-state fallback for offline or non-git workspaces.",
+                    "otherLocations": [
+                      "skills/sdw-batch/scripts/batch_queue.cjs:774",
+                      "skills/sdw-batch/scripts/sdw_batch.cjs:80",
+                      "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1394",
+                      "skills/sdw-batch/references/batch_protocol.md:24"
+                    ],
+                    "severity": "critical"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "dead-speculative-observer-seam",
+                    "file": "skills/sdw-batch/scripts/batch_queue.cjs",
+                    "line": 604,
+                    "evidence": "The provider branch calls isPullRequestMerged(context) without awaiting it; the real SCM providers implement it as async (skills/sdw-spec/scripts/providers/base.cjs:57, providers/github.cjs:395), so normalizeObserved receives a Promise, treats it as a plain observation object (line 573), and recordPullRequest on a Promise is a no-op. A genuine provider therefore reports merged=false. The same function exposes 7 function aliases (_observePullRequest, _observePrState, _getPullRequestState, _pullRequestStateProvider, _prStateProvider, observePullRequest, getPullRequestState) plus 4 provider aliases (_scmProvider, _provider, scmProvider, provider) that no repository code calls or documents; the new test injects all of them (tests/sdw_batch_awaiting_merge.test.cjs:1143-1151), normalizing a speculative API instead of pinning one contract. This violates the strict-YAGNI/simplicity rule and, together with CR-001, hides that no observation happens in production.",
+                    "suggestedFix": "Keep one seam, for example `options.observePullRequest(context)` used by tests, and one production reader (synchronous gh/az query, or await the provider method if reconcileAwaitingMerge becomes async). Delete the unused aliases and the matching alias block in the test.",
+                    "otherLocations": [
+                      "skills/sdw-batch/scripts/batch_queue.cjs:616",
+                      "skills/sdw-batch/scripts/batch_queue.cjs:565",
+                      "tests/sdw_batch_awaiting_merge.test.cjs:1143"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-003",
+                    "defectClass": "documentation-sync",
+                    "file": "FEATURES.md",
+                    "line": 298,
+                    "evidence": "Spec 00095 is marked implemented and its registry row is `completed`, but FEATURES.md still lists '00095 - Batch Awaits Merge' under 'pending in the registry' (line 298), section 16 still describes the batch as deciding on run exit code only and has no awaiting_merge behavior (lines 256-260), and the trailing '64 specifications are completed' count (line 300) is stale. Spec 00095 Notes list FEATURES.md sync where it describes batch completion, and AGENTS.md section 7 requires keeping FEATURES.md in sync when features change.",
+                    "suggestedFix": "- **00095 - Batch Awaits Merge:** ...\n+ (remove the roadmap line)\nAdd to section 16: '**Awaiting Merge:** with automation.autoMerge, exit 0 with an open pull request records awaiting_merge and pauses; resume reconciles the observed pull request state, fast-forwards the work branch, then delegates the next spec.' Refresh the completed count.",
+                    "otherLocations": [
+                      "FEATURES.md:256",
+                      "FEATURES.md:300"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-004",
+                    "defectClass": "dead-code",
+                    "file": "skills/sdw-batch/scripts/batch_queue.cjs",
+                    "line": 652,
+                    "evidence": "blockingReasons contains an empty `else if (source.converged === false && ...)` branch whose body is only a comment, and reconcileAwaitingMerge destructures `config` (line 774) without using it. Both are dead weight in the new code path.",
+                    "suggestedFix": "Remove the empty converged branch and drop the unused `config` parameter from reconcileAwaitingMerge (or use it for CR-001's SCM query).",
+                    "otherLocations": [
+                      "skills/sdw-batch/scripts/batch_queue.cjs:774"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-005",
+                    "defectClass": "test-fidelity",
+                    "file": "tests/sdw_batch_awaiting_merge.test.cjs",
+                    "line": 1143,
+                    "evidence": "AC2's resume tests verify clearing only through the injected observer aliases, so they stay green while the production CLI has no observation path (CR-001). AC3 also accepts three alternatives (git sync, PR sha present in invoke args, or sha anywhere in the manifest JSON; lines 1445-1449), and AC2 accepts the undocumented status 'merged' (line 1333). The suite therefore does not pin the documented contract.",
+                    "suggestedFix": "Drive the resume tests through a stubbed SCM CLI on PATH (the pattern used elsewhere in this repo) so resume observes a real provider command, and tighten the AC3 assertion to the git work-branch tip and the AC2 assertion to `completed`.",
+                    "otherLocations": [
+                      "tests/sdw_batch_awaiting_merge.test.cjs:1333",
+                      "tests/sdw_batch_awaiting_merge.test.cjs:1445"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Blocking issues: (1) critical, resume has no production pull-request observation, so awaiting_merge can never clear after a real merge (AC2/AC7), verified by reproduction; (2) warning, the multi-alias observer seam is dead code that cannot consume the real async SCM provider; (3) warning, FEATURES.md is not synced with the delivered behavior and still lists 00095 as pending. The new suite passes (16/16) and the full npm test suite passes (899 pass, 1 skipped), so AC8's execution clause holds, but its AC2 coverage relies on the test-only seam. Info: dead converged branch and unused config parameter; test fidelity looseness."
+              },
+              "reportFile": ".sdw/state/00095-fix-sdw-batch-to-await-pull-request-conv/run-1797042852592-00095-fix-sdw-batch-to-await-p/step-7-review-round-1.report.json"
+            },
+            {
+              "round": 2,
+              "report": {
+                "passed": false,
+                "blockingCount": 1,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "missing-pr-state-recording",
+                    "file": "skills/sdw-batch/scripts/batch_queue.cjs",
+                    "line": 1004,
+                    "evidence": "AC5 requires advancing on run completion while recording the open pull request number AND state, but all pull-request observation sits inside the `if (resolveAutoMerge(config, options, manifest))` block (lines 1004-1057). With autoMerge disabled the batch never calls observePullRequest/readScmPullRequestState, and applyRunState -> recordPullRequest (line 540) can only copy state fields that the run state carries. In production sdw-ship-pr writes `pullRequest` as {number,url,head,base,reused,dryRun} with no state/merged (skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1394-1401), so the item ends up with prNumber but no prState/prMerged. Reproduced with runBatch, autoMerge:false, a stubbed `gh` on PATH and the exact ship-pr PR shape: exit 0, item completed, {prNumber:122, prState:null, merged:null, ghQueried:false} - the SCM CLI was not called even though it was available and would have reported MERGED. The AC5 tests hide this because they write openPr()/mergedPr() into the run state (tests/sdw_batch_awaiting_merge.test.cjs:1743, 1773, 1802), a shape the product never produces. batch_protocol.md:25 likewise only promises 'recording the open pull request', so the accepted criterion is silently weakened.",
+                    "suggestedFix": "Hoist the observation/recording out of the resolveAutoMerge guard so every completing item records its PR state, keeping the recorded-state fast path and the pause/sync decisions inside the guard:\n-      if (resolveAutoMerge(config, options, manifest)) {\n-        let effectivePr = finalState.pullRequest || null;\n-        let liveObserved = null;\n-        if (effectivePr) { ...observe when no recorded state... }\n+      let effectivePr = finalState.pullRequest || null;\n+      let liveObserved = null;\n+      if (effectivePr) {\n+        liveObserved = observePullRequest(options, item, finalState)\n+          || readScmPullRequestState(config, prNumberOf(effectivePr));\n+        if (liveObserved) { effectivePr = { ...effectivePr, ...liveObserved }; recordPullRequest(item, liveObserved); }\n+        else recordPullRequest(item, { ...effectivePr, state: finalState.merge && finalState.merge.ok === true ? 'MERGED' : 'OPEN' });\n+      }\n+      if (resolveAutoMerge(config, options, manifest)) {",
+                    "otherLocations": [
+                      "skills/sdw-batch/references/batch_protocol.md:25",
+                      "tests/sdw_batch_awaiting_merge.test.cjs:1743",
+                      "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1394"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "unsafe-checkout-during-sync",
+                    "file": "skills/sdw-batch/scripts/batch_queue.cjs",
+                    "line": 755,
+                    "evidence": "syncWorkBranchAfterMerge runs `git checkout <workBranch>` when the current branch is not the work lane and never restores the previous branch. With a dirty tree whose touched paths are identical on both lanes, checkout succeeds and carries unowned modifications onto the work branch (verified in a scratch repository: on feature/x with an unstaged edit identical in both trees, `git checkout develop` exits 0, prints `M a.txt`, and leaves HEAD on develop). The established sibling implementation blocks on a dirty tree before any switch (skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:858-871) and restores the original branch when the fast-forward fails (897-905); the batch copy has neither guard nor restore, so an autonomous `sdw-batch resume` can relocate the operator's uncommitted work and change the checked-out branch. The existing `update-ref` fallback (line 758) already performs the fast-forward without touching the checkout, so the checkout path adds risk without needing to.",
+                    "suggestedFix": "Prefer the ref-only fast-forward that the fallback already uses, after the ancestry check, and skip/block on a dirty tree instead of switching branches:\n-  const currentBranch = runGit(config, ['branch', '--show-current']).stdout;\n-  let syncResult;\n-  if (currentBranch === workBranch) {\n-    syncResult = runGit(config, ['merge', '--ff-only', targetRef]);\n-  } else {\n-    const checkout = runGit(config, ['checkout', workBranch]);\n-    syncResult = checkout.ok ? runGit(config, ['merge', '--ff-only', targetRef]) : runGit(config, ['update-ref', workRef, targetSha]);\n-  }\n+  const dirty = runGit(config, ['status', '--porcelain']).stdout;\n+  const syncResult = dirty\n+    ? { ok: false, stdout: '', stderr: 'working tree is dirty; refusing to switch branches' }\n+    : runGit(config, ['update-ref', workRef, targetSha]);\nAlternatively reuse sdw-ship-pr's syncWorkBranchAfterMerge (export it) so both skills share one guarded implementation.",
+                    "otherLocations": [
+                      "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:858"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-003",
+                    "defectClass": "dead-assignment",
+                    "file": "skills/sdw-run/scripts/sdw_run.cjs",
+                    "line": 3099,
+                    "evidence": "`state.merge = shipResult.merge` in the Step 8 block is discarded: updateStepState (line 3118) reloads the run state from disk (state_manager.cjs:209) and replaces the in-memory object, and sdw-ship-pr does not persist a top-level merge field (sdw_ship_pr.cjs:1997-2000). Only the re-apply at line 3123 persists the merge outcome, so the first assignment is dead weight in the new AC6 code.",
+                    "suggestedFix": "-          if (shipResult.merge) {\n-            state.merge = shipResult.merge;\n-            prPayload.merge = shipResult.merge;\n-          }\n+          if (shipResult.merge) {\n+            prPayload.merge = shipResult.merge;\n+          }",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/sdw_run.cjs:3123"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Round-1 blockers are fixed: resume now observes the awaited pull request in production (synchronous gh/az query, recorded facts as offline fallback) and one seam remains; FEATURES.md and the counts are synced. Verified end-to-end through the real sdw-batch CLI with a stubbed gh: observed MERGED clears the item without re-execution and exits 0 (prState MERGED), observed OPEN keeps awaiting_merge and exits 1 naming PR #122 plus the recorded failing check and refused merge, and an unavailable SCM CLI falls back to recorded facts. awaiting_merge suite 19/19 passes; full npm test 903 tests, 902 pass, 0 fail, 1 skipped. One blocking gap remains: with autoMerge disabled the completion path never observes or records the pull request state, and the production ship-pr PR record carries no state, so AC5's 'number and state' is only half met (prNumber recorded, prState absent); the AC5 tests mask it by injecting state into the run state. Info: the batch's work-branch sync can check out the work lane with a dirty tree and never restores, unlike the guarded ship-pr helper; and the Step 8 `state.merge` assignment is dead because updateStepState reloads from disk."
+              },
+              "reportFile": ".sdw/state/00095-fix-sdw-batch-to-await-pull-request-conv/run-1797042852592-00095-fix-sdw-batch-to-await-p/step-7-review-round-2.report.json"
+            },
+            {
+              "round": 3,
+              "report": {
+                "passed": false,
+                "blockingCount": 1,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "stale-base-advance-after-failed-sync",
+                    "file": "skills/sdw-batch/scripts/batch_queue.cjs",
+                    "line": 1053,
+                    "evidence": "The work-branch sync decision runs before the retro follow-up stage appends new queue items. `hasNextItem` is computed from `manifest.queue.slice(i + 1)` and the item pauses only when `sync.status === 'failed' && hasNextItem` (line 1054); the same ordering exists on the resume path (hasNextItem at line 933, sync-failure pause at line 934). `applyRetroFollowUp` runs afterwards (line 1073, and line 949 on resume) and `appendFollowUpQueueEntry` pushes a `pending` item into the same `manifest.queue` (line 304) with `manifest.total` bumped, which the same loop then delegates (`for (let i = manifest.currentIndex; i < manifest.queue.length; i += 1)`). So when the sync cannot fast-forward (dirty tree or a work branch that is not an ancestor of the integration tip) and the awaited item is the last entry at decision time, the item is marked `completed` with `workBranchSync.status: 'failed'` recorded only inside the manifest JSON, nothing is logged about the failed sync, the batch exits `0`, and the freshly queued follow-up spec is delegated from the unsynchronized work branch. Reproduced end-to-end with a scratch repo (main ahead of develop holding the \"merged\" commit, dirty tree, single queued spec, `retro.followUp: 'queue'`, recorded `pullRequest: {state:'MERGED'}`): resume returned 0, manifest became `completed`, `develop` stayed at the pre-merge tip while `main` was one commit ahead, and the queued `00009-followup-RETRO-1` was delegated with `develop` at that stale tip; `queue[0].workBranchSync.reason` was \"working tree is dirty; refusing to switch branches\". This contradicts AC3 (\"create its feature branch from the synchronized work-branch tip containing every previously merged queue item\") and spec Notes line 53 (\"if synchronization cannot fast-forward the work branch, AC4 halt naming the divergent branch applies instead of creating the feature branch from a stale base\"), and it is the same stale-base class the specification exists to remove.",
+                    "suggestedFix": "Run the retro follow-up stage before computing whether an item remains, so follow-ups queued in this same pass count as the next spec, then drop the now-duplicate call on the success path. Same reordering is needed in the awaiting_merge resume branch (lines 931-949):\n-        if (effectivePr && isMergedPr(effectivePr)) {\n-          const sync = syncWorkBranchAfterMerge(config, { item, state: finalState, options });\n-          const hasNextItem = manifest.queue.slice(i + 1).some(next => next.status !== 'completed' && next.status !== 'already_implemented');\n+        if (effectivePr && isMergedPr(effectivePr)) {\n+          applyRetroFollowUp({ config, manifest, item, options, deps: options._retroDeps });\n+          const sync = syncWorkBranchAfterMerge(config, { item, state: finalState, options });\n+          const hasNextItem = manifest.queue.slice(i + 1).some(next => next.status !== 'completed' && next.status !== 'already_implemented');\n(keep `applyRetroFollowUp` idempotent or make the later call conditional on the item not having been processed).",
+                    "otherLocations": [
+                      "skills/sdw-batch/scripts/batch_queue.cjs:933",
+                      "skills/sdw-batch/scripts/batch_queue.cjs:949",
+                      "skills/sdw-batch/scripts/batch_queue.cjs:1073",
+                      "skills/sdw-batch/scripts/batch_queue.cjs:304"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "dead-assignment",
+                    "file": "skills/sdw-run/scripts/sdw_run.cjs",
+                    "line": 3102,
+                    "evidence": "`state.reviewConvergence = shipResult.reviewConvergence` in the Step 8 block is discarded: `stateManager.updateStepState` (line 3117) reloads the run state from disk and returns the reloaded object (state_manager.cjs:209), replacing the in-memory object that this assignment targets. The value only persists through the re-apply from `prPayload` at line 3123. Round-2 CR-003 removed the identical dead `state.merge` assignment but left this one, so the same defect class survives in the new AC6 code.",
+                    "suggestedFix": "-          if (shipResult.reviewConvergence) {\n-            state.reviewConvergence = shipResult.reviewConvergence;\n-          }\n           prPayload.reviewConvergence = shipResult.reviewConvergence;\n(keep the top-level re-apply after updateStepState at line 3123, which is the one that persists).",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/sdw_run.cjs:3123",
+                      "skills/sdw-run/scripts/state_manager.cjs:209"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Round-2 blocker CR-001 is fixed and verified: pull-request observation and recording were hoisted out of the resolveAutoMerge guard, so with autoMerge disabled a completing item observes the live SCM state (gh/az query) when the recorded pull request carries none and records prNumber/prState/prMerged; the AC5 regression test with the real sdw-ship-pr PR shape and a stubbed gh passes. CR-002 (unsafe checkout) is resolved by the dirty-tree guard plus ref-only fast-forward, and CR-003 is resolved for merge but its class survives as the new reviewConvergence assignment (info). Verification: sdw_batch_awaiting_merge suite 21/21 passes, full npm test 905 tests with 904 pass, 0 fail, 1 skipped; spec authoring validation PASS and sdw-rules doctor PASS; FEATURES.md counts (65 completed, 15 archived) match the registry. Remaining blocker: the sync-failure halt still evaluates \"is there a next spec\" before the retro follow-up stage appends follow-ups, so a failed work-branch sync (dirty tree or divergent branch) on the last queue entry completes silently and delegates a just-queued follow-up spec from a stale base, contrary to AC3 and Notes line 53; reproduced end-to-end."
+              },
+              "reportFile": ".sdw/state/00095-fix-sdw-batch-to-await-pull-request-conv/run-1797042852592-00095-fix-sdw-batch-to-await-p/step-7-review-round-3.report.json"
+            },
+            {
+              "round": 4,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "silent-sync-failure-on-final-item",
+                    "file": "skills/sdw-batch/scripts/batch_queue.cjs",
+                    "line": 945,
+                    "evidence": "Both merged paths only pause on a failed work-branch sync when a later queue item exists (`sync.status === 'failed' && hasNextItem`, resume line 945, completion line 1072), so when the awaited item is the last entry the item is marked `completed`, the manifest ends `completed`, and the batch exits 0 although `workBranchSync.status` is `failed`. Reproduced through the real CLI with a scratch repo (PR merged, `branching.workBranch: develop`, `integrationBranch: main`, an unowned dirty `base.txt`): resume printed only \"cleared awaiting_merge without re-executing its run\" (no sync-failure message), exited 0, and `queue[0].workBranchSync.reason` was \"working tree is dirty; refusing to switch branches\" while `develop` stayed at the pre-merge tip. This does not violate AC3 literally (no next feature branch is created in this batch), but spec Notes line 53 expects a non-fast-forwardable work branch to halt naming the branch, and the only trace of the failure is the manifest JSON.",
+                    "suggestedFix": "Surface the failed sync even when no next item remains, e.g.:\n-      if (sync.status === 'failed' && hasNextItem) {\n+      if (sync.status === 'failed') {\n         item.status = 'awaiting_merge';\n...\n       }\nand let the operator resume after cleaning the tree, or at minimum emit a `say(...)` warning naming `sync.reason` and exit non-zero when the sync failed on the final item.",
+                    "otherLocations": [
+                      "skills/sdw-batch/scripts/batch_queue.cjs:1072"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "duplicated-sync-drops-push-key",
+                    "file": "skills/sdw-batch/scripts/batch_queue.cjs",
+                    "line": 768,
+                    "evidence": "`syncWorkBranchAfterMerge` duplicates the post-merge sync that `sdw-ship-pr` already owns, but the copy omits the supported `branching.pushSyncedWorkBranch` option (schema default false; `sdw-ship-pr` pushes at skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:907). In a distinct-lane gitflow (`workBranch: develop`, `integrationBranch: main`) the batch fast-forwards local `develop` to the `origin/main` tip by `update-ref` (line 768) and never pushes, so local `develop` is ahead of `origin/develop`. The next delegated `sdw-run` activation runs `git fetch origin develop:develop` (skills/sdw-run/scripts/sdw_run.cjs:1368) because the checkout is left on the previous feature branch; the fetch is refused as non-fast-forward (reproduced in a scratch repo: `! [rejected] develop -> develop (non-fast-forward)`), activation returns 1, and the next item fails/halts. This repo's same-lane config (`workBranch == integrationBranch == develop`) is unaffected, and the same activation fetch can already fail on a locally-ahead work branch without this spec, so it is not introduced by AC3 for the configured lane; it is a fidelity gap against the sibling implementation and a surprise for consumers using distinct lanes with `pushSyncedWorkBranch`.",
+                    "suggestedFix": "Reuse the ship-pr helper (export `syncWorkBranchAfterMerge` from skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs and call it here), or at least honor the option after the ref-only fast-forward:\n+  if (syncResult.ok && branching.pushSyncedWorkBranch) {\n+    const push = runGit(config, ['push', 'origin', workBranch]);\n+    if (!push.ok) return { status: 'failed', workBranch, integrationBranch, target: targetSha, reason: `fast-forward applied but push failed: ${push.stderr || push.stdout}` };\n+  }",
+                    "otherLocations": [
+                      "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:907",
+                      "skills/sdw-run/scripts/sdw_run.cjs:1368",
+                      ".sdw/config.schema.json:315"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Fresh-context round 4: no blocking findings. Round-3 CR-001 is fixed and verified end-to-end: the retro follow-up stage now runs before the `hasNextItem` decision on both merged paths, and a reproduction (dirty tree, queued high-severity retro candidate, gh reporting MERGED) leaves the item `awaiting_merge`, keeps the follow-up `pending`, and exits 1 naming the sync failure. Round-3 CR-002 (dead `state.reviewConvergence`) is removed. Production CLI reproductions with a stubbed `gh` confirm AC1/AC2/AC3/AC4/AC7: MERGED clears the item without re-execution and fast-forwards the work branch so the next base contains the merge; OPEN with recorded failing checks/threads/refused merge pauses with the PR number and each reason; autoMerge-disabled completion records `prNumber`/`prState`. AC6 is recorded at run-state top level (`pullRequest`, `merge` with requested/attempted/ok/reason, `reviewConvergence`, `branchingSync`) after `updateStepState` reload. Tests: `sdw_batch_awaiting_merge.test.cjs` 21/21 pass; full `npm test` 905 tests, 904 pass, 0 fail, 1 skipped. Spec authoring validation PASS (8 ACs); `sdw-rules doctor` PASS; registry/FEATURES counts match (65 completed, 15 archived). Remaining non-blocking notes: a failed work-branch sync on the final item completes silently (manifest-only evidence), and the batch's duplicated sync helper ignores `pushSyncedWorkBranch`, which can strand the next delegation in a distinct-lane gitflow."
+              },
+              "reportFile": ".sdw/state/00095-fix-sdw-batch-to-await-pull-request-conv/run-1797042852592-00095-fix-sdw-batch-to-await-p/step-7-review-round-4.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-12T03:30:16.694Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00095-fix-sdw-batch-to-await-pull-request-conv): implement 00095-fix-sdw-batch-to-await-pull-request-conv",
+        "specSlug": "00095-fix-sdw-batch-to-await-pull-request-conv",
+        "head": "feature/00095-fix-sdw-batch-to-await-pull-request-conv",
+        "base": "master",
+        "baseCommit": "35190aa8b073205f9a4db282673fc2d05c9ebda3",
+        "deliveryCommit": "d7e9d968bc06fdabc8bd39de43160591586cfc9f",
+        "score": 10,
+        "completedAt": "2026-12-12T03:28:40.521Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "125",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/125",
+          "head": "feature/00095-fix-sdw-batch-to-await-pull-request-conv",
+          "base": "develop",
+          "reused": false,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00095-fix-sdw-batch-to-await-pull-request-conv",
+        "branchingSync": {
+          "status": "skipped",
+          "reason": "pull request not observed as MERGED",
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-12T03:30:16.692Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": false,
+          "reason": null,
+          "error": "GitHub mergePullRequest failed: X Pull request jpolvora/spec-driven-workflow#125 is not mergeable: the base branch policy prohibits the merge.\nTo have the pull request merged after all the requirements have been met, add the `--auto` flag.\nTo use administrator privileges to immediately merge the pull request, add the `--admin` flag.",
+          "durationMs": 783
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 2,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 6063,
+            "polls": 2
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      },
+      "completedAt": "2026-12-12T03:30:16.703Z"
+    }
+  },
+  "errors": [],
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "125",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/125",
+    "head": "feature/00095-fix-sdw-batch-to-await-pull-request-conv",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": false,
+    "reason": null,
+    "error": "GitHub mergePullRequest failed: X Pull request jpolvora/spec-driven-workflow#125 is not mergeable: the base branch policy prohibits the merge.\nTo have the pull request merged after all the requirements have been met, add the `--auto` flag.\nTo use administrator privileges to immediately merge the pull request, add the `--admin` flag.",
+    "durationMs": 783
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 2,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6063,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797042852592-00095-fix-sdw-batch-to-await-p --root \"/home/jone/source/spec-driven-workflow\"",
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00095-fix-sdw-batch-to-await-pull-request-conv/run-1797042852592-00095-fix-sdw-batch-to-await-p/run-1797042852592-00095-fix-sdw-batch-to-await-p.retro.md",
+    "reportJson": ".sdw/state/00095-fix-sdw-batch-to-await-pull-request-conv/run-1797042852592-00095-fix-sdw-batch-to-await-p/run-1797042852592-00095-fix-sdw-batch-to-await-p.retro.json",
+    "error": null,
+    "ranAt": "2026-12-12T03:30:16.715Z"
+  }
+}

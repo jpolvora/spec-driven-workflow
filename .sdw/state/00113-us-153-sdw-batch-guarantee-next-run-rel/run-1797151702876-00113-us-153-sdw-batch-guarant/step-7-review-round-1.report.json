@@ -1,0 +1,31 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "silent-failure-path",
+      "file": "skills/sdw-batch/scripts/batch_queue.cjs",
+      "line": 729,
+      "evidence": "harnessChangedFiles() collapses every git failure and every empty diff into the same `[]` (lines 729-733: `if (!result.ok || !result.stdout) return [];`). recordHarnessAtDelegation() only prints the notice when `changedFiles.length > 0` (line 761), so when the recorded `previous.harnessHead` is no longer resolvable (pruned/orphaned commit, shallow clone) or `git diff` errors while the two digests still differ, the harness change is detected by digest but silently reported as 'unchanged': no notice, no record, no diagnostic. AC2's guarantee ('never silent') then degrades to silence with no way for the operator to tell the difference. This path is not covered by tests/sdw_batch_harness_reload.test.cjs (all fixtures keep every recorded head reachable).",
+      "suggestedFix": "@@ function harnessChangedFiles(config, fromHead, toHead) @@\n   const result = runGit(config, ['diff', '--name-only', fromHead, toHead, '--', ...HARNESS_PATHS]);\n-  if (!result.ok || !result.stdout) return [];\n+  if (!result.ok) {\n+    // Digests differ but the file list is unavailable: never fall back to\n+    // silence; surface the change with the head marker instead of a file list.\n+    return [`(unavailable: ${fromHead}..${toHead})`];\n+  }\n+  if (!result.stdout) return [];",
+      "otherLocations": [
+        "skills/sdw-batch/scripts/batch_queue.cjs:760"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "documentation-drift",
+      "file": "skills/sdw-batch/SKILL.md",
+      "line": 34,
+      "evidence": "SKILL.md describes the fingerprint surface as '`skills/`, `.agents/skills/`, and the root instructions file when present', but the implementation hardcodes the literal `AGENTS.md` (batch_queue.cjs:15 `HARNESS_PATHS = ['skills', '.agents/skills', 'AGENTS.md']`) and batch_protocol.md:29 / README.md / FEATURES.md all name `AGENTS.md`. A consumer whose root instructions file is named differently reads the SKILL body as a guarantee it does not get; the spec (out-of-scope item 4) deliberately limits the surface to `AGENTS.md`.",
+      "suggestedFix": "- Harness reload between items: each delegation records a `harnessDigest` of the harness surface (`skills/`, `.agents/skills/`, and the root instructions file when present) at HEAD in the manifest item;\n+ Harness reload between items: each delegation records a `harnessDigest` of the harness surface (`skills/`, `.agents/skills/`, `AGENTS.md`) at HEAD in the manifest item;",
+      "otherLocations": [
+        "skills/sdw-batch/scripts/batch_queue.cjs:15"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Clean review, no blocking findings. AC1-AC5 hold: the digest is written to the manifest before each fresh delegation (batch_queue.cjs:1084), a completed-item harness change yields exactly one notice plus a `harnessReload` record on the immediate next item (batch_queue.cjs:743-767), the record is handed to the run via `--harness-reload` (batch_queue.cjs:510), persisted verbatim in run state (sdw_run.cjs:1543) and rendered in the Step 2 artifact (artifact_writer.cjs:59-70), and an unchanged or non-harness-only HEAD move stays exactly silent. Both protocols state the host-driven reload obligation. Verified empirically on Node 22: `node --test tests/sdw_batch_harness_reload.test.cjs` 13/13 pass; full `npm test` 1128 pass, 0 fail, 1 skipped; `validate_spec.cjs --mode=authoring` PASS; `sdw_rules doctor` 15 skills, 0 violations; working tree clean, deployment touches only the 12 declared files (no run-state artifacts committed). Two informational notes: a git-diff failure can turn a digest-detected change into silence (CR-001), and SKILL.md wording about the root instructions file drifts from the hardcoded `AGENTS.md` surface (CR-002)."
+}

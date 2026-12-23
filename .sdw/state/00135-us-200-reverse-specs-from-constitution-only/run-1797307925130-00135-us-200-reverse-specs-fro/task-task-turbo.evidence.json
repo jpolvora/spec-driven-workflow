@@ -1,0 +1,82 @@
+{
+  "taskId": "task-turbo",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4", "AC5", "AC6", "AC7", "AC8", "AC9"],
+  "filesChanged": [
+    "skills/sdw-project/scripts/sdw_project.cjs",
+    "skills/sdw-project/SKILL.md",
+    "skills/sdw-project/references/constitution_format.md",
+    "skills/sdw-router/SKILL.md",
+    "skills/sdw-router/references/routing_table.md",
+    "docs/index.html",
+    "tests/sdw_project_reverse_specs.test.cjs"
+  ],
+  "acEvidence": {
+    "AC1": "tests/sdw_project_reverse_specs.test.cjs::AC1: only the constitution bundle is read; escaping links are not followed and related in-bundle links are",
+    "AC2": "tests/sdw_project_reverse_specs.test.cjs::AC2: non-empty output refuses without --force untouched; --force replaces the whole directory; originals and registry untouched",
+    "AC3": "tests/sdw_project_reverse_specs.test.cjs::AC3 inline mode: one spec per area in router order, architecture first only when present",
+    "AC4": "tests/sdw_project_reverse_specs.test.cjs::AC8 round trip: enriched bootstrap, originals removed, bundle alone regenerates authoring-valid specs without superseded wording",
+    "AC5": "tests/sdw_project_reverse_specs.test.cjs::AC8 round trip: enriched bootstrap, originals removed, bundle alone regenerates authoring-valid specs without superseded wording",
+    "AC6": "tests/sdw_project_reverse_specs.test.cjs::AC6: broken area link is reported, marked as a gap, and remaining areas still convert",
+    "AC7": "tests/sdw_project_reverse_specs.test.cjs::AC7: disabled constitution exits 0 writing nothing and no delivery hook invokes reverse-specs",
+    "AC8": "tests/sdw_project_reverse_specs.test.cjs::AC8 round trip: enriched bootstrap, originals removed, bundle alone regenerates authoring-valid specs without superseded wording",
+    "AC9": "tests/sdw_project_reverse_specs.test.cjs::AC9: sdw-spec scanners never mistake reverse-specs output for real specifications"
+  },
+  "tests": [
+    {
+      "name": "node --check sdw_project.cjs",
+      "status": "passed",
+      "command": "node --check skills/sdw-project/scripts/sdw_project.cjs (Node v22.23.5 via PATH prefix)",
+      "result": "exit 0"
+    },
+    {
+      "name": "focused reverse-specs tests iteration 1",
+      "status": "failed",
+      "command": "node --test tests/sdw_project_reverse_specs.test.cjs",
+      "result": "exit 1: 9 tests, 2 pass, 7 fail (verbatim AC-prefixed Description bullets broke validator AC sequence); fixed by stripping AC prefixes in Description rendering"
+    },
+    {
+      "name": "focused reverse-specs tests iteration 2",
+      "status": "failed",
+      "command": "node --test tests/sdw_project_reverse_specs.test.cjs",
+      "result": "exit 1: 9 tests, 8 pass, 1 fail (new test asserted uppercase ALPHA absent from fixture text); corrected the test assertion"
+    },
+    {
+      "name": "focused reverse-specs tests final",
+      "status": "passed",
+      "command": "node --test tests/sdw_project_reverse_specs.test.cjs",
+      "result": "exit 0: 9 tests, 9 pass, 0 fail"
+    },
+    {
+      "name": "real constitution bundle dogfood in temp project",
+      "status": "passed",
+      "command": "copied .sdw/specs/constitution.md and constitution/ into a temp project, ran sdw_project.cjs reverse-specs --root <temp> --json, then validate_spec.cjs --mode=authoring on every generated file",
+      "result": "exit 0: 16 written, 0 gaps; all 16 generated specs pass authoring validation; no original spec filename or index.specs.md references"
+    },
+    {
+      "name": "site build and site tests after skill doc changes",
+      "status": "passed",
+      "command": "node scripts/build-site.cjs && node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "exit 0: 46 tests, 45 pass, 1 skipped"
+    },
+    {
+      "name": "full suite first run",
+      "status": "failed",
+      "command": "npm test (Node v22.23.5, NODE_TEST_CONTEXT unset)",
+      "result": "exit 1: 1565 tests, 1563 pass, 1 fail (docs/index.html freshness), 1 skipped; fixed by regenerating the site island"
+    },
+    {
+      "name": "full suite final run",
+      "status": "passed",
+      "command": "npm test (Node v22.23.5, NODE_TEST_CONTEXT unset)",
+      "result": "exit 0: 1565 tests, 1564 pass, 0 fail, 1 skipped"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0: 15 skills verified with 0 violations"
+    }
+  ],
+  "summary": "Added the experimental bundle-only sdw-project reverse-specs subcommand (router plus in-constitution linked files in split or inline mode, generate-then-swap output fenced to {areasDir}/reverse-specs with refusal without --force, router-order numbering with architecture first, broken-link/missing-detail gaps marked in output, missing router failing non-zero, disabled no-op) plus sdw-project/router docs, regenerated site island, and a 9-test black-box suite covering AC1-AC9 including the 00134 round trip with originals removed."
+}

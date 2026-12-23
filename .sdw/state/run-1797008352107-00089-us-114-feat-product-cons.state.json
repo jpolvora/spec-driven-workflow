@@ -1,0 +1,1365 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797008352107-00089-us-114-feat-product-cons",
+  "specSlug": "00089-us-114-feat-product-constitution-option",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00089-us-114-feat-product-constitution-option.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-11T16:59:12.109Z",
+  "updatedAt": "2026-12-11T17:37:01.464Z",
+  "baseCommit": "fef46e7a016a70e64a62c675d9832f57aeb551eb",
+  "refineMode": false,
+  "deliveryCommitCreated": true,
+  "branch": "feature/00089-us-114-feat-product-constitution-option",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00089-us-114-feat-product-constitution-option",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "skipped",
+    "reason": "pull request not observed as MERGED",
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-11T17:46:08.163Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "403b4b7a6d50cfc2da690a2e10f76e8230b18181",
+  "reviewCommit": "ddf739a9c58e80f185579a69d86a4f072a0de176",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "00089-us-114-feat-product-constitution-option — Test Authoring (Core Logic & Foundation)",
+      "description": "Author failing tests strictly asserting core logic acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4",
+        "AC5",
+        "AC6",
+        "AC7",
+        "AC8"
+      ],
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: product constitution — optional auto-maintained current-state document (sdw-project skill).",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are authoring tests for Task 1 (Core Logic) of \"00089-us-114-feat-product-constitution-option\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall resolve the constitution configuration from `.sdw/config.json` `constitution.enabled` (default `false`), `constitution.file` (default `{specsDir}/constitution.md`), `constitution.areasDir` (default `{fileDir}/constitution`) and `constitution.splitLines` (default `300`) when those keys are absent.\n- AC2: While `constitution.enabled` is `false`, the system shall make `sdw-project update`, `sdw-project bootstrap` and the delivery hook exit `0` writing no constitution file.\n- AC3: If `constitution.enabled` is not a boolean or `constitution.file` or `constitution.areasDir` resolves outside the project root, then the system shall fail validation in `sdw-config check` naming the invalid key.\n- AC4: The system shall maintain the constitution router file with a managed header, a project summary, an area index linking each area subfile, and an implemented-spec ledger recording prefix, slug and processing order for every folded specification.\n- AC5: Where the router file exceeds `constitution.splitLines` lines, the system shall move full area content into `{areasDir}/area-<area-slug>.md` subfiles and shall keep only summaries and links in the router file.\n- AC6: When `sdw-project update --spec <slug>` runs for an implemented specification, the system shall fold that specification's delivered behavior into its area section and ledger entry without altering unrelated areas.\n- AC7: When `sdw-project bootstrap` runs, the system shall process every implemented specification in registry order and shall produce the complete constitution from those specifications alone.\n- AC8: The system shall derive constitution content only from implemented specification files and shall not describe any feature that no implemented specification delivered.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for feat: product constitution — optional auto-maintained current-state document (sdw-project skill).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "00089-us-114-feat-product-constitution-option — Core Logic & Foundation",
+      "description": "Implement core modules, state management, and baseline logic to satisfy test suite without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4",
+        "AC5",
+        "AC6",
+        "AC7",
+        "AC8"
+      ],
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        ".sdw/config.json",
+        "skills/sdw-config/references/config.schema.json",
+        ".sdw/specs/constitution.md",
+        ".sdw/specs/constitution/area-chatbots.md",
+        "references/constitution_format.md",
+        "scripts/sdw_project.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: product constitution — optional auto-maintained current-state document (sdw-project skill).",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are implementing Task 1 (Core Logic) for \"00089-us-114-feat-product-constitution-option\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The system shall resolve the constitution configuration from `.sdw/config.json` `constitution.enabled` (default `false`), `constitution.file` (default `{specsDir}/constitution.md`), `constitution.areasDir` (default `{fileDir}/constitution`) and `constitution.splitLines` (default `300`) when those keys are absent.\n- AC2: While `constitution.enabled` is `false`, the system shall make `sdw-project update`, `sdw-project bootstrap` and the delivery hook exit `0` writing no constitution file.\n- AC3: If `constitution.enabled` is not a boolean or `constitution.file` or `constitution.areasDir` resolves outside the project root, then the system shall fail validation in `sdw-config check` naming the invalid key.\n- AC4: The system shall maintain the constitution router file with a managed header, a project summary, an area index linking each area subfile, and an implemented-spec ledger recording prefix, slug and processing order for every folded specification.\n- AC5: Where the router file exceeds `constitution.splitLines` lines, the system shall move full area content into `{areasDir}/area-<area-slug>.md` subfiles and shall keep only summaries and links in the router file.\n- AC6: When `sdw-project update --spec <slug>` runs for an implemented specification, the system shall fold that specification's delivered behavior into its area section and ledger entry without altering unrelated areas.\n- AC7: When `sdw-project bootstrap` runs, the system shall process every implemented specification in registry order and shall produce the complete constitution from those specifications alone.\n- AC8: The system shall derive constitution content only from implemented specification files and shall not describe any feature that no implemented specification delivered.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for feat: product constitution — optional auto-maintained current-state document (sdw-project skill)."
+    },
+    {
+      "id": "task-2-test",
+      "role": "test_author",
+      "title": "00089-us-114-feat-product-constitution-option — Test Authoring (Workflows & Integration)",
+      "description": "Author failing tests strictly asserting downstream workflow and integration criteria without modifying production code.",
+      "coveredAcs": [
+        "AC9",
+        "AC10",
+        "AC11",
+        "AC12",
+        "AC13",
+        "AC14",
+        "AC15"
+      ],
+      "dependencies": [
+        "task-1-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: product constitution — optional auto-maintained current-state document (sdw-project skill).",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are authoring tests for Task 2 (Workflows & Integration) of \"00089-us-114-feat-product-constitution-option\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC9: If an update or bootstrap produces content identical to the files on disk, then the system shall write nothing and report `skipped: unchanged`.\n- AC10: When `sdw-ship-pr` prepares a delivery for a specification while the constitution is enabled, the system shall run `sdw-project update --spec <slug>` in the pre-PR gates and shall include the changed constitution files in the delivery commit before push.\n- AC11: When `sdw-batch` delivers a specification through its delegated `sdw-run`, the system shall update the constitution through the same delivery hook with no batch-specific constitution logic.\n- AC12: When `sdw-project check` runs while the constitution is enabled, the system shall report implemented specifications missing from the ledger, ledger entries without a specification file and stale areas, and shall exit `1` when any drift is found.\n- AC13: The system shall provide the autoloaded `sdw-project` skill routed by `sdw-router` for constitution intents and shall record in `sdw-rules` the rule to update the constitution after delivering a specification when the constitution is enabled.\n- AC14: If the constitution update fails during delivery, then the system shall record the failure in the delivery report and shall continue the delivery so a later `sdw-project check` reports the drift.\n- AC15: The system shall write constitution files atomically using only the Node.js standard library.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    },
+    {
+      "id": "task-2-impl",
+      "role": "implementation",
+      "title": "00089-us-114-feat-product-constitution-option — Workflows, Verification & PR Integration",
+      "description": "Implement downstream workflow loops, reviews, and integrations to satisfy test suite without modifying test files.",
+      "coveredAcs": [
+        "AC9",
+        "AC10",
+        "AC11",
+        "AC12",
+        "AC13",
+        "AC14",
+        "AC15"
+      ],
+      "dependencies": [
+        "task-2-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        ".sdw/config.json",
+        "skills/sdw-config/references/config.schema.json",
+        ".sdw/specs/constitution.md",
+        ".sdw/specs/constitution/area-chatbots.md",
+        "references/constitution_format.md",
+        "scripts/sdw_project.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: product constitution — optional auto-maintained current-state document (sdw-project skill).",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are implementing Task 2 (Workflows & Integration) for \"00089-us-114-feat-product-constitution-option\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC9: If an update or bootstrap produces content identical to the files on disk, then the system shall write nothing and report `skipped: unchanged`.\n- AC10: When `sdw-ship-pr` prepares a delivery for a specification while the constitution is enabled, the system shall run `sdw-project update --spec <slug>` in the pre-PR gates and shall include the changed constitution files in the delivery commit before push.\n- AC11: When `sdw-batch` delivers a specification through its delegated `sdw-run`, the system shall update the constitution through the same delivery hook with no batch-specific constitution logic.\n- AC12: When `sdw-project check` runs while the constitution is enabled, the system shall report implemented specifications missing from the ledger, ledger entries without a specification file and stale areas, and shall exit `1` when any drift is found.\n- AC13: The system shall provide the autoloaded `sdw-project` skill routed by `sdw-router` for constitution intents and shall record in `sdw-rules` the rule to update the constitution after delivering a specification when the constitution is enabled.\n- AC14: If the constitution update fails during delivery, then the system shall record the failure in the delivery report and shall continue the delivery so a later `sdw-project check` reports the drift.\n- AC15: The system shall write constitution files atomically using only the Node.js standard library.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-11T16:59:12.112Z",
+      "completedAt": "2026-12-11T16:59:12.115Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-11T16:59:12.117Z",
+      "completedAt": "2026-12-11T16:59:12.126Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            ".sdw/config.json",
+            "skills/sdw-config/references/config.schema.json",
+            ".sdw/specs/constitution.md",
+            ".sdw/specs/constitution/area-chatbots.md",
+            "references/constitution_format.md",
+            "scripts/sdw_project.cjs"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: product constitution — optional auto-maintained current-state document (sdw-project skill).",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      },
+      "artifact": ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/00089-us-114-feat-product-constitution-option-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-11T16:59:12.128Z",
+      "completedAt": "2026-12-11T16:59:12.138Z",
+      "output": {
+        "complexity": {
+          "acCount": 15,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "complex",
+          "isComplex": true
+        },
+        "totalTasks": 4,
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00089-us-114-feat-product-constitution-option — Test Authoring (Core Logic & Foundation)",
+            "description": "Author failing tests strictly asserting core logic acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8"
+            ],
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: product constitution — optional auto-maintained current-state document (sdw-project skill).",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are authoring tests for Task 1 (Core Logic) of \"00089-us-114-feat-product-constitution-option\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall resolve the constitution configuration from `.sdw/config.json` `constitution.enabled` (default `false`), `constitution.file` (default `{specsDir}/constitution.md`), `constitution.areasDir` (default `{fileDir}/constitution`) and `constitution.splitLines` (default `300`) when those keys are absent.\n- AC2: While `constitution.enabled` is `false`, the system shall make `sdw-project update`, `sdw-project bootstrap` and the delivery hook exit `0` writing no constitution file.\n- AC3: If `constitution.enabled` is not a boolean or `constitution.file` or `constitution.areasDir` resolves outside the project root, then the system shall fail validation in `sdw-config check` naming the invalid key.\n- AC4: The system shall maintain the constitution router file with a managed header, a project summary, an area index linking each area subfile, and an implemented-spec ledger recording prefix, slug and processing order for every folded specification.\n- AC5: Where the router file exceeds `constitution.splitLines` lines, the system shall move full area content into `{areasDir}/area-<area-slug>.md` subfiles and shall keep only summaries and links in the router file.\n- AC6: When `sdw-project update --spec <slug>` runs for an implemented specification, the system shall fold that specification's delivered behavior into its area section and ledger entry without altering unrelated areas.\n- AC7: When `sdw-project bootstrap` runs, the system shall process every implemented specification in registry order and shall produce the complete constitution from those specifications alone.\n- AC8: The system shall derive constitution content only from implemented specification files and shall not describe any feature that no implemented specification delivered.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for feat: product constitution — optional auto-maintained current-state document (sdw-project skill).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00089-us-114-feat-product-constitution-option — Core Logic & Foundation",
+            "description": "Implement core modules, state management, and baseline logic to satisfy test suite without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              ".sdw/config.json",
+              "skills/sdw-config/references/config.schema.json",
+              ".sdw/specs/constitution.md",
+              ".sdw/specs/constitution/area-chatbots.md",
+              "references/constitution_format.md",
+              "scripts/sdw_project.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: product constitution — optional auto-maintained current-state document (sdw-project skill).",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are implementing Task 1 (Core Logic) for \"00089-us-114-feat-product-constitution-option\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The system shall resolve the constitution configuration from `.sdw/config.json` `constitution.enabled` (default `false`), `constitution.file` (default `{specsDir}/constitution.md`), `constitution.areasDir` (default `{fileDir}/constitution`) and `constitution.splitLines` (default `300`) when those keys are absent.\n- AC2: While `constitution.enabled` is `false`, the system shall make `sdw-project update`, `sdw-project bootstrap` and the delivery hook exit `0` writing no constitution file.\n- AC3: If `constitution.enabled` is not a boolean or `constitution.file` or `constitution.areasDir` resolves outside the project root, then the system shall fail validation in `sdw-config check` naming the invalid key.\n- AC4: The system shall maintain the constitution router file with a managed header, a project summary, an area index linking each area subfile, and an implemented-spec ledger recording prefix, slug and processing order for every folded specification.\n- AC5: Where the router file exceeds `constitution.splitLines` lines, the system shall move full area content into `{areasDir}/area-<area-slug>.md` subfiles and shall keep only summaries and links in the router file.\n- AC6: When `sdw-project update --spec <slug>` runs for an implemented specification, the system shall fold that specification's delivered behavior into its area section and ledger entry without altering unrelated areas.\n- AC7: When `sdw-project bootstrap` runs, the system shall process every implemented specification in registry order and shall produce the complete constitution from those specifications alone.\n- AC8: The system shall derive constitution content only from implemented specification files and shall not describe any feature that no implemented specification delivered.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for feat: product constitution — optional auto-maintained current-state document (sdw-project skill)."
+          },
+          {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00089-us-114-feat-product-constitution-option — Test Authoring (Workflows & Integration)",
+            "description": "Author failing tests strictly asserting downstream workflow and integration criteria without modifying production code.",
+            "coveredAcs": [
+              "AC9",
+              "AC10",
+              "AC11",
+              "AC12",
+              "AC13",
+              "AC14",
+              "AC15"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: product constitution — optional auto-maintained current-state document (sdw-project skill).",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are authoring tests for Task 2 (Workflows & Integration) of \"00089-us-114-feat-product-constitution-option\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC9: If an update or bootstrap produces content identical to the files on disk, then the system shall write nothing and report `skipped: unchanged`.\n- AC10: When `sdw-ship-pr` prepares a delivery for a specification while the constitution is enabled, the system shall run `sdw-project update --spec <slug>` in the pre-PR gates and shall include the changed constitution files in the delivery commit before push.\n- AC11: When `sdw-batch` delivers a specification through its delegated `sdw-run`, the system shall update the constitution through the same delivery hook with no batch-specific constitution logic.\n- AC12: When `sdw-project check` runs while the constitution is enabled, the system shall report implemented specifications missing from the ledger, ledger entries without a specification file and stale areas, and shall exit `1` when any drift is found.\n- AC13: The system shall provide the autoloaded `sdw-project` skill routed by `sdw-router` for constitution intents and shall record in `sdw-rules` the rule to update the constitution after delivering a specification when the constitution is enabled.\n- AC14: If the constitution update fails during delivery, then the system shall record the failure in the delivery report and shall continue the delivery so a later `sdw-project check` reports the drift.\n- AC15: The system shall write constitution files atomically using only the Node.js standard library.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          },
+          {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00089-us-114-feat-product-constitution-option — Workflows, Verification & PR Integration",
+            "description": "Implement downstream workflow loops, reviews, and integrations to satisfy test suite without modifying test files.",
+            "coveredAcs": [
+              "AC9",
+              "AC10",
+              "AC11",
+              "AC12",
+              "AC13",
+              "AC14",
+              "AC15"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              ".sdw/config.json",
+              "skills/sdw-config/references/config.schema.json",
+              ".sdw/specs/constitution.md",
+              ".sdw/specs/constitution/area-chatbots.md",
+              "references/constitution_format.md",
+              "scripts/sdw_project.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: product constitution — optional auto-maintained current-state document (sdw-project skill).",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are implementing Task 2 (Workflows & Integration) for \"00089-us-114-feat-product-constitution-option\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC9: If an update or bootstrap produces content identical to the files on disk, then the system shall write nothing and report `skipped: unchanged`.\n- AC10: When `sdw-ship-pr` prepares a delivery for a specification while the constitution is enabled, the system shall run `sdw-project update --spec <slug>` in the pre-PR gates and shall include the changed constitution files in the delivery commit before push.\n- AC11: When `sdw-batch` delivers a specification through its delegated `sdw-run`, the system shall update the constitution through the same delivery hook with no batch-specific constitution logic.\n- AC12: When `sdw-project check` runs while the constitution is enabled, the system shall report implemented specifications missing from the ledger, ledger entries without a specification file and stale areas, and shall exit `1` when any drift is found.\n- AC13: The system shall provide the autoloaded `sdw-project` skill routed by `sdw-router` for constitution intents and shall record in `sdw-rules` the rule to update the constitution after delivering a specification when the constitution is enabled.\n- AC14: If the constitution update fails during delivery, then the system shall record the failure in the delivery report and shall continue the delivery so a later `sdw-project check` reports the drift.\n- AC15: The system shall write constitution files atomically using only the Node.js standard library.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/00089-us-114-feat-product-constitution-option-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00089-us-114-feat-product-constitution-option — Test Authoring (Core Logic & Foundation)",
+          "description": "Author failing tests strictly asserting core logic acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8"
+          ],
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: product constitution — optional auto-maintained current-state document (sdw-project skill).",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are authoring tests for Task 1 (Core Logic) of \"00089-us-114-feat-product-constitution-option\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall resolve the constitution configuration from `.sdw/config.json` `constitution.enabled` (default `false`), `constitution.file` (default `{specsDir}/constitution.md`), `constitution.areasDir` (default `{fileDir}/constitution`) and `constitution.splitLines` (default `300`) when those keys are absent.\n- AC2: While `constitution.enabled` is `false`, the system shall make `sdw-project update`, `sdw-project bootstrap` and the delivery hook exit `0` writing no constitution file.\n- AC3: If `constitution.enabled` is not a boolean or `constitution.file` or `constitution.areasDir` resolves outside the project root, then the system shall fail validation in `sdw-config check` naming the invalid key.\n- AC4: The system shall maintain the constitution router file with a managed header, a project summary, an area index linking each area subfile, and an implemented-spec ledger recording prefix, slug and processing order for every folded specification.\n- AC5: Where the router file exceeds `constitution.splitLines` lines, the system shall move full area content into `{areasDir}/area-<area-slug>.md` subfiles and shall keep only summaries and links in the router file.\n- AC6: When `sdw-project update --spec <slug>` runs for an implemented specification, the system shall fold that specification's delivered behavior into its area section and ledger entry without altering unrelated areas.\n- AC7: When `sdw-project bootstrap` runs, the system shall process every implemented specification in registry order and shall produce the complete constitution from those specifications alone.\n- AC8: The system shall derive constitution content only from implemented specification files and shall not describe any feature that no implemented specification delivered.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for feat: product constitution — optional auto-maintained current-state document (sdw-project skill).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00089-us-114-feat-product-constitution-option — Core Logic & Foundation",
+          "description": "Implement core modules, state management, and baseline logic to satisfy test suite without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            ".sdw/config.json",
+            "skills/sdw-config/references/config.schema.json",
+            ".sdw/specs/constitution.md",
+            ".sdw/specs/constitution/area-chatbots.md",
+            "references/constitution_format.md",
+            "scripts/sdw_project.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: product constitution — optional auto-maintained current-state document (sdw-project skill).",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are implementing Task 1 (Core Logic) for \"00089-us-114-feat-product-constitution-option\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The system shall resolve the constitution configuration from `.sdw/config.json` `constitution.enabled` (default `false`), `constitution.file` (default `{specsDir}/constitution.md`), `constitution.areasDir` (default `{fileDir}/constitution`) and `constitution.splitLines` (default `300`) when those keys are absent.\n- AC2: While `constitution.enabled` is `false`, the system shall make `sdw-project update`, `sdw-project bootstrap` and the delivery hook exit `0` writing no constitution file.\n- AC3: If `constitution.enabled` is not a boolean or `constitution.file` or `constitution.areasDir` resolves outside the project root, then the system shall fail validation in `sdw-config check` naming the invalid key.\n- AC4: The system shall maintain the constitution router file with a managed header, a project summary, an area index linking each area subfile, and an implemented-spec ledger recording prefix, slug and processing order for every folded specification.\n- AC5: Where the router file exceeds `constitution.splitLines` lines, the system shall move full area content into `{areasDir}/area-<area-slug>.md` subfiles and shall keep only summaries and links in the router file.\n- AC6: When `sdw-project update --spec <slug>` runs for an implemented specification, the system shall fold that specification's delivered behavior into its area section and ledger entry without altering unrelated areas.\n- AC7: When `sdw-project bootstrap` runs, the system shall process every implemented specification in registry order and shall produce the complete constitution from those specifications alone.\n- AC8: The system shall derive constitution content only from implemented specification files and shall not describe any feature that no implemented specification delivered.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for feat: product constitution — optional auto-maintained current-state document (sdw-project skill)."
+        },
+        {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00089-us-114-feat-product-constitution-option — Test Authoring (Workflows & Integration)",
+          "description": "Author failing tests strictly asserting downstream workflow and integration criteria without modifying production code.",
+          "coveredAcs": [
+            "AC9",
+            "AC10",
+            "AC11",
+            "AC12",
+            "AC13",
+            "AC14",
+            "AC15"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: product constitution — optional auto-maintained current-state document (sdw-project skill).",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are authoring tests for Task 2 (Workflows & Integration) of \"00089-us-114-feat-product-constitution-option\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC9: If an update or bootstrap produces content identical to the files on disk, then the system shall write nothing and report `skipped: unchanged`.\n- AC10: When `sdw-ship-pr` prepares a delivery for a specification while the constitution is enabled, the system shall run `sdw-project update --spec <slug>` in the pre-PR gates and shall include the changed constitution files in the delivery commit before push.\n- AC11: When `sdw-batch` delivers a specification through its delegated `sdw-run`, the system shall update the constitution through the same delivery hook with no batch-specific constitution logic.\n- AC12: When `sdw-project check` runs while the constitution is enabled, the system shall report implemented specifications missing from the ledger, ledger entries without a specification file and stale areas, and shall exit `1` when any drift is found.\n- AC13: The system shall provide the autoloaded `sdw-project` skill routed by `sdw-router` for constitution intents and shall record in `sdw-rules` the rule to update the constitution after delivering a specification when the constitution is enabled.\n- AC14: If the constitution update fails during delivery, then the system shall record the failure in the delivery report and shall continue the delivery so a later `sdw-project check` reports the drift.\n- AC15: The system shall write constitution files atomically using only the Node.js standard library.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        },
+        {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00089-us-114-feat-product-constitution-option — Workflows, Verification & PR Integration",
+          "description": "Implement downstream workflow loops, reviews, and integrations to satisfy test suite without modifying test files.",
+          "coveredAcs": [
+            "AC9",
+            "AC10",
+            "AC11",
+            "AC12",
+            "AC13",
+            "AC14",
+            "AC15"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            ".sdw/config.json",
+            "skills/sdw-config/references/config.schema.json",
+            ".sdw/specs/constitution.md",
+            ".sdw/specs/constitution/area-chatbots.md",
+            "references/constitution_format.md",
+            "scripts/sdw_project.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: product constitution — optional auto-maintained current-state document (sdw-project skill).",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are implementing Task 2 (Workflows & Integration) for \"00089-us-114-feat-product-constitution-option\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC9: If an update or bootstrap produces content identical to the files on disk, then the system shall write nothing and report `skipped: unchanged`.\n- AC10: When `sdw-ship-pr` prepares a delivery for a specification while the constitution is enabled, the system shall run `sdw-project update --spec <slug>` in the pre-PR gates and shall include the changed constitution files in the delivery commit before push.\n- AC11: When `sdw-batch` delivers a specification through its delegated `sdw-run`, the system shall update the constitution through the same delivery hook with no batch-specific constitution logic.\n- AC12: When `sdw-project check` runs while the constitution is enabled, the system shall report implemented specifications missing from the ledger, ledger entries without a specification file and stale areas, and shall exit `1` when any drift is found.\n- AC13: The system shall provide the autoloaded `sdw-project` skill routed by `sdw-router` for constitution intents and shall record in `sdw-rules` the rule to update the constitution after delivering a specification when the constitution is enabled.\n- AC14: If the constitution update fails during delivery, then the system shall record the failure in the delivery report and shall continue the delivery so a later `sdw-project check` reports the drift.\n- AC15: The system shall write constitution files atomically using only the Node.js standard library.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-11T17:17:58.363Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00089-us-114-feat-product-constitution-option — Test Authoring (Core Logic & Foundation)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-11T16:59:12.145Z",
+            "commitSha": "2e98aad75dae40cb5beb1ac9af321a3b17ed319c",
+            "checkpointTag": "sdw-checkpoint-run-1797008352107-00089-us-114-feat-product-cons-task-1-test",
+            "filesChanged": [
+              "tests/sdw_project_constitution_core.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8"
+            ],
+            "summary": "Authored 18 failing black-box tests in tests/sdw_project_constitution_core.test.cjs strictly asserting AC1-AC8 (config resolution/defaults, disabled no-op including the ship-pr hook row, sdw-config check validation, router managed header/summary/area index/ledger, splitLines subfile moves and below-threshold behavior, update --spec isolation of unrelated areas, bootstrap registry and fallback ordering, implemented-specs-only derivation) without modifying any production code. All 18 fail solely because the constitution feature is not yet implemented, which is the intended red state for the implementation task.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-11T17:02:51.675Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00089-us-114-feat-product-constitution-option — Core Logic & Foundation",
+            "status": "completed",
+            "promptPath": ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-11T17:02:56.516Z",
+            "commitSha": "71d014334c0ef0b6c3b3019f1e371ef601f78fe3",
+            "checkpointTag": "sdw-checkpoint-run-1797008352107-00089-us-114-feat-product-cons-task-1-impl",
+            "filesChanged": [
+              ".sdw/config.json",
+              ".sdw/config.schema.json",
+              "skills/sdw-config/references/config.schema.json",
+              "skills/sdw-config/references/config_spec.md",
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              "skills/sdw-doctor/scripts/sdw_doctor.cjs",
+              "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+              "skills/sdw-project/SKILL.md",
+              "skills/sdw-project/references/constitution_format.md",
+              "skills/sdw-project/scripts/sdw_project.cjs",
+              "skills/sdw-project/evals/evals.json"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8"
+            ],
+            "summary": "Implemented AC1-AC8 through production code only: constitution schema/defaults, sdw-config init/loadConfig resolution and check validation naming invalid keys; the new sdw-project skill script (update/bootstrap/check) deriving the router, ledger, and split area subfiles solely from implemented specifications with atomic writes and disabled no-op exit 0; and the sdw-ship-pr constitution pre-PR board row (skipped while disabled). Focused suite is 18/18 green and the full suite is 718/719 with only the pre-existing zstd failure.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-11T17:09:40.429Z"
+          },
+          "task-2-test": {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00089-us-114-feat-product-constitution-option — Test Authoring (Workflows & Integration)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/task-task-2-test.prompt.md",
+            "evidencePath": ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/task-task-2-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC9",
+              "AC10",
+              "AC11",
+              "AC12",
+              "AC13",
+              "AC14",
+              "AC15"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "sequence": 3,
+            "dispatchedAt": "2026-12-11T17:09:44.114Z",
+            "commitSha": "cc24918f351238ba63e7d34e7a579720b027401a",
+            "checkpointTag": "sdw-checkpoint-run-1797008352107-00089-us-114-feat-product-cons-task-2-test",
+            "filesChanged": [
+              "tests/sdw_project_constitution_workflows.test.cjs"
+            ],
+            "acIds": [
+              "AC9",
+              "AC10",
+              "AC11",
+              "AC12",
+              "AC13",
+              "AC14",
+              "AC15"
+            ],
+            "summary": "Authored 17 black-box tests in tests/sdw_project_constitution_workflows.test.cjs strictly asserting AC9-AC15 (unchanged-skip reporting with mtime proof, ship-pr update hook and delivery-commit inclusion before push, batch delegation with no batch-specific constitution logic, check drift reporting for missing/orphan/stale entries plus invalid-input rejection, router discovery/routing/docs and sdw-rules directive wiring, non-blocking recorded failure with later check drift, atomic stdlib-only writes) without modifying any production code. 11 tests pass against behavior Task 1 already shipped; the 6 reds each fail solely because the Task-2 wiring does not exist yet, which is the intended red state for the implementation task.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-11T17:13:34.944Z"
+          },
+          "task-2-impl": {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00089-us-114-feat-product-constitution-option — Workflows, Verification & PR Integration",
+            "status": "completed",
+            "promptPath": ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/task-task-2-impl.prompt.md",
+            "evidencePath": ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/task-task-2-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC9",
+              "AC10",
+              "AC11",
+              "AC12",
+              "AC13",
+              "AC14",
+              "AC15"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "sequence": 4,
+            "dispatchedAt": "2026-12-11T17:13:35.061Z",
+            "commitSha": "13847a937bca36bd6b4ed20d003aa6e0c2b6c543",
+            "checkpointTag": "sdw-checkpoint-run-1797008352107-00089-us-114-feat-product-cons-task-2-impl",
+            "filesChanged": [
+              "skills/sdw-project/scripts/sdw_project.cjs",
+              "skills/sdw-router/SKILL.md",
+              "skills/sdw-router/references/routing_table.md",
+              "skills/sdw-router/scripts/sdw_router.cjs",
+              "skills/sdw-rules/SKILL.md",
+              "skills/sdw-run/SKILL.md",
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs"
+            ],
+            "acIds": [
+              "AC9",
+              "AC10",
+              "AC11",
+              "AC12",
+              "AC13",
+              "AC14",
+              "AC15"
+            ],
+            "summary": "Closed the six red workflow gaps through production code and docs only: sdw-project check now validates constitution config before the disabled short-circuit (exit 1 naming constitution.enabled), and sdw-ship-pr resolves constitution delivery files into collectRunFiles and the approved dirty list so changed router/area files enter the delivery commit before push. Added sdw-router sdw-project intent rules, matrix and routing-table rows, sdw-run Step 8 constitution-hook documentation, and the sdw-rules constitution.enabled delivery directive; AC9 and AC14-AC15 behavior from task-1 is verified by the green workflow suite.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-11T17:16:31.791Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 24288
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00089-us-114-feat-product-constitution-option — Test Authoring (Core Logic & Foundation)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-11T16:59:12.145Z",
+          "commitSha": "2e98aad75dae40cb5beb1ac9af321a3b17ed319c",
+          "checkpointTag": "sdw-checkpoint-run-1797008352107-00089-us-114-feat-product-cons-task-1-test",
+          "filesChanged": [
+            "tests/sdw_project_constitution_core.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8"
+          ],
+          "summary": "Authored 18 failing black-box tests in tests/sdw_project_constitution_core.test.cjs strictly asserting AC1-AC8 (config resolution/defaults, disabled no-op including the ship-pr hook row, sdw-config check validation, router managed header/summary/area index/ledger, splitLines subfile moves and below-threshold behavior, update --spec isolation of unrelated areas, bootstrap registry and fallback ordering, implemented-specs-only derivation) without modifying any production code. All 18 fail solely because the constitution feature is not yet implemented, which is the intended red state for the implementation task.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-11T17:02:51.675Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00089-us-114-feat-product-constitution-option — Core Logic & Foundation",
+          "status": "completed",
+          "promptPath": ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-11T17:02:56.516Z",
+          "commitSha": "71d014334c0ef0b6c3b3019f1e371ef601f78fe3",
+          "checkpointTag": "sdw-checkpoint-run-1797008352107-00089-us-114-feat-product-cons-task-1-impl",
+          "filesChanged": [
+            ".sdw/config.json",
+            ".sdw/config.schema.json",
+            "skills/sdw-config/references/config.schema.json",
+            "skills/sdw-config/references/config_spec.md",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-doctor/scripts/sdw_doctor.cjs",
+            "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+            "skills/sdw-project/SKILL.md",
+            "skills/sdw-project/references/constitution_format.md",
+            "skills/sdw-project/scripts/sdw_project.cjs",
+            "skills/sdw-project/evals/evals.json"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8"
+          ],
+          "summary": "Implemented AC1-AC8 through production code only: constitution schema/defaults, sdw-config init/loadConfig resolution and check validation naming invalid keys; the new sdw-project skill script (update/bootstrap/check) deriving the router, ledger, and split area subfiles solely from implemented specifications with atomic writes and disabled no-op exit 0; and the sdw-ship-pr constitution pre-PR board row (skipped while disabled). Focused suite is 18/18 green and the full suite is 718/719 with only the pre-existing zstd failure.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-11T17:09:40.429Z"
+        },
+        "task-2-test": {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00089-us-114-feat-product-constitution-option — Test Authoring (Workflows & Integration)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/task-task-2-test.prompt.md",
+          "evidencePath": ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/task-task-2-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC9",
+            "AC10",
+            "AC11",
+            "AC12",
+            "AC13",
+            "AC14",
+            "AC15"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "sequence": 3,
+          "dispatchedAt": "2026-12-11T17:09:44.114Z",
+          "commitSha": "cc24918f351238ba63e7d34e7a579720b027401a",
+          "checkpointTag": "sdw-checkpoint-run-1797008352107-00089-us-114-feat-product-cons-task-2-test",
+          "filesChanged": [
+            "tests/sdw_project_constitution_workflows.test.cjs"
+          ],
+          "acIds": [
+            "AC9",
+            "AC10",
+            "AC11",
+            "AC12",
+            "AC13",
+            "AC14",
+            "AC15"
+          ],
+          "summary": "Authored 17 black-box tests in tests/sdw_project_constitution_workflows.test.cjs strictly asserting AC9-AC15 (unchanged-skip reporting with mtime proof, ship-pr update hook and delivery-commit inclusion before push, batch delegation with no batch-specific constitution logic, check drift reporting for missing/orphan/stale entries plus invalid-input rejection, router discovery/routing/docs and sdw-rules directive wiring, non-blocking recorded failure with later check drift, atomic stdlib-only writes) without modifying any production code. 11 tests pass against behavior Task 1 already shipped; the 6 reds each fail solely because the Task-2 wiring does not exist yet, which is the intended red state for the implementation task.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-11T17:13:34.944Z"
+        },
+        "task-2-impl": {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00089-us-114-feat-product-constitution-option — Workflows, Verification & PR Integration",
+          "status": "completed",
+          "promptPath": ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/task-task-2-impl.prompt.md",
+          "evidencePath": ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/task-task-2-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC9",
+            "AC10",
+            "AC11",
+            "AC12",
+            "AC13",
+            "AC14",
+            "AC15"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "sequence": 4,
+          "dispatchedAt": "2026-12-11T17:13:35.061Z",
+          "commitSha": "13847a937bca36bd6b4ed20d003aa6e0c2b6c543",
+          "checkpointTag": "sdw-checkpoint-run-1797008352107-00089-us-114-feat-product-cons-task-2-impl",
+          "filesChanged": [
+            "skills/sdw-project/scripts/sdw_project.cjs",
+            "skills/sdw-router/SKILL.md",
+            "skills/sdw-router/references/routing_table.md",
+            "skills/sdw-router/scripts/sdw_router.cjs",
+            "skills/sdw-rules/SKILL.md",
+            "skills/sdw-run/SKILL.md",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs"
+          ],
+          "acIds": [
+            "AC9",
+            "AC10",
+            "AC11",
+            "AC12",
+            "AC13",
+            "AC14",
+            "AC15"
+          ],
+          "summary": "Closed the six red workflow gaps through production code and docs only: sdw-project check now validates constitution config before the disabled short-circuit (exit 1 naming constitution.enabled), and sdw-ship-pr resolves constitution delivery files into collectRunFiles and the approved dirty list so changed router/area files enter the delivery commit before push. Added sdw-router sdw-project intent rules, matrix and routing-table rows, sdw-run Step 8 constitution-hook documentation, and the sdw-rules constitution.enabled delivery directive; AC9 and AC14-AC15 behavior from task-1 is verified by the green workflow suite.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-11T17:16:31.791Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 24288
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 4,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {}
+        }
+      },
+      "error": "Test verification failed: Command failed: npm test"
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-11T17:17:58.432Z",
+      "completedAt": "2026-12-11T17:18:36.617Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 8,
+        "totalAcs": 15,
+        "verifiedCount": 15,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "The system shall resolve the constitution configuration from `.sdw/config.json` `constitution.enabled` (default `false`), `constitution.file` (default `{specsDir}/constitution.md`), `constitution.areasDir` (default `{fileDir}/constitution`) and `constitution.splitLines` (default `300`) when those keys are absent.",
+            "evidence": "skills/sdw-config/scripts/sdw_config.cjs: constitution defaults enabled:false file:{specsDir}/constitution.md areasDir:{fileDir}/constitution splitLines:300; resolveConstitutionConfig fallbacks; .sdw/config.json and config.schema.json defaults"
+          },
+          {
+            "id": "AC2",
+            "text": "While `constitution.enabled` is `false`, the system shall make `sdw-project update`, `sdw-project bootstrap` and the delivery hook exit `0` writing no constitution file.",
+            "evidence": "skills/sdw-project/scripts/sdw_project.cjs:main if(!paths.enabled) skipped:disabled return 0; skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs: boardRow constitution skipped while disabled; tests/sdw_project_constitution_core.test.cjs AC2 disabled/absent exit 0 no file"
+          },
+          {
+            "id": "AC3",
+            "text": "If `constitution.enabled` is not a boolean or `constitution.file` or `constitution.areasDir` resolves outside the project root, then the system shall fail validation in `sdw-config check` naming the invalid key.",
+            "evidence": "skills/sdw-config/scripts/sdw_config.cjs:validateConfigSchema constitution.enabled must be boolean, constitution.file/areasDir must resolve inside root with errors naming the key; cmdCheck passes projectRoot"
+          },
+          {
+            "id": "AC4",
+            "text": "The system shall maintain the constitution router file with a managed header, a project summary, an area index linking each area subfile, and an implemented-spec ledger recording prefix, slug and processing order for every folded specification.",
+            "evidence": "skills/sdw-project/scripts/sdw_project.cjs:buildRouter managed header, Project summary, Areas index, Implemented specs ledger Order/Prefix/Slug/Title/Area; skills/sdw-project/references/constitution_format.md router template"
+          },
+          {
+            "id": "AC5",
+            "text": "Where the router file exceeds `constitution.splitLines` lines, the system shall move full area content into `{areasDir}/area-<area-slug>.md` subfiles and shall keep only summaries and links in the router file.",
+            "evidence": "skills/sdw-project/scripts/sdw_project.cjs:buildConstitution split=unsplit lines>splitLines; split router with summaries+relative links plus {areasDir}/area-<slug>.md subfiles; constitution_format.md split model"
+          },
+          {
+            "id": "AC6",
+            "text": "When `sdw-project update --spec <slug>` runs for an implemented specification, the system shall fold that specification's delivered behavior into its area section and ledger entry without altering unrelated areas.",
+            "evidence": "skills/sdw-project/scripts/sdw_project.cjs:cmdUpdate keeps prior ledger, appends --spec target, generate rewrites only its area; test asserts unrelated beta area byte-identical and ledger append order"
+          },
+          {
+            "id": "AC7",
+            "text": "When `sdw-project bootstrap` runs, the system shall process every implemented specification in registry order and shall produce the complete constitution from those specifications alone.",
+            "evidence": "skills/sdw-project/scripts/sdw_project.cjs:cmdBootstrap listImplementedSpecs registry completed-row order, fallback specDate then prefix; test registry order vs prefix/date plus no-registry fallback"
+          },
+          {
+            "id": "AC8",
+            "text": "The system shall derive constitution content only from implemented specification files and shall not describe any feature that no implemented specification delivered.",
+            "evidence": "skills/sdw-project/scripts/sdw_project.cjs:listImplementedSpecs + currentState from spec files only; test code-only Codeonlytoken and Quantumxylophone absent, draft excluded"
+          },
+          {
+            "id": "AC9",
+            "text": "If an update or bootstrap produces content identical to the files on disk, then the system shall write nothing and report `skipped: unchanged`.",
+            "evidence": "skills/sdw-project/scripts/sdw_project.cjs:writeIfChanged existing===content unchanged, generate written/unchanged, main prints skipped: unchanged when nothing written"
+          },
+          {
+            "id": "AC10",
+            "text": "When `sdw-ship-pr` prepares a delivery for a specification while the constitution is enabled, the system shall run `sdw-project update --spec <slug>` in the pre-PR gates and shall include the changed constitution files in the delivery commit before push.",
+            "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:constitution hook spawnSync sdw_project.cjs update --spec <slug> boardRow pass, constitutionDeliveryFiles router+area files merged into effectiveApproved delivery commit before push"
+          },
+          {
+            "id": "AC11",
+            "text": "When `sdw-batch` delivers a specification through its delegated `sdw-run`, the system shall update the constitution through the same delivery hook with no batch-specific constitution logic.",
+            "evidence": "Touched files list contains no sdw-batch changes; skills/sdw-run/SKILL.md + orchestrator_protocol.md record constitution hook via sdw-ship-pr; test asserts batch scripts contain no constitution logic and delegation is one sdw-run per spec"
+          },
+          {
+            "id": "AC12",
+            "text": "When `sdw-project check` runs while the constitution is enabled, the system shall report implemented specifications missing from the ledger, ledger entries without a specification file and stale areas, and shall exit `1` when any drift is found.",
+            "evidence": "skills/sdw-project/scripts/sdw_project.cjs:cmdCheck reports missing-from-ledger, ledger-without-file, orphan area file, exit 1 on drift else 0; disabled check exit 0"
+          },
+          {
+            "id": "AC13",
+            "text": "The system shall provide the autoloaded `sdw-project` skill routed by `sdw-router` for constitution intents and shall record in `sdw-rules` the rule to update the constitution after delivering a specification when the constitution is enabled.",
+            "evidence": "skills/sdw-project/SKILL.md new autoloaded skill; skills/sdw-router/SKILL.md + routing_table.md + sdw_router.cjs sdw-project constitution intents; skills/sdw-rules/SKILL.md directive 11 constitution.enabled sdw-project delivery update"
+          },
+          {
+            "id": "AC14",
+            "text": "If the constitution update fails during delivery, then the system shall record the failure in the delivery report and shall continue the delivery so a later `sdw-project check` reports the drift.",
+            "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:constitution try/catch boardRow fail constitution update failed, no throw so delivery continues; test report.success true then check exits 1 naming unfolded spec"
+          },
+          {
+            "id": "AC15",
+            "text": "The system shall write constitution files atomically using only the Node.js standard library.",
+            "evidence": "skills/sdw-project/scripts/sdw_project.cjs:writeIfChanged temp file plus renameSync, requires only fs/path; test asserts requires are stdlib builtins and no temp leftovers"
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          ".sdw/config.json",
+          ".sdw/config.schema.json",
+          "skills/sdw-config/references/config.schema.json",
+          "skills/sdw-config/references/config_spec.md",
+          "skills/sdw-config/scripts/sdw_config.cjs",
+          "skills/sdw-doctor/scripts/sdw_doctor.cjs",
+          "skills/sdw-project/SKILL.md",
+          "skills/sdw-project/evals/evals.json",
+          "skills/sdw-project/references/constitution_format.md",
+          "skills/sdw-project/scripts/sdw_project.cjs",
+          "skills/sdw-router/SKILL.md",
+          "skills/sdw-router/references/routing_table.md",
+          "skills/sdw-router/scripts/sdw_router.cjs",
+          "skills/sdw-rules/SKILL.md",
+          "skills/sdw-run/SKILL.md",
+          "skills/sdw-run/references/orchestrator_protocol.md",
+          "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+          "tests/sdw_project_constitution_core.test.cjs",
+          "tests/sdw_project_constitution_workflows.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/muse-spark-1.3-contributor",
+          "provider": null,
+          "effort": null,
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "Diff header states TRUNCATED at 120415 bytes; tail of workflows test truncated. All 15 criteria behaviors were visible in the fenced diff plus repo file verification; no inference beyond visible hunks.",
+          "diffBytes": 120415,
+          "diffTruncated": true
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 8/10). 15/15 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-config/scripts/sdw_config.cjs: constitution defaults enabled:false file:{specsDir}/constitution.md areasDir:{fileDir}/constitution splitLines:300; resolveConstitutionConfig fallbacks; .sdw/config.json and config.schema.json defaults"
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "skills/sdw-project/scripts/sdw_project.cjs:main if(!paths.enabled) skipped:disabled return 0; skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs: boardRow constitution skipped while disabled; tests/sdw_project_constitution_core.test.cjs AC2 disabled/absent exit 0 no file"
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "skills/sdw-config/scripts/sdw_config.cjs:validateConfigSchema constitution.enabled must be boolean, constitution.file/areasDir must resolve inside root with errors naming the key; cmdCheck passes projectRoot"
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": "skills/sdw-project/scripts/sdw_project.cjs:buildRouter managed header, Project summary, Areas index, Implemented specs ledger Order/Prefix/Slug/Title/Area; skills/sdw-project/references/constitution_format.md router template"
+            },
+            {
+              "id": "AC5",
+              "verdict": "verified",
+              "evidence": "skills/sdw-project/scripts/sdw_project.cjs:buildConstitution split=unsplit lines>splitLines; split router with summaries+relative links plus {areasDir}/area-<slug>.md subfiles; constitution_format.md split model"
+            },
+            {
+              "id": "AC6",
+              "verdict": "verified",
+              "evidence": "skills/sdw-project/scripts/sdw_project.cjs:cmdUpdate keeps prior ledger, appends --spec target, generate rewrites only its area; test asserts unrelated beta area byte-identical and ledger append order"
+            },
+            {
+              "id": "AC7",
+              "verdict": "verified",
+              "evidence": "skills/sdw-project/scripts/sdw_project.cjs:cmdBootstrap listImplementedSpecs registry completed-row order, fallback specDate then prefix; test registry order vs prefix/date plus no-registry fallback"
+            },
+            {
+              "id": "AC8",
+              "verdict": "verified",
+              "evidence": "skills/sdw-project/scripts/sdw_project.cjs:listImplementedSpecs + currentState from spec files only; test code-only Codeonlytoken and Quantumxylophone absent, draft excluded"
+            },
+            {
+              "id": "AC9",
+              "verdict": "verified",
+              "evidence": "skills/sdw-project/scripts/sdw_project.cjs:writeIfChanged existing===content unchanged, generate written/unchanged, main prints skipped: unchanged when nothing written"
+            },
+            {
+              "id": "AC10",
+              "verdict": "verified",
+              "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:constitution hook spawnSync sdw_project.cjs update --spec <slug> boardRow pass, constitutionDeliveryFiles router+area files merged into effectiveApproved delivery commit before push"
+            },
+            {
+              "id": "AC11",
+              "verdict": "verified",
+              "evidence": "Touched files list contains no sdw-batch changes; skills/sdw-run/SKILL.md + orchestrator_protocol.md record constitution hook via sdw-ship-pr; test asserts batch scripts contain no constitution logic and delegation is one sdw-run per spec"
+            },
+            {
+              "id": "AC12",
+              "verdict": "verified",
+              "evidence": "skills/sdw-project/scripts/sdw_project.cjs:cmdCheck reports missing-from-ledger, ledger-without-file, orphan area file, exit 1 on drift else 0; disabled check exit 0"
+            },
+            {
+              "id": "AC13",
+              "verdict": "verified",
+              "evidence": "skills/sdw-project/SKILL.md new autoloaded skill; skills/sdw-router/SKILL.md + routing_table.md + sdw_router.cjs sdw-project constitution intents; skills/sdw-rules/SKILL.md directive 11 constitution.enabled sdw-project delivery update"
+            },
+            {
+              "id": "AC14",
+              "verdict": "verified",
+              "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:constitution try/catch boardRow fail constitution update failed, no throw so delivery continues; test report.success true then check exits 1 naming unfolded spec"
+            },
+            {
+              "id": "AC15",
+              "verdict": "verified",
+              "evidence": "skills/sdw-project/scripts/sdw_project.cjs:writeIfChanged temp file plus renameSync, requires only fs/path; test asserts requires are stdlib builtins and no temp leftovers"
+            }
+          ],
+          "qualitativeFindings": {
+            "performance": "Efficient: single-pass spec parsing, Map-based grouping, writeIfChanged avoids redundant I/O; split check is a line-count on the built string. No heavy overhead.",
+            "quality": "High: deterministic stdlib-only implementation, token expansion with root containment, registry-order with specDate/prefix fallback, temp-plus-rename atomic writes, explicit failure paths with exit codes and board rows, black-box tests for every AC.",
+            "simplicity": "YAGNI-compliant: plain functions in one 550-line CommonJS module, no classes/registries/frameworks; config adds only the 4 requested keys; no batch-specific logic; no speculative subcommands beyond update/bootstrap/check required by spec."
+          },
+          "notes": "Diff header states TRUNCATED at 120415 bytes; tail of workflows test truncated. All 15 criteria behaviors were visible in the fenced diff plus repo file verification; no inference beyond visible hunks."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4",
+          "AC5",
+          "AC6",
+          "AC7",
+          "AC8",
+          "AC9",
+          "AC10",
+          "AC11",
+          "AC12",
+          "AC13",
+          "AC14",
+          "AC15"
+        ],
+        "judgedAt": "2026-12-11T17:18:36.615Z"
+      },
+      "artifact": ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/00089-us-114-feat-product-constitution-option-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-11T17:18:36.847Z",
+      "completedAt": "2026-12-11T17:18:37.121Z",
+      "output": {
+        "deliveryCommit": "403b4b7a6d50cfc2da690a2e10f76e8230b18181",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [],
+        "summary": "Clean re-review: all six round-1 findings verified fixed in code at HEAD ddf739a. CR-001: README (count 16, sdw-project row, both install commands), FEATURES.md section 19, GLOSSARY.md Product Constitution term, and .sdw/directory-structure.md router/areas inventory are present and consistent with 15 sdw-* skill dirs plus ws-memo. CR-002: the sdw-ship-pr fallback candidate is now '../../sdw-project/scripts/sdw_project.cjs'; reproduced the hook in a hybrid-install-shaped temp project with no project skills/ or .agents/skills/ and the constitution row reported pass with the router written. CR-003: latestAreaState() renders only the newest specification per area and areaSummary() scans newest-first; verified a second spec in the same area rewrites Current state to the new token with the superseded token absent while Delivered-by/ledger retain both. CR-004: scanSpecsDir() and syncIndex() filter by parseSpecFilename; verified a temp specs dir containing constitution.md and constitution/area-alpha.md yields only the two NNNNN specs and zero constitution sync transitions. CR-005: completed registry rows without a spec file are skipped; verified bootstrap writes no ghost ledger row and check exits 0 on that tree. CR-006: --force is wired through generate/writeIfChanged; verified bootstrap --force reports written while a plain bootstrap reports skipped: unchanged. Empirical: full npm test under Node 22.23.5 passes 736/736 (the retro zstd failure only appears under host Node 26), sdw-config check exits 0, validate_spec PASS (15 ACs), and sdw-rules doctor passes 15 skills/0 violations. CR-004 caveat judged non-blocking: the safety decision record asks for a regression test, but every AC1-AC15 has a passing test, the production scanner fix is correct and was independently reproduced here, and the repo review policy excludes missing tests when no stated AC is left unverified; recommend adding the permanent scanner regression test as a follow-up, not a delivery blocker. No new runtime defect or AC violation found in the updated diff.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 2,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": false,
+                "blockingCount": 5,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "docs-inventory-drift",
+                    "file": "README.md",
+                    "line": 168,
+                    "evidence": "README still states \"Expected: `15` discoverable skills — the 14 `sdw-*` skills plus `ws-memo`\" while `skills/` now holds 15 `sdw-*` directories (sdw-project added, 14 before), so the correct count is 16. Both copy-paste install commands (README.md:190, README.md:210) omit `--skill sdw-project`, and `skills/sdw-doctor/scripts/sdw_doctor.cjs` now lists `sdw-project` in EXPECTED_SKILLS, so a consumer following the documented install gets a doctor missing-skill violation and no `sdw-project` for the ship-pr hook. FEATURES.md ends at section 18 (`sdw-changelog`), GLOSSARY.md has no Product Constitution entry, and `.sdw/directory-structure.md` has no `constitution.md` / `constitution/` inventory, violating the repository lifecycle-sync rule (AGENTS.md §7) for a change that adds a skill, config keys, and new default files.",
+                    "suggestedFix": "README.md:168: change to \"Expected: `16` discoverable skills — the 15 `sdw-*` skills plus `ws-memo`\"; add a `sdw-project` row to the skill table; append `--skill sdw-project` to both `npx skills add` commands; add a FEATURES.md section, a GLOSSARY.md \"Product Constitution\" term, and `.sdw/specs/constitution.md` plus `.sdw/specs/constitution/` to `.sdw/directory-structure.md`.",
+                    "otherLocations": [
+                      "README.md:190",
+                      "README.md:210",
+                      "FEATURES.md:271",
+                      "GLOSSARY.md:9",
+                      ".sdw/directory-structure.md:9"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "ship-pr-constitution-script-path-off-by-one",
+                    "file": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+                    "line": 1163,
+                    "evidence": "The third fallback candidate is `path.join(__dirname, '..', 'sdw-project', 'scripts', 'sdw_project.cjs')`. `__dirname` is `skills/sdw-ship-pr/scripts`, so `'..'` yields `skills/sdw-ship-pr` and the candidate resolves to a nonexistent `skills/sdw-ship-pr/sdw-project/scripts/sdw_project.cjs`. In the canonical repository candidate 1 (`{projectRoot}/skills/...`) exists, so tests pass, but in hybrid/global installs the skills live under `$HOME/.agents/skills` and the consumer project has neither `skills/` nor `.agents/skills/`, so no candidate matches, the hook throws `sdw-project script not found`, and every delivery records a constitution failure without ever updating it. The sibling retro loader in the same file uses the correct `require('../../sdw-retro/scripts/retro.cjs')` depth.",
+                    "suggestedFix": "-            path.join(__dirname, '..', 'sdw-project', 'scripts', 'sdw_project.cjs')\n+            path.join(__dirname, '..', '..', 'sdw-project', 'scripts', 'sdw_project.cjs')",
+                    "otherLocations": [
+                      "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1161",
+                      "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1162"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-003",
+                    "defectClass": "constitution-current-state-appends-history",
+                    "file": "skills/sdw-project/scripts/sdw_project.cjs",
+                    "line": 302,
+                    "evidence": "`areaContent()` pushes every area specification's Summary plus Description one after another under a single `## Current state` heading, so behavior superseded by later specifications is appended instead of rewritten out. This directly contradicts the shipped reference the skill loads (`skills/sdw-project/references/constitution_format.md:36-37` \"behavior superseded by later specifications is rewritten out, never appended as history\" and line 58 \"A later specification touching an area rewrites its *Current state*\"). Related defect in the same synthesis path: `areaSummary()` (line 289) always returns the first (oldest) specification's first line as the router's one-line area summary, so the index summarizes the area as it was at its earliest delivery.",
+                    "suggestedFix": "Replace the per-spec concatenation in `areaContent()` with the current-state prose for the area (accept host-agent synthesized text, or at minimum render only the newest specification's state), and make `areaSummary()` read the newest spec (`areaSpecs[areaSpecs.length - 1]`) rather than the first.",
+                    "otherLocations": [
+                      "skills/sdw-project/scripts/sdw_project.cjs:289",
+                      "skills/sdw-project/references/constitution_format.md:36",
+                      "skills/sdw-project/references/constitution_format.md:58"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-004",
+                    "defectClass": "spec-scanner-collides-with-constitution-file",
+                    "file": "skills/sdw-spec/scripts/spec_index.cjs",
+                    "line": 295,
+                    "evidence": "`scanSpecsDir()` enumerates every `*.md` in `{specsDir}` except `index.specs.md`, so with the AC1 default `constitution.file = {specsDir}/constitution.md` the router is scanned as a specification. Verified in a temp project: `scanSpecsDir({root})` returns a second entry `{slug: 'constitution', prefix: '', validation: 'FAIL'}`, and `sdw-spec index` would write that bogus row into `index.specs.md`. `skills/sdw-spec/scripts/spec_sync.cjs:60` uses the same unfiltered enumeration, so sync also treats the router (and any stray area file) as an on-disk spec. The specification's safety claim (`.sdw/specs/00089-us-114-feat-product-constitution-option.md:135`, \"sdw-spec scans root files matching /^(\\d{5})-.*\\.md$/ ... include a regression test\") holds only for `sdw_spec.cjs:407`; no regression test was added and these scanners were not updated.",
+                    "suggestedFix": "Filter by the specification filename pattern in both scanners, e.g. `fs.readdirSync(specsDir).filter(f => /^\\d{5}-.*\\.md$/.test(f))`, or explicitly skip `constitution.md` (and the constitution directory), and add the regression test required by the specification.",
+                    "otherLocations": [
+                      "skills/sdw-spec/scripts/spec_sync.cjs:60",
+                      "skills/sdw-spec/scripts/spec_index.cjs:85",
+                      ".sdw/specs/00089-us-114-feat-product-constitution-option.md:135"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-005",
+                    "defectClass": "bootstrap-folds-registry-row-without-spec-file",
+                    "file": "skills/sdw-project/scripts/sdw_project.cjs",
+                    "line": 239,
+                    "evidence": "`listImplementedSpecs()` falls back to a synthetic placeholder when a `completed` registry row has no matching spec file: `bySlug.get(row.slug) || { slug, prefix, title: row.title, currentState: '', ... }`. Bootstrap and update then write that row into the ledger and render the registry title into the area content, so the constitution describes a feature with no implemented specification file (AC8: content derives only from implemented specification files). `cmdCheck()` (line 472) treats exactly that state as drift, so `bootstrap` followed by `check` on the same tree reports \"ledger entry without a specification file\".",
+                    "suggestedFix": "-      const spec = bySlug.get(row.slug) || {\n-        slug: row.slug,\n-        ...\n-      };\n-      ordered.push(spec);\n+      const spec = bySlug.get(row.slug);\n+      if (!spec) continue; // missing file stays visible through `check` drift\n+      ordered.push(spec);",
+                    "otherLocations": [
+                      "skills/sdw-project/scripts/sdw_project.cjs:472"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-006",
+                    "defectClass": "dead-bootstrap-force-flag",
+                    "file": "skills/sdw-project/scripts/sdw_project.cjs",
+                    "line": 65,
+                    "evidence": "`--force` is parsed into `options.force` (line 57 and line 65) and documented as `bootstrap [--force]` in `skills/sdw-project/SKILL.md:37` and in the specification (\"`--force` overwrites existing managed files\"), but nothing after argument parsing reads `options.force`; `bootstrap --force` on identical content still returns `skipped: unchanged`. A documented CLI option has no effect, so the documented overwrite contract cannot be met.",
+                    "suggestedFix": "Either implement it (`bootstrap` passes `force` into `generate` so `writeIfChanged` writes unconditionally) or remove the flag from the parser, the usage string (line 488), and SKILL.md.",
+                    "otherLocations": [
+                      "skills/sdw-project/SKILL.md:37",
+                      "skills/sdw-project/scripts/sdw_project.cjs:488"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "5 blocking warnings and 1 info finding. Blocking: (1) README/FEATURES/GLOSSARY/directory-structure were not updated for the new sdw-project skill and constitution configuration, leaving the documented install incomplete and the stated skill count wrong; (2) the sdw-ship-pr constitution hook's relative fallback path is one '..' short, so global/hybrid installs never find sdw_project.cjs and always record a failed hook; (3) the area writer appends every spec's summary to 'Current state' instead of writing current state, contradicting the shipped format reference, and the router area summary uses the oldest spec; (4) sdw-spec's scanSpecsDir/spec_sync scanners pick up {specsDir}/constitution.md as a bogus pending spec, and the required regression test is missing; (5) bootstrap/update fold completed registry rows whose spec file is missing, violating AC8 and producing ledger entries that `check` immediately flags as drift. Info: `bootstrap --force` is parsed and documented but never used. Verified: both new test files pass (35/35); full `npm test` shows 735 pass and 1 unrelated pre-existing failure in tests/sdw_retro.test.cjs:750 (zstd frame counting differs under Node 26, outside this diff)."
+              },
+              "reportFile": ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/step-7-review-round-1.report.json"
+            },
+            {
+              "round": 2,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [],
+                "summary": "Clean re-review: all six round-1 findings verified fixed in code at HEAD ddf739a. CR-001: README (count 16, sdw-project row, both install commands), FEATURES.md section 19, GLOSSARY.md Product Constitution term, and .sdw/directory-structure.md router/areas inventory are present and consistent with 15 sdw-* skill dirs plus ws-memo. CR-002: the sdw-ship-pr fallback candidate is now '../../sdw-project/scripts/sdw_project.cjs'; reproduced the hook in a hybrid-install-shaped temp project with no project skills/ or .agents/skills/ and the constitution row reported pass with the router written. CR-003: latestAreaState() renders only the newest specification per area and areaSummary() scans newest-first; verified a second spec in the same area rewrites Current state to the new token with the superseded token absent while Delivered-by/ledger retain both. CR-004: scanSpecsDir() and syncIndex() filter by parseSpecFilename; verified a temp specs dir containing constitution.md and constitution/area-alpha.md yields only the two NNNNN specs and zero constitution sync transitions. CR-005: completed registry rows without a spec file are skipped; verified bootstrap writes no ghost ledger row and check exits 0 on that tree. CR-006: --force is wired through generate/writeIfChanged; verified bootstrap --force reports written while a plain bootstrap reports skipped: unchanged. Empirical: full npm test under Node 22.23.5 passes 736/736 (the retro zstd failure only appears under host Node 26), sdw-config check exits 0, validate_spec PASS (15 ACs), and sdw-rules doctor passes 15 skills/0 violations. CR-004 caveat judged non-blocking: the safety decision record asks for a regression test, but every AC1-AC15 has a passing test, the production scanner fix is correct and was independently reproduced here, and the repo review policy excludes missing tests when no stated AC is left unverified; recommend adding the permanent scanner regression test as a follow-up, not a delivery blocker. No new runtime defect or AC violation found in the updated diff."
+              },
+              "reportFile": ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/step-7-review-round-2.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-11T17:46:08.165Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00089-us-114-feat-product-constitution-option): implement 00089-us-114-feat-product-constitution-option",
+        "specSlug": "00089-us-114-feat-product-constitution-option",
+        "head": "feature/00089-us-114-feat-product-constitution-option",
+        "base": "master",
+        "baseCommit": "fef46e7a016a70e64a62c675d9832f57aeb551eb",
+        "deliveryCommit": "403b4b7a6d50cfc2da690a2e10f76e8230b18181",
+        "score": 10,
+        "completedAt": "2026-12-11T17:35:57.025Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "115",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/115",
+          "head": "feature/00089-us-114-feat-product-constitution-option",
+          "base": "develop",
+          "reused": true,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00089-us-114-feat-product-constitution-option",
+        "branchingSync": {
+          "status": "skipped",
+          "reason": "pull request not observed as MERGED",
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-11T17:46:08.163Z"
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 1,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": null,
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        },
+        "nonBlocking": false,
+        "adaptedActivePr": false,
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": false,
+          "reason": null,
+          "error": "GitHub mergePullRequest failed: X Pull request jpolvora/spec-driven-workflow#115 is not mergeable: the base branch policy prohibits the merge.\nTo have the pull request merged after all the requirements have been met, add the `--auto` flag.\nTo use administrator privileges to immediately merge the pull request, add the `--admin` flag.",
+          "durationMs": 847
+        }
+      }
+    }
+  },
+  "errors": [
+    {
+      "step": 4,
+      "timestamp": "2026-12-11T17:17:00.739Z",
+      "error": "Test verification failed: Command failed: npm test"
+    }
+  ],
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "115",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/115",
+    "head": "feature/00089-us-114-feat-product-constitution-option",
+    "base": "develop",
+    "reused": true,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797008352107-00089-us-114-feat-product-cons --root \"/home/jone/source/spec-driven-workflow\"",
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/run-1797008352107-00089-us-114-feat-product-cons.retro.md",
+    "reportJson": ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/run-1797008352107-00089-us-114-feat-product-cons.retro.json",
+    "error": null,
+    "ranAt": "2026-12-11T17:37:01.353Z"
+  }
+}

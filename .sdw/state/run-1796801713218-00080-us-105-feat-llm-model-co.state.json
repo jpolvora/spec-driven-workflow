@@ -1,0 +1,1221 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1796801713218-00080-us-105-feat-llm-model-co",
+  "specSlug": "00080-us-105-feat-llm-model-configuration-per",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00080-us-105-feat-llm-model-configuration-per.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-09T07:35:13.220Z",
+  "updatedAt": "2026-12-09T08:40:29.071Z",
+  "baseCommit": "fb643a99846eccec0aae8b8c12dabf0369999ecb",
+  "refineMode": false,
+  "deliveryCommitCreated": true,
+  "branch": "feature/00080-us-105-feat-llm-model-configuration-per",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00080-us-105-feat-llm-model-configuration-per",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "skipped",
+    "reason": "pull request not observed as MERGED",
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-09T08:40:28.930Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "3d9ae84ab72ba192349d46f5da99362c96716d96",
+  "reviewCommit": "fd71b6430b194a6e685327829f7a3ca1412c419a",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "00080-us-105-feat-llm-model-configuration-per — Test Authoring (Core Logic & Foundation)",
+      "description": "Author failing tests strictly asserting core logic acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4",
+        "AC5"
+      ],
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: llm model configuration per agent role (llmConfig).",
+      "testPlan": "Unknown `llmConfig` key rejected: `sdw-doctor check` fails with a descriptive unknown-key error.",
+      "contextPrompt": "You are authoring tests for Task 1 (Core Logic) of \"00080-us-105-feat-llm-model-configuration-per\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall support an `llmConfig` section with keys `orch`, `implement`, `test`, `judge`, `reviewer`, `fixer`, `ship`, `retro`, and `refine` where absent, null, or `\"current\"` inherits the harness model and unknown keys fail validation.\n- AC2: The system shall resolve each role as the explicit `llmConfig` value first, then the legacy per-section knob, then `\"current\"` while documenting legacy knobs as supported overrides.\n- AC3: The system shall carry the resolved model and effort in every subagent dispatch envelope for `implement`, `test`, `judge`, `reviewer`, and `fixer` across all harness adapters.\n- AC4: While a role executes in `command` or `host` mode, the system shall record the resolved model key without changing harness dispatch behaviour.\n- AC5: The system shall fail `sdw-doctor check` on invalid `llmConfig` keys or values and report the effective model, effort, and source per role in `sdw-config check`.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for feat: llm model configuration per agent role (llmConfig).\n\nTest Plan:\nUnknown `llmConfig` key rejected: `sdw-doctor check` fails with a descriptive unknown-key error."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "00080-us-105-feat-llm-model-configuration-per — Core Logic & Foundation",
+      "description": "Implement core modules, state management, and baseline logic to satisfy test suite without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4",
+        "AC5"
+      ],
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        ".sdw/config.json",
+        "skills/sdw-run/scripts/harness_adapters.cjs",
+        "skills/sdw-run/scripts/score_evaluator.cjs",
+        "skills/sdw-run/scripts/review_evaluator.cjs",
+        ".sdw/config.schema.json"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: llm model configuration per agent role (llmConfig).",
+      "testPlan": "Unknown `llmConfig` key rejected: `sdw-doctor check` fails with a descriptive unknown-key error.",
+      "contextPrompt": "You are implementing Task 1 (Core Logic) for \"00080-us-105-feat-llm-model-configuration-per\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The system shall support an `llmConfig` section with keys `orch`, `implement`, `test`, `judge`, `reviewer`, `fixer`, `ship`, `retro`, and `refine` where absent, null, or `\"current\"` inherits the harness model and unknown keys fail validation.\n- AC2: The system shall resolve each role as the explicit `llmConfig` value first, then the legacy per-section knob, then `\"current\"` while documenting legacy knobs as supported overrides.\n- AC3: The system shall carry the resolved model and effort in every subagent dispatch envelope for `implement`, `test`, `judge`, `reviewer`, and `fixer` across all harness adapters.\n- AC4: While a role executes in `command` or `host` mode, the system shall record the resolved model key without changing harness dispatch behaviour.\n- AC5: The system shall fail `sdw-doctor check` on invalid `llmConfig` keys or values and report the effective model, effort, and source per role in `sdw-config check`.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for feat: llm model configuration per agent role (llmConfig)."
+    },
+    {
+      "id": "task-2-test",
+      "role": "test_author",
+      "title": "00080-us-105-feat-llm-model-configuration-per — Test Authoring (Workflows & Integration)",
+      "description": "Author failing tests strictly asserting downstream workflow and integration criteria without modifying production code.",
+      "coveredAcs": [
+        "AC6",
+        "AC7",
+        "AC8",
+        "AC9"
+      ],
+      "dependencies": [
+        "task-1-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: llm model configuration per agent role (llmConfig).",
+      "testPlan": "Unknown `llmConfig` key rejected: `sdw-doctor check` fails with a descriptive unknown-key error.",
+      "contextPrompt": "You are authoring tests for Task 2 (Workflows & Integration) of \"00080-us-105-feat-llm-model-configuration-per\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC6: The system shall publish a migration note mapping scattered legacy knobs to the unified table with recipes for strong implement models and cheap judge and reviewer models.\n- AC7: While `llmConfig` is absent, the system shall preserve existing resolution behaviour for every role.\n- AC8: While a configured model is unavailable in the active harness, the system shall fall back to `current` and log the role, the requested model, and the fallback source without failing the run.\n- AC9: The system shall instruct every skill dispatch prompt for `sdw-run`, `sdw-batch`, `ship`, `review`, `fixer`, `retro`, and `refine` to honor the resolved model passed in the envelope or default to `current` in a harness-agnostic way.\n\nTest Plan:\nUnknown `llmConfig` key rejected: `sdw-doctor check` fails with a descriptive unknown-key error."
+    },
+    {
+      "id": "task-2-impl",
+      "role": "implementation",
+      "title": "00080-us-105-feat-llm-model-configuration-per — Workflows, Verification & PR Integration",
+      "description": "Implement downstream workflow loops, reviews, and integrations to satisfy test suite without modifying test files.",
+      "coveredAcs": [
+        "AC6",
+        "AC7",
+        "AC8",
+        "AC9"
+      ],
+      "dependencies": [
+        "task-2-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        ".sdw/config.json",
+        "skills/sdw-run/scripts/harness_adapters.cjs",
+        "skills/sdw-run/scripts/score_evaluator.cjs",
+        "skills/sdw-run/scripts/review_evaluator.cjs",
+        ".sdw/config.schema.json"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: llm model configuration per agent role (llmConfig).",
+      "testPlan": "Unknown `llmConfig` key rejected: `sdw-doctor check` fails with a descriptive unknown-key error.",
+      "contextPrompt": "You are implementing Task 2 (Workflows & Integration) for \"00080-us-105-feat-llm-model-configuration-per\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC6: The system shall publish a migration note mapping scattered legacy knobs to the unified table with recipes for strong implement models and cheap judge and reviewer models.\n- AC7: While `llmConfig` is absent, the system shall preserve existing resolution behaviour for every role.\n- AC8: While a configured model is unavailable in the active harness, the system shall fall back to `current` and log the role, the requested model, and the fallback source without failing the run.\n- AC9: The system shall instruct every skill dispatch prompt for `sdw-run`, `sdw-batch`, `ship`, `review`, `fixer`, `retro`, and `refine` to honor the resolved model passed in the envelope or default to `current` in a harness-agnostic way.\n\nTest Plan:\nUnknown `llmConfig` key rejected: `sdw-doctor check` fails with a descriptive unknown-key error."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00080-us-105-feat-llm-model-configuration-per/run-1796801713218-00080-us-105-feat-llm-model-co",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-09T07:35:13.222Z",
+      "completedAt": "2026-12-09T07:35:13.225Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-09T07:35:13.227Z",
+      "completedAt": "2026-12-09T07:35:13.235Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "concurrency_and_ordering",
+            "question": "How should task execution ordering be scheduled?",
+            "options": [
+              "(Recommended) Execute sequentially by default, parallelizing only independent DAG tasks",
+              "Execute all tasks sequentially without parallelization",
+              "Execute all tasks concurrently with independent workers"
+            ],
+            "defaultChoice": "(Recommended) Execute sequentially by default, parallelizing only independent DAG tasks"
+          },
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "concurrency_and_ordering",
+            "question": "How should task execution ordering be scheduled?",
+            "chosenOption": "(Recommended) Execute sequentially by default, parallelizing only independent DAG tasks"
+          },
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            ".sdw/config.json",
+            "skills/sdw-run/scripts/harness_adapters.cjs",
+            "skills/sdw-run/scripts/score_evaluator.cjs",
+            "skills/sdw-run/scripts/review_evaluator.cjs",
+            ".sdw/config.schema.json"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: llm model configuration per agent role (llmConfig).",
+          "testPlan": "Unknown `llmConfig` key rejected: `sdw-doctor check` fails with a descriptive unknown-key error."
+        }
+      },
+      "artifact": ".sdw/state/00080-us-105-feat-llm-model-configuration-per/run-1796801713218-00080-us-105-feat-llm-model-co/00080-us-105-feat-llm-model-configuration-per-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-09T07:35:13.236Z",
+      "completedAt": "2026-12-09T07:35:13.243Z",
+      "output": {
+        "complexity": {
+          "acCount": 9,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "complex",
+          "isComplex": true
+        },
+        "totalTasks": 4,
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00080-us-105-feat-llm-model-configuration-per — Test Authoring (Core Logic & Foundation)",
+            "description": "Author failing tests strictly asserting core logic acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: llm model configuration per agent role (llmConfig).",
+            "testPlan": "Unknown `llmConfig` key rejected: `sdw-doctor check` fails with a descriptive unknown-key error.",
+            "contextPrompt": "You are authoring tests for Task 1 (Core Logic) of \"00080-us-105-feat-llm-model-configuration-per\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall support an `llmConfig` section with keys `orch`, `implement`, `test`, `judge`, `reviewer`, `fixer`, `ship`, `retro`, and `refine` where absent, null, or `\"current\"` inherits the harness model and unknown keys fail validation.\n- AC2: The system shall resolve each role as the explicit `llmConfig` value first, then the legacy per-section knob, then `\"current\"` while documenting legacy knobs as supported overrides.\n- AC3: The system shall carry the resolved model and effort in every subagent dispatch envelope for `implement`, `test`, `judge`, `reviewer`, and `fixer` across all harness adapters.\n- AC4: While a role executes in `command` or `host` mode, the system shall record the resolved model key without changing harness dispatch behaviour.\n- AC5: The system shall fail `sdw-doctor check` on invalid `llmConfig` keys or values and report the effective model, effort, and source per role in `sdw-config check`.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for feat: llm model configuration per agent role (llmConfig).\n\nTest Plan:\nUnknown `llmConfig` key rejected: `sdw-doctor check` fails with a descriptive unknown-key error."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00080-us-105-feat-llm-model-configuration-per — Core Logic & Foundation",
+            "description": "Implement core modules, state management, and baseline logic to satisfy test suite without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              ".sdw/config.json",
+              "skills/sdw-run/scripts/harness_adapters.cjs",
+              "skills/sdw-run/scripts/score_evaluator.cjs",
+              "skills/sdw-run/scripts/review_evaluator.cjs",
+              ".sdw/config.schema.json"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: llm model configuration per agent role (llmConfig).",
+            "testPlan": "Unknown `llmConfig` key rejected: `sdw-doctor check` fails with a descriptive unknown-key error.",
+            "contextPrompt": "You are implementing Task 1 (Core Logic) for \"00080-us-105-feat-llm-model-configuration-per\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The system shall support an `llmConfig` section with keys `orch`, `implement`, `test`, `judge`, `reviewer`, `fixer`, `ship`, `retro`, and `refine` where absent, null, or `\"current\"` inherits the harness model and unknown keys fail validation.\n- AC2: The system shall resolve each role as the explicit `llmConfig` value first, then the legacy per-section knob, then `\"current\"` while documenting legacy knobs as supported overrides.\n- AC3: The system shall carry the resolved model and effort in every subagent dispatch envelope for `implement`, `test`, `judge`, `reviewer`, and `fixer` across all harness adapters.\n- AC4: While a role executes in `command` or `host` mode, the system shall record the resolved model key without changing harness dispatch behaviour.\n- AC5: The system shall fail `sdw-doctor check` on invalid `llmConfig` keys or values and report the effective model, effort, and source per role in `sdw-config check`.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for feat: llm model configuration per agent role (llmConfig)."
+          },
+          {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00080-us-105-feat-llm-model-configuration-per — Test Authoring (Workflows & Integration)",
+            "description": "Author failing tests strictly asserting downstream workflow and integration criteria without modifying production code.",
+            "coveredAcs": [
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: llm model configuration per agent role (llmConfig).",
+            "testPlan": "Unknown `llmConfig` key rejected: `sdw-doctor check` fails with a descriptive unknown-key error.",
+            "contextPrompt": "You are authoring tests for Task 2 (Workflows & Integration) of \"00080-us-105-feat-llm-model-configuration-per\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC6: The system shall publish a migration note mapping scattered legacy knobs to the unified table with recipes for strong implement models and cheap judge and reviewer models.\n- AC7: While `llmConfig` is absent, the system shall preserve existing resolution behaviour for every role.\n- AC8: While a configured model is unavailable in the active harness, the system shall fall back to `current` and log the role, the requested model, and the fallback source without failing the run.\n- AC9: The system shall instruct every skill dispatch prompt for `sdw-run`, `sdw-batch`, `ship`, `review`, `fixer`, `retro`, and `refine` to honor the resolved model passed in the envelope or default to `current` in a harness-agnostic way.\n\nTest Plan:\nUnknown `llmConfig` key rejected: `sdw-doctor check` fails with a descriptive unknown-key error."
+          },
+          {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00080-us-105-feat-llm-model-configuration-per — Workflows, Verification & PR Integration",
+            "description": "Implement downstream workflow loops, reviews, and integrations to satisfy test suite without modifying test files.",
+            "coveredAcs": [
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              ".sdw/config.json",
+              "skills/sdw-run/scripts/harness_adapters.cjs",
+              "skills/sdw-run/scripts/score_evaluator.cjs",
+              "skills/sdw-run/scripts/review_evaluator.cjs",
+              ".sdw/config.schema.json"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: llm model configuration per agent role (llmConfig).",
+            "testPlan": "Unknown `llmConfig` key rejected: `sdw-doctor check` fails with a descriptive unknown-key error.",
+            "contextPrompt": "You are implementing Task 2 (Workflows & Integration) for \"00080-us-105-feat-llm-model-configuration-per\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC6: The system shall publish a migration note mapping scattered legacy knobs to the unified table with recipes for strong implement models and cheap judge and reviewer models.\n- AC7: While `llmConfig` is absent, the system shall preserve existing resolution behaviour for every role.\n- AC8: While a configured model is unavailable in the active harness, the system shall fall back to `current` and log the role, the requested model, and the fallback source without failing the run.\n- AC9: The system shall instruct every skill dispatch prompt for `sdw-run`, `sdw-batch`, `ship`, `review`, `fixer`, `retro`, and `refine` to honor the resolved model passed in the envelope or default to `current` in a harness-agnostic way.\n\nTest Plan:\nUnknown `llmConfig` key rejected: `sdw-doctor check` fails with a descriptive unknown-key error."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00080-us-105-feat-llm-model-configuration-per/run-1796801713218-00080-us-105-feat-llm-model-co/00080-us-105-feat-llm-model-configuration-per-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00080-us-105-feat-llm-model-configuration-per — Test Authoring (Core Logic & Foundation)",
+          "description": "Author failing tests strictly asserting core logic acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: llm model configuration per agent role (llmConfig).",
+          "testPlan": "Unknown `llmConfig` key rejected: `sdw-doctor check` fails with a descriptive unknown-key error.",
+          "contextPrompt": "You are authoring tests for Task 1 (Core Logic) of \"00080-us-105-feat-llm-model-configuration-per\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall support an `llmConfig` section with keys `orch`, `implement`, `test`, `judge`, `reviewer`, `fixer`, `ship`, `retro`, and `refine` where absent, null, or `\"current\"` inherits the harness model and unknown keys fail validation.\n- AC2: The system shall resolve each role as the explicit `llmConfig` value first, then the legacy per-section knob, then `\"current\"` while documenting legacy knobs as supported overrides.\n- AC3: The system shall carry the resolved model and effort in every subagent dispatch envelope for `implement`, `test`, `judge`, `reviewer`, and `fixer` across all harness adapters.\n- AC4: While a role executes in `command` or `host` mode, the system shall record the resolved model key without changing harness dispatch behaviour.\n- AC5: The system shall fail `sdw-doctor check` on invalid `llmConfig` keys or values and report the effective model, effort, and source per role in `sdw-config check`.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for feat: llm model configuration per agent role (llmConfig).\n\nTest Plan:\nUnknown `llmConfig` key rejected: `sdw-doctor check` fails with a descriptive unknown-key error."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00080-us-105-feat-llm-model-configuration-per — Core Logic & Foundation",
+          "description": "Implement core modules, state management, and baseline logic to satisfy test suite without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            ".sdw/config.json",
+            "skills/sdw-run/scripts/harness_adapters.cjs",
+            "skills/sdw-run/scripts/score_evaluator.cjs",
+            "skills/sdw-run/scripts/review_evaluator.cjs",
+            ".sdw/config.schema.json"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: llm model configuration per agent role (llmConfig).",
+          "testPlan": "Unknown `llmConfig` key rejected: `sdw-doctor check` fails with a descriptive unknown-key error.",
+          "contextPrompt": "You are implementing Task 1 (Core Logic) for \"00080-us-105-feat-llm-model-configuration-per\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The system shall support an `llmConfig` section with keys `orch`, `implement`, `test`, `judge`, `reviewer`, `fixer`, `ship`, `retro`, and `refine` where absent, null, or `\"current\"` inherits the harness model and unknown keys fail validation.\n- AC2: The system shall resolve each role as the explicit `llmConfig` value first, then the legacy per-section knob, then `\"current\"` while documenting legacy knobs as supported overrides.\n- AC3: The system shall carry the resolved model and effort in every subagent dispatch envelope for `implement`, `test`, `judge`, `reviewer`, and `fixer` across all harness adapters.\n- AC4: While a role executes in `command` or `host` mode, the system shall record the resolved model key without changing harness dispatch behaviour.\n- AC5: The system shall fail `sdw-doctor check` on invalid `llmConfig` keys or values and report the effective model, effort, and source per role in `sdw-config check`.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for feat: llm model configuration per agent role (llmConfig)."
+        },
+        {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00080-us-105-feat-llm-model-configuration-per — Test Authoring (Workflows & Integration)",
+          "description": "Author failing tests strictly asserting downstream workflow and integration criteria without modifying production code.",
+          "coveredAcs": [
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: llm model configuration per agent role (llmConfig).",
+          "testPlan": "Unknown `llmConfig` key rejected: `sdw-doctor check` fails with a descriptive unknown-key error.",
+          "contextPrompt": "You are authoring tests for Task 2 (Workflows & Integration) of \"00080-us-105-feat-llm-model-configuration-per\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC6: The system shall publish a migration note mapping scattered legacy knobs to the unified table with recipes for strong implement models and cheap judge and reviewer models.\n- AC7: While `llmConfig` is absent, the system shall preserve existing resolution behaviour for every role.\n- AC8: While a configured model is unavailable in the active harness, the system shall fall back to `current` and log the role, the requested model, and the fallback source without failing the run.\n- AC9: The system shall instruct every skill dispatch prompt for `sdw-run`, `sdw-batch`, `ship`, `review`, `fixer`, `retro`, and `refine` to honor the resolved model passed in the envelope or default to `current` in a harness-agnostic way.\n\nTest Plan:\nUnknown `llmConfig` key rejected: `sdw-doctor check` fails with a descriptive unknown-key error."
+        },
+        {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00080-us-105-feat-llm-model-configuration-per — Workflows, Verification & PR Integration",
+          "description": "Implement downstream workflow loops, reviews, and integrations to satisfy test suite without modifying test files.",
+          "coveredAcs": [
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            ".sdw/config.json",
+            "skills/sdw-run/scripts/harness_adapters.cjs",
+            "skills/sdw-run/scripts/score_evaluator.cjs",
+            "skills/sdw-run/scripts/review_evaluator.cjs",
+            ".sdw/config.schema.json"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: llm model configuration per agent role (llmConfig).",
+          "testPlan": "Unknown `llmConfig` key rejected: `sdw-doctor check` fails with a descriptive unknown-key error.",
+          "contextPrompt": "You are implementing Task 2 (Workflows & Integration) for \"00080-us-105-feat-llm-model-configuration-per\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC6: The system shall publish a migration note mapping scattered legacy knobs to the unified table with recipes for strong implement models and cheap judge and reviewer models.\n- AC7: While `llmConfig` is absent, the system shall preserve existing resolution behaviour for every role.\n- AC8: While a configured model is unavailable in the active harness, the system shall fall back to `current` and log the role, the requested model, and the fallback source without failing the run.\n- AC9: The system shall instruct every skill dispatch prompt for `sdw-run`, `sdw-batch`, `ship`, `review`, `fixer`, `retro`, and `refine` to honor the resolved model passed in the envelope or default to `current` in a harness-agnostic way.\n\nTest Plan:\nUnknown `llmConfig` key rejected: `sdw-doctor check` fails with a descriptive unknown-key error."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-09T08:05:16.340Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00080-us-105-feat-llm-model-configuration-per — Test Authoring (Core Logic & Foundation)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00080-us-105-feat-llm-model-configuration-per/run-1796801713218-00080-us-105-feat-llm-model-co/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00080-us-105-feat-llm-model-configuration-per/run-1796801713218-00080-us-105-feat-llm-model-co/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-09T07:35:13.246Z",
+            "commitSha": "ec5cb8d6900c3fe33ef924f7b17976e476f4884a",
+            "checkpointTag": "sdw-checkpoint-run-1796801713218-00080-us-105-feat-llm-model-co-task-1-test",
+            "filesChanged": [
+              "tests/sdw_llm_config.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "summary": "Authored tests/sdw_llm_config.test.cjs with 14 failing tests strictly asserting AC1-AC5 (schema, precedence, envelopes, command/host recording, doctor/config reporting); all 14 fail against current code as intended, full suite shows no other regressions.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-09T07:39:28.607Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00080-us-105-feat-llm-model-configuration-per — Core Logic & Foundation",
+            "status": "completed",
+            "promptPath": ".sdw/state/00080-us-105-feat-llm-model-configuration-per/run-1796801713218-00080-us-105-feat-llm-model-co/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00080-us-105-feat-llm-model-configuration-per/run-1796801713218-00080-us-105-feat-llm-model-co/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-09T07:39:37.976Z",
+            "commitSha": "475e27bb37ac357282b9072d28c4018c5253757f",
+            "checkpointTag": "sdw-checkpoint-run-1796801713218-00080-us-105-feat-llm-model-co-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-config/scripts/llm_config.cjs",
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              "skills/sdw-run/scripts/harness_adapters.cjs",
+              "skills/sdw-run/scripts/score_evaluator.cjs",
+              "skills/sdw-run/scripts/review_evaluator.cjs",
+              ".sdw/config.schema.json"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "summary": "Implemented central llmConfig resolver with explicit>legacy>current precedence, wired model+effort through judge/reviewer/fixer envelopes and all harness adapters, and added schema validation plus sdw-config check reporting. All 14 llmConfig tests pass.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-09T07:45:31.025Z"
+          },
+          "task-2-test": {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00080-us-105-feat-llm-model-configuration-per — Test Authoring (Workflows & Integration)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00080-us-105-feat-llm-model-configuration-per/run-1796801713218-00080-us-105-feat-llm-model-co/task-task-2-test.prompt.md",
+            "evidencePath": ".sdw/state/00080-us-105-feat-llm-model-configuration-per/run-1796801713218-00080-us-105-feat-llm-model-co/task-task-2-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "sequence": 4,
+            "dispatchedAt": "2026-12-09T07:49:35.722Z",
+            "abandonedAt": "2026-12-09T07:49:33.239Z",
+            "abandonmentReason": "test-authoring partial misreport: tests authored for AC6-AC9 as designed; re-dispatch to report success on authored coverage",
+            "commitSha": "b2379448fc5bf8ef0d373b30ab20991c8ce0f80f",
+            "checkpointTag": "sdw-checkpoint-run-1796801713218-00080-us-105-feat-llm-model-co-task-2-test",
+            "filesChanged": [
+              "tests/sdw_llm_config_workflows.test.cjs"
+            ],
+            "acIds": [
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9"
+            ],
+            "summary": "Extended tests/sdw_llm_config_workflows.test.cjs to 9 tests asserting AC6-AC9 (added AC8 reviewer-fallback path); 7 fail by design (AC6 migration note, AC8 unavailable-model fallback, AC9 cross-skill honor instruction all absent from implementation) and 2 AC7 zero-break guards pass via the Task-1 resolver. Full suite: 569 pass / 8 fail (7 designed + 1 pre-existing unrelated 00047 zstd failure).",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-09T07:52:46.565Z"
+          },
+          "task-2-impl": {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00080-us-105-feat-llm-model-configuration-per — Workflows, Verification & PR Integration",
+            "status": "completed",
+            "promptPath": ".sdw/state/00080-us-105-feat-llm-model-configuration-per/run-1796801713218-00080-us-105-feat-llm-model-co/task-task-2-impl.prompt.md",
+            "evidencePath": ".sdw/state/00080-us-105-feat-llm-model-configuration-per/run-1796801713218-00080-us-105-feat-llm-model-co/task-task-2-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "sequence": 5,
+            "dispatchedAt": "2026-12-09T07:52:56.320Z",
+            "commitSha": "81c37901450eb86cc079ebf8771e11b6aa796760",
+            "checkpointTag": "sdw-checkpoint-run-1796801713218-00080-us-105-feat-llm-model-co-task-2-impl",
+            "filesChanged": [
+              "skills/sdw-config/scripts/llm_config.cjs",
+              "skills/sdw-run/scripts/harness_adapters.cjs",
+              "skills/sdw-run/scripts/score_evaluator.cjs",
+              "skills/sdw-run/scripts/review_evaluator.cjs",
+              "skills/sdw-config/references/llm_config_migration.md",
+              "skills/sdw-config/SKILL.md",
+              "skills/sdw-run/SKILL.md",
+              "skills/sdw-batch/SKILL.md",
+              "skills/sdw-ship-pr/SKILL.md",
+              "skills/sdw-code-review/SKILL.md",
+              "skills/sdw-fixer/SKILL.md",
+              "skills/sdw-retro/SKILL.md"
+            ],
+            "acIds": [
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9"
+            ],
+            "summary": "AC6 migration note with before/after table and strong/cheap recipes; AC8 unavailable-model fallback to current with role/request/source log in dispatch, judge, reviewer, and fixer paths; AC9 harness-agnostic honor-model instruction in all seven skill dispatch prompts including refine second-pass; AC7 zero-break behavior preserved.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-09T07:57:51.051Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 25453
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00080-us-105-feat-llm-model-configuration-per — Test Authoring (Core Logic & Foundation)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00080-us-105-feat-llm-model-configuration-per/run-1796801713218-00080-us-105-feat-llm-model-co/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00080-us-105-feat-llm-model-configuration-per/run-1796801713218-00080-us-105-feat-llm-model-co/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-09T07:35:13.246Z",
+          "commitSha": "ec5cb8d6900c3fe33ef924f7b17976e476f4884a",
+          "checkpointTag": "sdw-checkpoint-run-1796801713218-00080-us-105-feat-llm-model-co-task-1-test",
+          "filesChanged": [
+            "tests/sdw_llm_config.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "summary": "Authored tests/sdw_llm_config.test.cjs with 14 failing tests strictly asserting AC1-AC5 (schema, precedence, envelopes, command/host recording, doctor/config reporting); all 14 fail against current code as intended, full suite shows no other regressions.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-09T07:39:28.607Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00080-us-105-feat-llm-model-configuration-per — Core Logic & Foundation",
+          "status": "completed",
+          "promptPath": ".sdw/state/00080-us-105-feat-llm-model-configuration-per/run-1796801713218-00080-us-105-feat-llm-model-co/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00080-us-105-feat-llm-model-configuration-per/run-1796801713218-00080-us-105-feat-llm-model-co/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-09T07:39:37.976Z",
+          "commitSha": "475e27bb37ac357282b9072d28c4018c5253757f",
+          "checkpointTag": "sdw-checkpoint-run-1796801713218-00080-us-105-feat-llm-model-co-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-config/scripts/llm_config.cjs",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-run/scripts/harness_adapters.cjs",
+            "skills/sdw-run/scripts/score_evaluator.cjs",
+            "skills/sdw-run/scripts/review_evaluator.cjs",
+            ".sdw/config.schema.json"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "summary": "Implemented central llmConfig resolver with explicit>legacy>current precedence, wired model+effort through judge/reviewer/fixer envelopes and all harness adapters, and added schema validation plus sdw-config check reporting. All 14 llmConfig tests pass.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-09T07:45:31.025Z"
+        },
+        "task-2-test": {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00080-us-105-feat-llm-model-configuration-per — Test Authoring (Workflows & Integration)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00080-us-105-feat-llm-model-configuration-per/run-1796801713218-00080-us-105-feat-llm-model-co/task-task-2-test.prompt.md",
+          "evidencePath": ".sdw/state/00080-us-105-feat-llm-model-configuration-per/run-1796801713218-00080-us-105-feat-llm-model-co/task-task-2-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "sequence": 4,
+          "dispatchedAt": "2026-12-09T07:49:35.722Z",
+          "abandonedAt": "2026-12-09T07:49:33.239Z",
+          "abandonmentReason": "test-authoring partial misreport: tests authored for AC6-AC9 as designed; re-dispatch to report success on authored coverage",
+          "commitSha": "b2379448fc5bf8ef0d373b30ab20991c8ce0f80f",
+          "checkpointTag": "sdw-checkpoint-run-1796801713218-00080-us-105-feat-llm-model-co-task-2-test",
+          "filesChanged": [
+            "tests/sdw_llm_config_workflows.test.cjs"
+          ],
+          "acIds": [
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9"
+          ],
+          "summary": "Extended tests/sdw_llm_config_workflows.test.cjs to 9 tests asserting AC6-AC9 (added AC8 reviewer-fallback path); 7 fail by design (AC6 migration note, AC8 unavailable-model fallback, AC9 cross-skill honor instruction all absent from implementation) and 2 AC7 zero-break guards pass via the Task-1 resolver. Full suite: 569 pass / 8 fail (7 designed + 1 pre-existing unrelated 00047 zstd failure).",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-09T07:52:46.565Z"
+        },
+        "task-2-impl": {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00080-us-105-feat-llm-model-configuration-per — Workflows, Verification & PR Integration",
+          "status": "completed",
+          "promptPath": ".sdw/state/00080-us-105-feat-llm-model-configuration-per/run-1796801713218-00080-us-105-feat-llm-model-co/task-task-2-impl.prompt.md",
+          "evidencePath": ".sdw/state/00080-us-105-feat-llm-model-configuration-per/run-1796801713218-00080-us-105-feat-llm-model-co/task-task-2-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "sequence": 5,
+          "dispatchedAt": "2026-12-09T07:52:56.320Z",
+          "commitSha": "81c37901450eb86cc079ebf8771e11b6aa796760",
+          "checkpointTag": "sdw-checkpoint-run-1796801713218-00080-us-105-feat-llm-model-co-task-2-impl",
+          "filesChanged": [
+            "skills/sdw-config/scripts/llm_config.cjs",
+            "skills/sdw-run/scripts/harness_adapters.cjs",
+            "skills/sdw-run/scripts/score_evaluator.cjs",
+            "skills/sdw-run/scripts/review_evaluator.cjs",
+            "skills/sdw-config/references/llm_config_migration.md",
+            "skills/sdw-config/SKILL.md",
+            "skills/sdw-run/SKILL.md",
+            "skills/sdw-batch/SKILL.md",
+            "skills/sdw-ship-pr/SKILL.md",
+            "skills/sdw-code-review/SKILL.md",
+            "skills/sdw-fixer/SKILL.md",
+            "skills/sdw-retro/SKILL.md"
+          ],
+          "acIds": [
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9"
+          ],
+          "summary": "AC6 migration note with before/after table and strong/cheap recipes; AC8 unavailable-model fallback to current with role/request/source log in dispatch, judge, reviewer, and fixer paths; AC9 harness-agnostic honor-model instruction in all seven skill dispatch prompts including refine second-pass; AC7 zero-break behavior preserved.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-09T07:57:51.051Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 25453
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 5,
+        "dispatchedAt": null,
+        "abandonments": [
+          {
+            "taskId": "task-2-test",
+            "reason": "test-authoring partial misreport: tests authored for AC6-AC9 as designed; re-dispatch to report success on authored coverage",
+            "at": "2026-12-09T07:49:33.239Z"
+          }
+        ],
+        "baseline": {
+          "dirty": [
+            ".sdw/specs/index.specs.md",
+            ".sdw/specs/00080-us-105-feat-llm-model-configuration-per.md"
+          ],
+          "hashes": {
+            ".sdw/specs/index.specs.md": "04a504580f603114c7abe86599ccc8bf733cae2abae21c0ccb45a6e88c1706e2",
+            ".sdw/specs/00080-us-105-feat-llm-model-configuration-per.md": "eae18825810330fefc43f34e6f62eb4b1d762625bb0700f7409a2af60127b0b5"
+          }
+        }
+      },
+      "error": "Test verification failed: Command failed: npm test"
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-09T08:05:16.388Z",
+      "completedAt": "2026-12-09T08:08:06.470Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 8,
+        "totalAcs": 9,
+        "verifiedCount": 9,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "The system shall support an `llmConfig` section with keys `orch`, `implement`, `test`, `judge`, `reviewer`, `fixer`, `ship`, `retro`, and `refine` where absent, null, or `\"current\"` inherits the harness model and unknown keys fail validation.",
+            "evidence": "skills/sdw-config/scripts/sdw_config.cjs:856-898 + .sdw/config.schema.json:154-466 (additionalProperties:false, 9 roles, null/current inherit via llm_config.cjs:77-102)"
+          },
+          {
+            "id": "AC2",
+            "text": "The system shall resolve each role as the explicit `llmConfig` value first, then the legacy per-section knob, then `\"current\"` while documenting legacy knobs as supported overrides.",
+            "evidence": "skills/sdw-config/scripts/llm_config.cjs:77-102 (explicit > legacy > current) + .sdw/config.schema.json:156 + skills/sdw-config/references/llm_config_migration.md:25-27 document legacy as supported overrides"
+          },
+          {
+            "id": "AC3",
+            "text": "The system shall carry the resolved model and effort in every subagent dispatch envelope for `implement`, `test`, `judge`, `reviewer`, and `fixer` across all harness adapters.",
+            "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:78-112,138-202 (all 5 adapters carry model+effort) + skills/sdw-run/scripts/score_evaluator.cjs:1362-1429 + skills/sdw-run/scripts/review_evaluator.cjs:1145-1280"
+          },
+          {
+            "id": "AC4",
+            "text": "While a role executes in `command` or `host` mode, the system shall record the resolved model key without changing harness dispatch behaviour.",
+            "evidence": "skills/sdw-run/scripts/score_evaluator.cjs:1288-1326 (judgeMode/command preserved, model recorded) + skills/sdw-run/scripts/review_evaluator.cjs:1098-1135 (review mode/command preserved)"
+          },
+          {
+            "id": "AC5",
+            "text": "The system shall fail `sdw-doctor check` on invalid `llmConfig` keys or values and report the effective model, effort, and source per role in `sdw-config check`.",
+            "evidence": "skills/sdw-doctor/scripts/sdw_doctor.cjs:256-260 delegates to validateConfigSchema (invalid llmConfig fails doctor) + skills/sdw-config/scripts/sdw_config.cjs:907-936 reports model/effort/source per role in cmdCheck"
+          },
+          {
+            "id": "AC6",
+            "text": "The system shall publish a migration note mapping scattered legacy knobs to the unified table with recipes for strong implement models and cheap judge and reviewer models.",
+            "evidence": "skills/sdw-config/references/llm_config_migration.md:1-56 (before→after table lines 18-27, strong-implement recipe lines 33-39, cheap judge/reviewer recipe lines 43-52) linked from skills/sdw-config/SKILL.md:519"
+          },
+          {
+            "id": "AC7",
+            "text": "While `llmConfig` is absent, the system shall preserve existing resolution behaviour for every role.",
+            "evidence": "skills/sdw-config/scripts/llm_config.cjs:97-102 (legacy/current fallback) + envelope/adapter fallbacks preserve legacy when llmConfig absent"
+          },
+          {
+            "id": "AC8",
+            "text": "While a configured model is unavailable in the active harness, the system shall fall back to `current` and log the role, the requested model, and the fallback source without failing the run.",
+            "evidence": "skills/sdw-config/scripts/llm_config.cjs:108-119 applyModelFallback logs role/requested/source-current and returns current; wired in harness_adapters.cjs:91-100, score_evaluator.cjs:1329-1349/1398-1415, review_evaluator.cjs:1174-1195/1247-1263 without throwing"
+          },
+          {
+            "id": "AC9",
+            "text": "The system shall instruct every skill dispatch prompt for `sdw-run`, `sdw-batch`, `ship`, `review`, `fixer`, `retro`, and `refine` to honor the resolved model passed in the envelope or default to `current` in a harness-agnostic way.",
+            "evidence": "skills/sdw-run/SKILL.md:47 (incl. second-pass/refine) + skills/sdw-batch/SKILL.md:91 + skills/sdw-ship-pr/SKILL.md:51 + skills/sdw-code-review/SKILL.md:51 + skills/sdw-fixer/SKILL.md:49 + skills/sdw-retro/SKILL.md:84 (all honor envelope model or default current, harness-agnostic)"
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          ".sdw/config.schema.json",
+          ".sdw/specs/index.specs.md",
+          "skills/sdw-batch/SKILL.md",
+          "skills/sdw-code-review/SKILL.md",
+          "skills/sdw-config/SKILL.md",
+          "skills/sdw-config/references/llm_config_migration.md",
+          "skills/sdw-config/scripts/llm_config.cjs",
+          "skills/sdw-config/scripts/sdw_config.cjs",
+          "skills/sdw-fixer/SKILL.md",
+          "skills/sdw-retro/SKILL.md",
+          "skills/sdw-run/SKILL.md",
+          "skills/sdw-run/scripts/harness_adapters.cjs",
+          "skills/sdw-run/scripts/review_evaluator.cjs",
+          "skills/sdw-run/scripts/score_evaluator.cjs",
+          "skills/sdw-ship-pr/SKILL.md",
+          "tests/sdw_llm_config.test.cjs",
+          "tests/sdw_llm_config_workflows.test.cjs",
+          ".sdw/specs/00080-us-105-feat-llm-model-configuration-per.md"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "current",
+          "provider": null,
+          "effort": null,
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "Judged full diff as presented (17 files). All 23 bundled tests in tests/sdw_llm_config.test.cjs + tests/sdw_llm_config_workflows.test.cjs pass (23/23). Unrelated schema deletions (retro, prePrDiscovery) noted in qualitative findings but do not break any AC resolution path.",
+          "diffBytes": 91998,
+          "diffTruncated": false
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 8/10). 9/9 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-config/scripts/sdw_config.cjs:856-898 + .sdw/config.schema.json:154-466 (additionalProperties:false, 9 roles, null/current inherit via llm_config.cjs:77-102)"
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "skills/sdw-config/scripts/llm_config.cjs:77-102 (explicit > legacy > current) + .sdw/config.schema.json:156 + skills/sdw-config/references/llm_config_migration.md:25-27 document legacy as supported overrides"
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:78-112,138-202 (all 5 adapters carry model+effort) + skills/sdw-run/scripts/score_evaluator.cjs:1362-1429 + skills/sdw-run/scripts/review_evaluator.cjs:1145-1280"
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/score_evaluator.cjs:1288-1326 (judgeMode/command preserved, model recorded) + skills/sdw-run/scripts/review_evaluator.cjs:1098-1135 (review mode/command preserved)"
+            },
+            {
+              "id": "AC5",
+              "verdict": "verified",
+              "evidence": "skills/sdw-doctor/scripts/sdw_doctor.cjs:256-260 delegates to validateConfigSchema (invalid llmConfig fails doctor) + skills/sdw-config/scripts/sdw_config.cjs:907-936 reports model/effort/source per role in cmdCheck"
+            },
+            {
+              "id": "AC6",
+              "verdict": "verified",
+              "evidence": "skills/sdw-config/references/llm_config_migration.md:1-56 (before→after table lines 18-27, strong-implement recipe lines 33-39, cheap judge/reviewer recipe lines 43-52) linked from skills/sdw-config/SKILL.md:519"
+            },
+            {
+              "id": "AC7",
+              "verdict": "verified",
+              "evidence": "skills/sdw-config/scripts/llm_config.cjs:97-102 (legacy/current fallback) + envelope/adapter fallbacks preserve legacy when llmConfig absent"
+            },
+            {
+              "id": "AC8",
+              "verdict": "verified",
+              "evidence": "skills/sdw-config/scripts/llm_config.cjs:108-119 applyModelFallback logs role/requested/source-current and returns current; wired in harness_adapters.cjs:91-100, score_evaluator.cjs:1329-1349/1398-1415, review_evaluator.cjs:1174-1195/1247-1263 without throwing"
+            },
+            {
+              "id": "AC9",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/SKILL.md:47 (incl. second-pass/refine) + skills/sdw-batch/SKILL.md:91 + skills/sdw-ship-pr/SKILL.md:51 + skills/sdw-code-review/SKILL.md:51 + skills/sdw-fixer/SKILL.md:49 + skills/sdw-retro/SKILL.md:84 (all honor envelope model or default current, harness-agnostic)"
+            }
+          ],
+          "qualitativeFindings": {
+            "performance": "No hot-loop cost: resolution is O(1) per role with small object lookups; repeated require() of llm_config.cjs inside resolveDispatchModel/envelope builders hits the module cache so overhead is negligible, though hoisting the require would be cleaner.",
+            "quality": "Correct plain-function implementation; precedence and fallback paths match spec; command/host modes preserve mode while recording model. Non-surgical deletions in .sdw/config.schema.json (retro section, prePrDiscovery) and a useWorktrees description edit pollute the diff and risk unrelated regressions.",
+            "simplicity": "YAGNI-compliant core (one 126-line helper, no class hierarchies or new CLI machinery). Minor redundancy: minimal resolveLlmConfig fallback duplicated in sdw_config.cjs, and AC8 fallback logic repeated across harness_adapters/score_evaluator/review_evaluator instead of a single shared call site; dual (config,role)/(role,config) arg order is over-flexible but required by the bundled tests."
+          },
+          "notes": "Judged full diff as presented (17 files). All 23 bundled tests in tests/sdw_llm_config.test.cjs + tests/sdw_llm_config_workflows.test.cjs pass (23/23). Unrelated schema deletions (retro, prePrDiscovery) noted in qualitative findings but do not break any AC resolution path."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00080-us-105-feat-llm-model-configuration-per/run-1796801713218-00080-us-105-feat-llm-model-co/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00080-us-105-feat-llm-model-configuration-per/run-1796801713218-00080-us-105-feat-llm-model-co/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4",
+          "AC5",
+          "AC6",
+          "AC7",
+          "AC8",
+          "AC9"
+        ],
+        "judgedAt": "2026-12-09T08:08:06.469Z"
+      },
+      "artifact": ".sdw/state/00080-us-105-feat-llm-model-configuration-per/run-1796801713218-00080-us-105-feat-llm-model-co/00080-us-105-feat-llm-model-configuration-per-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-09T08:08:06.620Z",
+      "completedAt": "2026-12-09T08:08:06.761Z",
+      "output": {
+        "deliveryCommit": "3d9ae84ab72ba192349d46f5da99362c96716d96",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [],
+        "summary": "Round 2 clean. All 9 ACs verified against touched files and 28/28 llmConfig tests pass (core, workflows, production-wiring). Schema rejects unknown keys/empty effort, resolver precedence explicit>legacy>current holds, all 5 subagent envelopes carry model+effort with AC8 fallback logging, command/host modes preserve mode while recording key, doctor delegates to validateConfigSchema, migration note has before/after plus 2 recipes, bare-config behavior preserved via legacy/current paths, and all 7 skill prompts honor envelope or default to current harness-agnostically.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 2,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": false,
+                "blockingCount": 2,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "production-wiring-drops-llmconfig",
+                    "file": "skills/sdw-run/scripts/sdw_run.cjs",
+                    "line": 1943,
+                    "evidence": "Production judge path strips llmConfig: resolveJudgeConfig({ scoring: options.scoring || config.scoring }) passes only the scoring slice, so llmConfig.judge is invisible to the resolver. buildJudgeEnvelope at ~2112 is called with slug/runId/targetRoot/stateDir/acs/diff/judge/skillsRoot and no config/llmConfig, and its guard (merged.llmConfig || scoring || harness) is false, so resolution is skipped. Production fixer path at ~4281 calls buildFixerEnvelope with slug/runId/targetRoot/stateDir/iteration/findings/skillsRoot and no config, and review_evaluator guards on merged.llmConfig||merged.harness, so llmConfig.fixer never resolves and fixer model stays null. Unit tests pass config directly to the evaluators, so all 23 tests pass while real runs ignore explicit llmConfig.judge/fixer (AC2/AC3 broken in production).",
+                    "suggestedFix": "Pass full config through: resolveJudgeConfig({ ...config, scoring: options.scoring || config.scoring }); add config/llmConfig to envelope call sites: buildJudgeEnvelope({ ..., judge: judgeConfig, config, llmConfig: config.llmConfig, ... }), buildFixerEnvelope({ ..., findings, config, llmConfig: config.llmConfig, ... }), buildReviewerEnvelope({ ..., reviewConfig, config, ... })",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/sdw_run.cjs:2112",
+                      "skills/sdw-run/scripts/sdw_run.cjs:4078",
+                      "skills/sdw-run/scripts/sdw_run.cjs:4281",
+                      "skills/sdw-run/scripts/score_evaluator.cjs:180",
+                      "skills/sdw-run/scripts/review_evaluator.cjs:119",
+                      "skills/sdw-run/scripts/review_evaluator.cjs:378"
+                    ],
+                    "severity": "critical"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "unavailable-model-fallback-unreachable",
+                    "file": "skills/sdw-run/scripts/harness_adapters.cjs",
+                    "line": 92,
+                    "evidence": "AC8 fallback readers all require an availableModels list (options.availableModels || config.availableModels), but no production caller supplies it: formatDispatch call sites pass only { config, env }, config schema defines no availableModels key, and score/review evaluator call sites pass no availableModels. Tests inject availableModels manually and pass, but real runs never trigger the fallback and would dispatch the unknown model ID instead of falling back to current with a role/requested/source log.",
+                    "suggestedFix": "Thread availableModels from production call sites (options.availableModels) into formatDispatch and envelope builders; add an integration test driving the real sdw_run call sites (not direct evaluator calls) with a bad model asserting fallback to current.",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/score_evaluator.cjs:112",
+                      "skills/sdw-run/scripts/score_evaluator.cjs:203",
+                      "skills/sdw-run/scripts/review_evaluator.cjs:139",
+                      "skills/sdw-run/scripts/review_evaluator.cjs:394",
+                      "skills/sdw-run/scripts/sdw_run.cjs:3283",
+                      "skills/sdw-run/scripts/sdw_run.cjs:3866"
+                    ],
+                    "severity": "critical"
+                  },
+                  {
+                    "id": "CR-003",
+                    "defectClass": "out-of-scope-schema-changes",
+                    "file": "skills/sdw-config/scripts/sdw_config.cjs",
+                    "line": 494,
+                    "evidence": "Resolved before submit: unrelated retro/prePrDiscovery DEFAULT_SCHEMA additions reverted; checked-in schema file restored to master text plus llmConfig only (zero deletions vs master).",
+                    "suggestedFix": "Reverted; land via owning retro / pre-PR-discovery specs.",
+                    "otherLocations": [
+                      "skills/sdw-config/scripts/sdw_config.cjs:738",
+                      ".sdw/config.schema.json:303"
+                    ],
+                    "severity": "warning"
+                  }
+                ],
+                "summary": "llmConfig core is sound and all 23 new tests pass, but production wiring drops llmConfig for judge/fixer envelopes (CR-001) and the AC8 fallback has no availableModels producer in real runs (CR-002). CR-003 warning resolved by host before submit (schema diff purely additive). Fix call-site threading first, then re-review."
+              },
+              "reportFile": ".sdw/state/00080-us-105-feat-llm-model-configuration-per/run-1796801713218-00080-us-105-feat-llm-model-co/step-7-review-round-1.report.json"
+            },
+            {
+              "round": 2,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [],
+                "summary": "Round 2 clean. All 9 ACs verified against touched files and 28/28 llmConfig tests pass (core, workflows, production-wiring). Schema rejects unknown keys/empty effort, resolver precedence explicit>legacy>current holds, all 5 subagent envelopes carry model+effort with AC8 fallback logging, command/host modes preserve mode while recording key, doctor delegates to validateConfigSchema, migration note has before/after plus 2 recipes, bare-config behavior preserved via legacy/current paths, and all 7 skill prompts honor envelope or default to current harness-agnostically."
+              },
+              "reportFile": ".sdw/state/00080-us-105-feat-llm-model-configuration-per/run-1796801713218-00080-us-105-feat-llm-model-co/step-7-review-round-2.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-09T08:40:28.932Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00080-us-105-feat-llm-model-configuration-per): implement 00080-us-105-feat-llm-model-configuration-per",
+        "specSlug": "00080-us-105-feat-llm-model-configuration-per",
+        "head": "feature/00080-us-105-feat-llm-model-configuration-per",
+        "base": "master",
+        "baseCommit": "fb643a99846eccec0aae8b8c12dabf0369999ecb",
+        "deliveryCommit": "3d9ae84ab72ba192349d46f5da99362c96716d96",
+        "score": 10,
+        "completedAt": "2026-12-09T08:38:08.083Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "107",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/107",
+          "head": "feature/00080-us-105-feat-llm-model-configuration-per",
+          "base": "develop",
+          "reused": true,
+          "dryRun": false
+        },
+        "shipStatus": "review_pending",
+        "pushedBranch": "feature/00080-us-105-feat-llm-model-configuration-per",
+        "branchingSync": {
+          "status": "skipped",
+          "reason": "pull request not observed as MERGED",
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-09T08:40:28.930Z"
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": false,
+          "rounds": 3,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": false,
+            "waitedMs": 30761,
+            "polls": 6
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      },
+      "completedAt": "2026-12-09T08:40:28.954Z"
+    }
+  },
+  "errors": [
+    {
+      "step": 4,
+      "timestamp": "2026-12-09T07:58:19.937Z",
+      "error": "Test verification failed: Command failed: npm test"
+    },
+    {
+      "step": 4,
+      "timestamp": "2026-12-09T08:00:18.345Z",
+      "error": "Test verification failed: Command failed: npm test"
+    },
+    {
+      "step": 8,
+      "timestamp": "2026-12-09T08:18:59.709Z",
+      "error": "Pre-PR enforcement refused to push or create a pull request. runAllTests failed: Command failed: npm test"
+    },
+    {
+      "step": 8,
+      "timestamp": "2026-12-09T08:18:59.723Z",
+      "error": "Pre-PR enforcement refused to push or create a pull request. runAllTests failed: Command failed: npm test"
+    },
+    {
+      "step": 8,
+      "timestamp": "2026-12-09T08:20:51.218Z",
+      "error": "GitHub checkPrStatus failed: unknown flag: --json\n\nUsage:  gh pr checks [<number> | <url> | <branch>] [flags]\n\nFlags:\n      --fail-fast          Exit watch mode on first check failure\n  -i, --interval --watch   Refresh interval in seconds when using --watch flag (default 10)\n      --required           Only show checks that are required\n      --watch              Watch checks until they finish\n  -w, --web                Open the web browser to show details about checks"
+    },
+    {
+      "step": 8,
+      "timestamp": "2026-12-09T08:20:51.231Z",
+      "error": "GitHub checkPrStatus failed: unknown flag: --json\n\nUsage:  gh pr checks [<number> | <url> | <branch>] [flags]\n\nFlags:\n      --fail-fast          Exit watch mode on first check failure\n  -i, --interval --watch   Refresh interval in seconds when using --watch flag (default 10)\n      --required           Only show checks that are required\n      --watch              Watch checks until they finish\n  -w, --web                Open the web browser to show details about checks"
+    }
+  ],
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "107",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/107",
+    "head": "feature/00080-us-105-feat-llm-model-configuration-per",
+    "base": "develop",
+    "reused": true,
+    "dryRun": false
+  },
+  "shipStatus": "review_pending",
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1796801713218-00080-us-105-feat-llm-model-co --root \"/home/jone/source/spec-driven-workflow\"",
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00080-us-105-feat-llm-model-configuration-per/run-1796801713218-00080-us-105-feat-llm-model-co/run-1796801713218-00080-us-105-feat-llm-model-co.retro.md",
+    "reportJson": ".sdw/state/00080-us-105-feat-llm-model-configuration-per/run-1796801713218-00080-us-105-feat-llm-model-co/run-1796801713218-00080-us-105-feat-llm-model-co.retro.json",
+    "error": null,
+    "ranAt": "2026-12-09T08:40:28.982Z"
+  }
+}

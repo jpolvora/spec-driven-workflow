@@ -1,0 +1,53 @@
+{
+  "taskId": "task-3-impl",
+  "status": "success",
+  "acIds": [
+    "AC5",
+    "AC6"
+  ],
+  "filesChanged": [
+    "skills/sdw-run/scripts/harness_adapters.cjs",
+    "skills/sdw-config/scripts/sdw_config.cjs",
+    "skills/sdw-config/references/config.schema.json",
+    ".sdw/config.schema.json"
+  ],
+  "tests": [
+    {
+      "name": "Red run: focused harness adapters before implementation",
+      "status": "failed",
+      "command": "nvm use; unset NODE_TEST_CONTEXT; node --test tests/sdw_harness_adapters.test.cjs",
+      "result": "exit non-zero; 39 pass, 6 fail (00133 AC5 x3 and AC6 enum/validator x3)"
+    },
+    {
+      "name": "Syntax check touched scripts",
+      "status": "passed",
+      "command": "nvm use; unset NODE_TEST_CONTEXT; node --check skills/sdw-run/scripts/harness_adapters.cjs && node --check skills/sdw-config/scripts/sdw_config.cjs",
+      "result": "exit 0"
+    },
+    {
+      "name": "Focused harness adapters after implementation",
+      "status": "passed",
+      "command": "nvm use; unset NODE_TEST_CONTEXT; node --test tests/sdw_harness_adapters.test.cjs",
+      "result": "exit 0; 45 pass, 0 fail"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "nvm use; unset NODE_TEST_CONTEXT; node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0; 15 skills verified with 0 violations"
+    },
+    {
+      "name": "memo bootstrap",
+      "status": "skipped",
+      "command": "command -v memo",
+      "result": "skipped: memo absent from PATH under the repo-pinned Node 22 environment (recorded skip per worker determinism rule)"
+    },
+    {
+      "name": "Full test suite before reporting",
+      "status": "passed",
+      "command": "nvm use; unset NODE_TEST_CONTEXT; npm test",
+      "result": "exit 0; 1462 tests, 1461 pass, 0 fail, 1 skipped"
+    }
+  ],
+  "summary": "Extended diagnoseHarness(env,{taskContext}) to report marker (winner first matched marker or null for generic) and dispatch (exact formatDispatch envelope for the resolved adapter and task context) while keeping the AC3/AC4 adapter/matches/inspectedMarkers shape; drove harness.adapter from the one registry by deriving HARNESS_ADAPTERS from harness_adapters.VALID_ADAPTERS in sdw_config.cjs for both DEFAULT_SCHEMA enum and validateConfigSchema, and updated both config.schema.json copies to the identical registry-ordered 18-value enum (auto + 8 canonical + 9 aliases), so unregistered adapters are rejected with one descriptive 'must be one of' error naming muse/cursor-sdk. Invariants considered: canonical ids and command shapes preserved, legacy values (auto/antigravity/claude-code/opencode/cursor/generic/dsh) remain accepted, generic fallback marker is null not a marker string, diagnose winner matches detectHarness (same collectHarnessMatches), detector remains a pure function of passed env/homedir; sibling writers checked via grep for VALID_ADAPTERS/allowedAdapters/harness.adapter enum producers and consumers (sdw_run dispatch, sandbox lazy require of sdw_config, sdw_config init writing DEFAULT_SCHEMA, config_defaults fillDefaults) found no other hand-kept adapter list in production code (only historical specs/tests); mapping differential: validation corpus is the focused suite, legacy 7 values still pass and the 11 newly registered names (cursor-sdk, muse and aliases) now pass, 0 regressions in the 45-test focused file and 0 failures in the 1462-test full suite."
+}

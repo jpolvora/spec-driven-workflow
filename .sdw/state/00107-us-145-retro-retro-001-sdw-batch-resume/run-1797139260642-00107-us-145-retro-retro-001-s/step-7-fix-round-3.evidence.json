@@ -1,0 +1,18 @@
+{
+  "modifiedFiles": [
+    "skills/sdw-batch/scripts/batch_queue.cjs",
+    "tests/sdw_batch_resume_reconcile.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --test tests/sdw_batch_resume_reconcile.test.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --test tests/sdw_batch.test.cjs tests/sdw_batch_awaiting_merge.test.cjs tests/sdw_batch_resume_reconcile.test.cjs tests/sdw_batch_retro.test.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; npm test 2>&1 | tail -n 40"
+    ]
+  },
+  "summary": "Added 'failed' to the manifest-status fallback in hasOpenRun so a failed recorded run with an absent or unparsable run-state file is delegated again instead of being masked as already_implemented, with regression tests for both variants."
+}

@@ -1,0 +1,42 @@
+{
+  "taskId": "task-2-impl",
+  "status": "success",
+  "acIds": ["AC4", "AC5", "AC6"],
+  "filesChanged": [
+    "skills/sdw-run/scripts/review_evaluator.cjs",
+    "skills/sdw-run/scripts/sdw_run.cjs"
+  ],
+  "tests": [
+    {
+      "name": "focused 00177 suite (pre-patch red baseline)",
+      "status": "failed",
+      "command": "node --test tests/sdw_00177_judge_review_slim.test.cjs",
+      "result": "exit 1; 15 tests, 14 pass, 1 fail; sole failure: 'AC4/AC5: an open critical finding makes round 1 non-clean even with blockingCount 0 and passed true'"
+    },
+    {
+      "name": "syntax check of both edited builders",
+      "status": "passed",
+      "command": "node --check skills/sdw-run/scripts/review_evaluator.cjs && node --check skills/sdw-run/scripts/sdw_run.cjs",
+      "result": "exit 0 (SYNTAX_OK)"
+    },
+    {
+      "name": "focused 00177 suite (final, adversarial severity flips green)",
+      "status": "passed",
+      "command": "node --test tests/sdw_00177_judge_review_slim.test.cjs",
+      "result": "exit 0; 15 tests, 15 pass, 0 fail (AC4 clean/alias early stop, AC5 must-fix fix commit + round 2, AC4/AC5 open-critical severity, AC6 both pins)"
+    },
+    {
+      "name": "neighbor suites (124 baseline)",
+      "status": "passed",
+      "command": "node --test tests/sdw_run_scoring.test.cjs tests/sdw_fresh_context_judge.test.cjs tests/sdw_split_judge_truncated_diff.test.cjs tests/sdw_run_turbo.test.cjs tests/sdw_batch_turbo.test.cjs",
+      "result": "exit 0; 124 tests, 124 pass, 0 fail"
+    },
+    {
+      "name": "review-loop and severity regression suites",
+      "status": "passed",
+      "command": "node --test tests/sdw_code_review.test.cjs tests/sdw_fresh_context_code_review.test.cjs tests/sdw_00152_review_fix_round1.test.cjs tests/sdw_00152_review_fix_round2.test.cjs tests/sdw_00153_review_fix_round1.test.cjs tests/sdw_00153_review_fix_round2.test.cjs tests/sdw_review_fix_fence_regression_tests.test.cjs tests/sdw_review_loop_same_class_sweep.test.cjs tests/sdw_review_loop_exhaustion_recovery.test.cjs tests/sdw_run_resume_review_pending.test.cjs tests/sdw_reviewer_severity_enum.test.cjs",
+      "result": "exit 0; 108 tests, 108 pass, 0 fail"
+    }
+  ],
+  "summary": "Host expanded this task's fence to include skills/sdw-run/scripts/sdw_run.cjs (prompt 'Prior Partial Progress' note), enabling the exact two-file patch: added exported hasMustFixFindings(findings) to review_evaluator.cjs (open critical/warning must-fix; reuses existing normalizeSeverity so nitpick->info stays advisory) and gated the cmdReviewSubmit early-stop on !hasMustFixFindings(validation.data.findings) alongside blockingCount === 0 && passed !== false. AC4 clean/nitpick early stop, AC5 fix-and-round-2 path, max-iteration refusal, and AC6 score/verdict contract are unchanged. Invariants considered: SEVERITIES/normalizeSeverity alias map, validateReviewReport passed/blockingCount consistency and its normalization of findings (status is not persisted, so absent status is treated as open), blockingCount semantics (critical+warning), fixerEnvelope build/persist, round-2 prompt flow, and score/verdict schema. Sibling writers checked by repo-wide grep: hasMustFixFindings has one definition and one caller (cmdReviewSubmit); validateReviewReport is the sole producer of validation.data.findings; no persisted state format changed; no test or template or sdw_code_review.cjs file touched. Differential/corpus check: 108 review-loop tests over in-repo review/fix fixtures and the severity-enum corpus; diff count 0 (no changed behavior on clean/advisory, must-fix, or max-iteration paths)."
+}

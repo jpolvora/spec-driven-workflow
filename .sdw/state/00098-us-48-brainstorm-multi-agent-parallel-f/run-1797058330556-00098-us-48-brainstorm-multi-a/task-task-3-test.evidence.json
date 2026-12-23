@@ -1,0 +1,32 @@
+{
+  "taskId": "task-3-test",
+  "status": "success",
+  "acIds": [
+    "AC6",
+    "AC7"
+  ],
+  "filesChanged": [
+    "tests/sdw_sandbox.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "00098 AC6-AC7 focused new tests",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; node --test --test-name-pattern=\"00098 AC[67]\" tests/sdw_sandbox.test.cjs",
+      "result": "exit 1, 4 pass / 1 fail of 5: PASS both AC7 mixed-flag ordering tests (real promote and --dry-run preserve argv order across --run-id/--run-ids) and both AC7 duplicate run-id characterization tests (real: promotes once, repeat reports already ship-ready with no second merge/evaluation per sandbox.cjs ship-ready early return, sequence continues; dry-run: one plan per given occurrence, merges nothing). FAIL the AC6 documentation test on its first assertion (no paragraph in skills/sdw-run/SKILL.md or references/orchestrator_protocol.md describes parallel/separate sandbox sessions); the coordinator workflow (sandbox list discovery, multi-promote sequential order, stop-on-failure with earlier promotions kept, then ship) is absent from the docs today, so this is the intended TDD red pending the docs implementation."
+    },
+    {
+      "name": "full sandbox test file regression attribution",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; node --test tests/sdw_sandbox.test.cjs",
+      "result": "exit 1, 79 pass / 1 fail of 80; the only failure is the new intentional 00098 AC6 documentation test, all pre-existing tests and the previously landed 00098 AC1-AC5 tests pass"
+    },
+    {
+      "name": "full suite before reporting",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; npm test",
+      "result": "exit 1, 951 pass / 1 fail / 1 skipped of 953; the only failure is the new intentional 00098 AC6 documentation test (confirmed by the per-file run above), no other regressions"
+    }
+  ],
+  "summary": "Coverage audit of the landed 00098 AC1-AC5 tests: ordering was covered for repeated --run-id and one --run-ids list (real and dry-run), stop-on-failure for refusal, failed post-merge evaluation (pending-eval), and conflict, and dry-run for both flag forms with no mutation. Appended 5 tests to tests/sdw_sandbox.test.cjs for the gaps only: AC7 mixed repeated --run-id plus --run-ids argv ordering (real promote and dry-run plan order), AC7 duplicate run-id handling characterized from current code (sandbox.cjs ship-ready early return: promoted once, repeat reports already ship-ready, gates run once per distinct run, sequence continues; under --dry-run one plan per given occurrence), and AC6, a documentation-corpus test over skills/sdw-run/SKILL.md plus references/orchestrator_protocol.md requiring parallel sandbox sessions, sandbox list/report discovery, multi-promote in sequential given order, stop-on-first-failure with earlier promotions kept and no later attempt, and ship after promote. AC7 additions pass against current code; AC6 fails red because the coordinator workflow is not yet documented."
+}

@@ -1,0 +1,7 @@
+- AC1: While the `dag` object is absent from config, the system shall decompose exactly as today with a 5-unit cap, at most 5 acceptance criteria and 3 production files per complex unit.
+- AC2: When `dag.maxUnits` is configured above 5, the system shall decompose a specification needing that many units instead of refusing, with any remaining refusal naming the configured cap.
+- AC3: When `dag.maxAcsPerUnit` or `dag.maxFilesPerUnit` is configured, the system shall chunk complex execution units by the configured sizes.
+- AC4: When any `dag` threshold holds a non-positive-integer value, the `sdw-config check` command shall fail naming the offending key before any run starts.
+- AC5: The system shall snapshot the resolved `dag` thresholds into run state at creation, reuse that snapshot on resume, and read the defaults for legacy run states and configs without the `dag` object.
+- AC6: While a run executes in turbo mode, the system shall skip Step 3 and never consult the `dag` thresholds.
+- AC7: The system shall name the `dag` keys, their defaults, and the snapshot semantics in every document that describes the five-unit cap.

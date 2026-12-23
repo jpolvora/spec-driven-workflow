@@ -1,0 +1,39 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3"],
+  "filesChanged": ["skills/sdw-run/scripts/score_evaluator.cjs"],
+  "tests": [
+    {
+      "name": "AC2/AC3 TDD-red baseline before implementation",
+      "status": "failed",
+      "command": "node --test tests/sdw_00177_judge_review_slim.test.cjs",
+      "result": "1 pass / 8 fail (expected red baseline; gate-reuse option not yet supported)"
+    },
+    {
+      "name": "syntax check of edited builder",
+      "status": "passed",
+      "command": "node --check skills/sdw-run/scripts/score_evaluator.cjs",
+      "result": "exit 0"
+    },
+    {
+      "name": "assigned suite: judge review slim AC1-AC3",
+      "status": "passed",
+      "command": "node --test tests/sdw_00177_judge_review_slim.test.cjs",
+      "result": "9 pass / 0 fail (AC1 guard plus 8 formerly red gate-reuse tests)"
+    },
+    {
+      "name": "neighboring judge suites",
+      "status": "passed",
+      "command": "node --test tests/sdw_split_judge_truncated_diff.test.cjs tests/sdw_fresh_context_judge.test.cjs tests/sdw_run_scoring.test.cjs",
+      "result": "56 pass / 0 fail (33 + 14 + 9)"
+    },
+    {
+      "name": "direct consumers of the changed builders",
+      "status": "passed",
+      "command": "node --test tests/sdw_effort_variants.test.cjs tests/sdw_llm_config_production_wiring.test.cjs tests/sdw_run.test.cjs tests/sdw_memory_degradation_and_judge_fencing.test.cjs tests/sdw_worker_environment.test.cjs tests/sdw_sandbox.test.cjs tests/sdw_spec_dual_layer_consumers.test.cjs tests/sdw_effort_xhigh_max_default.test.cjs tests/sdw_run_prompt_templates.test.cjs tests/sdw_llm_config.test.cjs tests/sdw_run_dispatch_sandbox_root.test.cjs tests/sdw_llm_config_workflows.test.cjs",
+      "result": "255 pass / 0 fail"
+    }
+  ],
+  "summary": "Added a fail-closed Step 4 gate-reuse handoff in score_evaluator.cjs: buildJudgePrompt now renders a reusable gate summary (status, scope, selected suites, total, durationMs, no-full-suite rerun rule, affected/targeted allowance) or an exact-reason fallback (missing-gate, gate-not-passed, missing-fingerprint, fingerprint-mismatch) that marks reuse unavailable and requires tests; buildJudgeEnvelope forwards the descriptor. AC1 capped-only diff and uncapped artifact advertising are untouched. Invariants considered: DIFF_BYTE_LIMIT cap and caller-owned artifact names, role-brief prepend, split-judge truncated guidance, score/verdict contract, envelope shape, read-only descriptor. Sibling writers checked by repo-wide grep: only sdw_run.cjs Step 5 and sandbox.cjs call these builders, neither writes gateReuse, and no persisted state format changed. Differential/corpus check not applicable (new option branch, no general inference/mapping/parsing/classification change); diff count 0."
+}

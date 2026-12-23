@@ -1,0 +1,45 @@
+{
+  "taskId": "task-3-test",
+  "status": "success",
+  "acIds": ["AC7", "AC8", "AC9"],
+  "filesChanged": ["tests/sdw_project_constitution_core.test.cjs"],
+  "tests": [
+    {
+      "name": "baseline focused suite (before adding AC7-AC9 tests)",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && unset NODE_TEST_CONTEXT && node --test tests/sdw_project_constitution_core.test.cjs",
+      "result": "exit 0; 42 tests, 42 pass, 0 fail, 0 skipped (baseline confirmed before edits)"
+    },
+    {
+      "name": "syntax check of edited test file",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && unset NODE_TEST_CONTEXT && node --check tests/sdw_project_constitution_core.test.cjs",
+      "result": "exit 0; SYNTAX_OK"
+    },
+    {
+      "name": "AC7 consumer anchor: authoring validator accepts a PRD-traced draft",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && unset NODE_TEST_CONTEXT && node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring /tmp/opencode/minimal-first-spec.md",
+      "result": "exit 0; PASS: minimal-first-spec.md (1 ACs) - valid draft fixture confirmed before embedding"
+    },
+    {
+      "name": "AC7 consumer anchor: authoring validator rejects an invalid draft (exact fallback 1)",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && unset NODE_TEST_CONTEXT && node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring /tmp/opencode/invalid-first-spec.md",
+      "result": "exit 1; ERROR: frontmatter/sections/AC missing - exact failure fallback confirmed and pinned in test"
+    },
+    {
+      "name": "focused suite after adding AC7-AC9 tests (TDD red)",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && unset NODE_TEST_CONTEXT && node --test tests/sdw_project_constitution_core.test.cjs",
+      "result": "exit 1; 48 tests, 44 pass, 4 fail, 0 skipped. Failing (by design): AC7 protocol (SKILL.md lacks validate_spec.cjs/--mode=authoring/PRD-section wording), AC8 protocol (SKILL.md lacks explicit no-application-code wording), AC9 x2 (init does not refuse an existing SDW project without --force and mutates the tree). Passing: AC7 validator gate, AC8 no-spec/no-app-code behavior."
+    },
+    {
+      "name": "final focused suite confirmation (TDD red, per-test result)",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && unset NODE_TEST_CONTEXT && node --test tests/sdw_project_constitution_core.test.cjs 2>&1 | grep -E '^(not ok|ok [0-9]+ - 00148 AC[789]|# (tests|pass|fail|skipped))'",
+      "result": "exit 0 (grep); 48 tests, 44 pass, 4 fail. not ok 43 AC7 protocol; ok 44 AC7 gate; not ok 45 AC8 protocol; ok 46 AC8 behavior; not ok 47 AC9 refusal; not ok 48 AC9 repeated attempts."
+    }
+  ],
+  "summary": "Added six AC7-AC9 tests to tests/sdw_project_constitution_core.test.cjs: host-agent protocol assertions over the guided-init SKILL.md section, a named-consumer anchor on sdw-spec validate_spec.cjs --mode=authoring (valid PRD-traced draft passes, invalid draft fails with exact code 1), no-implementation checks, and non-destructive refusal checks that snapshot the tree byte-for-byte across repeated attempts on an sdw-config-only scaffold and a legacy config. Four tests are TDD-red and two pass because those invariants already hold; no production code was modified."
+}

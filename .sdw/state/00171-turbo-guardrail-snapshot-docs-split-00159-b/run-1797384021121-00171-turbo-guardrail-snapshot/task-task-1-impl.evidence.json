@@ -1,0 +1,42 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4"],
+  "filesChanged": [
+    "skills/sdw-batch/scripts/batch_queue.cjs",
+    "skills/sdw-run/scripts/sdw_run.cjs",
+    "skills/sdw-batch/SKILL.md",
+    "skills/sdw-batch/references/batch_protocol.md",
+    "skills/sdw-run/SKILL.md",
+    "skills/sdw-run/references/orchestrator_protocol.md",
+    "FEATURES.md",
+    "docs/index.html"
+  ],
+  "tests": [
+    {
+      "name": "targeted turbo and site suites (00171 reds)",
+      "status": "passed",
+      "command": "node --test tests/sdw_batch_turbo.test.cjs tests/sdw_run_turbo.test.cjs tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "exit 0: 106 tests, 105 pass, 1 skipped, 0 fail (baseline was 88 pass, 17 fail, 1 skip)"
+    },
+    {
+      "name": "remaining batch suites",
+      "status": "passed",
+      "command": "node --test tests/sdw_batch.test.cjs tests/sdw_batch_awaiting_merge.test.cjs tests/sdw_batch_harness_reload.test.cjs tests/sdw_batch_resume_reconcile.test.cjs tests/sdw_batch_retro.test.cjs",
+      "result": "exit 0: 109 tests, 109 pass, 0 fail"
+    },
+    {
+      "name": "site island regeneration",
+      "status": "passed",
+      "command": "node scripts/build-site.cjs",
+      "result": "exit 0: generated 15 skill cards across 6 groups, stamped version 0.14.0; docs/constitution.html regenerated unchanged"
+    },
+    {
+      "name": "sdw-rules doctor and spec validation",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor && node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring .sdw/specs/00171-turbo-guardrail-snapshot-docs-split-00159-b.md",
+      "result": "exit 0 both: doctor passed 15 skills 0 violations; validate_spec PASS (4 ACs)"
+    }
+  ],
+  "summary": "Storage shape chosen: acLimit/targetFileLimit (companion resolver field names) everywhere. batch_queue.cjs snapshots the resolved limits into manifest policy at creation and into the dry-run policy via the shared resolveTurboGuardrailLimits resolver (no second default literal), resolveBatchTurboDecision reads the policy snapshot (CLI switch still outranks), falls back to resolver({}) defaults 15/6 for legacy policies without rewriting them, carries the applied limits in every modeDecision (retained through both post-run finalization spreads), and ignores mid-batch config edits. sdw_run.cjs Step 3 records acLimit/targetFileLimit beside the counts in the pass, refusal, and forced-bypass outputs and in state.turboFallback, leaving the legacy completed-Step-3 repair and resume paths untouched so legacy outputs are never rewritten. Docs updated in sdw-batch SKILL.md, batch_protocol.md, sdw-run SKILL.md, orchestrator_protocol.md, FEATURES.md, and docs/index.html turbo copy; the skills-data island was regenerated with node scripts/build-site.cjs (never hand-edited). Invariants considered: ordering CLI > manifest snapshot > legacy defaults, snapshot > live config, no timestamp/mtime ordering, recorded modeDecision reused verbatim on resume, run-state limits are historical Step 3 records not resume inputs, legacy manifest policy and legacy Step 3 output never rewritten. Sibling writers checked by grep: only batch_queue.cjs writes manifest policy/modeDecision and only sdw_run.cjs writes Step 3 outputs/state.turboFallback; consumers invokeOrchestrator flags, status renderer (mode/basis only, unchanged), and dry-run turboPlan (already limits) verified. Differential/corpus check: n/a, no general inference or parsing logic changed; the 106-test targeted corpus is the behavioral check and all 17 deliberate reds turned green."
+}

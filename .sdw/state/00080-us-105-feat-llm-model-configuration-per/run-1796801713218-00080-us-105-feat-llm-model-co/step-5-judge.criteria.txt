@@ -1,0 +1,9 @@
+- AC1: The system shall support an `llmConfig` section with keys `orch`, `implement`, `test`, `judge`, `reviewer`, `fixer`, `ship`, `retro`, and `refine` where absent, null, or `"current"` inherits the harness model and unknown keys fail validation.
+- AC2: The system shall resolve each role as the explicit `llmConfig` value first, then the legacy per-section knob, then `"current"` while documenting legacy knobs as supported overrides.
+- AC3: The system shall carry the resolved model and effort in every subagent dispatch envelope for `implement`, `test`, `judge`, `reviewer`, and `fixer` across all harness adapters.
+- AC4: While a role executes in `command` or `host` mode, the system shall record the resolved model key without changing harness dispatch behaviour.
+- AC5: The system shall fail `sdw-doctor check` on invalid `llmConfig` keys or values and report the effective model, effort, and source per role in `sdw-config check`.
+- AC6: The system shall publish a migration note mapping scattered legacy knobs to the unified table with recipes for strong implement models and cheap judge and reviewer models.
+- AC7: While `llmConfig` is absent, the system shall preserve existing resolution behaviour for every role.
+- AC8: While a configured model is unavailable in the active harness, the system shall fall back to `current` and log the role, the requested model, and the fallback source without failing the run.
+- AC9: The system shall instruct every skill dispatch prompt for `sdw-run`, `sdw-batch`, `ship`, `review`, `fixer`, `retro`, and `refine` to honor the resolved model passed in the envelope or default to `current` in a harness-agnostic way.

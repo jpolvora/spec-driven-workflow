@@ -1,0 +1,1041 @@
+{
+  "batchId": "batch-1797369860345",
+  "createdAt": "2026-12-15T21:24:20.346Z",
+  "updatedAt": "2026-12-16T07:49:49.958Z",
+  "status": "paused",
+  "policy": {
+    "continueOnError": false,
+    "syncIndex": true,
+    "autoMerge": true,
+    "turboBatch": "auto",
+    "turboBatchPresent": true,
+    "turboCli": false
+  },
+  "total": 12,
+  "currentIndex": 8,
+  "queue": [
+    {
+      "index": 0,
+      "spec": ".sdw/specs/00164-us-242-fix-sdw-run-test-selection-dynam.md",
+      "slug": "00164-us-242-fix-sdw-run-test-selection-dynam",
+      "status": "completed",
+      "skipReason": null,
+      "runId": "run-1797369860402-00164-us-242-fix-sdw-run-test-",
+      "deliveryCommit": "dda28cff7dd99d5dd0976134e325eb37bc50c17c",
+      "branch": "feature/00164-us-242-fix-sdw-run-test-selection-dynam",
+      "durationMs": 13527,
+      "error": null,
+      "modeDecision": {
+        "mode": "full",
+        "basis": "config-auto",
+        "forced": false,
+        "auto": true,
+        "acCount": 4,
+        "targetFileCount": 18
+      },
+      "harnessDigest": "1d83363bbdc7309f8c3585653dd680b98c01a0c33401872f92f316ad7738751c",
+      "harnessHead": "6e2f4fd319273b6dca0552baf3a9b4d805ecacaf",
+      "pullRequest": {
+        "number": 250,
+        "url": "https://github.com/jpolvora/spec-driven-workflow/pull/250",
+        "head": "feature/00164-us-242-fix-sdw-run-test-selection-dynam",
+        "base": "develop",
+        "reused": false,
+        "dryRun": false,
+        "state": "MERGED",
+        "merged": true,
+        "mergedAt": "2026-12-15T21:48:51Z"
+      },
+      "prNumber": 250,
+      "pullRequestNumber": 250,
+      "merge": {
+        "requested": true,
+        "attempted": true,
+        "ok": true,
+        "reason": null,
+        "settled": true,
+        "result": {
+          "merged": true,
+          "dryRun": false,
+          "prNumber": 250,
+          "method": "merge",
+          "auto": true
+        },
+        "status": "merged",
+        "durationMs": 7195,
+        "branchCleanup": {
+          "enabled": true,
+          "remoteDeleted": true,
+          "localDeleted": false,
+          "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00164-us-242-fix-sdw-run-test-selection-dynam\nerror: branch 'feature/00164-us-242-fix-sdw-run-test-selection-dynam' not found\n"
+        }
+      },
+      "reviewConvergence": {
+        "enabled": true,
+        "converged": true,
+        "rounds": 2,
+        "resolvedThreads": 0,
+        "activeThreads": 0,
+        "pendingThreads": [],
+        "failingChecks": [],
+        "checksStart": {
+          "detected": true,
+          "waitedMs": 6335,
+          "polls": 2
+        },
+        "issuesFixed": [],
+        "preemptions": 0,
+        "supersededChecks": []
+      },
+      "branchingSync": {
+        "status": "synced",
+        "reason": null,
+        "integrationBranch": "develop",
+        "workBranch": "develop",
+        "at": "2026-12-15T21:48:55.229Z"
+      },
+      "prState": "MERGED",
+      "pullRequestState": "MERGED",
+      "observedPrState": "MERGED",
+      "merged": true,
+      "prMerged": true,
+      "retroFollowUp": {
+        "status": "skipped"
+      },
+      "workBranchSync": {
+        "status": "synced",
+        "workBranch": "develop",
+        "integrationBranch": "develop",
+        "sha": "1e3dafff782841692bba0ff827dcc5590af67a66",
+        "target": "1e3dafff782841692bba0ff827dcc5590af67a66"
+      },
+      "syncedWorkBranchTip": "1e3dafff782841692bba0ff827dcc5590af67a66",
+      "issueClosure": {
+        "status": "already_closed",
+        "issueId": "242",
+        "provider": "github",
+        "prNumber": 250,
+        "reason": null
+      },
+      "blockingReason": null
+    },
+    {
+      "index": 1,
+      "spec": ".sdw/specs/00165-us-243-fix-sdw-config-publish-retro-can.md",
+      "slug": "00165-us-243-fix-sdw-config-publish-retro-can",
+      "status": "completed",
+      "skipReason": null,
+      "runId": "run-1797371351902-00165-us-243-fix-sdw-config-pu",
+      "deliveryCommit": "c5fb0f654272cdb8db45dc9564bcfc0defdeac73",
+      "branch": "feature/00165-us-243-fix-sdw-config-publish-retro-can",
+      "durationMs": 13108,
+      "error": null,
+      "modeDecision": {
+        "mode": "full",
+        "basis": "config-auto",
+        "forced": false,
+        "auto": true,
+        "acCount": 4,
+        "targetFileCount": 13
+      },
+      "harnessDigest": "01ea727a8c36dd02e2476435952c94ccc9e9380c184d4396265c970319eca7f1",
+      "harnessHead": "1e3dafff782841692bba0ff827dcc5590af67a66",
+      "harnessReload": {
+        "previousSlug": "00164-us-242-fix-sdw-run-test-selection-dynam",
+        "changedFiles": [
+          "skills/sdw-run/scripts/test_selection.cjs"
+        ],
+        "atHead": "1e3dafff782841692bba0ff827dcc5590af67a66"
+      },
+      "pullRequest": {
+        "number": 252,
+        "url": "https://github.com/jpolvora/spec-driven-workflow/pull/252",
+        "head": "feature/00165-us-243-fix-sdw-config-publish-retro-can",
+        "base": "develop",
+        "reused": false,
+        "dryRun": false,
+        "state": "MERGED",
+        "merged": true,
+        "mergedAt": "2026-12-15T22:16:07Z"
+      },
+      "prNumber": 252,
+      "pullRequestNumber": 252,
+      "merge": {
+        "requested": true,
+        "attempted": true,
+        "ok": true,
+        "reason": null,
+        "settled": true,
+        "result": {
+          "merged": true,
+          "dryRun": false,
+          "prNumber": 252,
+          "method": "merge",
+          "auto": true
+        },
+        "status": "merged",
+        "durationMs": 6796,
+        "branchCleanup": {
+          "enabled": true,
+          "remoteDeleted": false,
+          "localDeleted": false,
+          "skippedReason": "branch sync did not succeed (status: blocked)"
+        }
+      },
+      "reviewConvergence": {
+        "enabled": true,
+        "converged": true,
+        "rounds": 2,
+        "resolvedThreads": 0,
+        "activeThreads": 0,
+        "pendingThreads": [],
+        "failingChecks": [],
+        "checksStart": {
+          "detected": true,
+          "waitedMs": 6358,
+          "polls": 2
+        },
+        "issuesFixed": [],
+        "preemptions": 0,
+        "supersededChecks": []
+      },
+      "branchingSync": {
+        "status": "blocked",
+        "reason": "working tree is dirty",
+        "integrationBranch": "develop",
+        "workBranch": "develop",
+        "at": "2026-12-15T22:16:10.485Z"
+      },
+      "prState": "MERGED",
+      "pullRequestState": "MERGED",
+      "observedPrState": "MERGED",
+      "merged": true,
+      "prMerged": true,
+      "retroFollowUp": {
+        "status": "skipped"
+      },
+      "workBranchSync": {
+        "status": "synced",
+        "workBranch": "develop",
+        "integrationBranch": "develop",
+        "sha": "4bb0465879062beffe257ed58dd984eea175bbdb",
+        "target": "4bb0465879062beffe257ed58dd984eea175bbdb"
+      },
+      "syncedWorkBranchTip": "4bb0465879062beffe257ed58dd984eea175bbdb",
+      "issueClosure": {
+        "status": "already_closed",
+        "issueId": "243",
+        "provider": "github",
+        "prNumber": 252,
+        "reason": null
+      },
+      "blockingReason": null
+    },
+    {
+      "index": 2,
+      "spec": ".sdw/specs/00167-us-247-fix-sdw-run-sdw-rules-gate-revie.md",
+      "slug": "00167-us-247-fix-sdw-run-sdw-rules-gate-revie",
+      "status": "completed",
+      "skipReason": null,
+      "runId": "run-1797373223403-00167-us-247-fix-sdw-run-sdw-r",
+      "deliveryCommit": "ab9acef6c317b290fcc812c2e19251f101b8dc0e",
+      "branch": "feature/00167-us-247-fix-sdw-run-sdw-rules-gate-revie",
+      "durationMs": 16293,
+      "error": null,
+      "modeDecision": {
+        "mode": "full",
+        "basis": "config-auto",
+        "forced": false,
+        "auto": true,
+        "acCount": 5,
+        "targetFileCount": 20
+      },
+      "harnessDigest": "3c817dc4ef8898b0695e2d3ffcbefe8f6a1c35daf09d91c8c967f8c5c5b8f182",
+      "harnessHead": "4bb0465879062beffe257ed58dd984eea175bbdb",
+      "harnessReload": {
+        "previousSlug": "00165-us-243-fix-sdw-config-publish-retro-can",
+        "changedFiles": [
+          "skills/sdw-config/references/config.schema.json"
+        ],
+        "atHead": "4bb0465879062beffe257ed58dd984eea175bbdb"
+      },
+      "pullRequest": {
+        "number": 253,
+        "url": "https://github.com/jpolvora/spec-driven-workflow/pull/253",
+        "head": "feature/00167-us-247-fix-sdw-run-sdw-rules-gate-revie",
+        "base": "develop",
+        "reused": false,
+        "dryRun": false,
+        "state": "MERGED",
+        "merged": true,
+        "mergedAt": "2026-12-15T23:24:41Z"
+      },
+      "prNumber": 253,
+      "pullRequestNumber": 253,
+      "merge": {
+        "requested": true,
+        "attempted": true,
+        "ok": false,
+        "reason": null,
+        "settled": true,
+        "status": "awaiting_merge",
+        "error": "GitHub mergePullRequest failed: failed to run git: error: Your local changes to the following files would be overwritten by checkout:\n\t.sdw/config.json\nPlease commit your changes or stash them before you switch branches.\nAborting",
+        "durationMs": 4341,
+        "branchCleanup": {
+          "enabled": true,
+          "remoteDeleted": false,
+          "localDeleted": false,
+          "skippedReason": "branch sync did not succeed (status: blocked)"
+        }
+      },
+      "reviewConvergence": {
+        "enabled": true,
+        "converged": true,
+        "rounds": 2,
+        "resolvedThreads": 0,
+        "activeThreads": 0,
+        "pendingThreads": [],
+        "failingChecks": [],
+        "checksStart": {
+          "detected": true,
+          "waitedMs": 6312,
+          "polls": 2
+        },
+        "issuesFixed": [],
+        "preemptions": 0,
+        "supersededChecks": []
+      },
+      "branchingSync": {
+        "status": "blocked",
+        "reason": "working tree is dirty",
+        "integrationBranch": "develop",
+        "workBranch": "develop",
+        "at": "2026-12-15T23:24:43.228Z"
+      },
+      "prState": "MERGED",
+      "pullRequestState": "MERGED",
+      "observedPrState": "MERGED",
+      "merged": true,
+      "prMerged": true,
+      "retroFollowUp": {
+        "status": "skipped"
+      },
+      "workBranchSync": {
+        "status": "synced",
+        "workBranch": "develop",
+        "integrationBranch": "develop",
+        "sha": "5b3fcffa6bbc2b8b2bab4a08257386e329822927",
+        "target": "5b3fcffa6bbc2b8b2bab4a08257386e329822927"
+      },
+      "syncedWorkBranchTip": "5b3fcffa6bbc2b8b2bab4a08257386e329822927",
+      "issueClosure": {
+        "status": "already_closed",
+        "issueId": "247",
+        "provider": "github",
+        "prNumber": 253,
+        "reason": null
+      },
+      "blockingReason": null
+    },
+    {
+      "index": 3,
+      "spec": ".sdw/specs/00162-us-237-feat-config-sdw-run-configurable.md",
+      "slug": "00162-us-237-feat-config-sdw-run-configurable",
+      "status": "completed",
+      "skipReason": null,
+      "runId": "run-1797377105022-00162-us-237-feat-config-sdw-r",
+      "deliveryCommit": "2f54ac6c1c5a4797c6acbba44740f96d2c4c3726",
+      "branch": "feature/00162-us-237-feat-config-sdw-run-configurable",
+      "durationMs": 11577,
+      "error": null,
+      "modeDecision": {
+        "mode": "full",
+        "basis": "config-auto",
+        "forced": false,
+        "auto": true,
+        "acCount": 7,
+        "targetFileCount": 18
+      },
+      "harnessDigest": "88b5da01622df7c34ce5c1d3b9505d05a8a46053dd923563f0f2accaab872f30",
+      "harnessHead": "5b3fcffa6bbc2b8b2bab4a08257386e329822927",
+      "harnessReload": {
+        "previousSlug": "00167-us-247-fix-sdw-run-sdw-rules-gate-revie",
+        "changedFiles": [
+          "skills/sdw-rules/SKILL.md",
+          "skills/sdw-rules/scripts/sdw_rules.cjs",
+          "skills/sdw-run/references/orchestrator_protocol.md",
+          "skills/sdw-run/scripts/review_evaluator.cjs",
+          "skills/sdw-run/scripts/sdw_run.cjs",
+          "skills/sdw-run/templates/fixer-evidence-schema.md",
+          "skills/sdw-run/templates/fixer-instructions.md"
+        ],
+        "atHead": "5b3fcffa6bbc2b8b2bab4a08257386e329822927"
+      },
+      "pullRequest": {
+        "number": 255,
+        "url": "https://github.com/jpolvora/spec-driven-workflow/pull/255",
+        "head": "feature/00162-us-237-feat-config-sdw-run-configurable",
+        "base": "develop",
+        "reused": false,
+        "dryRun": false,
+        "state": "MERGED",
+        "merged": true,
+        "mergedAt": "2026-12-16T00:23:48Z"
+      },
+      "prNumber": 255,
+      "pullRequestNumber": 255,
+      "merge": {
+        "requested": true,
+        "attempted": true,
+        "ok": true,
+        "reason": null,
+        "settled": true,
+        "result": {
+          "merged": true,
+          "dryRun": false,
+          "prNumber": 255,
+          "method": "merge",
+          "auto": true
+        },
+        "status": "merged",
+        "durationMs": 7087,
+        "branchCleanup": {
+          "enabled": true,
+          "remoteDeleted": true,
+          "localDeleted": false,
+          "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00162-us-237-feat-config-sdw-run-configurable\nerror: branch 'feature/00162-us-237-feat-config-sdw-run-configurable' not found\n"
+        }
+      },
+      "reviewConvergence": {
+        "enabled": true,
+        "converged": true,
+        "rounds": 2,
+        "resolvedThreads": 0,
+        "activeThreads": 0,
+        "pendingThreads": [],
+        "failingChecks": [],
+        "checksStart": {
+          "detected": true,
+          "waitedMs": 6253,
+          "polls": 2
+        },
+        "issuesFixed": [],
+        "preemptions": 0,
+        "supersededChecks": []
+      },
+      "branchingSync": {
+        "status": "synced",
+        "reason": null,
+        "integrationBranch": "develop",
+        "workBranch": "develop",
+        "at": "2026-12-16T00:23:51.604Z"
+      },
+      "prState": "MERGED",
+      "pullRequestState": "MERGED",
+      "observedPrState": "MERGED",
+      "merged": true,
+      "prMerged": true,
+      "retroFollowUp": {
+        "status": "skipped"
+      },
+      "workBranchSync": {
+        "status": "synced",
+        "workBranch": "develop",
+        "integrationBranch": "develop",
+        "sha": "5baed0aa75be36082b4b70e32d91e6a690fa7a69",
+        "target": "5baed0aa75be36082b4b70e32d91e6a690fa7a69"
+      },
+      "syncedWorkBranchTip": "5baed0aa75be36082b4b70e32d91e6a690fa7a69",
+      "issueClosure": {
+        "status": "already_closed",
+        "issueId": "237",
+        "provider": "github",
+        "prNumber": 255,
+        "reason": null
+      },
+      "blockingReason": null
+    },
+    {
+      "index": 4,
+      "spec": ".sdw/specs/00170-turbo-guardrail-resolution-split-00159-a.md",
+      "slug": "00170-turbo-guardrail-resolution-split-00159-a",
+      "status": "completed",
+      "skipReason": null,
+      "runId": "run-1797381848090-00170-turbo-guardrail-resoluti",
+      "deliveryCommit": "c60b7bf50bb326b866c55e41f83b4c70d8564a9e",
+      "branch": "feature/00170-turbo-guardrail-resolution-split-00159-a",
+      "durationMs": 9324,
+      "error": null,
+      "modeDecision": {
+        "mode": "full",
+        "basis": "config-auto",
+        "forced": false,
+        "auto": true,
+        "acCount": 4,
+        "targetFileCount": 19
+      },
+      "harnessDigest": "5803967f06498f40b350dea583b7c5ac653c611e1afcca7367f58c677e4fe7be",
+      "harnessHead": "c6fe00a25f6d54132e53838910041fdcf8135ec9",
+      "harnessReload": {
+        "previousSlug": "00162-us-237-feat-config-sdw-run-configurable",
+        "changedFiles": [
+          "skills/sdw-config/references/config.schema.json",
+          "skills/sdw-config/references/config_spec.md",
+          "skills/sdw-config/scripts/sdw_config.cjs",
+          "skills/sdw-run/SKILL.md",
+          "skills/sdw-run/references/orchestrator_protocol.md",
+          "skills/sdw-run/scripts/dag_planner.cjs",
+          "skills/sdw-run/scripts/sdw_run.cjs",
+          "skills/sdw-run/scripts/state_manager.cjs"
+        ],
+        "atHead": "c6fe00a25f6d54132e53838910041fdcf8135ec9"
+      },
+      "pullRequest": {
+        "number": 256,
+        "url": "https://github.com/jpolvora/spec-driven-workflow/pull/256",
+        "head": "feature/00170-turbo-guardrail-resolution-split-00159-a",
+        "base": "develop",
+        "reused": false,
+        "dryRun": false,
+        "state": "MERGED",
+        "merged": true,
+        "mergedAt": "2026-12-16T01:20:07Z"
+      },
+      "prNumber": 256,
+      "pullRequestNumber": 256,
+      "merge": {
+        "requested": true,
+        "attempted": true,
+        "ok": true,
+        "reason": null,
+        "settled": true,
+        "result": {
+          "merged": true,
+          "dryRun": false,
+          "prNumber": 256,
+          "method": "merge",
+          "auto": true
+        },
+        "status": "merged",
+        "durationMs": 6252,
+        "branchCleanup": {
+          "enabled": true,
+          "remoteDeleted": true,
+          "localDeleted": false,
+          "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00170-turbo-guardrail-resolution-split-00159-a\nerror: branch 'feature/00170-turbo-guardrail-resolution-split-00159-a' not found\n"
+        }
+      },
+      "reviewConvergence": {
+        "enabled": true,
+        "converged": true,
+        "rounds": 2,
+        "resolvedThreads": 0,
+        "activeThreads": 0,
+        "pendingThreads": [],
+        "failingChecks": [],
+        "checksStart": {
+          "detected": true,
+          "waitedMs": 6245,
+          "polls": 2
+        },
+        "issuesFixed": [],
+        "preemptions": 0,
+        "supersededChecks": []
+      },
+      "branchingSync": {
+        "status": "synced",
+        "reason": null,
+        "integrationBranch": "develop",
+        "workBranch": "develop",
+        "at": "2026-12-16T01:20:10.306Z"
+      },
+      "prState": "MERGED",
+      "pullRequestState": "MERGED",
+      "observedPrState": "MERGED",
+      "merged": true,
+      "prMerged": true,
+      "retroFollowUp": {
+        "status": "skipped"
+      },
+      "workBranchSync": {
+        "status": "synced",
+        "workBranch": "develop",
+        "integrationBranch": "develop",
+        "sha": "47075a99ca3ee43478ba2a1d8366503466f56a09",
+        "target": "47075a99ca3ee43478ba2a1d8366503466f56a09"
+      },
+      "syncedWorkBranchTip": "47075a99ca3ee43478ba2a1d8366503466f56a09",
+      "issueClosure": {
+        "status": "skipped",
+        "issueId": null,
+        "provider": null,
+        "prNumber": 256,
+        "reason": "specification has no tracker-backed source issue"
+      },
+      "blockingReason": null
+    },
+    {
+      "index": 5,
+      "spec": ".sdw/specs/00171-turbo-guardrail-snapshot-docs-split-00159-b.md",
+      "slug": "00171-turbo-guardrail-snapshot-docs-split-00159-b",
+      "status": "completed",
+      "skipReason": null,
+      "runId": "run-1797384021121-00171-turbo-guardrail-snapshot",
+      "deliveryCommit": "cfae670b50da214a3d5f6f92f7dc308bf9e50135",
+      "branch": "feature/00171-turbo-guardrail-snapshot-docs-split-00159-b",
+      "durationMs": 10319,
+      "error": null,
+      "modeDecision": {
+        "mode": "full",
+        "basis": "config-auto",
+        "forced": false,
+        "auto": true,
+        "acCount": 4,
+        "targetFileCount": 22
+      },
+      "harnessDigest": "af713da8d6440da15a206331e1d915dd8b5f7729665d4d9951714cc5fb4f3906",
+      "harnessHead": "47075a99ca3ee43478ba2a1d8366503466f56a09",
+      "harnessReload": {
+        "previousSlug": "00170-turbo-guardrail-resolution-split-00159-a",
+        "changedFiles": [
+          "skills/sdw-batch/scripts/batch_queue.cjs",
+          "skills/sdw-config/references/config.schema.json",
+          "skills/sdw-config/references/config_spec.md",
+          "skills/sdw-config/scripts/sdw_config.cjs",
+          "skills/sdw-run/scripts/sdw_run.cjs"
+        ],
+        "atHead": "47075a99ca3ee43478ba2a1d8366503466f56a09"
+      },
+      "pullRequest": {
+        "number": 257,
+        "url": "https://github.com/jpolvora/spec-driven-workflow/pull/257",
+        "head": "feature/00171-turbo-guardrail-snapshot-docs-split-00159-b",
+        "base": "develop",
+        "reused": false,
+        "dryRun": false,
+        "state": "MERGED",
+        "merged": true,
+        "mergedAt": "2026-12-16T01:53:45Z"
+      },
+      "prNumber": 257,
+      "pullRequestNumber": 257,
+      "merge": {
+        "requested": true,
+        "attempted": true,
+        "ok": true,
+        "reason": null,
+        "settled": true,
+        "result": {
+          "merged": true,
+          "dryRun": false,
+          "prNumber": 257,
+          "method": "merge",
+          "auto": true
+        },
+        "status": "merged",
+        "durationMs": 16133,
+        "branchCleanup": {
+          "enabled": true,
+          "remoteDeleted": true,
+          "localDeleted": false,
+          "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00171-turbo-guardrail-snapshot-docs-split-00159-b\nerror: branch 'feature/00171-turbo-guardrail-snapshot-docs-split-00159-b' not found\n"
+        }
+      },
+      "reviewConvergence": {
+        "enabled": true,
+        "converged": true,
+        "rounds": 2,
+        "resolvedThreads": 0,
+        "activeThreads": 0,
+        "pendingThreads": [],
+        "failingChecks": [],
+        "checksStart": {
+          "detected": true,
+          "waitedMs": 6206,
+          "polls": 2
+        },
+        "issuesFixed": [],
+        "preemptions": 0,
+        "supersededChecks": []
+      },
+      "branchingSync": {
+        "status": "synced",
+        "reason": null,
+        "integrationBranch": "develop",
+        "workBranch": "develop",
+        "at": "2026-12-16T01:53:53.166Z"
+      },
+      "prState": "MERGED",
+      "pullRequestState": "MERGED",
+      "observedPrState": "MERGED",
+      "merged": true,
+      "prMerged": true,
+      "retroFollowUp": {
+        "status": "skipped"
+      },
+      "workBranchSync": {
+        "status": "synced",
+        "workBranch": "develop",
+        "integrationBranch": "develop",
+        "sha": "f0f3b1b4d1328ef31d33bc1480dffb444cd01987",
+        "target": "f0f3b1b4d1328ef31d33bc1480dffb444cd01987"
+      },
+      "syncedWorkBranchTip": "f0f3b1b4d1328ef31d33bc1480dffb444cd01987",
+      "issueClosure": {
+        "status": "skipped",
+        "issueId": null,
+        "provider": null,
+        "prNumber": 257,
+        "reason": "specification has no tracker-backed source issue"
+      },
+      "blockingReason": null
+    },
+    {
+      "index": 6,
+      "spec": ".sdw/specs/00163-us-241-feat-sdw-batch-queue-table-shows.md",
+      "slug": "00163-us-241-feat-sdw-batch-queue-table-shows",
+      "status": "completed",
+      "skipReason": null,
+      "runId": "run-1797386041101-00163-us-241-feat-sdw-batch-qu",
+      "deliveryCommit": "1443f5579e56c2c4f4e752e50400b3923f028e10",
+      "branch": "feature/00163-us-241-feat-sdw-batch-queue-table-shows",
+      "durationMs": 11110,
+      "error": null,
+      "modeDecision": {
+        "mode": "full",
+        "basis": "config-auto",
+        "forced": false,
+        "auto": true,
+        "acCount": 7,
+        "targetFileCount": 17,
+        "acLimit": 15,
+        "targetFileLimit": 6
+      },
+      "harnessDigest": "f40cf94cd21d63201efdd631c59c91b53a8c5c9133ba3562da3ddf7884f586ad",
+      "harnessHead": "f0f3b1b4d1328ef31d33bc1480dffb444cd01987",
+      "harnessReload": {
+        "previousSlug": "00171-turbo-guardrail-snapshot-docs-split-00159-b",
+        "changedFiles": [
+          "skills/sdw-batch/SKILL.md",
+          "skills/sdw-batch/references/batch_protocol.md",
+          "skills/sdw-batch/scripts/batch_queue.cjs",
+          "skills/sdw-run/SKILL.md",
+          "skills/sdw-run/references/orchestrator_protocol.md",
+          "skills/sdw-run/scripts/sdw_run.cjs"
+        ],
+        "atHead": "f0f3b1b4d1328ef31d33bc1480dffb444cd01987"
+      },
+      "pullRequest": {
+        "number": 258,
+        "url": "https://github.com/jpolvora/spec-driven-workflow/pull/258",
+        "head": "feature/00163-us-241-feat-sdw-batch-queue-table-shows",
+        "base": "develop",
+        "reused": true,
+        "dryRun": false,
+        "state": "MERGED",
+        "merged": true,
+        "mergedAt": "2026-12-16T02:49:25Z"
+      },
+      "prNumber": 258,
+      "pullRequestNumber": 258,
+      "merge": {
+        "requested": true,
+        "attempted": true,
+        "ok": true,
+        "reason": null,
+        "settled": true,
+        "result": {
+          "merged": true,
+          "dryRun": false,
+          "prNumber": 258,
+          "method": "merge",
+          "auto": true
+        },
+        "status": "merged",
+        "durationMs": 7371,
+        "branchCleanup": {
+          "enabled": true,
+          "remoteDeleted": true,
+          "localDeleted": false,
+          "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00163-us-241-feat-sdw-batch-queue-table-shows\nerror: branch 'feature/00163-us-241-feat-sdw-batch-queue-table-shows' not found\n"
+        }
+      },
+      "reviewConvergence": {
+        "enabled": true,
+        "converged": true,
+        "rounds": 2,
+        "resolvedThreads": 0,
+        "activeThreads": 0,
+        "pendingThreads": [],
+        "failingChecks": [],
+        "checksStart": {
+          "detected": true,
+          "waitedMs": 695,
+          "polls": 1
+        },
+        "issuesFixed": [],
+        "preemptions": 0,
+        "supersededChecks": []
+      },
+      "branchingSync": {
+        "status": "synced",
+        "reason": null,
+        "integrationBranch": "develop",
+        "workBranch": "develop",
+        "at": "2026-12-16T02:49:28.894Z"
+      },
+      "prState": "MERGED",
+      "pullRequestState": "MERGED",
+      "observedPrState": "MERGED",
+      "merged": true,
+      "prMerged": true,
+      "retroFollowUp": {
+        "status": "skipped"
+      },
+      "workBranchSync": {
+        "status": "synced",
+        "workBranch": "develop",
+        "integrationBranch": "develop",
+        "sha": "ac2e96ece956d461afc839932bd4f8226a945693",
+        "target": "ac2e96ece956d461afc839932bd4f8226a945693"
+      },
+      "syncedWorkBranchTip": "ac2e96ece956d461afc839932bd4f8226a945693",
+      "issueClosure": {
+        "status": "already_closed",
+        "issueId": "241",
+        "provider": "github",
+        "prNumber": 258,
+        "reason": null
+      },
+      "blockingReason": null
+    },
+    {
+      "index": 7,
+      "spec": ".sdw/specs/00172-scm-issue-create-two-layer-active-routing-split-00160-a.md",
+      "slug": "00172-scm-issue-create-two-layer-active-routing-split-00160-a",
+      "status": "completed",
+      "skipReason": null,
+      "runId": "run-1797389518236-00172-scm-issue-create-two-lay",
+      "deliveryCommit": "f7b7235e4265b4746c13228bfc8e5b5a99dc8a7b",
+      "branch": "feature/00172-scm-issue-create-two-layer-active-routing-split-00160-a",
+      "durationMs": 10385,
+      "error": null,
+      "modeDecision": {
+        "mode": "full",
+        "basis": "config-auto",
+        "forced": false,
+        "auto": true,
+        "acCount": 5,
+        "targetFileCount": 24,
+        "acLimit": 15,
+        "targetFileLimit": 6
+      },
+      "startedAt": "2026-12-16T02:51:58.236Z",
+      "endedAt": "2026-12-16T07:49:37.798Z",
+      "harnessDigest": "f31d4f983194de8d94a7e534989346a246d20978f25001bdfe5ad511cc585162",
+      "harnessHead": "9beb1d29ce9f0d9cbace0101329a0d7beb9638b2",
+      "harnessReload": {
+        "previousSlug": "00163-us-241-feat-sdw-batch-queue-table-shows",
+        "changedFiles": [
+          "skills/sdw-batch/SKILL.md",
+          "skills/sdw-batch/references/batch_protocol.md",
+          "skills/sdw-batch/scripts/batch_queue.cjs",
+          "skills/sdw-batch/scripts/sdw_batch.cjs"
+        ],
+        "atHead": "9beb1d29ce9f0d9cbace0101329a0d7beb9638b2"
+      },
+      "pullRequest": {
+        "number": 262,
+        "url": "https://github.com/jpolvora/spec-driven-workflow/pull/262",
+        "head": "feature/00172-scm-issue-create-two-layer-active-routing-split-00160-a",
+        "base": "develop",
+        "reused": true,
+        "dryRun": false,
+        "state": "MERGED",
+        "merged": true,
+        "mergedAt": "2026-12-16T07:49:12Z"
+      },
+      "prNumber": 262,
+      "pullRequestNumber": 262,
+      "merge": {
+        "requested": true,
+        "attempted": true,
+        "ok": true,
+        "reason": null,
+        "settled": true,
+        "result": {
+          "merged": true,
+          "dryRun": false,
+          "prNumber": 262,
+          "method": "merge",
+          "auto": true
+        },
+        "status": "merged",
+        "durationMs": 6707,
+        "branchCleanup": {
+          "enabled": true,
+          "remoteDeleted": true,
+          "localDeleted": false,
+          "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00172-scm-issue-create-two-layer-active-routing-split-00160-a\nerror: branch 'feature/00172-scm-issue-create-two-layer-active-routing-split-00160-a' not found\n"
+        }
+      },
+      "reviewConvergence": {
+        "enabled": true,
+        "converged": true,
+        "rounds": 2,
+        "resolvedThreads": 0,
+        "activeThreads": 0,
+        "pendingThreads": [],
+        "failingChecks": [],
+        "checksStart": {
+          "detected": true,
+          "waitedMs": 668,
+          "polls": 1
+        },
+        "issuesFixed": [],
+        "preemptions": 0,
+        "supersededChecks": []
+      },
+      "branchingSync": {
+        "status": "synced",
+        "reason": null,
+        "integrationBranch": "develop",
+        "workBranch": "develop",
+        "at": "2026-12-16T07:49:16.318Z"
+      },
+      "prState": "MERGED",
+      "pullRequestState": "MERGED",
+      "observedPrState": "MERGED",
+      "merged": true,
+      "prMerged": true,
+      "retroFollowUp": {
+        "status": "skipped"
+      },
+      "workBranchSync": {
+        "status": "synced",
+        "workBranch": "develop",
+        "integrationBranch": "develop",
+        "sha": "58e4d63cb2050f02e9f2a75a3dde2ca7223e21c4",
+        "target": "58e4d63cb2050f02e9f2a75a3dde2ca7223e21c4"
+      },
+      "syncedWorkBranchTip": "58e4d63cb2050f02e9f2a75a3dde2ca7223e21c4",
+      "issueClosure": {
+        "status": "skipped",
+        "issueId": null,
+        "provider": null,
+        "prNumber": 262,
+        "reason": "specification has no tracker-backed source issue"
+      },
+      "blockingReason": null
+    },
+    {
+      "index": 8,
+      "spec": ".sdw/specs/00173-scm-routing-fallback-tests-docs-split-00160-b.md",
+      "slug": "00173-scm-routing-fallback-tests-docs-split-00160-b",
+      "status": "awaiting_implementation",
+      "skipReason": null,
+      "runId": "run-1797407378195-00173-scm-routing-fallback-tes",
+      "deliveryCommit": null,
+      "branch": "feature/00173-scm-routing-fallback-tests-docs-split-00160-b",
+      "durationMs": 11763,
+      "error": null,
+      "modeDecision": {
+        "mode": "full",
+        "basis": "config-auto",
+        "forced": false,
+        "auto": true,
+        "acCount": 4,
+        "targetFileCount": 25,
+        "acLimit": 15,
+        "targetFileLimit": 6
+      },
+      "startedAt": "2026-12-16T07:49:38.195Z",
+      "endedAt": null,
+      "harnessDigest": "a2947278a713248a7ed11a9a3c5f13ee47a4d395df86e7df2aad1377c28a8f04",
+      "harnessHead": "58e4d63cb2050f02e9f2a75a3dde2ca7223e21c4",
+      "harnessReload": {
+        "previousSlug": "00172-scm-issue-create-two-layer-active-routing-split-00160-a",
+        "changedFiles": [
+          "skills/sdw-router/references/routing_table.md",
+          "skills/sdw-router/scripts/sdw_router.cjs",
+          "skills/sdw-spec/scripts/providers/ado.cjs",
+          "skills/sdw-spec/scripts/providers/base.cjs",
+          "skills/sdw-spec/scripts/providers/github.cjs",
+          "skills/sdw-spec/scripts/scm_provider_contract.cjs",
+          "skills/sdw-spec/scripts/sdw_spec.cjs",
+          "skills/sdw-spec/scripts/spec_creator.cjs",
+          "skills/sdw-spec/scripts/validate_spec.cjs"
+        ],
+        "atHead": "58e4d63cb2050f02e9f2a75a3dde2ca7223e21c4"
+      }
+    },
+    {
+      "index": 9,
+      "spec": ".sdw/specs/00161-us-234-feat-sdw-run-parallel-dag-dispat.md",
+      "slug": "00161-us-234-feat-sdw-run-parallel-dag-dispat",
+      "status": "pending",
+      "skipReason": null,
+      "runId": null,
+      "deliveryCommit": null,
+      "branch": null,
+      "durationMs": null,
+      "error": null
+    },
+    {
+      "index": 10,
+      "spec": ".sdw/specs/00158-us-228-docs-reposition-readme-website-a.md",
+      "slug": "00158-us-228-docs-reposition-readme-website-a",
+      "status": "pending",
+      "skipReason": null,
+      "runId": null,
+      "deliveryCommit": null,
+      "branch": null,
+      "durationMs": null,
+      "error": null
+    },
+    {
+      "index": 11,
+      "spec": ".sdw/specs/00166-us-246-spec-template-full-title-on-top.md",
+      "slug": "00166-us-246-spec-template-full-title-on-top",
+      "status": "pending",
+      "skipReason": null,
+      "runId": null,
+      "deliveryCommit": null,
+      "branch": null,
+      "durationMs": null,
+      "error": null
+    }
+  ],
+  "replacedItems": [
+    {
+      "parentSlug": "00159-us-232-feat-config-make-turbo-size-guar",
+      "parentRunId": "run-1797381312876-00159-us-232-feat-config-make-",
+      "reason": "Step 3 split-required tasks-needed=6 cap=5 (run run-1797381312876-00159-us-232-feat-config-make-)",
+      "children": [
+        "00170-turbo-guardrail-resolution-split-00159-a",
+        "00171-turbo-guardrail-snapshot-docs-split-00159-b"
+      ],
+      "acPartition": {
+        "00170-turbo-guardrail-resolution-split-00159-a": "parent AC1-AC4",
+        "00171-turbo-guardrail-snapshot-docs-split-00159-b": "parent AC5-AC8 (local AC1-AC4)"
+      },
+      "at": "2026-12-15",
+      "by": "host split playbook (issue #254 fence lesson: .sdw/config.json template owned by -a)"
+    },
+    {
+      "parentSlug": "00160-us-233-feat-sdw-spec-sdw-router-write-s",
+      "parentRunId": "run-1797389381432-00160-us-233-feat-sdw-spec-sdw",
+      "reason": "Step 3 split-required tasks-needed=8 cap=5 (run run-1797389381432-00160-us-233-feat-sdw-spec-sdw)",
+      "children": [
+        "00172-scm-issue-create-two-layer-active-routing-split-00160-a",
+        "00173-scm-routing-fallback-tests-docs-split-00160-b"
+      ],
+      "acPartition": {
+        "00172-scm-issue-create-two-layer-active-routing-split-00160-a": "parent AC1-AC5",
+        "00173-scm-routing-fallback-tests-docs-split-00160-b": "parent AC6-AC9 (local AC1-AC4)"
+      },
+      "at": "2026-12-16",
+      "by": "host split playbook (Step 3 proposal; noise/read-only files excluded with recorded deviations in children)"
+    }
+  ]
+}

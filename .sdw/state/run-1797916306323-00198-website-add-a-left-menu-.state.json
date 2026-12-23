@@ -1,0 +1,1470 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797916306323-00198-website-add-a-left-menu-",
+  "specSlug": "00198-website-add-a-left-menu-with-topics-to-t",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00198-website-add-a-left-menu-with-topics-to-t.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-22T05:11:46.326Z",
+  "updatedAt": "2026-12-22T05:44:18.391Z",
+  "baseCommit": "c741afd7f6ffe8e4cb7de9a7332233255da047b3",
+  "refineMode": false,
+  "mode": "full",
+  "turboForced": false,
+  "turboAuto": false,
+  "turboFallback": null,
+  "verification": {
+    "testScope": "affected",
+    "affectedTestCommandPresent": true,
+    "fullTests": false
+  },
+  "dag": {
+    "maxUnits": 5,
+    "maxAcsPerUnit": 8,
+    "maxFilesPerUnit": 5
+  },
+  "deliveryCommitCreated": true,
+  "branch": "feature/00198-website-add-a-left-menu-with-topics-to-t",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00198-website-add-a-left-menu-with-topics-to-t",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "synced",
+    "reason": null,
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-22T05:44:17.398Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "818de3548142b3d1a70d0d5fd19fc0279ec57c64",
+  "reviewCommit": "818de3548142b3d1a70d0d5fd19fc0279ec57c64",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "00198-website-add-a-left-menu-with-topics-to-t — Test Authoring (Core Logic & Foundation)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_site.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: Make the long constitution page (`docs/constitution.html`) navigable by adding a left-hand menu that lists its topics (sections and areas) as in-page anchor links, generated at build time from the same constitution sources.",
+      "testPlan": "If constitution sources are absent, the system shall remove `docs/constitution.html` and shall not emit a partial page or menu.",
+      "contextPrompt": "You are authoring tests for Task 1 of \"00198-website-add-a-left-menu-with-topics-to-t\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When `node scripts/build-site.cjs` runs with constitution sources present, the system shall generate `docs/constitution.html` containing a left navigation menu listing constitution topics as in-page anchor links.\n- AC2: The system shall assign a stable `id` attribute to each heading rendered from the constitution sources so that every topic link resolves to an existing element on the page.\n- AC3: When a topic link is followed, the system shall target the heading whose `id` matches the link fragment, with no broken or duplicate anchors.\n\nArchitectural Approach:\nGoal: Make the long constitution page (`docs/constitution.html`) navigable by adding a left-hand menu that lists its topics (sections and areas) as in-page anchor links, generated at build time from the same constitution sources.\n\nTest Plan:\nIf constitution sources are absent, the system shall remove `docs/constitution.html` and shall not emit a partial page or menu."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "00198-website-add-a-left-menu-with-topics-to-t — Core Logic & Foundation",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "docs/constitution.html",
+        "scripts/build-site.cjs",
+        "skills/sdw-spec/scripts/validate_spec.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: Make the long constitution page (`docs/constitution.html`) navigable by adding a left-hand menu that lists its topics (sections and areas) as in-page anchor links, generated at build time from the same constitution sources.",
+      "testPlan": "If constitution sources are absent, the system shall remove `docs/constitution.html` and shall not emit a partial page or menu.",
+      "contextPrompt": "You are implementing Task 1 for \"00198-website-add-a-left-menu-with-topics-to-t\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When `node scripts/build-site.cjs` runs with constitution sources present, the system shall generate `docs/constitution.html` containing a left navigation menu listing constitution topics as in-page anchor links.\n- AC2: The system shall assign a stable `id` attribute to each heading rendered from the constitution sources so that every topic link resolves to an existing element on the page.\n- AC3: When a topic link is followed, the system shall target the heading whose `id` matches the link fragment, with no broken or duplicate anchors.\n\nArchitectural Approach:\nGoal: Make the long constitution page (`docs/constitution.html`) navigable by adding a left-hand menu that lists its topics (sections and areas) as in-page anchor links, generated at build time from the same constitution sources.\n\nTest Plan:\nIf constitution sources are absent, the system shall remove `docs/constitution.html` and shall not emit a partial page or menu."
+    },
+    {
+      "id": "task-2-test",
+      "role": "test_author",
+      "title": "00198-website-add-a-left-menu-with-topics-to-t — Test Authoring (Workflows & Integration)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC4",
+        "AC5",
+        "AC6"
+      ],
+      "level": 2,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_site.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: Make the long constitution page (`docs/constitution.html`) navigable by adding a left-hand menu that lists its topics (sections and areas) as in-page anchor links, generated at build time from the same constitution sources.",
+      "testPlan": "If constitution sources are absent, the system shall remove `docs/constitution.html` and shall not emit a partial page or menu.",
+      "contextPrompt": "You are authoring tests for Task 2 of \"00198-website-add-a-left-menu-with-topics-to-t\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: The system shall keep the existing back-to-main-page links and main-page constitution link working with relative URLs.\n- AC5: The system shall add no new runtime npm dependencies and shall pass the full test suite (`npm test` on Node 22).\n- AC6: The system shall keep the committed page byte-identical to a fresh render of the current sources, so the freshness and equality site tests pass.\n\nArchitectural Approach:\nGoal: Make the long constitution page (`docs/constitution.html`) navigable by adding a left-hand menu that lists its topics (sections and areas) as in-page anchor links, generated at build time from the same constitution sources.\n\nTest Plan:\nIf constitution sources are absent, the system shall remove `docs/constitution.html` and shall not emit a partial page or menu."
+    },
+    {
+      "id": "task-2-impl",
+      "role": "implementation",
+      "title": "00198-website-add-a-left-menu-with-topics-to-t — Workflows & Integration",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC4",
+        "AC5",
+        "AC6"
+      ],
+      "level": 3,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "docs/constitution.html",
+        "scripts/build-site.cjs",
+        "skills/sdw-spec/scripts/validate_spec.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: Make the long constitution page (`docs/constitution.html`) navigable by adding a left-hand menu that lists its topics (sections and areas) as in-page anchor links, generated at build time from the same constitution sources.",
+      "testPlan": "If constitution sources are absent, the system shall remove `docs/constitution.html` and shall not emit a partial page or menu.",
+      "contextPrompt": "You are implementing Task 2 for \"00198-website-add-a-left-menu-with-topics-to-t\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: The system shall keep the existing back-to-main-page links and main-page constitution link working with relative URLs.\n- AC5: The system shall add no new runtime npm dependencies and shall pass the full test suite (`npm test` on Node 22).\n- AC6: The system shall keep the committed page byte-identical to a fresh render of the current sources, so the freshness and equality site tests pass.\n\nArchitectural Approach:\nGoal: Make the long constitution page (`docs/constitution.html`) navigable by adding a left-hand menu that lists its topics (sections and areas) as in-page anchor links, generated at build time from the same constitution sources.\n\nTest Plan:\nIf constitution sources are absent, the system shall remove `docs/constitution.html` and shall not emit a partial page or menu."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-22T05:11:46.342Z",
+      "completedAt": "2026-12-22T05:11:46.345Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-22T05:11:46.346Z",
+      "completedAt": "2026-12-22T05:11:57.330Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            "docs/constitution.html",
+            "scripts/build-site.cjs",
+            "tests/sdw_site.test.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs"
+          ],
+          "architecturalApproach": "Goal: Make the long constitution page (`docs/constitution.html`) navigable by adding a left-hand menu that lists its topics (sections and areas) as in-page anchor links, generated at build time from the same constitution sources.",
+          "testPlan": "If constitution sources are absent, the system shall remove `docs/constitution.html` and shall not emit a partial page or menu."
+        },
+        "advisory": {
+          "signals": [
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00042-us-18-reduce-repeated-full-test-suite-r",
+              "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00042-us-18-reduce-repeated-full-test-suite-r",
+              "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00044-us-16-add-gitattributes-and-per-task-sa",
+              "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00044-us-16-add-gitattributes-and-per-task-sa",
+              "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "scm",
+              "path": ".sdw/specs/constitution/area-scm.md",
+              "specSlug": "00051-issue-linkage-imported-scm-issues-close-",
+              "snippet": "Current state scm is the explicit source-control surface: one configured provider drives GitHub or Azure DevOps operations, repository automation runs through GitHub Actions, and imported tracker items close through the delivering pull request. scmProvider in .sdw/config.json selects the active provider ( github or azu"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "scm",
+              "path": ".sdw/specs/constitution/area-scm.md",
+              "specSlug": "00051-issue-linkage-imported-scm-issues-close-",
+              "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00059-sdw-ship-pr-review-thread-fidelity",
+              "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00059-sdw-ship-pr-review-thread-fidelity",
+              "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-spec",
+              "path": ".sdw/specs/constitution/area-sdw-spec.md",
+              "specSlug": "00082-us-100-sdw-spec-index-specs-md-round-tr",
+              "snippet": "Current state sdw-spec owns the specification lifecycle: authoring, validation, registry synchronization, status transitions, import, archival, and drift repair. init bootstraps {specsDir}/index.specs.md ; list shows registered specifications with statuses and validation health; sync reconciles the registry against on-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-spec",
+              "path": ".sdw/specs/constitution/area-sdw-spec.md",
+              "specSlug": "00082-us-100-sdw-spec-index-specs-md-round-tr",
+              "snippet": "Prefix Feature --- --- 00002 SDW Spec Management Skill 00038 SDW Spec Drift Repair 00077 Bugfix Specification Type and Router Intent Support 00082 sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes) 00131 sdw-spec import: synthesized acceptance criteria are"
+            }
+          ]
+        }
+      },
+      "artifact": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/00198-website-add-a-left-menu-with-topics-to-t-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-22T05:11:57.334Z",
+      "completedAt": "2026-12-22T05:11:57.357Z",
+      "output": {
+        "complexity": {
+          "acCount": 6,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "standard",
+          "isComplex": false
+        },
+        "execMode": "sequential",
+        "taskCount": 2,
+        "totalTasks": 4,
+        "levels": [
+          [
+            "task-1-test"
+          ],
+          [
+            "task-1-impl"
+          ],
+          [
+            "task-2-test"
+          ],
+          [
+            "task-2-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": false,
+          "disjointPairs": [],
+          "overlappingPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ]
+          ]
+        },
+        "taskFileDisjointness": {
+          "disjoint": false,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ],
+            [
+              "task-1-test",
+              "task-2-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-2-test"
+            ],
+            [
+              "task-2-test",
+              "task-2-impl"
+            ]
+          ],
+          "overlappingPairs": [
+            [
+              "task-1-test",
+              "task-2-test"
+            ],
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ]
+          ]
+        },
+        "exactFileCoverage": {
+          "exactFiles": [
+            "scripts/build-site.cjs",
+            "docs/constitution.html",
+            "tests/sdw_site.test.cjs"
+          ],
+          "entries": [
+            {
+              "path": "scripts/build-site.cjs",
+              "tasks": [
+                "task-1-impl",
+                "task-2-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "docs/constitution.html",
+              "tasks": [
+                "task-1-impl",
+                "task-2-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_site.test.cjs",
+              "tasks": [
+                "task-1-test",
+                "task-2-test"
+              ],
+              "status": "assigned"
+            }
+          ],
+          "uncovered": []
+        },
+        "orderedStepCoverage": [],
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00198-website-add-a-left-menu-with-topics-to-t — Test Authoring (Core Logic & Foundation)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_site.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: Make the long constitution page (`docs/constitution.html`) navigable by adding a left-hand menu that lists its topics (sections and areas) as in-page anchor links, generated at build time from the same constitution sources.",
+            "testPlan": "If constitution sources are absent, the system shall remove `docs/constitution.html` and shall not emit a partial page or menu.",
+            "contextPrompt": "You are authoring tests for Task 1 of \"00198-website-add-a-left-menu-with-topics-to-t\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When `node scripts/build-site.cjs` runs with constitution sources present, the system shall generate `docs/constitution.html` containing a left navigation menu listing constitution topics as in-page anchor links.\n- AC2: The system shall assign a stable `id` attribute to each heading rendered from the constitution sources so that every topic link resolves to an existing element on the page.\n- AC3: When a topic link is followed, the system shall target the heading whose `id` matches the link fragment, with no broken or duplicate anchors.\n\nArchitectural Approach:\nGoal: Make the long constitution page (`docs/constitution.html`) navigable by adding a left-hand menu that lists its topics (sections and areas) as in-page anchor links, generated at build time from the same constitution sources.\n\nTest Plan:\nIf constitution sources are absent, the system shall remove `docs/constitution.html` and shall not emit a partial page or menu."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00198-website-add-a-left-menu-with-topics-to-t — Core Logic & Foundation",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "docs/constitution.html",
+              "scripts/build-site.cjs",
+              "skills/sdw-spec/scripts/validate_spec.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: Make the long constitution page (`docs/constitution.html`) navigable by adding a left-hand menu that lists its topics (sections and areas) as in-page anchor links, generated at build time from the same constitution sources.",
+            "testPlan": "If constitution sources are absent, the system shall remove `docs/constitution.html` and shall not emit a partial page or menu.",
+            "contextPrompt": "You are implementing Task 1 for \"00198-website-add-a-left-menu-with-topics-to-t\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When `node scripts/build-site.cjs` runs with constitution sources present, the system shall generate `docs/constitution.html` containing a left navigation menu listing constitution topics as in-page anchor links.\n- AC2: The system shall assign a stable `id` attribute to each heading rendered from the constitution sources so that every topic link resolves to an existing element on the page.\n- AC3: When a topic link is followed, the system shall target the heading whose `id` matches the link fragment, with no broken or duplicate anchors.\n\nArchitectural Approach:\nGoal: Make the long constitution page (`docs/constitution.html`) navigable by adding a left-hand menu that lists its topics (sections and areas) as in-page anchor links, generated at build time from the same constitution sources.\n\nTest Plan:\nIf constitution sources are absent, the system shall remove `docs/constitution.html` and shall not emit a partial page or menu."
+          },
+          {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00198-website-add-a-left-menu-with-topics-to-t — Test Authoring (Workflows & Integration)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "level": 2,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_site.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: Make the long constitution page (`docs/constitution.html`) navigable by adding a left-hand menu that lists its topics (sections and areas) as in-page anchor links, generated at build time from the same constitution sources.",
+            "testPlan": "If constitution sources are absent, the system shall remove `docs/constitution.html` and shall not emit a partial page or menu.",
+            "contextPrompt": "You are authoring tests for Task 2 of \"00198-website-add-a-left-menu-with-topics-to-t\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: The system shall keep the existing back-to-main-page links and main-page constitution link working with relative URLs.\n- AC5: The system shall add no new runtime npm dependencies and shall pass the full test suite (`npm test` on Node 22).\n- AC6: The system shall keep the committed page byte-identical to a fresh render of the current sources, so the freshness and equality site tests pass.\n\nArchitectural Approach:\nGoal: Make the long constitution page (`docs/constitution.html`) navigable by adding a left-hand menu that lists its topics (sections and areas) as in-page anchor links, generated at build time from the same constitution sources.\n\nTest Plan:\nIf constitution sources are absent, the system shall remove `docs/constitution.html` and shall not emit a partial page or menu."
+          },
+          {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00198-website-add-a-left-menu-with-topics-to-t — Workflows & Integration",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "level": 3,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "docs/constitution.html",
+              "scripts/build-site.cjs",
+              "skills/sdw-spec/scripts/validate_spec.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: Make the long constitution page (`docs/constitution.html`) navigable by adding a left-hand menu that lists its topics (sections and areas) as in-page anchor links, generated at build time from the same constitution sources.",
+            "testPlan": "If constitution sources are absent, the system shall remove `docs/constitution.html` and shall not emit a partial page or menu.",
+            "contextPrompt": "You are implementing Task 2 for \"00198-website-add-a-left-menu-with-topics-to-t\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: The system shall keep the existing back-to-main-page links and main-page constitution link working with relative URLs.\n- AC5: The system shall add no new runtime npm dependencies and shall pass the full test suite (`npm test` on Node 22).\n- AC6: The system shall keep the committed page byte-identical to a fresh render of the current sources, so the freshness and equality site tests pass.\n\nArchitectural Approach:\nGoal: Make the long constitution page (`docs/constitution.html`) navigable by adding a left-hand menu that lists its topics (sections and areas) as in-page anchor links, generated at build time from the same constitution sources.\n\nTest Plan:\nIf constitution sources are absent, the system shall remove `docs/constitution.html` and shall not emit a partial page or menu."
+          }
+        ],
+        "fallbackReason": "no-worktrees"
+      },
+      "artifact": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/00198-website-add-a-left-menu-with-topics-to-t-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00198-website-add-a-left-menu-with-topics-to-t — Test Authoring (Core Logic & Foundation)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_site.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: Make the long constitution page (`docs/constitution.html`) navigable by adding a left-hand menu that lists its topics (sections and areas) as in-page anchor links, generated at build time from the same constitution sources.",
+          "testPlan": "If constitution sources are absent, the system shall remove `docs/constitution.html` and shall not emit a partial page or menu.",
+          "contextPrompt": "You are authoring tests for Task 1 of \"00198-website-add-a-left-menu-with-topics-to-t\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When `node scripts/build-site.cjs` runs with constitution sources present, the system shall generate `docs/constitution.html` containing a left navigation menu listing constitution topics as in-page anchor links.\n- AC2: The system shall assign a stable `id` attribute to each heading rendered from the constitution sources so that every topic link resolves to an existing element on the page.\n- AC3: When a topic link is followed, the system shall target the heading whose `id` matches the link fragment, with no broken or duplicate anchors.\n\nArchitectural Approach:\nGoal: Make the long constitution page (`docs/constitution.html`) navigable by adding a left-hand menu that lists its topics (sections and areas) as in-page anchor links, generated at build time from the same constitution sources.\n\nTest Plan:\nIf constitution sources are absent, the system shall remove `docs/constitution.html` and shall not emit a partial page or menu."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00198-website-add-a-left-menu-with-topics-to-t — Core Logic & Foundation",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "docs/constitution.html",
+            "scripts/build-site.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: Make the long constitution page (`docs/constitution.html`) navigable by adding a left-hand menu that lists its topics (sections and areas) as in-page anchor links, generated at build time from the same constitution sources.",
+          "testPlan": "If constitution sources are absent, the system shall remove `docs/constitution.html` and shall not emit a partial page or menu.",
+          "contextPrompt": "You are implementing Task 1 for \"00198-website-add-a-left-menu-with-topics-to-t\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When `node scripts/build-site.cjs` runs with constitution sources present, the system shall generate `docs/constitution.html` containing a left navigation menu listing constitution topics as in-page anchor links.\n- AC2: The system shall assign a stable `id` attribute to each heading rendered from the constitution sources so that every topic link resolves to an existing element on the page.\n- AC3: When a topic link is followed, the system shall target the heading whose `id` matches the link fragment, with no broken or duplicate anchors.\n\nArchitectural Approach:\nGoal: Make the long constitution page (`docs/constitution.html`) navigable by adding a left-hand menu that lists its topics (sections and areas) as in-page anchor links, generated at build time from the same constitution sources.\n\nTest Plan:\nIf constitution sources are absent, the system shall remove `docs/constitution.html` and shall not emit a partial page or menu."
+        },
+        {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00198-website-add-a-left-menu-with-topics-to-t — Test Authoring (Workflows & Integration)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "level": 2,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_site.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: Make the long constitution page (`docs/constitution.html`) navigable by adding a left-hand menu that lists its topics (sections and areas) as in-page anchor links, generated at build time from the same constitution sources.",
+          "testPlan": "If constitution sources are absent, the system shall remove `docs/constitution.html` and shall not emit a partial page or menu.",
+          "contextPrompt": "You are authoring tests for Task 2 of \"00198-website-add-a-left-menu-with-topics-to-t\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: The system shall keep the existing back-to-main-page links and main-page constitution link working with relative URLs.\n- AC5: The system shall add no new runtime npm dependencies and shall pass the full test suite (`npm test` on Node 22).\n- AC6: The system shall keep the committed page byte-identical to a fresh render of the current sources, so the freshness and equality site tests pass.\n\nArchitectural Approach:\nGoal: Make the long constitution page (`docs/constitution.html`) navigable by adding a left-hand menu that lists its topics (sections and areas) as in-page anchor links, generated at build time from the same constitution sources.\n\nTest Plan:\nIf constitution sources are absent, the system shall remove `docs/constitution.html` and shall not emit a partial page or menu."
+        },
+        {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00198-website-add-a-left-menu-with-topics-to-t — Workflows & Integration",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "level": 3,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "docs/constitution.html",
+            "scripts/build-site.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: Make the long constitution page (`docs/constitution.html`) navigable by adding a left-hand menu that lists its topics (sections and areas) as in-page anchor links, generated at build time from the same constitution sources.",
+          "testPlan": "If constitution sources are absent, the system shall remove `docs/constitution.html` and shall not emit a partial page or menu.",
+          "contextPrompt": "You are implementing Task 2 for \"00198-website-add-a-left-menu-with-topics-to-t\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: The system shall keep the existing back-to-main-page links and main-page constitution link working with relative URLs.\n- AC5: The system shall add no new runtime npm dependencies and shall pass the full test suite (`npm test` on Node 22).\n- AC6: The system shall keep the committed page byte-identical to a fresh render of the current sources, so the freshness and equality site tests pass.\n\nArchitectural Approach:\nGoal: Make the long constitution page (`docs/constitution.html`) navigable by adding a left-hand menu that lists its topics (sections and areas) as in-page anchor links, generated at build time from the same constitution sources.\n\nTest Plan:\nIf constitution sources are absent, the system shall remove `docs/constitution.html` and shall not emit a partial page or menu."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-22T05:30:02.631Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00198-website-add-a-left-menu-with-topics-to-t — Test Authoring (Core Logic & Foundation)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-22T05:11:57.362Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/beam-contributor",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "fda7611cfbff0271a6acd0f2d388991542b49169",
+            "checkpointTag": "sdw-checkpoint-run-1797916306323-00198-website-add-a-left-menu-task-1-test",
+            "filesChanged": [
+              "tests/sdw_site.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "Added three failing-first tests in tests/sdw_site.test.cjs pinning AC1-AC3 (left menu, heading ids, anchor resolution) for the constitution page.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-22T05:12:51.977Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00198-website-add-a-left-menu-with-topics-to-t — Core Logic & Foundation",
+            "status": "completed",
+            "promptPath": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-22T05:12:54.030Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/beam-contributor",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "73953e0076a0fc71c44cc243d34b19a3bafcc669",
+            "checkpointTag": "sdw-checkpoint-run-1797916306323-00198-website-add-a-left-menu-task-1-impl",
+            "filesChanged": [
+              "scripts/build-site.cjs",
+              "docs/constitution.html"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "Added slugified stable ids to headings in markdownToHtml, collected topic list in writeConstitutionPage, rendered a sticky left nav with in-page anchor links and responsive CSS, and regenerated docs/constitution.html. Invariants checked: global id uniqueness across combined sources via shared Set; sibling producers/consumers of docs/constitution.html remain build-site only; no new runtime deps; list-count test preserved by avoiding <ul> in nav.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-22T05:14:37.468Z"
+          },
+          "task-2-test": {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00198-website-add-a-left-menu-with-topics-to-t — Test Authoring (Workflows & Integration)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/task-task-2-test.prompt.md",
+            "evidencePath": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/task-task-2-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "sequence": 3,
+            "dispatchedAt": "2026-12-22T05:14:39.647Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/beam-contributor",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "d8e1c9be63c8837bf35441bd090f91303e52e992",
+            "checkpointTag": "sdw-checkpoint-run-1797916306323-00198-website-add-a-left-menu-task-2-test",
+            "filesChanged": [
+              "tests/sdw_site.test.cjs"
+            ],
+            "acIds": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "summary": "Added regression tests for AC4 (relative back/main links), AC5 (no runtime npm dependencies), and AC6 (byte-identical committed constitution page to fresh render).",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-22T05:21:08.167Z"
+          },
+          "task-2-impl": {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00198-website-add-a-left-menu-with-topics-to-t — Workflows & Integration",
+            "status": "completed",
+            "promptPath": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/task-task-2-impl.prompt.md",
+            "evidencePath": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/task-task-2-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "sequence": 4,
+            "dispatchedAt": "2026-12-22T05:21:10.454Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/beam-contributor",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "d8e1c9be63c8837bf35441bd090f91303e52e992",
+            "checkpointTag": null,
+            "filesChanged": [],
+            "acIds": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "summary": "No code changes needed: AC4 (relative links), AC5 (no new runtime deps + full suite), and AC6 (byte-identical committed page) already satisfied by the task-1-impl baseline. Invariants considered: single producer of docs/constitution.html (build-site.cjs writeConstitutionPage/markdownToHtml), relative hrefs preserved, no sibling writers of the page or package.json dependencies. Differential/freshness render diff count: 0 (committed equals fresh render).",
+            "evidenceStatus": "success",
+            "noChange": true,
+            "noChangeReason": "AC4-AC6 are already satisfied by the task-1-impl baseline: relative back/main links remain, package.json declares no runtime dependencies, and the committed constitution page is byte-identical to a fresh render. Full suite passes on Node 22.",
+            "completedAt": "2026-12-22T05:29:59.786Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 2568,
+            "scope": "affected",
+            "fallbackReason": null,
+            "selected": [
+              {
+                "file": "tests/sdw_site.test.cjs",
+                "reason": "changed-test-file"
+              }
+            ],
+            "total": 167,
+            "selectorMs": 219,
+            "treeFingerprint": "674e2c57f99f21927bfc21fceade9a00a8145071fbef9492452545868252dc78",
+            "treeHash": "7502b1114733578588a10603777f4c5d2ff73067883aa87d84573c30238d9167",
+            "head": "d8e1c9be63c8837bf35441bd090f91303e52e992",
+            "recordedAt": "2026-12-22T05:30:02.625Z",
+            "gateRecordFile": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t.gate-record.json"
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00198-website-add-a-left-menu-with-topics-to-t — Test Authoring (Core Logic & Foundation)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-22T05:11:57.362Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/beam-contributor",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "fda7611cfbff0271a6acd0f2d388991542b49169",
+          "checkpointTag": "sdw-checkpoint-run-1797916306323-00198-website-add-a-left-menu-task-1-test",
+          "filesChanged": [
+            "tests/sdw_site.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "Added three failing-first tests in tests/sdw_site.test.cjs pinning AC1-AC3 (left menu, heading ids, anchor resolution) for the constitution page.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-22T05:12:51.977Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00198-website-add-a-left-menu-with-topics-to-t — Core Logic & Foundation",
+          "status": "completed",
+          "promptPath": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-22T05:12:54.030Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/beam-contributor",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "73953e0076a0fc71c44cc243d34b19a3bafcc669",
+          "checkpointTag": "sdw-checkpoint-run-1797916306323-00198-website-add-a-left-menu-task-1-impl",
+          "filesChanged": [
+            "scripts/build-site.cjs",
+            "docs/constitution.html"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "Added slugified stable ids to headings in markdownToHtml, collected topic list in writeConstitutionPage, rendered a sticky left nav with in-page anchor links and responsive CSS, and regenerated docs/constitution.html. Invariants checked: global id uniqueness across combined sources via shared Set; sibling producers/consumers of docs/constitution.html remain build-site only; no new runtime deps; list-count test preserved by avoiding <ul> in nav.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-22T05:14:37.468Z"
+        },
+        "task-2-test": {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00198-website-add-a-left-menu-with-topics-to-t — Test Authoring (Workflows & Integration)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/task-task-2-test.prompt.md",
+          "evidencePath": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/task-task-2-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "sequence": 3,
+          "dispatchedAt": "2026-12-22T05:14:39.647Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/beam-contributor",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "d8e1c9be63c8837bf35441bd090f91303e52e992",
+          "checkpointTag": "sdw-checkpoint-run-1797916306323-00198-website-add-a-left-menu-task-2-test",
+          "filesChanged": [
+            "tests/sdw_site.test.cjs"
+          ],
+          "acIds": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "summary": "Added regression tests for AC4 (relative back/main links), AC5 (no runtime npm dependencies), and AC6 (byte-identical committed constitution page to fresh render).",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-22T05:21:08.167Z"
+        },
+        "task-2-impl": {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00198-website-add-a-left-menu-with-topics-to-t — Workflows & Integration",
+          "status": "completed",
+          "promptPath": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/task-task-2-impl.prompt.md",
+          "evidencePath": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/task-task-2-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "sequence": 4,
+          "dispatchedAt": "2026-12-22T05:21:10.454Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/beam-contributor",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "d8e1c9be63c8837bf35441bd090f91303e52e992",
+          "checkpointTag": null,
+          "filesChanged": [],
+          "acIds": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "summary": "No code changes needed: AC4 (relative links), AC5 (no new runtime deps + full suite), and AC6 (byte-identical committed page) already satisfied by the task-1-impl baseline. Invariants considered: single producer of docs/constitution.html (build-site.cjs writeConstitutionPage/markdownToHtml), relative hrefs preserved, no sibling writers of the page or package.json dependencies. Differential/freshness render diff count: 0 (committed equals fresh render).",
+          "evidenceStatus": "success",
+          "noChange": true,
+          "noChangeReason": "AC4-AC6 are already satisfied by the task-1-impl baseline: relative back/main links remain, package.json declares no runtime dependencies, and the committed constitution page is byte-identical to a fresh render. Full suite passes on Node 22.",
+          "completedAt": "2026-12-22T05:29:59.786Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 2568,
+          "scope": "affected",
+          "fallbackReason": null,
+          "selected": [
+            {
+              "file": "tests/sdw_site.test.cjs",
+              "reason": "changed-test-file"
+            }
+          ],
+          "total": 167,
+          "selectorMs": 219,
+          "treeFingerprint": "674e2c57f99f21927bfc21fceade9a00a8145071fbef9492452545868252dc78",
+          "treeHash": "7502b1114733578588a10603777f4c5d2ff73067883aa87d84573c30238d9167",
+          "head": "d8e1c9be63c8837bf35441bd090f91303e52e992",
+          "recordedAt": "2026-12-22T05:30:02.625Z",
+          "gateRecordFile": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t.gate-record.json"
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "activeTaskIds": [],
+        "sequence": 4,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [
+            ".sdw/specs/index.specs.md",
+            ".sdw/specs/00198-website-add-a-left-menu-with-topics-to-t.md"
+          ],
+          "hashes": {
+            ".sdw/specs/index.specs.md": "298f7c00580552a95c81535e9e1fd77f8596bdd545be70e0a746dcd789568e44",
+            ".sdw/specs/00198-website-add-a-left-menu-with-topics-to-t.md": "c2d738616ca1575bead74fe9411f2ce1be7905f612fe28bca169da6524205e1c"
+          },
+          "head": "d8e1c9be63c8837bf35441bd090f91303e52e992"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-22T05:30:06.180Z",
+      "completedAt": "2026-12-22T05:34:26.901Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 9,
+        "totalAcs": 6,
+        "verifiedCount": 6,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "When `node scripts/build-site.cjs` runs with constitution sources present, the system shall generate `docs/constitution.html` containing a left navigation menu listing constitution topics as in-page anchor links.",
+            "evidence": "scripts/build-site.cjs:353 writeConstitutionPage renders <aside class=\"constitution-sidebar\"><nav aria-label=\"Constitution topics\"> with one <a href=\"#id\"> per topic at scripts/build-site.cjs:371-400; `node scripts/build-site.cjs` on Node 22 exits 0 and prints 'generated docs/constitution.html from constitution sources'; docs/constitution.html:131-339 carries the left nav menu (verified: 1 <nav>, 1 <aside>, 204 topic links)"
+          },
+          {
+            "id": "AC2",
+            "text": "The system shall assign a stable `id` attribute to each heading rendered from the constitution sources so that every topic link resolves to an existing element on the page.",
+            "evidence": "scripts/build-site.cjs:275-292 markdownToHtml assigns a slugified id to every heading with usedIds disambiguation; docs/constitution.html has 204 headings, all 204 with an id attribute, 204 unique ids, 0 duplicates; regeneration is byte-identical so ids are stable"
+          },
+          {
+            "id": "AC3",
+            "text": "When a topic link is followed, the system shall target the heading whose `id` matches the link fragment, with no broken or duplicate anchors.",
+            "evidence": "docs/constitution.html:134-337 nav hrefs: 204 links, 0 broken (every fragment matches an existing id), 0 duplicate hrefs; collision suffix logic at scripts/build-site.cjs:282-288 prevents duplicate ids; covered by tests/sdw_site.test.cjs:1674 '00198 AC3'"
+          },
+          {
+            "id": "AC4",
+            "text": "The system shall keep the existing back-to-main-page links and main-page constitution link working with relative URLs.",
+            "evidence": "docs/constitution.html:341 and :404 keep <a href=\"./index.html\">Back to main page</a>; docs/index.html keeps the relative constitution.html link; tests/sdw_site.test.cjs:1695 '00198 AC4' plus existing 00114 AC2 test (tests/sdw_site.test.cjs:606) pass"
+          },
+          {
+            "id": "AC5",
+            "text": "The system shall add no new runtime npm dependencies and shall pass the full test suite (`npm test` on Node 22).",
+            "evidence": "package.json unchanged in this delivery (no dependencies added; only devDependency @opencode/cli 2.5.1 pre-existing); full `npm test` on Node 22.23.5 (NODE_TEST_CONTEXT unset) passed: 2493 tests, 2492 pass, 0 fail, 1 skipped"
+          },
+          {
+            "id": "AC6",
+            "text": "The system shall keep the committed page byte-identical to a fresh render of the current sources, so the freshness and equality site tests pass.",
+            "evidence": "Fresh `node scripts/build-site.cjs` left docs/constitution.html byte-identical (git status shows no change to docs/); tests/sdw_site.test.cjs:1714 '00198 AC6' and the 00114 freshness/equality tests (tests/sdw_site.test.cjs:546, 588) pass in the full suite"
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          ".sdw/specs/index.specs.md",
+          "bin/review-dry-run.cjs",
+          "docs/constitution.html",
+          "scripts/build-site.cjs",
+          "tests/sdw_site.test.cjs",
+          ".sdw/specs/00198-website-add-a-left-menu-with-topics-to-t.md"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/subq-savant-1.4-free",
+          "provider": null,
+          "effort": "high",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "Judged on the actual tree with the uncapped diff (the inline prompt diff was truncated). Note: the supplied diff also contains unrelated uncommitted working-tree changes (bin/review-dry-run.cjs source-branch/verbose flags, .sdw/specs/index.specs.md registry row); they add no dependencies and do not affect any criterion, but they are out of scope for 00198 and should be confirmed as intentional before delivery.",
+          "diffBytes": 198034,
+          "diffTruncated": true
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 9/10). 6/6 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "scripts/build-site.cjs:353 writeConstitutionPage renders <aside class=\"constitution-sidebar\"><nav aria-label=\"Constitution topics\"> with one <a href=\"#id\"> per topic at scripts/build-site.cjs:371-400; `node scripts/build-site.cjs` on Node 22 exits 0 and prints 'generated docs/constitution.html from constitution sources'; docs/constitution.html:131-339 carries the left nav menu (verified: 1 <nav>, 1 <aside>, 204 topic links)"
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "scripts/build-site.cjs:275-292 markdownToHtml assigns a slugified id to every heading with usedIds disambiguation; docs/constitution.html has 204 headings, all 204 with an id attribute, 204 unique ids, 0 duplicates; regeneration is byte-identical so ids are stable"
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "docs/constitution.html:134-337 nav hrefs: 204 links, 0 broken (every fragment matches an existing id), 0 duplicate hrefs; collision suffix logic at scripts/build-site.cjs:282-288 prevents duplicate ids; covered by tests/sdw_site.test.cjs:1674 '00198 AC3'"
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": "docs/constitution.html:341 and :404 keep <a href=\"./index.html\">Back to main page</a>; docs/index.html keeps the relative constitution.html link; tests/sdw_site.test.cjs:1695 '00198 AC4' plus existing 00114 AC2 test (tests/sdw_site.test.cjs:606) pass"
+            },
+            {
+              "id": "AC5",
+              "verdict": "verified",
+              "evidence": "package.json unchanged in this delivery (no dependencies added; only devDependency @opencode/cli 2.5.1 pre-existing); full `npm test` on Node 22.23.5 (NODE_TEST_CONTEXT unset) passed: 2493 tests, 2492 pass, 0 fail, 1 skipped"
+            },
+            {
+              "id": "AC6",
+              "verdict": "verified",
+              "evidence": "Fresh `node scripts/build-site.cjs` left docs/constitution.html byte-identical (git status shows no change to docs/); tests/sdw_site.test.cjs:1714 '00198 AC6' and the 00114 freshness/equality tests (tests/sdw_site.test.cjs:546, 588) pass in the full suite"
+            }
+          ],
+          "qualitativeFindings": {
+            "quality": "Implementation is correct and readable: slugifyHeading normalizes to [a-z0-9-], a shared usedIds Set spans the main document and all area files so ids are unique page-wide, and topics collect heading text plus id at level <= 2 in source order. The empty-heading case is naturally skipped (plain && level <= 2), and empty slugs fall back to 'section'. Nav and body are produced from the same heading pass, so links cannot drift from targets. The supplied diff was truncated inline (120000-byte cap); verification used the uncapped diff artifact plus the actual tree and executed tests.",
+            "simplicity": "YAGNI-compliant: a Set, an array of {text,id}, and a small template string; no hand-maintained topic list, no client-side JS, no new abstraction. CSS is minimal (grid, sticky sidebar, one media query).",
+            "performance": "Single linear pass over sources; O(n) id lookup via Set. No redundant reads or re-renders."
+          },
+          "notes": "Judged on the actual tree with the uncapped diff (the inline prompt diff was truncated). Note: the supplied diff also contains unrelated uncommitted working-tree changes (bin/review-dry-run.cjs source-branch/verbose flags, .sdw/specs/index.specs.md registry row); they add no dependencies and do not affect any criterion, but they are out of scope for 00198 and should be confirmed as intentional before delivery."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/step-5-judge.verdict.json",
+        "judgeUncappedDiffPath": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/step-5-judge-uncapped.diff.txt",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4",
+          "AC5",
+          "AC6"
+        ],
+        "judgedAt": "2026-12-22T05:34:26.899Z"
+      },
+      "artifact": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/00198-website-add-a-left-menu-with-topics-to-t-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-22T05:34:27.494Z",
+      "completedAt": "2026-12-22T05:34:27.845Z",
+      "output": {
+        "deliveryCommit": "818de3548142b3d1a70d0d5fd19fc0279ec57c64",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [],
+        "summary": "Reviewed scripts/build-site.cjs constitution rendering, generated docs/constitution.html, and site tests. Heading anchor ids are derived via shared slugification with numeric-suffix collision handling; topic list collects h1/h2 in source order; left nav renders one anchor per topic; layout/CSS and responsive collapse present; back links remain relative. Full npm test suite passes (2492 pass, 0 fail) on Node 22, including all 00198 AC tests and freshness/equality checks.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 1,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [],
+                "summary": "Reviewed scripts/build-site.cjs constitution rendering, generated docs/constitution.html, and site tests. Heading anchor ids are derived via shared slugification with numeric-suffix collision handling; topic list collects h1/h2 in source order; left nav renders one anchor per topic; layout/CSS and responsive collapse present; back links remain relative. Full npm test suite passes (2492 pass, 0 fail) on Node 22, including all 00198 AC tests and freshness/equality checks."
+              },
+              "reportFile": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/step-7-review-round-1.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-22T05:44:18.006Z",
+      "completedAt": "2026-12-22T05:44:18.162Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00198-website-add-a-left-menu-with-topics-to-t): implement 00198-website-add-a-left-menu-with-topics-to-t",
+        "specSlug": "00198-website-add-a-left-menu-with-topics-to-t",
+        "head": "feature/00198-website-add-a-left-menu-with-topics-to-t",
+        "base": "master",
+        "baseCommit": "c741afd7f6ffe8e4cb7de9a7332233255da047b3",
+        "deliveryCommit": "818de3548142b3d1a70d0d5fd19fc0279ec57c64",
+        "score": 10,
+        "mode": "full",
+        "completedAt": "2026-12-22T05:38:08.044Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "323",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/323",
+          "head": "feature/00198-website-add-a-left-menu-with-topics-to-t",
+          "base": "develop",
+          "reused": false,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00198-website-add-a-left-menu-with-topics-to-t",
+        "branchingSync": {
+          "status": "synced",
+          "reason": null,
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-22T05:44:17.398Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 323,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 6656,
+          "branchCleanup": {
+            "enabled": true,
+            "remoteDeleted": true,
+            "localDeleted": false,
+            "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00198-website-add-a-left-menu-with-topics-to-t\nerror: branch 'feature/00198-website-add-a-left-menu-with-topics-to-t' not found\n"
+          }
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 2,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 6448,
+            "polls": 2
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "enableParallelDAG": true,
+  "parallelDag": {
+    "enabled": true,
+    "execMode": "sequential",
+    "fallbackReason": "no-worktrees"
+  },
+  "worktreeDecision": {
+    "effective": false,
+    "source": "parallel-dag",
+    "fallbackReason": "no-worktrees"
+  },
+  "step2": {
+    "advisory": {
+      "signals": [
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00042-us-18-reduce-repeated-full-test-suite-r",
+          "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00042-us-18-reduce-repeated-full-test-suite-r",
+          "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00044-us-16-add-gitattributes-and-per-task-sa",
+          "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00044-us-16-add-gitattributes-and-per-task-sa",
+          "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "scm",
+          "path": ".sdw/specs/constitution/area-scm.md",
+          "specSlug": "00051-issue-linkage-imported-scm-issues-close-",
+          "snippet": "Current state scm is the explicit source-control surface: one configured provider drives GitHub or Azure DevOps operations, repository automation runs through GitHub Actions, and imported tracker items close through the delivering pull request. scmProvider in .sdw/config.json selects the active provider ( github or azu"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "scm",
+          "path": ".sdw/specs/constitution/area-scm.md",
+          "specSlug": "00051-issue-linkage-imported-scm-issues-close-",
+          "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00059-sdw-ship-pr-review-thread-fidelity",
+          "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00059-sdw-ship-pr-review-thread-fidelity",
+          "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-spec",
+          "path": ".sdw/specs/constitution/area-sdw-spec.md",
+          "specSlug": "00082-us-100-sdw-spec-index-specs-md-round-tr",
+          "snippet": "Current state sdw-spec owns the specification lifecycle: authoring, validation, registry synchronization, status transitions, import, archival, and drift repair. init bootstraps {specsDir}/index.specs.md ; list shows registered specifications with statuses and validation health; sync reconciles the registry against on-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-spec",
+          "path": ".sdw/specs/constitution/area-sdw-spec.md",
+          "specSlug": "00082-us-100-sdw-spec-index-specs-md-round-tr",
+          "snippet": "Prefix Feature --- --- 00002 SDW Spec Management Skill 00038 SDW Spec Drift Repair 00077 Bugfix Specification Type and Router Intent Support 00082 sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes) 00131 sdw-spec import: synthesized acceptance criteria are"
+        }
+      ]
+    }
+  },
+  "exactFileCoverage": {
+    "exactFiles": [
+      "scripts/build-site.cjs",
+      "docs/constitution.html",
+      "tests/sdw_site.test.cjs"
+    ],
+    "entries": [
+      {
+        "path": "scripts/build-site.cjs",
+        "tasks": [
+          "task-1-impl",
+          "task-2-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "docs/constitution.html",
+        "tasks": [
+          "task-1-impl",
+          "task-2-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_site.test.cjs",
+        "tasks": [
+          "task-1-test",
+          "task-2-test"
+        ],
+        "status": "assigned"
+      }
+    ],
+    "uncovered": []
+  },
+  "orderedStepCoverage": [],
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "323",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/323",
+    "head": "feature/00198-website-add-a-left-menu-with-topics-to-t",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 323,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 6656,
+    "branchCleanup": {
+      "enabled": true,
+      "remoteDeleted": true,
+      "localDeleted": false,
+      "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00198-website-add-a-left-menu-with-topics-to-t\nerror: branch 'feature/00198-website-add-a-left-menu-with-topics-to-t' not found\n"
+    }
+  },
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/run-1797916306323-00198-website-add-a-left-menu-.retro.md",
+    "reportJson": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/run-1797916306323-00198-website-add-a-left-menu-.retro.json",
+    "error": null,
+    "ranAt": "2026-12-22T05:44:18.177Z"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 2,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6448,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797916306323-00198-website-add-a-left-menu- --root \"/home/jone/source/spec-driven-workflow\""
+}

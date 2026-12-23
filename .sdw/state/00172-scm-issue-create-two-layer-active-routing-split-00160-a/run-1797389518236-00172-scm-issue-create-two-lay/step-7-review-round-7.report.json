@@ -1,0 +1,64 @@
+{
+  "passed": false,
+  "blockingCount": 3,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "active-run-scm-create-refused-on-bare-request",
+      "file": "skills/sdw-router/scripts/sdw_router.cjs",
+      "line": 737,
+      "evidence": "During an active run with scmProvider github and gh authenticated, routePrompt('create a spec for adding a login rate limit', { root }) does not create a remote issue. remoteIssueInputFromPrompt() extracts no explicit clause (no must/shall/should), so acceptanceCriteria is empty and createRemoteIssue() refuses with area2-acceptance-criteria / acceptance-criteria. applyActiveScmAuthoringDefault() catches the refusal and returns target sdw-spec with notice 'falling back to local sdw-spec'. AC5 requires the active-run authoring request to create only the remote issue and keep git status byte-identical, so the common no-modal request writes a local spec on the branch being delivered. Probe run under a temp workspace with a fake gh.",
+      "suggestedFix": "- acceptanceCriteria = [...new Set(substantiveClauses.map((clause) => toEarsCriterion(clause.text)).filter(Boolean))]\n+ acceptanceCriteria = [...new Set(substantiveClauses.map((clause) => toEarsCriterion(clause.text)).filter(Boolean))];\n+ if (acceptanceCriteria.length === 0) acceptanceCriteria = [`The system shall deliver ${lowercaseFirst(anchor)}.`];  // or refuse the request without falling back to local",
+      "otherLocations": [
+        "skills/sdw-router/scripts/sdw_router.cjs:850",
+        "skills/sdw-router/scripts/sdw_router.cjs:896",
+        "skills/sdw-spec/scripts/spec_creator.cjs:1444",
+        ".sdw/specs/00172-scm-issue-create-two-layer-active-routing-split-00160-a.md:336"
+      ],
+      "severity": "critical"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "active-run-scm-create-failure-falls-back-to-local-spec",
+      "file": "skills/sdw-router/scripts/sdw_router.cjs",
+      "line": 896,
+      "evidence": "With scmProvider github and gh authenticated, a failing remote create (gh issue create exits 1) with a modal-bearing prompt ('create a spec for login: the system must rate limit logins') returns route { targetSkill: 'sdw-spec', notice: 'SCM issue creation failed ...; falling back to local sdw-spec.' } with no target scm. The caller then authors a local specification, registry row, and branch change during the active run. Spec line 107 states a failed remote create leaves no local spec, registry row, or run state, and line 112 expects no local specification written. The documented local fallback (spec line 49, routing_table section 4a) covers only SCM disabled, unsupported, CLI missing, or unauthenticated, not a create failure with SCM configured and authenticated.",
+      "suggestedFix": "- return { ...route, notice: `${reason}; falling back to local sdw-spec.`, scmFallbackReason: reason };\n+ return { ...route, hasError: true, error: reason, notice: `${reason}; no local specification written.`, scmFallbackReason: reason };",
+      "otherLocations": [
+        "skills/sdw-router/scripts/sdw_router.cjs:865",
+        "skills/sdw-router/scripts/sdw_router.cjs:869",
+        "skills/sdw-router/references/routing_table.md:172",
+        ".sdw/specs/00172-scm-issue-create-two-layer-active-routing-split-00160-a.md:107"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "created-item-without-reported-url-not-recovered",
+      "file": "skills/sdw-spec/scripts/providers/github.cjs",
+      "line": 141,
+      "evidence": "createWorkItem() derives id and url from gh stdout only. If gh creates the issue but prints no URL, id is '' and createRemoteIssue() throws 'returned empty or invalid data (no item id)'. The router then falls back to local sdw-spec, and a retry creates a duplicate remote issue. Spec line 107 requires that, when the item was created but URL reporting failed, the retry reports the recorded URL instead of creating a duplicate. No recording or lookup exists in the diff.",
+      "suggestedFix": "- const url = urlMatch ? urlMatch[0] : stdout.trim().split(/\\s+/).filter(Boolean)[0] || '';\n+ // Record the created item (for example, an idempotency marker or a lookup by title and source) before reporting failure, and return the recorded URL on retry.",
+      "otherLocations": [
+        "skills/sdw-spec/scripts/providers/ado.cjs:132",
+        "skills/sdw-spec/scripts/spec_creator.cjs:1749",
+        "skills/sdw-router/scripts/sdw_router.cjs:809"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-004",
+      "defectClass": "ungrammatical-wh-subject-ears-criterion",
+      "file": "skills/sdw-router/scripts/sdw_router.cjs",
+      "line": 662,
+      "evidence": "The wh-subject define-form keeps the modal inside the nominalized clause: 'Who can approve must be recorded.' becomes 'The system shall define who can approve must be recorded.', and 'Which record must be kept?' becomes 'The system shall define which record must be kept.'. The requirement content survives and all 11 probed shapes pass authoring validation, but the criterion reads awkwardly and a reviewer may misread it.",
+      "suggestedFix": "- return finishSentence(`The system shall define ${lowercaseFirst(bare)}`);\n+ // Keep as is, or restructure to 'The system shall ensure that <clause>' for wh-subjects; no behavior change required for this round.",
+      "otherLocations": [
+        "skills/sdw-router/scripts/sdw_router.cjs:451",
+        "skills/sdw-router/scripts/sdw_router.cjs:640"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Round 7 is not clean. Verified: the #260 normalization keeps subject, negation, and modals for 40+ sibling shapes (existential, quantifier, relative, coordinated, multi-modal), and every probed output passes createRemoteIssue() authoring validation. ADO createPullRequest and updatePullRequest and createWorkItem emit the multi-line body as one quoted token (argv probe confirmed). The 96 tests in the five relevant files pass on Node 22.23.5. Blocking: CR-001 (critical) active-run authoring with no modal verb is refused and falls back to a local spec, violating AC5; CR-002 (warning) a remote create failure with SCM configured falls back to a local spec, contrary to spec line 107 and 112; CR-003 (warning) the created-but-no-URL recovery in spec line 107 is not implemented. CR-004 is informational."
+}

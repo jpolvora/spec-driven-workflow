@@ -1,0 +1,1381 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797409623450-00175-us-265-feat-sdw-ship-pr-",
+  "specSlug": "00175-us-265-feat-sdw-ship-pr-include-a-spec",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00175-us-265-feat-sdw-ship-pr-include-a-spec.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-16T08:27:04.323Z",
+  "updatedAt": "2026-12-16T09:29:29.349Z",
+  "baseCommit": "480c5b214486a6b2dec29c7ff0ac948baeb12b8c",
+  "refineMode": false,
+  "mode": "full",
+  "turboForced": false,
+  "turboAuto": false,
+  "turboFallback": null,
+  "verification": {
+    "testScope": "affected",
+    "affectedTestCommandPresent": true,
+    "fullTests": false
+  },
+  "dag": {
+    "maxUnits": 5,
+    "maxAcsPerUnit": 5,
+    "maxFilesPerUnit": 3
+  },
+  "deliveryCommitCreated": true,
+  "branch": "feature/00175-us-265-feat-sdw-ship-pr-include-a-spec",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00175-us-265-feat-sdw-ship-pr-include-a-spec",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "synced",
+    "reason": null,
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-16T09:29:26.030Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "96324a9f1a99702b3aff30f876b223412bda0de5",
+  "reviewCommit": "604d1edbd85bf9c792bcb3d0da9b71eb1c9b9cef",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "00175-us-265-feat-sdw-ship-pr-include-a-spec — Test Authoring (Core Logic & Foundation)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_site.test.cjs",
+        "tests/sdw_site_interactions.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Generated pull-request bodies gain a short delivery summary derived from the specification: what the change delivers, which user-visible behaviour moves, how many acceptance criteria it satisfies, and where the work came from when it is a split child. Commit hashes stay available, but they stop being the only thing a reviewer can read.",
+      "testPlan": "Specification file missing for the delivered slug: expect today's body with no empty summary heading.",
+      "contextPrompt": "You are authoring tests for Task 1 of \"00175-us-265-feat-sdw-ship-pr-include-a-spec\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When generating a pull-request body without an explicit body, the system shall render a delivery summary derived from the specification before the commit list.\n- AC2: The delivery summary shall state the specification goal in one or two sentences, up to five user-visible change bullets, the acceptance-criteria count with a compact list or range, and the linked tracker item id when present.\n- AC3: Where the delivering specification is a split child, the system shall name the parent specification and the delivered parent acceptance-criteria range.\n\nArchitectural Approach:\nGenerated pull-request bodies gain a short delivery summary derived from the specification: what the change delivers, which user-visible behaviour moves, how many acceptance criteria it satisfies, and where the work came from when it is a split child. Commit hashes stay available, but they stop being the only thing a reviewer can read.\n\nTest Plan:\nSpecification file missing for the delivered slug: expect today's body with no empty summary heading."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "00175-us-265-feat-sdw-ship-pr-include-a-spec — Core Logic & Foundation",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-ship-pr/references/ship_protocol.md",
+        "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+        "scripts/build-site.cjs",
+        "skills/sdw-spec/scripts/validate_spec.cjs",
+        ".sdw/specs/00175-us-265-feat-sdw-ship-pr-include-a-spec.md",
+        "skills/sdw-rules/scripts/sdw_rules.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Generated pull-request bodies gain a short delivery summary derived from the specification: what the change delivers, which user-visible behaviour moves, how many acceptance criteria it satisfies, and where the work came from when it is a split child. Commit hashes stay available, but they stop being the only thing a reviewer can read.",
+      "testPlan": "Specification file missing for the delivered slug: expect today's body with no empty summary heading.",
+      "contextPrompt": "You are implementing Task 1 for \"00175-us-265-feat-sdw-ship-pr-include-a-spec\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When generating a pull-request body without an explicit body, the system shall render a delivery summary derived from the specification before the commit list.\n- AC2: The delivery summary shall state the specification goal in one or two sentences, up to five user-visible change bullets, the acceptance-criteria count with a compact list or range, and the linked tracker item id when present.\n- AC3: Where the delivering specification is a split child, the system shall name the parent specification and the delivered parent acceptance-criteria range.\n\nArchitectural Approach:\nGenerated pull-request bodies gain a short delivery summary derived from the specification: what the change delivers, which user-visible behaviour moves, how many acceptance criteria it satisfies, and where the work came from when it is a split child. Commit hashes stay available, but they stop being the only thing a reviewer can read.\n\nTest Plan:\nSpecification file missing for the delivered slug: expect today's body with no empty summary heading."
+    },
+    {
+      "id": "task-2-test",
+      "role": "test_author",
+      "title": "00175-us-265-feat-sdw-ship-pr-include-a-spec — Test Authoring (Workflows & Integration)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC4",
+        "AC5",
+        "AC6"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_site.test.cjs",
+        "tests/sdw_site_interactions.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Generated pull-request bodies gain a short delivery summary derived from the specification: what the change delivers, which user-visible behaviour moves, how many acceptance criteria it satisfies, and where the work came from when it is a split child. Commit hashes stay available, but they stop being the only thing a reviewer can read.",
+      "testPlan": "Specification file missing for the delivered slug: expect today's body with no empty summary heading.",
+      "contextPrompt": "You are authoring tests for Task 2 of \"00175-us-265-feat-sdw-ship-pr-include-a-spec\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: If a specification or one of its summary sections is absent or unreadable, then the system shall omit that part without leaving an empty heading and shall keep the remaining generated body unchanged.\n- AC5: The system shall bound the delivery summary to at most 12 lines or 800 characters.\n- AC6: When a caller supplies an explicit pull-request body, the system shall preserve it verbatim apart from the closing keyword and turbo disclosure.\n\nArchitectural Approach:\nGenerated pull-request bodies gain a short delivery summary derived from the specification: what the change delivers, which user-visible behaviour moves, how many acceptance criteria it satisfies, and where the work came from when it is a split child. Commit hashes stay available, but they stop being the only thing a reviewer can read.\n\nTest Plan:\nSpecification file missing for the delivered slug: expect today's body with no empty summary heading."
+    },
+    {
+      "id": "task-2-impl",
+      "role": "implementation",
+      "title": "00175-us-265-feat-sdw-ship-pr-include-a-spec — Workflows & Integration",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC4",
+        "AC5",
+        "AC6"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-ship-pr/references/ship_protocol.md",
+        "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+        "scripts/build-site.cjs",
+        "skills/sdw-spec/scripts/validate_spec.cjs",
+        ".sdw/specs/00175-us-265-feat-sdw-ship-pr-include-a-spec.md",
+        "skills/sdw-rules/scripts/sdw_rules.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Generated pull-request bodies gain a short delivery summary derived from the specification: what the change delivers, which user-visible behaviour moves, how many acceptance criteria it satisfies, and where the work came from when it is a split child. Commit hashes stay available, but they stop being the only thing a reviewer can read.",
+      "testPlan": "Specification file missing for the delivered slug: expect today's body with no empty summary heading.",
+      "contextPrompt": "You are implementing Task 2 for \"00175-us-265-feat-sdw-ship-pr-include-a-spec\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: If a specification or one of its summary sections is absent or unreadable, then the system shall omit that part without leaving an empty heading and shall keep the remaining generated body unchanged.\n- AC5: The system shall bound the delivery summary to at most 12 lines or 800 characters.\n- AC6: When a caller supplies an explicit pull-request body, the system shall preserve it verbatim apart from the closing keyword and turbo disclosure.\n\nArchitectural Approach:\nGenerated pull-request bodies gain a short delivery summary derived from the specification: what the change delivers, which user-visible behaviour moves, how many acceptance criteria it satisfies, and where the work came from when it is a split child. Commit hashes stay available, but they stop being the only thing a reviewer can read.\n\nTest Plan:\nSpecification file missing for the delivered slug: expect today's body with no empty summary heading."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00175-us-265-feat-sdw-ship-pr-include-a-spec/run-1797409623450-00175-us-265-feat-sdw-ship-pr-",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-16T08:27:04.327Z",
+      "completedAt": "2026-12-16T08:27:04.332Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-16T08:27:04.334Z",
+      "completedAt": "2026-12-16T08:27:04.345Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-ship-pr/references/ship_protocol.md",
+            "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+            "scripts/build-site.cjs",
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            ".sdw/specs/00175-us-265-feat-sdw-ship-pr-include-a-spec.md",
+            "skills/sdw-rules/scripts/sdw_rules.cjs"
+          ],
+          "architecturalApproach": "Generated pull-request bodies gain a short delivery summary derived from the specification: what the change delivers, which user-visible behaviour moves, how many acceptance criteria it satisfies, and where the work came from when it is a split child. Commit hashes stay available, but they stop being the only thing a reviewer can read.",
+          "testPlan": "Specification file missing for the delivered slug: expect today's body with no empty summary heading."
+        }
+      },
+      "artifact": ".sdw/state/00175-us-265-feat-sdw-ship-pr-include-a-spec/run-1797409623450-00175-us-265-feat-sdw-ship-pr-/00175-us-265-feat-sdw-ship-pr-include-a-spec-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-16T08:27:04.346Z",
+      "completedAt": "2026-12-16T08:27:04.357Z",
+      "output": {
+        "complexity": {
+          "acCount": 6,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "standard",
+          "isComplex": false
+        },
+        "execMode": "sequential",
+        "taskCount": 2,
+        "totalTasks": 4,
+        "levels": [
+          [
+            "task-1-test",
+            "task-1-impl"
+          ],
+          [
+            "task-2-test",
+            "task-2-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": false,
+          "disjointPairs": [],
+          "overlappingPairs": [
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ]
+          ]
+        },
+        "taskFileDisjointness": {
+          "disjoint": false,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ],
+            [
+              "task-1-test",
+              "task-2-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-2-test"
+            ],
+            [
+              "task-2-test",
+              "task-2-impl"
+            ]
+          ],
+          "overlappingPairs": [
+            [
+              "task-1-test",
+              "task-2-test"
+            ],
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ]
+          ]
+        },
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00175-us-265-feat-sdw-ship-pr-include-a-spec — Test Authoring (Core Logic & Foundation)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_site.test.cjs",
+              "tests/sdw_site_interactions.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Generated pull-request bodies gain a short delivery summary derived from the specification: what the change delivers, which user-visible behaviour moves, how many acceptance criteria it satisfies, and where the work came from when it is a split child. Commit hashes stay available, but they stop being the only thing a reviewer can read.",
+            "testPlan": "Specification file missing for the delivered slug: expect today's body with no empty summary heading.",
+            "contextPrompt": "You are authoring tests for Task 1 of \"00175-us-265-feat-sdw-ship-pr-include-a-spec\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When generating a pull-request body without an explicit body, the system shall render a delivery summary derived from the specification before the commit list.\n- AC2: The delivery summary shall state the specification goal in one or two sentences, up to five user-visible change bullets, the acceptance-criteria count with a compact list or range, and the linked tracker item id when present.\n- AC3: Where the delivering specification is a split child, the system shall name the parent specification and the delivered parent acceptance-criteria range.\n\nArchitectural Approach:\nGenerated pull-request bodies gain a short delivery summary derived from the specification: what the change delivers, which user-visible behaviour moves, how many acceptance criteria it satisfies, and where the work came from when it is a split child. Commit hashes stay available, but they stop being the only thing a reviewer can read.\n\nTest Plan:\nSpecification file missing for the delivered slug: expect today's body with no empty summary heading."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00175-us-265-feat-sdw-ship-pr-include-a-spec — Core Logic & Foundation",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-ship-pr/references/ship_protocol.md",
+              "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+              "scripts/build-site.cjs",
+              "skills/sdw-spec/scripts/validate_spec.cjs",
+              ".sdw/specs/00175-us-265-feat-sdw-ship-pr-include-a-spec.md",
+              "skills/sdw-rules/scripts/sdw_rules.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Generated pull-request bodies gain a short delivery summary derived from the specification: what the change delivers, which user-visible behaviour moves, how many acceptance criteria it satisfies, and where the work came from when it is a split child. Commit hashes stay available, but they stop being the only thing a reviewer can read.",
+            "testPlan": "Specification file missing for the delivered slug: expect today's body with no empty summary heading.",
+            "contextPrompt": "You are implementing Task 1 for \"00175-us-265-feat-sdw-ship-pr-include-a-spec\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When generating a pull-request body without an explicit body, the system shall render a delivery summary derived from the specification before the commit list.\n- AC2: The delivery summary shall state the specification goal in one or two sentences, up to five user-visible change bullets, the acceptance-criteria count with a compact list or range, and the linked tracker item id when present.\n- AC3: Where the delivering specification is a split child, the system shall name the parent specification and the delivered parent acceptance-criteria range.\n\nArchitectural Approach:\nGenerated pull-request bodies gain a short delivery summary derived from the specification: what the change delivers, which user-visible behaviour moves, how many acceptance criteria it satisfies, and where the work came from when it is a split child. Commit hashes stay available, but they stop being the only thing a reviewer can read.\n\nTest Plan:\nSpecification file missing for the delivered slug: expect today's body with no empty summary heading."
+          },
+          {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00175-us-265-feat-sdw-ship-pr-include-a-spec — Test Authoring (Workflows & Integration)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_site.test.cjs",
+              "tests/sdw_site_interactions.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Generated pull-request bodies gain a short delivery summary derived from the specification: what the change delivers, which user-visible behaviour moves, how many acceptance criteria it satisfies, and where the work came from when it is a split child. Commit hashes stay available, but they stop being the only thing a reviewer can read.",
+            "testPlan": "Specification file missing for the delivered slug: expect today's body with no empty summary heading.",
+            "contextPrompt": "You are authoring tests for Task 2 of \"00175-us-265-feat-sdw-ship-pr-include-a-spec\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: If a specification or one of its summary sections is absent or unreadable, then the system shall omit that part without leaving an empty heading and shall keep the remaining generated body unchanged.\n- AC5: The system shall bound the delivery summary to at most 12 lines or 800 characters.\n- AC6: When a caller supplies an explicit pull-request body, the system shall preserve it verbatim apart from the closing keyword and turbo disclosure.\n\nArchitectural Approach:\nGenerated pull-request bodies gain a short delivery summary derived from the specification: what the change delivers, which user-visible behaviour moves, how many acceptance criteria it satisfies, and where the work came from when it is a split child. Commit hashes stay available, but they stop being the only thing a reviewer can read.\n\nTest Plan:\nSpecification file missing for the delivered slug: expect today's body with no empty summary heading."
+          },
+          {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00175-us-265-feat-sdw-ship-pr-include-a-spec — Workflows & Integration",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-ship-pr/references/ship_protocol.md",
+              "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+              "scripts/build-site.cjs",
+              "skills/sdw-spec/scripts/validate_spec.cjs",
+              ".sdw/specs/00175-us-265-feat-sdw-ship-pr-include-a-spec.md",
+              "skills/sdw-rules/scripts/sdw_rules.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Generated pull-request bodies gain a short delivery summary derived from the specification: what the change delivers, which user-visible behaviour moves, how many acceptance criteria it satisfies, and where the work came from when it is a split child. Commit hashes stay available, but they stop being the only thing a reviewer can read.",
+            "testPlan": "Specification file missing for the delivered slug: expect today's body with no empty summary heading.",
+            "contextPrompt": "You are implementing Task 2 for \"00175-us-265-feat-sdw-ship-pr-include-a-spec\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: If a specification or one of its summary sections is absent or unreadable, then the system shall omit that part without leaving an empty heading and shall keep the remaining generated body unchanged.\n- AC5: The system shall bound the delivery summary to at most 12 lines or 800 characters.\n- AC6: When a caller supplies an explicit pull-request body, the system shall preserve it verbatim apart from the closing keyword and turbo disclosure.\n\nArchitectural Approach:\nGenerated pull-request bodies gain a short delivery summary derived from the specification: what the change delivers, which user-visible behaviour moves, how many acceptance criteria it satisfies, and where the work came from when it is a split child. Commit hashes stay available, but they stop being the only thing a reviewer can read.\n\nTest Plan:\nSpecification file missing for the delivered slug: expect today's body with no empty summary heading."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00175-us-265-feat-sdw-ship-pr-include-a-spec/run-1797409623450-00175-us-265-feat-sdw-ship-pr-/00175-us-265-feat-sdw-ship-pr-include-a-spec-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00175-us-265-feat-sdw-ship-pr-include-a-spec — Test Authoring (Core Logic & Foundation)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Generated pull-request bodies gain a short delivery summary derived from the specification: what the change delivers, which user-visible behaviour moves, how many acceptance criteria it satisfies, and where the work came from when it is a split child. Commit hashes stay available, but they stop being the only thing a reviewer can read.",
+          "testPlan": "Specification file missing for the delivered slug: expect today's body with no empty summary heading.",
+          "contextPrompt": "You are authoring tests for Task 1 of \"00175-us-265-feat-sdw-ship-pr-include-a-spec\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When generating a pull-request body without an explicit body, the system shall render a delivery summary derived from the specification before the commit list.\n- AC2: The delivery summary shall state the specification goal in one or two sentences, up to five user-visible change bullets, the acceptance-criteria count with a compact list or range, and the linked tracker item id when present.\n- AC3: Where the delivering specification is a split child, the system shall name the parent specification and the delivered parent acceptance-criteria range.\n\nArchitectural Approach:\nGenerated pull-request bodies gain a short delivery summary derived from the specification: what the change delivers, which user-visible behaviour moves, how many acceptance criteria it satisfies, and where the work came from when it is a split child. Commit hashes stay available, but they stop being the only thing a reviewer can read.\n\nTest Plan:\nSpecification file missing for the delivered slug: expect today's body with no empty summary heading."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00175-us-265-feat-sdw-ship-pr-include-a-spec — Core Logic & Foundation",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-ship-pr/references/ship_protocol.md",
+            "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+            "scripts/build-site.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            ".sdw/specs/00175-us-265-feat-sdw-ship-pr-include-a-spec.md",
+            "skills/sdw-rules/scripts/sdw_rules.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Generated pull-request bodies gain a short delivery summary derived from the specification: what the change delivers, which user-visible behaviour moves, how many acceptance criteria it satisfies, and where the work came from when it is a split child. Commit hashes stay available, but they stop being the only thing a reviewer can read.",
+          "testPlan": "Specification file missing for the delivered slug: expect today's body with no empty summary heading.",
+          "contextPrompt": "You are implementing Task 1 for \"00175-us-265-feat-sdw-ship-pr-include-a-spec\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When generating a pull-request body without an explicit body, the system shall render a delivery summary derived from the specification before the commit list.\n- AC2: The delivery summary shall state the specification goal in one or two sentences, up to five user-visible change bullets, the acceptance-criteria count with a compact list or range, and the linked tracker item id when present.\n- AC3: Where the delivering specification is a split child, the system shall name the parent specification and the delivered parent acceptance-criteria range.\n\nArchitectural Approach:\nGenerated pull-request bodies gain a short delivery summary derived from the specification: what the change delivers, which user-visible behaviour moves, how many acceptance criteria it satisfies, and where the work came from when it is a split child. Commit hashes stay available, but they stop being the only thing a reviewer can read.\n\nTest Plan:\nSpecification file missing for the delivered slug: expect today's body with no empty summary heading."
+        },
+        {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00175-us-265-feat-sdw-ship-pr-include-a-spec — Test Authoring (Workflows & Integration)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Generated pull-request bodies gain a short delivery summary derived from the specification: what the change delivers, which user-visible behaviour moves, how many acceptance criteria it satisfies, and where the work came from when it is a split child. Commit hashes stay available, but they stop being the only thing a reviewer can read.",
+          "testPlan": "Specification file missing for the delivered slug: expect today's body with no empty summary heading.",
+          "contextPrompt": "You are authoring tests for Task 2 of \"00175-us-265-feat-sdw-ship-pr-include-a-spec\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: If a specification or one of its summary sections is absent or unreadable, then the system shall omit that part without leaving an empty heading and shall keep the remaining generated body unchanged.\n- AC5: The system shall bound the delivery summary to at most 12 lines or 800 characters.\n- AC6: When a caller supplies an explicit pull-request body, the system shall preserve it verbatim apart from the closing keyword and turbo disclosure.\n\nArchitectural Approach:\nGenerated pull-request bodies gain a short delivery summary derived from the specification: what the change delivers, which user-visible behaviour moves, how many acceptance criteria it satisfies, and where the work came from when it is a split child. Commit hashes stay available, but they stop being the only thing a reviewer can read.\n\nTest Plan:\nSpecification file missing for the delivered slug: expect today's body with no empty summary heading."
+        },
+        {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00175-us-265-feat-sdw-ship-pr-include-a-spec — Workflows & Integration",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-ship-pr/references/ship_protocol.md",
+            "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+            "scripts/build-site.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            ".sdw/specs/00175-us-265-feat-sdw-ship-pr-include-a-spec.md",
+            "skills/sdw-rules/scripts/sdw_rules.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Generated pull-request bodies gain a short delivery summary derived from the specification: what the change delivers, which user-visible behaviour moves, how many acceptance criteria it satisfies, and where the work came from when it is a split child. Commit hashes stay available, but they stop being the only thing a reviewer can read.",
+          "testPlan": "Specification file missing for the delivered slug: expect today's body with no empty summary heading.",
+          "contextPrompt": "You are implementing Task 2 for \"00175-us-265-feat-sdw-ship-pr-include-a-spec\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: If a specification or one of its summary sections is absent or unreadable, then the system shall omit that part without leaving an empty heading and shall keep the remaining generated body unchanged.\n- AC5: The system shall bound the delivery summary to at most 12 lines or 800 characters.\n- AC6: When a caller supplies an explicit pull-request body, the system shall preserve it verbatim apart from the closing keyword and turbo disclosure.\n\nArchitectural Approach:\nGenerated pull-request bodies gain a short delivery summary derived from the specification: what the change delivers, which user-visible behaviour moves, how many acceptance criteria it satisfies, and where the work came from when it is a split child. Commit hashes stay available, but they stop being the only thing a reviewer can read.\n\nTest Plan:\nSpecification file missing for the delivered slug: expect today's body with no empty summary heading."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-16T08:51:34.435Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00175-us-265-feat-sdw-ship-pr-include-a-spec — Test Authoring (Core Logic & Foundation)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00175-us-265-feat-sdw-ship-pr-include-a-spec/run-1797409623450-00175-us-265-feat-sdw-ship-pr-/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00175-us-265-feat-sdw-ship-pr-include-a-spec/run-1797409623450-00175-us-265-feat-sdw-ship-pr-/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-16T08:27:15.285Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/hy4-flash",
+            "effort": "high",
+            "commitSha": "44ac3da5d9b6727c09d65014a296a81c41927587",
+            "checkpointTag": "sdw-checkpoint-run-1797409623450-00175-us-265-feat-sdw-ship-pr-task-1-test",
+            "filesChanged": [
+              "tests/sdw_ship_pr_delivery_summary.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "Added tests/sdw_ship_pr_delivery_summary.test.cjs with five failing tests pinning AC1 (spec-derived summary rendered before the commit list, including GitHub create path and repeat stability), AC2 (goal, up to five bullets, AC count/range, tracker id), and AC3 (split parent spec and parent AC range). No production code or other files were modified; the tests run red on the current tree and were confirmed satisfiable against a scratch simulated implementation.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-16T08:31:53.122Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00175-us-265-feat-sdw-ship-pr-include-a-spec — Core Logic & Foundation",
+            "status": "completed",
+            "promptPath": ".sdw/state/00175-us-265-feat-sdw-ship-pr-include-a-spec/run-1797409623450-00175-us-265-feat-sdw-ship-pr-/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00175-us-265-feat-sdw-ship-pr-include-a-spec/run-1797409623450-00175-us-265-feat-sdw-ship-pr-/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-16T08:32:07.612Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/deepseek-v4.1-flash",
+            "effort": "xhigh",
+            "commitSha": "0bcee48c0782fadaa1b6e323def83e5c3c9e7370",
+            "checkpointTag": "sdw-checkpoint-run-1797409623450-00175-us-265-feat-sdw-ship-pr-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "Added readSpecDeliverySummary() and delivery-summary rendering in skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs so generated PR bodies without an explicit body show the spec goal, up to five user-visible bullets, acceptance-criteria count with compact range/list, tracker item id when linked, and split-child parent provenance between ## Summary and ## Commits. Invariants checked: buildPrBody callers (runShipPr passes projectRoot; direct buildPrBody callers without it omit the section), provider createPullRequest/updatePullRequest body handling (GitHub --body-file and Azure DevOps --description consume the same assembled body), the only other PR-body writer is the reused-PR amendment path (left unchanged and verified by sdw_ship_pr.test.cjs), section ordering is fixed with no new state files or mtime dependence; corpus parse over 170 in-repo specs had 0 parse errors and 4/4 split children resolved parent and range (3 sectionless specs omitted as expected, differential diff count 0).",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-16T08:37:54.994Z"
+          },
+          "task-2-test": {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00175-us-265-feat-sdw-ship-pr-include-a-spec — Test Authoring (Workflows & Integration)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00175-us-265-feat-sdw-ship-pr-include-a-spec/run-1797409623450-00175-us-265-feat-sdw-ship-pr-/task-task-2-test.prompt.md",
+            "evidencePath": ".sdw/state/00175-us-265-feat-sdw-ship-pr-include-a-spec/run-1797409623450-00175-us-265-feat-sdw-ship-pr-/task-task-2-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "sequence": 3,
+            "dispatchedAt": "2026-12-16T08:38:05.275Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/hy4-flash",
+            "effort": "high",
+            "commitSha": "d918dcc0f41966fd96c71e4f196ed125645ad7d2",
+            "checkpointTag": "sdw-checkpoint-run-1797409623450-00175-us-265-feat-sdw-ship-pr-task-2-test",
+            "filesChanged": [
+              "tests/sdw_ship_pr_delivery_summary_integration.test.cjs"
+            ],
+            "acIds": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "summary": "Added tests/sdw_ship_pr_delivery_summary_integration.test.cjs with nine AC4-AC6 tests exercised through dry-run and GitHub create paths. AC4 (missing, legacy, unreadable and partial-section specs; exact degradation body) and AC6 (byte-identical explicit body; closing keyword and turbo disclosure as the only additions) pass against the landed code. The AC5 test is intentionally red because the 800-character/12-line bound is not implemented, and was proven satisfiable against a scratch patch.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-16T08:44:12.646Z"
+          },
+          "task-2-impl": {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00175-us-265-feat-sdw-ship-pr-include-a-spec — Workflows & Integration",
+            "status": "completed",
+            "promptPath": ".sdw/state/00175-us-265-feat-sdw-ship-pr-include-a-spec/run-1797409623450-00175-us-265-feat-sdw-ship-pr-/task-task-2-impl.prompt.md",
+            "evidencePath": ".sdw/state/00175-us-265-feat-sdw-ship-pr-include-a-spec/run-1797409623450-00175-us-265-feat-sdw-ship-pr-/task-task-2-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "sequence": 4,
+            "dispatchedAt": "2026-12-16T08:44:23.619Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/deepseek-v4.1-flash",
+            "effort": "max",
+            "commitSha": "2051bfd6c2051a93b3272cf6577f49afe6f2c5cd",
+            "checkpointTag": "sdw-checkpoint-run-1797409623450-00175-us-265-feat-sdw-ship-pr-task-2-impl",
+            "filesChanged": [
+              "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs"
+            ],
+            "acIds": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "summary": "Added a 12-line/800-character bound to buildDeliverySummaryLines via truncateDeliveryLine and boundDeliverySummaryLines, trimming the longest rendered line (or trailing lines when it cannot absorb the overflow) while keeping AC4's omission behavior and AC6's explicit-body early return untouched. Invariants considered: buildDeliverySummaryLines has one production caller (buildPrBody) and no sibling writers or persisted-format changes; missing/partial summary still returns [] with no heading, and AC1-AC3 normal-spec outputs remain inside the bound unchanged; differential diff count N/A because no inference, mapping, parsing, or classification logic changed; memo bootstrap and memo search were run (memo present, no applicable trap).",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-16T08:48:34.686Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 179735,
+            "scope": "affected",
+            "fallbackReason": "shared-delta",
+            "selected": [],
+            "total": 128,
+            "selectorMs": 130
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00175-us-265-feat-sdw-ship-pr-include-a-spec — Test Authoring (Core Logic & Foundation)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00175-us-265-feat-sdw-ship-pr-include-a-spec/run-1797409623450-00175-us-265-feat-sdw-ship-pr-/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00175-us-265-feat-sdw-ship-pr-include-a-spec/run-1797409623450-00175-us-265-feat-sdw-ship-pr-/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-16T08:27:15.285Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/hy4-flash",
+          "effort": "high",
+          "commitSha": "44ac3da5d9b6727c09d65014a296a81c41927587",
+          "checkpointTag": "sdw-checkpoint-run-1797409623450-00175-us-265-feat-sdw-ship-pr-task-1-test",
+          "filesChanged": [
+            "tests/sdw_ship_pr_delivery_summary.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "Added tests/sdw_ship_pr_delivery_summary.test.cjs with five failing tests pinning AC1 (spec-derived summary rendered before the commit list, including GitHub create path and repeat stability), AC2 (goal, up to five bullets, AC count/range, tracker id), and AC3 (split parent spec and parent AC range). No production code or other files were modified; the tests run red on the current tree and were confirmed satisfiable against a scratch simulated implementation.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-16T08:31:53.122Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00175-us-265-feat-sdw-ship-pr-include-a-spec — Core Logic & Foundation",
+          "status": "completed",
+          "promptPath": ".sdw/state/00175-us-265-feat-sdw-ship-pr-include-a-spec/run-1797409623450-00175-us-265-feat-sdw-ship-pr-/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00175-us-265-feat-sdw-ship-pr-include-a-spec/run-1797409623450-00175-us-265-feat-sdw-ship-pr-/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-16T08:32:07.612Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/deepseek-v4.1-flash",
+          "effort": "xhigh",
+          "commitSha": "0bcee48c0782fadaa1b6e323def83e5c3c9e7370",
+          "checkpointTag": "sdw-checkpoint-run-1797409623450-00175-us-265-feat-sdw-ship-pr-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "Added readSpecDeliverySummary() and delivery-summary rendering in skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs so generated PR bodies without an explicit body show the spec goal, up to five user-visible bullets, acceptance-criteria count with compact range/list, tracker item id when linked, and split-child parent provenance between ## Summary and ## Commits. Invariants checked: buildPrBody callers (runShipPr passes projectRoot; direct buildPrBody callers without it omit the section), provider createPullRequest/updatePullRequest body handling (GitHub --body-file and Azure DevOps --description consume the same assembled body), the only other PR-body writer is the reused-PR amendment path (left unchanged and verified by sdw_ship_pr.test.cjs), section ordering is fixed with no new state files or mtime dependence; corpus parse over 170 in-repo specs had 0 parse errors and 4/4 split children resolved parent and range (3 sectionless specs omitted as expected, differential diff count 0).",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-16T08:37:54.994Z"
+        },
+        "task-2-test": {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00175-us-265-feat-sdw-ship-pr-include-a-spec — Test Authoring (Workflows & Integration)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00175-us-265-feat-sdw-ship-pr-include-a-spec/run-1797409623450-00175-us-265-feat-sdw-ship-pr-/task-task-2-test.prompt.md",
+          "evidencePath": ".sdw/state/00175-us-265-feat-sdw-ship-pr-include-a-spec/run-1797409623450-00175-us-265-feat-sdw-ship-pr-/task-task-2-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "sequence": 3,
+          "dispatchedAt": "2026-12-16T08:38:05.275Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/hy4-flash",
+          "effort": "high",
+          "commitSha": "d918dcc0f41966fd96c71e4f196ed125645ad7d2",
+          "checkpointTag": "sdw-checkpoint-run-1797409623450-00175-us-265-feat-sdw-ship-pr-task-2-test",
+          "filesChanged": [
+            "tests/sdw_ship_pr_delivery_summary_integration.test.cjs"
+          ],
+          "acIds": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "summary": "Added tests/sdw_ship_pr_delivery_summary_integration.test.cjs with nine AC4-AC6 tests exercised through dry-run and GitHub create paths. AC4 (missing, legacy, unreadable and partial-section specs; exact degradation body) and AC6 (byte-identical explicit body; closing keyword and turbo disclosure as the only additions) pass against the landed code. The AC5 test is intentionally red because the 800-character/12-line bound is not implemented, and was proven satisfiable against a scratch patch.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-16T08:44:12.646Z"
+        },
+        "task-2-impl": {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00175-us-265-feat-sdw-ship-pr-include-a-spec — Workflows & Integration",
+          "status": "completed",
+          "promptPath": ".sdw/state/00175-us-265-feat-sdw-ship-pr-include-a-spec/run-1797409623450-00175-us-265-feat-sdw-ship-pr-/task-task-2-impl.prompt.md",
+          "evidencePath": ".sdw/state/00175-us-265-feat-sdw-ship-pr-include-a-spec/run-1797409623450-00175-us-265-feat-sdw-ship-pr-/task-task-2-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "sequence": 4,
+          "dispatchedAt": "2026-12-16T08:44:23.619Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/deepseek-v4.1-flash",
+          "effort": "max",
+          "commitSha": "2051bfd6c2051a93b3272cf6577f49afe6f2c5cd",
+          "checkpointTag": "sdw-checkpoint-run-1797409623450-00175-us-265-feat-sdw-ship-pr-task-2-impl",
+          "filesChanged": [
+            "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs"
+          ],
+          "acIds": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "summary": "Added a 12-line/800-character bound to buildDeliverySummaryLines via truncateDeliveryLine and boundDeliverySummaryLines, trimming the longest rendered line (or trailing lines when it cannot absorb the overflow) while keeping AC4's omission behavior and AC6's explicit-body early return untouched. Invariants considered: buildDeliverySummaryLines has one production caller (buildPrBody) and no sibling writers or persisted-format changes; missing/partial summary still returns [] with no heading, and AC1-AC3 normal-spec outputs remain inside the bound unchanged; differential diff count N/A because no inference, mapping, parsing, or classification logic changed; memo bootstrap and memo search were run (memo present, no applicable trap).",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-16T08:48:34.686Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 179735,
+          "scope": "affected",
+          "fallbackReason": "shared-delta",
+          "selected": [],
+          "total": 128,
+          "selectorMs": 130
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 4,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {},
+          "head": "d918dcc0f41966fd96c71e4f196ed125645ad7d2"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-16T08:51:34.663Z",
+      "completedAt": "2026-12-16T09:03:24.967Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 9,
+        "totalAcs": 6,
+        "verifiedCount": 6,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "When generating a pull-request body without an explicit body, the system shall render a delivery summary derived from the specification before the commit list.",
+            "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:485-491 inserts '## Delivery summary' after the '## Summary' block and before '## Commits'; tests/sdw_ship_pr_delivery_summary.test.cjs:359-490 pins dry-run and GitHub-create ordering. Independent dry run on the real 00175 spec confirmed Summary -> Delivery summary -> Commits."
+          },
+          {
+            "id": "AC2",
+            "text": "The delivery summary shall state the specification goal in one or two sentences, up to five user-visible change bullets, the acceptance-criteria count with a compact list or range, and the linked tracker item id when present.",
+            "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:125-181 (firstTwoSentences, bullet slice(0,5), formatAcceptanceCriteria, tracker id) and :221-236. Real-spec probe rendered goal, 4 bullets, 'Acceptance criteria: 6 (AC1-AC6)', 'Tracker item: 265'; a 7-bullet/AC1,2,4,7 spec rendered 5 bullets and '4 (AC1, AC2, AC4, AC7)'."
+          },
+          {
+            "id": "AC3",
+            "text": "Where the delivering specification is a split child, the system shall name the parent specification and the delivered parent acceptance-criteria range.",
+            "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:153,165-167 parses parent specification and AC range; :231 renders '- Parent: <spec> (delivered parent ACx-ACy)'. Independent probes on real split specs: 00172 -> parent 00160 AC1-AC5, 00173 -> parent 00160 AC6-AC9."
+          },
+          {
+            "id": "AC4",
+            "text": "If a specification or one of its summary sections is absent or unreadable, then the system shall omit that part without leaving an empty heading and shall keep the remaining generated body unchanged.",
+            "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:132-172 returns null/empty when the spec is missing or unreadable (try/catch), :221-236 omits empty blocks, :486 only pushes the heading when delivery lines exist. tests/sdw_ship_pr_delivery_summary_integration.test.cjs:628-740 pins an exact unchanged body for a missing spec, plus legacy, goal-only, unreadable (directory) and GitHub paths. Independent probes: missing/unreadable/frontmatter-only/empty-section specs all degraded without a heading."
+          },
+          {
+            "id": "AC5",
+            "text": "The system shall bound the delivery summary to at most 12 lines or 800 characters.",
+            "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:183-219 enforces 12 lines and 800 characters (slice to 12, char-trim longest line, final single-line truncation). Independent probes: huge goal -> 10 lines/791 chars, 5000-char single word -> 800 chars, five 300-char bullets -> 800 chars. tests/sdw_ship_pr_delivery_summary_integration.test.cjs:742-775 covers an oversized spec."
+          },
+          {
+            "id": "AC6",
+            "text": "When a caller supplies an explicit pull-request body, the system shall preserve it verbatim apart from the closing keyword and turbo disclosure.",
+            "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:460-467 keeps the explicit-body early return unchanged (only turbo disclosure and appendClosingKeyword, :395-399 append once). tests/sdw_ship_pr_delivery_summary_integration.test.cjs:777-823 asserts byte-identical explicit bodies in dry-run and GitHub paths and keyword/turbo as the only additions."
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          ".sdw/config.json",
+          "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+          "tests/sdw_ship_pr_delivery_summary.test.cjs",
+          "tests/sdw_ship_pr_delivery_summary_integration.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/subq-savant-1.4-free",
+          "provider": null,
+          "effort": "default",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "Verified against the working tree, not task reports: all 6 ACs hold. Ran with Node 22.23.5: new suites 14/14 pass, tests/sdw_ship_pr*.test.cjs 141/141, full npm test 2150 tests with 2149 pass + 1 skip + 0 fail, sdw_rules doctor 0 violations, spec validates with 6 ACs. Test-quality caveats: the AC5 test would still pass if the summary were emptied (it asserts only upper bounds and section existence, no minimum content or ellipsis), and the AC2 bullet assertion accepts as few as one bullet (the 6th/7th doesNotMatch assertions carry the real weight). The double space and mid-sentence truncation are quality issues, not AC failures. The missing documentation step and the unrelated config chore do not map to any AC, so they do not change the AC-based score.",
+          "diffBytes": 33768,
+          "diffTruncated": false
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 9/10). 6/6 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:485-491 inserts '## Delivery summary' after the '## Summary' block and before '## Commits'; tests/sdw_ship_pr_delivery_summary.test.cjs:359-490 pins dry-run and GitHub-create ordering. Independent dry run on the real 00175 spec confirmed Summary -> Delivery summary -> Commits."
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:125-181 (firstTwoSentences, bullet slice(0,5), formatAcceptanceCriteria, tracker id) and :221-236. Real-spec probe rendered goal, 4 bullets, 'Acceptance criteria: 6 (AC1-AC6)', 'Tracker item: 265'; a 7-bullet/AC1,2,4,7 spec rendered 5 bullets and '4 (AC1, AC2, AC4, AC7)'."
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:153,165-167 parses parent specification and AC range; :231 renders '- Parent: <spec> (delivered parent ACx-ACy)'. Independent probes on real split specs: 00172 -> parent 00160 AC1-AC5, 00173 -> parent 00160 AC6-AC9."
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:132-172 returns null/empty when the spec is missing or unreadable (try/catch), :221-236 omits empty blocks, :486 only pushes the heading when delivery lines exist. tests/sdw_ship_pr_delivery_summary_integration.test.cjs:628-740 pins an exact unchanged body for a missing spec, plus legacy, goal-only, unreadable (directory) and GitHub paths. Independent probes: missing/unreadable/frontmatter-only/empty-section specs all degraded without a heading."
+            },
+            {
+              "id": "AC5",
+              "verdict": "verified",
+              "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:183-219 enforces 12 lines and 800 characters (slice to 12, char-trim longest line, final single-line truncation). Independent probes: huge goal -> 10 lines/791 chars, 5000-char single word -> 800 chars, five 300-char bullets -> 800 chars. tests/sdw_ship_pr_delivery_summary_integration.test.cjs:742-775 covers an oversized spec."
+            },
+            {
+              "id": "AC6",
+              "verdict": "verified",
+              "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:460-467 keeps the explicit-body early return unchanged (only turbo disclosure and appendClosingKeyword, :395-399 append once). tests/sdw_ship_pr_delivery_summary_integration.test.cjs:777-823 asserts byte-identical explicit bodies in dry-run and GitHub paths and keyword/turbo as the only additions."
+            }
+          ],
+          "qualitativeFindings": {
+            "quality": "Sound and deterministic: pure text reads with a guarded try/catch, single production call site updated (:1486), only one production caller exists, and the explicit-body contract is untouched. Two cosmetic defects: firstTwoSentences leaves a double space between sentences ('here.  Two', visible in the real 00175 body), and the AC5 truncation cuts the goal mid-sentence on the real spec ('Commit hashes stay…') instead of dropping a whole sentence. The no-commits/no-files fallback (:468-472) returns before the delivery summary, so that degenerate body never gets one. The bound applies to the summary content, not the heading: the rendered section is 811-812 chars when content is exactly 800. Delivery is incomplete against the spec's ordered step 5: ship_protocol.md, FEATURES.md and the site island were not updated although they are target files of these tasks. .sdw/config.json also carries an unrelated llmConfig chore commit (2b968fa).",
+            "simplicity": "YAGNI-compliant overall: small focused helpers, no new abstraction layer, no configuration knobs. boundDeliverySummaryLines is the most elaborate piece (~35 lines, line cap then longest-line char trim); a join-and-slice would be shorter, but the chosen approach preserves more content and terminates cleanly. Minor redundancy: the same spec file is read three times per ship (getSpecTitle, resolveIssueLink, readSpecDeliverySummary), a pre-existing pattern this change extends by one read.",
+            "performance": "Negligible overhead: one extra synchronous spec read and O(n) regex/string work per ship, no network, timers, or repeated scans of large inputs. Bounding is linear in the summary size."
+          },
+          "notes": "Verified against the working tree, not task reports: all 6 ACs hold. Ran with Node 22.23.5: new suites 14/14 pass, tests/sdw_ship_pr*.test.cjs 141/141, full npm test 2150 tests with 2149 pass + 1 skip + 0 fail, sdw_rules doctor 0 violations, spec validates with 6 ACs. Test-quality caveats: the AC5 test would still pass if the summary were emptied (it asserts only upper bounds and section existence, no minimum content or ellipsis), and the AC2 bullet assertion accepts as few as one bullet (the 6th/7th doesNotMatch assertions carry the real weight). The double space and mid-sentence truncation are quality issues, not AC failures. The missing documentation step and the unrelated config chore do not map to any AC, so they do not change the AC-based score."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00175-us-265-feat-sdw-ship-pr-include-a-spec/run-1797409623450-00175-us-265-feat-sdw-ship-pr-/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00175-us-265-feat-sdw-ship-pr-include-a-spec/run-1797409623450-00175-us-265-feat-sdw-ship-pr-/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4",
+          "AC5",
+          "AC6"
+        ],
+        "judgedAt": "2026-12-16T09:03:24.965Z"
+      },
+      "artifact": ".sdw/state/00175-us-265-feat-sdw-ship-pr-include-a-spec/run-1797409623450-00175-us-265-feat-sdw-ship-pr-/00175-us-265-feat-sdw-ship-pr-include-a-spec-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-16T09:03:25.477Z",
+      "completedAt": "2026-12-16T09:03:25.682Z",
+      "output": {
+        "deliveryCommit": "96324a9f1a99702b3aff30f876b223412bda0de5",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [
+          {
+            "id": "CR-002",
+            "defectClass": "size-bound-verification-gap",
+            "file": "tests/sdw_ship_pr_delivery_summary_integration.test.cjs",
+            "line": 271,
+            "evidence": "Pre-existing round-1 informational finding, unchanged by this fix and explicitly out of the declared fix scope (fixer addressed only CR-001 and CR-004). The AC5 test asserts content !== null plus content.length <= 800 and lineCount <= 12 on deliveryContent (text after the '## Delivery summary' heading); it never asserts that non-empty spec-derived goal prose survived bounding, so a heading with empty or truncated-away content passes. The rendered section title is appended at skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:488 after boundDeliverySummaryLines computed the content bound. Non-blocking.",
+            "suggestedFix": "Measure from '## Delivery summary' through '## Commits' in the AC5 assertion and assert the bounded content still contains goal prose (e.g. /delivery/) so an empty summary fails.",
+            "otherLocations": [
+              "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:188",
+              "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:488"
+            ],
+            "severity": "info"
+          },
+          {
+            "id": "CR-003",
+            "defectClass": "weak-test-assertion",
+            "file": "tests/sdw_ship_pr_delivery_summary.test.cjs",
+            "line": 155,
+            "evidence": "Pre-existing round-1 informational finding, unchanged by this fix and explicitly out of the declared fix scope. The AC2 test asserts renderedBullets.length >= 1 && renderedBullets.length <= 5 against a fixture that supplies five bullets, so a regression rendering only one bullet passes. The doesNotMatch assertions cover only the sixth and seventh bullets, so the upper cap is pinned but the intended five bullets are not. Non-blocking.",
+            "suggestedFix": "Change the lower bound to === 5 for this five-bullet fixture, or assert each intended bullet is individually present.",
+            "otherLocations": [
+              "tests/sdw_ship_pr_delivery_summary.test.cjs:156"
+            ],
+            "severity": "info"
+          },
+          {
+            "id": "CR-005",
+            "defectClass": "edge-case-path-gap",
+            "file": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+            "line": 468,
+            "evidence": "Pre-existing round-1 informational finding, unchanged by this fix and explicitly out of the declared fix scope. buildPrBody returns early at 468-472 when both commits and files are empty, before buildDeliverySummaryLines is called at 485, so the generated summary is omitted on that legacy one-liner fallback path. The documented contract in ship_protocol.md states empty git context falls back to a legacy one-liner, so this is a contract-boundary caveat rather than a regression. Non-blocking.",
+            "suggestedFix": "Build the delivery lines before the no-commits fallback and append them to the fallback body, or remove the early return so the normal renderer handles the empty case, if the product contract is changed to include this path.",
+            "otherLocations": [
+              "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:485"
+            ],
+            "severity": "info"
+          },
+          {
+            "id": "CR-006",
+            "defectClass": "truncation-semantics",
+            "file": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+            "line": 213,
+            "evidence": "Pre-existing round-1 informational finding, unchanged by this fix and explicitly out of the declared fix scope. boundDeliverySummaryLines truncates the longest line with truncateDeliveryLine (188), which cuts at the last word boundary; for an oversized single-sentence goal the rendered line ends as a mid-sentence fragment with an ellipsis, so AC2's 'goal in one or two sentences' is not fully preserved after bounding. Non-blocking.",
+            "suggestedFix": "Drop whole trailing sentences/bullets before truncating a sentence, or document that the size bound may end the goal with an ellipsis fragment.",
+            "otherLocations": [
+              "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:188",
+              "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:216"
+            ],
+            "severity": "info"
+          }
+        ],
+        "summary": "Round-2 verdict: PASS, 0 blocking findings. CR-001 (the round-1 blocking warning) is genuinely closed end to end: skills/sdw-ship-pr/references/ship_protocol.md §3.1 plus the creation-payload row now document placement between '## Summary' and '## Commits', sources (### Goal first two sentences, up to five ### User-visible change bullets, acceptance-criteria count with compact list/contiguous range), resolved tracker item id, split-child parent provenance with delivered parent AC range, the 12-line/800-character bound, absent/unreadable-spec and missing-section omission with no empty heading, and verbatim explicit-body preservation apart from the closing keyword and turbo disclosure. FEATURES.md carries the Spec-Derived Delivery Summary entry; docs/index.html Step 8 copy names the generated-body delivery summary. CR-004 is fixed in firstTwoSentences by trimming each matched sentence before joining (single space), with a regression test. Island claim verified: the skills-data island embeds SKILL.md text and no SKILL.md changed, so regeneration is a no-op; running `node scripts/build-site.cjs --root <tmp copy>` produced a docs/index.html byte-identical to the committed one, confirming the island is generator-fresh and not hand-edited. Verification: targeted delivery-summary + site suites 82 tests (81 pass, 1 expected skip, 0 fail); fix commit 47df70c touches only the 5 task-relevant files with no scope drift; regression tests were additive only (no assertions weakened); the explicit-body path at buildPrBody:464-467 is unchanged and AC6 verbatim-preservation tests pass. The four remaining findings are the unchanged round-1 informational items, carried over for visibility and not blocking. The earlier llmConfig chore is user-approved and not a defect.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 2,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": false,
+                "blockingCount": 1,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "missing-ordered-step-deliverable",
+                    "file": ".sdw/specs/00175-us-265-feat-sdw-ship-pr-include-a-spec.md",
+                    "line": 78,
+                    "evidence": "Ordered step 5 requires updating skills/sdw-ship-pr/references/ship_protocol.md and FEATURES.md, regenerating the docs/index.html skills-data island via node scripts/build-site.cjs, and running site tests. git diff 480c5b2..96324a9 touches only .sdw/config.json, .sdw/specs/00175-us-265-feat-sdw-ship-pr-include-a-spec.md, .sdw/specs/index.specs.md, skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs and two test files; none of ship_protocol.md, FEATURES.md or docs/index.html changed. The spec frontmatter already says status: implemented (line 10) and index.specs.md:175 says completed, so the run marks an ordered step done that was never delivered. The spec Scope section (line 34) names this documentation as part of the contracted surface.",
+                    "suggestedFix": "Add the Delivery summary contract to skills/sdw-ship-pr/references/ship_protocol.md and FEATURES.md, mirror the claims in docs/index.html, regenerate the skills-data island with `node scripts/build-site.cjs`, and run `node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs`.",
+                    "otherLocations": [
+                      "skills/sdw-ship-pr/references/ship_protocol.md:1",
+                      "FEATURES.md:1",
+                      "docs/index.html:1",
+                      ".sdw/specs/index.specs.md:175"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "size-bound-verification-gap",
+                    "file": "tests/sdw_ship_pr_delivery_summary_integration.test.cjs",
+                    "line": 274,
+                    "evidence": "The AC5 test asserts only content.length <= 800 and lineCount <= 12 on deliveryContent (text after the '## Delivery summary' heading). It never asserts that a non-empty, spec-derived summary survived bounding, so a heading with empty or truncated-away content passes. The rendered section title is appended at skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:488 after boundDeliverySummaryLines (:197-219) computed the 800-char bound. Probe with an oversized spec measured 798 content characters but 819 characters for the section including heading, above the AC5 800-character bound.",
+                    "suggestedFix": "Measure from '## Delivery summary' to '## Commits' in the AC5 assertion, and add an assertion that the bounded content still contains goal prose (e.g. /delivery/) so an empty summary fails.",
+                    "otherLocations": [
+                      "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:197",
+                      "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:488"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-003",
+                    "defectClass": "weak-test-assertion",
+                    "file": "tests/sdw_ship_pr_delivery_summary.test.cjs",
+                    "line": 155,
+                    "evidence": "The AC2 test asserts renderedBullets.length >= 1 && renderedBullets.length <= 5 against a fixture that supplies five bullets. A regression that renders only one bullet passes. The two doesNotMatch assertions cover only the sixth and seventh bullets, so the upper cap is pinned but the intended five bullets are not.",
+                    "suggestedFix": "Change the lower bound to === 5 for this five-bullet fixture, or assert each intended bullet is individually present.",
+                    "otherLocations": [
+                      "tests/sdw_ship_pr_delivery_summary.test.cjs:140"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-004",
+                    "defectClass": "output-formatting-defect",
+                    "file": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+                    "line": 129,
+                    "evidence": "firstTwoSentences joins regex matches with a single space, but the second match retains its leading separator space because the lookahead (?=\\s|$) does not consume it. readSpecDeliverySummary on the real specs 00175 and 00173 returned goal text containing 'child.  Commit hashes...' and 'contract.  This split...' with two spaces. This double space is emitted in every generated PR body whose goal spans more than one sentence.",
+                    "suggestedFix": "Normalize each match before joining, e.g. `sentences.slice(0, 2).map((s) => s.trim()).join(' ')`. Alternatively consume the separator in the regex: `/[^.!?]+[.!?]+\\s*|[^.!?]+$/g`.",
+                    "otherLocations": [],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-005",
+                    "defectClass": "edge-case-path-gap",
+                    "file": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+                    "line": 468,
+                    "evidence": "buildPrBody returns early at :468-472 when both commits and files are empty, before buildDeliverySummaryLines is called at :485, so the delivery summary is omitted on that path. A probe with spec 00175 and empty commits/files produced only 'Automated delivery for specification <slug>.' plus the closing keyword and no '## Delivery summary'. AC1 requires a spec-derived summary on any body generated without an explicit body.",
+                    "suggestedFix": "Build the delivery lines before the no-commits fallback and append them to the fallback body, or remove the early return so the normal renderer handles the empty case.",
+                    "otherLocations": [
+                      "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:485"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-006",
+                    "defectClass": "truncation-semantics",
+                    "file": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+                    "line": 213,
+                    "evidence": "boundDeliverySummaryLines truncates the longest line with truncateDeliveryLine, which cuts at the last word boundary. For an oversized single-sentence goal the rendered line ends as 'delivery delivery ... delivery…', a mid-sentence fragment, so AC2's 'goal in one or two sentences' is not preserved after bounding. The probe confirmed the rendered goal is cut mid-sentence while only the content (not the heading) is bounded.",
+                    "suggestedFix": "Drop whole trailing sentences/bullets before truncating a sentence, or document that the size bound may end the goal with an ellipsis fragment.",
+                    "otherLocations": [
+                      "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:188"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Normal and explicit paths satisfy AC1-AC6: 14 new tests pass, absent sections omit empty headings, explicit bodies are byte-identical, a missing spec returns null without throwing, and production edits stay inside sdw_ship_pr.cjs. One blocking warning: ordered step 5 documentation (ship_protocol.md, FEATURES.md, site copy and island regen) was skipped while the spec and index were marked implemented/completed. The remaining caveats are informational: AC5's test checks only upper bounds on content without the heading, AC2's bullet assertion accepts one bullet, firstTwoSentences emits a double space between goal sentences, the no-commits fallback skips the summary, and truncation can cut the goal mid-sentence. The 2b968fa llmConfig chore was explicitly user-approved and is not a defect. Island freshness is not applicable because no island file changed."
+              },
+              "reportFile": ".sdw/state/00175-us-265-feat-sdw-ship-pr-include-a-spec/run-1797409623450-00175-us-265-feat-sdw-ship-pr-/step-7-review-round-1.report.json"
+            },
+            {
+              "round": 2,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [
+                  {
+                    "id": "CR-002",
+                    "defectClass": "size-bound-verification-gap",
+                    "file": "tests/sdw_ship_pr_delivery_summary_integration.test.cjs",
+                    "line": 271,
+                    "evidence": "Pre-existing round-1 informational finding, unchanged by this fix and explicitly out of the declared fix scope (fixer addressed only CR-001 and CR-004). The AC5 test asserts content !== null plus content.length <= 800 and lineCount <= 12 on deliveryContent (text after the '## Delivery summary' heading); it never asserts that non-empty spec-derived goal prose survived bounding, so a heading with empty or truncated-away content passes. The rendered section title is appended at skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:488 after boundDeliverySummaryLines computed the content bound. Non-blocking.",
+                    "suggestedFix": "Measure from '## Delivery summary' through '## Commits' in the AC5 assertion and assert the bounded content still contains goal prose (e.g. /delivery/) so an empty summary fails.",
+                    "otherLocations": [
+                      "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:188",
+                      "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:488"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-003",
+                    "defectClass": "weak-test-assertion",
+                    "file": "tests/sdw_ship_pr_delivery_summary.test.cjs",
+                    "line": 155,
+                    "evidence": "Pre-existing round-1 informational finding, unchanged by this fix and explicitly out of the declared fix scope. The AC2 test asserts renderedBullets.length >= 1 && renderedBullets.length <= 5 against a fixture that supplies five bullets, so a regression rendering only one bullet passes. The doesNotMatch assertions cover only the sixth and seventh bullets, so the upper cap is pinned but the intended five bullets are not. Non-blocking.",
+                    "suggestedFix": "Change the lower bound to === 5 for this five-bullet fixture, or assert each intended bullet is individually present.",
+                    "otherLocations": [
+                      "tests/sdw_ship_pr_delivery_summary.test.cjs:156"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-005",
+                    "defectClass": "edge-case-path-gap",
+                    "file": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+                    "line": 468,
+                    "evidence": "Pre-existing round-1 informational finding, unchanged by this fix and explicitly out of the declared fix scope. buildPrBody returns early at 468-472 when both commits and files are empty, before buildDeliverySummaryLines is called at 485, so the generated summary is omitted on that legacy one-liner fallback path. The documented contract in ship_protocol.md states empty git context falls back to a legacy one-liner, so this is a contract-boundary caveat rather than a regression. Non-blocking.",
+                    "suggestedFix": "Build the delivery lines before the no-commits fallback and append them to the fallback body, or remove the early return so the normal renderer handles the empty case, if the product contract is changed to include this path.",
+                    "otherLocations": [
+                      "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:485"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-006",
+                    "defectClass": "truncation-semantics",
+                    "file": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+                    "line": 213,
+                    "evidence": "Pre-existing round-1 informational finding, unchanged by this fix and explicitly out of the declared fix scope. boundDeliverySummaryLines truncates the longest line with truncateDeliveryLine (188), which cuts at the last word boundary; for an oversized single-sentence goal the rendered line ends as a mid-sentence fragment with an ellipsis, so AC2's 'goal in one or two sentences' is not fully preserved after bounding. Non-blocking.",
+                    "suggestedFix": "Drop whole trailing sentences/bullets before truncating a sentence, or document that the size bound may end the goal with an ellipsis fragment.",
+                    "otherLocations": [
+                      "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:188",
+                      "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:216"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Round-2 verdict: PASS, 0 blocking findings. CR-001 (the round-1 blocking warning) is genuinely closed end to end: skills/sdw-ship-pr/references/ship_protocol.md §3.1 plus the creation-payload row now document placement between '## Summary' and '## Commits', sources (### Goal first two sentences, up to five ### User-visible change bullets, acceptance-criteria count with compact list/contiguous range), resolved tracker item id, split-child parent provenance with delivered parent AC range, the 12-line/800-character bound, absent/unreadable-spec and missing-section omission with no empty heading, and verbatim explicit-body preservation apart from the closing keyword and turbo disclosure. FEATURES.md carries the Spec-Derived Delivery Summary entry; docs/index.html Step 8 copy names the generated-body delivery summary. CR-004 is fixed in firstTwoSentences by trimming each matched sentence before joining (single space), with a regression test. Island claim verified: the skills-data island embeds SKILL.md text and no SKILL.md changed, so regeneration is a no-op; running `node scripts/build-site.cjs --root <tmp copy>` produced a docs/index.html byte-identical to the committed one, confirming the island is generator-fresh and not hand-edited. Verification: targeted delivery-summary + site suites 82 tests (81 pass, 1 expected skip, 0 fail); fix commit 47df70c touches only the 5 task-relevant files with no scope drift; regression tests were additive only (no assertions weakened); the explicit-body path at buildPrBody:464-467 is unchanged and AC6 verbatim-preservation tests pass. The four remaining findings are the unchanged round-1 informational items, carried over for visibility and not blocking. The earlier llmConfig chore is user-approved and not a defect."
+              },
+              "reportFile": ".sdw/state/00175-us-265-feat-sdw-ship-pr-include-a-spec/run-1797409623450-00175-us-265-feat-sdw-ship-pr-/step-7-review-round-2.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-16T09:29:29.042Z",
+      "completedAt": "2026-12-16T09:29:29.156Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00175-us-265-feat-sdw-ship-pr-include-a-spec): implement 00175-us-265-feat-sdw-ship-pr-include-a-spec",
+        "specSlug": "00175-us-265-feat-sdw-ship-pr-include-a-spec",
+        "head": "feature/00175-us-265-feat-sdw-ship-pr-include-a-spec",
+        "base": "master",
+        "baseCommit": "480c5b214486a6b2dec29c7ff0ac948baeb12b8c",
+        "deliveryCommit": "96324a9f1a99702b3aff30f876b223412bda0de5",
+        "score": 10,
+        "mode": "full",
+        "completedAt": "2026-12-16T09:22:26.068Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "267",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/267",
+          "head": "feature/00175-us-265-feat-sdw-ship-pr-include-a-spec",
+          "base": "develop",
+          "reused": false,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00175-us-265-feat-sdw-ship-pr-include-a-spec",
+        "branchingSync": {
+          "status": "synced",
+          "reason": null,
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-16T09:29:26.030Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 267,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 7421,
+          "branchCleanup": {
+            "enabled": true,
+            "remoteDeleted": true,
+            "localDeleted": false,
+            "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00175-us-265-feat-sdw-ship-pr-include-a-spec\nerror: branch 'feature/00175-us-265-feat-sdw-ship-pr-include-a-spec' not found\n"
+          }
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 2,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 6352,
+            "polls": 2
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "267",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/267",
+    "head": "feature/00175-us-265-feat-sdw-ship-pr-include-a-spec",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 267,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 7421,
+    "branchCleanup": {
+      "enabled": true,
+      "remoteDeleted": true,
+      "localDeleted": false,
+      "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00175-us-265-feat-sdw-ship-pr-include-a-spec\nerror: branch 'feature/00175-us-265-feat-sdw-ship-pr-include-a-spec' not found\n"
+    }
+  },
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00175-us-265-feat-sdw-ship-pr-include-a-spec/run-1797409623450-00175-us-265-feat-sdw-ship-pr-/run-1797409623450-00175-us-265-feat-sdw-ship-pr-.retro.md",
+    "reportJson": ".sdw/state/00175-us-265-feat-sdw-ship-pr-include-a-spec/run-1797409623450-00175-us-265-feat-sdw-ship-pr-/run-1797409623450-00175-us-265-feat-sdw-ship-pr-.retro.json",
+    "error": null,
+    "ranAt": "2026-12-16T09:29:29.171Z"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 2,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6352,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797409623450-00175-us-265-feat-sdw-ship-pr- --root \"/home/jone/source/spec-driven-workflow\""
+}

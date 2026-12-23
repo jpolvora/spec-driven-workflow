@@ -1,0 +1,37 @@
+{
+  "runId": "run-1797436441571-00166-us-246-spec-template-ful",
+  "iteration": 1,
+  "modifiedFiles": [
+    "FEATURES.md",
+    "README.md",
+    "skills/sdw-router/references/routing_table.md",
+    "skills/sdw-run/scripts/sdw_run.cjs",
+    "skills/sdw-spec/references/spec_standard.md",
+    "skills/sdw-spec/scripts/spec_creator.cjs",
+    "tests/sdw_00166_run.test.cjs",
+    "tests/sdw_00166_fix_round1.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001",
+    "CR-002",
+    "CR-003",
+    "CR-004"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --check skills/sdw-run/scripts/sdw_run.cjs && node --check skills/sdw-spec/scripts/spec_creator.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_00166_fix_round1.test.cjs (6 pass)",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_00166_run.test.cjs (11 pass)",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_00166_*.test.cjs (78 pass)",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_spec.test.cjs tests/sdw_spec_dual_layer_areas.test.cjs tests/sdw_spec_dual_layer_consumers.test.cjs tests/sdw_spec_dual_layer_workflows.test.cjs tests/sdw_spec_dual_layer_reverse_scaffold.test.cjs tests/sdw_spec_issue_roundtrip.test.cjs tests/sdw_invariants_brief_quality.test.cjs tests/sdw_fixer_reaudit_retro_hints.test.cjs tests/sdw_fix_round1_cli_wiring.test.cjs (120 pass)",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_run.test.cjs tests/sdw_run_dispatch_sandbox_root.test.cjs tests/sdw_spec_import_no_duplicate_ac.test.cjs tests/sdw_spec_prepare_authoring_split.test.cjs (58 pass)",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_sandbox.test.cjs (103 pass)",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_00168_batch_continuation.test.cjs tests/sdw_00168_preflight_staleness.test.cjs tests/sdw_00166_run.test.cjs (21 pass)",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs tests/sdw_rules.test.cjs (98 pass, 1 skip; purity and site results)",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node skills/sdw-rules/scripts/sdw_rules.cjs doctor (passed: 15 skills verified with 0 violations; purity)",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; npm test (2305 pass, 1 skip, 0 fail)"
+    ]
+  },
+  "summary": "Fixed CR-001 by wrapping deriveAgentSpec in cmdRun Step 1 with a controlled [sdw-run] Error return that marks Step 1 failed instead of crashing after run-state persistence, CR-002 by aligning spec_standard.md and the structured remote scaffold in spec_creator.cjs to the validator's ## Invariants & Edge Cases, CR-003 by rewriting FEATURES.md, README.md and routing_table.md to canonical full-title H1, human prose and ## Implementation Plan plus agent-authored agent-state constitution language with current-state-missing and spec-validation reports, and CR-004 by checking canonical format before sandbox clone creation for sandbox runs while preserving the original gate position after preflight refusals for non-sandbox runs; post-fix re-audit re-checked deriveAgentSpec producers/consumers (sole production call in cmdRun Step 1, dry-run path which never calls it, resume/re-entry through the same Step 1 block), invariants heading producers/consumers (validator invariantsFindings/invariantsWarnings, local/import scaffold invariantsSection already at ##, structured remote template, spec_standard sections 74-75), sandbox neighbors (createSandbox, specIndex pending update, 00168 staleness and batchDelegated exit 6, second-pass refine gate; an unconditional gate move broke sdw_00168_batch_continuation exit 6 so the fix was narrowed to a sandbox-only pre-check with the original gate retained), and docs consumers (site tests, island interactions, sdw-rules purity doctor); shapes-considered included missing-EARS and missing-frontmatter derivation failures, non-canonical title/plan gate failures, startStep>1 derivation bypass, ### versus ## invariants headings in doc, local scaffold, remote scaffold and validator, retired Part 1/Part 2 headings and deterministic-fold phrasing at FEATURES.md lines 34, 48 and 294-299, routing_table.md lines 174 and 177 and the README.md sdw-project row, and sandbox versus non-sandbox versus batch-delegated gate ordering; out-of-fence suspicions noted only and not edited were ### Invariants emit sites in skills/sdw-project/scripts/sdw_project.cjs and skills/sdw-doctor/scripts/sdw_doctor.cjs and the remaining generic two-layer wording in out-of-fence SKILL.md and docs/index.html that existing site tests mandate; no SKILL.md changed so docs island regeneration was not needed and site tests pass."
+}

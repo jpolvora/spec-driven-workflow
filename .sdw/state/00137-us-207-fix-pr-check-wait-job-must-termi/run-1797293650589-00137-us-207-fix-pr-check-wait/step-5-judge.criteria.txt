@@ -1,0 +1,5 @@
+- AC1: The system shall map the `gh pr checks --json` bucket values `pass`, `fail`, `pending`, `skipping`, and `cancel` explicitly in terminal-state detection.
+- AC2: If a check rollup projection is empty or malformed, then the wait shall fail with a clear error after a bounded number of retries instead of waiting indefinitely.
+- AC3: When a wait fails on an unparseable or empty rollup, the system shall attach the raw output without suppressing stderr.
+- AC4: While waiting in native-watch or bounded-poll mode, the system shall bound attempts and timeout and shall emit segmented progress logging.
+- AC5: When the regression test runs against an empty or bucket-missing rollup, the wait shall terminate with a clear error instead of looping.

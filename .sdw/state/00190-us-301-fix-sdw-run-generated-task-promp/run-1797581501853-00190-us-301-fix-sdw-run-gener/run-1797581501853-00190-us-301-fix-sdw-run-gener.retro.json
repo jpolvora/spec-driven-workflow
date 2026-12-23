@@ -1,0 +1,442 @@
+{
+  "runId": "run-1797581501853-00190-us-301-fix-sdw-run-gener",
+  "specSlug": "00190-us-301-fix-sdw-run-generated-task-promp",
+  "status": "completed",
+  "statePath": ".sdw/state/run-1797581501853-00190-us-301-fix-sdw-run-gener.state.json",
+  "artifactsDir": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener",
+  "generatedAt": "2026-12-18T17:13:21.626Z",
+  "transcriptMode": "captured",
+  "inputs": [
+    ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/00190-us-301-fix-sdw-run-generated-task-promp-step-2.md",
+    ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/00190-us-301-fix-sdw-run-generated-task-promp-step-3.md",
+    ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/00190-us-301-fix-sdw-run-generated-task-promp-step-5.md",
+    ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/task-task-1-test.prompt.md",
+    ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/task-task-1-test.evidence.json",
+    ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/task-task-1-impl.prompt.md",
+    ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/task-task-1-impl.evidence.json",
+    ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/task-task-2-test.prompt.md",
+    ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/task-task-2-test.evidence.json",
+    ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/task-task-2-impl.prompt.md",
+    ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/task-task-2-impl.evidence.json",
+    ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/step-5-judge.prompt.md",
+    ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/step-5-judge.verdict.json",
+    ".sdw/state/retro-session-run-1797581501853-00190-us-301-fix-sdw-run-gener.md"
+  ],
+  "transcripts": [
+    {
+      "path": ".sdw/state/retro-session-run-1797581501853-00190-us-301-fix-sdw-run-gener.md",
+      "lines": 13,
+      "mode": "captured"
+    }
+  ],
+  "excludedInputs": [],
+  "artifacts": [
+    {
+      "path": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/00190-us-301-fix-sdw-run-generated-task-promp-step-2.md",
+      "expectedBy": "steps.2.artifact",
+      "exists": true,
+      "bytes": 19826,
+      "lines": 180
+    },
+    {
+      "path": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/00190-us-301-fix-sdw-run-generated-task-promp-step-3.md",
+      "expectedBy": "steps.3.artifact",
+      "exists": true,
+      "bytes": 7014,
+      "lines": 92
+    },
+    {
+      "path": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/00190-us-301-fix-sdw-run-generated-task-promp-step-5.md",
+      "expectedBy": "steps.5.artifact",
+      "exists": true,
+      "bytes": 2629,
+      "lines": 50
+    },
+    {
+      "path": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/task-task-1-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-1-test.promptPath",
+      "exists": true,
+      "bytes": 14543,
+      "lines": 155
+    },
+    {
+      "path": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/task-task-1-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-1-test.evidencePath",
+      "exists": true,
+      "bytes": 2649,
+      "lines": 35
+    },
+    {
+      "path": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/task-task-1-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-1-impl.promptPath",
+      "exists": true,
+      "bytes": 15554,
+      "lines": 164
+    },
+    {
+      "path": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/task-task-1-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-1-impl.evidencePath",
+      "exists": true,
+      "bytes": 4629,
+      "lines": 58
+    },
+    {
+      "path": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/task-task-2-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-2-test.promptPath",
+      "exists": true,
+      "bytes": 15582,
+      "lines": 157
+    },
+    {
+      "path": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/task-task-2-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-2-test.evidencePath",
+      "exists": true,
+      "bytes": 3406,
+      "lines": 57
+    },
+    {
+      "path": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/task-task-2-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-2-impl.promptPath",
+      "exists": true,
+      "bytes": 15302,
+      "lines": 162
+    },
+    {
+      "path": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/task-task-2-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-2-impl.evidencePath",
+      "exists": true,
+      "bytes": 4035,
+      "lines": 56
+    },
+    {
+      "path": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/step-5-judge.prompt.md",
+      "expectedBy": "steps.5.output.judgePromptPath",
+      "exists": true,
+      "bytes": 28356,
+      "lines": 512
+    },
+    {
+      "path": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/step-5-judge.verdict.json",
+      "expectedBy": "steps.5.output.judgeVerdictPath",
+      "exists": true,
+      "bytes": 4725,
+      "lines": 42
+    }
+  ],
+  "inspection": {
+    "artifacts": [
+      {
+        "path": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/00190-us-301-fix-sdw-run-generated-task-promp-step-2.md",
+        "expectedBy": "steps.2.artifact",
+        "exists": true,
+        "bytes": 19826,
+        "lines": 180
+      },
+      {
+        "path": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/00190-us-301-fix-sdw-run-generated-task-promp-step-3.md",
+        "expectedBy": "steps.3.artifact",
+        "exists": true,
+        "bytes": 7014,
+        "lines": 92
+      },
+      {
+        "path": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/00190-us-301-fix-sdw-run-generated-task-promp-step-5.md",
+        "expectedBy": "steps.5.artifact",
+        "exists": true,
+        "bytes": 2629,
+        "lines": 50
+      },
+      {
+        "path": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/task-task-1-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-1-test.promptPath",
+        "exists": true,
+        "bytes": 14543,
+        "lines": 155
+      },
+      {
+        "path": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/task-task-1-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-1-test.evidencePath",
+        "exists": true,
+        "bytes": 2649,
+        "lines": 35
+      },
+      {
+        "path": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/task-task-1-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-1-impl.promptPath",
+        "exists": true,
+        "bytes": 15554,
+        "lines": 164
+      },
+      {
+        "path": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/task-task-1-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-1-impl.evidencePath",
+        "exists": true,
+        "bytes": 4629,
+        "lines": 58
+      },
+      {
+        "path": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/task-task-2-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-2-test.promptPath",
+        "exists": true,
+        "bytes": 15582,
+        "lines": 157
+      },
+      {
+        "path": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/task-task-2-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-2-test.evidencePath",
+        "exists": true,
+        "bytes": 3406,
+        "lines": 57
+      },
+      {
+        "path": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/task-task-2-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-2-impl.promptPath",
+        "exists": true,
+        "bytes": 15302,
+        "lines": 162
+      },
+      {
+        "path": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/task-task-2-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-2-impl.evidencePath",
+        "exists": true,
+        "bytes": 4035,
+        "lines": 56
+      },
+      {
+        "path": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/step-5-judge.prompt.md",
+        "expectedBy": "steps.5.output.judgePromptPath",
+        "exists": true,
+        "bytes": 28356,
+        "lines": 512
+      },
+      {
+        "path": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/step-5-judge.verdict.json",
+        "expectedBy": "steps.5.output.judgeVerdictPath",
+        "exists": true,
+        "bytes": 4725,
+        "lines": 42
+      }
+    ],
+    "missingArtifacts": [],
+    "excludedInputs": [],
+    "inputs": [
+      ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/00190-us-301-fix-sdw-run-generated-task-promp-step-2.md",
+      ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/00190-us-301-fix-sdw-run-generated-task-promp-step-3.md",
+      ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/00190-us-301-fix-sdw-run-generated-task-promp-step-5.md",
+      ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/task-task-1-test.prompt.md",
+      ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/task-task-1-test.evidence.json",
+      ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/task-task-1-impl.prompt.md",
+      ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/task-task-1-impl.evidence.json",
+      ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/task-task-2-test.prompt.md",
+      ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/task-task-2-test.evidence.json",
+      ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/task-task-2-impl.prompt.md",
+      ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/task-task-2-impl.evidence.json",
+      ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/step-5-judge.prompt.md",
+      ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/step-5-judge.verdict.json",
+      ".sdw/state/retro-session-run-1797581501853-00190-us-301-fix-sdw-run-gener.md"
+    ]
+  },
+  "signals": {
+    "runId": "run-1797581501853-00190-us-301-fix-sdw-run-gener",
+    "timestamps": {
+      "createdAt": "2026-12-18T08:11:42.980Z",
+      "updatedAt": "2026-12-18T09:08:49.487Z",
+      "durationMs": 3426507,
+      "steps": [
+        {
+          "step": 1,
+          "name": "derivation",
+          "status": "skipped",
+          "startedAt": "2026-12-18T08:11:42.991Z",
+          "completedAt": "2026-12-18T08:11:42.995Z"
+        },
+        {
+          "step": 2,
+          "name": "refinement",
+          "status": "completed",
+          "startedAt": "2026-12-18T08:11:42.996Z",
+          "completedAt": "2026-12-18T08:11:52.439Z"
+        },
+        {
+          "step": 3,
+          "name": "dag_generation",
+          "status": "completed",
+          "startedAt": "2026-12-18T08:11:52.443Z",
+          "completedAt": "2026-12-18T08:11:52.461Z"
+        },
+        {
+          "step": 4,
+          "name": "implementation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-18T08:44:49.715Z"
+        },
+        {
+          "step": 5,
+          "name": "scoring",
+          "status": "completed",
+          "startedAt": "2026-12-18T08:44:53.041Z",
+          "completedAt": "2026-12-18T08:47:24.810Z"
+        },
+        {
+          "step": 6,
+          "name": "delivery_commit",
+          "status": "completed",
+          "startedAt": "2026-12-18T08:47:25.324Z",
+          "completedAt": "2026-12-18T08:47:25.643Z"
+        },
+        {
+          "step": 7,
+          "name": "code_review",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": null
+        },
+        {
+          "step": 8,
+          "name": "pr_preparation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-18T09:08:49.239Z"
+        }
+      ]
+    },
+    "retries": {
+      "scoreIterations": 2,
+      "reviewIterations": 0,
+      "reviewRounds": 2,
+      "dispatchAbandonments": 0,
+      "total": 4
+    },
+    "abandonedDispatches": [],
+    "scoreIterations": {
+      "score": 10,
+      "minScore": 9,
+      "passed": true,
+      "judgeScore": 10,
+      "iteration": 2,
+      "ref": "#steps.5.output"
+    },
+    "gateRepairs": [],
+    "reviewFindings": {
+      "total": 0,
+      "open": 0,
+      "bySeverity": {},
+      "blockingCount": 0,
+      "findings": []
+    },
+    "unresolvedThreads": {
+      "available": true,
+      "active": 0,
+      "resolved": 0,
+      "pending": []
+    },
+    "missingArtifacts": [],
+    "leftover_run": [],
+    "repeated_run_invocation": [],
+    "transcript_unreadable": []
+  },
+  "candidates": [
+    {
+      "id": "RETRO-001",
+      "title": "Fail closed when the command-mode prompt template rewrite misses its target",
+      "severity": "medium",
+      "category": "automated-check",
+      "targetScope": "upstream",
+      "evidence": {
+        "artifact": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/step-5-judge.verdict.json",
+        "ref": "#L36"
+      },
+      "proposedChange": {
+        "target": ".sdw/specs/00191-retro-fail-closed-command-mode-prompt-rewrite.md"
+      },
+      "invariantsTouched": [
+        "Generated prompt Report Contract and terminal submission section name the same submitter per dispatch mode"
+      ],
+      "knownConsumers": [
+        "skills/sdw-run/scripts/implementation_runner.cjs renderTaskPrompt",
+        "tests/sdw_run_implementation.test.cjs command-mode prompt contract"
+      ],
+      "suggestedSpec": {
+        "type": "bugfix",
+        "title": "Fail closed when the command-mode prompt template rewrite misses its target",
+        "slug": "fix-retro-001"
+      },
+      "suggestedCommand": "node skills/sdw-spec/scripts/sdw_spec.cjs new \"Fail closed when the command-mode prompt template rewrite misses its target\" --type bugfix"
+    },
+    {
+      "id": "RETRO-002",
+      "title": "Detect stale prompt-contract assertions outside the task fence before dispatch",
+      "severity": "medium",
+      "category": "automated-check",
+      "targetScope": "upstream",
+      "evidence": {
+        "artifact": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/task-task-2-test.evidence.json",
+        "ref": "#L30-L34"
+      },
+      "proposedChange": {
+        "target": ".sdw/specs/00192-retro-detect-out-of-fence-stale-prompt-assertions.md"
+      },
+      "invariantsTouched": [
+        "Workers change only in-fence files; out-of-fence stale assertions are reconciled by the host in a dedicated commit"
+      ],
+      "knownConsumers": [
+        "tests/sdw_step_artifacts.test.cjs rendered finish command assertions",
+        "skills/sdw-run/scripts/implementation_runner.cjs mode-aware submission rendering"
+      ],
+      "suggestedSpec": {
+        "type": "bugfix",
+        "title": "Detect stale prompt-contract assertions outside the task fence before dispatch",
+        "slug": "fix-retro-002"
+      },
+      "suggestedCommand": "node skills/sdw-spec/scripts/sdw_spec.cjs new \"Detect stale prompt-contract assertions outside the task fence before dispatch\" --type bugfix"
+    }
+  ],
+  "candidateContract": {
+    "fields": [
+      "id",
+      "title",
+      "severity",
+      "category",
+      "evidence",
+      "proposedChange"
+    ],
+    "severity": [
+      "critical",
+      "high",
+      "medium",
+      "low"
+    ],
+    "category": [
+      "memory",
+      "harness-directive",
+      "reviewer-standard",
+      "automated-check",
+      "navigation-pointer",
+      "no-op-deletion"
+    ],
+    "targetScope": [
+      "upstream",
+      "consumer"
+    ]
+  },
+  "candidateMode": null,
+  "suggestedSpecifications": [
+    {
+      "type": "bugfix",
+      "title": "Fail closed when the command-mode prompt template rewrite misses its target",
+      "slug": "fix-retro-001"
+    },
+    {
+      "type": "bugfix",
+      "title": "Detect stale prompt-contract assertions outside the task fence before dispatch",
+      "slug": "fix-retro-002"
+    }
+  ],
+  "upstreamIssues": [],
+  "warnings": [],
+  "outputs": {
+    "markdown": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/run-1797581501853-00190-us-301-fix-sdw-run-gener.retro.md",
+    "json": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/run-1797581501853-00190-us-301-fix-sdw-run-gener.retro.json"
+  }
+}

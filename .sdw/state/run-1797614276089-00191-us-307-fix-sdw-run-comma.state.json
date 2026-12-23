@@ -1,0 +1,1152 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797614276089-00191-us-307-fix-sdw-run-comma",
+  "specSlug": "00191-us-307-fix-sdw-run-command-mode-prompt",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00191-us-307-fix-sdw-run-command-mode-prompt.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-18T17:17:57.186Z",
+  "updatedAt": "2026-12-18T17:50:42.252Z",
+  "baseCommit": "5ba1f7e7e16f91ecd2b05dee4cfcf6a2f872547e",
+  "refineMode": false,
+  "mode": "full",
+  "turboForced": false,
+  "turboAuto": false,
+  "turboFallback": null,
+  "verification": {
+    "testScope": "affected",
+    "affectedTestCommandPresent": true,
+    "fullTests": false
+  },
+  "dag": {
+    "maxUnits": 5,
+    "maxAcsPerUnit": 8,
+    "maxFilesPerUnit": 5
+  },
+  "deliveryCommitCreated": true,
+  "branch": "feature/00191-us-307-fix-sdw-run-command-mode-prompt",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00191-us-307-fix-sdw-run-command-mode-prompt",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "synced",
+    "reason": null,
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-18T17:50:38.164Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "a3186e41ae4ac24d52cde3eddc38327bb02284af",
+  "reviewCommit": "a3186e41ae4ac24d52cde3eddc38327bb02284af",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "Author Tests for 00191-us-307-fix-sdw-run-command-mode-prompt",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_run_implementation.test.cjs",
+        "tests/sdw_run_prompt_templates.test.cjs",
+        "tests/sdw_run_evidence_schema.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Command-mode task prompts keep their mode-accurate Report Contract wording even if the shared report-contract template prose changes: a missing rewrite anchor stops rendering with an error instead of silently producing a subagent-worded prompt for a command-mode worker.",
+      "testPlan": "Template prose edited without updating anchors: rendering throws naming the missing anchor (AC1) rather than emitting a parent-worded command prompt.",
+      "contextPrompt": "You are authoring tests for the feature \"00191-us-307-fix-sdw-run-command-mode-prompt\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When the report contract text lacks an expected command-mode anchor, the rewrite helper shall throw an error naming each missing anchor instead of returning partially rewritten text.\n- AC2: When both anchors are present, the helper shall return text with `Reply to the CLI` and `the CLI will abandon` wording that matches the current command-mode prompt byte-for-byte.\n- AC3: The system shall keep subagent-mode and legacy no-mode prompt rendering unchanged, with golden prompt hash pins passing unmodified.\n- AC4: The full `npm test` suite shall pass on Node 22.\n\nArchitectural Approach:\nCommand-mode task prompts keep their mode-accurate Report Contract wording even if the shared report-contract template prose changes: a missing rewrite anchor stops rendering with an error instead of silently producing a subagent-worded prompt for a command-mode worker.\n\nTest Plan:\nTemplate prose edited without updating anchors: rendering throws naming the missing anchor (AC1) rather than emitting a parent-worded command prompt."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "Implement 00191-us-307-fix-sdw-run-command-mode-prompt",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-run/scripts/implementation_runner.cjs",
+        "skills/sdw-run/templates/report-contract.md",
+        "skills/sdw-run/scripts/sdw_run.cjs",
+        "skills/sdw-spec/scripts/validate_spec.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Command-mode task prompts keep their mode-accurate Report Contract wording even if the shared report-contract template prose changes: a missing rewrite anchor stops rendering with an error instead of silently producing a subagent-worded prompt for a command-mode worker.",
+      "testPlan": "Template prose edited without updating anchors: rendering throws naming the missing anchor (AC1) rather than emitting a parent-worded command prompt.",
+      "contextPrompt": "You are implementing the feature \"00191-us-307-fix-sdw-run-command-mode-prompt\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: When the report contract text lacks an expected command-mode anchor, the rewrite helper shall throw an error naming each missing anchor instead of returning partially rewritten text.\n- AC2: When both anchors are present, the helper shall return text with `Reply to the CLI` and `the CLI will abandon` wording that matches the current command-mode prompt byte-for-byte.\n- AC3: The system shall keep subagent-mode and legacy no-mode prompt rendering unchanged, with golden prompt hash pins passing unmodified.\n- AC4: The full `npm test` suite shall pass on Node 22.\n\nArchitectural Approach:\nCommand-mode task prompts keep their mode-accurate Report Contract wording even if the shared report-contract template prose changes: a missing rewrite anchor stops rendering with an error instead of silently producing a subagent-worded prompt for a command-mode worker.\n\nTest Plan:\nTemplate prose edited without updating anchors: rendering throws naming the missing anchor (AC1) rather than emitting a parent-worded command prompt."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00191-us-307-fix-sdw-run-command-mode-prompt/run-1797614276089-00191-us-307-fix-sdw-run-comma",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-18T17:17:57.199Z",
+      "completedAt": "2026-12-18T17:17:57.203Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-18T17:17:57.205Z",
+      "completedAt": "2026-12-18T17:18:09.270Z",
+      "output": {
+        "hasGaps": false,
+        "gaps": [],
+        "gapsResolved": [],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-run/scripts/implementation_runner.cjs",
+            "skills/sdw-run/templates/report-contract.md",
+            "tests/sdw_run_implementation.test.cjs",
+            "tests/sdw_run_prompt_templates.test.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            "tests/sdw_run_evidence_schema.test.cjs"
+          ],
+          "architecturalApproach": "Command-mode task prompts keep their mode-accurate Report Contract wording even if the shared report-contract template prose changes: a missing rewrite anchor stops rendering with an error instead of silently producing a subagent-worded prompt for a command-mode worker.",
+          "testPlan": "Template prose edited without updating anchors: rendering throws naming the missing anchor (AC1) rather than emitting a parent-worded command prompt."
+        },
+        "advisory": {
+          "signals": [
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00040-sdw-branching-strategy",
+              "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00040-sdw-branching-strategy",
+              "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-spec",
+              "path": ".sdw/specs/constitution/area-sdw-spec.md",
+              "specSlug": "00002-sdw-spec-management",
+              "snippet": "Current state sdw-spec owns the specification lifecycle: authoring, validation, registry synchronization, status transitions, import, archival, and drift repair. init bootstraps {specsDir}/index.specs.md ; list shows registered specifications with statuses and validation health; sync reconciles the registry against on-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-spec",
+              "path": ".sdw/specs/constitution/area-sdw-spec.md",
+              "specSlug": "00002-sdw-spec-management",
+              "snippet": "Prefix Feature --- --- 00002 SDW Spec Management Skill 00038 SDW Spec Drift Repair 00077 Bugfix Specification Type and Router Intent Support 00082 sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes) 00131 sdw-spec import: synthesized acceptance criteria are"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "scm",
+              "path": ".sdw/specs/constitution/area-scm.md",
+              "specSlug": "00051-issue-linkage-imported-scm-issues-close-",
+              "snippet": "Current state scm is the explicit source-control surface: one configured provider drives GitHub or Azure DevOps operations, repository automation runs through GitHub Actions, and imported tracker items close through the delivering pull request. scmProvider in .sdw/config.json selects the active provider ( github or azu"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "scm",
+              "path": ".sdw/specs/constitution/area-scm.md",
+              "specSlug": "00051-issue-linkage-imported-scm-issues-close-",
+              "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
+            }
+          ]
+        }
+      },
+      "artifact": ".sdw/state/00191-us-307-fix-sdw-run-command-mode-prompt/run-1797614276089-00191-us-307-fix-sdw-run-comma/00191-us-307-fix-sdw-run-command-mode-prompt-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-18T17:18:09.278Z",
+      "completedAt": "2026-12-18T17:18:09.297Z",
+      "output": {
+        "complexity": {
+          "acCount": 4,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "low",
+          "isComplex": false
+        },
+        "execMode": "sequential",
+        "fallbackReason": "no-worktrees",
+        "taskCount": 1,
+        "totalTasks": 2,
+        "levels": [
+          [
+            "task-1-test",
+            "task-1-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [],
+          "overlappingPairs": []
+        },
+        "taskFileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "exactFileCoverage": {
+          "exactFiles": [],
+          "entries": [],
+          "uncovered": [],
+          "note": "n/a: no Exact files declared"
+        },
+        "orderedStepCoverage": [],
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00191-us-307-fix-sdw-run-command-mode-prompt",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_run_implementation.test.cjs",
+              "tests/sdw_run_prompt_templates.test.cjs",
+              "tests/sdw_run_evidence_schema.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Command-mode task prompts keep their mode-accurate Report Contract wording even if the shared report-contract template prose changes: a missing rewrite anchor stops rendering with an error instead of silently producing a subagent-worded prompt for a command-mode worker.",
+            "testPlan": "Template prose edited without updating anchors: rendering throws naming the missing anchor (AC1) rather than emitting a parent-worded command prompt.",
+            "contextPrompt": "You are authoring tests for the feature \"00191-us-307-fix-sdw-run-command-mode-prompt\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When the report contract text lacks an expected command-mode anchor, the rewrite helper shall throw an error naming each missing anchor instead of returning partially rewritten text.\n- AC2: When both anchors are present, the helper shall return text with `Reply to the CLI` and `the CLI will abandon` wording that matches the current command-mode prompt byte-for-byte.\n- AC3: The system shall keep subagent-mode and legacy no-mode prompt rendering unchanged, with golden prompt hash pins passing unmodified.\n- AC4: The full `npm test` suite shall pass on Node 22.\n\nArchitectural Approach:\nCommand-mode task prompts keep their mode-accurate Report Contract wording even if the shared report-contract template prose changes: a missing rewrite anchor stops rendering with an error instead of silently producing a subagent-worded prompt for a command-mode worker.\n\nTest Plan:\nTemplate prose edited without updating anchors: rendering throws naming the missing anchor (AC1) rather than emitting a parent-worded command prompt."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00191-us-307-fix-sdw-run-command-mode-prompt",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-run/scripts/implementation_runner.cjs",
+              "skills/sdw-run/templates/report-contract.md",
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-spec/scripts/validate_spec.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Command-mode task prompts keep their mode-accurate Report Contract wording even if the shared report-contract template prose changes: a missing rewrite anchor stops rendering with an error instead of silently producing a subagent-worded prompt for a command-mode worker.",
+            "testPlan": "Template prose edited without updating anchors: rendering throws naming the missing anchor (AC1) rather than emitting a parent-worded command prompt.",
+            "contextPrompt": "You are implementing the feature \"00191-us-307-fix-sdw-run-command-mode-prompt\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: When the report contract text lacks an expected command-mode anchor, the rewrite helper shall throw an error naming each missing anchor instead of returning partially rewritten text.\n- AC2: When both anchors are present, the helper shall return text with `Reply to the CLI` and `the CLI will abandon` wording that matches the current command-mode prompt byte-for-byte.\n- AC3: The system shall keep subagent-mode and legacy no-mode prompt rendering unchanged, with golden prompt hash pins passing unmodified.\n- AC4: The full `npm test` suite shall pass on Node 22.\n\nArchitectural Approach:\nCommand-mode task prompts keep their mode-accurate Report Contract wording even if the shared report-contract template prose changes: a missing rewrite anchor stops rendering with an error instead of silently producing a subagent-worded prompt for a command-mode worker.\n\nTest Plan:\nTemplate prose edited without updating anchors: rendering throws naming the missing anchor (AC1) rather than emitting a parent-worded command prompt."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00191-us-307-fix-sdw-run-command-mode-prompt/run-1797614276089-00191-us-307-fix-sdw-run-comma/00191-us-307-fix-sdw-run-command-mode-prompt-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00191-us-307-fix-sdw-run-command-mode-prompt",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_run_implementation.test.cjs",
+            "tests/sdw_run_prompt_templates.test.cjs",
+            "tests/sdw_run_evidence_schema.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Command-mode task prompts keep their mode-accurate Report Contract wording even if the shared report-contract template prose changes: a missing rewrite anchor stops rendering with an error instead of silently producing a subagent-worded prompt for a command-mode worker.",
+          "testPlan": "Template prose edited without updating anchors: rendering throws naming the missing anchor (AC1) rather than emitting a parent-worded command prompt.",
+          "contextPrompt": "You are authoring tests for the feature \"00191-us-307-fix-sdw-run-command-mode-prompt\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When the report contract text lacks an expected command-mode anchor, the rewrite helper shall throw an error naming each missing anchor instead of returning partially rewritten text.\n- AC2: When both anchors are present, the helper shall return text with `Reply to the CLI` and `the CLI will abandon` wording that matches the current command-mode prompt byte-for-byte.\n- AC3: The system shall keep subagent-mode and legacy no-mode prompt rendering unchanged, with golden prompt hash pins passing unmodified.\n- AC4: The full `npm test` suite shall pass on Node 22.\n\nArchitectural Approach:\nCommand-mode task prompts keep their mode-accurate Report Contract wording even if the shared report-contract template prose changes: a missing rewrite anchor stops rendering with an error instead of silently producing a subagent-worded prompt for a command-mode worker.\n\nTest Plan:\nTemplate prose edited without updating anchors: rendering throws naming the missing anchor (AC1) rather than emitting a parent-worded command prompt."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00191-us-307-fix-sdw-run-command-mode-prompt",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-run/scripts/implementation_runner.cjs",
+            "skills/sdw-run/templates/report-contract.md",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Command-mode task prompts keep their mode-accurate Report Contract wording even if the shared report-contract template prose changes: a missing rewrite anchor stops rendering with an error instead of silently producing a subagent-worded prompt for a command-mode worker.",
+          "testPlan": "Template prose edited without updating anchors: rendering throws naming the missing anchor (AC1) rather than emitting a parent-worded command prompt.",
+          "contextPrompt": "You are implementing the feature \"00191-us-307-fix-sdw-run-command-mode-prompt\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: When the report contract text lacks an expected command-mode anchor, the rewrite helper shall throw an error naming each missing anchor instead of returning partially rewritten text.\n- AC2: When both anchors are present, the helper shall return text with `Reply to the CLI` and `the CLI will abandon` wording that matches the current command-mode prompt byte-for-byte.\n- AC3: The system shall keep subagent-mode and legacy no-mode prompt rendering unchanged, with golden prompt hash pins passing unmodified.\n- AC4: The full `npm test` suite shall pass on Node 22.\n\nArchitectural Approach:\nCommand-mode task prompts keep their mode-accurate Report Contract wording even if the shared report-contract template prose changes: a missing rewrite anchor stops rendering with an error instead of silently producing a subagent-worded prompt for a command-mode worker.\n\nTest Plan:\nTemplate prose edited without updating anchors: rendering throws naming the missing anchor (AC1) rather than emitting a parent-worded command prompt."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-18T17:30:40.645Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00191-us-307-fix-sdw-run-command-mode-prompt",
+            "status": "completed",
+            "promptPath": ".sdw/state/00191-us-307-fix-sdw-run-command-mode-prompt/run-1797614276089-00191-us-307-fix-sdw-run-comma/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00191-us-307-fix-sdw-run-command-mode-prompt/run-1797614276089-00191-us-307-fix-sdw-run-comma/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-18T17:18:09.302Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/hy4-flash",
+            "effort": "default",
+            "requestedEffort": "default",
+            "effectiveEffort": "default",
+            "commitSha": "f89de92384780282bb0abce47f476f5a570806b7",
+            "checkpointTag": "sdw-checkpoint-run-1797614276089-00191-us-307-fix-sdw-run-comma-task-1-test",
+            "filesChanged": [
+              "tests/sdw_run_implementation.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "summary": "Appended 6 focused tests to tests/sdw_run_implementation.test.cjs pinning 00191: 5 direct helper tests (export, byte-for-byte rewrite, each missing-anchor case, both-missing, and re-render-after-template-edit) are honest TDD reds against the old inline chained .replace() behavior; 1 black-box regression guard confirms command-mode CLI wording and unchanged subagent/legacy wording. No production code or template was touched; existing assertions are unchanged and both waived target test files were run unmodified and fully pass.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-18T17:24:54.250Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00191-us-307-fix-sdw-run-command-mode-prompt",
+            "status": "completed",
+            "promptPath": ".sdw/state/00191-us-307-fix-sdw-run-command-mode-prompt/run-1797614276089-00191-us-307-fix-sdw-run-comma/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00191-us-307-fix-sdw-run-command-mode-prompt/run-1797614276089-00191-us-307-fix-sdw-run-comma/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-18T17:24:54.423Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/hy4-flash",
+            "effort": "default",
+            "requestedEffort": "default",
+            "effectiveEffort": "default",
+            "commitSha": "79e98a84a4056d1cab91cbacaece2a6b32f4dc5a",
+            "checkpointTag": "sdw-checkpoint-run-1797614276089-00191-us-307-fix-sdw-run-comma-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-run/scripts/implementation_runner.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "summary": "Added exported applyCommandModeReportContract in skills/sdw-run/scripts/implementation_runner.cjs: it checks both command-mode anchors, throws an Error naming every missing anchor, otherwise applies the two exact replacements byte-for-byte; renderTaskPrompt's command branch now calls it and subagent/legacy rendering is untouched. Invariants considered: the template is the sole anchor producer (report-contract.md lines 2/8), the new helper is the sole command-mode anchor rewriter and renderTaskPrompt keeps no inline replace chain for these anchors, both sdw_run.cjs dispatch call sites reach the rewrite only through renderTaskPrompt, rendering stays a pure string transform with no I/O/clock/env input, and legacy .sdw/state/** prompt artifacts are never re-rendered. Sibling writers checked: no other file writes these anchors or the report contract; the only in-repo consumers are the per-mode tests and golden hash pins, both passing unchanged. Differential: command-mode rendered output diff count 0 (byte-identical to baseline), so no pin or template change was needed.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-18T17:29:30.611Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 69750,
+            "scope": "affected",
+            "fallbackReason": null,
+            "selected": [
+              {
+                "file": "tests/my_test.test.cjs",
+                "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+              },
+              {
+                "file": "tests/sdw_00161_parallel_dag_finish.test.cjs",
+                "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+              },
+              {
+                "file": "tests/sdw_00161_parallel_dag_resume.test.cjs",
+                "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+              },
+              {
+                "file": "tests/sdw_00161_parallel_dag_worktree_cleanup.test.cjs",
+                "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+              },
+              {
+                "file": "tests/sdw_00168_preflight_staleness.test.cjs",
+                "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+              },
+              {
+                "file": "tests/sdw_00169_task_write_set.test.cjs",
+                "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+              },
+              {
+                "file": "tests/sdw_effort_variants.test.cjs",
+                "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+              },
+              {
+                "file": "tests/sdw_enable_testing_features.test.cjs",
+                "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+              },
+              {
+                "file": "tests/sdw_invariants_brief_quality.test.cjs",
+                "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+              },
+              {
+                "file": "tests/sdw_run_evidence_schema.test.cjs",
+                "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+              },
+              {
+                "file": "tests/sdw_run_implementation.test.cjs",
+                "reason": "changed-test-file"
+              },
+              {
+                "file": "tests/sdw_run_no_change_finish.test.cjs",
+                "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+              },
+              {
+                "file": "tests/sdw_run_prompt_templates.test.cjs",
+                "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+              },
+              {
+                "file": "tests/sdw_sandbox.test.cjs",
+                "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+              },
+              {
+                "file": "tests/sdw_step_artifacts.test.cjs",
+                "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+              },
+              {
+                "file": "tests/sdw_worker_environment.test.cjs",
+                "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+              }
+            ],
+            "total": 164,
+            "selectorMs": 230,
+            "treeFingerprint": "5c140aad3173287793dc6f26b40aac8588234e73e9c9410eb87c0d2ed56be72e",
+            "treeHash": "0d7c4d0c17543a5ba1446de45f9a0da74338ee3d93646977800ef9af33b66f4b",
+            "head": "79e98a84a4056d1cab91cbacaece2a6b32f4dc5a",
+            "recordedAt": "2026-12-18T17:30:40.639Z",
+            "gateRecordFile": ".sdw/state/00191-us-307-fix-sdw-run-command-mode-prompt.gate-record.json"
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00191-us-307-fix-sdw-run-command-mode-prompt",
+          "status": "completed",
+          "promptPath": ".sdw/state/00191-us-307-fix-sdw-run-command-mode-prompt/run-1797614276089-00191-us-307-fix-sdw-run-comma/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00191-us-307-fix-sdw-run-command-mode-prompt/run-1797614276089-00191-us-307-fix-sdw-run-comma/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-18T17:18:09.302Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/hy4-flash",
+          "effort": "default",
+          "requestedEffort": "default",
+          "effectiveEffort": "default",
+          "commitSha": "f89de92384780282bb0abce47f476f5a570806b7",
+          "checkpointTag": "sdw-checkpoint-run-1797614276089-00191-us-307-fix-sdw-run-comma-task-1-test",
+          "filesChanged": [
+            "tests/sdw_run_implementation.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "summary": "Appended 6 focused tests to tests/sdw_run_implementation.test.cjs pinning 00191: 5 direct helper tests (export, byte-for-byte rewrite, each missing-anchor case, both-missing, and re-render-after-template-edit) are honest TDD reds against the old inline chained .replace() behavior; 1 black-box regression guard confirms command-mode CLI wording and unchanged subagent/legacy wording. No production code or template was touched; existing assertions are unchanged and both waived target test files were run unmodified and fully pass.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-18T17:24:54.250Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00191-us-307-fix-sdw-run-command-mode-prompt",
+          "status": "completed",
+          "promptPath": ".sdw/state/00191-us-307-fix-sdw-run-command-mode-prompt/run-1797614276089-00191-us-307-fix-sdw-run-comma/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00191-us-307-fix-sdw-run-command-mode-prompt/run-1797614276089-00191-us-307-fix-sdw-run-comma/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-18T17:24:54.423Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/hy4-flash",
+          "effort": "default",
+          "requestedEffort": "default",
+          "effectiveEffort": "default",
+          "commitSha": "79e98a84a4056d1cab91cbacaece2a6b32f4dc5a",
+          "checkpointTag": "sdw-checkpoint-run-1797614276089-00191-us-307-fix-sdw-run-comma-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-run/scripts/implementation_runner.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "summary": "Added exported applyCommandModeReportContract in skills/sdw-run/scripts/implementation_runner.cjs: it checks both command-mode anchors, throws an Error naming every missing anchor, otherwise applies the two exact replacements byte-for-byte; renderTaskPrompt's command branch now calls it and subagent/legacy rendering is untouched. Invariants considered: the template is the sole anchor producer (report-contract.md lines 2/8), the new helper is the sole command-mode anchor rewriter and renderTaskPrompt keeps no inline replace chain for these anchors, both sdw_run.cjs dispatch call sites reach the rewrite only through renderTaskPrompt, rendering stays a pure string transform with no I/O/clock/env input, and legacy .sdw/state/** prompt artifacts are never re-rendered. Sibling writers checked: no other file writes these anchors or the report contract; the only in-repo consumers are the per-mode tests and golden hash pins, both passing unchanged. Differential: command-mode rendered output diff count 0 (byte-identical to baseline), so no pin or template change was needed.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-18T17:29:30.611Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 69750,
+          "scope": "affected",
+          "fallbackReason": null,
+          "selected": [
+            {
+              "file": "tests/my_test.test.cjs",
+              "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+            },
+            {
+              "file": "tests/sdw_00161_parallel_dag_finish.test.cjs",
+              "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+            },
+            {
+              "file": "tests/sdw_00161_parallel_dag_resume.test.cjs",
+              "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+            },
+            {
+              "file": "tests/sdw_00161_parallel_dag_worktree_cleanup.test.cjs",
+              "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+            },
+            {
+              "file": "tests/sdw_00168_preflight_staleness.test.cjs",
+              "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+            },
+            {
+              "file": "tests/sdw_00169_task_write_set.test.cjs",
+              "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+            },
+            {
+              "file": "tests/sdw_effort_variants.test.cjs",
+              "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+            },
+            {
+              "file": "tests/sdw_enable_testing_features.test.cjs",
+              "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+            },
+            {
+              "file": "tests/sdw_invariants_brief_quality.test.cjs",
+              "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+            },
+            {
+              "file": "tests/sdw_run_evidence_schema.test.cjs",
+              "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+            },
+            {
+              "file": "tests/sdw_run_implementation.test.cjs",
+              "reason": "changed-test-file"
+            },
+            {
+              "file": "tests/sdw_run_no_change_finish.test.cjs",
+              "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+            },
+            {
+              "file": "tests/sdw_run_prompt_templates.test.cjs",
+              "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+            },
+            {
+              "file": "tests/sdw_sandbox.test.cjs",
+              "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+            },
+            {
+              "file": "tests/sdw_step_artifacts.test.cjs",
+              "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+            },
+            {
+              "file": "tests/sdw_worker_environment.test.cjs",
+              "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+            }
+          ],
+          "total": 164,
+          "selectorMs": 230,
+          "treeFingerprint": "5c140aad3173287793dc6f26b40aac8588234e73e9c9410eb87c0d2ed56be72e",
+          "treeHash": "0d7c4d0c17543a5ba1446de45f9a0da74338ee3d93646977800ef9af33b66f4b",
+          "head": "79e98a84a4056d1cab91cbacaece2a6b32f4dc5a",
+          "recordedAt": "2026-12-18T17:30:40.639Z",
+          "gateRecordFile": ".sdw/state/00191-us-307-fix-sdw-run-command-mode-prompt.gate-record.json"
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "activeTaskIds": [],
+        "sequence": 2,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {},
+          "head": "f89de92384780282bb0abce47f476f5a570806b7"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-18T17:30:43.588Z",
+      "completedAt": "2026-12-18T17:33:14.310Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 9,
+        "totalAcs": 4,
+        "verifiedCount": 4,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "When the report contract text lacks an expected command-mode anchor, the rewrite helper shall throw an error naming each missing anchor instead of returning partially rewritten text.",
+            "evidence": "skills/sdw-run/scripts/implementation_runner.cjs:102-117: both anchors are checked with includes() and every missing one is collected into the thrown Error message before any replace runs, so no partially rewritten text can be returned; tests/sdw_run_implementation.test.cjs:1167-1223 cover first-anchor-missing, second-anchor-missing, both-missing, and post-drift re-render"
+          },
+          {
+            "id": "AC2",
+            "text": "When both anchors are present, the helper shall return text with `Reply to the CLI` and `the CLI will abandon` wording that matches the current command-mode prompt byte-for-byte.",
+            "evidence": "skills/sdw-run/scripts/implementation_runner.cjs:106-121,384: with both anchors present it applies exactly 'Reply to the parent agent' -> 'Reply to the CLI' and 'the parent will abandon' -> 'the CLI will abandon', the same bytes the previous inline chain produced; tests/sdw_run_implementation.test.cjs:1150-1165,1225-1271 assert the exact wording and the renderTaskPrompt consumer path"
+          },
+          {
+            "id": "AC3",
+            "text": "The system shall keep subagent-mode and legacy no-mode prompt rendering unchanged, with golden prompt hash pins passing unmodified.",
+            "evidence": "skills/sdw-run/scripts/implementation_runner.cjs:381-390: only the command branch changed; subagent and legacy no-mode branches still emit the template's parent wording. tests/sdw_run_prompt_templates.test.cjs is untouched (0-line diff) and its golden hash pins pass in a targeted Node 22 re-run (58/58 across tests/sdw_run_implementation.test.cjs + tests/sdw_run_prompt_templates.test.cjs, NODE_TEST_CONTEXT unset)"
+          },
+          {
+            "id": "AC4",
+            "text": "The full `npm test` suite shall pass on Node 22.",
+            "evidence": "Reusable Step 4 gate record on the identical tree: .sdw/state/00191-us-307-fix-sdw-run-command-mode-prompt/run-1797614276089-00191-us-307-fix-sdw-run-comma/step-5-judge.prompt.md:298-301 (status passed). Full-suite pass is also recorded in task-task-1-impl.evidence.json:40-45 (npm test: 2435 tests, 2434 pass, 0 fail, 1 skipped on Node 22). Full suite intentionally not rerun per the Step 4 instruction"
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          "skills/sdw-run/scripts/implementation_runner.cjs",
+          "tests/sdw_run_implementation.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/subq-savant-1.4-free",
+          "provider": null,
+          "effort": "high",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "Diff reviewed matches the committed tree (HEAD 79e98a8, clean working tree; only implementation_runner.cjs and sdw_run_implementation.test.cjs changed since 5ba1f7e). Targeted suites passed on Node 22.23.5. AC4 relies on the reusable Step 4 gate record (affected scope) plus the recorded full-suite pass in the task evidence, since rerunning the full suite is prohibited at this step.",
+          "diffBytes": 11818,
+          "diffTruncated": false
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 9/10). 4/4 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/implementation_runner.cjs:102-117: both anchors are checked with includes() and every missing one is collected into the thrown Error message before any replace runs, so no partially rewritten text can be returned; tests/sdw_run_implementation.test.cjs:1167-1223 cover first-anchor-missing, second-anchor-missing, both-missing, and post-drift re-render"
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/implementation_runner.cjs:106-121,384: with both anchors present it applies exactly 'Reply to the parent agent' -> 'Reply to the CLI' and 'the parent will abandon' -> 'the CLI will abandon', the same bytes the previous inline chain produced; tests/sdw_run_implementation.test.cjs:1150-1165,1225-1271 assert the exact wording and the renderTaskPrompt consumer path"
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/implementation_runner.cjs:381-390: only the command branch changed; subagent and legacy no-mode branches still emit the template's parent wording. tests/sdw_run_prompt_templates.test.cjs is untouched (0-line diff) and its golden hash pins pass in a targeted Node 22 re-run (58/58 across tests/sdw_run_implementation.test.cjs + tests/sdw_run_prompt_templates.test.cjs, NODE_TEST_CONTEXT unset)"
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": "Reusable Step 4 gate record on the identical tree: .sdw/state/00191-us-307-fix-sdw-run-command-mode-prompt/run-1797614276089-00191-us-307-fix-sdw-run-comma/step-5-judge.prompt.md:298-301 (status passed). Full-suite pass is also recorded in task-task-1-impl.evidence.json:40-45 (npm test: 2435 tests, 2434 pass, 0 fail, 1 skipped on Node 22). Full suite intentionally not rerun per the Step 4 instruction"
+            }
+          ],
+          "qualitativeFindings": {
+            "quality": "Sound and correct: the fail-closed check runs before any rewrite, the error names every missing anchor, and the replacement preserves the previous command-mode bytes exactly. Tests cover both single-anchor failure paths, the both-missing path, a template-drift re-render, and the black-box renderTaskPrompt path for command, subagent, and legacy modes. Minor: the test helper expectedCommandContract191 reimplements the same two replaces, so that single equality is somewhat self-referential, but the explicit wording assertions and the consumer-path test compensate.",
+            "simplicity": "YAGNI compliant: one small pure helper replaces a 3-line inline replace chain, with no new config, no abstraction layers, and no adjacent refactors. The non-string guard is a small defensive extra, not overengineering. The module export exists so the spec-named symbol can be unit-tested directly.",
+            "performance": "Negligible: two includes() scans and two string replaces per command-mode render; no I/O, no repeated rendering, no hot-path concern."
+          },
+          "notes": "Diff reviewed matches the committed tree (HEAD 79e98a8, clean working tree; only implementation_runner.cjs and sdw_run_implementation.test.cjs changed since 5ba1f7e). Targeted suites passed on Node 22.23.5. AC4 relies on the reusable Step 4 gate record (affected scope) plus the recorded full-suite pass in the task evidence, since rerunning the full suite is prohibited at this step."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00191-us-307-fix-sdw-run-command-mode-prompt/run-1797614276089-00191-us-307-fix-sdw-run-comma/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00191-us-307-fix-sdw-run-command-mode-prompt/run-1797614276089-00191-us-307-fix-sdw-run-comma/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4"
+        ],
+        "judgedAt": "2026-12-18T17:33:14.309Z"
+      },
+      "artifact": ".sdw/state/00191-us-307-fix-sdw-run-command-mode-prompt/run-1797614276089-00191-us-307-fix-sdw-run-comma/00191-us-307-fix-sdw-run-command-mode-prompt-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-18T17:33:14.807Z",
+      "completedAt": "2026-12-18T17:33:15.158Z",
+      "output": {
+        "deliveryCommit": "a3186e41ae4ac24d52cde3eddc38327bb02284af",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [],
+        "summary": "Reviewed the 00191 change: applyCommandModeReportContract now fails closed on missing anchors, renders command-mode wording byte-for-byte, and leaves subagent/legacy modes unchanged. Full npm test passed on Node 22 (2434 pass, 1 skip). No defects found.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 1,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [],
+                "summary": "Reviewed the 00191 change: applyCommandModeReportContract now fails closed on missing anchors, renders command-mode wording byte-for-byte, and leaves subagent/legacy modes unchanged. Full npm test passed on Node 22 (2434 pass, 1 skip). No defects found."
+              },
+              "reportFile": ".sdw/state/00191-us-307-fix-sdw-run-command-mode-prompt/run-1797614276089-00191-us-307-fix-sdw-run-comma/step-7-review-round-1.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-18T17:50:41.905Z",
+      "completedAt": "2026-12-18T17:50:42.045Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00191-us-307-fix-sdw-run-command-mode-prompt): implement 00191-us-307-fix-sdw-run-command-mode-prompt",
+        "specSlug": "00191-us-307-fix-sdw-run-command-mode-prompt",
+        "head": "feature/00191-us-307-fix-sdw-run-command-mode-prompt",
+        "base": "master",
+        "baseCommit": "5ba1f7e7e16f91ecd2b05dee4cfcf6a2f872547e",
+        "deliveryCommit": "a3186e41ae4ac24d52cde3eddc38327bb02284af",
+        "score": 10,
+        "mode": "full",
+        "completedAt": "2026-12-18T17:43:10.401Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "309",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/309",
+          "head": "feature/00191-us-307-fix-sdw-run-command-mode-prompt",
+          "base": "develop",
+          "reused": false,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00191-us-307-fix-sdw-run-command-mode-prompt",
+        "branchingSync": {
+          "status": "synced",
+          "reason": null,
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-18T17:50:38.164Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 309,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 7172,
+          "branchCleanup": {
+            "enabled": true,
+            "remoteDeleted": true,
+            "localDeleted": false,
+            "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00191-us-307-fix-sdw-run-command-mode-prompt\nerror: branch 'feature/00191-us-307-fix-sdw-run-command-mode-prompt' not found\n"
+          }
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 2,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 6144,
+            "polls": 2
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "enableParallelDAG": true,
+  "parallelDag": {
+    "enabled": true,
+    "execMode": "sequential",
+    "fallbackReason": "no-worktrees"
+  },
+  "worktreeDecision": {
+    "effective": false,
+    "source": "parallel-dag",
+    "fallbackReason": "no-worktrees"
+  },
+  "step2": {
+    "advisory": {
+      "signals": [
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00040-sdw-branching-strategy",
+          "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00040-sdw-branching-strategy",
+          "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-spec",
+          "path": ".sdw/specs/constitution/area-sdw-spec.md",
+          "specSlug": "00002-sdw-spec-management",
+          "snippet": "Current state sdw-spec owns the specification lifecycle: authoring, validation, registry synchronization, status transitions, import, archival, and drift repair. init bootstraps {specsDir}/index.specs.md ; list shows registered specifications with statuses and validation health; sync reconciles the registry against on-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-spec",
+          "path": ".sdw/specs/constitution/area-sdw-spec.md",
+          "specSlug": "00002-sdw-spec-management",
+          "snippet": "Prefix Feature --- --- 00002 SDW Spec Management Skill 00038 SDW Spec Drift Repair 00077 Bugfix Specification Type and Router Intent Support 00082 sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes) 00131 sdw-spec import: synthesized acceptance criteria are"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "scm",
+          "path": ".sdw/specs/constitution/area-scm.md",
+          "specSlug": "00051-issue-linkage-imported-scm-issues-close-",
+          "snippet": "Current state scm is the explicit source-control surface: one configured provider drives GitHub or Azure DevOps operations, repository automation runs through GitHub Actions, and imported tracker items close through the delivering pull request. scmProvider in .sdw/config.json selects the active provider ( github or azu"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "scm",
+          "path": ".sdw/specs/constitution/area-scm.md",
+          "specSlug": "00051-issue-linkage-imported-scm-issues-close-",
+          "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
+        }
+      ]
+    }
+  },
+  "exactFileCoverage": {
+    "exactFiles": [],
+    "entries": [],
+    "uncovered": [],
+    "note": "n/a: no Exact files declared"
+  },
+  "orderedStepCoverage": [],
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "309",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/309",
+    "head": "feature/00191-us-307-fix-sdw-run-command-mode-prompt",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 309,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 7172,
+    "branchCleanup": {
+      "enabled": true,
+      "remoteDeleted": true,
+      "localDeleted": false,
+      "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00191-us-307-fix-sdw-run-command-mode-prompt\nerror: branch 'feature/00191-us-307-fix-sdw-run-command-mode-prompt' not found\n"
+    }
+  },
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00191-us-307-fix-sdw-run-command-mode-prompt/run-1797614276089-00191-us-307-fix-sdw-run-comma/run-1797614276089-00191-us-307-fix-sdw-run-comma.retro.md",
+    "reportJson": ".sdw/state/00191-us-307-fix-sdw-run-command-mode-prompt/run-1797614276089-00191-us-307-fix-sdw-run-comma/run-1797614276089-00191-us-307-fix-sdw-run-comma.retro.json",
+    "error": null,
+    "ranAt": "2026-12-18T17:50:42.057Z"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 2,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6144,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797614276089-00191-us-307-fix-sdw-run-comma --root \"/home/jone/source/spec-driven-workflow\""
+}

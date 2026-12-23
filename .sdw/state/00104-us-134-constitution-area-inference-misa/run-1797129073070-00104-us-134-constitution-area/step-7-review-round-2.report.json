@@ -1,0 +1,37 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "errorCount": 0,
+  "warningCount": 0,
+  "suggestionCount": 2,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "mid-phrase-conjunction-truncates-leading-domain-phrase",
+      "file": "skills/sdw-project/scripts/sdw_project.cjs",
+      "line": 250,
+      "evidence": "leadingDomainTokens cuts the phrase at the FIRST occurrence of any starter token after index 0, not at a trailing clause: `const starterIndex = tokens.findIndex((token, index) => index > 0 && INCIDENTAL_CLAUSE_STARTERS.has(token));` with 'and' in the starter set (skills/sdw-project/scripts/sdw_project.cjs:243, :250-251). A coordinating 'and' that joins two leading nouns therefore deletes the second domain word. Reproduced black-box: a temp project spec `00110-us-140-audit-and-batch-workflows` titled \"Audit and batch workflows\" bootstraps to area `general`, while the pre-00104 inference (git d98340c) returns `sdw-batch`; `batch` here is a leading-phrase token, not an incidental trailing clause, so the documented rule (references/constitution_format.md:73, 'stopping at a trailing clause introduced by with/for/and/...') does not describe the actual behavior. Impact is latent only: comparing specArea() over all 90 files in .sdw/specs between d98340c and HEAD yields 0 area changes, so no currently folded spec regresses; the new suite has no case where a family word follows a mid-phrase conjunction (tests/sdw_project_constitution_area_inference.test.cjs:182 covers only position-4 words in starter-free phrases).",
+      "suggestedFix": " skills/sdw-project/scripts/sdw_project.cjs\n-const INCIDENTAL_CLAUSE_STARTERS = new Set(['with', 'for', 'and', 'while', 'via', 'using', 'when']);\n+const INCIDENTAL_CLAUSE_STARTERS = new Set(['with', 'for', 'while', 'via', 'using', 'when']);\n\n tests/sdw_project_constitution_area_inference.test.cjs\n+test('AC1 (00104): a coordinating and does not drop a leading domain word', (t) => {\n+  const { rows, areas } = bootstrapAreas(t, 'conjunction', [\n+    specFor('00110', 'us-140-audit-and-batch-workflows', 'Audit and batch workflows')\n+  ]);\n+  assert.equal(areas.get(rows[0].slug), 'sdw-batch');\n+});\n\nAlternative if any-occurrence truncation is the intended contract: make the reference state 'stops at the first with/for/and/... token anywhere in the phrase' instead of 'a trailing clause', and pin one conjunction case.",
+      "otherLocations": [
+        "skills/sdw-project/scripts/sdw_project.cjs:243",
+        "skills/sdw-project/references/constitution_format.md:73",
+        "tests/sdw_project_constitution_area_inference.test.cjs:182"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "reference-word-family-list-omits-inflected-forms-code-accepts",
+      "file": "skills/sdw-project/references/constitution_format.md",
+      "line": 73,
+      "evidence": "The reference states 'matching exact tokenized words only (`retro`, then `batch`, then `changelog`, then `security|secret|credentials`, then `packaging|install|hybrid`, then `scm|github|azure|tracker`, then `memory|memo|vault`)', but KEYWORD_AREAS (skills/sdw-project/scripts/sdw_project.cjs:233-241) also accepts forms absent from that list: retrospective/retrospectives, batches, changelogs, secrets, credential, package/packages/packaged, installs/installed/installing/installer/installers/installation/installations, trackers, memos, vaults. The omission is load-bearing, not cosmetic: the new test at tests/sdw_project_constitution_area_inference.test.cjs:206 asserts 00031 resolves to sdw-retro precisely because the code matches 'retrospective', a word the 'exact tokenized words only (retro, ...)' sentence does not enumerate. SKILL.md:62 describes the phrase window but names no family words at all, so the Tier-2 reference is the only place a maintainer would check the accepted vocabulary.",
+      "suggestedFix": " skills/sdw-project/references/constitution_format.md\n-5. **Keyword family**: ordered word families over the leading slug/title domain phrase (stopping at a trailing clause introduced by `with`/`for`/`and`/`while`/`via`/`using`/`when`), matching exact tokenized words only (`retro`, then `batch`, then `changelog`, then `security|secret|credentials`, then `packaging|install|hybrid`, then `scm|github|azure|tracker`, then `memory|memo|vault`), so a word inside a larger token (e.g. `secretary`) or only in a trailing clause does not assign the family area.\n+5. **Keyword family**: ordered word families over the leading slug/title domain phrase (stopping at a trailing clause introduced by `with`/`for`/`and`/`while`/`via`/`using`/`when`), matching exact tokenized words only (ordered roots `retro`/`retrospective`, `batch`, `changelog`, `security`/`secret`/`credential`, `package`/`packaging`/`install`/`installer`/`installation`/`hybrid`, `scm`/`github`/`azure`/`tracker`, `memory`/`memo`/`vault`, each plus its regular plural/inflected forms), so a word inside a larger token (e.g. `secretary`) or only in a trailing clause does not assign the family area.",
+      "otherLocations": [
+        "skills/sdw-project/scripts/sdw_project.cjs:233",
+        "tests/sdw_project_constitution_area_inference.test.cjs:206"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "No blocking findings; both round-1 findings are resolved and verified. Round-1 CR-001 (three-token window plus unskipped 'us-<n>' slug filler dropped legitimate domain words) is fixed: leadingDomainTokens now strips every leading numeric segment and 'us' (skills/sdw-project/scripts/sdw_project.cjs:247-249) and returns the full leading phrase (:250-251), and a old-vs-new specArea comparison over all 90 .sdw/specs files shows 0 area changes versus d98340c, while the reported misassignments ('... with credentials kept worker-local', '... with hybrid packaging for local install', 'Secretary ...') resolve to `general` and leading-keyword positives still resolve (security/packaging). Round-1 CR-002 (negative-only assertions) is fixed: the three misassignment cases now pin assert.equal(area, 'general') and a new position-4/leading-phrase case pins sdw-retro, scm, scm, scm (tests/sdw_project_constitution_area_inference.test.cjs:182-211); the hint/subsystem/token precedence tests are unchanged. Verification: node --test tests/sdw_project_constitution_area_inference.test.cjs -> 9/9 pass; constitution core+workflows suites -> 66/66 pass; full npm test -> 981 pass, 1 fail, 1 skipped, and the single failure ('00047 AC2: a zstd transcript is decoded frame by frame', tests/sdw_retro.test.cjs:750) is pre-existing and unrelated, reproducing identically on the pre-00104 tree extracted from commit d98340c (Node 26.14.0 vs the pinned Node 22 zstd decompress behavior). Two info findings remain: a mid-phrase 'and' truncates a legitimate leading domain word (latent, no current spec affected), and the Tier-2 reference under-enumerates the inflected family words the script accepts (notably 'retrospective', on which one new test depends). Scope is surgical: 6 changed files, all required by the spec, with spec status/index row and SKILL.md plus reference updated in the same delivery."
+}

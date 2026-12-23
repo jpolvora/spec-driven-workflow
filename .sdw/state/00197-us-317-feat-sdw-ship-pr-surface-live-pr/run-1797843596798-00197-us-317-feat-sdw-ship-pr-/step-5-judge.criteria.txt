@@ -1,0 +1,11 @@
+- AC1: When sdw-run Step 8 delegates delivery to sdw-ship-pr, the system shall stream the child process stderr progress lines to the operator terminal as they are produced.
+- AC2: When a non-dry-run Step 8 delegation starts, the system shall announce the pollable ship-pr log path before the child process starts.
+- AC3: When sdw-ship-pr runs with a run id or a spec slug and dry-run is off, the system shall append every log and warning line to the documented `ship-pr-<identity>.log` file under the resolved state directory.
+- AC4: When the delegated sdw-ship-pr process exits, the system shall log an sdw-run Step 8 completion line carrying the elapsed time and the child exit status or signal.
+- AC5: When a long synchronous ship-pr command (test gate, review-fix command, sdw-fixer delegation, or review-fix test command) returns or throws, the system shall log a finished-after or failed-after line carrying its elapsed time.
+- AC6: While sdw-ship-pr waits in the native check watch, the poll sleep, or the checks-start poll during a delegated run, the system shall show the existing elapsed progress lines on the operator terminal.
+- AC7: The system shall keep sdw-ship-pr `--json` stdout strictly parseable as the single JSON report, with progress confined to stderr and the log file.
+- AC8: The system shall preserve existing exit codes, convergence rounds, settle bounds, and the ship report shape.
+- AC9: If the ship-pr log file cannot be written, then the system shall continue the ship with console routing unchanged.
+- AC10: While a ship-pr run is dry-run or carries no run id and no spec slug, the system shall write no log file.
+- AC11: The system shall pass the full `npm test` suite on Node 22.

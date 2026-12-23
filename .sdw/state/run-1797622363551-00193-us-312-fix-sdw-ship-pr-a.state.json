@@ -1,0 +1,1387 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797622363551-00193-us-312-fix-sdw-ship-pr-a",
+  "specSlug": "00193-us-312-fix-sdw-ship-pr-already-merged-o",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00193-us-312-fix-sdw-ship-pr-already-merged-o.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-18T19:32:43.553Z",
+  "updatedAt": "2026-12-18T20:38:56.248Z",
+  "baseCommit": "302dc892ac8ba718b68f1b53aa4207e948932d4c",
+  "refineMode": false,
+  "mode": "full",
+  "turboForced": false,
+  "turboAuto": false,
+  "turboFallback": null,
+  "verification": {
+    "testScope": "affected",
+    "affectedTestCommandPresent": true,
+    "fullTests": false
+  },
+  "dag": {
+    "maxUnits": 5,
+    "maxAcsPerUnit": 8,
+    "maxFilesPerUnit": 5
+  },
+  "deliveryCommitCreated": true,
+  "branch": "feature/00193-us-312-fix-sdw-ship-pr-already-merged-o",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00193-us-312-fix-sdw-ship-pr-already-merged-o",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "synced",
+    "reason": null,
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-18T20:38:52.106Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "48f4daa0f1ace8269049cfe6b8e2e55b2bddbaea",
+  "reviewCommit": "48f4daa0f1ace8269049cfe6b8e2e55b2bddbaea",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "00193-us-312-fix-sdw-ship-pr-already-merged-o — Test Authoring (Core Logic & Foundation)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_scm_provider.test.cjs",
+        "tests/sdw_ship_pr.test.cjs",
+        "tests/sdw_ship_pr_merge_settle.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Re-running `sdw-ship-pr` for a head branch that carries both a historical merged pull request and a current open pull request into the same base converges the open pull request, so recurring lanes such as `develop` into `master` releases can be driven through the skill adapter end to end.",
+      "testPlan": "Active-PR lookup throws: treated as no active observation and the existing catch fall-through sends the run through the gates, matching today failure posture.",
+      "contextPrompt": "You are authoring tests for Task 1 of \"00193-us-312-fix-sdw-ship-pr-already-merged-o\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When an OPEN pull request and a MERGED pull request both exist for the same head and base, the system shall reuse and converge the OPEN pull request instead of reporting the MERGED pull request as delivered.\n- AC2: When no OPEN pull request exists and the merged pull request head commit equals current HEAD, the system shall report the merged delivery and exit 0 without calling createPullRequest.\n- AC3: When current HEAD differs from the merged pull request head commit, the system shall continue through the pre-PR gates and the create/reuse flow instead of reporting delivered.\n\nArchitectural Approach:\nRe-running `sdw-ship-pr` for a head branch that carries both a historical merged pull request and a current open pull request into the same base converges the open pull request, so recurring lanes such as `develop` into `master` releases can be driven through the skill adapter end to end.\n\nTest Plan:\nActive-PR lookup throws: treated as no active observation and the existing catch fall-through sends the run through the gates, matching today failure posture."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "00193-us-312-fix-sdw-ship-pr-already-merged-o — Core Logic & Foundation",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+        "skills/sdw-spec/scripts/providers/github.cjs",
+        "skills/sdw-spec/scripts/providers/ado.cjs",
+        "skills/sdw-spec/scripts/validate_spec.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Re-running `sdw-ship-pr` for a head branch that carries both a historical merged pull request and a current open pull request into the same base converges the open pull request, so recurring lanes such as `develop` into `master` releases can be driven through the skill adapter end to end.",
+      "testPlan": "Active-PR lookup throws: treated as no active observation and the existing catch fall-through sends the run through the gates, matching today failure posture.",
+      "contextPrompt": "You are implementing Task 1 for \"00193-us-312-fix-sdw-ship-pr-already-merged-o\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When an OPEN pull request and a MERGED pull request both exist for the same head and base, the system shall reuse and converge the OPEN pull request instead of reporting the MERGED pull request as delivered.\n- AC2: When no OPEN pull request exists and the merged pull request head commit equals current HEAD, the system shall report the merged delivery and exit 0 without calling createPullRequest.\n- AC3: When current HEAD differs from the merged pull request head commit, the system shall continue through the pre-PR gates and the create/reuse flow instead of reporting delivered.\n\nArchitectural Approach:\nRe-running `sdw-ship-pr` for a head branch that carries both a historical merged pull request and a current open pull request into the same base converges the open pull request, so recurring lanes such as `develop` into `master` releases can be driven through the skill adapter end to end.\n\nTest Plan:\nActive-PR lookup throws: treated as no active observation and the existing catch fall-through sends the run through the gates, matching today failure posture."
+    },
+    {
+      "id": "task-2-test",
+      "role": "test_author",
+      "title": "00193-us-312-fix-sdw-ship-pr-already-merged-o — Test Authoring (Workflows & Integration)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC4",
+        "AC5"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_scm_provider.test.cjs",
+        "tests/sdw_ship_pr.test.cjs",
+        "tests/sdw_ship_pr_merge_settle.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Re-running `sdw-ship-pr` for a head branch that carries both a historical merged pull request and a current open pull request into the same base converges the open pull request, so recurring lanes such as `develop` into `master` releases can be driven through the skill adapter end to end.",
+      "testPlan": "Active-PR lookup throws: treated as no active observation and the existing catch fall-through sends the run through the gates, matching today failure posture.",
+      "contextPrompt": "You are authoring tests for Task 2 of \"00193-us-312-fix-sdw-ship-pr-already-merged-o\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: When multiple MERGED rows match the head and base, the GitHub adapter `findMergedPullRequest` shall return the row with the latest `mergedAt`, including its `headRefOid`.\n- AC5: The full `npm test` suite shall pass on Node 22.\n\nArchitectural Approach:\nRe-running `sdw-ship-pr` for a head branch that carries both a historical merged pull request and a current open pull request into the same base converges the open pull request, so recurring lanes such as `develop` into `master` releases can be driven through the skill adapter end to end.\n\nTest Plan:\nActive-PR lookup throws: treated as no active observation and the existing catch fall-through sends the run through the gates, matching today failure posture."
+    },
+    {
+      "id": "task-2-impl",
+      "role": "implementation",
+      "title": "00193-us-312-fix-sdw-ship-pr-already-merged-o — Workflows & Integration",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC4",
+        "AC5"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+        "skills/sdw-spec/scripts/providers/github.cjs",
+        "skills/sdw-spec/scripts/providers/ado.cjs",
+        "skills/sdw-spec/scripts/validate_spec.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Re-running `sdw-ship-pr` for a head branch that carries both a historical merged pull request and a current open pull request into the same base converges the open pull request, so recurring lanes such as `develop` into `master` releases can be driven through the skill adapter end to end.",
+      "testPlan": "Active-PR lookup throws: treated as no active observation and the existing catch fall-through sends the run through the gates, matching today failure posture.",
+      "contextPrompt": "You are implementing Task 2 for \"00193-us-312-fix-sdw-ship-pr-already-merged-o\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: When multiple MERGED rows match the head and base, the GitHub adapter `findMergedPullRequest` shall return the row with the latest `mergedAt`, including its `headRefOid`.\n- AC5: The full `npm test` suite shall pass on Node 22.\n\nArchitectural Approach:\nRe-running `sdw-ship-pr` for a head branch that carries both a historical merged pull request and a current open pull request into the same base converges the open pull request, so recurring lanes such as `develop` into `master` releases can be driven through the skill adapter end to end.\n\nTest Plan:\nActive-PR lookup throws: treated as no active observation and the existing catch fall-through sends the run through the gates, matching today failure posture."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-18T19:32:43.562Z",
+      "completedAt": "2026-12-18T19:32:43.564Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-18T19:32:43.566Z",
+      "completedAt": "2026-12-18T19:32:50.257Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+            "skills/sdw-spec/scripts/providers/github.cjs",
+            "skills/sdw-spec/scripts/providers/ado.cjs",
+            "tests/sdw_scm_provider.test.cjs",
+            "tests/sdw_ship_pr.test.cjs",
+            "tests/sdw_ship_pr_merge_settle.test.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs"
+          ],
+          "architecturalApproach": "Re-running `sdw-ship-pr` for a head branch that carries both a historical merged pull request and a current open pull request into the same base converges the open pull request, so recurring lanes such as `develop` into `master` releases can be driven through the skill adapter end to end.",
+          "testPlan": "Active-PR lookup throws: treated as no active observation and the existing catch fall-through sends the run through the gates, matching today failure posture."
+        },
+        "advisory": {
+          "signals": [
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00040-sdw-branching-strategy",
+              "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00040-sdw-branching-strategy",
+              "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "scm",
+              "path": ".sdw/specs/constitution/area-scm.md",
+              "specSlug": "00011-github-actions-integration",
+              "snippet": "Current state scm is the explicit source-control surface: one configured provider drives GitHub or Azure DevOps operations, repository automation runs through GitHub Actions, and imported tracker items close through the delivering pull request. scmProvider in .sdw/config.json selects the active provider ( github or azu"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "scm",
+              "path": ".sdw/specs/constitution/area-scm.md",
+              "specSlug": "00011-github-actions-integration",
+              "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-batch",
+              "path": ".sdw/specs/constitution/area-sdw-batch.md",
+              "specSlug": "00039-sdw-batch-skill",
+              "snippet": "Current state sdw-batch coordinates a queue of specifications by delegating each item to sdw-run as an independent single-specification run; the batch only queues, waits, and records outcomes. run <specPath...> validates every specification path before creating anything, then writes the queue manifest at .sdw/state/bat"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-batch",
+              "path": ".sdw/specs/constitution/area-sdw-batch.md",
+              "specSlug": "00039-sdw-batch-skill",
+              "snippet": "Prefix Feature --- --- 00039 SDW Batch Skill — Multi-Spec Queue Delegating to Single sdw-orch Runs 00046 Unattended Batch Retro Follow-Up — Queued Specs From Retrospective Candidates 00095 fix: sdw-batch shall await pull-request convergence and merge before starting the next queued spec 00107 Retro RETRO-001: sdw-batch"
+            }
+          ]
+        }
+      },
+      "artifact": ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/00193-us-312-fix-sdw-ship-pr-already-merged-o-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-18T19:32:50.264Z",
+      "completedAt": "2026-12-18T19:32:50.280Z",
+      "output": {
+        "complexity": {
+          "acCount": 5,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "standard",
+          "isComplex": false
+        },
+        "execMode": "sequential",
+        "fallbackReason": "no-worktrees",
+        "taskCount": 2,
+        "totalTasks": 4,
+        "levels": [
+          [
+            "task-1-test",
+            "task-1-impl"
+          ],
+          [
+            "task-2-test",
+            "task-2-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": false,
+          "disjointPairs": [],
+          "overlappingPairs": [
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ]
+          ]
+        },
+        "taskFileDisjointness": {
+          "disjoint": false,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ],
+            [
+              "task-1-test",
+              "task-2-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-2-test"
+            ],
+            [
+              "task-2-test",
+              "task-2-impl"
+            ]
+          ],
+          "overlappingPairs": [
+            [
+              "task-1-test",
+              "task-2-test"
+            ],
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ]
+          ]
+        },
+        "exactFileCoverage": {
+          "exactFiles": [],
+          "entries": [],
+          "uncovered": [],
+          "note": "n/a: no Exact files declared"
+        },
+        "orderedStepCoverage": [],
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00193-us-312-fix-sdw-ship-pr-already-merged-o — Test Authoring (Core Logic & Foundation)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_scm_provider.test.cjs",
+              "tests/sdw_ship_pr.test.cjs",
+              "tests/sdw_ship_pr_merge_settle.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Re-running `sdw-ship-pr` for a head branch that carries both a historical merged pull request and a current open pull request into the same base converges the open pull request, so recurring lanes such as `develop` into `master` releases can be driven through the skill adapter end to end.",
+            "testPlan": "Active-PR lookup throws: treated as no active observation and the existing catch fall-through sends the run through the gates, matching today failure posture.",
+            "contextPrompt": "You are authoring tests for Task 1 of \"00193-us-312-fix-sdw-ship-pr-already-merged-o\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When an OPEN pull request and a MERGED pull request both exist for the same head and base, the system shall reuse and converge the OPEN pull request instead of reporting the MERGED pull request as delivered.\n- AC2: When no OPEN pull request exists and the merged pull request head commit equals current HEAD, the system shall report the merged delivery and exit 0 without calling createPullRequest.\n- AC3: When current HEAD differs from the merged pull request head commit, the system shall continue through the pre-PR gates and the create/reuse flow instead of reporting delivered.\n\nArchitectural Approach:\nRe-running `sdw-ship-pr` for a head branch that carries both a historical merged pull request and a current open pull request into the same base converges the open pull request, so recurring lanes such as `develop` into `master` releases can be driven through the skill adapter end to end.\n\nTest Plan:\nActive-PR lookup throws: treated as no active observation and the existing catch fall-through sends the run through the gates, matching today failure posture."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00193-us-312-fix-sdw-ship-pr-already-merged-o — Core Logic & Foundation",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+              "skills/sdw-spec/scripts/providers/github.cjs",
+              "skills/sdw-spec/scripts/providers/ado.cjs",
+              "skills/sdw-spec/scripts/validate_spec.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Re-running `sdw-ship-pr` for a head branch that carries both a historical merged pull request and a current open pull request into the same base converges the open pull request, so recurring lanes such as `develop` into `master` releases can be driven through the skill adapter end to end.",
+            "testPlan": "Active-PR lookup throws: treated as no active observation and the existing catch fall-through sends the run through the gates, matching today failure posture.",
+            "contextPrompt": "You are implementing Task 1 for \"00193-us-312-fix-sdw-ship-pr-already-merged-o\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When an OPEN pull request and a MERGED pull request both exist for the same head and base, the system shall reuse and converge the OPEN pull request instead of reporting the MERGED pull request as delivered.\n- AC2: When no OPEN pull request exists and the merged pull request head commit equals current HEAD, the system shall report the merged delivery and exit 0 without calling createPullRequest.\n- AC3: When current HEAD differs from the merged pull request head commit, the system shall continue through the pre-PR gates and the create/reuse flow instead of reporting delivered.\n\nArchitectural Approach:\nRe-running `sdw-ship-pr` for a head branch that carries both a historical merged pull request and a current open pull request into the same base converges the open pull request, so recurring lanes such as `develop` into `master` releases can be driven through the skill adapter end to end.\n\nTest Plan:\nActive-PR lookup throws: treated as no active observation and the existing catch fall-through sends the run through the gates, matching today failure posture."
+          },
+          {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00193-us-312-fix-sdw-ship-pr-already-merged-o — Test Authoring (Workflows & Integration)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC4",
+              "AC5"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_scm_provider.test.cjs",
+              "tests/sdw_ship_pr.test.cjs",
+              "tests/sdw_ship_pr_merge_settle.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Re-running `sdw-ship-pr` for a head branch that carries both a historical merged pull request and a current open pull request into the same base converges the open pull request, so recurring lanes such as `develop` into `master` releases can be driven through the skill adapter end to end.",
+            "testPlan": "Active-PR lookup throws: treated as no active observation and the existing catch fall-through sends the run through the gates, matching today failure posture.",
+            "contextPrompt": "You are authoring tests for Task 2 of \"00193-us-312-fix-sdw-ship-pr-already-merged-o\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: When multiple MERGED rows match the head and base, the GitHub adapter `findMergedPullRequest` shall return the row with the latest `mergedAt`, including its `headRefOid`.\n- AC5: The full `npm test` suite shall pass on Node 22.\n\nArchitectural Approach:\nRe-running `sdw-ship-pr` for a head branch that carries both a historical merged pull request and a current open pull request into the same base converges the open pull request, so recurring lanes such as `develop` into `master` releases can be driven through the skill adapter end to end.\n\nTest Plan:\nActive-PR lookup throws: treated as no active observation and the existing catch fall-through sends the run through the gates, matching today failure posture."
+          },
+          {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00193-us-312-fix-sdw-ship-pr-already-merged-o — Workflows & Integration",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC4",
+              "AC5"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+              "skills/sdw-spec/scripts/providers/github.cjs",
+              "skills/sdw-spec/scripts/providers/ado.cjs",
+              "skills/sdw-spec/scripts/validate_spec.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Re-running `sdw-ship-pr` for a head branch that carries both a historical merged pull request and a current open pull request into the same base converges the open pull request, so recurring lanes such as `develop` into `master` releases can be driven through the skill adapter end to end.",
+            "testPlan": "Active-PR lookup throws: treated as no active observation and the existing catch fall-through sends the run through the gates, matching today failure posture.",
+            "contextPrompt": "You are implementing Task 2 for \"00193-us-312-fix-sdw-ship-pr-already-merged-o\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: When multiple MERGED rows match the head and base, the GitHub adapter `findMergedPullRequest` shall return the row with the latest `mergedAt`, including its `headRefOid`.\n- AC5: The full `npm test` suite shall pass on Node 22.\n\nArchitectural Approach:\nRe-running `sdw-ship-pr` for a head branch that carries both a historical merged pull request and a current open pull request into the same base converges the open pull request, so recurring lanes such as `develop` into `master` releases can be driven through the skill adapter end to end.\n\nTest Plan:\nActive-PR lookup throws: treated as no active observation and the existing catch fall-through sends the run through the gates, matching today failure posture."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/00193-us-312-fix-sdw-ship-pr-already-merged-o-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00193-us-312-fix-sdw-ship-pr-already-merged-o — Test Authoring (Core Logic & Foundation)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_scm_provider.test.cjs",
+            "tests/sdw_ship_pr.test.cjs",
+            "tests/sdw_ship_pr_merge_settle.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Re-running `sdw-ship-pr` for a head branch that carries both a historical merged pull request and a current open pull request into the same base converges the open pull request, so recurring lanes such as `develop` into `master` releases can be driven through the skill adapter end to end.",
+          "testPlan": "Active-PR lookup throws: treated as no active observation and the existing catch fall-through sends the run through the gates, matching today failure posture.",
+          "contextPrompt": "You are authoring tests for Task 1 of \"00193-us-312-fix-sdw-ship-pr-already-merged-o\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When an OPEN pull request and a MERGED pull request both exist for the same head and base, the system shall reuse and converge the OPEN pull request instead of reporting the MERGED pull request as delivered.\n- AC2: When no OPEN pull request exists and the merged pull request head commit equals current HEAD, the system shall report the merged delivery and exit 0 without calling createPullRequest.\n- AC3: When current HEAD differs from the merged pull request head commit, the system shall continue through the pre-PR gates and the create/reuse flow instead of reporting delivered.\n\nArchitectural Approach:\nRe-running `sdw-ship-pr` for a head branch that carries both a historical merged pull request and a current open pull request into the same base converges the open pull request, so recurring lanes such as `develop` into `master` releases can be driven through the skill adapter end to end.\n\nTest Plan:\nActive-PR lookup throws: treated as no active observation and the existing catch fall-through sends the run through the gates, matching today failure posture."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00193-us-312-fix-sdw-ship-pr-already-merged-o — Core Logic & Foundation",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+            "skills/sdw-spec/scripts/providers/github.cjs",
+            "skills/sdw-spec/scripts/providers/ado.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Re-running `sdw-ship-pr` for a head branch that carries both a historical merged pull request and a current open pull request into the same base converges the open pull request, so recurring lanes such as `develop` into `master` releases can be driven through the skill adapter end to end.",
+          "testPlan": "Active-PR lookup throws: treated as no active observation and the existing catch fall-through sends the run through the gates, matching today failure posture.",
+          "contextPrompt": "You are implementing Task 1 for \"00193-us-312-fix-sdw-ship-pr-already-merged-o\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When an OPEN pull request and a MERGED pull request both exist for the same head and base, the system shall reuse and converge the OPEN pull request instead of reporting the MERGED pull request as delivered.\n- AC2: When no OPEN pull request exists and the merged pull request head commit equals current HEAD, the system shall report the merged delivery and exit 0 without calling createPullRequest.\n- AC3: When current HEAD differs from the merged pull request head commit, the system shall continue through the pre-PR gates and the create/reuse flow instead of reporting delivered.\n\nArchitectural Approach:\nRe-running `sdw-ship-pr` for a head branch that carries both a historical merged pull request and a current open pull request into the same base converges the open pull request, so recurring lanes such as `develop` into `master` releases can be driven through the skill adapter end to end.\n\nTest Plan:\nActive-PR lookup throws: treated as no active observation and the existing catch fall-through sends the run through the gates, matching today failure posture."
+        },
+        {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00193-us-312-fix-sdw-ship-pr-already-merged-o — Test Authoring (Workflows & Integration)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC4",
+            "AC5"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_scm_provider.test.cjs",
+            "tests/sdw_ship_pr.test.cjs",
+            "tests/sdw_ship_pr_merge_settle.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Re-running `sdw-ship-pr` for a head branch that carries both a historical merged pull request and a current open pull request into the same base converges the open pull request, so recurring lanes such as `develop` into `master` releases can be driven through the skill adapter end to end.",
+          "testPlan": "Active-PR lookup throws: treated as no active observation and the existing catch fall-through sends the run through the gates, matching today failure posture.",
+          "contextPrompt": "You are authoring tests for Task 2 of \"00193-us-312-fix-sdw-ship-pr-already-merged-o\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: When multiple MERGED rows match the head and base, the GitHub adapter `findMergedPullRequest` shall return the row with the latest `mergedAt`, including its `headRefOid`.\n- AC5: The full `npm test` suite shall pass on Node 22.\n\nArchitectural Approach:\nRe-running `sdw-ship-pr` for a head branch that carries both a historical merged pull request and a current open pull request into the same base converges the open pull request, so recurring lanes such as `develop` into `master` releases can be driven through the skill adapter end to end.\n\nTest Plan:\nActive-PR lookup throws: treated as no active observation and the existing catch fall-through sends the run through the gates, matching today failure posture."
+        },
+        {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00193-us-312-fix-sdw-ship-pr-already-merged-o — Workflows & Integration",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC4",
+            "AC5"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+            "skills/sdw-spec/scripts/providers/github.cjs",
+            "skills/sdw-spec/scripts/providers/ado.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Re-running `sdw-ship-pr` for a head branch that carries both a historical merged pull request and a current open pull request into the same base converges the open pull request, so recurring lanes such as `develop` into `master` releases can be driven through the skill adapter end to end.",
+          "testPlan": "Active-PR lookup throws: treated as no active observation and the existing catch fall-through sends the run through the gates, matching today failure posture.",
+          "contextPrompt": "You are implementing Task 2 for \"00193-us-312-fix-sdw-ship-pr-already-merged-o\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: When multiple MERGED rows match the head and base, the GitHub adapter `findMergedPullRequest` shall return the row with the latest `mergedAt`, including its `headRefOid`.\n- AC5: The full `npm test` suite shall pass on Node 22.\n\nArchitectural Approach:\nRe-running `sdw-ship-pr` for a head branch that carries both a historical merged pull request and a current open pull request into the same base converges the open pull request, so recurring lanes such as `develop` into `master` releases can be driven through the skill adapter end to end.\n\nTest Plan:\nActive-PR lookup throws: treated as no active observation and the existing catch fall-through sends the run through the gates, matching today failure posture."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-18T20:02:26.610Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00193-us-312-fix-sdw-ship-pr-already-merged-o — Test Authoring (Core Logic & Foundation)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-18T19:32:50.286Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/hy4-flash",
+            "effort": "default",
+            "requestedEffort": "default",
+            "effectiveEffort": "default",
+            "commitSha": "1a01167272f993a1efbf15ac55b5a78930bf5ff4",
+            "checkpointTag": "sdw-checkpoint-run-1797622363551-00193-us-312-fix-sdw-ship-pr-a-task-1-test",
+            "filesChanged": [
+              "tests/sdw_ship_pr.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "Appended five tests to tests/sdw_ship_pr.test.cjs that pin AC1 active-over-merged precedence, AC2 preserved merged delivery with matching head, AC3 stale-merged head guard, plus a legacy-row and a multi-attempt sequence regression pin. No production file was modified. AC1, AC3, and the sequence test are honest TDD reds against baseline; AC2 and legacy tests pass as regression pins. The two other exact-file paths are waived with reasons because they target criteria owned elsewhere.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-18T19:38:05.009Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00193-us-312-fix-sdw-ship-pr-already-merged-o — Core Logic & Foundation",
+            "status": "completed",
+            "promptPath": ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-18T19:38:05.150Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/hy4-flash",
+            "effort": "default",
+            "requestedEffort": "default",
+            "effectiveEffort": "default",
+            "commitSha": "579d2f7f50d94dc4969c62deba53f731509482dd",
+            "checkpointTag": "sdw-checkpoint-run-1797622363551-00193-us-312-fix-sdw-ship-pr-a-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+              "skills/sdw-spec/scripts/providers/github.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "Added active-over-merged precedence plus a head-commit guard to the sdw-ship-pr observation block and passed headRefOid through GitHub findMergedPullRequest, satisfying AC1/AC2/AC3. Invariants considered: active state outranks merged state; a merged row only reports delivered while its head oid equals current HEAD; rows without headRefOid keep the spec 00180 early exit; failed active/merged/HEAD reads fall through to the fail-closed pre-PR gates; CLOSED and no-PR paths unchanged. Sibling writers checked: this observation block is the only producer combining active and merged reads, createPullRequest reuse and ADO/base adapters were left unchanged (ADO head oid and latest-merged selection are out of scope / owned by other tasks); differential corpus diff count = 0 across 6 in-repo-shaped PR rows, with 148 focused regression tests passing.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-18T19:42:31.514Z"
+          },
+          "task-2-test": {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00193-us-312-fix-sdw-ship-pr-already-merged-o — Test Authoring (Workflows & Integration)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/task-task-2-test.prompt.md",
+            "evidencePath": ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/task-task-2-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "sequence": 3,
+            "dispatchedAt": "2026-12-18T19:42:31.642Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/hy4-flash",
+            "effort": "default",
+            "requestedEffort": "default",
+            "effectiveEffort": "default",
+            "commitSha": "97fdfc280e9a58ff290eb1784f07353cb0ad5e91",
+            "checkpointTag": "sdw-checkpoint-run-1797622363551-00193-us-312-fix-sdw-ship-pr-a-task-2-test",
+            "filesChanged": [
+              "tests/sdw_scm_provider.test.cjs",
+              "tests/sdw_ship_pr.test.cjs"
+            ],
+            "acIds": [
+              "AC4"
+            ],
+            "summary": "Authored five AC4 tests without touching production code: four in tests/sdw_scm_provider.test.cjs pinning that GitHub findMergedPullRequest selects the MERGED row with the latest mergedAt among several head/base matches and returns that row's headRefOid (plus exact-null fallback pins for legacy/no-match rows), and one in tests/sdw_ship_pr.test.cjs pinning the named consumer (the ship-pr observation block) honoring that selection. The three selection assertions are honest TDD reds against baseline (first-match instead of latest-merged); the two fallback pins pass. Existing assertions are untouched. AC5 (full npm test green) is a post-implementation gate: it is red by design here and is owned by task-2-impl; tests/sdw_ship_pr_merge_settle.test.cjs is waived because it carries no 00193 cases.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-18T19:50:34.623Z"
+          },
+          "task-2-impl": {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00193-us-312-fix-sdw-ship-pr-already-merged-o — Workflows & Integration",
+            "status": "completed",
+            "promptPath": ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/task-task-2-impl.prompt.md",
+            "evidencePath": ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/task-task-2-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "sequence": 4,
+            "dispatchedAt": "2026-12-18T19:50:34.753Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/hy4-flash",
+            "effort": "default",
+            "requestedEffort": "default",
+            "effectiveEffort": "default",
+            "commitSha": "d766e95042f91a4ae86d189d81190cf084002c6d",
+            "checkpointTag": "sdw-checkpoint-run-1797622363551-00193-us-312-fix-sdw-ship-pr-a-task-2-impl",
+            "filesChanged": [
+              "skills/sdw-spec/scripts/providers/github.cjs"
+            ],
+            "acIds": [
+              "AC4",
+              "AC5"
+            ],
+            "summary": "Changed GitHub findMergedPullRequest to filter all matching MERGED rows and return the one with the latest mergedAt (Date.parse ordering, legacy rows without mergedAt keep first-match tie behavior) while preserving the existing headRefOid and mergedAt passthrough, satisfying AC4; the AC4 consumer test and full npm test suite pass on Node 22 (AC5). Invariants considered: active state outranks merged state and head-oid equality is decided by the ship-pr caller (unchanged); among merged rows the latest mergedAt wins; head/base filters still exclude wrong-base rows; rows lacking headRefOid map to null and rows lacking mergedAt are ordered as time 0. Sibling writers checked: the ship-pr observation block is the sole consumer of findMergedPullRequest (task-1-impl owns it and needs no further edit); ADO/base adapters and the createPullRequest reuse path were left untouched; no shared state files are written. Differential corpus diff count: 2 selection changes (intended) and 0 field-mapping changes across 7 fixtures.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-18T19:59:44.699Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 161611,
+            "scope": "affected",
+            "fallbackReason": "shared-delta",
+            "selected": [],
+            "total": 164,
+            "selectorMs": 203,
+            "treeFingerprint": "a585ecce21380e713acf901e3c76765a59c17f7a7b0ccedaa7321f374efd301f",
+            "treeHash": "b2fe561ac5c5a5db4b4a5a567de3a997e4858f4087917941bc9feb133eae1436",
+            "head": "d766e95042f91a4ae86d189d81190cf084002c6d",
+            "recordedAt": "2026-12-18T20:02:26.603Z",
+            "gateRecordFile": ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o.gate-record.json"
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00193-us-312-fix-sdw-ship-pr-already-merged-o — Test Authoring (Core Logic & Foundation)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-18T19:32:50.286Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/hy4-flash",
+          "effort": "default",
+          "requestedEffort": "default",
+          "effectiveEffort": "default",
+          "commitSha": "1a01167272f993a1efbf15ac55b5a78930bf5ff4",
+          "checkpointTag": "sdw-checkpoint-run-1797622363551-00193-us-312-fix-sdw-ship-pr-a-task-1-test",
+          "filesChanged": [
+            "tests/sdw_ship_pr.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "Appended five tests to tests/sdw_ship_pr.test.cjs that pin AC1 active-over-merged precedence, AC2 preserved merged delivery with matching head, AC3 stale-merged head guard, plus a legacy-row and a multi-attempt sequence regression pin. No production file was modified. AC1, AC3, and the sequence test are honest TDD reds against baseline; AC2 and legacy tests pass as regression pins. The two other exact-file paths are waived with reasons because they target criteria owned elsewhere.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-18T19:38:05.009Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00193-us-312-fix-sdw-ship-pr-already-merged-o — Core Logic & Foundation",
+          "status": "completed",
+          "promptPath": ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-18T19:38:05.150Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/hy4-flash",
+          "effort": "default",
+          "requestedEffort": "default",
+          "effectiveEffort": "default",
+          "commitSha": "579d2f7f50d94dc4969c62deba53f731509482dd",
+          "checkpointTag": "sdw-checkpoint-run-1797622363551-00193-us-312-fix-sdw-ship-pr-a-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+            "skills/sdw-spec/scripts/providers/github.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "Added active-over-merged precedence plus a head-commit guard to the sdw-ship-pr observation block and passed headRefOid through GitHub findMergedPullRequest, satisfying AC1/AC2/AC3. Invariants considered: active state outranks merged state; a merged row only reports delivered while its head oid equals current HEAD; rows without headRefOid keep the spec 00180 early exit; failed active/merged/HEAD reads fall through to the fail-closed pre-PR gates; CLOSED and no-PR paths unchanged. Sibling writers checked: this observation block is the only producer combining active and merged reads, createPullRequest reuse and ADO/base adapters were left unchanged (ADO head oid and latest-merged selection are out of scope / owned by other tasks); differential corpus diff count = 0 across 6 in-repo-shaped PR rows, with 148 focused regression tests passing.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-18T19:42:31.514Z"
+        },
+        "task-2-test": {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00193-us-312-fix-sdw-ship-pr-already-merged-o — Test Authoring (Workflows & Integration)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/task-task-2-test.prompt.md",
+          "evidencePath": ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/task-task-2-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "sequence": 3,
+          "dispatchedAt": "2026-12-18T19:42:31.642Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/hy4-flash",
+          "effort": "default",
+          "requestedEffort": "default",
+          "effectiveEffort": "default",
+          "commitSha": "97fdfc280e9a58ff290eb1784f07353cb0ad5e91",
+          "checkpointTag": "sdw-checkpoint-run-1797622363551-00193-us-312-fix-sdw-ship-pr-a-task-2-test",
+          "filesChanged": [
+            "tests/sdw_scm_provider.test.cjs",
+            "tests/sdw_ship_pr.test.cjs"
+          ],
+          "acIds": [
+            "AC4"
+          ],
+          "summary": "Authored five AC4 tests without touching production code: four in tests/sdw_scm_provider.test.cjs pinning that GitHub findMergedPullRequest selects the MERGED row with the latest mergedAt among several head/base matches and returns that row's headRefOid (plus exact-null fallback pins for legacy/no-match rows), and one in tests/sdw_ship_pr.test.cjs pinning the named consumer (the ship-pr observation block) honoring that selection. The three selection assertions are honest TDD reds against baseline (first-match instead of latest-merged); the two fallback pins pass. Existing assertions are untouched. AC5 (full npm test green) is a post-implementation gate: it is red by design here and is owned by task-2-impl; tests/sdw_ship_pr_merge_settle.test.cjs is waived because it carries no 00193 cases.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-18T19:50:34.623Z"
+        },
+        "task-2-impl": {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00193-us-312-fix-sdw-ship-pr-already-merged-o — Workflows & Integration",
+          "status": "completed",
+          "promptPath": ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/task-task-2-impl.prompt.md",
+          "evidencePath": ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/task-task-2-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "sequence": 4,
+          "dispatchedAt": "2026-12-18T19:50:34.753Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/hy4-flash",
+          "effort": "default",
+          "requestedEffort": "default",
+          "effectiveEffort": "default",
+          "commitSha": "d766e95042f91a4ae86d189d81190cf084002c6d",
+          "checkpointTag": "sdw-checkpoint-run-1797622363551-00193-us-312-fix-sdw-ship-pr-a-task-2-impl",
+          "filesChanged": [
+            "skills/sdw-spec/scripts/providers/github.cjs"
+          ],
+          "acIds": [
+            "AC4",
+            "AC5"
+          ],
+          "summary": "Changed GitHub findMergedPullRequest to filter all matching MERGED rows and return the one with the latest mergedAt (Date.parse ordering, legacy rows without mergedAt keep first-match tie behavior) while preserving the existing headRefOid and mergedAt passthrough, satisfying AC4; the AC4 consumer test and full npm test suite pass on Node 22 (AC5). Invariants considered: active state outranks merged state and head-oid equality is decided by the ship-pr caller (unchanged); among merged rows the latest mergedAt wins; head/base filters still exclude wrong-base rows; rows lacking headRefOid map to null and rows lacking mergedAt are ordered as time 0. Sibling writers checked: the ship-pr observation block is the sole consumer of findMergedPullRequest (task-1-impl owns it and needs no further edit); ADO/base adapters and the createPullRequest reuse path were left untouched; no shared state files are written. Differential corpus diff count: 2 selection changes (intended) and 0 field-mapping changes across 7 fixtures.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-18T19:59:44.699Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 161611,
+          "scope": "affected",
+          "fallbackReason": "shared-delta",
+          "selected": [],
+          "total": 164,
+          "selectorMs": 203,
+          "treeFingerprint": "a585ecce21380e713acf901e3c76765a59c17f7a7b0ccedaa7321f374efd301f",
+          "treeHash": "b2fe561ac5c5a5db4b4a5a567de3a997e4858f4087917941bc9feb133eae1436",
+          "head": "d766e95042f91a4ae86d189d81190cf084002c6d",
+          "recordedAt": "2026-12-18T20:02:26.603Z",
+          "gateRecordFile": ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o.gate-record.json"
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "activeTaskIds": [],
+        "sequence": 4,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {},
+          "head": "97fdfc280e9a58ff290eb1784f07353cb0ad5e91"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-18T20:02:30.084Z",
+      "completedAt": "2026-12-18T20:21:14.775Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 9,
+        "totalAcs": 5,
+        "verifiedCount": 5,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "When an OPEN pull request and a MERGED pull request both exist for the same head and base, the system shall reuse and converge the OPEN pull request instead of reporting the MERGED pull request as delivered.",
+            "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1692-1713 (active PR read first; merged early exit guarded by !activePr) + tests/sdw_ship_pr.test.cjs:3415 (open #311 reused/converged, pre-PR gate ran)"
+          },
+          {
+            "id": "AC2",
+            "text": "When no OPEN pull request exists and the merged pull request head commit equals current HEAD, the system shall report the merged delivery and exit 0 without calling createPullRequest.",
+            "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1721-1766 (headRefOid equals HEAD -> delivered report, exit 0, no createPullRequest) + tests/sdw_ship_pr.test.cjs:3444"
+          },
+          {
+            "id": "AC3",
+            "text": "When current HEAD differs from the merged pull request head commit, the system shall continue through the pre-PR gates and the create/reuse flow instead of reporting delivered.",
+            "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1729-1733 (oid mismatch clears canExitMerged) + tests/sdw_ship_pr.test.cjs:3473 (pre-PR marker and gh pr create observed)"
+          },
+          {
+            "id": "AC4",
+            "text": "When multiple MERGED rows match the head and base, the GitHub adapter `findMergedPullRequest` shall return the row with the latest `mergedAt`, including its `headRefOid`.",
+            "evidence": "skills/sdw-spec/scripts/providers/github.cjs:211,219-245 (headRefOid requested/mapped; filter + latest mergedAt reduce) + tests/sdw_scm_provider.test.cjs:1388"
+          },
+          {
+            "id": "AC5",
+            "text": "The full `npm test` suite shall pass on Node 22.",
+            "evidence": "tests/sdw_scm_provider.test.cjs + tests/sdw_ship_pr.test.cjs: 142/142 pass on Node 22.23.5; Step 4 gate record b2fe561a... recomputed identical on this tree and recorded a full-suite pass (164 test files, 161611 ms)"
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+          "skills/sdw-spec/scripts/providers/github.cjs",
+          "tests/sdw_scm_provider.test.cjs",
+          "tests/sdw_ship_pr.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/subq-savant-1.4-free",
+          "provider": null,
+          "effort": "high",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "All 5 ACs verified. Targeted suites only (tests/sdw_scm_provider.test.cjs, tests/sdw_ship_pr.test.cjs) per the reusable Step 4 gate; the full suite was not rerun. AC2 caveat: the pre-existing runId + missing-run-state fail-closed path still defers to the gates, which matches spec 00180 and spec 00193's stated preservation of resume-after-merge behavior; the head-equals-HEAD condition itself exits 0 without createPullRequest.",
+          "diffBytes": 23587,
+          "diffTruncated": false
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 9/10). 5/5 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1692-1713 (active PR read first; merged early exit guarded by !activePr) + tests/sdw_ship_pr.test.cjs:3415 (open #311 reused/converged, pre-PR gate ran)"
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1721-1766 (headRefOid equals HEAD -> delivered report, exit 0, no createPullRequest) + tests/sdw_ship_pr.test.cjs:3444"
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1729-1733 (oid mismatch clears canExitMerged) + tests/sdw_ship_pr.test.cjs:3473 (pre-PR marker and gh pr create observed)"
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": "skills/sdw-spec/scripts/providers/github.cjs:211,219-245 (headRefOid requested/mapped; filter + latest mergedAt reduce) + tests/sdw_scm_provider.test.cjs:1388"
+            },
+            {
+              "id": "AC5",
+              "verdict": "verified",
+              "evidence": "tests/sdw_scm_provider.test.cjs + tests/sdw_ship_pr.test.cjs: 142/142 pass on Node 22.23.5; Step 4 gate record b2fe561a... recomputed identical on this tree and recorded a full-suite pass (164 test files, 161611 ms)"
+            }
+          ],
+          "qualitativeFindings": {
+            "quality": "Correct and well-scoped. Caller-side precedence is provider-agnostic, the merged row only exits while headRefOid still equals HEAD, legacy rows without headRefOid preserve spec 00180 behavior, and failed reads fall through to the existing fail-closed gates. The tests are discriminating: the consumer test puts the older merge first with a HEAD equal to it, so a first-match reader would wrongly report delivered. Minor nits: unused catch bindings (observationErr, activeErr) and the headMismatch flag exists only to suppress a duplicate log line.",
+            "simplicity": "YAGNI compliant. No new config keys, modules, or abstractions; one local mergeTime helper plus filter/reduce replaces find, and the active read lives inside the existing observation block.",
+            "performance": "Negligible overhead: at most one extra gh pr list --state open call and one git rev-parse HEAD per ship run. The active lookup runs even when no merged PR exists and repeats later inside createPullRequest on the open-PR path; reordering (merged read first, active only when merged) would remove that redundancy without changing semantics."
+          },
+          "notes": "All 5 ACs verified. Targeted suites only (tests/sdw_scm_provider.test.cjs, tests/sdw_ship_pr.test.cjs) per the reusable Step 4 gate; the full suite was not rerun. AC2 caveat: the pre-existing runId + missing-run-state fail-closed path still defers to the gates, which matches spec 00180 and spec 00193's stated preservation of resume-after-merge behavior; the head-equals-HEAD condition itself exits 0 without createPullRequest."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4",
+          "AC5"
+        ],
+        "judgedAt": "2026-12-18T20:21:14.773Z"
+      },
+      "artifact": ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/00193-us-312-fix-sdw-ship-pr-already-merged-o-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-18T20:21:15.298Z",
+      "completedAt": "2026-12-18T20:21:15.619Z",
+      "output": {
+        "deliveryCommit": "48f4daa0f1ace8269049cfe6b8e2e55b2bddbaea",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [],
+        "summary": "Clean review: active-over-merged precedence, head-commit guard, and latest-merged selection are implemented per spec 00193 AC1-AC4. Full npm test passes on Node 22 (2459 pass, 1 skipped, 0 fail); spec authoring validation passes (5 ACs). No runtime defects found.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 1,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [],
+                "summary": "Clean review: active-over-merged precedence, head-commit guard, and latest-merged selection are implemented per spec 00193 AC1-AC4. Full npm test passes on Node 22 (2459 pass, 1 skipped, 0 fail); spec authoring validation passes (5 ACs). No runtime defects found."
+              },
+              "reportFile": ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/step-7-review-round-1.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-18T20:38:55.841Z",
+      "completedAt": "2026-12-18T20:38:56.003Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00193-us-312-fix-sdw-ship-pr-already-merged-o): implement 00193-us-312-fix-sdw-ship-pr-already-merged-o",
+        "specSlug": "00193-us-312-fix-sdw-ship-pr-already-merged-o",
+        "head": "feature/00193-us-312-fix-sdw-ship-pr-already-merged-o",
+        "base": "master",
+        "baseCommit": "302dc892ac8ba718b68f1b53aa4207e948932d4c",
+        "deliveryCommit": "48f4daa0f1ace8269049cfe6b8e2e55b2bddbaea",
+        "score": 10,
+        "mode": "full",
+        "completedAt": "2026-12-18T20:32:34.654Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "313",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/313",
+          "head": "feature/00193-us-312-fix-sdw-ship-pr-already-merged-o",
+          "base": "develop",
+          "reused": false,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00193-us-312-fix-sdw-ship-pr-already-merged-o",
+        "branchingSync": {
+          "status": "synced",
+          "reason": null,
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-18T20:38:52.106Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 313,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 6649,
+          "branchCleanup": {
+            "enabled": true,
+            "remoteDeleted": true,
+            "localDeleted": false,
+            "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00193-us-312-fix-sdw-ship-pr-already-merged-o\nerror: branch 'feature/00193-us-312-fix-sdw-ship-pr-already-merged-o' not found\n"
+          }
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 2,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 6289,
+            "polls": 2
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "enableParallelDAG": true,
+  "parallelDag": {
+    "enabled": true,
+    "execMode": "sequential",
+    "fallbackReason": "no-worktrees"
+  },
+  "worktreeDecision": {
+    "effective": false,
+    "source": "parallel-dag",
+    "fallbackReason": "no-worktrees"
+  },
+  "step2": {
+    "advisory": {
+      "signals": [
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00040-sdw-branching-strategy",
+          "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00040-sdw-branching-strategy",
+          "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "scm",
+          "path": ".sdw/specs/constitution/area-scm.md",
+          "specSlug": "00011-github-actions-integration",
+          "snippet": "Current state scm is the explicit source-control surface: one configured provider drives GitHub or Azure DevOps operations, repository automation runs through GitHub Actions, and imported tracker items close through the delivering pull request. scmProvider in .sdw/config.json selects the active provider ( github or azu"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "scm",
+          "path": ".sdw/specs/constitution/area-scm.md",
+          "specSlug": "00011-github-actions-integration",
+          "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-batch",
+          "path": ".sdw/specs/constitution/area-sdw-batch.md",
+          "specSlug": "00039-sdw-batch-skill",
+          "snippet": "Current state sdw-batch coordinates a queue of specifications by delegating each item to sdw-run as an independent single-specification run; the batch only queues, waits, and records outcomes. run <specPath...> validates every specification path before creating anything, then writes the queue manifest at .sdw/state/bat"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-batch",
+          "path": ".sdw/specs/constitution/area-sdw-batch.md",
+          "specSlug": "00039-sdw-batch-skill",
+          "snippet": "Prefix Feature --- --- 00039 SDW Batch Skill — Multi-Spec Queue Delegating to Single sdw-orch Runs 00046 Unattended Batch Retro Follow-Up — Queued Specs From Retrospective Candidates 00095 fix: sdw-batch shall await pull-request convergence and merge before starting the next queued spec 00107 Retro RETRO-001: sdw-batch"
+        }
+      ]
+    }
+  },
+  "exactFileCoverage": {
+    "exactFiles": [],
+    "entries": [],
+    "uncovered": [],
+    "note": "n/a: no Exact files declared"
+  },
+  "orderedStepCoverage": [],
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "313",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/313",
+    "head": "feature/00193-us-312-fix-sdw-ship-pr-already-merged-o",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 313,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 6649,
+    "branchCleanup": {
+      "enabled": true,
+      "remoteDeleted": true,
+      "localDeleted": false,
+      "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00193-us-312-fix-sdw-ship-pr-already-merged-o\nerror: branch 'feature/00193-us-312-fix-sdw-ship-pr-already-merged-o' not found\n"
+    }
+  },
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a.retro.md",
+    "reportJson": ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a.retro.json",
+    "error": null,
+    "ranAt": "2026-12-18T20:38:56.023Z"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 2,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6289,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797622363551-00193-us-312-fix-sdw-ship-pr-a --root \"/home/jone/source/spec-driven-workflow\""
+}

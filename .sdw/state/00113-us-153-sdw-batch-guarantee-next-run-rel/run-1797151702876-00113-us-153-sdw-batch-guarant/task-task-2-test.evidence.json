@@ -1,0 +1,26 @@
+{
+  "taskId": "task-2-test",
+  "status": "success",
+  "acIds": [
+    "AC4",
+    "AC5"
+  ],
+  "filesChanged": [
+    "tests/sdw_batch_harness_reload.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "focused harness reload tests including AC4/AC5 additions",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --check tests/sdw_batch_harness_reload.test.cjs && node --test tests/sdw_batch_harness_reload.test.cjs",
+      "result": "exit 0 on Node v22.23.5; 13 pass, 0 fail, 0 skipped"
+    },
+    {
+      "name": "full test suite",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; npm test",
+      "result": "exit 0 on Node v22.23.5; 1129 tests, 1128 pass, 0 fail, 1 skipped"
+    }
+  ],
+  "summary": "Added AC4 tests pinning exact silence (no notice, harnessReload undefined and absent as a property, stable digest) for an unchanged surface and for a non-harness-only commit, plus an AC5 sequence where a harness-changing fake item fires the exact notice/record once on the next normal item and following items stay silent. No production code was modified."
+}

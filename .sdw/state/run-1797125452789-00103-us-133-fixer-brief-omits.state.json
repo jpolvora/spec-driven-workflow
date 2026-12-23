@@ -1,0 +1,727 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797125452789-00103-us-133-fixer-brief-omits",
+  "specSlug": "00103-us-133-fixer-brief-omits-verification-p",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00103-us-133-fixer-brief-omits-verification-p.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-13T01:30:53.446Z",
+  "updatedAt": "2026-12-13T01:48:03.050Z",
+  "baseCommit": "ce052d1ac131733bfa759aea383c6c5faf90ac60",
+  "refineMode": false,
+  "deliveryCommitCreated": true,
+  "branch": "feature/00103-us-133-fixer-brief-omits-verification-p",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00103-us-133-fixer-brief-omits-verification-p",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "skipped",
+    "reason": "pull request not observed as MERGED",
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-13T01:48:02.940Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "e9b8f3f998cb00d066086ccf58e6b8406eb75706",
+  "reviewCommit": "4a91edfa008ae2e07a65c7a5893f4f0c2438717e",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "Author Tests for 00103-us-133-fixer-brief-omits-verification-p",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "contextPrompt": "You are authoring tests for the feature \"00103-us-133-fixer-brief-omits-verification-p\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall deliver requirements for remote work item #133: Fixer brief omits verification.passed evidence schema required by fix-finish"
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "Implement 00103-us-133-fixer-brief-omits-verification-p",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "contextPrompt": "You are implementing the feature \"00103-us-133-fixer-brief-omits-verification-p\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: The system shall deliver requirements for remote work item #133: Fixer brief omits verification.passed evidence schema required by fix-finish"
+    }
+  ],
+  "artifactsDir": ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-13T01:30:53.448Z",
+      "completedAt": "2026-12-13T01:30:53.450Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-13T01:30:53.451Z",
+      "completedAt": "2026-12-13T01:30:53.457Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "concurrency_and_ordering",
+            "question": "How should task execution ordering be scheduled?",
+            "options": [
+              "(Recommended) Execute sequentially by default, parallelizing only independent DAG tasks",
+              "Execute all tasks sequentially without parallelization",
+              "Execute all tasks concurrently with independent workers"
+            ],
+            "defaultChoice": "(Recommended) Execute sequentially by default, parallelizing only independent DAG tasks"
+          },
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "concurrency_and_ordering",
+            "question": "How should task execution ordering be scheduled?",
+            "chosenOption": "(Recommended) Execute sequentially by default, parallelizing only independent DAG tasks"
+          },
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Fixer brief omits verification.passed evidence schema required by fix-finish.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      },
+      "artifact": ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits/00103-us-133-fixer-brief-omits-verification-p-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-13T01:30:53.458Z",
+      "completedAt": "2026-12-13T01:30:53.464Z",
+      "output": {
+        "complexity": {
+          "acCount": 1,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "low",
+          "isComplex": false
+        },
+        "execMode": "sequential",
+        "taskCount": 1,
+        "totalTasks": 2,
+        "levels": [
+          [
+            "task-1-test",
+            "task-1-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [],
+          "overlappingPairs": []
+        },
+        "taskFileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00103-us-133-fixer-brief-omits-verification-p",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "contextPrompt": "You are authoring tests for the feature \"00103-us-133-fixer-brief-omits-verification-p\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall deliver requirements for remote work item #133: Fixer brief omits verification.passed evidence schema required by fix-finish"
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00103-us-133-fixer-brief-omits-verification-p",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "contextPrompt": "You are implementing the feature \"00103-us-133-fixer-brief-omits-verification-p\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: The system shall deliver requirements for remote work item #133: Fixer brief omits verification.passed evidence schema required by fix-finish"
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits/00103-us-133-fixer-brief-omits-verification-p-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00103-us-133-fixer-brief-omits-verification-p",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "contextPrompt": "You are authoring tests for the feature \"00103-us-133-fixer-brief-omits-verification-p\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall deliver requirements for remote work item #133: Fixer brief omits verification.passed evidence schema required by fix-finish"
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00103-us-133-fixer-brief-omits-verification-p",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "contextPrompt": "You are implementing the feature \"00103-us-133-fixer-brief-omits-verification-p\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: The system shall deliver requirements for remote work item #133: Fixer brief omits verification.passed evidence schema required by fix-finish"
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-13T01:39:44.348Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00103-us-133-fixer-brief-omits-verification-p",
+            "status": "completed",
+            "promptPath": ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-13T01:30:53.468Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "low",
+            "commitSha": "d509ecd310c1ec528c94fbf6770d63908c5427cb",
+            "checkpointTag": "sdw-checkpoint-run-1797125452789-00103-us-133-fixer-brief-omits-task-1-test",
+            "filesChanged": [
+              "tests/sdw_fixer_brief_evidence_schema.test.cjs"
+            ],
+            "acIds": [
+              "AC1"
+            ],
+            "summary": "Authored 3 failing tests in tests/sdw_fixer_brief_evidence_schema.test.cjs strictly asserting AC1: the fixer brief (buildFixerPrompt) must embed verification {passed: true, commands[]}, must name modifiedFiles and findingsFixed, and its embedded fix-evidence example (or prose schema) must satisfy the review fix-finish gate shape (verification.passed === true, verification.commands array, modifiedFiles array). No production code modified.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T01:35:58.058Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00103-us-133-fixer-brief-omits-verification-p",
+            "status": "completed",
+            "promptPath": ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-13T01:35:58.156Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "high",
+            "commitSha": "51230bccd1aa5646310b6c4d1d93755b2b91c836",
+            "checkpointTag": "sdw-checkpoint-run-1797125452789-00103-us-133-fixer-brief-omits-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-run/scripts/review_evaluator.cjs"
+            ],
+            "acIds": [
+              "AC1"
+            ],
+            "summary": "buildFixerPrompt now embeds the exact fix-evidence schema required by review fix-finish: a parseable JSON example with modifiedFiles[], findingsFixed[], verification {passed: true, commands[]}, and summary, plus prose stating verification.passed must be true.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T01:38:33.910Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 70429
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00103-us-133-fixer-brief-omits-verification-p",
+          "status": "completed",
+          "promptPath": ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-13T01:30:53.468Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "low",
+          "commitSha": "d509ecd310c1ec528c94fbf6770d63908c5427cb",
+          "checkpointTag": "sdw-checkpoint-run-1797125452789-00103-us-133-fixer-brief-omits-task-1-test",
+          "filesChanged": [
+            "tests/sdw_fixer_brief_evidence_schema.test.cjs"
+          ],
+          "acIds": [
+            "AC1"
+          ],
+          "summary": "Authored 3 failing tests in tests/sdw_fixer_brief_evidence_schema.test.cjs strictly asserting AC1: the fixer brief (buildFixerPrompt) must embed verification {passed: true, commands[]}, must name modifiedFiles and findingsFixed, and its embedded fix-evidence example (or prose schema) must satisfy the review fix-finish gate shape (verification.passed === true, verification.commands array, modifiedFiles array). No production code modified.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T01:35:58.058Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00103-us-133-fixer-brief-omits-verification-p",
+          "status": "completed",
+          "promptPath": ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-13T01:35:58.156Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "high",
+          "commitSha": "51230bccd1aa5646310b6c4d1d93755b2b91c836",
+          "checkpointTag": "sdw-checkpoint-run-1797125452789-00103-us-133-fixer-brief-omits-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-run/scripts/review_evaluator.cjs"
+          ],
+          "acIds": [
+            "AC1"
+          ],
+          "summary": "buildFixerPrompt now embeds the exact fix-evidence schema required by review fix-finish: a parseable JSON example with modifiedFiles[], findingsFixed[], verification {passed: true, commands[]}, and summary, plus prose stating verification.passed must be true.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T01:38:33.910Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 70429
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 2,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {}
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-13T01:39:44.562Z",
+      "completedAt": "2026-12-13T01:40:08.027Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 8,
+        "totalAcs": 1,
+        "verifiedCount": 1,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "The system shall deliver requirements for remote work item #133: Fixer brief omits verification.passed evidence schema required by fix-finish",
+            "evidence": "skills/sdw-run/scripts/review_evaluator.cjs:560-579"
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          "skills/sdw-run/scripts/review_evaluator.cjs",
+          "tests/sdw_fixer_brief_evidence_schema.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/muse-spark-1.3-contributor",
+          "provider": null,
+          "effort": "high",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "Diff adds Evidence Schema section with verbatim verification:{passed:true,commands:[]} shape, modifiedFiles/findingsFixed fields, and explicit fix-finish refusal failure path. All 3 tests in tests/sdw_fixer_brief_evidence_schema.test.cjs pass.",
+          "diffBytes": 6308,
+          "diffTruncated": false
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 8/10). 1/1 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/review_evaluator.cjs:560-579"
+            }
+          ],
+          "qualitativeFindings": {
+            "performance": "Negligible overhead: a few string pushes plus one JSON.stringify of a 4-field example per fixer prompt build; no hot loop or I/O.",
+            "quality": "Correct and sound: static schema prose plus a dynamically populated JSON example (targetFiles and finding ids with safe fallbacks). Failure path stated twice (refuses evidence / refuses to commit). No logic changes outside buildFixerPrompt.",
+            "simplicity": "YAGNI-compliant: minimal inline prompt lines, no new modules, abstractions, or config; no speculative generality. Test file is focused on AC1 only."
+          },
+          "notes": "Diff adds Evidence Schema section with verbatim verification:{passed:true,commands:[]} shape, modifiedFiles/findingsFixed fields, and explicit fix-finish refusal failure path. All 3 tests in tests/sdw_fixer_brief_evidence_schema.test.cjs pass."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1"
+        ],
+        "judgedAt": "2026-12-13T01:40:08.026Z"
+      },
+      "artifact": ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits/00103-us-133-fixer-brief-omits-verification-p-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-13T01:40:08.246Z",
+      "completedAt": "2026-12-13T01:40:08.383Z",
+      "output": {
+        "deliveryCommit": "e9b8f3f998cb00d066086ccf58e6b8406eb75706",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [
+          {
+            "id": "CR-001",
+            "defectClass": "brief-overstates-commands-gate-enforcement",
+            "file": "skills/sdw-run/scripts/review_evaluator.cjs",
+            "line": 560,
+            "evidence": "Instruction 3 now says `review fix-finish` \"refuses evidence unless \\\"verification\\\": { \\\"passed\\\": true, \\\"commands\\\": [...] } is present\". The gate enforces only `evidence.verification.passed === true` (skills/sdw-run/scripts/sdw_run.cjs:4643-4646); `evidence.verification.commands` is never read by fix-finish, so evidence with `verification: { passed: true }` and no commands is accepted. The same overstatement repeats at review_evaluator.cjs:562 (heading \"Evidence Schema (required by review fix-finish)\") and at review_evaluator.cjs:579 (\"passed must be exactly true and commands lists each verification command you ran; fix-finish refuses to commit otherwise\"), so the brief still describes enforcement stricter than the gate implements. Round-1 CR-002 fixed the modifiedFiles/findingsFixed half of this defect class; the commands half remains.",
+            "suggestedFix": "-  lines.push('3. Write the evidence JSON in the exact schema below. `review fix-finish` refuses evidence unless \"verification\": { \"passed\": true, \"commands\": [...] } is present; also record modifiedFiles and findingsFixed so the remediation is auditable.');\n+  lines.push('3. Write the evidence JSON in the exact schema below. `review fix-finish` refuses evidence unless \"verification\": { \"passed\": true } is present; include the exact commands you ran in commands[] and record modifiedFiles and findingsFixed so the remediation is auditable.');\n-  lines.push('- \"verification\": { \"passed\": true, \"commands\": [...] } where passed must be exactly true and commands lists each verification command you ran; fix-finish refuses to commit otherwise (evidence.verification.passed must be true).');\n+  lines.push('- \"verification\": { \"passed\": true, \"commands\": [...] } where passed must be exactly true (this is the only field fix-finish enforces); commands lists each verification command you ran so the passing claim is auditable.');",
+            "otherLocations": [
+              "skills/sdw-run/scripts/review_evaluator.cjs:562",
+              "skills/sdw-run/scripts/review_evaluator.cjs:579",
+              "skills/sdw-run/scripts/sdw_run.cjs:4643"
+            ],
+            "severity": "info"
+          }
+        ],
+        "summary": "Non-blocking review. Round-1 blocking finding CR-001 (evidence example prefilled modifiedFiles with every permitted target file, which could sweep unowned working-tree edits into the fix commit) is resolved: the example now uses the placeholder 'path/to/modified-file.js' (review_evaluator.cjs:567) and the round-1 commit touched only that file. Round-1 CR-002 (claims of unenforced modifiedFiles/findingsFixed requirements) is resolved for those two fields. AC1 is satisfied: the brief embeds the exact fix-evidence schema with verification.passed === true and commands[], plus modifiedFiles/findingsFixed, and the new regression test asserts it. Verification run on Node 22.23.5: tests/sdw_fixer_brief_evidence_schema.test.cjs 3/3 pass, full npm test 956 pass / 0 fail / 1 skipped, validate_spec.cjs --mode=authoring PASS, sdw_rules doctor 0 violations. Commits are surgical (task-1-test, task-1-impl, delivery, round-1 fix), spec status `implemented` matches index `completed` per spec_standard adjacency, working tree clean. One residual info finding: the brief still says fix-finish refuses evidence unless a commands[] array is present, but the gate checks only verification.passed.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 2,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": false,
+                "blockingCount": 1,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "evidence-example-prefills-unedited-scope-files",
+                    "file": "skills/sdw-run/scripts/review_evaluator.cjs",
+                    "line": 567,
+                    "evidence": "The embedded evidence example sets `modifiedFiles` to every permitted target file instead of a placeholder. `targetFiles` is built from all findings' files (review_evaluator.cjs:451-461), so it is a superset of what the fixer actually edits, and the bullet immediately after the example says `\"modifiedFiles\": list every file you modified` (review_evaluator.cjs:577). `review fix-finish` trusts the field verbatim: it stages exactly the listed paths via `stageAndCommitOnly` (sdw_run.cjs:4658-4662, 4681-4684 -> 513 `git add --`). A fixer that copies the example therefore stages target files it never touched, sweeping any unowned working-tree edits in those files into the fix commit, which violates the repository surgical-commit/ZERO-unowned-work-loss rule (AGENTS.md §2.4).",
+                    "suggestedFix": "-    modifiedFiles: targetFiles.length > 0 ? targetFiles : ['path/to/modified-file.js'],\n+    modifiedFiles: ['path/to/modified-file.js'],",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/review_evaluator.cjs:568",
+                      "skills/sdw-run/scripts/review_evaluator.cjs:577",
+                      "skills/sdw-run/scripts/sdw_run.cjs:4683"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "brief-claims-unenforced-gate-requirements",
+                    "file": "skills/sdw-run/scripts/review_evaluator.cjs",
+                    "line": 560,
+                    "evidence": "Instruction 3 asserts that `review fix-finish` \"refuses evidence unless ... the modifiedFiles and findingsFixed fields are present\". The gate enforces only `evidence.verification.passed === true` (sdw_run.cjs:4643); when `modifiedFiles` is absent it silently falls back to `getStatusFiles(targetRoot)` (sdw_run.cjs:4658-4660), and `findingsFixed` is never read anywhere in skills/ (grep: only the brief text at review_evaluator.cjs:560/568/578 mentions it). The brief therefore documents enforcement that does not exist, which misleads both the fixer and future maintainers about the gate contract.",
+                    "suggestedFix": "-  lines.push('3. Write the evidence JSON in the exact schema below; `review fix-finish` refuses evidence unless \"verification\": { \"passed\": true, \"commands\": [...] } and the modifiedFiles and findingsFixed fields are present.');\n+  lines.push('3. Write the evidence JSON in the exact schema below. `review fix-finish` refuses evidence unless \"verification\": { \"passed\": true, \"commands\": [...] } is present; also record modifiedFiles and findingsFixed so the remediation is auditable.');",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/sdw_run.cjs:4643",
+                      "skills/sdw-run/scripts/sdw_run.cjs:4658"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "The change satisfies AC1 (evidence schema with verification.passed/commands[] is embedded, regression tests pass, spec and index updated consistently). Two accuracy defects remain: the example prefills modifiedFiles with all permitted target files, which can sweep unowned edits into the fix commit, and the brief claims fix-finish requires modifiedFiles/findingsFixed when only verification.passed is enforced."
+              },
+              "reportFile": ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits/step-7-review-round-1.report.json"
+            },
+            {
+              "round": 2,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "brief-overstates-commands-gate-enforcement",
+                    "file": "skills/sdw-run/scripts/review_evaluator.cjs",
+                    "line": 560,
+                    "evidence": "Instruction 3 now says `review fix-finish` \"refuses evidence unless \\\"verification\\\": { \\\"passed\\\": true, \\\"commands\\\": [...] } is present\". The gate enforces only `evidence.verification.passed === true` (skills/sdw-run/scripts/sdw_run.cjs:4643-4646); `evidence.verification.commands` is never read by fix-finish, so evidence with `verification: { passed: true }` and no commands is accepted. The same overstatement repeats at review_evaluator.cjs:562 (heading \"Evidence Schema (required by review fix-finish)\") and at review_evaluator.cjs:579 (\"passed must be exactly true and commands lists each verification command you ran; fix-finish refuses to commit otherwise\"), so the brief still describes enforcement stricter than the gate implements. Round-1 CR-002 fixed the modifiedFiles/findingsFixed half of this defect class; the commands half remains.",
+                    "suggestedFix": "-  lines.push('3. Write the evidence JSON in the exact schema below. `review fix-finish` refuses evidence unless \"verification\": { \"passed\": true, \"commands\": [...] } is present; also record modifiedFiles and findingsFixed so the remediation is auditable.');\n+  lines.push('3. Write the evidence JSON in the exact schema below. `review fix-finish` refuses evidence unless \"verification\": { \"passed\": true } is present; include the exact commands you ran in commands[] and record modifiedFiles and findingsFixed so the remediation is auditable.');\n-  lines.push('- \"verification\": { \"passed\": true, \"commands\": [...] } where passed must be exactly true and commands lists each verification command you ran; fix-finish refuses to commit otherwise (evidence.verification.passed must be true).');\n+  lines.push('- \"verification\": { \"passed\": true, \"commands\": [...] } where passed must be exactly true (this is the only field fix-finish enforces); commands lists each verification command you ran so the passing claim is auditable.');",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/review_evaluator.cjs:562",
+                      "skills/sdw-run/scripts/review_evaluator.cjs:579",
+                      "skills/sdw-run/scripts/sdw_run.cjs:4643"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Non-blocking review. Round-1 blocking finding CR-001 (evidence example prefilled modifiedFiles with every permitted target file, which could sweep unowned working-tree edits into the fix commit) is resolved: the example now uses the placeholder 'path/to/modified-file.js' (review_evaluator.cjs:567) and the round-1 commit touched only that file. Round-1 CR-002 (claims of unenforced modifiedFiles/findingsFixed requirements) is resolved for those two fields. AC1 is satisfied: the brief embeds the exact fix-evidence schema with verification.passed === true and commands[], plus modifiedFiles/findingsFixed, and the new regression test asserts it. Verification run on Node 22.23.5: tests/sdw_fixer_brief_evidence_schema.test.cjs 3/3 pass, full npm test 956 pass / 0 fail / 1 skipped, validate_spec.cjs --mode=authoring PASS, sdw_rules doctor 0 violations. Commits are surgical (task-1-test, task-1-impl, delivery, round-1 fix), spec status `implemented` matches index `completed` per spec_standard adjacency, working tree clean. One residual info finding: the brief still says fix-finish refuses evidence unless a commands[] array is present, but the gate checks only verification.passed."
+              },
+              "reportFile": ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits/step-7-review-round-2.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-13T01:48:02.942Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00103-us-133-fixer-brief-omits-verification-p): implement 00103-us-133-fixer-brief-omits-verification-p",
+        "specSlug": "00103-us-133-fixer-brief-omits-verification-p",
+        "head": "feature/00103-us-133-fixer-brief-omits-verification-p",
+        "base": "master",
+        "baseCommit": "ce052d1ac131733bfa759aea383c6c5faf90ac60",
+        "deliveryCommit": "e9b8f3f998cb00d066086ccf58e6b8406eb75706",
+        "score": 10,
+        "completedAt": "2026-12-13T01:45:04.251Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "137",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/137",
+          "head": "feature/00103-us-133-fixer-brief-omits-verification-p",
+          "base": "develop",
+          "reused": false,
+          "dryRun": false
+        },
+        "shipStatus": "review_pending",
+        "pushedBranch": "feature/00103-us-133-fixer-brief-omits-verification-p",
+        "branchingSync": {
+          "status": "skipped",
+          "reason": "pull request not observed as MERGED",
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-13T01:48:02.940Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": false,
+          "ok": null,
+          "reason": "review did not converge"
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": false,
+          "rounds": 3,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": false,
+            "waitedMs": 28349,
+            "polls": 6
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      },
+      "completedAt": "2026-12-13T01:48:02.957Z"
+    }
+  },
+  "errors": [],
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "137",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/137",
+    "head": "feature/00103-us-133-fixer-brief-omits-verification-p",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "review_pending",
+  "merge": {
+    "requested": true,
+    "attempted": false,
+    "ok": null,
+    "reason": "review did not converge"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": false,
+    "rounds": 3,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": false,
+      "waitedMs": 28349,
+      "polls": 6
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797125452789-00103-us-133-fixer-brief-omits --root \"/home/jone/source/spec-driven-workflow\"",
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits/run-1797125452789-00103-us-133-fixer-brief-omits.retro.md",
+    "reportJson": ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits/run-1797125452789-00103-us-133-fixer-brief-omits.retro.json",
+    "error": null,
+    "ranAt": "2026-12-13T01:48:02.965Z"
+  }
+}

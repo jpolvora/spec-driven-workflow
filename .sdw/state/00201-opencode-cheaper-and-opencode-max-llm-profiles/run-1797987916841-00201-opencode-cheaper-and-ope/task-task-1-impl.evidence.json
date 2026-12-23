@@ -1,0 +1,68 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": [
+    "AC1",
+    "AC2",
+    "AC3"
+  ],
+  "filesChanged": [
+    "skills/sdw-config/scripts/llm_config.cjs",
+    ".sdw/config.schema.json",
+    "skills/sdw-config/references/config.schema.json"
+  ],
+  "exactFileWaivers": [
+    {
+      "path": "opencode-go/muse-ember-1.1",
+      "reason": "Listed target is a model ID token from the spec text, not a project file; no such file exists in the repository, so there is nothing to change at that path."
+    }
+  ],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "noChangeReason": "",
+  "tests": [
+    {
+      "name": "00201 TDD baseline before change",
+      "status": "failed",
+      "command": "node --test --test-name-pattern='00201' tests/sdw_llm_profiles.test.cjs",
+      "result": "exit 1; 1 pass, 4 fail (00201 AC2/AC3/AC4 red as authored by task-1-test)"
+    },
+    {
+      "name": "00201 AC1-AC4 focused tests in tests/sdw_llm_profiles.test.cjs",
+      "status": "passed",
+      "command": "node --test --test-name-pattern='00201' tests/sdw_llm_profiles.test.cjs",
+      "result": "exit 0; 5 pass, 0 fail"
+    },
+    {
+      "name": "published schema byte-identity and script syntax",
+      "status": "passed",
+      "command": "cmp .sdw/config.schema.json skills/sdw-config/references/config.schema.json && node --check skills/sdw-config/scripts/sdw_config.cjs && node --check skills/sdw-config/scripts/llm_config.cjs",
+      "result": "exit 0; schemas byte-identical, both scripts syntax OK"
+    },
+    {
+      "name": "full tests/sdw_llm_profiles.test.cjs",
+      "status": "failed",
+      "command": "node --test tests/sdw_llm_profiles.test.cjs",
+      "result": "13 pass, 5 fail: the 00200 AC2/AC4/AC6/AC9 pins still expect the removed opencode builtin (BUILTIN_PROFILE_NAMES); superseded by the 00201 rename and owned by the later test-update task per spec step 4"
+    },
+    {
+      "name": "sibling schema-consumer test files",
+      "status": "passed",
+      "command": "node --test tests/sdw_config_defaults.test.cjs tests/sdw_llm_config.test.cjs tests/sdw_effort_variants.test.cjs",
+      "result": "exit 0; 34 pass, 0 fail"
+    },
+    {
+      "name": "sdw-config check on this repository",
+      "status": "passed",
+      "command": "node skills/sdw-config/scripts/sdw_config.cjs check",
+      "result": "exit 0; Status PASS, Active LLM profile: opencode (custom key intact); warns profiles.opencode-cheaper/opencode-max absent until the AC8 task adds them to .sdw/config.json"
+    },
+    {
+      "name": "differential seed consistency check",
+      "status": "passed",
+      "command": "node -e comparing BUILTIN_PROFILES vs all three schema copies for opencode-cheaper and opencode-max",
+      "result": "exit 0; 6 comparisons, 0 mismatches; BUILTIN_PROFILES keys default,opencode-cheaper,opencode-max,antigravity; no opencode builtin"
+    }
+  ],
+  "summary": "Renamed BUILTIN_PROFILES.opencode to opencode-cheaper verbatim, added opencode-max cell-for-cell, and mirrored both in all three schema copies (properties.opencode removed, additionalProperties and resolution logic untouched) so init seeds both and sync adds missing ones without overwriting. Invariants considered: BUILTIN_PROFILES vs schema-default agreement (differential diff count 0 across 6 comparisons), published schemas byte-identical (cmp exit 0), generic custom-profile resolution unchanged (AC1), this repo's custom profiles.opencode and activeProfile untouched (sdw-config check PASS), and the unrelated harness adapter id 'opencode' left alone. Sibling writers checked by grep: cmdInit (writes DEFAULT_SCHEMA into workspace schema), cmdSync/collectDefaults (adds only absent defaults), validateConfigSchema and collectConfiguredModels; no other producer of profile defaults exists. Note: 5 pre-existing 00200 pins in tests/sdw_llm_profiles.test.cjs still expect the removed opencode builtin and fail until the later test-update task (spec step 4); the assigned 00201 tests pass 5/5. Host correction after write-set gate rejection: sdw_config.cjs DEFAULT_SCHEMA seed hunk reverted from this task (recorded DAG assigns it to task-2-impl; patch saved to /tmp/opencode/00201-sdw_config-schema-seed.patch for that worker). AC4 init/sync seeding therefore stays red until task-2-impl reapplies it; this task claims AC1-AC3 only."
+}

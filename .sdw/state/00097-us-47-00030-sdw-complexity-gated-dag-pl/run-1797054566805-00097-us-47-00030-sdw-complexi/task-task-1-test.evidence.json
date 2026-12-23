@@ -1,0 +1,37 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": [
+    "AC1",
+    "AC2",
+    "AC3",
+    "AC4",
+    "AC5",
+    "AC6",
+    "AC7",
+    "AC8",
+    "AC9",
+    "AC10",
+    "AC11",
+    "AC12",
+    "AC13"
+  ],
+  "filesChanged": [
+    "tests/sdw_dag_micro.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "sdw_dag_micro focused (TDD red)",
+      "status": "failed",
+      "command": "node --test tests/sdw_dag_micro.test.cjs",
+      "result": "exit 1; 13 tests, 3 passed, 10 failed. Failures assert the absent three-tier classifier (low/standard/complex), blueprint consumption, 3-5 complex units, declaration-order chunks of at most five ACs, file slices of at most three, and cap refusal beyond five units; AC5, AC7, AC12 pass as regression guards."
+    },
+    {
+      "name": "full suite",
+      "status": "failed",
+      "command": "npm test",
+      "result": "exit 1; 921 tests, 909 passed, 11 failed, 1 skipped. Ten failures are the intended TDD red tests in tests/sdw_dag_micro.test.cjs; the eleventh is unrelated (sdw_retro 00047 AC2 zstd frame decoding)."
+    }
+  ],
+  "summary": "Created tests/sdw_dag_micro.test.cjs with 13 tests strictly asserting AC1-AC13 through analyzeComplexity and generateDagPlan, counting execution units (segregated test-author plus implementation pairs) rather than raw tasks. No production code was modified; the new suite is intentionally red until the complexity-gated planner lands."
+}

@@ -1,0 +1,96 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": [
+    "AC1",
+    "AC2",
+    "AC3",
+    "AC4"
+  ],
+  "filesChanged": [
+    "tests/sdw_router_issue_default.test.cjs",
+    "tests/sdw_site.test.cjs",
+    "tests/sdw_site_interactions.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "syntax check: router test file",
+      "status": "passed",
+      "command": "node --check tests/sdw_router_issue_default.test.cjs",
+      "result": "exit 0: syntax OK"
+    },
+    {
+      "name": "syntax check: site test file",
+      "status": "passed",
+      "command": "node --check tests/sdw_site.test.cjs",
+      "result": "exit 0: syntax OK"
+    },
+    {
+      "name": "syntax check: site interactions test file",
+      "status": "passed",
+      "command": "node --check tests/sdw_site_interactions.test.cjs",
+      "result": "exit 0: syntax OK"
+    },
+    {
+      "name": "00173 AC1/AC3: with no active run or batch, issue and spec wording keep today's local routing (no notice, remote create, or login)",
+      "status": "passed",
+      "command": "node --test tests/sdw_router_issue_default.test.cjs",
+      "result": "exit 0 (regression pin): full file 49 tests, 49 pass, 0 fail. Inactive routing stays on local sdw-spec with no notice, no issue URL, no auth probe/login, no remote create, and byte-identical git/specs. GREEN because companion 00172-a already delivers this branch; the spec's step-1 Done-when requires this case green."
+    },
+    {
+      "name": "00173 AC2/AC3: active run with scmProvider none falls back to local sdw-spec with the exact disabled notice and no remote or auth call",
+      "status": "passed",
+      "command": "node --test tests/sdw_router_issue_default.test.cjs",
+      "result": "exit 0 (regression pin): pins exact scmFallbackReason 'SCM provider is disabled (none)' and exact notice 'SCM provider is disabled (none); falling back to local sdw-spec.', targetSkill sdw-spec, no remote/origin auth/login call, no registry row, byte-identical git. GREEN because 00172-a already delivers the fallback."
+    },
+    {
+      "name": "00173 AC2: active run with an unauthenticated SCM CLI falls back to local sdw-spec naming the auth reason with no login flow",
+      "status": "passed",
+      "command": "node --test tests/sdw_router_issue_default.test.cjs",
+      "result": "exit 0 (regression pin): fake gh fails auth status; reason/notice name 'not authenticated', no issue create, no auth login invocation. GREEN via 00172-a."
+    },
+    {
+      "name": "00173 AC2: active run with the SCM CLI missing falls back to local sdw-spec naming the CLI reason",
+      "status": "passed",
+      "command": "node --test tests/sdw_router_issue_default.test.cjs",
+      "result": "exit 0 (regression pin): with gh removed from PATH, reason names the missing CLI and notice states the local fallback; no remote issue. GREEN via 00172-a."
+    },
+    {
+      "name": "00173 AC3: router pins the three routing branches together (active-authenticated remote, active-unconfigured local notice, inactive local)",
+      "status": "passed",
+      "command": "node --test tests/sdw_router_issue_default.test.cjs",
+      "result": "exit 0 (regression pin): tri-state decision table all green in one test; active+authenticated remote URL, active+unconfigured exact notice, inactive local with no notice."
+    },
+    {
+      "name": "00173 AC4: router SKILL.md and routing table document the active default, inactive routing, two-layer body, and fallback notice",
+      "status": "failed",
+      "command": "node --test tests/sdw_site.test.cjs",
+      "result": "exit 1 (TDD red): file 43 tests, 40 pass, 3 fail. RED reason: 'skills/sdw-router/SKILL.md must describe the active-run branch' - neither SKILL.md nor its routing table yet pins the two-layer issue body, inactive routing, and fallback notice together."
+    },
+    {
+      "name": "00173 AC4: sdw-spec SKILL.md and scm_contract.md document the create operation, two-layer body, and NormalizedWorkItem",
+      "status": "failed",
+      "command": "node --test tests/sdw_site.test.cjs",
+      "result": "exit 1 (TDD red): RED reason 'sdw-spec/SKILL.md must describe the two-layer issue body'; scm_contract.md also lacks NormalizedWorkItem/create-operation/two-layer wording."
+    },
+    {
+      "name": "00173 AC4: FEATURES.md and docs/index.html describe the active-run default, fallback, and tree-clean guarantee",
+      "status": "failed",
+      "command": "node --test tests/sdw_site.test.cjs",
+      "result": "exit 1 (TDD red): RED reason 'FEATURES.md must describe the two-layer issue body'; the active-run SCM issue default and tree-clean guarantee are also absent from FEATURES.md and docs/index.html."
+    },
+    {
+      "name": "00173 AC4: committed skills-data island carries the SCM routing fallback contract for sdw-router and sdw-spec",
+      "status": "failed",
+      "command": "node --test tests/sdw_site_interactions.test.cjs",
+      "result": "exit 1 (TDD red): file 23 tests, 21 pass, 1 fail. RED reason 'sdw-router island entry must carry the active-run default' - the committed island was not regenerated from updated router/spec SKILL.md docs yet."
+    },
+    {
+      "name": "00173 AC4: generator embeds an updated sdw-router routing contract verbatim in the island (regeneration, not hand edit)",
+      "status": "passed",
+      "command": "node --test tests/sdw_site_interactions.test.cjs",
+      "result": "exit 0: a scratch fixture with an appended sdw-router routing contract is regenerated and the contract appears verbatim in the skills-data island; production generator was not edited."
+    }
+  ],
+  "summary": "Authored 10 tests across three test files for all four ACs. AC1/AC2/AC3 are regression pins for the inactive, unconfigured/none, unauthenticated, missing-CLI, and tri-state router branches delivered by companion 00172-a and are green (the spec's step-1 Done-when explicitly requires them green); they assert exact fallback values and assert no interactive auth flow. AC4 has four TDD-red doc/island assertions pinning the active-run default, two-layer body, inactive routing, named fallback notice, tree-clean guarantee, and regenerated skills-data island, plus one green generator-regeneration pin. No production or non-test file was modified."
+}

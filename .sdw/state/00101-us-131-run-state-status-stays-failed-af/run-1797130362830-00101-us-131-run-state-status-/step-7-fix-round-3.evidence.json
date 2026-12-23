@@ -1,0 +1,19 @@
+{
+  "modifiedFiles": [
+    "skills/sdw-run/scripts/sdw_run.cjs",
+    "skills/sdw-run/scripts/state_manager.cjs",
+    "tests/sdw_run_status_reconcile.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001",
+    "CR-002"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --test tests/sdw_run_status_reconcile.test.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; npm test"
+    ]
+  },
+  "summary": "Guarded cmdStatus persist against read-only state files (warn and display in-memory reconciled state) and tagged recordError entries as stepFailure so completion/reconcile clear all tagged attempts while preserving untagged non-superseded errors."
+}

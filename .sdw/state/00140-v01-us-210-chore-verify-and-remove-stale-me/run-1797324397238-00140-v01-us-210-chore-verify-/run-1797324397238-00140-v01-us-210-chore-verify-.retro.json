@@ -1,0 +1,208 @@
+{
+  "runId": "run-1797324397238-00140-v01-us-210-chore-verify-",
+  "specSlug": "00140-v01-us-210-chore-verify-and-remove-stale-me",
+  "status": "completed",
+  "statePath": ".sdw/state/run-1797324397238-00140-v01-us-210-chore-verify-.state.json",
+  "artifactsDir": ".sdw/state/00140-v01-us-210-chore-verify-and-remove-stale-me/run-1797324397238-00140-v01-us-210-chore-verify-",
+  "generatedAt": "2026-12-15T09:01:40.981Z",
+  "transcriptMode": "host",
+  "inputs": [
+    ".sdw/state/00140-v01-us-210-chore-verify-and-remove-stale-me/run-1797324397238-00140-v01-us-210-chore-verify-/00140-v01-us-210-chore-verify-and-remove-stale-me-step-2.md",
+    ".sdw/state/00140-v01-us-210-chore-verify-and-remove-stale-me/run-1797324397238-00140-v01-us-210-chore-verify-/task-task-turbo.prompt.md",
+    ".sdw/state/00140-v01-us-210-chore-verify-and-remove-stale-me/run-1797324397238-00140-v01-us-210-chore-verify-/task-task-turbo.evidence.json"
+  ],
+  "transcripts": [],
+  "excludedInputs": [],
+  "artifacts": [
+    {
+      "path": ".sdw/state/00140-v01-us-210-chore-verify-and-remove-stale-me/run-1797324397238-00140-v01-us-210-chore-verify-/00140-v01-us-210-chore-verify-and-remove-stale-me-step-2.md",
+      "expectedBy": "steps.2.artifact",
+      "exists": true,
+      "bytes": 13712,
+      "lines": 147
+    },
+    {
+      "path": ".sdw/state/00140-v01-us-210-chore-verify-and-remove-stale-me/run-1797324397238-00140-v01-us-210-chore-verify-/task-task-turbo.prompt.md",
+      "expectedBy": "steps.4.tasks.task-turbo.promptPath",
+      "exists": true,
+      "bytes": 12212,
+      "lines": 128
+    },
+    {
+      "path": ".sdw/state/00140-v01-us-210-chore-verify-and-remove-stale-me/run-1797324397238-00140-v01-us-210-chore-verify-/task-task-turbo.evidence.json",
+      "expectedBy": "steps.4.tasks.task-turbo.evidencePath",
+      "exists": true,
+      "bytes": 5104,
+      "lines": 68
+    }
+  ],
+  "inspection": {
+    "artifacts": [
+      {
+        "path": ".sdw/state/00140-v01-us-210-chore-verify-and-remove-stale-me/run-1797324397238-00140-v01-us-210-chore-verify-/00140-v01-us-210-chore-verify-and-remove-stale-me-step-2.md",
+        "expectedBy": "steps.2.artifact",
+        "exists": true,
+        "bytes": 13712,
+        "lines": 147
+      },
+      {
+        "path": ".sdw/state/00140-v01-us-210-chore-verify-and-remove-stale-me/run-1797324397238-00140-v01-us-210-chore-verify-/task-task-turbo.prompt.md",
+        "expectedBy": "steps.4.tasks.task-turbo.promptPath",
+        "exists": true,
+        "bytes": 12212,
+        "lines": 128
+      },
+      {
+        "path": ".sdw/state/00140-v01-us-210-chore-verify-and-remove-stale-me/run-1797324397238-00140-v01-us-210-chore-verify-/task-task-turbo.evidence.json",
+        "expectedBy": "steps.4.tasks.task-turbo.evidencePath",
+        "exists": true,
+        "bytes": 5104,
+        "lines": 68
+      }
+    ],
+    "missingArtifacts": [],
+    "excludedInputs": [],
+    "inputs": [
+      ".sdw/state/00140-v01-us-210-chore-verify-and-remove-stale-me/run-1797324397238-00140-v01-us-210-chore-verify-/00140-v01-us-210-chore-verify-and-remove-stale-me-step-2.md",
+      ".sdw/state/00140-v01-us-210-chore-verify-and-remove-stale-me/run-1797324397238-00140-v01-us-210-chore-verify-/task-task-turbo.prompt.md",
+      ".sdw/state/00140-v01-us-210-chore-verify-and-remove-stale-me/run-1797324397238-00140-v01-us-210-chore-verify-/task-task-turbo.evidence.json"
+    ]
+  },
+  "signals": {
+    "runId": "run-1797324397238-00140-v01-us-210-chore-verify-",
+    "timestamps": {
+      "createdAt": "2026-12-15T08:46:38.128Z",
+      "updatedAt": "2026-12-15T09:01:40.846Z",
+      "durationMs": 902718,
+      "steps": [
+        {
+          "step": 1,
+          "name": "derivation",
+          "status": "skipped",
+          "startedAt": "2026-12-15T08:46:38.133Z",
+          "completedAt": "2026-12-15T08:46:38.136Z"
+        },
+        {
+          "step": 2,
+          "name": "refinement",
+          "status": "completed",
+          "startedAt": "2026-12-15T08:46:38.138Z",
+          "completedAt": "2026-12-15T08:46:38.150Z"
+        },
+        {
+          "step": 3,
+          "name": "dag_generation",
+          "status": "skipped",
+          "startedAt": null,
+          "completedAt": "2026-12-15T08:46:38.158Z"
+        },
+        {
+          "step": 4,
+          "name": "implementation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-15T08:55:23.212Z"
+        },
+        {
+          "step": 5,
+          "name": "scoring",
+          "status": "skipped",
+          "startedAt": null,
+          "completedAt": "2026-12-15T08:55:25.710Z"
+        },
+        {
+          "step": 6,
+          "name": "delivery_commit",
+          "status": "completed",
+          "startedAt": "2026-12-15T08:55:26.150Z",
+          "completedAt": "2026-12-15T08:55:26.457Z"
+        },
+        {
+          "step": 7,
+          "name": "code_review",
+          "status": "skipped",
+          "startedAt": null,
+          "completedAt": "2026-12-15T08:55:26.458Z"
+        },
+        {
+          "step": 8,
+          "name": "pr_preparation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-15T09:01:40.839Z"
+        }
+      ]
+    },
+    "retries": {
+      "scoreIterations": 0,
+      "reviewIterations": 0,
+      "reviewRounds": 2,
+      "dispatchAbandonments": 0,
+      "total": 2
+    },
+    "abandonedDispatches": [],
+    "scoreIterations": {
+      "score": null,
+      "minScore": null,
+      "passed": null,
+      "judgeScore": null,
+      "iteration": 0,
+      "ref": "#steps.5.output"
+    },
+    "gateRepairs": [],
+    "reviewFindings": {
+      "total": 0,
+      "open": 0,
+      "bySeverity": {},
+      "blockingCount": null,
+      "findings": []
+    },
+    "unresolvedThreads": {
+      "available": true,
+      "active": 0,
+      "resolved": 0,
+      "pending": []
+    },
+    "missingArtifacts": [],
+    "leftover_run": [],
+    "repeated_run_invocation": [],
+    "transcript_unreadable": []
+  },
+  "candidates": [],
+  "candidateContract": {
+    "fields": [
+      "id",
+      "title",
+      "severity",
+      "category",
+      "evidence",
+      "proposedChange"
+    ],
+    "severity": [
+      "critical",
+      "high",
+      "medium",
+      "low"
+    ],
+    "category": [
+      "memory",
+      "harness-directive",
+      "reviewer-standard",
+      "automated-check",
+      "navigation-pointer",
+      "no-op-deletion"
+    ],
+    "targetScope": [
+      "upstream",
+      "consumer"
+    ]
+  },
+  "candidateMode": null,
+  "suggestedSpecifications": [],
+  "upstreamIssues": [],
+  "warnings": [],
+  "outputs": {
+    "markdown": ".sdw/state/00140-v01-us-210-chore-verify-and-remove-stale-me/run-1797324397238-00140-v01-us-210-chore-verify-/run-1797324397238-00140-v01-us-210-chore-verify-.retro.md",
+    "json": ".sdw/state/00140-v01-us-210-chore-verify-and-remove-stale-me/run-1797324397238-00140-v01-us-210-chore-verify-/run-1797324397238-00140-v01-us-210-chore-verify-.retro.json"
+  }
+}

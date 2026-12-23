@@ -1,0 +1,57 @@
+{
+  "taskId": "task-turbo",
+  "status": "success",
+  "acIds": [
+    "AC1",
+    "AC2",
+    "AC3"
+  ],
+  "filesChanged": [
+    "skills/sdw-spec/scripts/spec_creator.cjs",
+    "tests/sdw_spec_issue_roundtrip.test.cjs"
+  ],
+  "acEvidence": {
+    "AC1": "skills/sdw-spec/scripts/spec_creator.cjs:946",
+    "AC2": "skills/sdw-spec/scripts/spec_creator.cjs:955",
+    "AC3": "skills/sdw-spec/scripts/spec_creator.cjs:957"
+  },
+  "tests": [
+    {
+      "name": "syntax check spec_creator.cjs",
+      "status": "passed",
+      "command": "node --check skills/sdw-spec/scripts/spec_creator.cjs",
+      "result": "exit 0; no syntax errors"
+    },
+    {
+      "name": "AC derivation probe with frontmatter fixture (superseded)",
+      "status": "failed",
+      "command": "node <<'EOF' (inline harness: createRemoteIssue with frontmatter-bearing body fixture, H1 renamed) EOF",
+      "result": "shell exit 0; AC1 and AC2 derivation checks FAILED with validator error title-mismatch because the renamed H1 did not match the fixture frontmatter title; AC3 no-H1 check FAILED with title-missing; malformed-body refusal PASS. Fixture was invalid for derivation testing and was superseded by the bare-body probe."
+    },
+    {
+      "name": "AC derivation probe with bare body fixture",
+      "status": "failed",
+      "command": "node <<'EOF' (inline harness: createRemoteIssue with frontmatter-stripped body fixture) EOF",
+      "result": "shell exit 0; AC1 PASS provider title 'Derived H1 Title' for trimmed H1; AC2 PASS provider title 'Explicit Title' when title supplied; AC3 no-body case FAILED because the synthesized body was refused (area2-acceptance-criteria, acceptance-criteria); deeper-heading-not-promoted PASS (refused before provider call); malformed-body refusal PASS."
+    },
+    {
+      "name": "AC3 structured no-title fallback probe",
+      "status": "passed",
+      "command": "node <<'EOF' (inline harness: createRemoteIssue with structured fields and no title) EOF",
+      "result": "exit 0; exactly one provider call with title 'SCM issue' as expected"
+    },
+    {
+      "name": "focused sdw-spec test files",
+      "status": "passed",
+      "command": "node --test tests/sdw_spec_issue_roundtrip.test.cjs tests/sdw_spec_dual_layer_workflows.test.cjs tests/sdw_spec_dual_layer_areas.test.cjs tests/sdw_spec.test.cjs",
+      "result": "exit 0; tests 72, pass 72, fail 0, skipped 0"
+    },
+    {
+      "name": "00185 persisted regression tests (host test follow-up, trap turbo-worker-regression-tests-discarded workaround)",
+      "status": "passed",
+      "command": "node --test tests/sdw_spec_issue_roundtrip.test.cjs",
+      "result": "exit 0; tests 11, pass 11, fail 0 (7 existing + 4 new 00185 AC1/AC2/AC3 tests); verified host-side after test worker report"
+    }
+  ],
+  "summary": "createRemoteIssue now derives the remote issue title from the body's first H1 when no explicit title is supplied; explicit title wins, an H1-less body keeps the 'SCM issue' fallback, and malformed-body refusal still runs before any provider call. Only skills/sdw-spec/scripts/spec_creator.cjs changed. Host dispatched a test-capable follow-up that persisted 4 regression tests in tests/sdw_spec_issue_roundtrip.test.cjs covering AC1, AC2, and AC3 (including deeper-heading refusal)."
+}

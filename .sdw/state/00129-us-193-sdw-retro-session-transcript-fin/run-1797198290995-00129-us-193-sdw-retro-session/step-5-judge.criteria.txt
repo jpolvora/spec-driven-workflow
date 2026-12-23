@@ -1,0 +1,3 @@
+- AC1: When the host is OpenCode, the system shall include the OpenCode data directory roots in transcript-finder search roots ahead of generic environment-variable roots.
+- AC2: When the current OpenCode session transcript exists under the searched roots, the system shall return found:true with its path, source, sessionId, and score, and shall print no transcript content.
+- AC3: When no transcript matches within the configured bounds, the system shall return found:false with roots, entriesScanned, and elapsedMs, and shall write no files.

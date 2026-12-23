@@ -1,0 +1,93 @@
+{
+  "taskId": "task-2-impl",
+  "status": "success",
+  "acIds": ["AC4", "AC5", "AC6"],
+  "filesChanged": [
+    "FEATURES.md",
+    "docs/index.html",
+    "skills/sdw-retro/SKILL.md",
+    "skills/sdw-retro/references/candidate_contract.md",
+    "skills/sdw-retro/scripts/validate_candidates.cjs",
+    "skills/sdw-run/SKILL.md",
+    "skills/sdw-run/references/orchestrator_protocol.md",
+    "skills/sdw-run/scripts/review_evaluator.cjs",
+    "skills/sdw-spec/SKILL.md",
+    "skills/sdw-spec/references/spec_standard.md",
+    "skills/sdw-spec/scripts/spec_creator.cjs"
+  ],
+  "tests": [
+    {
+      "name": "Focused AC4-AC6 suite before implementation (TDD red)",
+      "status": "failed",
+      "command": "node --test tests/sdw_fixer_reaudit_retro_hints.test.cjs",
+      "result": "12 tests: 1 pass, 11 fail (red, as dispatched)"
+    },
+    {
+      "name": "Syntax check of touched scripts",
+      "status": "passed",
+      "command": "node --check skills/sdw-run/scripts/review_evaluator.cjs && node --check skills/sdw-retro/scripts/validate_candidates.cjs && node --check skills/sdw-spec/scripts/spec_creator.cjs",
+      "result": "exit 0"
+    },
+    {
+      "name": "Focused AC4-AC6 suite after code changes only",
+      "status": "failed",
+      "command": "node --test tests/sdw_fixer_reaudit_retro_hints.test.cjs",
+      "result": "12 tests: 7 pass, 5 fail (remaining 5 were the AC6/contract docs, fixed next)"
+    },
+    {
+      "name": "Focused AC4-AC6 suite after docs",
+      "status": "passed",
+      "command": "node --test tests/sdw_fixer_reaudit_retro_hints.test.cjs",
+      "result": "exit 0: 12 pass, 0 fail"
+    },
+    {
+      "name": "Related retro/fixer suites",
+      "status": "passed",
+      "command": "node --test tests/sdw_retro.test.cjs tests/sdw_retro_autonomous_candidates.test.cjs tests/sdw_fixer_brief_evidence_schema.test.cjs tests/sdw_invariants_brief_quality.test.cjs tests/sdw_review_fix_fence_regression_tests.test.cjs",
+      "result": "exit 0: 66 pass, 0 fail"
+    },
+    {
+      "name": "Related spec/scm/review/rules/router/site suites",
+      "status": "passed",
+      "command": "node --test tests/sdw_spec.test.cjs tests/sdw_scm_provider.test.cjs tests/sdw_fresh_context_code_review.test.cjs tests/sdw_rules.test.cjs tests/sdw_router.test.cjs tests/sdw_site.test.cjs",
+      "result": "exit 0: 101 pass, 0 fail"
+    },
+    {
+      "name": "sdw-rules doctor (line budgets, cross-references)",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0: 15 skills verified, 0 violations"
+    },
+    {
+      "name": "Import differential check (hint-free vs hinted synthesizeCanonicalSpec)",
+      "status": "passed",
+      "command": "node -e synthesizeCanonicalSpec differential (hint-free output vs hinted output stripped of retro-hint lines)",
+      "result": "exit 0: hint-free identical after stripping hint lines (differential diff count 0); hinted output carries both hints verbatim; hint-free output contains no retro-hint lines"
+    },
+    {
+      "name": "Full suite first runs (shared prompt/validation surfaces justify full run)",
+      "status": "failed",
+      "command": "npm test",
+      "result": "exit 1 (run twice with identical outcome): 1070 tests, 1068 pass, 1 fail, 1 skipped; sole failure was the committed skills-data island in docs/index.html not mirroring edited SKILL.md files verbatim"
+    },
+    {
+      "name": "Regenerate site island from edited SKILL.md files",
+      "status": "passed",
+      "command": "node scripts/build-site.cjs --root .",
+      "result": "exit 0: generated 15 skill cards, stamped version 0.10.0; docs/index.html changed in exactly the 3 edited skill entries"
+    },
+    {
+      "name": "Site interactions plus focused AC4-AC6 suite",
+      "status": "passed",
+      "command": "node --test tests/sdw_site_interactions.test.cjs tests/sdw_fixer_reaudit_retro_hints.test.cjs",
+      "result": "exit 0: 27 tests, 26 pass, 0 fail, 1 skipped"
+    },
+    {
+      "name": "Full suite final run before reporting",
+      "status": "passed",
+      "command": "npm test",
+      "result": "exit 0: 1070 tests, 1069 pass, 0 fail, 1 skipped (full run justified by shared prompt/validation surfaces touched: fixer brief, candidate validator, import synthesis, three SKILL.md files)"
+    }
+  ],
+  "summary": "AC4: buildFixerPrompt now requires a post-fix re-audit/re-check of producers and consumers of every changed field/behavior scoped to the fix delta, regression tests per finding, and an evidence summary stating neighboring writers/consumers re-checked. AC5: candidate validator accepts optional invariantsTouched/knownConsumers (arrays of non-empty strings), rejects malformed hints with invalid-invariants-touched/invalid-known-consumers and zero accepted, carries hints exactly on accepted entries only when present, and sdw-spec import (candidate, work-item, or option hints, deduped) lifts them verbatim after the AC1 topic prompts into the Invariants & Edge Cases section, which still passes authoring validation. AC6: spec_standard.md, orchestrator_protocol.md, sdw-run/sdw-spec/sdw-retro SKILL.md, candidate contract, and FEATURES.md describe the new section and brief requirements consistently; docs/index.html regenerated for the island mirror. Invariants considered: retro.cjs CANDIDATE_FIELDS exact required list (immutable deepEqual tests) kept hint-free by validating/carrying hints only in validate_candidates.cjs; retro.cjs buildReport passes candidates verbatim; AC1 validator topic coverage retained by appending hints after the template prompts; hint-free import output unchanged; SKILL.md line budgets (doctor); verified fix-finish evidence shape (verification.passed/modifiedFiles/findingsFixed) preserved. Sibling writers/consumers checked repo-wide: buildFixerPrompt producers/callers (review_evaluator.cjs, sdw_run.cjs dispatch), sdw-fixer separate intake (spec item 4 names buildFixerPrompt specifically, untouched), CANDIDATE_FIELDS consumers (retro.cjs candidateContract/validateCandidate, validate_candidates.cjs), synthesizeCanonicalSpec/importRemoteSpec callers (spec_creator.cjs internal, sdw_spec.cjs cmdImport pass-through), validate_spec.cjs AC1 gate, and scripts/build-site.cjs as sibling writer of docs/index.html (found via full-suite island failure, regenerated). Differential diff count 0 for hint-free imports. implementation_runner.cjs (listed target) needed no change: task-1 already carries AC2/AC3 sweep briefs there. Extra production files beyond the listed targets (validate_candidates.cjs, spec_creator.cjs, orchestrator_protocol.md, three SKILL.md files, docs/index.html) were required by the assigned AC5/AC6 tests and the island invariant."
+}

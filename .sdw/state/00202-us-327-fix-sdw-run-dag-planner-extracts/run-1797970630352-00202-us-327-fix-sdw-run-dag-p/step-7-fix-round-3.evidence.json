@@ -1,0 +1,25 @@
+{
+  "runId": "run-1797970630352-00202-us-327-fix-sdw-run-dag-p",
+  "iteration": 3,
+  "modifiedFiles": [
+    "skills/sdw-run/scripts/dag_planner.cjs",
+    "tests/sdw_dag_review_fix_round3.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-201",
+    "CR-202",
+    "CR-203",
+    "CR-204",
+    "CR-205",
+    "CR-206"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node --check skills/sdw-run/scripts/dag_planner.cjs && node --test tests/sdw_dag_review_fix_round3.test.cjs tests/sdw_dag_review_fix_round1.test.cjs tests/sdw_dag_review_fix_round2.test.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node --test tests/sdw_dag*.test.cjs tests/sdw_00161_parallel_dag*.test.cjs tests/sdw_00162_dag*.test.cjs tests/sdw_00169_dag*.test.cjs tests/sdw_00169_task_write_set.test.cjs tests/sdw_00169_write_set_coverage.test.cjs tests/sdw_00177_judge_review_slim.test.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; npm test"
+    ]
+  },
+  "summary": "Fixed CR-201..CR-206 surgically in dag_planner.cjs with regression coverage in tests/sdw_dag_review_fix_round3.test.cjs; post-fix re-audit re-checked all shared consumers and neighboring writers (isProseOnlyMentionClause and isProhibitedByClause via a shared inflection-aware edit-verb pattern used by extractSpecNamedTargetFiles, extractSpecReferencedTargetFiles, extractFallbackTargetFiles, extractOrderedStepFiles, parseAcceptanceCriteria, parseOrderedSteps, and exact-file ingress through resolveDeclaredTargetFiles, extractExactFiles, overflow/cap assignment, exactFileCoverage, and segregated test-author ownership), and the same-class sweep considered comma/conjunction/list-item/newline clause boundaries, historical/prior mention and context-only phrasings, passive and imperative negation forms, add/create/document/remove/rename/extend verbs, bold/em-dash/en-dash/blockquote evidence labels, Prior Work Sweep/Negative & Failing Test Scenarios/Negative Test Scenarios/Background headings, fence-spanning heading-like section lines, fallback heading-line paths, Exact files heading/inline/label-list forms inside fences, Exact sections under excluded headings, and fenced acceptance-criteria/ordered-step examples (while noting spec_grilling.cjs whole-spec blueprint scanning was intentionally left unchanged as out of scope); memo CLI was absent from PATH so the memory bootstrap/upsert step is recorded as skipped."
+}

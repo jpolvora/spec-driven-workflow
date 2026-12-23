@@ -1,0 +1,21 @@
+{
+  "runId": "run-1797373223403-00167-us-247-fix-sdw-run-sdw-r",
+  "iteration": 1,
+  "modifiedFiles": [
+    "skills/sdw-run/scripts/review_evaluator.cjs",
+    "skills/sdw-run/templates/fixer-evidence-schema.md",
+    "tests/sdw_fixer_brief_evidence_schema.test.cjs",
+    "tests/sdw_run_prompt_templates.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --check skills/sdw-run/scripts/review_evaluator.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_fixer_brief_evidence_schema.test.cjs tests/sdw_fixer_reaudit_retro_hints.test.cjs tests/sdw_fresh_context_code_review.test.cjs tests/sdw_reviewer_severity_enum.test.cjs tests/sdw_run_prompt_templates.test.cjs tests/sdw_worker_environment.test.cjs tests/sdw_review_fix_fence_regression_tests.test.cjs tests/sdw_review_loop_exhaustion_recovery.test.cjs tests/sdw_review_loop_same_class_sweep.test.cjs tests/sdw_rules.test.cjs (131 tests, 131 pass, 0 fail)"
+    ]
+  },
+  "summary": "Added runId and iteration to the buildFixerPrompt evidence example so the rendered fixer brief satisfies the cmdReviewFixFinish binding gate, documented both fields in fixer-evidence-schema.md, added a regression test rendering iteration 2 and asserting both fields, and updated the deliberate fixer prompt golden hash. Re-audited neighboring producers/consumers for the fix delta: the buildFixerPrompt caller in sdw_run.cjs (passes state.runId and currentRound), the fixer-evidence-schema template placeholder rendering, and fixer brief/prompt-template tests; shapes-considered: missing binding fields in rendered evidence example (fixed), missing binding field documentation in template prose (fixed), other schema fields already aligned with the fix-finish gate (no change), and unrelated fixer templates unaffected (no change)."
+}

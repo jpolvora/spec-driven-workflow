@@ -1,0 +1,24 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4", "AC5"],
+  "filesChanged": [
+    ".sdw/config.schema.json",
+    "skills/sdw-config/references/config.schema.json",
+    "skills/sdw-config/scripts/sdw_config.cjs",
+    "skills/sdw-run/scripts/harness_adapters.cjs"
+  ],
+  "tests": [
+    {
+      "name": "node --test tests/sdw_harness_adapters.test.cjs: 19 tests, 19 pass, 0 fail",
+      "status": "passed",
+      "command": "node --test tests/sdw_harness_adapters.test.cjs"
+    },
+    {
+      "name": "npm test: 777 tests, 777 pass, 0 fail",
+      "status": "passed",
+      "command": "npm test"
+    }
+  ],
+  "summary": "Added dsh to the harness.adapter enum in both schema copies, DEFAULT_SCHEMA, and the validator list; added dsh to VALID_ADAPTERS; added env-only DSH_USER_AGENT_SUFFIX dsh-profile/ detection after Antigravity; added dsh cli dispatch emitting dsh headless with the shared promptText and recorded model/effort without a model flag. .sdw/config.json not modified."
+}

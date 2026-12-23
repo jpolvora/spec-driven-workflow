@@ -1,0 +1,71 @@
+{
+  "score": 10,
+  "verdicts": [
+    {
+      "id": "AC1",
+      "verdict": "verified",
+      "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1865-1882 (one error per key: role, model, source; valid=false and exit 1 via cmdCheck); verified by CLI probe: llmConfig.judge=bogus-model with --models exits 1 and prints role, model, and models.txt"
+    },
+    {
+      "id": "AC2",
+      "verdict": "verified",
+      "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1728 (current values are dropped before catalog matching); CLI probe with all nine roles=current and no catalog exits 0 with no rejection"
+    },
+    {
+      "id": "AC3",
+      "verdict": "verified",
+      "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1730-1737 (scoring.judgeModel and codeReview.model feed the same collectConfiguredModels/knownModels check); CLI probes for both keys exit 1 and name the key and value"
+    },
+    {
+      "id": "AC4",
+      "verdict": "verified",
+      "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1683-1690 (--models reads and parses the file, returning before host resolution); CLI probe with PATH empty succeeds"
+    },
+    {
+      "id": "AC5",
+      "verdict": "verified",
+      "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1691-1695 (availableModels becomes the catalog when --models is absent); CLI probe accepts a listed ID and rejects an unlisted one with PATH empty"
+    },
+    {
+      "id": "AC6",
+      "verdict": "verified",
+      "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1849-1861 (no catalog pushes a warning and a passed/skipped check without touching valid); CLI probe exits 0 with 'catalog check skipped'"
+    },
+    {
+      "id": "AC7",
+      "verdict": "verified",
+      "evidence": "skills/sdw-config/SKILL.md:28-41 (catalog sources, --models, and the current default documented)"
+    },
+    {
+      "id": "AC8",
+      "verdict": "verified",
+      "evidence": "skills/sdw-rules/SKILL.md:39 (directive 10 routes llmConfig/model changes through sdw-config check before applying and names current as the valid default)"
+    },
+    {
+      "id": "AC9",
+      "verdict": "verified",
+      "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1564-1569 (init fills from DEFAULT_SCHEMA, which init also writes as .sdw/config.schema.json); fresh init probe shows 73 schema-defaulted paths with 0 missing recursively"
+    },
+    {
+      "id": "AC10",
+      "verdict": "verified",
+      "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1613-1665 (cmdSync fillDefaults add-only, writes only when added, reports keys); CLI probe adds absent llmConfig.orch/branching, preserves scoreMin=4, second run is a byte-identical no-op"
+    },
+    {
+      "id": "AC11",
+      "verdict": "verified",
+      "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1828-1842 (config_defaults warning appended, valid untouched, no write); CLI probe exits 0, emits the warning, config stays byte-identical"
+    },
+    {
+      "id": "AC12",
+      "verdict": "verified",
+      "evidence": "skills/sdw-config/scripts/config_defaults.cjs:17-59 (collectDefaults walks schema properties recursively; fillDefaults derives values) used by init, sync, and check; no hand-maintained schema-default table remains"
+    }
+  ],
+  "qualitativeFindings": {
+    "quality": "Correct and well tested. Catalog order, exact matching, current bypass, legacy-key coverage, read-only check, and add-only sync all match the spec, and the 32 focused config tests plus the 10 sdw_config tests pass. Gaps outside the 12 ACs: availableModels is still absent from .sdw/config.schema.json and config_spec.md despite the spec's 'availableModels schema support' note; the embedded DEFAULT_SCHEMA has drifted from the committed .sdw/config.schema.json (retro.candidateMode/candidateModel/candidateEffort exist only in code); and buildCommand/testCommand defaults changed from 'npm run build'/'npm test' to null, an unrelated behavior change the spec does not call out.",
+    "simplicity": "YAGNI-clean: one 59-line helper, schema walking reused by init/sync/check, no new dependencies. The extra withoutSchemaDefaults step is justified to stop DEFAULT_CONFIG drift. Tests intentionally duplicate a small schema walker so assertions stay independent of the implementation under test.",
+    "performance": "Validation is O(configured keys); the host 'opencode models' command runs once with a 15s timeout and only when neither --models nor availableModels supplies a catalog. Minor inefficiency: resolveModelCatalog runs before collectConfiguredModels, so an all-current config (the scaffold default) still shells out to 'opencode models' and emits a skip warning when the host lacks it; collecting models first would avoid both."
+  },
+  "notes": "All 12 acceptance criteria verified against the actual files and deterministic commands: node scripts/validate_evals.cjs (exit 0), node scripts/verify_skills.cjs (exit 0), node --test tests/sdw_config_models.test.cjs tests/sdw_config_defaults.test.cjs tests/sdw_llm_config.test.cjs (32/32), and tests/sdw_config.test.cjs (10/10), plus independent CLI probes. Minor edge not scored: when .sdw/config.schema.json already exists with extra project-specific defaults and .sdw/config.json is absent, init fills from the embedded DEFAULT_SCHEMA rather than that file; the spec's own notes prescribe DEFAULT_SCHEMA as the scaffold source. Unowned working-tree changes (.sdw/config.json, spec dirty state) were ignored."
+}

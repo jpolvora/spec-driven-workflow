@@ -1,0 +1,50 @@
+{
+  "taskId": "task-2-impl",
+  "status": "success",
+  "acIds": ["AC11", "AC12", "AC13", "AC14", "AC15", "AC16", "AC17", "AC18", "AC19"],
+  "filesChanged": [
+    ".sdw/directory-structure.md",
+    "docs/index.html",
+    "skills/sdw-run/SKILL.md",
+    "skills/sdw-run/references/orchestrator_protocol.md",
+    "skills/sdw-run/scripts/evidence_validator.cjs",
+    "skills/sdw-run/scripts/implementation_runner.cjs",
+    "skills/sdw-run/scripts/review_evaluator.cjs",
+    "skills/sdw-run/scripts/sandbox.cjs",
+    "skills/sdw-run/scripts/score_evaluator.cjs",
+    "skills/sdw-run/scripts/sdw_run.cjs"
+  ],
+  "tests": [
+    {
+      "name": "sandbox suite (00093 AC1-AC19 plus 00029 lifecycle)",
+      "status": "passed",
+      "command": "node --test tests/sdw_sandbox.test.cjs",
+      "result": "57 pass, 0 fail"
+    },
+    {
+      "name": "related judge/review/implementation/evidence suites",
+      "status": "passed",
+      "command": "node --test tests/sdw_fresh_context_judge.test.cjs tests/sdw_fresh_context_code_review.test.cjs tests/sdw_run_scoring.test.cjs tests/sdw_llm_config_production_wiring.test.cjs tests/sdw_enable_testing_features.test.cjs tests/sdw_run_implementation.test.cjs tests/sdw_reviewer_severity_enum.test.cjs tests/sdw_scoped_commit.test.cjs",
+      "result": "58 pass in first batch and 20 pass in second batch, 0 fail"
+    },
+    {
+      "name": "site island suites after SKILL.md doc update and docs/index.html regeneration",
+      "status": "passed",
+      "command": "node scripts/build-site.cjs && node --test tests/sdw_site_interactions.test.cjs tests/sdw_site.test.cjs",
+      "result": "28 pass, 1 skipped (manual AC14), 0 fail"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "passed: 15 skills verified with 0 violations"
+    },
+    {
+      "name": "full test suite",
+      "status": "passed",
+      "command": "npm test",
+      "result": "849 pass, 1 skipped, 0 fail (850 tests)"
+    }
+  ],
+  "summary": "Implemented sandbox promote merge onto the feature branch (creation from work lane/HEAD, divergent-branch halt, conflict abort with original-branch restore), pending-eval recording before post-merge gates/judge/review and ship-ready metadata/report on all-pass with clone kept, ship-ready idempotency and pending resume without re-merging. Added the deterministic sandbox fence to task/judge/reviewer/fixer prompts and envelopes and rejected sandbox evidence paths escaping the clone fence (traversal, absolute-outside, node_modules junction) before checkpoint commits."
+}

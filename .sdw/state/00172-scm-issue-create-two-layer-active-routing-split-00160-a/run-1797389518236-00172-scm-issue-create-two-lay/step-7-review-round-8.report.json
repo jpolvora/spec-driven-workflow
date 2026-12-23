@@ -1,0 +1,87 @@
+{
+  "passed": false,
+  "blockingCount": 4,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "authoring-intent-false-positive",
+      "file": "skills/sdw-router/scripts/sdw_router.cjs",
+      "line": 1009,
+      "evidence": "isSpecAuthoringPrompt() matches any 'create|author|draft|write|new|open|file' word followed within 80 non-period chars by 'spec|specification|issue'. applyActiveScmAuthoringDefault() gates remote creation on it (line 1028) whenever the router already matched sdw-spec and a run/batch is active. Probe: with an in_progress run, gh authenticated, scmProvider github, routePrompt('the spec file has an issue with the EARS criteria, explain it', {root, skills}) returned reason active_run_scm_issue and executed 'gh issue create', publishing the question as an invented criterion 'The system shall ensure the spec file has an issue with the EARS criteria, explain it.' Non-authoring prompts therefore create remote tracker issues during an active run, violating AC5 (only authoring requests create issues).",
+      "suggestedFix": "- const lower = String(prompt || '').toLowerCase();\n- if (!isSpecAuthoringPrompt(lower)) return route;\n+ if (!AUTHORING_DIRECTIVE_RE.test(String(prompt || '').trim())) return route;\n(anchor the authoring verb to the start of the request, as AUTHORING_PREFIX_RE does, instead of matching anywhere in the prompt)",
+      "otherLocations": [
+        "skills/sdw-router/scripts/sdw_router.cjs:1024",
+        "skills/sdw-router/scripts/sdw_router.cjs:1028"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "intent-derivation-nominal-gerund",
+      "file": "skills/sdw-router/scripts/sdw_router.cjs",
+      "line": 850,
+      "evidence": "gerundToBaseVerb() strips any '-ing' suffix from words longer than 4 characters, so nominal titles become invented requirements and doubled-consonant stems break. Probe via remoteIssueInputFromPrompt(): 'create a spec for shipping' -> [\"The system shall shipp.\"]; 'create a spec for booking flow' -> [\"The system shall book flow.\"]; 'create a spec for training' -> [\"The system shall train.\"]; 'create a spec for billing' -> [\"The system shall bill.\"]; 'create a spec for onboarding' -> [\"The system shall onboard.\"]. These are title-only noun phrases, which CR-001's comment and the sdw_router test ('pure title-only noun phrase still refuses closed') say must produce no derived criterion. Published remote issues would carry a non-word requirement and an invented one.",
+      "suggestedFix": "- if (!/^[a-z]+ing$/.test(lower) || lower.length <= 4) return null;\n- const stem = lower.slice(0, -3);\n+ if (!GERUND_BASE_OVERRIDES[lower]) return null;  // only the explicit verb table; undoubling stems (shipping->ship) belongs in the table\n(keep title-only nominals such as 'booking flow' and 'training' refused)",
+      "otherLocations": [
+        "skills/sdw-router/scripts/sdw_router.cjs:854",
+        "skills/sdw-router/scripts/sdw_router.cjs:878",
+        "skills/sdw-router/scripts/sdw_router.cjs:887"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "dedupe-key-too-broad-no-expiry",
+      "file": "skills/sdw-spec/scripts/spec_creator.cjs",
+      "line": 889,
+      "evidence": "readRecordedRemoteIssue() returns a stored item whenever title and body match. It never compares the provider (the record's provider field is written at line 981 but ignored), and nothing expires the record. Probe with createRemoteIssue(): first call with a GitHub provider returned #11; a second identical title/body call with an ADO provider object returned #11 (GitHub URL) and made no ADO call; a third identical deliberate re-request also returned #11 with no create. Spec line 107 only requires the retry after a created-but-unreported item to return the recorded URL; any later identical request silently reuses an old issue and reports its URL as a new creation.",
+      "suggestedFix": "- if (!record || record.title !== title || record.body !== body) return null;\n+ if (!record || record.title !== title || record.body !== body || record.provider !== providerLabel) return null;\n(and scope the record to the failed-report window, e.g. a short TTL or delete-on-report-success, so a later deliberate request creates a new item)",
+      "otherLocations": [
+        "skills/sdw-spec/scripts/spec_creator.cjs:880",
+        "skills/sdw-spec/scripts/spec_creator.cjs:923",
+        "skills/sdw-spec/scripts/spec_creator.cjs:981"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-004",
+      "defectClass": "created-item-unrecorded-on-unparsed-output",
+      "file": "skills/sdw-spec/scripts/spec_creator.cjs",
+      "line": 972,
+      "evidence": "createRemoteIssue() throws 'provider returned empty or invalid data (no item id)' before writeRecordedRemoteIssue() runs, so a create whose item was made but whose output carried no parseable URL/id leaves no dedupe record. Spec line 107 requires that when the item was created but URL reporting failed, the retry reports the recorded URL instead of creating a duplicate. GitHub derives the id only from the printed URL (providers/github.cjs line 142). Probe: a fake gh that creates the issue but prints nothing made the router report hasError twice and invoke 'gh issue create' twice, creating a duplicate remote item, while the error text claims creation failed.",
+      "suggestedFix": "- if (!created || created.id === undefined || created.id === null || created.id === '') {\n-   throw new Error('SCM issue creation failed: provider returned empty or invalid data (no item id).');\n- }\n+ record the provider-reported create (id or a marker) under {stateDir}/scm-created before throwing, and have the retry path return/resolve that record instead of a second create; report the item as created with its recovered URL when available",
+      "otherLocations": [
+        "skills/sdw-spec/scripts/spec_creator.cjs:981",
+        "skills/sdw-spec/scripts/providers/github.cjs:142"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-005",
+      "defectClass": "pinned-area-marker-duplicate-accepted",
+      "file": "skills/sdw-spec/scripts/validate_spec.cjs",
+      "line": 513,
+      "evidence": "The router passes user prompt text into the Part 1 Description verbatim. A prompt containing the line '## Part 1 — For humans' after its requirement sentence yields a body with the pinned Area 1 heading twice; createRemoteIssue() accepted it and created the issue (dualLayerFindings returned no errors). AC2 requires malformed or partial two-layer markers to fail closed before creation. A duplicated pinned marker inside Part 1 is not rejected by the existing validator, so the router path publishes an out-of-structure body that a later sdw-spec import would parse at the first occurrence only.",
+      "suggestedFix": "- (dualLayerFindings counts each pinned heading once and does not flag repeats)\n+ flag any second occurrence of AREA1_HEADING or AREA2_HEADING as area-malformed in authoring mode, or have the router escape pinned heading lines inside the verbatim request text before rendering",
+      "otherLocations": [
+        "skills/sdw-spec/scripts/spec_creator.cjs:855",
+        "skills/sdw-router/scripts/sdw_router.cjs:898"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-006",
+      "defectClass": "out-of-scope-uncommitted-provider-change",
+      "file": "skills/sdw-spec/scripts/providers/ado.cjs",
+      "line": 225,
+      "evidence": "Uncommitted working-tree change (git status ' M') rewrites Azure DevOps createPullRequest and updatePullRequest --description quoting from one quoted token per line to a single quoted body and drops the trailing whitespace collapse on the create command. No 00172 acceptance criterion or spec step covers PR body behavior; the change is tied only to a '#260' label that appears in no spec. It is verified only by a string-matching unit test (tests/sdw_scm_provider.test.cjs:804) and not against az. Keep it out of this delivery or commit it as a separately specified fix.",
+      "suggestedFix": "- descArg = `--description ${quoteArg(String(body))}`;\n+ (revert the PR-path hunks in ado.cjs lines 225 and 300 and the matching test at tests/sdw_scm_provider.test.cjs:804 unless a spec owns them)",
+      "otherLocations": [
+        "skills/sdw-spec/scripts/providers/ado.cjs:300",
+        "tests/sdw_scm_provider.test.cjs:796"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Round 8 verdict: not passed, 4 blocking warnings. Verified: the round-7 fixes hold (gerund/infinitive title-only refusal, provider failure writes nothing local, scm-created dedupe record written before reporting, retry returns the recorded item). Targeted suites pass (100/100 across sdw_router_issue_default, sdw_scm_provider, sdw_spec_dual_layer_areas, sdw_spec_dual_layer_workflows, sdw_spec_issue_roundtrip) and the 00172 spec validates in authoring mode. Fallback matrix verified: none, unsupported provider, gh missing, gh unauthenticated, and az missing each fall back with a one-line notice and no remote call. Blocking: CR-001 (question prompts create remote issues during an active run), CR-002 (nominal gerund titles publish invented or non-word criteria), CR-003 (dedupe ignores provider and never expires), CR-004 (created-but-unparsed item is not recorded, so the retry duplicates)."
+}

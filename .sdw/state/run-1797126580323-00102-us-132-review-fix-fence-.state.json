@@ -1,0 +1,690 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797126580323-00102-us-132-review-fix-fence-",
+  "specSlug": "00102-us-132-review-fix-fence-rejects-regress",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00102-us-132-review-fix-fence-rejects-regress.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-13T01:49:40.958Z",
+  "updatedAt": "2026-12-13T02:01:30.322Z",
+  "baseCommit": "f7fa4f791f0803f2a23aac2a314cfdcd35ba4285",
+  "refineMode": false,
+  "deliveryCommitCreated": true,
+  "branch": "feature/00102-us-132-review-fix-fence-rejects-regress",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00102-us-132-review-fix-fence-rejects-regress",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "skipped",
+    "reason": "pull request not observed as MERGED",
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-13T02:01:30.181Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "348bf3d31e0d02fa69e5341bd699d608adb41615",
+  "reviewCommit": "348bf3d31e0d02fa69e5341bd699d608adb41615",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "Author Tests for 00102-us-132-review-fix-fence-rejects-regress",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [
+        "test/web-dashboard.test.mjs",
+        "test/worker-pull.test.mjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Review-fix fence rejects regression test files omitted from fixer envelope.",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are authoring tests for the feature \"00102-us-132-review-fix-fence-rejects-regress\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall deliver requirements for remote work item #132: Review-fix fence rejects regression test files omitted from fixer envelope\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Review-fix fence rejects regression test files omitted from fixer envelope.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "Implement 00102-us-132-review-fix-fence-rejects-regress",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Review-fix fence rejects regression test files omitted from fixer envelope.",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are implementing the feature \"00102-us-132-review-fix-fence-rejects-regress\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: The system shall deliver requirements for remote work item #132: Review-fix fence rejects regression test files omitted from fixer envelope\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Review-fix fence rejects regression test files omitted from fixer envelope.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00102-us-132-review-fix-fence-rejects-regress/run-1797126580323-00102-us-132-review-fix-fence-",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-13T01:49:40.961Z",
+      "completedAt": "2026-12-13T01:49:40.963Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-13T01:49:40.964Z",
+      "completedAt": "2026-12-13T01:49:40.969Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "concurrency_and_ordering",
+            "question": "How should task execution ordering be scheduled?",
+            "options": [
+              "(Recommended) Execute sequentially by default, parallelizing only independent DAG tasks",
+              "Execute all tasks sequentially without parallelization",
+              "Execute all tasks concurrently with independent workers"
+            ],
+            "defaultChoice": "(Recommended) Execute sequentially by default, parallelizing only independent DAG tasks"
+          },
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "concurrency_and_ordering",
+            "question": "How should task execution ordering be scheduled?",
+            "chosenOption": "(Recommended) Execute sequentially by default, parallelizing only independent DAG tasks"
+          },
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            "test/web-dashboard.test.mjs",
+            "test/worker-pull.test.mjs"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Review-fix fence rejects regression test files omitted from fixer envelope.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      },
+      "artifact": ".sdw/state/00102-us-132-review-fix-fence-rejects-regress/run-1797126580323-00102-us-132-review-fix-fence-/00102-us-132-review-fix-fence-rejects-regress-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-13T01:49:40.970Z",
+      "completedAt": "2026-12-13T01:49:40.976Z",
+      "output": {
+        "complexity": {
+          "acCount": 1,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "low",
+          "isComplex": false
+        },
+        "execMode": "sequential",
+        "taskCount": 1,
+        "totalTasks": 2,
+        "levels": [
+          [
+            "task-1-test",
+            "task-1-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [],
+          "overlappingPairs": []
+        },
+        "taskFileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00102-us-132-review-fix-fence-rejects-regress",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [
+              "test/web-dashboard.test.mjs",
+              "test/worker-pull.test.mjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Review-fix fence rejects regression test files omitted from fixer envelope.",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are authoring tests for the feature \"00102-us-132-review-fix-fence-rejects-regress\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall deliver requirements for remote work item #132: Review-fix fence rejects regression test files omitted from fixer envelope\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Review-fix fence rejects regression test files omitted from fixer envelope.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00102-us-132-review-fix-fence-rejects-regress",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Review-fix fence rejects regression test files omitted from fixer envelope.",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are implementing the feature \"00102-us-132-review-fix-fence-rejects-regress\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: The system shall deliver requirements for remote work item #132: Review-fix fence rejects regression test files omitted from fixer envelope\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Review-fix fence rejects regression test files omitted from fixer envelope.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00102-us-132-review-fix-fence-rejects-regress/run-1797126580323-00102-us-132-review-fix-fence-/00102-us-132-review-fix-fence-rejects-regress-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00102-us-132-review-fix-fence-rejects-regress",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [
+            "test/web-dashboard.test.mjs",
+            "test/worker-pull.test.mjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Review-fix fence rejects regression test files omitted from fixer envelope.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are authoring tests for the feature \"00102-us-132-review-fix-fence-rejects-regress\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall deliver requirements for remote work item #132: Review-fix fence rejects regression test files omitted from fixer envelope\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Review-fix fence rejects regression test files omitted from fixer envelope.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00102-us-132-review-fix-fence-rejects-regress",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Review-fix fence rejects regression test files omitted from fixer envelope.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are implementing the feature \"00102-us-132-review-fix-fence-rejects-regress\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: The system shall deliver requirements for remote work item #132: Review-fix fence rejects regression test files omitted from fixer envelope\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Review-fix fence rejects regression test files omitted from fixer envelope.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-13T01:55:47.108Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00102-us-132-review-fix-fence-rejects-regress",
+            "status": "completed",
+            "promptPath": ".sdw/state/00102-us-132-review-fix-fence-rejects-regress/run-1797126580323-00102-us-132-review-fix-fence-/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00102-us-132-review-fix-fence-rejects-regress/run-1797126580323-00102-us-132-review-fix-fence-/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-13T01:49:40.980Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "low",
+            "commitSha": "1db672b45e83a39854215d0c37d2428b1174db41",
+            "checkpointTag": "sdw-checkpoint-run-1797126580323-00102-us-132-review-fix-fence-task-1-test",
+            "filesChanged": [
+              "tests/sdw_review_fix_fence_regression_tests.test.cjs"
+            ],
+            "acIds": [
+              "AC1"
+            ],
+            "summary": "Authored 5 failing AC1 tests in tests/sdw_review_fix_fence_regression_tests.test.cjs asserting that regression test files omitted from the fixer envelope (test/web-dashboard.test.mjs, test/worker-pull.test.mjs, and tests/**.test.cjs) are allowed by validateFixScope and the fixer brief fence, while non-test out-of-fence files (package.json) remain rejected. The spec-named test/*.test.mjs paths are consumer-project files used here as fixture strings; the canonical suite location in this repo is tests/*.test.cjs (npm test glob), so no production code was modified.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T01:52:16.224Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00102-us-132-review-fix-fence-rejects-regress",
+            "status": "completed",
+            "promptPath": ".sdw/state/00102-us-132-review-fix-fence-rejects-regress/run-1797126580323-00102-us-132-review-fix-fence-/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00102-us-132-review-fix-fence-rejects-regress/run-1797126580323-00102-us-132-review-fix-fence-/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-13T01:52:16.357Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "high",
+            "commitSha": "ba271696b30957aefba5c8f638454b0f0c206b08",
+            "checkpointTag": "sdw-checkpoint-run-1797126580323-00102-us-132-review-fix-fence-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-run/scripts/review_evaluator.cjs",
+              "skills/sdw-run/scripts/sdw_run.cjs"
+            ],
+            "acIds": [
+              "AC1"
+            ],
+            "summary": "validateFixScope now permits regression test files omitted from the fixer envelope (configured test patterns plus test/**) while still rejecting non-test out-of-fence files; the fixer brief fence states the permitted test patterns, and sdw_run review submit/fix-finish thread config.implementation.testPatterns through.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T01:54:43.757Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 63340
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00102-us-132-review-fix-fence-rejects-regress",
+          "status": "completed",
+          "promptPath": ".sdw/state/00102-us-132-review-fix-fence-rejects-regress/run-1797126580323-00102-us-132-review-fix-fence-/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00102-us-132-review-fix-fence-rejects-regress/run-1797126580323-00102-us-132-review-fix-fence-/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-13T01:49:40.980Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "low",
+          "commitSha": "1db672b45e83a39854215d0c37d2428b1174db41",
+          "checkpointTag": "sdw-checkpoint-run-1797126580323-00102-us-132-review-fix-fence-task-1-test",
+          "filesChanged": [
+            "tests/sdw_review_fix_fence_regression_tests.test.cjs"
+          ],
+          "acIds": [
+            "AC1"
+          ],
+          "summary": "Authored 5 failing AC1 tests in tests/sdw_review_fix_fence_regression_tests.test.cjs asserting that regression test files omitted from the fixer envelope (test/web-dashboard.test.mjs, test/worker-pull.test.mjs, and tests/**.test.cjs) are allowed by validateFixScope and the fixer brief fence, while non-test out-of-fence files (package.json) remain rejected. The spec-named test/*.test.mjs paths are consumer-project files used here as fixture strings; the canonical suite location in this repo is tests/*.test.cjs (npm test glob), so no production code was modified.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T01:52:16.224Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00102-us-132-review-fix-fence-rejects-regress",
+          "status": "completed",
+          "promptPath": ".sdw/state/00102-us-132-review-fix-fence-rejects-regress/run-1797126580323-00102-us-132-review-fix-fence-/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00102-us-132-review-fix-fence-rejects-regress/run-1797126580323-00102-us-132-review-fix-fence-/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-13T01:52:16.357Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "high",
+          "commitSha": "ba271696b30957aefba5c8f638454b0f0c206b08",
+          "checkpointTag": "sdw-checkpoint-run-1797126580323-00102-us-132-review-fix-fence-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-run/scripts/review_evaluator.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs"
+          ],
+          "acIds": [
+            "AC1"
+          ],
+          "summary": "validateFixScope now permits regression test files omitted from the fixer envelope (configured test patterns plus test/**) while still rejecting non-test out-of-fence files; the fixer brief fence states the permitted test patterns, and sdw_run review submit/fix-finish thread config.implementation.testPatterns through.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T01:54:43.757Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 63340
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 2,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {}
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-13T01:55:47.391Z",
+      "completedAt": "2026-12-13T01:56:14.423Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 8,
+        "totalAcs": 1,
+        "verifiedCount": 1,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "The system shall deliver requirements for remote work item #132: Review-fix fence rejects regression test files omitted from fixer envelope",
+            "evidence": "skills/sdw-run/scripts/review_evaluator.cjs:validateFixScope"
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          "skills/sdw-run/scripts/review_evaluator.cjs",
+          "skills/sdw-run/scripts/sdw_run.cjs",
+          "tests/sdw_review_fix_fence_regression_tests.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/muse-spark-1.3-contributor",
+          "provider": null,
+          "effort": "high",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "Strict criticity satisfied: diff permits test files omitted from envelope and still rejects non-test out-of-fence files; all 5 new regression tests pass.",
+          "diffBytes": 10196,
+          "diffTruncated": false
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 8/10). 1/1 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/review_evaluator.cjs:validateFixScope"
+            }
+          ],
+          "qualitativeFindings": {
+            "performance": "Negligible overhead: Set lookup plus existing glob-regex isTestFile per modified file; no extra I/O or loops.",
+            "quality": "Sound and surgical: reuses DEFAULT_TEST_PATTERNS/isTestFile from evidence_validator.cjs, backward-compatible optional third param on validateFixScope, wires configured testPatterns through both fixer prompt and fix-finish gate, updates brief FORBIDDEN clause consistently.",
+            "simplicity": "YAGNI-compliant: ~10-line resolveFixerTestPatterns helper, no new modules, config keys, or abstractions; no overengineering or scope drift."
+          },
+          "notes": "Strict criticity satisfied: diff permits test files omitted from envelope and still rejects non-test out-of-fence files; all 5 new regression tests pass."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00102-us-132-review-fix-fence-rejects-regress/run-1797126580323-00102-us-132-review-fix-fence-/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00102-us-132-review-fix-fence-rejects-regress/run-1797126580323-00102-us-132-review-fix-fence-/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1"
+        ],
+        "judgedAt": "2026-12-13T01:56:14.422Z"
+      },
+      "artifact": ".sdw/state/00102-us-132-review-fix-fence-rejects-regress/run-1797126580323-00102-us-132-review-fix-fence-/00102-us-132-review-fix-fence-rejects-regress-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-13T01:56:14.715Z",
+      "completedAt": "2026-12-13T01:56:14.924Z",
+      "output": {
+        "deliveryCommit": "348bf3d31e0d02fa69e5341bd699d608adb41615",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [],
+        "summary": "Clean review. AC1 is delivered: skills/sdw-run/scripts/review_evaluator.cjs:611-625 validateFixScope exempts files matching the resolved test patterns (configured implementation.testPatterns, DEFAULT_TEST_PATTERNS, plus test/**) while still rejecting non-test files outside the envelope; review_evaluator.cjs:536-538 states the permission in the fixer brief; sdw_run.cjs:4609 passes configured testPatterns into buildFixerPrompt and sdw_run.cjs:4688-4691 passes them into the fix-finish gate. The new import from evidence_validator.cjs is acyclic and stdlib-only. Verified empirically: validateFixScope(['tests/existing.test.cjs'], []) -> allowed true, validateFixScope(['package.json'], ['README.md']) -> allowed false with violations ['package.json']; the moved loadProjectConfig in cmdReviewFixFinish leaves a single declaration and config is still used by the security gate. Gates: node --test tests/sdw_review_fix_fence_regression_tests.test.cjs 5/5 pass, tests/sdw_fresh_context_code_review.test.cjs 14/14 pass (its 00076 AC12 rejection case uses package.json and is unaffected), full npm test 966 pass / 1 skipped / 0 fail under Node 22.23.5, and validate_spec.cjs --mode=authoring on spec 00102 PASS. Delivery remains surgical: 5 touched files, spec/index status updates only.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 1,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [],
+                "summary": "Clean review. AC1 is delivered: skills/sdw-run/scripts/review_evaluator.cjs:611-625 validateFixScope exempts files matching the resolved test patterns (configured implementation.testPatterns, DEFAULT_TEST_PATTERNS, plus test/**) while still rejecting non-test files outside the envelope; review_evaluator.cjs:536-538 states the permission in the fixer brief; sdw_run.cjs:4609 passes configured testPatterns into buildFixerPrompt and sdw_run.cjs:4688-4691 passes them into the fix-finish gate. The new import from evidence_validator.cjs is acyclic and stdlib-only. Verified empirically: validateFixScope(['tests/existing.test.cjs'], []) -> allowed true, validateFixScope(['package.json'], ['README.md']) -> allowed false with violations ['package.json']; the moved loadProjectConfig in cmdReviewFixFinish leaves a single declaration and config is still used by the security gate. Gates: node --test tests/sdw_review_fix_fence_regression_tests.test.cjs 5/5 pass, tests/sdw_fresh_context_code_review.test.cjs 14/14 pass (its 00076 AC12 rejection case uses package.json and is unaffected), full npm test 966 pass / 1 skipped / 0 fail under Node 22.23.5, and validate_spec.cjs --mode=authoring on spec 00102 PASS. Delivery remains surgical: 5 touched files, spec/index status updates only."
+              },
+              "reportFile": ".sdw/state/00102-us-132-review-fix-fence-rejects-regress/run-1797126580323-00102-us-132-review-fix-fence-/step-7-review-round-1.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-13T02:01:30.183Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00102-us-132-review-fix-fence-rejects-regress): implement 00102-us-132-review-fix-fence-rejects-regress",
+        "specSlug": "00102-us-132-review-fix-fence-rejects-regress",
+        "head": "feature/00102-us-132-review-fix-fence-rejects-regress",
+        "base": "master",
+        "baseCommit": "f7fa4f791f0803f2a23aac2a314cfdcd35ba4285",
+        "deliveryCommit": "348bf3d31e0d02fa69e5341bd699d608adb41615",
+        "score": 10,
+        "completedAt": "2026-12-13T01:59:51.943Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "138",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/138",
+          "head": "feature/00102-us-132-review-fix-fence-rejects-regress",
+          "base": "develop",
+          "reused": false,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00102-us-132-review-fix-fence-rejects-regress",
+        "branchingSync": {
+          "status": "skipped",
+          "reason": "pull request not observed as MERGED",
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-13T02:01:30.181Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": false,
+          "reason": null,
+          "error": "GitHub mergePullRequest failed: X Pull request jpolvora/spec-driven-workflow#138 is not mergeable: the base branch policy prohibits the merge.\nTo have the pull request merged after all the requirements have been met, add the `--auto` flag.\nTo use administrator privileges to immediately merge the pull request, add the `--admin` flag.",
+          "durationMs": 766
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 2,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 6267,
+            "polls": 2
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      },
+      "completedAt": "2026-12-13T02:01:30.193Z"
+    }
+  },
+  "errors": [],
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "138",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/138",
+    "head": "feature/00102-us-132-review-fix-fence-rejects-regress",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": false,
+    "reason": null,
+    "error": "GitHub mergePullRequest failed: X Pull request jpolvora/spec-driven-workflow#138 is not mergeable: the base branch policy prohibits the merge.\nTo have the pull request merged after all the requirements have been met, add the `--auto` flag.\nTo use administrator privileges to immediately merge the pull request, add the `--admin` flag.",
+    "durationMs": 766
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 2,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6267,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797126580323-00102-us-132-review-fix-fence- --root \"/home/jone/source/spec-driven-workflow\"",
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00102-us-132-review-fix-fence-rejects-regress/run-1797126580323-00102-us-132-review-fix-fence-/run-1797126580323-00102-us-132-review-fix-fence-.retro.md",
+    "reportJson": ".sdw/state/00102-us-132-review-fix-fence-rejects-regress/run-1797126580323-00102-us-132-review-fix-fence-/run-1797126580323-00102-us-132-review-fix-fence-.retro.json",
+    "error": null,
+    "ranAt": "2026-12-13T02:01:30.203Z"
+  }
+}

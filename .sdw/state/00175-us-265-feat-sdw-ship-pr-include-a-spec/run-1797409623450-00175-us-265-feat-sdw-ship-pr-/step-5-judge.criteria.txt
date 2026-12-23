@@ -1,0 +1,6 @@
+- AC1: When generating a pull-request body without an explicit body, the system shall render a delivery summary derived from the specification before the commit list.
+- AC2: The delivery summary shall state the specification goal in one or two sentences, up to five user-visible change bullets, the acceptance-criteria count with a compact list or range, and the linked tracker item id when present.
+- AC3: Where the delivering specification is a split child, the system shall name the parent specification and the delivered parent acceptance-criteria range.
+- AC4: If a specification or one of its summary sections is absent or unreadable, then the system shall omit that part without leaving an empty heading and shall keep the remaining generated body unchanged.
+- AC5: The system shall bound the delivery summary to at most 12 lines or 800 characters.
+- AC6: When a caller supplies an explicit pull-request body, the system shall preserve it verbatim apart from the closing keyword and turbo disclosure.

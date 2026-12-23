@@ -1,0 +1,45 @@
+{
+  "taskId": "task-2-impl",
+  "status": "success",
+  "acIds": ["AC5", "AC6", "AC7", "AC8"],
+  "filesChanged": ["skills/sdw-run/scripts/sdw_run.cjs"],
+  "tests": [
+    {
+      "name": "AC5-AC8 focused suite before fix (TDD red)",
+      "status": "failed",
+      "command": "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH && node --test tests/sdw_batch_awaiting_merge.test.cjs",
+      "result": "exit 1: 15 pass, 1 fail (AC6 sdw-run Step 8: run state top level does not record state.merge)"
+    },
+    {
+      "name": "syntax check sdw_run.cjs",
+      "status": "passed",
+      "command": "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH && node --check skills/sdw-run/scripts/sdw_run.cjs",
+      "result": "exit 0"
+    },
+    {
+      "name": "AC5-AC8 focused suite after fix",
+      "status": "passed",
+      "command": "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH && node --test tests/sdw_batch_awaiting_merge.test.cjs",
+      "result": "exit 0: 16 pass, 0 fail"
+    },
+    {
+      "name": "adjacent batch and ship suites",
+      "status": "passed",
+      "command": "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH && node --test tests/sdw_batch.test.cjs tests/sdw_batch_queue.test.cjs tests/sdw_batch_resume.test.cjs tests/sdw_branch_sync.test.cjs tests/sdw_scm_provider.test.cjs tests/sdw_step_artifacts.test.cjs",
+      "result": "exit 0: 60 pass, 0 fail"
+    },
+    {
+      "name": "sdw-run and sdw-ship-pr suites",
+      "status": "passed",
+      "command": "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH && node --test tests/sdw_run.test.cjs tests/sdw_run_retro.test.cjs tests/sdw_run_refine.test.cjs tests/sdw_ship_pr.test.cjs",
+      "result": "exit 0: 103 pass, 0 fail"
+    },
+    {
+      "name": "full test suite (AC8)",
+      "status": "passed",
+      "command": "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH && npm test",
+      "result": "exit 0: 900 tests, 899 pass, 1 skipped, 0 fail"
+    }
+  ],
+  "summary": "sdw-run Step 8 now records the sdw-ship-pr merge outcome (requested, attempted, ok, reason/error) and review-convergence facts at run-state top level (state.merge, state.reviewConvergence) as well as in steps[8].output (prPayload.merge), re-applied after updateStepState reloads state from disk so the facts persist for batch reconciliation. AC5/AC7 behavior was already delivered by task-1-impl and verified green; full npm test passes."
+}

@@ -1,0 +1,6 @@
+- AC1: When `sdw-project reverse-specs` runs on a constitution bundle containing an area whose prose carries a never-implements prohibition, the system shall generate that area's reverse-spec such that `validate_spec.cjs --mode=authoring` reports PASS for it.
+- AC2: When `sdw-project reverse-specs` runs on the current HEAD constitution bundle with only constitution files present, the system shall exit 0 and write one reverse-spec per area plus the project architecture spec first, each passing authoring validation, with gaps reported rather than hidden.
+- AC3: When a hand-authored specification contains a genuine Area 1 prohibition contradicted by an affirmative Area 2 step, the system shall still report the area-conflict defect and exit non-zero.
+- AC4: The system shall generate reverse-specs containing no references to original specification files and carrying only neutral constitution provenance (spec 00135 AC4 retained).
+- AC5: When generation or staging validation fails, the system shall exit 1 and leave any previous output directory intact (spec 00135 staging semantics retained).
+- AC6: When regression tests run, the system shall cover the prohibition-bearing fixture end to end and pass `npm test` on Node 22.

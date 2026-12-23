@@ -1,0 +1,33 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3"],
+  "filesChanged": ["tests/sdw_ship_pr_delivery_summary.test.cjs"],
+  "tests": [
+    {
+      "name": "focused red run against unmodified production code",
+      "status": "failed",
+      "command": "node --test tests/sdw_ship_pr_delivery_summary.test.cjs",
+      "result": "exit 1; 0 pass, 5 fail. All five AC1-AC3 assertions fail because buildPrBody emits no spec-derived delivery summary (only branch mechanics, spec slug/title, counts, and commit hashes)."
+    },
+    {
+      "name": "scratch satisfiability check, initial (outside repo)",
+      "status": "failed",
+      "command": "cd /tmp/opencode/sim && node --test tests/sdw_ship_pr_delivery_summary.test.cjs",
+      "result": "exit 1; 4 pass, 1 fail. AC2 bullet-count assertion counted the existing '- Commits: 1' line as a user-visible bullet; the bullet marker was tightened. Scratch only; production code in the repo was not modified."
+    },
+    {
+      "name": "scratch satisfiability check, corrected (outside repo)",
+      "status": "passed",
+      "command": "cd /tmp/opencode/sim && node --test tests/sdw_ship_pr_delivery_summary.test.cjs",
+      "result": "exit 0; 5 pass, 0 fail. A minimal simulated spec reader wired into a scratch copy of sdw_ship_pr.cjs satisfies all five assertions, confirming the tests are implementable and not over-specified. Scratch only."
+    },
+    {
+      "name": "syntax check",
+      "status": "passed",
+      "command": "node --check tests/sdw_ship_pr_delivery_summary.test.cjs",
+      "result": "exit 0; no syntax errors."
+    }
+  ],
+  "summary": "Added tests/sdw_ship_pr_delivery_summary.test.cjs with five failing tests pinning AC1 (spec-derived summary rendered before the commit list, including GitHub create path and repeat stability), AC2 (goal, up to five bullets, AC count/range, tracker id), and AC3 (split parent spec and parent AC range). No production code or other files were modified; the tests run red on the current tree and were confirmed satisfiable against a scratch simulated implementation."
+}

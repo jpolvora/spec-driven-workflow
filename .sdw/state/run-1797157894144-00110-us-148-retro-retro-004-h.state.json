@@ -1,0 +1,754 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797157894144-00110-us-148-retro-retro-004-h",
+  "specSlug": "00110-us-148-retro-retro-004-host-agents-md-a",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00110-us-148-retro-retro-004-host-agents-md-a.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-13T10:31:34.917Z",
+  "updatedAt": "2026-12-13T10:42:56.978Z",
+  "baseCommit": "209be010173cbcf822574fc99bf03f04a5f66a71",
+  "refineMode": false,
+  "deliveryCommitCreated": true,
+  "branch": "feature/00110-us-148-retro-retro-004-host-agents-md-a",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00110-us-148-retro-retro-004-host-agents-md-a",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "synced",
+    "reason": null,
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-13T10:45:16.035Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "7c23775903392c614cb01113b6e67a6de246ae2f",
+  "reviewCommit": "7c23775903392c614cb01113b6e67a6de246ae2f",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "Author Tests for 00110-us-148-retro-retro-004-host-agents-md-a",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-004: host AGENTS.md add website/docs sync and island regeneration rule (host-only, no product skill change).",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are authoring tests for the feature \"00110-us-148-retro-retro-004-host-agents-md-a\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall deliver requirements for remote work item #148: Retro RETRO-004: host AGENTS.md add website/docs sync and island regeneration rule (host-only, no product skill change)\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-004: host AGENTS.md add website/docs sync and island regeneration rule (host-only, no product skill change).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "Implement 00110-us-148-retro-retro-004-host-agents-md-a",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "docs/index.html",
+        "scripts/build-site.cjs",
+        "skills/sdw-run/SKILL.md",
+        ".sdw/specs/00108-host-agents-website-sync-rule.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-004: host AGENTS.md add website/docs sync and island regeneration rule (host-only, no product skill change).",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are implementing the feature \"00110-us-148-retro-retro-004-host-agents-md-a\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: The system shall deliver requirements for remote work item #148: Retro RETRO-004: host AGENTS.md add website/docs sync and island regeneration rule (host-only, no product skill change)\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-004: host AGENTS.md add website/docs sync and island regeneration rule (host-only, no product skill change).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00110-us-148-retro-retro-004-host-agents-md-a/run-1797157894144-00110-us-148-retro-retro-004-h",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-13T10:31:34.920Z",
+      "completedAt": "2026-12-13T10:31:34.923Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-13T10:31:34.924Z",
+      "completedAt": "2026-12-13T10:31:34.930Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "concurrency_and_ordering",
+            "question": "How should task execution ordering be scheduled?",
+            "options": [
+              "(Recommended) Execute sequentially by default, parallelizing only independent DAG tasks",
+              "Execute all tasks sequentially without parallelization",
+              "Execute all tasks concurrently with independent workers"
+            ],
+            "defaultChoice": "(Recommended) Execute sequentially by default, parallelizing only independent DAG tasks"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "concurrency_and_ordering",
+            "question": "How should task execution ordering be scheduled?",
+            "chosenOption": "(Recommended) Execute sequentially by default, parallelizing only independent DAG tasks"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            "docs/index.html",
+            "scripts/build-site.cjs",
+            "skills/sdw-run/SKILL.md",
+            ".sdw/specs/00108-host-agents-website-sync-rule.md"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-004: host AGENTS.md add website/docs sync and island regeneration rule (host-only, no product skill change).",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      },
+      "artifact": ".sdw/state/00110-us-148-retro-retro-004-host-agents-md-a/run-1797157894144-00110-us-148-retro-retro-004-h/00110-us-148-retro-retro-004-host-agents-md-a-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-13T10:31:34.932Z",
+      "completedAt": "2026-12-13T10:31:34.940Z",
+      "output": {
+        "complexity": {
+          "acCount": 1,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "low",
+          "isComplex": false
+        },
+        "execMode": "sequential",
+        "taskCount": 1,
+        "totalTasks": 2,
+        "levels": [
+          [
+            "task-1-test",
+            "task-1-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [],
+          "overlappingPairs": []
+        },
+        "taskFileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00110-us-148-retro-retro-004-host-agents-md-a",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-004: host AGENTS.md add website/docs sync and island regeneration rule (host-only, no product skill change).",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are authoring tests for the feature \"00110-us-148-retro-retro-004-host-agents-md-a\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall deliver requirements for remote work item #148: Retro RETRO-004: host AGENTS.md add website/docs sync and island regeneration rule (host-only, no product skill change)\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-004: host AGENTS.md add website/docs sync and island regeneration rule (host-only, no product skill change).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00110-us-148-retro-retro-004-host-agents-md-a",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "docs/index.html",
+              "scripts/build-site.cjs",
+              "skills/sdw-run/SKILL.md",
+              ".sdw/specs/00108-host-agents-website-sync-rule.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-004: host AGENTS.md add website/docs sync and island regeneration rule (host-only, no product skill change).",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are implementing the feature \"00110-us-148-retro-retro-004-host-agents-md-a\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: The system shall deliver requirements for remote work item #148: Retro RETRO-004: host AGENTS.md add website/docs sync and island regeneration rule (host-only, no product skill change)\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-004: host AGENTS.md add website/docs sync and island regeneration rule (host-only, no product skill change).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00110-us-148-retro-retro-004-host-agents-md-a/run-1797157894144-00110-us-148-retro-retro-004-h/00110-us-148-retro-retro-004-host-agents-md-a-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00110-us-148-retro-retro-004-host-agents-md-a",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-004: host AGENTS.md add website/docs sync and island regeneration rule (host-only, no product skill change).",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are authoring tests for the feature \"00110-us-148-retro-retro-004-host-agents-md-a\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall deliver requirements for remote work item #148: Retro RETRO-004: host AGENTS.md add website/docs sync and island regeneration rule (host-only, no product skill change)\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-004: host AGENTS.md add website/docs sync and island regeneration rule (host-only, no product skill change).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00110-us-148-retro-retro-004-host-agents-md-a",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "docs/index.html",
+            "scripts/build-site.cjs",
+            "skills/sdw-run/SKILL.md",
+            ".sdw/specs/00108-host-agents-website-sync-rule.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-004: host AGENTS.md add website/docs sync and island regeneration rule (host-only, no product skill change).",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are implementing the feature \"00110-us-148-retro-retro-004-host-agents-md-a\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: The system shall deliver requirements for remote work item #148: Retro RETRO-004: host AGENTS.md add website/docs sync and island regeneration rule (host-only, no product skill change)\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-004: host AGENTS.md add website/docs sync and island regeneration rule (host-only, no product skill change).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-13T10:37:10.795Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00110-us-148-retro-retro-004-host-agents-md-a",
+            "status": "completed",
+            "promptPath": ".sdw/state/00110-us-148-retro-retro-004-host-agents-md-a/run-1797157894144-00110-us-148-retro-retro-004-h/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00110-us-148-retro-retro-004-host-agents-md-a/run-1797157894144-00110-us-148-retro-retro-004-h/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-13T10:31:34.947Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "low",
+            "commitSha": "a96a01b92b62e36b6b348b39f50953c476cf755d",
+            "checkpointTag": "sdw-checkpoint-run-1797157894144-00110-us-148-retro-retro-004-h-task-1-test",
+            "filesChanged": [
+              "tests/sdw_host_agents_website_sync.test.cjs"
+            ],
+            "acIds": [
+              "AC1"
+            ],
+            "summary": "Authored red tests pinning AC1 host-only rule: AGENTS.md section 7 and section 8 must each name docs/index.html, the exact command node scripts/build-site.cjs, island regeneration, and running the site tests; section 7 keeps its existing README/FEATURES/GLOSSARY/directory-structure mandates. No production files modified; memo CLI was absent from PATH so no vault search was performed.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T10:33:51.406Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00110-us-148-retro-retro-004-host-agents-md-a",
+            "status": "completed",
+            "promptPath": ".sdw/state/00110-us-148-retro-retro-004-host-agents-md-a/run-1797157894144-00110-us-148-retro-retro-004-h/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00110-us-148-retro-retro-004-host-agents-md-a/run-1797157894144-00110-us-148-retro-retro-004-h/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-13T10:33:51.528Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "high",
+            "commitSha": "6aba562948bbcd894fd996d86b9c27625bdd179c",
+            "checkpointTag": "sdw-checkpoint-run-1797157894144-00110-us-148-retro-retro-004-h-task-1-impl",
+            "filesChanged": [
+              "AGENTS.md"
+            ],
+            "acIds": [
+              "AC1"
+            ],
+            "summary": "HOST-ONLY edit to AGENTS.md: section 7 gains a website sync bullet and section 8 gains a matching PR checklist step, each naming docs/index.html, the exact command node scripts/build-site.cjs, regenerating (never hand-editing) the skills-data island, and running the site tests (tests/sdw_site.test.cjs, tests/sdw_site_interactions.test.cjs); existing README/FEATURES/GLOSSARY/directory-structure mandates preserved. Invariants considered: section-local presence in both sections 7 and 8, exact regeneration command string, real producer scripts/build-site.cjs and real site tests. Sibling writers/consumers checked: scripts/build-site.cjs (producer), docs/index.html island (consumer), .github/workflows/deploy-site.yml (also runs node scripts/build-site.cjs at deploy), tests/sdw_site.test.cjs and tests/sdw_site_interactions.test.cjs (island consumers), tests/sdw_rules.test.cjs (AGENTS.md layering), and skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs discoverPrepareObligations (heading-gated; no new heading added, so no new prepare obligation). No files under skills/ modified. Differential/corpus check not applicable: docs-only change, no inference/mapping/parsing/classification logic altered (diff count 0).",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T10:36:03.419Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 67366
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00110-us-148-retro-retro-004-host-agents-md-a",
+          "status": "completed",
+          "promptPath": ".sdw/state/00110-us-148-retro-retro-004-host-agents-md-a/run-1797157894144-00110-us-148-retro-retro-004-h/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00110-us-148-retro-retro-004-host-agents-md-a/run-1797157894144-00110-us-148-retro-retro-004-h/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-13T10:31:34.947Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "low",
+          "commitSha": "a96a01b92b62e36b6b348b39f50953c476cf755d",
+          "checkpointTag": "sdw-checkpoint-run-1797157894144-00110-us-148-retro-retro-004-h-task-1-test",
+          "filesChanged": [
+            "tests/sdw_host_agents_website_sync.test.cjs"
+          ],
+          "acIds": [
+            "AC1"
+          ],
+          "summary": "Authored red tests pinning AC1 host-only rule: AGENTS.md section 7 and section 8 must each name docs/index.html, the exact command node scripts/build-site.cjs, island regeneration, and running the site tests; section 7 keeps its existing README/FEATURES/GLOSSARY/directory-structure mandates. No production files modified; memo CLI was absent from PATH so no vault search was performed.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T10:33:51.406Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00110-us-148-retro-retro-004-host-agents-md-a",
+          "status": "completed",
+          "promptPath": ".sdw/state/00110-us-148-retro-retro-004-host-agents-md-a/run-1797157894144-00110-us-148-retro-retro-004-h/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00110-us-148-retro-retro-004-host-agents-md-a/run-1797157894144-00110-us-148-retro-retro-004-h/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-13T10:33:51.528Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "high",
+          "commitSha": "6aba562948bbcd894fd996d86b9c27625bdd179c",
+          "checkpointTag": "sdw-checkpoint-run-1797157894144-00110-us-148-retro-retro-004-h-task-1-impl",
+          "filesChanged": [
+            "AGENTS.md"
+          ],
+          "acIds": [
+            "AC1"
+          ],
+          "summary": "HOST-ONLY edit to AGENTS.md: section 7 gains a website sync bullet and section 8 gains a matching PR checklist step, each naming docs/index.html, the exact command node scripts/build-site.cjs, regenerating (never hand-editing) the skills-data island, and running the site tests (tests/sdw_site.test.cjs, tests/sdw_site_interactions.test.cjs); existing README/FEATURES/GLOSSARY/directory-structure mandates preserved. Invariants considered: section-local presence in both sections 7 and 8, exact regeneration command string, real producer scripts/build-site.cjs and real site tests. Sibling writers/consumers checked: scripts/build-site.cjs (producer), docs/index.html island (consumer), .github/workflows/deploy-site.yml (also runs node scripts/build-site.cjs at deploy), tests/sdw_site.test.cjs and tests/sdw_site_interactions.test.cjs (island consumers), tests/sdw_rules.test.cjs (AGENTS.md layering), and skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs discoverPrepareObligations (heading-gated; no new heading added, so no new prepare obligation). No files under skills/ modified. Differential/corpus check not applicable: docs-only change, no inference/mapping/parsing/classification logic altered (diff count 0).",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T10:36:03.419Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 67366
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 2,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {}
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-13T10:37:10.962Z",
+      "completedAt": "2026-12-13T10:37:34.250Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 8,
+        "totalAcs": 1,
+        "verifiedCount": 1,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "The system shall deliver requirements for remote work item #148: Retro RETRO-004: host AGENTS.md add website/docs sync and island regeneration rule (host-only, no product skill change)",
+            "evidence": "AGENTS.md:126 and AGENTS.md:136-138; tests/sdw_host_agents_website_sync.test.cjs:104-156"
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          "AGENTS.md",
+          "tests/sdw_host_agents_website_sync.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/muse-spark-1.3-contributor",
+          "provider": null,
+          "effort": "high",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "Diff not truncated (2 files, 8363 bytes, full diff visible). Strict criticity applied: section 7 and section 8 both contain docs/index.html + exact regen command + island + site tests; host-only scope preserved (no skills/ product change).",
+          "diffBytes": 8363,
+          "diffTruncated": false
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 8/10). 1/1 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "AGENTS.md:126 and AGENTS.md:136-138; tests/sdw_host_agents_website_sync.test.cjs:104-156"
+            }
+          ],
+          "qualitativeFindings": {
+            "performance": "No runtime overhead; static doc rule plus a read-only node:test file with fs existence/content checks.",
+            "quality": "Correct and sound: section 7 bullet and section 8 step 4 name docs/index.html, exact command node scripts/build-site.cjs, island regeneration (never hand-edit), and site tests; existing lifecycle mandates preserved; test file pins section-local presence and real producer/tests existence.",
+            "simplicity": "YAGNI compliant: minimal two-location host doc addition plus one focused test file; no new abstractions, config, or CLI machinery."
+          },
+          "notes": "Diff not truncated (2 files, 8363 bytes, full diff visible). Strict criticity applied: section 7 and section 8 both contain docs/index.html + exact regen command + island + site tests; host-only scope preserved (no skills/ product change)."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00110-us-148-retro-retro-004-host-agents-md-a/run-1797157894144-00110-us-148-retro-retro-004-h/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00110-us-148-retro-retro-004-host-agents-md-a/run-1797157894144-00110-us-148-retro-retro-004-h/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1"
+        ],
+        "judgedAt": "2026-12-13T10:37:34.249Z"
+      },
+      "artifact": ".sdw/state/00110-us-148-retro-retro-004-host-agents-md-a/run-1797157894144-00110-us-148-retro-retro-004-h/00110-us-148-retro-retro-004-host-agents-md-a-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-13T10:37:34.527Z",
+      "completedAt": "2026-12-13T10:37:34.692Z",
+      "output": {
+        "deliveryCommit": "7c23775903392c614cb01113b6e67a6de246ae2f",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [
+          {
+            "id": "CR-001",
+            "defectClass": "dead-test-assertion",
+            "file": "tests/sdw_host_agents_website_sync.test.cjs",
+            "line": 89,
+            "evidence": "The 'section-local pin' test claims to prove that a website mention outside sections 7/8 does not satisfy the rule, but it never builds or mutates any text. Lines 84-85 already assert that both sections contain 'node scripts/build-site.cjs'; the following `!(A && !B)` conditions (lines 89-96) are tautologies given those prior asserts and can never fail independently, so they add no coverage and the stated negative property is untested.",
+            "suggestedFix": "-  assert.ok(!(s7.includes('docs/index.html') && !s7.includes(EXACT_REGEN_COMMAND)), ...)\n+  // Exercise the parsed fixture path instead of the real file:\n+  const fixture = '## 7. Development Lifecycle Sync\\n- see docs/index.html\\n\\n## 8. PR Checklist\\n';\n+  assert.ok(!section(fixture, 7, 'fixture').includes(EXACT_REGEN_COMMAND));",
+            "otherLocations": [
+              "tests/sdw_host_agents_website_sync.test.cjs:84",
+              "tests/sdw_host_agents_website_sync.test.cjs:93"
+            ],
+            "severity": "info"
+          },
+          {
+            "id": "CR-002",
+            "defectClass": "spec-coverage-gap",
+            "file": ".sdw/specs/00110-us-148-retro-retro-004-host-agents-md-a.md",
+            "line": 25,
+            "evidence": "The spec's 'Proposed change (spec route)' names two deliverables: the AGENTS.md section 7/8 edits and 'a grep-based completeness check that no \"default\"-style claims in docs/index.html source drift from config defaults'. The delivery implements the AGENTS.md rule and a section-local test, but no check compares docs/index.html claims against `.sdw/config.json` defaults, and no note states the check was deferred to the #142 inventory overlap the same sentence mentions.",
+            "suggestedFix": "+ **Deferred:** the docs-default vs config-default inventory check is owned by #142 (see Description); this item delivers only the §7/§8 host rule.",
+            "otherLocations": [
+              ".sdw/specs/00110-us-148-retro-retro-004-host-agents-md-a.md:23"
+            ],
+            "severity": "info"
+          }
+        ],
+        "summary": "Delivery matches the spec's Expected clause: AGENTS.md §7 gains the website/docs sync + island regeneration bullet, §8 gains the same step before merge, product skills are untouched, and the spec/registry statuses move together (implemented/completed, consistent with sibling specs). Verified empirically under Node 22: new test 5/5 pass, validate_spec --mode=authoring PASS, sdw-rules doctor 0 violations, site tests 28 pass + 1 skip, and regenerating docs/index.html in a temp copy produces zero diff (island is fresh). Full suite: 1174 tests, 1173 pass, 1 skip, 0 fail. Two non-blocking info findings: a tautological assertion block in the new test that does not exercise its stated negative property, and an unrecorded deferral of the spec's docs-default vs config-default grep check (the spec itself assigns that inventory to #142). No surgical-scope, correctness, or performance defects found.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 1,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "dead-test-assertion",
+                    "file": "tests/sdw_host_agents_website_sync.test.cjs",
+                    "line": 89,
+                    "evidence": "The 'section-local pin' test claims to prove that a website mention outside sections 7/8 does not satisfy the rule, but it never builds or mutates any text. Lines 84-85 already assert that both sections contain 'node scripts/build-site.cjs'; the following `!(A && !B)` conditions (lines 89-96) are tautologies given those prior asserts and can never fail independently, so they add no coverage and the stated negative property is untested.",
+                    "suggestedFix": "-  assert.ok(!(s7.includes('docs/index.html') && !s7.includes(EXACT_REGEN_COMMAND)), ...)\n+  // Exercise the parsed fixture path instead of the real file:\n+  const fixture = '## 7. Development Lifecycle Sync\\n- see docs/index.html\\n\\n## 8. PR Checklist\\n';\n+  assert.ok(!section(fixture, 7, 'fixture').includes(EXACT_REGEN_COMMAND));",
+                    "otherLocations": [
+                      "tests/sdw_host_agents_website_sync.test.cjs:84",
+                      "tests/sdw_host_agents_website_sync.test.cjs:93"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "spec-coverage-gap",
+                    "file": ".sdw/specs/00110-us-148-retro-retro-004-host-agents-md-a.md",
+                    "line": 25,
+                    "evidence": "The spec's 'Proposed change (spec route)' names two deliverables: the AGENTS.md section 7/8 edits and 'a grep-based completeness check that no \"default\"-style claims in docs/index.html source drift from config defaults'. The delivery implements the AGENTS.md rule and a section-local test, but no check compares docs/index.html claims against `.sdw/config.json` defaults, and no note states the check was deferred to the #142 inventory overlap the same sentence mentions.",
+                    "suggestedFix": "+ **Deferred:** the docs-default vs config-default inventory check is owned by #142 (see Description); this item delivers only the §7/§8 host rule.",
+                    "otherLocations": [
+                      ".sdw/specs/00110-us-148-retro-retro-004-host-agents-md-a.md:23"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Delivery matches the spec's Expected clause: AGENTS.md §7 gains the website/docs sync + island regeneration bullet, §8 gains the same step before merge, product skills are untouched, and the spec/registry statuses move together (implemented/completed, consistent with sibling specs). Verified empirically under Node 22: new test 5/5 pass, validate_spec --mode=authoring PASS, sdw-rules doctor 0 violations, site tests 28 pass + 1 skip, and regenerating docs/index.html in a temp copy produces zero diff (island is fresh). Full suite: 1174 tests, 1173 pass, 1 skip, 0 fail. Two non-blocking info findings: a tautological assertion block in the new test that does not exercise its stated negative property, and an unrecorded deferral of the spec's docs-default vs config-default grep check (the spec itself assigns that inventory to #142). No surgical-scope, correctness, or performance defects found."
+              },
+              "reportFile": ".sdw/state/00110-us-148-retro-retro-004-host-agents-md-a/run-1797157894144-00110-us-148-retro-retro-004-h/step-7-review-round-1.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-13T10:45:19.310Z",
+      "completedAt": "2026-12-13T10:45:19.310Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00110-us-148-retro-retro-004-host-agents-md-a): implement 00110-us-148-retro-retro-004-host-agents-md-a",
+        "specSlug": "00110-us-148-retro-retro-004-host-agents-md-a",
+        "head": "feature/00110-us-148-retro-retro-004-host-agents-md-a",
+        "base": "master",
+        "baseCommit": "209be010173cbcf822574fc99bf03f04a5f66a71",
+        "deliveryCommit": "7c23775903392c614cb01113b6e67a6de246ae2f",
+        "score": 10,
+        "completedAt": "2026-12-13T10:40:49.571Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "166",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/166",
+          "head": "feature/00110-us-148-retro-retro-004-host-agents-md-a",
+          "base": "develop",
+          "reused": true,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00110-us-148-retro-retro-004-host-agents-md-a",
+        "branchingSync": {
+          "status": "synced",
+          "reason": null,
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-13T10:45:16.035Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 166,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 5218
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 1,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 645,
+            "polls": 1
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        },
+        "nonBlocking": false,
+        "adaptedActivePr": false,
+        "issueClosure": {
+          "status": "closed",
+          "issueId": "148",
+          "provider": "github",
+          "prNumber": 166,
+          "reason": null
+        }
+      }
+    }
+  },
+  "errors": [],
+  "harnessReload": {
+    "previousSlug": "00111-us-149-retro-retro-005-document-review",
+    "changedFiles": [
+      "skills/sdw-batch/references/batch_protocol.md",
+      "skills/sdw-run/SKILL.md",
+      "skills/sdw-run/references/orchestrator_protocol.md"
+    ],
+    "atHead": "209be010173cbcf822574fc99bf03f04a5f66a71"
+  },
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "166",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/166",
+    "head": "feature/00110-us-148-retro-retro-004-host-agents-md-a",
+    "base": "develop",
+    "reused": true,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": false,
+    "ok": null,
+    "reason": "review did not converge"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": false,
+    "rounds": 3,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6199,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797157894144-00110-us-148-retro-retro-004-h --root \"/home/jone/source/spec-driven-workflow\"",
+  "retro": {
+    "status": "completed",
+    "reportJson": ".sdw/state/00110-us-148-retro-retro-004-host-agents-md-a/run-1797157894144-00110-us-148-retro-retro-004-h/run-1797157894144-00110-us-148-retro-retro-004-h.retro.json",
+    "reportMd": ".sdw/state/00110-us-148-retro-retro-004-host-agents-md-a/run-1797157894144-00110-us-148-retro-retro-004-h/run-1797157894144-00110-us-148-retro-retro-004-h.retro.md"
+  }
+}

@@ -12,10 +12,13 @@ yarn-error.log*
 *.pem
 *.key
 
-# Ephemeral SDW Run State (keep directory structure and specs tracked)
-.sdw/state/*
+# SDW Run State (track run artifacts; filter transient files)
+.sdw/state/**/*.tmp
+.sdw/state/**/*.lock
+.sdw/state/**/*.swp
+.sdw/state/**/*.swo
+.sdw/state/**/*~
 .tmp-agentic-code-reviewers/
-!.sdw/state/.gitkeep
 .sdw/worktrees/
 .sdw/sandbox/
 

@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "gate": "test",
+  "status": "passed",
+  "runId": "run-1797519924371-00185-us-289-fix-sdw-spec-issu",
+  "specSlug": "00185-us-289-fix-sdw-spec-issue-create-derive",
+  "treeHash": "813027477b8801f5204cb2509bbd032f31732332718a21a5bcc8391cc7d7308a",
+  "head": "555467324e39558355e3b4aef6ca8a0a76365dac",
+  "generatedAt": "2026-12-17T15:11:20.838Z",
+  "evidence": {
+    "scope": "affected",
+    "fallbackReason": null,
+    "selected": [
+      {
+        "file": "tests/sdw_00166_fix_round1.test.cjs",
+        "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+      },
+      {
+        "file": "tests/sdw_00166_scaffold.test.cjs",
+        "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+      },
+      {
+        "file": "tests/sdw_fix_round1_cli_wiring.test.cjs",
+        "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+      },
+      {
+        "file": "tests/sdw_fixer_reaudit_retro_hints.test.cjs",
+        "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+      },
+      {
+        "file": "tests/sdw_invariants_brief_quality.test.cjs",
+        "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+      },
+      {
+        "file": "tests/sdw_scm_provider.test.cjs",
+        "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+      },
+      {
+        "file": "tests/sdw_spec_dual_layer_areas.test.cjs",
+        "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+      },
+      {
+        "file": "tests/sdw_spec_dual_layer_reverse_scaffold.test.cjs",
+        "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+      },
+      {
+        "file": "tests/sdw_spec_dual_layer_workflows.test.cjs",
+        "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+      },
+      {
+        "file": "tests/sdw_spec_import_no_duplicate_ac.test.cjs",
+        "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+      },
+      {
+        "file": "tests/sdw_spec_issue_roundtrip.test.cjs",
+        "reason": "changed-test-file"
+      },
+      {
+        "file": "tests/sdw_spec_prepare_authoring_split.test.cjs",
+        "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+      },
+      {
+        "file": "tests/sdw_spec.test.cjs",
+        "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+      }
+    ],
+    "total": 163,
+    "durationMs": 2804,
+    "selectorMs": 170
+  }
+}

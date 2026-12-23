@@ -1,0 +1,30 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3"],
+  "filesChanged": [
+    "tests/sdw_invariants_brief_quality.test.cjs",
+    "tests/sdw_spec.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "Focused AC1-AC3 brief-quality tests (TDD red run)",
+      "status": "failed",
+      "command": "node --test tests/sdw_invariants_brief_quality.test.cjs",
+      "result": "exit 1: 14 tests, 4 passed (negative controls: n/a-with-reason, covering section, local scope, compat mode), 10 failed as intended against production code that does not yet implement AC1-AC3"
+    },
+    {
+      "name": "Existing sdw-spec suite after tracker-fixture update",
+      "status": "passed",
+      "command": "node --test tests/sdw_spec.test.cjs",
+      "result": "exit 0: 20 tests passed, 0 failed"
+    },
+    {
+      "name": "Full test suite (before reporting)",
+      "status": "failed",
+      "command": "npm test",
+      "result": "exit 1: 1058 tests, 1047 passed, 10 failed; every failure is one of the new red AC1-AC3 tests in tests/sdw_invariants_brief_quality.test.cjs, no regressions elsewhere"
+    }
+  ],
+  "summary": "Added tests/sdw_invariants_brief_quality.test.cjs asserting AC1 (imported-spec Invariants & Edge Cases gate in authoring mode, n/a-with-reason allowance, topic coverage, local/compat scoping, import scaffold), AC2 (mandatory invariant sweep with producers/consumers and sibling writers in implementation briefs, evidence summary listing invariants considered and sibling writers checked), and AC3 (adversarial sequence requirements and pinned exact fallback assertions in test-author briefs). Also added a valid n/a-with-reason Invariants section to the existing github tracker-spec fixture in tests/sdw_spec.test.cjs so its unchanged valid-case assertion conforms to the new gate; all 10 non-control assertions fail red as intended."
+}

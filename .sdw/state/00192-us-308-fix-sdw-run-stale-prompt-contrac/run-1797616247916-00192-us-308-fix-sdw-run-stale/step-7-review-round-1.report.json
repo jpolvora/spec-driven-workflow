@@ -1,0 +1,27 @@
+{
+  "passed": false,
+  "blockingCount": 2,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "probe-crash-misclassified-as-test-failure",
+      "file": "skills/sdw-run/scripts/sdw_run.cjs",
+      "line": 4760,
+      "evidence": "In probeOutOfFenceTests, after the proc.error check the code only tests proc.status === 0. A child terminated by a signal (e.g. process.abort()/SIGSEGV) yields status null with error undefined and a non-null signal, so it falls through and is recorded as status 'failed' with 'test process exited with code null' instead of 'probe-error'. This contradicts the spec negative scenario (probe child crash -> probe-error warning) and misreports a crash as an assertion failure.",
+      "suggestedFix": "-    if (proc.status === 0) continue;\n+    if (proc.signal) {\n+      references.push({ file, status: 'probe-error', failures: [`child terminated by signal ${proc.signal}`] });\n+      continue;\n+    }\n+    if (proc.status === 0) continue;",
+      "otherLocations": [],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "tap-nested-failure-names-not-captured",
+      "file": "skills/sdw-run/scripts/sdw_run.cjs",
+      "line": 4706,
+      "evidence": "failedTestNames uses /^not ok \\d+\\s+-\\s+(.+)$/gm, which only matches lines starting at column 0. Node's TAP output indents nested (subtest) failures (e.g. '    not ok 1 - inner fail'), so those failing test names are never extracted and the entry's failures list omits them (falling back to the generic exit-code message when no top-level failure exists).",
+      "suggestedFix": "-  const re = /^not ok \\d+\\s+-\\s+(.+)$/gm;\n+  const re = /^\\s*not ok \\d+\\s+-\\s+(.+)$/gm;",
+      "otherLocations": [],
+      "severity": "warning"
+    }
+  ],
+  "summary": "Two warning-level defects in the pre-dispatch probe: signal-terminated (crashed) child processes are recorded as 'failed' instead of 'probe-error', and the TAP parser misses indented nested failing test names. Selection, cap, and dispatch wiring match the spec."
+}

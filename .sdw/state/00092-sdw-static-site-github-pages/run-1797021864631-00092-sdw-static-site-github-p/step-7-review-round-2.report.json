@@ -1,0 +1,30 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "errorCount": 0,
+  "criticalCount": 0,
+  "warningCount": 0,
+  "suggestionCount": 0,
+  "base": "develop",
+  "baseCommit": "68a1c1f0eb1f32eb7c095ad7d093b4fda83c684d",
+  "head": "1f2a83374544001f41d669a50a8c899ebe45d100",
+  "targetBranch": "feature/00092-sdw-static-site-github-pages",
+  "reviewedFiles": [
+    ".github/workflows/deploy-site.yml",
+    ".sdw/specs/00092-sdw-static-site-github-pages.md",
+    ".sdw/specs/index.specs.md",
+    "README.md",
+    "docs/.nojekyll",
+    "docs/assets/css/style.css",
+    "docs/assets/js/site.js",
+    "docs/index.html",
+    "docs/llms.txt",
+    "package-lock.json",
+    "package.json",
+    "scripts/build-site.cjs",
+    "tests/sdw_site.test.cjs",
+    "tests/sdw_site_interactions.test.cjs"
+  ],
+  "findings": [],
+  "summary": "Clean pass on round 2. Both round-1 findings are resolved: README.md now declares 0.9.0 and tags v0.9.0 (CR-001), and scripts/build-site.cjs keeps only the exact template marker pairs plus the id-based script/span replacements, failing closed via fail() with no speculative fallbacks (CR-002); tests/sdw_site.test.cjs now exercises the real markers. AC1-AC15 re-checked against the current diff: static docs/ site, master/tag/dispatch deploy with pages concurrency and least-privilege permissions, hero proof/CTA/terminal/metrics, traceable feature cards, the 8 README steps plus four tabbed views, persisted theme with prefers-color-scheme default, font tokens and mobile breakpoints, build-time catalog/modal island/version stamping, fail-closed AC11 paths naming the skill, client-side search/group filter, install commands with copy buttons, footer/package.json version verification, and byte-identical repeat builds. AC14 remains the documented one-time post-deploy operator step (comment at .github/workflows/deploy-site.yml:63-64 with a valid gh repo edit --homepage command). Verification on Node 22.23.5: site suites 28 pass + 1 intentional AC14 skip; full npm test 812 pass + 1 skip; node --check clean on site.js, build-site.cjs, and both test files; generator on a temp copy is byte-identical to the committed docs/index.html and idempotent; committed footer and package.json are both 0.9.0 and the workflow's grep/sed check resolves 0.9.0 == 0.9.0; deploy-site.yml action majors (checkout v5, setup-node v6, upload-pages-artifact v5, deploy-pages v5) all exist upstream and deploy-pages v5 exposes page_url; spec authoring validation PASS with 15 ACs. Non-blocking out-of-AC observation only: README.md:84 still says the presentation site 'is planned ... until it ships', and FEATURES.md:299 still lists 00092 under the pending roadmap, although both files are stale relative to the delivery's spec status change; no AC depends on them and neither is a behavior defect."
+}

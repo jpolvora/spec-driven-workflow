@@ -1,0 +1,67 @@
+{
+  "taskId": "task-turbo",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4", "AC5"],
+  "filesChanged": [
+    "skills/sdw-spec/scripts/spec_index.cjs",
+    "tests/sdw_spec_index_report_companion.test.cjs"
+  ],
+  "acEvidence": {
+    "AC1": "tests/sdw_spec_index_report_companion.test.cjs::report companion: scanSpecsDir does not register the companion as a specification",
+    "AC2": "tests/sdw_spec_index_report_companion.test.cjs::report companion: parseSpecFilename rejects a -report.md companion",
+    "AC3": "skills/sdw-spec/scripts/spec_index.cjs:58",
+    "AC4": ".sdw/specs/index.specs.md:137",
+    "AC5": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1854"
+  },
+  "tests": [
+    {
+      "name": "pre-fix reproduction of report-companion defect",
+      "status": "passed",
+      "command": "node -e \"parseSpecFilename('00038-foo-report.md'); scanSpecsDir on temp workspace with 00038-foo.md + 00038-foo-report.md; findSpecGroupFiles(specsDir,'00038')\"",
+      "result": "exit 0; CONFIRMED LIVE before fix: companion parsed as spec (prefix 00038, baseSlug foo-report), scan registered 00038-foo-report:FAIL beside 00038-foo, and prefix lookup '00038' resolved to the companion file"
+    },
+    {
+      "name": "report companion regression tests",
+      "status": "passed",
+      "command": "node --test tests/sdw_spec_index_report_companion.test.cjs",
+      "result": "exit 0; 3 pass, 0 fail (parse rejects -report.md incl. versioned, scan registers only the spec, prefix resolves to spec)"
+    },
+    {
+      "name": "targeted evidence set (batch, dag, scm fallback, run spec sync, retro)",
+      "status": "passed",
+      "command": "node --test tests/sdw_batch*.test.cjs tests/sdw_dag_*.test.cjs tests/sdw_scm_check_fallback.test.cjs tests/sdw_run_spec_sync.test.cjs tests/sdw_retro.test.cjs",
+      "result": "exit 0; 179 pass, 0 fail"
+    },
+    {
+      "name": "spec validation",
+      "status": "passed",
+      "command": "node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring .sdw/specs/00140-v01-us-210-chore-verify-and-remove-stale-me.md",
+      "result": "exit 0; PASS (5 ACs)"
+    },
+    {
+      "name": "sdw-spec index consumers",
+      "status": "passed",
+      "command": "node --test tests/sdw_spec.test.cjs tests/sdw_spec_priority.test.cjs",
+      "result": "exit 0; 32 pass, 0 fail"
+    },
+    {
+      "name": "full suite",
+      "status": "passed",
+      "command": "npm test",
+      "result": "exit 0; 1667 tests, 1666 pass, 1 skipped, 0 fail (Node v22.23.5, NODE_TEST_CONTEXT unset)"
+    },
+    {
+      "name": "memo forget per slug (soft-archive, no purge)",
+      "status": "passed",
+      "command": "memo forget --kind trap --slug <slug> --json for each of the eight slugs",
+      "result": "exit 0 each; every result {status: archived, purged: false} for stale-paused-run-blocks-batch-delegation, dag-slices-omit-shared-surfaces, derived-dag-target-files-fall-back-to-slug-template, report-companion-registers-as-spec, line-based-transcript-scanners-match-prose-not-commands, worker-commits-break-orchestrator-scoping, delivery-report-snapshot-predates-delivery, gh-pr-checks-wait-empty-bucket-loop"
+    },
+    {
+      "name": "final memo rank listing",
+      "status": "passed",
+      "command": "memo rank; memo get --kind trap --slug <slug> --json status check for all eight slugs",
+      "result": "exit 0; rank top-10 shows none of the eight slugs active (gh-pr-checks-wait-empty-bucket-loop, present before, is gone); memo get confirms all eight slugs status=archived"
+    }
+  ],
+  "summary": "Verified all eight slugs individually: seven falsified (stale-paused-run-blocks-batch-delegation: batch_queue.cjs:1318 resumes paused runs with the recorded runId; dag-slices-omit-shared-surfaces: dag_planner.cjs:286-292 unions spec-named files and standard units share production files; derived-dag-target-files-fall-back-to-slug-template: spec_grilling.cjs:216-222 never synthesizes a slug template and dag_planner.cjs:261-283 refuses unverified buckets; line-based-transcript-scanners-match-prose-not-commands: retro.cjs:448 requires the command word immediately after the executable; worker-commits-break-orchestrator-scoping: prompt prohibition plus dispatch-baseline corroboration at sdw_run.cjs:4253-4259; delivery-report-snapshot-predates-delivery: no delivery-report companion writer remains in current code and collectDeliveryFiles at sdw_run.cjs:696 scopes delivery to completed evidence; gh-pr-checks-wait-empty-bucket-loop: falsified post-00137, whose completed status is recorded at .sdw/specs/index.specs.md:137 with bounded malformed-rollup termination at sdw_ship_pr.cjs:1854, so the AC4 gate condition no longer holds), and one confirmed live (report-companion-registers-as-spec: reproduced pre-fix, fixed by excluding the -report suffix in parseSpecFilename in skills/sdw-spec/scripts/spec_index.cjs, covered by tests/sdw_spec_index_report_companion.test.cjs). Each trap was soft-archived via memo forget only after its verdict, with no purge and no bulk removal, and the final memo rank listing shows none of the eight active."
+}

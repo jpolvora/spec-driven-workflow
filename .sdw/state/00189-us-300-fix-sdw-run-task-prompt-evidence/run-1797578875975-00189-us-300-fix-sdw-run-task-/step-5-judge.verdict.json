@@ -1,0 +1,41 @@
+{
+  "score": 10,
+  "verdicts": [
+    {
+      "id": "AC1",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/implementation_runner.cjs:318-321 (unconditional exactFileWaivers array entry with path/reason in every renderTaskPrompt schema); skills/sdw-run/templates/evidence-notes.md:4 (when-to-use, non-empty reason, no token edits); pinned by tests/sdw_run_evidence_schema.test.cjs 00189 AC1 x3 for test-author and implementation prompts"
+    },
+    {
+      "id": "AC2",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:5458-5480 collects exactFileWaivers {path,reason} and skips addressed paths; tests/sdw_run_implementation.test.cjs 00189 AC2 renders the prompt, extracts the documented entry shape, submits it, and asserts cmdTaskFinish exit 0 plus task completed with no host amendment"
+    },
+    {
+      "id": "AC3",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:5480-5496 unchanged rejection records exactFileFlags, names the path, and keeps the task dispatched; tests/sdw_run_implementation.test.cjs 00189 AC3 x2 cover no-waiver and whitespace-only-reason retries then a corrected waiver, including stale-flag cleanup"
+    },
+    {
+      "id": "AC4",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/implementation_runner.cjs:322-323 (noChange/noChangeReason in schema) and skills/sdw-run/templates/evidence-notes.md:5 (eligibility: already satisfied baseline, empty filesChanged, success status, non-empty reason, named passing test, never a waiver substitute); tests/sdw_run_evidence_schema.test.cjs 00189 AC4 x2 pin the documentation and the exclusion of host-only Step 3 fields (exactFileCoverage/waiverReason/coverage.waivers/step3Output); e2e no-change finish pinned in tests/sdw_run_implementation.test.cjs 00189 AC4"
+    },
+    {
+      "id": "AC5",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/implementation_runner.cjs:315-317 keeps acEvidence inside the turbo-only spread and :340-342 keeps the turbo evidence gate; tests/sdw_run_evidence_schema.test.cjs 00189 AC5 x2 assert turbo documents acEvidence, non-turbo does not, and two non-turbo renders are byte-identical"
+    },
+    {
+      "id": "AC6",
+      "verdict": "verified",
+      "evidence": "tests/sdw_run_evidence_schema.test.cjs:255-273 derives the finish-read inventory from sdw_run.cjs and evidence_validator.cjs source, asserts the known worker fields are in it, and fails on any undocumented required field; Node 22 targeted rerun of tests/sdw_run_evidence_schema.test.cjs, tests/sdw_run_implementation.test.cjs, tests/sdw_run_prompt_templates.test.cjs passed 58/58 (v22.23.5), and the reusable Step 4 gate covers every prompt-dependent suite"
+    }
+  ],
+  "qualitativeFindings": {
+    "quality": "Production change is exactly the contract gap: 6 lines in renderTaskPrompt plus 2 notes bullets, no consumer change because task finish already accepted the shapes (sdw_run.cjs:5470-5471). The new tests are real end-to-end fixtures through the prompt producer and cmdTaskFinish consumer, not mocks; the two golden prompt hash pins were reconciled consistently (both to 452be176...) and the prompt-template suite is 31/31. The AC6 completeness guard is regex-based over source, so a future field read via destructuring or bracket notation would evade it; acceptable given the spec's source-enumeration decision, but a residual limitation worth knowing.",
+    "simplicity": "YAGNI-compliant on production code: no new config, abstraction, or helper module. Test volume (446 added lines) is high but each block maps to a distinct AC (schema shape, guidance, finish acceptance, rejection retention, host-only exclusion, determinism, completeness); only minor duplication between the two AC1 prompt tests, which re-render the same fixture instead of sharing one section.",
+    "performance": "Negligible: a few static strings per rendered prompt, no new I/O in production paths. The three touched suites run in ~2.5s; the AC6 guard reads two source files once per test."
+  },
+  "notes": "Verdict written to .sdw/state/00189-us-300-fix-sdw-run-task-prompt-evidence/run-1797578875975-00189-us-300-fix-sdw-run-task-/step-5-judge.verdict.json. Step 4 gate record was reused for full-suite coverage per the envelope; npm test was not rerun. I reran only the three affected suites on repo-pinned Node 22 (v22.23.5) with NODE_TEST_CONTEXT unset: 58/58 pass. Every test file that depends on prompt rendering (13 files) is inside the Step 4 selected-suite list, so no prompt-dependent suite escapes the reused gate."
+}

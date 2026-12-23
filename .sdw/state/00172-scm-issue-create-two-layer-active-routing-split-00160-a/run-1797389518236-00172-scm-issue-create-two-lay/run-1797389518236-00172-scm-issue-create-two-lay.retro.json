@@ -1,0 +1,379 @@
+{
+  "runId": "run-1797389518236-00172-scm-issue-create-two-lay",
+  "specSlug": "00172-scm-issue-create-two-layer-active-routing-split-00160-a",
+  "status": "completed",
+  "statePath": ".sdw/state/run-1797389518236-00172-scm-issue-create-two-lay.state.json",
+  "artifactsDir": ".sdw/state/00172-scm-issue-create-two-layer-active-routing-split-00160-a/run-1797389518236-00172-scm-issue-create-two-lay",
+  "generatedAt": "2026-12-16T07:49:17.259Z",
+  "transcriptMode": "host",
+  "inputs": [
+    ".sdw/state/00172-scm-issue-create-two-layer-active-routing-split-00160-a/run-1797389518236-00172-scm-issue-create-two-lay/00172-scm-issue-create-two-layer-active-routing-split-00160-a-step-2.md",
+    ".sdw/state/00172-scm-issue-create-two-layer-active-routing-split-00160-a/run-1797389518236-00172-scm-issue-create-two-lay/00172-scm-issue-create-two-layer-active-routing-split-00160-a-step-3.md",
+    ".sdw/state/00172-scm-issue-create-two-layer-active-routing-split-00160-a/run-1797389518236-00172-scm-issue-create-two-lay/00172-scm-issue-create-two-layer-active-routing-split-00160-a-step-5.md",
+    ".sdw/state/00172-scm-issue-create-two-layer-active-routing-split-00160-a/run-1797389518236-00172-scm-issue-create-two-lay/task-task-1-test.prompt.md",
+    ".sdw/state/00172-scm-issue-create-two-layer-active-routing-split-00160-a/run-1797389518236-00172-scm-issue-create-two-lay/task-task-1-test.evidence.json",
+    ".sdw/state/00172-scm-issue-create-two-layer-active-routing-split-00160-a/run-1797389518236-00172-scm-issue-create-two-lay/task-task-1-impl.prompt.md",
+    ".sdw/state/00172-scm-issue-create-two-layer-active-routing-split-00160-a/run-1797389518236-00172-scm-issue-create-two-lay/task-task-1-impl.evidence.json",
+    ".sdw/state/00172-scm-issue-create-two-layer-active-routing-split-00160-a/run-1797389518236-00172-scm-issue-create-two-lay/task-task-2-test.prompt.md",
+    ".sdw/state/00172-scm-issue-create-two-layer-active-routing-split-00160-a/run-1797389518236-00172-scm-issue-create-two-lay/task-task-2-test.evidence.json",
+    ".sdw/state/00172-scm-issue-create-two-layer-active-routing-split-00160-a/run-1797389518236-00172-scm-issue-create-two-lay/task-task-2-impl.prompt.md",
+    ".sdw/state/00172-scm-issue-create-two-layer-active-routing-split-00160-a/run-1797389518236-00172-scm-issue-create-two-lay/task-task-2-impl.evidence.json",
+    ".sdw/state/00172-scm-issue-create-two-layer-active-routing-split-00160-a/run-1797389518236-00172-scm-issue-create-two-lay/step-5-judge.prompt.md",
+    ".sdw/state/00172-scm-issue-create-two-layer-active-routing-split-00160-a/run-1797389518236-00172-scm-issue-create-two-lay/step-5-judge.verdict.json"
+  ],
+  "transcripts": [],
+  "excludedInputs": [],
+  "artifacts": [
+    {
+      "path": ".sdw/state/00172-scm-issue-create-two-layer-active-routing-split-00160-a/run-1797389518236-00172-scm-issue-create-two-lay/00172-scm-issue-create-two-layer-active-routing-split-00160-a-step-2.md",
+      "expectedBy": "steps.2.artifact",
+      "exists": true,
+      "bytes": 22059,
+      "lines": 196
+    },
+    {
+      "path": ".sdw/state/00172-scm-issue-create-two-layer-active-routing-split-00160-a/run-1797389518236-00172-scm-issue-create-two-lay/00172-scm-issue-create-two-layer-active-routing-split-00160-a-step-3.md",
+      "expectedBy": "steps.3.artifact",
+      "exists": true,
+      "bytes": 10785,
+      "lines": 84
+    },
+    {
+      "path": ".sdw/state/00172-scm-issue-create-two-layer-active-routing-split-00160-a/run-1797389518236-00172-scm-issue-create-two-lay/00172-scm-issue-create-two-layer-active-routing-split-00160-a-step-5.md",
+      "expectedBy": "steps.5.artifact",
+      "exists": true,
+      "bytes": 3354,
+      "lines": 57
+    },
+    {
+      "path": ".sdw/state/00172-scm-issue-create-two-layer-active-routing-split-00160-a/run-1797389518236-00172-scm-issue-create-two-lay/task-task-1-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-1-test.promptPath",
+      "exists": true,
+      "bytes": 13377,
+      "lines": 133
+    },
+    {
+      "path": ".sdw/state/00172-scm-issue-create-two-layer-active-routing-split-00160-a/run-1797389518236-00172-scm-issue-create-two-lay/task-task-1-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-1-test.evidencePath",
+      "exists": true,
+      "bytes": 2781,
+      "lines": 54
+    },
+    {
+      "path": ".sdw/state/00172-scm-issue-create-two-layer-active-routing-split-00160-a/run-1797389518236-00172-scm-issue-create-two-lay/task-task-1-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-1-impl.promptPath",
+      "exists": true,
+      "bytes": 14964,
+      "lines": 155
+    },
+    {
+      "path": ".sdw/state/00172-scm-issue-create-two-layer-active-routing-split-00160-a/run-1797389518236-00172-scm-issue-create-two-lay/task-task-1-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-1-impl.evidencePath",
+      "exists": true,
+      "bytes": 3709,
+      "lines": 40
+    },
+    {
+      "path": ".sdw/state/00172-scm-issue-create-two-layer-active-routing-split-00160-a/run-1797389518236-00172-scm-issue-create-two-lay/task-task-2-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-2-test.promptPath",
+      "exists": true,
+      "bytes": 14793,
+      "lines": 136
+    },
+    {
+      "path": ".sdw/state/00172-scm-issue-create-two-layer-active-routing-split-00160-a/run-1797389518236-00172-scm-issue-create-two-lay/task-task-2-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-2-test.evidencePath",
+      "exists": true,
+      "bytes": 2566,
+      "lines": 40
+    },
+    {
+      "path": ".sdw/state/00172-scm-issue-create-two-layer-active-routing-split-00160-a/run-1797389518236-00172-scm-issue-create-two-lay/task-task-2-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-2-impl.promptPath",
+      "exists": true,
+      "bytes": 14437,
+      "lines": 154
+    },
+    {
+      "path": ".sdw/state/00172-scm-issue-create-two-layer-active-routing-split-00160-a/run-1797389518236-00172-scm-issue-create-two-lay/task-task-2-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-2-impl.evidencePath",
+      "exists": true,
+      "bytes": 4883,
+      "lines": 56
+    },
+    {
+      "path": ".sdw/state/00172-scm-issue-create-two-layer-active-routing-split-00160-a/run-1797389518236-00172-scm-issue-create-two-lay/step-5-judge.prompt.md",
+      "expectedBy": "steps.5.output.judgePromptPath",
+      "exists": true,
+      "bytes": 76946,
+      "lines": 1702
+    },
+    {
+      "path": ".sdw/state/00172-scm-issue-create-two-layer-active-routing-split-00160-a/run-1797389518236-00172-scm-issue-create-two-lay/step-5-judge.verdict.json",
+      "expectedBy": "steps.5.output.judgeVerdictPath",
+      "exists": true,
+      "bytes": 4125,
+      "lines": 37
+    }
+  ],
+  "inspection": {
+    "artifacts": [
+      {
+        "path": ".sdw/state/00172-scm-issue-create-two-layer-active-routing-split-00160-a/run-1797389518236-00172-scm-issue-create-two-lay/00172-scm-issue-create-two-layer-active-routing-split-00160-a-step-2.md",
+        "expectedBy": "steps.2.artifact",
+        "exists": true,
+        "bytes": 22059,
+        "lines": 196
+      },
+      {
+        "path": ".sdw/state/00172-scm-issue-create-two-layer-active-routing-split-00160-a/run-1797389518236-00172-scm-issue-create-two-lay/00172-scm-issue-create-two-layer-active-routing-split-00160-a-step-3.md",
+        "expectedBy": "steps.3.artifact",
+        "exists": true,
+        "bytes": 10785,
+        "lines": 84
+      },
+      {
+        "path": ".sdw/state/00172-scm-issue-create-two-layer-active-routing-split-00160-a/run-1797389518236-00172-scm-issue-create-two-lay/00172-scm-issue-create-two-layer-active-routing-split-00160-a-step-5.md",
+        "expectedBy": "steps.5.artifact",
+        "exists": true,
+        "bytes": 3354,
+        "lines": 57
+      },
+      {
+        "path": ".sdw/state/00172-scm-issue-create-two-layer-active-routing-split-00160-a/run-1797389518236-00172-scm-issue-create-two-lay/task-task-1-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-1-test.promptPath",
+        "exists": true,
+        "bytes": 13377,
+        "lines": 133
+      },
+      {
+        "path": ".sdw/state/00172-scm-issue-create-two-layer-active-routing-split-00160-a/run-1797389518236-00172-scm-issue-create-two-lay/task-task-1-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-1-test.evidencePath",
+        "exists": true,
+        "bytes": 2781,
+        "lines": 54
+      },
+      {
+        "path": ".sdw/state/00172-scm-issue-create-two-layer-active-routing-split-00160-a/run-1797389518236-00172-scm-issue-create-two-lay/task-task-1-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-1-impl.promptPath",
+        "exists": true,
+        "bytes": 14964,
+        "lines": 155
+      },
+      {
+        "path": ".sdw/state/00172-scm-issue-create-two-layer-active-routing-split-00160-a/run-1797389518236-00172-scm-issue-create-two-lay/task-task-1-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-1-impl.evidencePath",
+        "exists": true,
+        "bytes": 3709,
+        "lines": 40
+      },
+      {
+        "path": ".sdw/state/00172-scm-issue-create-two-layer-active-routing-split-00160-a/run-1797389518236-00172-scm-issue-create-two-lay/task-task-2-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-2-test.promptPath",
+        "exists": true,
+        "bytes": 14793,
+        "lines": 136
+      },
+      {
+        "path": ".sdw/state/00172-scm-issue-create-two-layer-active-routing-split-00160-a/run-1797389518236-00172-scm-issue-create-two-lay/task-task-2-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-2-test.evidencePath",
+        "exists": true,
+        "bytes": 2566,
+        "lines": 40
+      },
+      {
+        "path": ".sdw/state/00172-scm-issue-create-two-layer-active-routing-split-00160-a/run-1797389518236-00172-scm-issue-create-two-lay/task-task-2-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-2-impl.promptPath",
+        "exists": true,
+        "bytes": 14437,
+        "lines": 154
+      },
+      {
+        "path": ".sdw/state/00172-scm-issue-create-two-layer-active-routing-split-00160-a/run-1797389518236-00172-scm-issue-create-two-lay/task-task-2-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-2-impl.evidencePath",
+        "exists": true,
+        "bytes": 4883,
+        "lines": 56
+      },
+      {
+        "path": ".sdw/state/00172-scm-issue-create-two-layer-active-routing-split-00160-a/run-1797389518236-00172-scm-issue-create-two-lay/step-5-judge.prompt.md",
+        "expectedBy": "steps.5.output.judgePromptPath",
+        "exists": true,
+        "bytes": 76946,
+        "lines": 1702
+      },
+      {
+        "path": ".sdw/state/00172-scm-issue-create-two-layer-active-routing-split-00160-a/run-1797389518236-00172-scm-issue-create-two-lay/step-5-judge.verdict.json",
+        "expectedBy": "steps.5.output.judgeVerdictPath",
+        "exists": true,
+        "bytes": 4125,
+        "lines": 37
+      }
+    ],
+    "missingArtifacts": [],
+    "excludedInputs": [],
+    "inputs": [
+      ".sdw/state/00172-scm-issue-create-two-layer-active-routing-split-00160-a/run-1797389518236-00172-scm-issue-create-two-lay/00172-scm-issue-create-two-layer-active-routing-split-00160-a-step-2.md",
+      ".sdw/state/00172-scm-issue-create-two-layer-active-routing-split-00160-a/run-1797389518236-00172-scm-issue-create-two-lay/00172-scm-issue-create-two-layer-active-routing-split-00160-a-step-3.md",
+      ".sdw/state/00172-scm-issue-create-two-layer-active-routing-split-00160-a/run-1797389518236-00172-scm-issue-create-two-lay/00172-scm-issue-create-two-layer-active-routing-split-00160-a-step-5.md",
+      ".sdw/state/00172-scm-issue-create-two-layer-active-routing-split-00160-a/run-1797389518236-00172-scm-issue-create-two-lay/task-task-1-test.prompt.md",
+      ".sdw/state/00172-scm-issue-create-two-layer-active-routing-split-00160-a/run-1797389518236-00172-scm-issue-create-two-lay/task-task-1-test.evidence.json",
+      ".sdw/state/00172-scm-issue-create-two-layer-active-routing-split-00160-a/run-1797389518236-00172-scm-issue-create-two-lay/task-task-1-impl.prompt.md",
+      ".sdw/state/00172-scm-issue-create-two-layer-active-routing-split-00160-a/run-1797389518236-00172-scm-issue-create-two-lay/task-task-1-impl.evidence.json",
+      ".sdw/state/00172-scm-issue-create-two-layer-active-routing-split-00160-a/run-1797389518236-00172-scm-issue-create-two-lay/task-task-2-test.prompt.md",
+      ".sdw/state/00172-scm-issue-create-two-layer-active-routing-split-00160-a/run-1797389518236-00172-scm-issue-create-two-lay/task-task-2-test.evidence.json",
+      ".sdw/state/00172-scm-issue-create-two-layer-active-routing-split-00160-a/run-1797389518236-00172-scm-issue-create-two-lay/task-task-2-impl.prompt.md",
+      ".sdw/state/00172-scm-issue-create-two-layer-active-routing-split-00160-a/run-1797389518236-00172-scm-issue-create-two-lay/task-task-2-impl.evidence.json",
+      ".sdw/state/00172-scm-issue-create-two-layer-active-routing-split-00160-a/run-1797389518236-00172-scm-issue-create-two-lay/step-5-judge.prompt.md",
+      ".sdw/state/00172-scm-issue-create-two-layer-active-routing-split-00160-a/run-1797389518236-00172-scm-issue-create-two-lay/step-5-judge.verdict.json"
+    ]
+  },
+  "signals": {
+    "runId": "run-1797389518236-00172-scm-issue-create-two-lay",
+    "timestamps": {
+      "createdAt": "2026-12-16T02:51:59.155Z",
+      "updatedAt": "2026-12-16T07:49:17.088Z",
+      "durationMs": 17837933,
+      "steps": [
+        {
+          "step": 1,
+          "name": "derivation",
+          "status": "skipped",
+          "startedAt": "2026-12-16T02:51:59.162Z",
+          "completedAt": "2026-12-16T02:51:59.166Z"
+        },
+        {
+          "step": 2,
+          "name": "refinement",
+          "status": "completed",
+          "startedAt": "2026-12-16T02:51:59.169Z",
+          "completedAt": "2026-12-16T02:51:59.180Z"
+        },
+        {
+          "step": 3,
+          "name": "dag_generation",
+          "status": "completed",
+          "startedAt": "2026-12-16T02:51:59.181Z",
+          "completedAt": "2026-12-16T02:51:59.197Z"
+        },
+        {
+          "step": 4,
+          "name": "implementation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-16T03:11:57.889Z"
+        },
+        {
+          "step": 5,
+          "name": "scoring",
+          "status": "completed",
+          "startedAt": "2026-12-16T03:12:00.433Z",
+          "completedAt": "2026-12-16T03:27:06.786Z"
+        },
+        {
+          "step": 6,
+          "name": "delivery_commit",
+          "status": "completed",
+          "startedAt": "2026-12-16T03:27:07.276Z",
+          "completedAt": "2026-12-16T03:27:07.673Z"
+        },
+        {
+          "step": 7,
+          "name": "code_review",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": null
+        },
+        {
+          "step": 8,
+          "name": "pr_preparation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-16T07:49:17.072Z"
+        }
+      ]
+    },
+    "retries": {
+      "scoreIterations": 4,
+      "reviewIterations": 0,
+      "reviewRounds": 2,
+      "dispatchAbandonments": 0,
+      "total": 6
+    },
+    "abandonedDispatches": [],
+    "scoreIterations": {
+      "score": 10,
+      "minScore": 9,
+      "passed": true,
+      "judgeScore": 10,
+      "iteration": 4,
+      "ref": "#steps.5.output"
+    },
+    "gateRepairs": [],
+    "reviewFindings": {
+      "total": 1,
+      "open": 0,
+      "bySeverity": {
+        "info": 1
+      },
+      "blockingCount": 0,
+      "findings": [
+        {
+          "id": "CR-006",
+          "severity": "info",
+          "path": null,
+          "line": 500,
+          "status": null,
+          "ref": "#steps.7.output.findings[0]"
+        }
+      ]
+    },
+    "unresolvedThreads": {
+      "available": true,
+      "active": 0,
+      "resolved": 0,
+      "pending": []
+    },
+    "missingArtifacts": [],
+    "leftover_run": [],
+    "repeated_run_invocation": [],
+    "transcript_unreadable": []
+  },
+  "candidates": [],
+  "candidateContract": {
+    "fields": [
+      "id",
+      "title",
+      "severity",
+      "category",
+      "evidence",
+      "proposedChange"
+    ],
+    "severity": [
+      "critical",
+      "high",
+      "medium",
+      "low"
+    ],
+    "category": [
+      "memory",
+      "harness-directive",
+      "reviewer-standard",
+      "automated-check",
+      "navigation-pointer",
+      "no-op-deletion"
+    ],
+    "targetScope": [
+      "upstream",
+      "consumer"
+    ]
+  },
+  "candidateMode": null,
+  "suggestedSpecifications": [],
+  "upstreamIssues": [],
+  "warnings": [],
+  "outputs": {
+    "markdown": ".sdw/state/00172-scm-issue-create-two-layer-active-routing-split-00160-a/run-1797389518236-00172-scm-issue-create-two-lay/run-1797389518236-00172-scm-issue-create-two-lay.retro.md",
+    "json": ".sdw/state/00172-scm-issue-create-two-layer-active-routing-split-00160-a/run-1797389518236-00172-scm-issue-create-two-lay/run-1797389518236-00172-scm-issue-create-two-lay.retro.json"
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "passed": false,
+  "blockingCount": 2,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "ordered-step-classifier",
+      "file": "skills/sdw-run/scripts/dag_planner.cjs",
+      "line": 322,
+      "evidence": "isUnassignableOrderedStep falls back to a whole-mainText regex containing `generate\\w*`, which matches the adjective \"generated\". Verified on Node 22: an ordered step `2. **Run site tests.** Run \\`node --test tests/sdw_site.test.cjs\\` to verify the generated skills data island.` makes generateDagPlan return {refused:true, reason:'unmapped-ordered-step', tasks:[]} even though it is a pure validation step naming only a command path (the code comment says pure validation steps keep the pre-existing plan). Conversely `2. **Build the island.** Build the site island with \\`node scripts/build-site.cjs\\`.` returns refused:false and maps step 2 to task-1 owning only src/widget.cjs, so no task owns the promised output and AC2 is missed. No test pins the validation-only exemption or these verb shapes.",
+      "suggestedFix": "-  if (/^(?:regenerat\\w*|refresh\\w*|rebuild\\w*|publish\\w*|generate\\w*|update\\w*|create\\w*|write\\w*|produce\\w*)\\b/i.test(cleaned)) return true;\n-  if (/\\bto\\s+(?:regenerat\\w*|refresh\\w*|rebuild\\w*|publish\\w*|generate\\w*|update\\w*|create\\w*|write\\w*|produce\\w*)\\b/i.test(mainText)) return true;\n-  return /\\b(?:regenerat\\w*|refresh\\w*|rebuild\\w*|publish\\w*|generate\\w*)\\b/i.test(mainText);\n+  // Include build/sync/emit output verbs in the directive and purpose checks,\n+  // and drop broad `generate` anywhere-matching that also matches \"generated\"\n+  // inside validation prose.\n+  if (/^(?:regenerat\\w*|refresh\\w*|rebuild\\w*|build\\w*|sync\\w*|emit\\w*|publish\\w*|generate\\w*|update\\w*|create\\w*|write\\w*|produce\\w*)\\b/i.test(cleaned)) return true;\n+  if (/\\bto\\s+(?:regenerat\\w*|refresh\\w*|rebuild\\w*|build\\w*|sync\\w*|emit\\w*|publish\\w*|generate\\w*|update\\w*|create\\w*|write\\w*|produce\\w*)\\b/i.test(mainText)) return true;\n+  return /\\b(?:regenerat\\w*|refresh\\w*|rebuild\\w*|publish\\w*)\\b/i.test(mainText);\n   // Add regressions in tests/sdw_dag_ordered_steps.test.cjs: validation-only step mentioning \"generated\" stays planned; command-only \"Build ... with `node scripts/build-site.cjs`\" refuses.",
+      "otherLocations": [
+        "tests/sdw_dag_ordered_steps.test.cjs:395"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "documentation-drift",
+      "file": "skills/sdw-run/references/orchestrator_protocol.md",
+      "line": 399,
+      "evidence": "Spec 00176 Scope and ordered step 7 require orchestrator_protocol.md, config_spec.md, batch_protocol.md, sdw-batch/SKILL.md, sdw-run/SKILL.md, and FEATURES.md to describe ordered-step coverage, unmapped-ordered-step, and declared target-file counting. The branch diff updates none of them for 00176 (batch_protocol.md and sdw-batch/SKILL.md only carry the 1cae9c9 status-table edit). orchestrator_protocol.md:399 still says resolveDeclaredTargetFiles uses \"Step 2 blueprint, then spec-named paths plus declared new files\", but dag_planner.cjs:182-204 now ignores blueprint.targetFiles, excludes command spans/regeneration scripts/the spec file, and adds AC-named targets, Exact-file declarations, ordered-step deliverables, and declared new files; lines 156-162 also omit ordered-step mapping and unmapped-ordered-step. config_spec.md:389 still says \"6 named target files\"; batch_protocol.md:163 still says \"named existing target paths\" although declared new files now count; FEATURES.md:266 still claims wall-clock Start/End status columns removed by 1cae9c9; sdw-run/SKILL.md:60 and sdw-batch/SKILL.md:38 do not document ordered-step coverage or unmapped-ordered-step. The 00176 run's task-4 fence named only sdw_rules.cjs and validate_spec.cjs, so no task implemented the required doc updates.",
+      "suggestedFix": "- `skills/sdw-run/references/orchestrator_protocol.md:399` (`resolveDeclaredTargetFiles`: Step 2 blueprint, then spec-named paths plus declared new files)\n+ declared resolution: AC-named targets, Exact-file declarations, ordered-step deliverables, and declared new files; validation-command arguments, regeneration scripts, and the spec file are excluded; never a slug fallback; document ordered-step coverage and `unmapped-ordered-step` in the Target-File Resolution (Step 3) section\n- `skills/sdw-config/references/config_spec.md:389` (6 named target files)\n+ 6 declared target files (AC-named, Exact-file, ordered-step, and declared-new targets)\n- `skills/sdw-batch/references/batch_protocol.md:163` (named existing target paths)\n+ declared target files from the shared resolver (declared new files count before they exist)\n- `FEATURES.md:266` (Start/End/Elapsed columns)\n+ Elapsed column only (queue timing lines unchanged)\n+ Update `skills/sdw-run/SKILL.md` and `skills/sdw-batch/SKILL.md` with ordered-step coverage, `unmapped-ordered-step`, and declared-target counting; regenerate `docs/index.html` with `node scripts/build-site.cjs` and run `tests/sdw_site.test.cjs` plus `tests/sdw_site_interactions.test.cjs`.",
+      "otherLocations": [
+        "skills/sdw-run/references/orchestrator_protocol.md:156",
+        "skills/sdw-config/references/config_spec.md:389",
+        "skills/sdw-batch/references/batch_protocol.md:163",
+        "FEATURES.md:266",
+        "skills/sdw-run/SKILL.md:60",
+        "skills/sdw-batch/SKILL.md:38"
+      ],
+      "severity": "warning"
+    }
+  ],
+  "summary": "Targeted suites (189 tests incl. DAG ordered-step, batch-turbo, run-turbo, batch status, batch) and site tests (79 pass, 1 skip) pass, full npm test passes (2334 pass, 0 fail, 1 skip), spec validation PASS, sdw-rules doctor 0 violations. Two blocking findings: (1) the ordered-step unassignability classifier misclassifies pure validation steps containing \"generated\" as unassignable and misses command-only output verbs such as \"Build\", breaking AC2 both ways; (2) spec 00176's required protocol/config/skill/FEATURES documentation updates are missing and several shipped docs now contradict the delivered declared-target counting, ordered-step coverage, and 7-column status table."
+}

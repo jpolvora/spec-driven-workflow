@@ -1,0 +1,66 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3"],
+  "filesChanged": [
+    ".sdw/config.json",
+    ".sdw/config.schema.json",
+    "skills/sdw-config/references/config.schema.json",
+    "skills/sdw-config/references/config_spec.md",
+    "skills/sdw-config/scripts/sdw_config.cjs",
+    "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+    "skills/sdw-spec/scripts/providers/ado.cjs",
+    "skills/sdw-spec/scripts/providers/github.cjs"
+  ],
+  "tests": [
+    {
+      "name": "memo bootstrap/search (memory-first sweep)",
+      "status": "skipped",
+      "command": "memo bootstrap; memo search \"autoCleanUpFeatureBranchesAfterMergedPR\"",
+      "result": "skipped: memo CLI absent from PATH on this host (command not found); recorded here per worker-environment determinism instead of silently skipping"
+    },
+    {
+      "name": "TDD red baseline (assigned test file, before implementation)",
+      "status": "failed",
+      "command": "node --test tests/sdw_auto_cleanup_feature_branches.test.cjs",
+      "result": "2 pass, 4 fail (AC1 config seed/init/sync and AC3 merge delete flag red, as expected before implementation)"
+    },
+    {
+      "name": "Syntax check of touched scripts",
+      "status": "passed",
+      "command": "node --check skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs && node --check skills/sdw-config/scripts/sdw_config.cjs && node --check skills/sdw-spec/scripts/providers/github.cjs && node --check skills/sdw-spec/scripts/providers/ado.cjs",
+      "result": "exit 0 (SYNTAX_OK)"
+    },
+    {
+      "name": "Assigned test file after implementation (AC1, AC2, AC3)",
+      "status": "passed",
+      "command": "node --test tests/sdw_auto_cleanup_feature_branches.test.cjs",
+      "result": "exit 0: 6 pass, 0 fail"
+    },
+    {
+      "name": "Related suites: sdw-config, merge-settle, fault-injection schema sync",
+      "status": "passed",
+      "command": "node --test tests/sdw_config.test.cjs tests/sdw_ship_pr_merge_settle.test.cjs tests/sdw_fault_injection_governance.test.cjs",
+      "result": "exit 0: 32 pass, 0 fail"
+    },
+    {
+      "name": "Related suites: sdw-ship-pr, SCM provider, harness adapters/schema sync",
+      "status": "passed",
+      "command": "node --test tests/sdw_ship_pr.test.cjs tests/sdw_scm_provider.test.cjs tests/sdw_harness_adapters.test.cjs",
+      "result": "exit 0: 133 pass, 0 fail"
+    },
+    {
+      "name": "Repo config check (doctor/config sync on .sdw/config.json)",
+      "status": "passed",
+      "command": "node skills/sdw-config/scripts/sdw_config.cjs check --root . --skills-root skills",
+      "result": "exit 0, all checks PASS"
+    },
+    {
+      "name": "Full test suite (once before reporting)",
+      "status": "passed",
+      "command": "npm test",
+      "result": "exit 0: 1337 pass, 0 fail, 1 skipped (1338 tests) on Node 22"
+    }
+  ],
+  "summary": "Seeded autoCleanUpFeatureBranchesAfterMergedPR=false in .sdw/config.json, both byte-identical config.schema.json copies, sdw-config DEFAULT_CONFIG/DEFAULT_SCHEMA/validation and config_spec.md; rejected non-boolean values by name in sdw-config validation, ship-pr, and the GitHub/ADO merge providers; in sdw-ship-pr, when the option is true the merge carries the provider delete flag (never for protected refs: develop/main/master/staging, configured lanes, release/*, hotfix/* plus base) and, after observed MERGED plus successful branch sync (own git fetch origin when syncWorkBranchAfterMerge is disabled), the local head branch is deleted with git branch -D (switching off the head first if checked out) and branchCleanup {enabled, remoteDeleted, localDeleted, skippedReason} is recorded on the merge outcome without ever failing delivery; false/absent adds no flag, no deletion, and no branchCleanup field (AC2 byte-identical). Invariants considered: producers/consumers grepped repo-wide for autoCleanUpFeatureBranchesAfterMergedPR (none existed), deleteBranch/deleteSourceBranch (github/ado providers, sole product caller ship-pr), and mergePullRequest/syncWorkBranchAfterMerge/branchingSync; ordering keys are the observed-MERGED provider read and the sync fetch, which gate local deletion (remote deletion credited to the merge flag only after observedMerged); legacy configs without the key resolve to false via loadConfig defaults and direct-option configs. Sibling writers checked: sdw-batch batch_queue.cjs awaiting_merge reconciliation with its own syncWorkBranchAfterMerge (left untouched here; it reads state.merge, which now carries branchCleanup via the existing stateData.merge mirror, and batch-path cleanup gating belongs to the later AC5 task), sdw-run Step 8 state persistence (merge mirror unchanged), and the three schema surfaces (DEFAULT_SCHEMA, .sdw copy, references copy verified byte-identical). Differential/corpus check n/a because no inference, mapping, parsing, or classification logic changed; the full npm test suite is the corpus (0 failures)."
+}

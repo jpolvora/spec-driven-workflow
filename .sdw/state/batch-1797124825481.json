@@ -1,0 +1,87 @@
+{
+  "batchId": "batch-1797124825481",
+  "createdAt": "2026-12-13T01:20:25.481Z",
+  "updatedAt": "2026-12-13T04:29:10.166Z",
+  "status": "completed",
+  "policy": {
+    "continueOnError": false,
+    "syncIndex": true,
+    "autoMerge": true
+  },
+  "total": 6,
+  "currentIndex": 5,
+  "queue": [
+    {
+      "index": 0,
+      "spec": ".sdw/specs/00100-us-130-sdw-run-step-8-cannot-forward-ac.md",
+      "slug": "00100-us-130-sdw-run-step-8-cannot-forward-ac",
+      "status": "already_implemented",
+      "skipReason": "already implemented (index.specs.md status: completed)",
+      "runId": "run-1797124825508-00100-us-130-sdw-run-step-8-ca",
+      "deliveryCommit": "08bdd3bf8bd924088c176b9575430c89cab622c1",
+      "branch": "feature/00100-us-130-sdw-run-step-8-cannot-forward-ac",
+      "durationMs": 1578,
+      "error": null
+    },
+    {
+      "index": 1,
+      "spec": ".sdw/specs/00103-us-133-fixer-brief-omits-verification-p.md",
+      "slug": "00103-us-133-fixer-brief-omits-verification-p",
+      "status": "already_implemented",
+      "skipReason": "already implemented (index.specs.md status: completed)",
+      "runId": "run-1797125452789-00103-us-133-fixer-brief-omits",
+      "deliveryCommit": "e9b8f3f998cb00d066086ccf58e6b8406eb75706",
+      "branch": "feature/00103-us-133-fixer-brief-omits-verification-p",
+      "durationMs": 1585,
+      "error": null
+    },
+    {
+      "index": 2,
+      "spec": ".sdw/specs/00102-us-132-review-fix-fence-rejects-regress.md",
+      "slug": "00102-us-132-review-fix-fence-rejects-regress",
+      "status": "already_implemented",
+      "skipReason": "already implemented (index.specs.md status: completed)",
+      "runId": "run-1797126580323-00102-us-132-review-fix-fence-",
+      "deliveryCommit": "348bf3d31e0d02fa69e5341bd699d608adb41615",
+      "branch": "feature/00102-us-132-review-fix-fence-rejects-regress",
+      "durationMs": 1773,
+      "error": null
+    },
+    {
+      "index": 3,
+      "spec": ".sdw/specs/00099-us-129-sdw-ship-pr-convergence-declares.md",
+      "slug": "00099-us-129-sdw-ship-pr-convergence-declares",
+      "status": "already_implemented",
+      "skipReason": "already implemented (index.specs.md status: completed)",
+      "runId": "run-1797127337038-00099-us-129-sdw-ship-pr-conve",
+      "deliveryCommit": "91dbad581b489ca8308ca076085b70b2497034bd",
+      "branch": "feature/00099-us-129-sdw-ship-pr-convergence-declares",
+      "durationMs": 1852,
+      "error": null
+    },
+    {
+      "index": 4,
+      "spec": ".sdw/specs/00104-us-134-constitution-area-inference-misa.md",
+      "slug": "00104-us-134-constitution-area-inference-misa",
+      "status": "already_implemented",
+      "skipReason": "already implemented (index.specs.md status: completed)",
+      "runId": "run-1797129073070-00104-us-134-constitution-area",
+      "deliveryCommit": "161c9d969a962ba705471280a9eb60f393d8a15f",
+      "branch": "feature/00104-us-134-constitution-area-inference-misa",
+      "durationMs": 2145,
+      "error": null
+    },
+    {
+      "index": 5,
+      "spec": ".sdw/specs/00101-us-131-run-state-status-stays-failed-af.md",
+      "slug": "00101-us-131-run-state-status-stays-failed-af",
+      "status": "already_implemented",
+      "skipReason": "already implemented (index.specs.md status: completed)",
+      "runId": "run-1797130362830-00101-us-131-run-state-status-",
+      "deliveryCommit": "6e5424de24e642d3c7a4077a63f1e9621d0370d5",
+      "branch": "feature/00101-us-131-run-state-status-stays-failed-af",
+      "durationMs": 1932,
+      "error": null
+    }
+  ]
+}

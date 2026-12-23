@@ -1,0 +1,12 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4", "AC5", "AC6", "AC7", "AC8"],
+  "filesChanged": ["tests/sdw_project_constitution_core.test.cjs"],
+  "tests": [
+    { "name": "node --test tests/sdw_project_constitution_core.test.cjs (18 tests, all fail as expected: sdw-project script, constitution schema/config resolution, sdw-config validation, and ship-pr constitution row do not exist yet)", "status": "failed" },
+    { "name": "node --check tests/sdw_project_constitution_core.test.cjs", "status": "passed" },
+    { "name": "npm test (full suite: 719 tests, 700 pass, 19 fail = 18 new red constitution tests + 1 pre-existing unrelated sdw_retro zstd failure)", "status": "failed" }
+  ],
+  "summary": "Authored 18 failing black-box tests in tests/sdw_project_constitution_core.test.cjs strictly asserting AC1-AC8 (config resolution/defaults, disabled no-op including the ship-pr hook row, sdw-config check validation, router managed header/summary/area index/ledger, splitLines subfile moves and below-threshold behavior, update --spec isolation of unrelated areas, bootstrap registry and fallback ordering, implemented-specs-only derivation) without modifying any production code. All 18 fail solely because the constitution feature is not yet implemented, which is the intended red state for the implementation task."
+}

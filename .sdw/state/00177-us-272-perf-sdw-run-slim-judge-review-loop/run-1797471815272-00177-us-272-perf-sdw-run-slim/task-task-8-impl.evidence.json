@@ -1,0 +1,57 @@
+{
+  "taskId": "task-8-impl",
+  "status": "success",
+  "acIds": [
+    "AC6",
+    "AC7"
+  ],
+  "filesChanged": [
+    "skills/sdw-run/references/orchestrator_protocol.md",
+    "skills/sdw-run/references/split_judge_protocol.md"
+  ],
+  "tests": [
+    {
+      "name": "sdw_00177 judge/review slim suite (20/20)",
+      "status": "passed",
+      "command": "node --test tests/sdw_00177_judge_review_slim.test.cjs",
+      "result": "exit 0; tests 20, pass 20, fail 0 (AC6/AC7-adjacent score/verdict and turbo contracts intact)"
+    },
+    {
+      "name": "sdw_run_scoring suite",
+      "status": "passed",
+      "command": "node --test tests/sdw_run_scoring.test.cjs",
+      "result": "exit 0; tests 9, pass 9, fail 0"
+    },
+    {
+      "name": "sdw_run_turbo suite",
+      "status": "passed",
+      "command": "node --test tests/sdw_run_turbo.test.cjs",
+      "result": "exit 0; tests 36, pass 36, fail 0"
+    },
+    {
+      "name": "sdw_batch_turbo suite",
+      "status": "passed",
+      "command": "node --test tests/sdw_batch_turbo.test.cjs",
+      "result": "exit 0; tests 32, pass 32, fail 0"
+    },
+    {
+      "name": "combined AC6/AC7 contract suites",
+      "status": "passed",
+      "command": "node --test tests/sdw_run_scoring.test.cjs tests/sdw_run_turbo.test.cjs tests/sdw_batch_turbo.test.cjs",
+      "result": "exit 0; tests 77, pass 77, fail 0"
+    },
+    {
+      "name": "protocol-document pinning suites (split judge, fresh-context judge, prompt templates, review-loop exhaustion, code review, fresh-context review, site)",
+      "status": "passed",
+      "command": "node --test tests/sdw_split_judge_truncated_diff.test.cjs tests/sdw_fresh_context_judge.test.cjs tests/sdw_run_prompt_templates.test.cjs tests/sdw_review_loop_exhaustion_recovery.test.cjs tests/sdw_code_review.test.cjs tests/sdw_fresh_context_code_review.test.cjs tests/sdw_site.test.cjs",
+      "result": "exit 0; tests 170, pass 170, fail 0"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0; 15 skills verified with 0 violations"
+    }
+  ],
+  "summary": "Docs-only, additive edits: orchestrator_protocol.md now documents the capped-only judge prompt, fail-closed Step 4 tree-fingerprint/gateReuse handoff, the AC6/AC7 fixed contracts, and the Step 7 must-fix early stop; split_judge_protocol.md records the capped-only prompt rule plus the primary-prompt gate handoff and notes that supplementary subset prompts stay capped and carry no handoff. No code was changed: git diff against the branch merge base 11b04f9 confirms no edits to applyVerdict/validateVerdict, score threshold, per-AC verdict format, turbo Step 5/7 skip branches, sdw-code-review rule behavior, or config schema (AC6/AC7 verified untouched). Invariants considered: producers (runVerificationGates treeFingerprint in steps.4.gates.test, Step 5 gateReuse descriptor, scoreEvaluator capped diff/uncapped artifact/judge prompt and envelope, review_evaluator.hasMustFixFindings, cmdReviewSubmit, CLI Step 7 loop, review report producers); consumers (fresh-context/command/host judge prompt readers, split-judge subset prompts and merge, cmdReviewSubmit, CLI review loop, doc-pinning tests); ordering keys (fingerprint equality only, rounds advance only after a must-fix fix commit, no wall-clock decisions); legacy data (fingerprint-less states fall closed, turbo states keep skipped Steps 5/7). Sibling writers checked: state_manager.cjs steps[7] plus cmdReviewSubmit/cmdResume, and sandbox.cjs promote judge facts (judgeUncappedDiffPath) - no persisted field format changed by this edit. Differential/corpus diff count: N/A (documentation only; no inference, mapping, parsing, or classification logic changed)."
+}

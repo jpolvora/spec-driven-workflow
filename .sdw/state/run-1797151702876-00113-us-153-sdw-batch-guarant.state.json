@@ -1,0 +1,1110 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797151702876-00113-us-153-sdw-batch-guarant",
+  "specSlug": "00113-us-153-sdw-batch-guarantee-next-run-rel",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00113-us-153-sdw-batch-guarantee-next-run-rel.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-13T08:48:23.643Z",
+  "updatedAt": "2026-12-13T09:14:29.642Z",
+  "baseCommit": "d8f1f8721bf9df04975c7a138b4b744c53a953d9",
+  "refineMode": false,
+  "deliveryCommitCreated": true,
+  "branch": "feature/00113-us-153-sdw-batch-guarantee-next-run-rel",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00113-us-153-sdw-batch-guarantee-next-run-rel",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "synced",
+    "reason": null,
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-13T09:17:03.754Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "d72875f1b7b4bd4a15360f059c55d67f89768fd0",
+  "reviewCommit": "d72875f1b7b4bd4a15360f059c55d67f89768fd0",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "00113-us-153-sdw-batch-guarantee-next-run-rel — Test Authoring (Core Logic & Foundation)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "contextPrompt": "You are authoring tests for Task 1 of \"00113-us-153-sdw-batch-guarantee-next-run-rel\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall record a harness digest per batch delegation in the manifest.\n- AC2: The system shall detect harness-surface changes between a completed item and the next delegation and print a notice naming the previous slug and changed files.\n- AC3: The system shall record `harnessReload` on the next item and in its run state/Step 2 artifact; the batch and orchestrator protocols shall state the host reload obligation in host-driven mode."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "00113-us-153-sdw-batch-guarantee-next-run-rel — Core Logic & Foundation",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "contextPrompt": "You are implementing Task 1 for \"00113-us-153-sdw-batch-guarantee-next-run-rel\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The system shall record a harness digest per batch delegation in the manifest.\n- AC2: The system shall detect harness-surface changes between a completed item and the next delegation and print a notice naming the previous slug and changed files.\n- AC3: The system shall record `harnessReload` on the next item and in its run state/Step 2 artifact; the batch and orchestrator protocols shall state the host reload obligation in host-driven mode."
+    },
+    {
+      "id": "task-2-test",
+      "role": "test_author",
+      "title": "00113-us-153-sdw-batch-guarantee-next-run-rel — Test Authoring (Workflows & Integration)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC4",
+        "AC5"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "contextPrompt": "You are authoring tests for Task 2 of \"00113-us-153-sdw-batch-guarantee-next-run-rel\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: The system shall emit no notice when the harness surface is unchanged between items.\n- AC5: The system shall pass the full test suite (`npm test` on Node 22), with tests covering changed-harness notice/record, unchanged silence, and a harness-changing fake item followed by a normal item."
+    },
+    {
+      "id": "task-2-impl",
+      "role": "implementation",
+      "title": "00113-us-153-sdw-batch-guarantee-next-run-rel — Workflows & Integration",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC4",
+        "AC5"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-test"
+      ],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "contextPrompt": "You are implementing Task 2 for \"00113-us-153-sdw-batch-guarantee-next-run-rel\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: The system shall emit no notice when the harness surface is unchanged between items.\n- AC5: The system shall pass the full test suite (`npm test` on Node 22), with tests covering changed-harness notice/record, unchanged silence, and a harness-changing fake item followed by a normal item."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00113-us-153-sdw-batch-guarantee-next-run-rel/run-1797151702876-00113-us-153-sdw-batch-guarant",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-13T08:48:23.645Z",
+      "completedAt": "2026-12-13T08:48:23.649Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-13T08:48:23.651Z",
+      "completedAt": "2026-12-13T08:48:23.661Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "concurrency_and_ordering",
+            "question": "How should task execution ordering be scheduled?",
+            "options": [
+              "(Recommended) Execute sequentially by default, parallelizing only independent DAG tasks",
+              "Execute all tasks sequentially without parallelization",
+              "Execute all tasks concurrently with independent workers"
+            ],
+            "defaultChoice": "(Recommended) Execute sequentially by default, parallelizing only independent DAG tasks"
+          },
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "concurrency_and_ordering",
+            "question": "How should task execution ordering be scheduled?",
+            "chosenOption": "(Recommended) Execute sequentially by default, parallelizing only independent DAG tasks"
+          },
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-batch: guarantee next run reloads harness changed by previous spec (harness-change notice + reload record).",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      },
+      "artifact": ".sdw/state/00113-us-153-sdw-batch-guarantee-next-run-rel/run-1797151702876-00113-us-153-sdw-batch-guarant/00113-us-153-sdw-batch-guarantee-next-run-rel-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-13T08:48:23.663Z",
+      "completedAt": "2026-12-13T08:48:23.674Z",
+      "output": {
+        "complexity": {
+          "acCount": 5,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "standard",
+          "isComplex": false
+        },
+        "execMode": "sequential",
+        "taskCount": 2,
+        "totalTasks": 4,
+        "levels": [
+          [
+            "task-1-test",
+            "task-1-impl"
+          ],
+          [
+            "task-2-test",
+            "task-2-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "taskFileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ],
+            [
+              "task-1-test",
+              "task-2-test"
+            ],
+            [
+              "task-1-test",
+              "task-2-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-2-test"
+            ],
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ],
+            [
+              "task-2-test",
+              "task-2-impl"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00113-us-153-sdw-batch-guarantee-next-run-rel — Test Authoring (Core Logic & Foundation)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "contextPrompt": "You are authoring tests for Task 1 of \"00113-us-153-sdw-batch-guarantee-next-run-rel\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall record a harness digest per batch delegation in the manifest.\n- AC2: The system shall detect harness-surface changes between a completed item and the next delegation and print a notice naming the previous slug and changed files.\n- AC3: The system shall record `harnessReload` on the next item and in its run state/Step 2 artifact; the batch and orchestrator protocols shall state the host reload obligation in host-driven mode."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00113-us-153-sdw-batch-guarantee-next-run-rel — Core Logic & Foundation",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "contextPrompt": "You are implementing Task 1 for \"00113-us-153-sdw-batch-guarantee-next-run-rel\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The system shall record a harness digest per batch delegation in the manifest.\n- AC2: The system shall detect harness-surface changes between a completed item and the next delegation and print a notice naming the previous slug and changed files.\n- AC3: The system shall record `harnessReload` on the next item and in its run state/Step 2 artifact; the batch and orchestrator protocols shall state the host reload obligation in host-driven mode."
+          },
+          {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00113-us-153-sdw-batch-guarantee-next-run-rel — Test Authoring (Workflows & Integration)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC4",
+              "AC5"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "contextPrompt": "You are authoring tests for Task 2 of \"00113-us-153-sdw-batch-guarantee-next-run-rel\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: The system shall emit no notice when the harness surface is unchanged between items.\n- AC5: The system shall pass the full test suite (`npm test` on Node 22), with tests covering changed-harness notice/record, unchanged silence, and a harness-changing fake item followed by a normal item."
+          },
+          {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00113-us-153-sdw-batch-guarantee-next-run-rel — Workflows & Integration",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC4",
+              "AC5"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-test"
+            ],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "contextPrompt": "You are implementing Task 2 for \"00113-us-153-sdw-batch-guarantee-next-run-rel\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: The system shall emit no notice when the harness surface is unchanged between items.\n- AC5: The system shall pass the full test suite (`npm test` on Node 22), with tests covering changed-harness notice/record, unchanged silence, and a harness-changing fake item followed by a normal item."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00113-us-153-sdw-batch-guarantee-next-run-rel/run-1797151702876-00113-us-153-sdw-batch-guarant/00113-us-153-sdw-batch-guarantee-next-run-rel-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00113-us-153-sdw-batch-guarantee-next-run-rel — Test Authoring (Core Logic & Foundation)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "contextPrompt": "You are authoring tests for Task 1 of \"00113-us-153-sdw-batch-guarantee-next-run-rel\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall record a harness digest per batch delegation in the manifest.\n- AC2: The system shall detect harness-surface changes between a completed item and the next delegation and print a notice naming the previous slug and changed files.\n- AC3: The system shall record `harnessReload` on the next item and in its run state/Step 2 artifact; the batch and orchestrator protocols shall state the host reload obligation in host-driven mode."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00113-us-153-sdw-batch-guarantee-next-run-rel — Core Logic & Foundation",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "contextPrompt": "You are implementing Task 1 for \"00113-us-153-sdw-batch-guarantee-next-run-rel\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The system shall record a harness digest per batch delegation in the manifest.\n- AC2: The system shall detect harness-surface changes between a completed item and the next delegation and print a notice naming the previous slug and changed files.\n- AC3: The system shall record `harnessReload` on the next item and in its run state/Step 2 artifact; the batch and orchestrator protocols shall state the host reload obligation in host-driven mode."
+        },
+        {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00113-us-153-sdw-batch-guarantee-next-run-rel — Test Authoring (Workflows & Integration)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC4",
+            "AC5"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "contextPrompt": "You are authoring tests for Task 2 of \"00113-us-153-sdw-batch-guarantee-next-run-rel\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: The system shall emit no notice when the harness surface is unchanged between items.\n- AC5: The system shall pass the full test suite (`npm test` on Node 22), with tests covering changed-harness notice/record, unchanged silence, and a harness-changing fake item followed by a normal item."
+        },
+        {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00113-us-153-sdw-batch-guarantee-next-run-rel — Workflows & Integration",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC4",
+            "AC5"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-test"
+          ],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "contextPrompt": "You are implementing Task 2 for \"00113-us-153-sdw-batch-guarantee-next-run-rel\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: The system shall emit no notice when the harness surface is unchanged between items.\n- AC5: The system shall pass the full test suite (`npm test` on Node 22), with tests covering changed-harness notice/record, unchanged silence, and a harness-changing fake item followed by a normal item."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-13T09:05:56.746Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00113-us-153-sdw-batch-guarantee-next-run-rel — Test Authoring (Core Logic & Foundation)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00113-us-153-sdw-batch-guarantee-next-run-rel/run-1797151702876-00113-us-153-sdw-batch-guarant/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00113-us-153-sdw-batch-guarantee-next-run-rel/run-1797151702876-00113-us-153-sdw-batch-guarant/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-13T08:48:23.680Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "low",
+            "commitSha": "0faef1025effc149bb8395ed853425fee25f31ca",
+            "checkpointTag": "sdw-checkpoint-run-1797151702876-00113-us-153-sdw-batch-guarant-task-1-test",
+            "filesChanged": [
+              "tests/sdw_batch_harness_reload.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "Added tests/sdw_batch_harness_reload.test.cjs with 10 red-phase tests asserting AC1-AC3: per-delegation harnessDigest in the manifest (git workspace, hex, changes with the surface, exact null fallback non-git, legacy-manifest baseline), the exact '[sdw-batch] Harness changed by <slug>: reload before next delegation: <files>' notice (harness surface only), harnessReload {previousSlug, changedFiles, atHead} recorded exactly on the next manifest item and its delegation handoff, pause/resume and failure sequence adversarials, sdw-run run-state/Step 2 artifact carrying, and the host-driven reload obligation in both protocols. No production code touched.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T08:52:09.663Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00113-us-153-sdw-batch-guarantee-next-run-rel — Core Logic & Foundation",
+            "status": "completed",
+            "promptPath": ".sdw/state/00113-us-153-sdw-batch-guarantee-next-run-rel/run-1797151702876-00113-us-153-sdw-batch-guarant/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00113-us-153-sdw-batch-guarantee-next-run-rel/run-1797151702876-00113-us-153-sdw-batch-guarant/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-13T08:52:09.801Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "high",
+            "commitSha": "566aa1573e05f1d1584c95933301fbac8c429e79",
+            "checkpointTag": "sdw-checkpoint-run-1797151702876-00113-us-153-sdw-batch-guarant-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-batch/scripts/batch_queue.cjs",
+              "skills/sdw-batch/references/batch_protocol.md",
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-run/scripts/artifact_writer.cjs",
+              "skills/sdw-run/references/orchestrator_protocol.md"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "batch_queue now records a per-delegation harnessDigest (SHA-256 of HEAD tree/blob ids for skills/, .agents/skills/, AGENTS.md; exact null when no HEAD) plus harnessHead on the manifest item before delegation, detects changes against the most recent prior delegated item only when it completed, prints the exact '[sdw-batch] Harness changed by <slug>: reload before next delegation: <files>' notice, and records harnessReload {previousSlug, changedFiles, atHead} on the next item and in its _invoke/invokeOrchestrator handoff (--harness-reload JSON); cmdRun normalizes that record into state.harnessReload (preserved on resume) and artifact_writer renders it in the Step 2 artifact, and both protocols state the host-driven re-read obligation. Invariants/sibling writers checked by grep and code inspection: no prior production producers/consumers of harnessDigest/harnessReload existed (tests/spec only); manifest sibling writers (createManifest deliberately sets no digest so legacy items stay undefined without fabrication, completed-skip, awaiting_merge reconcile, registry already_implemented skip, prior-completed reconcile which never delegates, pause/resume via paused state, retro follow-up appends, finishFailure) were all traced so detection fires exactly once per crossing, failed predecessors silently rebaseline, resumed items keep their record verbatim (gate: harnessDigest !== undefined), and legacy/non-git fallbacks (undefined/null) never notice; run-state sibling writers (createRunState/restore branch in cmdRun, cmdResume spreading options into cmdRun, updateStepState load/save round-trips) preserve the new field, and writeStep2Artifact is the only Step 2 writer; differential over the fixture commits in the focused suite: alpha changed 2 files and exactly 1 (skills/example/harness.cjs) classified as harness-changed while src/feature.txt was excluded, and the full suite diff was 0 failures (1125 pass, 1 skipped); memo CLI was absent from PATH in this worker shell (command not found), so vault recall was unavailable and work proceeded on repo evidence per AGENTS fallback.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T08:56:33.356Z"
+          },
+          "task-2-test": {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00113-us-153-sdw-batch-guarantee-next-run-rel — Test Authoring (Workflows & Integration)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00113-us-153-sdw-batch-guarantee-next-run-rel/run-1797151702876-00113-us-153-sdw-batch-guarant/task-task-2-test.prompt.md",
+            "evidencePath": ".sdw/state/00113-us-153-sdw-batch-guarantee-next-run-rel/run-1797151702876-00113-us-153-sdw-batch-guarant/task-task-2-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "sequence": 3,
+            "dispatchedAt": "2026-12-13T08:56:33.502Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "low",
+            "commitSha": "df9e01baf8357a9f84b0b302a44cb43badf8130c",
+            "checkpointTag": "sdw-checkpoint-run-1797151702876-00113-us-153-sdw-batch-guarant-task-2-test",
+            "filesChanged": [
+              "tests/sdw_batch_harness_reload.test.cjs"
+            ],
+            "acIds": [
+              "AC4",
+              "AC5"
+            ],
+            "summary": "Added AC4 tests pinning exact silence (no notice, harnessReload undefined and absent as a property, stable digest) for an unchanged surface and for a non-harness-only commit, plus an AC5 sequence where a harness-changing fake item fires the exact notice/record once on the next normal item and following items stay silent. No production code was modified.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T08:59:02.364Z"
+          },
+          "task-2-impl": {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00113-us-153-sdw-batch-guarantee-next-run-rel — Workflows & Integration",
+            "status": "completed",
+            "promptPath": ".sdw/state/00113-us-153-sdw-batch-guarantee-next-run-rel/run-1797151702876-00113-us-153-sdw-batch-guarant/task-task-2-impl.prompt.md",
+            "evidencePath": ".sdw/state/00113-us-153-sdw-batch-guarantee-next-run-rel/run-1797151702876-00113-us-153-sdw-batch-guarant/task-task-2-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "sequence": 4,
+            "dispatchedAt": "2026-12-13T08:59:02.513Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "high",
+            "commitSha": "1036aa2cc7d7278a4a6def7b0b33e3ba28d77647",
+            "checkpointTag": "sdw-checkpoint-run-1797151702876-00113-us-153-sdw-batch-guarant-task-2-impl",
+            "filesChanged": [
+              "FEATURES.md",
+              "README.md",
+              "skills/sdw-batch/SKILL.md"
+            ],
+            "acIds": [
+              "AC4",
+              "AC5"
+            ],
+            "summary": "No production change needed: task-1 batch_queue/sdw-run/artifact_writer implementation already satisfies AC4 silence (no notice, no harnessReload property, stable digest) and the AC5 sequences. Filled three genuine documentation sync gaps for the feature: sdw-batch SKILL.md Behavior bullet, FEATURES.md section 16 Harness Reload Signal bullet, and README batch-flow paragraph, all describing harnessDigest/harnessReload, the exact notice, host-driven re-read obligation, unattended sufficiency, and unchanged-surface silence. Invariants considered: harnessDigest/harnessHead/harnessReload producers and consumers (batch_queue.cjs producer, sdw_run.cjs state carrier, artifact_writer.cjs Step 2 renderer, batch_protocol.md and orchestrator_protocol.md obligation text), unchanged-surface absence of the harnessReload property, immediate-next-item-only recording, resume-verbatim preservation, failed-predecessor silence, legacy no-baseline and non-git null digest fallbacks. Sibling writers checked: saveManifest in skills/sdw-batch/scripts/batch_queue.cjs is the sole manifest writer; no other writer of harnessDigest/harnessReload/harnessHead exists in skills/ (grep-verified). Product-skill invariant: skills/*/SKILL.md must not name root harness documents, honored by paraphrase in SKILL.md. Differential/corpus check not applicable (documentation-only change, no inference/mapping/parsing logic touched): diff count 0 production files.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T09:04:34.377Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 82355
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00113-us-153-sdw-batch-guarantee-next-run-rel — Test Authoring (Core Logic & Foundation)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00113-us-153-sdw-batch-guarantee-next-run-rel/run-1797151702876-00113-us-153-sdw-batch-guarant/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00113-us-153-sdw-batch-guarantee-next-run-rel/run-1797151702876-00113-us-153-sdw-batch-guarant/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-13T08:48:23.680Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "low",
+          "commitSha": "0faef1025effc149bb8395ed853425fee25f31ca",
+          "checkpointTag": "sdw-checkpoint-run-1797151702876-00113-us-153-sdw-batch-guarant-task-1-test",
+          "filesChanged": [
+            "tests/sdw_batch_harness_reload.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "Added tests/sdw_batch_harness_reload.test.cjs with 10 red-phase tests asserting AC1-AC3: per-delegation harnessDigest in the manifest (git workspace, hex, changes with the surface, exact null fallback non-git, legacy-manifest baseline), the exact '[sdw-batch] Harness changed by <slug>: reload before next delegation: <files>' notice (harness surface only), harnessReload {previousSlug, changedFiles, atHead} recorded exactly on the next manifest item and its delegation handoff, pause/resume and failure sequence adversarials, sdw-run run-state/Step 2 artifact carrying, and the host-driven reload obligation in both protocols. No production code touched.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T08:52:09.663Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00113-us-153-sdw-batch-guarantee-next-run-rel — Core Logic & Foundation",
+          "status": "completed",
+          "promptPath": ".sdw/state/00113-us-153-sdw-batch-guarantee-next-run-rel/run-1797151702876-00113-us-153-sdw-batch-guarant/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00113-us-153-sdw-batch-guarantee-next-run-rel/run-1797151702876-00113-us-153-sdw-batch-guarant/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-13T08:52:09.801Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "high",
+          "commitSha": "566aa1573e05f1d1584c95933301fbac8c429e79",
+          "checkpointTag": "sdw-checkpoint-run-1797151702876-00113-us-153-sdw-batch-guarant-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-batch/scripts/batch_queue.cjs",
+            "skills/sdw-batch/references/batch_protocol.md",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/scripts/artifact_writer.cjs",
+            "skills/sdw-run/references/orchestrator_protocol.md"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "batch_queue now records a per-delegation harnessDigest (SHA-256 of HEAD tree/blob ids for skills/, .agents/skills/, AGENTS.md; exact null when no HEAD) plus harnessHead on the manifest item before delegation, detects changes against the most recent prior delegated item only when it completed, prints the exact '[sdw-batch] Harness changed by <slug>: reload before next delegation: <files>' notice, and records harnessReload {previousSlug, changedFiles, atHead} on the next item and in its _invoke/invokeOrchestrator handoff (--harness-reload JSON); cmdRun normalizes that record into state.harnessReload (preserved on resume) and artifact_writer renders it in the Step 2 artifact, and both protocols state the host-driven re-read obligation. Invariants/sibling writers checked by grep and code inspection: no prior production producers/consumers of harnessDigest/harnessReload existed (tests/spec only); manifest sibling writers (createManifest deliberately sets no digest so legacy items stay undefined without fabrication, completed-skip, awaiting_merge reconcile, registry already_implemented skip, prior-completed reconcile which never delegates, pause/resume via paused state, retro follow-up appends, finishFailure) were all traced so detection fires exactly once per crossing, failed predecessors silently rebaseline, resumed items keep their record verbatim (gate: harnessDigest !== undefined), and legacy/non-git fallbacks (undefined/null) never notice; run-state sibling writers (createRunState/restore branch in cmdRun, cmdResume spreading options into cmdRun, updateStepState load/save round-trips) preserve the new field, and writeStep2Artifact is the only Step 2 writer; differential over the fixture commits in the focused suite: alpha changed 2 files and exactly 1 (skills/example/harness.cjs) classified as harness-changed while src/feature.txt was excluded, and the full suite diff was 0 failures (1125 pass, 1 skipped); memo CLI was absent from PATH in this worker shell (command not found), so vault recall was unavailable and work proceeded on repo evidence per AGENTS fallback.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T08:56:33.356Z"
+        },
+        "task-2-test": {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00113-us-153-sdw-batch-guarantee-next-run-rel — Test Authoring (Workflows & Integration)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00113-us-153-sdw-batch-guarantee-next-run-rel/run-1797151702876-00113-us-153-sdw-batch-guarant/task-task-2-test.prompt.md",
+          "evidencePath": ".sdw/state/00113-us-153-sdw-batch-guarantee-next-run-rel/run-1797151702876-00113-us-153-sdw-batch-guarant/task-task-2-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "sequence": 3,
+          "dispatchedAt": "2026-12-13T08:56:33.502Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "low",
+          "commitSha": "df9e01baf8357a9f84b0b302a44cb43badf8130c",
+          "checkpointTag": "sdw-checkpoint-run-1797151702876-00113-us-153-sdw-batch-guarant-task-2-test",
+          "filesChanged": [
+            "tests/sdw_batch_harness_reload.test.cjs"
+          ],
+          "acIds": [
+            "AC4",
+            "AC5"
+          ],
+          "summary": "Added AC4 tests pinning exact silence (no notice, harnessReload undefined and absent as a property, stable digest) for an unchanged surface and for a non-harness-only commit, plus an AC5 sequence where a harness-changing fake item fires the exact notice/record once on the next normal item and following items stay silent. No production code was modified.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T08:59:02.364Z"
+        },
+        "task-2-impl": {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00113-us-153-sdw-batch-guarantee-next-run-rel — Workflows & Integration",
+          "status": "completed",
+          "promptPath": ".sdw/state/00113-us-153-sdw-batch-guarantee-next-run-rel/run-1797151702876-00113-us-153-sdw-batch-guarant/task-task-2-impl.prompt.md",
+          "evidencePath": ".sdw/state/00113-us-153-sdw-batch-guarantee-next-run-rel/run-1797151702876-00113-us-153-sdw-batch-guarant/task-task-2-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "sequence": 4,
+          "dispatchedAt": "2026-12-13T08:59:02.513Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "high",
+          "commitSha": "1036aa2cc7d7278a4a6def7b0b33e3ba28d77647",
+          "checkpointTag": "sdw-checkpoint-run-1797151702876-00113-us-153-sdw-batch-guarant-task-2-impl",
+          "filesChanged": [
+            "FEATURES.md",
+            "README.md",
+            "skills/sdw-batch/SKILL.md"
+          ],
+          "acIds": [
+            "AC4",
+            "AC5"
+          ],
+          "summary": "No production change needed: task-1 batch_queue/sdw-run/artifact_writer implementation already satisfies AC4 silence (no notice, no harnessReload property, stable digest) and the AC5 sequences. Filled three genuine documentation sync gaps for the feature: sdw-batch SKILL.md Behavior bullet, FEATURES.md section 16 Harness Reload Signal bullet, and README batch-flow paragraph, all describing harnessDigest/harnessReload, the exact notice, host-driven re-read obligation, unattended sufficiency, and unchanged-surface silence. Invariants considered: harnessDigest/harnessHead/harnessReload producers and consumers (batch_queue.cjs producer, sdw_run.cjs state carrier, artifact_writer.cjs Step 2 renderer, batch_protocol.md and orchestrator_protocol.md obligation text), unchanged-surface absence of the harnessReload property, immediate-next-item-only recording, resume-verbatim preservation, failed-predecessor silence, legacy no-baseline and non-git null digest fallbacks. Sibling writers checked: saveManifest in skills/sdw-batch/scripts/batch_queue.cjs is the sole manifest writer; no other writer of harnessDigest/harnessReload/harnessHead exists in skills/ (grep-verified). Product-skill invariant: skills/*/SKILL.md must not name root harness documents, honored by paraphrase in SKILL.md. Differential/corpus check not applicable (documentation-only change, no inference/mapping/parsing logic touched): diff count 0 production files.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T09:04:34.377Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 82355
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 4,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {}
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-13T09:06:00.795Z",
+      "completedAt": "2026-12-13T09:06:36.075Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 8,
+        "totalAcs": 5,
+        "verifiedCount": 5,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "The system shall record a harness digest per batch delegation in the manifest.",
+            "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:135-184,196-198"
+          },
+          {
+            "id": "AC2",
+            "text": "The system shall detect harness-surface changes between a completed item and the next delegation and print a notice naming the previous slug and changed files.",
+            "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:170-181"
+          },
+          {
+            "id": "AC3",
+            "text": "The system shall record `harnessReload` on the next item and in its run state/Step 2 artifact; the batch and orchestrator protocols shall state the host reload obligation in host-driven mode.",
+            "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:179; skills/sdw-run/scripts/sdw_run.cjs:298-300; skills/sdw-run/scripts/artifact_writer.cjs:239-250; skills/sdw-batch/references/batch_protocol.md:88; skills/sdw-run/references/orchestrator_protocol.md:216"
+          },
+          {
+            "id": "AC4",
+            "text": "The system shall emit no notice when the harness surface is unchanged between items.",
+            "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:170-182; skills/sdw-batch/SKILL.md:76"
+          },
+          {
+            "id": "AC5",
+            "text": "The system shall pass the full test suite (`npm test` on Node 22), with tests covering changed-harness notice/record, unchanged silence, and a harness-changing fake item followed by a normal item.",
+            "evidence": "tests/sdw_batch_harness_reload.test.cjs:487,901,976"
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          "FEATURES.md",
+          "README.md",
+          "docs/index.html",
+          "skills/sdw-batch/SKILL.md",
+          "skills/sdw-batch/references/batch_protocol.md",
+          "skills/sdw-batch/scripts/batch_queue.cjs",
+          "skills/sdw-run/references/orchestrator_protocol.md",
+          "skills/sdw-run/scripts/artifact_writer.cjs",
+          "skills/sdw-run/scripts/sdw_run.cjs",
+          "tests/sdw_batch_harness_reload.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/muse-spark-1.3-contributor",
+          "provider": null,
+          "effort": "high",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "Diff not truncated: all 10 touched files visible in prompt (lines 29-1022); judged visible diff only per fence. sdw-rules applied: surgical scope, YAGNI, no speculative config.",
+          "diffBytes": 72414,
+          "diffTruncated": false
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 8/10). 5/5 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:135-184,196-198"
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:170-181"
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:179; skills/sdw-run/scripts/sdw_run.cjs:298-300; skills/sdw-run/scripts/artifact_writer.cjs:239-250; skills/sdw-batch/references/batch_protocol.md:88; skills/sdw-run/references/orchestrator_protocol.md:216"
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:170-182; skills/sdw-batch/SKILL.md:76"
+            },
+            {
+              "id": "AC5",
+              "verdict": "verified",
+              "evidence": "tests/sdw_batch_harness_reload.test.cjs:487,901,976"
+            }
+          ],
+          "qualitativeFindings": {
+            "performance": "Per-delegation cost is 3 rev-parse calls plus one diff --name-only only when HEAD moved between completed delegations; negligible vs subprocess delegation. No repeated digest computation within a delegation.",
+            "quality": "Correct and sound: digest of HEAD tree/blob ids for fixed harness surface, change gated on completed predecessor with recorded digest, notice fires exactly once per crossing, reload record passed verbatim to run state and Step 2 artifact. Failure paths covered: failed predecessor silent, legacy no-digest silent, non-git null fallback silent, non-harness-only change silent.",
+            "simplicity": "YAGNI-compliant: plain functions with fixed HARNESS_PATHS, no new config keys, no CLI framework, no class hierarchy; surgical diff touching only delegation seam, run-state/artifact carriers, protocols, and docs."
+          },
+          "notes": "Diff not truncated: all 10 touched files visible in prompt (lines 29-1022); judged visible diff only per fence. sdw-rules applied: surgical scope, YAGNI, no speculative config."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00113-us-153-sdw-batch-guarantee-next-run-rel/run-1797151702876-00113-us-153-sdw-batch-guarant/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00113-us-153-sdw-batch-guarantee-next-run-rel/run-1797151702876-00113-us-153-sdw-batch-guarant/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4",
+          "AC5"
+        ],
+        "judgedAt": "2026-12-13T09:06:36.073Z"
+      },
+      "artifact": ".sdw/state/00113-us-153-sdw-batch-guarantee-next-run-rel/run-1797151702876-00113-us-153-sdw-batch-guarant/00113-us-153-sdw-batch-guarantee-next-run-rel-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-13T09:06:36.411Z",
+      "completedAt": "2026-12-13T09:06:36.608Z",
+      "output": {
+        "deliveryCommit": "d72875f1b7b4bd4a15360f059c55d67f89768fd0",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [
+          {
+            "id": "CR-001",
+            "defectClass": "silent-failure-path",
+            "file": "skills/sdw-batch/scripts/batch_queue.cjs",
+            "line": 729,
+            "evidence": "harnessChangedFiles() collapses every git failure and every empty diff into the same `[]` (lines 729-733: `if (!result.ok || !result.stdout) return [];`). recordHarnessAtDelegation() only prints the notice when `changedFiles.length > 0` (line 761), so when the recorded `previous.harnessHead` is no longer resolvable (pruned/orphaned commit, shallow clone) or `git diff` errors while the two digests still differ, the harness change is detected by digest but silently reported as 'unchanged': no notice, no record, no diagnostic. AC2's guarantee ('never silent') then degrades to silence with no way for the operator to tell the difference. This path is not covered by tests/sdw_batch_harness_reload.test.cjs (all fixtures keep every recorded head reachable).",
+            "suggestedFix": "@@ function harnessChangedFiles(config, fromHead, toHead) @@\n   const result = runGit(config, ['diff', '--name-only', fromHead, toHead, '--', ...HARNESS_PATHS]);\n-  if (!result.ok || !result.stdout) return [];\n+  if (!result.ok) {\n+    // Digests differ but the file list is unavailable: never fall back to\n+    // silence; surface the change with the head marker instead of a file list.\n+    return [`(unavailable: ${fromHead}..${toHead})`];\n+  }\n+  if (!result.stdout) return [];",
+            "otherLocations": [
+              "skills/sdw-batch/scripts/batch_queue.cjs:760"
+            ],
+            "severity": "info"
+          },
+          {
+            "id": "CR-002",
+            "defectClass": "documentation-drift",
+            "file": "skills/sdw-batch/SKILL.md",
+            "line": 34,
+            "evidence": "SKILL.md describes the fingerprint surface as '`skills/`, `.agents/skills/`, and the root instructions file when present', but the implementation hardcodes the literal `AGENTS.md` (batch_queue.cjs:15 `HARNESS_PATHS = ['skills', '.agents/skills', 'AGENTS.md']`) and batch_protocol.md:29 / README.md / FEATURES.md all name `AGENTS.md`. A consumer whose root instructions file is named differently reads the SKILL body as a guarantee it does not get; the spec (out-of-scope item 4) deliberately limits the surface to `AGENTS.md`.",
+            "suggestedFix": "- Harness reload between items: each delegation records a `harnessDigest` of the harness surface (`skills/`, `.agents/skills/`, and the root instructions file when present) at HEAD in the manifest item;\n+ Harness reload between items: each delegation records a `harnessDigest` of the harness surface (`skills/`, `.agents/skills/`, `AGENTS.md`) at HEAD in the manifest item;",
+            "otherLocations": [
+              "skills/sdw-batch/scripts/batch_queue.cjs:15"
+            ],
+            "severity": "info"
+          }
+        ],
+        "summary": "Clean review, no blocking findings. AC1-AC5 hold: the digest is written to the manifest before each fresh delegation (batch_queue.cjs:1084), a completed-item harness change yields exactly one notice plus a `harnessReload` record on the immediate next item (batch_queue.cjs:743-767), the record is handed to the run via `--harness-reload` (batch_queue.cjs:510), persisted verbatim in run state (sdw_run.cjs:1543) and rendered in the Step 2 artifact (artifact_writer.cjs:59-70), and an unchanged or non-harness-only HEAD move stays exactly silent. Both protocols state the host-driven reload obligation. Verified empirically on Node 22: `node --test tests/sdw_batch_harness_reload.test.cjs` 13/13 pass; full `npm test` 1128 pass, 0 fail, 1 skipped; `validate_spec.cjs --mode=authoring` PASS; `sdw_rules doctor` 15 skills, 0 violations; working tree clean, deployment touches only the 12 declared files (no run-state artifacts committed). Two informational notes: a git-diff failure can turn a digest-detected change into silence (CR-001), and SKILL.md wording about the root instructions file drifts from the hardcoded `AGENTS.md` surface (CR-002).",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 1,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "silent-failure-path",
+                    "file": "skills/sdw-batch/scripts/batch_queue.cjs",
+                    "line": 729,
+                    "evidence": "harnessChangedFiles() collapses every git failure and every empty diff into the same `[]` (lines 729-733: `if (!result.ok || !result.stdout) return [];`). recordHarnessAtDelegation() only prints the notice when `changedFiles.length > 0` (line 761), so when the recorded `previous.harnessHead` is no longer resolvable (pruned/orphaned commit, shallow clone) or `git diff` errors while the two digests still differ, the harness change is detected by digest but silently reported as 'unchanged': no notice, no record, no diagnostic. AC2's guarantee ('never silent') then degrades to silence with no way for the operator to tell the difference. This path is not covered by tests/sdw_batch_harness_reload.test.cjs (all fixtures keep every recorded head reachable).",
+                    "suggestedFix": "@@ function harnessChangedFiles(config, fromHead, toHead) @@\n   const result = runGit(config, ['diff', '--name-only', fromHead, toHead, '--', ...HARNESS_PATHS]);\n-  if (!result.ok || !result.stdout) return [];\n+  if (!result.ok) {\n+    // Digests differ but the file list is unavailable: never fall back to\n+    // silence; surface the change with the head marker instead of a file list.\n+    return [`(unavailable: ${fromHead}..${toHead})`];\n+  }\n+  if (!result.stdout) return [];",
+                    "otherLocations": [
+                      "skills/sdw-batch/scripts/batch_queue.cjs:760"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "documentation-drift",
+                    "file": "skills/sdw-batch/SKILL.md",
+                    "line": 34,
+                    "evidence": "SKILL.md describes the fingerprint surface as '`skills/`, `.agents/skills/`, and the root instructions file when present', but the implementation hardcodes the literal `AGENTS.md` (batch_queue.cjs:15 `HARNESS_PATHS = ['skills', '.agents/skills', 'AGENTS.md']`) and batch_protocol.md:29 / README.md / FEATURES.md all name `AGENTS.md`. A consumer whose root instructions file is named differently reads the SKILL body as a guarantee it does not get; the spec (out-of-scope item 4) deliberately limits the surface to `AGENTS.md`.",
+                    "suggestedFix": "- Harness reload between items: each delegation records a `harnessDigest` of the harness surface (`skills/`, `.agents/skills/`, and the root instructions file when present) at HEAD in the manifest item;\n+ Harness reload between items: each delegation records a `harnessDigest` of the harness surface (`skills/`, `.agents/skills/`, `AGENTS.md`) at HEAD in the manifest item;",
+                    "otherLocations": [
+                      "skills/sdw-batch/scripts/batch_queue.cjs:15"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Clean review, no blocking findings. AC1-AC5 hold: the digest is written to the manifest before each fresh delegation (batch_queue.cjs:1084), a completed-item harness change yields exactly one notice plus a `harnessReload` record on the immediate next item (batch_queue.cjs:743-767), the record is handed to the run via `--harness-reload` (batch_queue.cjs:510), persisted verbatim in run state (sdw_run.cjs:1543) and rendered in the Step 2 artifact (artifact_writer.cjs:59-70), and an unchanged or non-harness-only HEAD move stays exactly silent. Both protocols state the host-driven reload obligation. Verified empirically on Node 22: `node --test tests/sdw_batch_harness_reload.test.cjs` 13/13 pass; full `npm test` 1128 pass, 0 fail, 1 skipped; `validate_spec.cjs --mode=authoring` PASS; `sdw_rules doctor` 15 skills, 0 violations; working tree clean, deployment touches only the 12 declared files (no run-state artifacts committed). Two informational notes: a git-diff failure can turn a digest-detected change into silence (CR-001), and SKILL.md wording about the root instructions file drifts from the hardcoded `AGENTS.md` surface (CR-002)."
+              },
+              "reportFile": ".sdw/state/00113-us-153-sdw-batch-guarantee-next-run-rel/run-1797151702876-00113-us-153-sdw-batch-guarant/step-7-review-round-1.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-13T09:17:04.634Z",
+      "completedAt": "2026-12-13T09:17:04.634Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00113-us-153-sdw-batch-guarantee-next-run-rel): implement 00113-us-153-sdw-batch-guarantee-next-run-rel",
+        "specSlug": "00113-us-153-sdw-batch-guarantee-next-run-rel",
+        "head": "feature/00113-us-153-sdw-batch-guarantee-next-run-rel",
+        "base": "master",
+        "baseCommit": "d8f1f8721bf9df04975c7a138b4b744c53a953d9",
+        "deliveryCommit": "d72875f1b7b4bd4a15360f059c55d67f89768fd0",
+        "score": 10,
+        "completedAt": "2026-12-13T09:12:15.865Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "163",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/163",
+          "head": "feature/00113-us-153-sdw-batch-guarantee-next-run-rel",
+          "base": "develop",
+          "reused": true,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00113-us-153-sdw-batch-guarantee-next-run-rel",
+        "branchingSync": {
+          "status": "synced",
+          "reason": null,
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-13T09:17:03.754Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 163,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 4529
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 1,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 640,
+            "polls": 1
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        },
+        "nonBlocking": false,
+        "adaptedActivePr": false
+      }
+    }
+  },
+  "errors": [],
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "163",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/163",
+    "head": "feature/00113-us-153-sdw-batch-guarantee-next-run-rel",
+    "base": "develop",
+    "reused": true,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": false,
+    "ok": null,
+    "reason": "review did not converge"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": false,
+    "rounds": 3,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6306,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797151702876-00113-us-153-sdw-batch-guarant --root \"/home/jone/source/spec-driven-workflow\"",
+  "retro": {
+    "status": "completed",
+    "reportJson": ".sdw/state/00113-us-153-sdw-batch-guarantee-next-run-rel/run-1797151702876-00113-us-153-sdw-batch-guarant/run-1797151702876-00113-us-153-sdw-batch-guarant.retro.json",
+    "reportMd": ".sdw/state/00113-us-153-sdw-batch-guarantee-next-run-rel/run-1797151702876-00113-us-153-sdw-batch-guarant/run-1797151702876-00113-us-153-sdw-batch-guarant.retro.md"
+  }
+}

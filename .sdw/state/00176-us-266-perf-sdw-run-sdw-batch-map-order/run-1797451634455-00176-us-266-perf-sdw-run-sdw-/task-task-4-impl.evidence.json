@@ -1,0 +1,35 @@
+{
+  "taskId": "task-4-impl",
+  "status": "success",
+  "acIds": ["AC7", "AC8"],
+  "filesChanged": [],
+  "noChange": true,
+  "noChangeReason": "AC7/AC8 behavior was already delivered by tasks 1-3 (declared-target counting in dag_planner/batch_queue and the Step 3 guardrail in sdw_run), confirmed by the task-4-test pinning tests passing green (78/78 across sdw_batch_turbo, sdw_run_turbo, and sdw_dag_ordered_steps). The fence files skills/sdw-rules/scripts/sdw_rules.cjs and skills/sdw-spec/scripts/validate_spec.cjs carry no turbo/ordered-step coupling (0 grep matches for turboGuardrailMaxTargetFiles, countNamedExistingTargetFiles, resolveBatchTurboDecision, unmapped-ordered-step, Ordered steps) and both already pass against spec 00176 (validator PASS, doctor 0 violations), so no honest edit exists inside the fence; any change there would be invented churn.",
+  "tests": [
+    {
+      "name": "focused batch-turbo, run-turbo, and DAG ordered-steps suites (AC7/AC8 pinning tests)",
+      "status": "passed",
+      "command": "node --test tests/sdw_batch_turbo.test.cjs tests/sdw_run_turbo.test.cjs tests/sdw_dag_ordered_steps.test.cjs",
+      "result": "exit 0; 78 tests, 78 pass, 0 fail (Node v22.23.5, NODE_TEST_CONTEXT unset); includes AC7 over-limit full, exact 6/7 boundary, raised-limit/forced, Step 3 auto-fallback, and AC8 spec-00175-shape DAG coverage plus one-script-plus-one-test turbo eligibility tests"
+    },
+    {
+      "name": "spec 00176 authoring validation",
+      "status": "passed",
+      "command": "node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring .sdw/specs/00176-us-266-perf-sdw-run-sdw-batch-map-order.md",
+      "result": "exit 0; PASS (8 ACs)"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0; 15 skills verified with 0 violations"
+    },
+    {
+      "name": "syntax check of fence scripts",
+      "status": "passed",
+      "command": "node --check skills/sdw-rules/scripts/sdw_rules.cjs && node --check skills/sdw-spec/scripts/validate_spec.cjs",
+      "result": "exit 0; both scripts parse cleanly"
+    }
+  ],
+  "summary": "No production change was needed inside the fence: AC7/AC8 behavior is already delivered by tasks 1-3 (declared-target counting in dag_planner/batch_queue and Step 3 guardrail in sdw_run), the AC7/AC8 pinning tests from task-4-test pass green (78/78), and the 00176 spec validates (PASS, 8 ACs) with sdw-rules doctor at 0 violations, so editing sdw_rules.cjs or validate_spec.cjs would be invented churn. Invariant sweep: grepped the fence files for turboGuardrailMaxTargetFiles, countNamedExistingTargetFiles, resolveBatchTurboDecision, unmapped-ordered-step, and Ordered steps (zero matches in both; they are generic skill/spec validators) and swept skills/ producers and consumers of resolveDeclaredTargetFiles, countNamedExistingTargetFiles, resolveBatchTurboDecision, and unmapped-ordered-step (batch_queue.cjs, dag_planner.cjs, sdw_run.cjs), confirming the shared counted-set invariant and the Step 3 refusal surface are already aligned; sibling writers are those three modules plus spec files as read-only input, none inside this fence. Differential/corpus check not applicable because no inference, mapping, parsing, or classification logic was changed in this task (diff count 0). The prompt forbids editing the specification and no spec change is needed (validation passes as authored)."
+}

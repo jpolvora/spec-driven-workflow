@@ -1,0 +1,37 @@
+{
+  "taskId": "task-2-impl",
+  "status": "success",
+  "acIds": ["AC4", "AC5"],
+  "filesChanged": [],
+  "exactFileWaivers": [
+    {
+      "path": "skills/sdw-run/scripts/sdw_run.cjs",
+      "reason": "AC4 non-blocking probe paths (no-candidate/missing-base/unresolvable-base fallbacks, probe-error warnings, repeated re-probe) were already delivered in baseline commit dbab348 (task-1-impl); the five AC4 tests and full suite pass. No production change required."
+    },
+    {
+      "path": "skills/sdw-run/scripts/implementation_runner.cjs",
+      "reason": "Neither AC4 nor AC5 requires a change here: prompt contracts are unchanged by this spec. Left unchanged intentionally; no token edit made."
+    },
+    {
+      "path": "skills/sdw-spec/scripts/validate_spec.cjs",
+      "reason": "Neither AC4 nor AC5 requires a change here: spec validation is unchanged by this spec. Left unchanged intentionally; no token edit made."
+    }
+  ],
+  "noChange": true,
+  "noChangeReason": "AC4 and AC5 are already satisfied by the baseline: task-1-impl (dbab348) added the shared probe and all non-blocking fallbacks, and task-2-test (3f3000c) added AC4/AC5 tests that pass against it. Focused suite 39/39 green and full npm test 2447 pass / 1 skipped / 0 fail on Node 22. No production change required.",
+  "tests": [
+    {
+      "name": "focused: sdw_run_implementation suite (incl. all five 00192 AC4 tests)",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\" && . \"$NVM_DIR/nvm.sh\" && nvm use 22 && node --test tests/sdw_run_implementation.test.cjs",
+      "result": "exit 0; 39 tests, 39 pass, 0 fail (AC4 tests 35-39 all pass)"
+    },
+    {
+      "name": "full: npm test on Node 22 (AC5)",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\" && . \"$NVM_DIR/nvm.sh\" && nvm use 22 && unset NODE_TEST_CONTEXT && npm test",
+      "result": "exit 0; 2448 tests, 2447 pass, 1 skipped, 0 fail, ~225s"
+    }
+  ],
+  "summary": "No production change was required: AC4 (non-blocking out-of-fence probe fallbacks, probe-error warnings, no dispatch failures) was already implemented in baseline by task-1-impl, and AC5 (full npm test on Node 22) passes. Invariants considered: one shared probe producer feeds both dispatch envelope sites (task-next ~5128, resume ~6018); selectOutOfFenceTestCandidates is the sole selector and is exported; outOfFenceTestReferences is consumed only by tests and is attached only when non-empty so no-candidate dispatch stays unchanged; candidate ordering is lexicographic and checkpoint delta uses git diff baseCommit..HEAD; child env strips NODE_TEST_CONTEXT/NODE_TEST_NAME_PATTERN; legacy runs with missing/unresolvable base select nothing. Sibling dispatch-envelope writers checked: only the two probe call sites, printDispatchEnvelope merely prints. No mapping/parsing/classification logic changed, so the differential diff count is 0 (not applicable)."
+}

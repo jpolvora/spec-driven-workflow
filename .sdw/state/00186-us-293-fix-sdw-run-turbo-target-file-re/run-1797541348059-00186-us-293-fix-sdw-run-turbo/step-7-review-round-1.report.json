@@ -1,0 +1,19 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "missing-target-root-forwarding",
+      "file": "skills/sdw-run/scripts/sdw_run.cjs",
+      "line": 859,
+      "evidence": "extractExactFiles gained a targetRoot option for root-file existence checks, but two production callers still invoke it without targetRoot: declaredRegressionTestFiles (line 859) and cmdTaskFinish (line 5446). Both functions already receive targetRoot, so root-level Exact-files declarations in heading paragraphs fall back to process.cwd and can be missed when the run executes from a different working directory.",
+      "suggestedFix": "- for (const file of dagPlanner.extractExactFiles(text)) add(file);\n+ for (const file of dagPlanner.extractExactFiles(text, { targetRoot: options.targetRoot || '.' })) add(file);\n\n- const exactFiles = dagPlanner.extractExactFiles(specContent)\n+ const exactFiles = dagPlanner.extractExactFiles(specContent, { targetRoot })",
+      "otherLocations": [
+        "skills/sdw-run/scripts/sdw_run.cjs:5446"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "All 50 targeted tests pass. The change correctly adds heading/paragraph Exact-files parsing and root-file existence gating. One non-blocking consistency note: two sdw_run.cjs callers do not forward targetRoot to extractExactFiles, so root-level declarations can be missed under portable working directories."
+}

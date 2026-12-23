@@ -1,0 +1,70 @@
+{
+  "taskId": "task-4-impl",
+  "status": "success",
+  "acIds": [],
+  "filesChanged": [
+    "package.json",
+    "package-lock.json",
+    ".sdw/specs/constitution.md"
+  ],
+  "exactFileWaivers": [
+    {
+      "path": "CHANGELOG.md",
+      "reason": "The specification assigns the CHANGELOG delivery entry to post-merge release preparation (ordered step 7 and the release bullet in Exact files), after the version bump and site footer refresh. This implementation task changes no version or release tag, so adding an entry now would duplicate or pre-empt the release record; left unchanged intentionally."
+    }
+  ],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "noChangeReason": "",
+  "tests": [
+    {
+      "name": "tests/sdw_node_version_check.test.cjs under Node 22",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node --test tests/sdw_node_version_check.test.cjs",
+      "result": "exit 0; 10 tests: 10 pass, 0 fail (Node v22.23.5; package.json engines.node now read as >=22.20.0)"
+    },
+    {
+      "name": "tests/sdw_review_dry_run_parity.test.cjs under Node 22",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node --test tests/sdw_review_dry_run_parity.test.cjs",
+      "result": "exit 0; 13 tests: 13 pass, 0 fail (AC8 engines.node === >=22.20.0 now passes)"
+    },
+    {
+      "name": "site tests tests/sdw_site.test.cjs + tests/sdw_site_interactions.test.cjs",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "exit 1; 94 tests: 88 pass, 5 fail, 1 skipped. All in-fence 00147 assertions pass (test 62 package/live sweep, test 63 prompt wiring, tests 65-67 AC6, tests 93-94 island/site). Failures are out-of-fence: tests 16, 17, 26, 61 fail because docs/constitution.html is stale after updating .sdw/specs/constitution.md and must be regenerated with node scripts/build-site.cjs; test 64 fails because .sdw/specs/constitution/area-*.md still state Node.js >=22.20.0 <23."
+    },
+    {
+      "name": "focused 00147 AC5/AC6 site assertions",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node --test --test-name-pattern=\"00147 AC5|00147 AC6\" tests/sdw_site.test.cjs",
+      "result": "exit 1; 6 tests: 5 pass, 1 fail. Only failure is test 64 on out-of-fence .sdw/specs/constitution/area-agent-entrypoints.md stack line still carrying Node.js >=22.20.0 <23; package.json engines.node assertion and in-fence claims pass."
+    },
+    {
+      "name": "package.json and package-lock.json JSON parse",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; node -e \"JSON.parse(require('fs').readFileSync('package.json','utf8')); JSON.parse(require('fs').readFileSync('package-lock.json','utf8')); console.log('JSON_OK')\"",
+      "result": "exit 0; JSON_OK"
+    },
+    {
+      "name": "in-fence stale-claim grep sweep",
+      "status": "passed",
+      "command": "grep -n \"22.20.0 <23\\|Node\\.js 22 \\|Node 22 \" package.json package-lock.json .sdw/specs/constitution.md",
+      "result": "exit 0 with no matches; zero stale <23 or Node-22-only claims remain in the task write set (CHANGELOG.md historical entries excluded by design)"
+    },
+    {
+      "name": "site regeneration not run (out-of-fence target)",
+      "status": "skipped",
+      "command": "not executed: node scripts/build-site.cjs writes docs/constitution.html, which is outside the task-4-impl write fence",
+      "result": "skipped to avoid modifying out-of-fence docs/constitution.html; regeneration is required after host/ship updates .sdw/specs/constitution/area-*.md"
+    },
+    {
+      "name": "memo step skipped (memo absent)",
+      "status": "skipped",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; command -v memo || echo MEMO_ABSENT",
+      "result": "exit 0; printed MEMO_ABSENT; memo step recorded as skipped because memo is not on PATH under Node 22"
+    }
+  ],
+  "summary": "Widened package.json engines.node to >=22.20.0, mirrored the same engines.node range in package-lock.json without touching versions, and updated .sdw/specs/constitution.md Current stack choice to Node.js >=22.20.0; CHANGELOG.md is intentionally waived because the specification defers the delivery/release entry to post-merge release preparation. Invariants considered: package.json engines.node remains the single declared range producer consumed by node_version_check.cjs findDeclaredRange/satisfiesRange/assertNodeVersion and pretest, .nvmrc stays 22 as recommended default, zero runtime dependencies and .cjs stdlib-only scripts preserved, no per-major branching/config, package versions 0.16.9 untouched. Sibling writers checked: scripts/build-site.cjs is the sole writer of generated docs/index.html and docs/constitution.html, sdw-project updates constitution sources/area files, skill docs feed the site island; differential diff count n/a (no inference, mapping, parsing, or classification logic changed). Remaining out-of-fence blockers: all 16 .sdw/specs/constitution/area-*.md files still carry Node.js >=22.20.0 <23 stack lines (need host/ship update via sdw-project or equivalent), generated docs/constitution.html is stale relative to constitution.md and must be regenerated with node scripts/build-site.cjs after area updates, docs/tutorial.html line 35 still says 'Node 22 standard library only', and scripts/build-site.cjs line 6 comment still says 'Node 22 CommonJS, standard library only'."
+}

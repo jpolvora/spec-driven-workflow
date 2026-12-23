@@ -1,0 +1,18 @@
+{
+  "taskId": "task-2-test",
+  "status": "success",
+  "acIds": ["AC9", "AC10", "AC11", "AC12"],
+  "filesChanged": ["tests/sdw_llm_profiles.test.cjs"],
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "tests/sdw_llm_profiles.test.cjs (TDD red run)",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; [ -s \"$NVM_DIR/nvm.sh\" ] && . \"$NVM_DIR/nvm.sh\" && nvm use >/dev/null 2>&1; unset NODE_TEST_CONTEXT; node --test tests/sdw_llm_profiles.test.cjs",
+      "result": "exit 1: 9 passed (AC1-AC8), 4 failed as intended (AC9, AC10, AC11, AC12)"
+    }
+  ],
+  "summary": "Added TDD-red tests for AC9-AC12 and negative scenarios in tests/sdw_llm_profiles.test.cjs covering activeProfile validation, inactive profile role/model/effort validation, sdw-config check catalog scoping with --models file, and resolveDispatchConfig mid-session refresh."
+}

@@ -1,0 +1,21 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "findings": [
+    {
+      "id": "CR-301",
+      "defectClass": "verdict-surface-asymmetry",
+      "file": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+      "line": 2425,
+      "evidence": "The awaiting_merge verdict is recorded as a completed Step 8 (line 2120-2121: isStepCompleted accepts report.shipStatus === 'awaiting_merge'), and run state keeps shipStatus: 'awaiting_merge' with success: false, but the CLI exit-code projection at line 2425 only exempts 'review_pending': `Boolean(result && (result.success !== false || (hasActivePr && result.shipStatus === 'review_pending')) && result.resolved !== false)`. An awaiting_merge result therefore exits 1 while the same process wrote steps[8].status = 'completed'. sdw-run tolerates this only because it parses the JSON payload before checking the status code (sdw_run.cjs:3099-3126); a shell caller under `set -e` receives a non-zero exit for a run whose state file says the step completed. The two surfaces (state file vs exit code) describe different outcomes for the same invocation, and neither SKILL.md nor orchestrator_protocol.md documents which one is authoritative for awaiting_merge.",
+      "suggestedFix": "-      const ok = options.subcommand === 'check-status'\n-        ? Boolean(result && result.allPassed === true)\n-        : Boolean(result && (result.success !== false || (hasActivePr && result.shipStatus === 'review_pending')) && result.resolved !== false);\n+      // awaiting_merge is a paused, non-delivered outcome: document the exit-code\n+      // contract next to it (1 = not delivered) instead of implying Step 8 succeeded.\n+      const ok = options.subcommand === 'check-status'\n+        ? Boolean(result && result.allPassed === true)\n+        : Boolean(result && (result.success !== false || (hasActivePr && result.shipStatus === 'review_pending')) && result.resolved !== false);",
+      "otherLocations": [
+        "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:2120",
+        "skills/sdw-run/scripts/sdw_run.cjs:3126",
+        "skills/sdw-ship-pr/SKILL.md:111"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Round 3 review of spec 00108 (issue #146). The implementation matches the specification: the merge gate polls provider.checkPrStatus until the reported checks are terminal, bounded by --merge-settle-timeout/--merge-poll-interval (floored at 1000ms), prefers gh pr merge --auto on GitHub, skips a plain ADO completion while policies are pending, and records success only after isPullRequestMerged observes MERGED. A refusal, unsettled checks, or an unobserved merge maps to report.merge.status and shipStatus 'awaiting_merge' with success false, and steps[8] records awaiting_merge for an active PR without marking the run completed. Round-1 and round-2 findings are resolved (docs sync for README/FEATURES/orchestrator protocol, poll-interval hot loop, empty-check-set provider parity, merge.attempted accuracy, awaiting_merge Step 8 state). Verified with Node 22.23.5: tests/sdw_ship_pr_merge_settle.test.cjs (10/10), tests/sdw_ship_pr.test.cjs + tests/sdw_retro_autonomous_candidates.test.cjs (92/92), tests/sdw_branch_sync.test.cjs (9/9), the full `npm test` suite (1043 pass, 0 fail, 1 skip), `sdw_rules.cjs doctor` (15 skills, 0 violations), and `validate_spec.cjs --mode=authoring` (PASS). One non-blocking info finding notes that awaiting_merge yields CLI exit 1 while the same invocation writes a completed Step 8, and the precedence between those two signals is undocumented."
+}

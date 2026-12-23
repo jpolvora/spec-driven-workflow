@@ -1,0 +1,44 @@
+[
+  {
+    "id": "RETRO-001",
+    "title": "Fail closed when the command-mode prompt template rewrite misses its target",
+    "severity": "medium",
+    "category": "automated-check",
+    "targetScope": "upstream",
+    "evidence": {
+      "artifact": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/step-5-judge.verdict.json",
+      "ref": "#L36"
+    },
+    "proposedChange": {
+      "target": ".sdw/specs/00191-retro-fail-closed-command-mode-prompt-rewrite.md"
+    },
+    "invariantsTouched": [
+      "Generated prompt Report Contract and terminal submission section name the same submitter per dispatch mode"
+    ],
+    "knownConsumers": [
+      "skills/sdw-run/scripts/implementation_runner.cjs renderTaskPrompt",
+      "tests/sdw_run_implementation.test.cjs command-mode prompt contract"
+    ]
+  },
+  {
+    "id": "RETRO-002",
+    "title": "Detect stale prompt-contract assertions outside the task fence before dispatch",
+    "severity": "medium",
+    "category": "automated-check",
+    "targetScope": "upstream",
+    "evidence": {
+      "artifact": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/task-task-2-test.evidence.json",
+      "ref": "#L30-L34"
+    },
+    "proposedChange": {
+      "target": ".sdw/specs/00192-retro-detect-out-of-fence-stale-prompt-assertions.md"
+    },
+    "invariantsTouched": [
+      "Workers change only in-fence files; out-of-fence stale assertions are reconciled by the host in a dedicated commit"
+    ],
+    "knownConsumers": [
+      "tests/sdw_step_artifacts.test.cjs rendered finish command assertions",
+      "skills/sdw-run/scripts/implementation_runner.cjs mode-aware submission rendering"
+    ]
+  }
+]

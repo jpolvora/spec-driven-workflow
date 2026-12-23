@@ -1,0 +1,50 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "findings": [
+    {
+      "id": "CR-004",
+      "defectClass": "stale-test-comment",
+      "file": "tests/sdw_batch_turbo.test.cjs",
+      "line": 243,
+      "evidence": "Round-3 CR-004 is still open. The 00170 test blocks still carry TDD-red banners that claim the tests fail today: tests/sdw_batch_turbo.test.cjs:243-245 says the batch reader 'still uses the hardcoded 15/6 constants', tests/sdw_run_turbo.test.cjs:398-400 says sdw-run 'still uses the hardcoded 15/6 constants', tests/sdw_config.test.cjs:2408-2411 says the resolver 'does not exist yet', and tests/sdw_config_defaults.test.cjs:367-368 says 'TDD-red until those schema entries land'. All 137 targeted tests now pass, so these banners are false and mislead the next reader. Non-blocking.",
+      "suggestedFix": "- // TDD-red: the batch config reader still uses the hardcoded 15/6 constants and never validates the\n- // new keys, so the configured-limit and invalid-limit cases below fail today.\n+ // Pins the configured-limit, invalid-limit, and zero-limit behavior of batch auto selection.",
+      "otherLocations": [
+        "tests/sdw_run_turbo.test.cjs:398",
+        "tests/sdw_config.test.cjs:2408",
+        "tests/sdw_config_defaults.test.cjs:367"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-005",
+      "defectClass": "spec-internal-contradiction",
+      "file": ".sdw/specs/00170-turbo-guardrail-resolution-split-00159-a.md",
+      "line": 74,
+      "evidence": "The spec asks twice for a degraded-branch mirror: line 74 says to mirror the two keys in the loadProjectConfig fallback literal, and line 89 lists 'the loadProjectConfig fallback mirror' as in scope. Its Done-when at line 78 and its Shared resolution path at line 77 require that no second default literal survives. The implementation follows the Done-when: the mirror is removed, and absent keys resolve through resolveTurboGuardrailLimits to 15/6 (verified by the CR-003 pin in tests/sdw_run_turbo.test.cjs:1266). The behavior is correct, but the spec still instructs the removed mirror, so a future reader can take the opposite instruction as authoritative. Non-blocking; reconcile the spec text.",
+      "suggestedFix": "- In `sdw_run.cjs` `loadProjectConfig`, mirror the two keys in the fallback literal beside the verification block (lines 1136-1139) ...\n+ In `sdw_run.cjs` `loadProjectConfig`, add no guardrail literal; the degraded fallback resolves absent keys through resolveTurboGuardrailLimits.",
+      "otherLocations": [
+        ".sdw/specs/00170-turbo-guardrail-resolution-split-00159-a.md:86",
+        ".sdw/specs/00170-turbo-guardrail-resolution-split-00159-a.md:89"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-006",
+      "defectClass": "stale-doc-fixed-limit",
+      "file": "skills/sdw-run/SKILL.md",
+      "line": 60,
+      "evidence": "Turbo docs still describe the limits as fixed: skills/sdw-run/SKILL.md:60 says turbo refuses 'above 15 ACs or 6 resolved target files', README.md:170 and FEATURES.md:149 say 'at most 15 acceptance criteria and 6 resolved target files', skills/sdw-batch/SKILL.md:37 and skills/sdw-batch/references/batch_protocol.md:154 say 'auto' delegates 'at most 15 ACs and 6 named target files', and docs/constitution.html:1683 and :1694 repeat the fixed values. All of these are now configurable through turboGuardrailMaxAcs / turboGuardrailMaxTargetFiles. The spec (Out of scope, AC7) defers this documentation to companion 00171-b, so this is informational for this round and must be covered there.",
+      "suggestedFix": "- at most 15 acceptance criteria and 6 resolved target files\n+ at most turboGuardrailMaxAcs (default 15) acceptance criteria and turboGuardrailMaxTargetFiles (default 6) resolved target files",
+      "otherLocations": [
+        "README.md:170",
+        "FEATURES.md:149",
+        "skills/sdw-batch/SKILL.md:37",
+        "skills/sdw-batch/references/batch_protocol.md:154",
+        "docs/constitution.html:1683"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Round 4: CR-003 is resolved. The degraded loadProjectConfig fallback no longer carries 15/6 literals, the CR-003 pin in tests/sdw_run_turbo.test.cjs passes, and all callers of turboGuardrailVerdict pass resolved limits. Targeted run under pinned Node 22.23.5 with NODE_TEST_CONTEXT unset: 137 tests, 137 pass, 0 fail. CR-002 stays resolved. Remaining items are informational only: stale TDD-red comments, a spec that still instructs the removed mirror, and turbo docs still describing fixed 15/6 limits (deferred to 00171-b). No critical or warning findings. Memo step: not run (read-only review; memo presence not verified in this subagent)."
+}

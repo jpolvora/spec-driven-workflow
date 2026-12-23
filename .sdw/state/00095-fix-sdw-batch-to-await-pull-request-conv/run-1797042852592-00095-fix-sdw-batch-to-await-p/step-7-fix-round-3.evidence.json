@@ -1,0 +1,64 @@
+{
+  "status": "success",
+  "runId": "run-1797042852592-00095-fix-sdw-batch-to-await-p",
+  "slug": "00095-fix-sdw-batch-to-await-pull-request-conv",
+  "round": 3,
+  "verification": {
+    "passed": true,
+    "result": "CR-001 reproduced end-to-end in a scratch git repo (dirty tree, main ahead of develop, single queued spec, retro followUp queue, recorded MERGED PR): both the fresh completion pass and a resume pass now return 1, pause awaiting_merge naming the failed fast-forward, leave the queued follow-up pending and undelegated, create exactly one follow-up spec across both passes, and never move develop; full npm test 905 tests: 904 pass, 0 fail, 1 skipped; git diff touches only the 2 permitted target files changed this round"
+  },
+  "modifiedFiles": [
+    "skills/sdw-batch/scripts/batch_queue.cjs",
+    "skills/sdw-run/scripts/sdw_run.cjs"
+  ],
+  "filesChanged": [
+    "skills/sdw-batch/scripts/batch_queue.cjs",
+    "skills/sdw-run/scripts/sdw_run.cjs"
+  ],
+  "findingsAddressed": [
+    {
+      "id": "CR-001",
+      "severity": "warning",
+      "remediation": "In both the fresh-completion merged path and the awaiting_merge resume path of executeQueue, applyRetroFollowUp now runs before hasNextItem is computed and the later success-path call is dropped (fresh path keeps a retroApplied flag so non-merged completions still run retro exactly once), so a follow-up queued in the same pass counts as the next item: a failed work-branch sync now pauses awaiting_merge (exit 1, reason named) instead of marking the item completed, exiting 0, and delegating the follow-up from the stale base. Sync deliberately stays before retro: creating follow-up specs would dirty the tree and spuriously fail the sync; the has-next check after retro is what carries the fix. Resume after the pause re-enters retro safely: queue-policy candidates are checkpointed by candidate id in processed (existing mechanism, verified no duplicate spec on the second pass), and a new guard in applyRetroFollowUp stops the record policy from appending the same report section twice."
+    },
+    {
+      "id": "CR-002",
+      "severity": "info",
+      "remediation": "Removed the dead in-memory state.reviewConvergence assignment from the Step 8 block in sdw_run.cjs (updateStepState reloads run state from disk and discards it). prPayload.reviewConvergence is still recorded unconditionally and re-applied at state top level after updateStepState, which is the path that persists."
+    }
+  ],
+  "tests": [
+    {
+      "name": "awaiting_merge and retro suites",
+      "status": "passed",
+      "command": "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH && node --test tests/sdw_batch_awaiting_merge.test.cjs tests/sdw_batch_retro.test.cjs",
+      "result": "37 pass, 0 fail"
+    },
+    {
+      "name": "CR-001 scratch reproduction (fresh pass plus resume pass, dirty tree, main ahead of develop)",
+      "status": "passed",
+      "command": "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH && node /tmp/opencode/repro95.cjs",
+      "result": "REPRO PASS: firstResult 1, secondResult 1, invokeCalls 1, createdSpecs 1, manifest paused, queue[0] awaiting_merge with workBranchSync failed (working tree is dirty), queue[1] follow-up pending/undelegated, develop tip unchanged"
+    },
+    {
+      "name": "all sdw_batch suites",
+      "status": "passed",
+      "command": "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH && node --test tests/sdw_batch.test.cjs tests/sdw_batch_awaiting_merge.test.cjs tests/sdw_batch_retro.test.cjs",
+      "result": "57 pass, 0 fail"
+    },
+    {
+      "name": "syntax check and sdw_run suite",
+      "status": "passed",
+      "command": "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH && node --check skills/sdw-run/scripts/sdw_run.cjs && node --check skills/sdw-batch/scripts/batch_queue.cjs && node --test tests/sdw_run.test.cjs",
+      "result": "SYNTAX_OK; 17 pass, 0 fail"
+    },
+    {
+      "name": "full test suite",
+      "status": "passed",
+      "command": "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH && npm test",
+      "result": "905 tests: 904 pass, 0 fail, 1 skipped"
+    }
+  ],
+  "summary": "Round-3 findings remediated: retro follow-ups queued in the same pass now count as the next item in both merged paths, so a failed post-merge work-branch sync pauses awaiting_merge instead of delegating the follow-up from a stale base (sync runs before retro to avoid dirtying the tree ahead of the sync; candidate-id checkpointing plus a record-policy guard keep the re-entry on resume idempotent); the dead Step 8 state.reviewConvergence assignment in sdw-run is removed, leaving the prPayload re-apply as the persisting path.",
+  "blockers": []
+}

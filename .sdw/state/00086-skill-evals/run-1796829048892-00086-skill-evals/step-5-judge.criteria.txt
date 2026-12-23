@@ -1,0 +1,13 @@
+- AC1: The system shall provide an eval file named evals.json inside every product skill directory under skills/.
+- AC2: The system shall require each eval file to declare a `skill_name` equal to the skill folder name and a non-empty `evals` array.
+- AC3: The system shall require each eval case to declare `id`, `prompt`, `expected_output`, and `assertions` with no additional keys.
+- AC4: The system shall require at least two eval cases per skill.
+- AC5: The system shall require at least three non-empty assertions per eval case.
+- AC6: The system shall require unique integer `id` values starting at 1 within each eval file.
+- AC7: When `node scripts/validate_evals.cjs` executes, the system shall validate every eval file and print the validated file count.
+- AC8: If an eval file is missing, unreadable, or violates the contract, then the system shall exit non-zero and name the file and the failing field.
+- AC9: When `node scripts/verify_skills.cjs verify` executes, the system shall run eval validation and fail packaging on any eval violation.
+- AC10: When `node scripts/validate_evals.cjs --json` executes, the system shall emit structured JSON with `ok`, `files`, `skills`, and `errors`.
+- AC11: The system shall keep eval prompts and assertions harness-neutral, without hardcoded product versions, model names, or absolute consumer paths.
+- AC12: The system shall document the eval location, contract, and authoring rules in `skills/sdw-doctor/references/evals.md` and link that document from `skills/sdw-doctor/SKILL.md`.
+- AC13: The system shall not provide a bulk eval generator that rewrites hand-authored eval cases.

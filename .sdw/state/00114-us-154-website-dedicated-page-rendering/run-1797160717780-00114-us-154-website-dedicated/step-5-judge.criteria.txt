@@ -1,0 +1,5 @@
+- AC1: The system shall generate a dedicated constitution page from `.sdw/specs/constitution.md` and `.sdw/specs/constitution/area-*.md` sources during `node scripts/build-site.cjs`, with no hand-maintained copy of constitution content in `docs/`.
+- AC2: The main page shall link to the constitution page, and the constitution page shall link back to the main page, using relative URLs.
+- AC3: The system shall fail site tests when the constitution page is missing, the main-page link does not resolve, or rendered content differs from the constitution sources without regeneration.
+- AC4: The rendered page shall preserve constitution structure (headings, area sections in order, tables, lists) for the Markdown subset present in the generated constitution files.
+- AC5: The system shall add no new runtime npm dependencies and shall pass the full test suite (`npm test` on Node 22).

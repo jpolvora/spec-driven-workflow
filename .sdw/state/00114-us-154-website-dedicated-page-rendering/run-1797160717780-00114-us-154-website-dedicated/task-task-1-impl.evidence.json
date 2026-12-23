@@ -1,0 +1,37 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3"],
+  "filesChanged": [
+    "scripts/build-site.cjs",
+    "docs/index.html",
+    "docs/constitution.html"
+  ],
+  "tests": [
+    {
+      "name": "syntax check and site generation",
+      "status": "passed",
+      "command": "node --check scripts/build-site.cjs && node scripts/build-site.cjs (Node 22 via nvm)",
+      "result": "exit 0; regenerated docs/index.html and generated docs/constitution.html from constitution sources"
+    },
+    {
+      "name": "focused site tests first run",
+      "status": "failed",
+      "command": "node --test tests/sdw_site.test.cjs (Node 22 via nvm, NODE_TEST_CONTEXT unset)",
+      "result": "non-zero exit; 20 tests: 19 pass, 1 fail (link test regex requires ./constitution.html form); fixed hrefs to ./ form in production code and regenerated"
+    },
+    {
+      "name": "focused site and interaction tests after fix",
+      "status": "passed",
+      "command": "node scripts/build-site.cjs && node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs (Node 22 via nvm, NODE_TEST_CONTEXT unset)",
+      "result": "exit 0; 35 tests: 34 pass, 0 fail, 1 skipped (pre-existing manual AC14 skip)"
+    },
+    {
+      "name": "full suite once before reporting",
+      "status": "passed",
+      "command": "npm test (Node 22 via nvm, NODE_TEST_CONTEXT unset)",
+      "result": "exit 0; 1197 tests: 1196 pass, 0 fail, 1 skipped"
+    }
+  ],
+  "summary": "Extended scripts/build-site.cjs with a block-structured Markdown subset renderer (headings, paragraphs, lists, tables, blockquotes, fenced code, hr; inline links/code/emphasis flattened to text per physical line, pipes as separators) that generates docs/constitution.html from .sdw/specs/constitution.md plus sorted .sdw/specs/constitution/area-*.md at build time, omits (and removes stale) page with exit 0 when the main source is absent, preserves pre-existing unknown-option rejection (exit 1, exact message), links docs/index.html footer to ./constitution.html and the generated page back to ./index.html. Invariant sweep: grep found sdw-project as sole producer of constitution sources and scripts/build-site.cjs (run by deploy-site workflow with no args, and by site fixtures with --root on minimal index files lacking any constitution markers) as sole writer of docs/constitution.html; no sibling writers, no other consumers of the page, and no persisted-format change; area order is sorted filenames with main document first, matching the test helper enumeration. Differential corpus check over all 16 constitution sources (819 lines) during design: a joined-line inline simulation missed 5 source lines and a per-line simulation missed 1 (pipe inside a code span); the final per-line-with-pipe-separator rendering misses 0 lines, verified by the AC1/AC3 freshness test."
+}

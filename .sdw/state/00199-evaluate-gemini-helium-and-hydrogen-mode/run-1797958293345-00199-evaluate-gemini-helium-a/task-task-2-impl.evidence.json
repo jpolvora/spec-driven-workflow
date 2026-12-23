@@ -1,0 +1,49 @@
+{
+  "taskId": "task-2-impl",
+  "status": "success",
+  "acIds": [
+    "AC6",
+    "AC7",
+    "AC8",
+    "AC9",
+    "AC10"
+  ],
+  "filesChanged": [
+    "skills/sdw-run/scripts/harness_adapters.cjs"
+  ],
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [
+    {
+      "path": "skills/sdw-run/scripts/harness_adapters.cjs",
+      "reason": "Referenced normatively in spec 00199 'Exact files and symbols' and Ordered Step 2 for formatDispatch() antigravity CLI emission (AC6-AC10); omitted from the extracted task Target Files list."
+    }
+  ],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "sdw_harness_adapters baseline (pre-edit TDD red check)",
+      "status": "failed",
+      "command": "node --test tests/sdw_harness_adapters.test.cjs",
+      "result": "exit 1; 5 expected failures: 00199 AC6, AC7, AC8, AC9, AC10"
+    },
+    {
+      "name": "harness_adapters.cjs syntax check",
+      "status": "passed",
+      "command": "node --check skills/sdw-run/scripts/harness_adapters.cjs",
+      "result": "exit 0"
+    },
+    {
+      "name": "sdw_harness_adapters post-edit",
+      "status": "failed",
+      "command": "node --test tests/sdw_harness_adapters.test.cjs",
+      "result": "exit 1; 65/66 passed including all 00199 AC1-AC10 tests. 1 pre-00199 assertion failed: 00133 AC5 (line 1331) asserts exact pre-00199 antigravity command without --disable-slash-commands --mode accept-edits (not modified due to immutable test assertions rule)."
+    },
+    {
+      "name": "related formatDispatch consumer tests",
+      "status": "failed",
+      "command": "node --test tests/sdw_effort_variants.test.cjs tests/sdw_effort_xhigh_max_default.test.cjs tests/sdw_llm_config_production_wiring.test.cjs",
+      "result": "exit 1; 29/30 passed. 1 pre-00199 assertion failed: sdw_effort_xhigh_max_default.test.cjs AC2 (line 225) asserts antigravity emits --effort default, which conflicts with 00199 AC4 (pre-existing change before task-2-impl)."
+    }
+  ],
+  "summary": "Implemented 00199 AC6-AC10 in skills/sdw-run/scripts/harness_adapters.cjs: added AGY_EFFORT_SUFFIX_RE to omit --effort when model ID ends in -(none|low|medium|high|xhigh|max), added AGY_ROLE_MODES mapping judge/reviewer to --mode plan and implement/test/fixer to --mode accept-edits, unconditionally added --disable-slash-commands for antigravity, and emitted --print-timeout <ceil(timeoutMs/1000)>s when options.timeoutMs is a positive finite number. Invariants considered: non-antigravity adapters (dsh, claude-code, cursor-sdk, cursor, opencode, muse, generic) untouched, --dangerously-skip-permissions never emitted, resolveDispatchModel llmRole reused without duplicating role normalization. Sibling writers/consumers checked: grep for formatDispatch across skills/ and tests/ confirmed callers are sdw_run.cjs (2 sites) and diagnoseHarness(). No test files were modified; two legacy test assertions conflict with spec 00199 (tests/sdw_harness_adapters.test.cjs line 1331 for 00133 AC5 exact string without --disable-slash-commands --mode accept-edits, and tests/sdw_effort_xhigh_max_default.test.cjs line 225 for --effort default under 00199 AC4) and require orchestrator/test-author follow-up."
+}

@@ -1,0 +1,464 @@
+{
+  "runId": "run-1797985187253-00203-us-322-bin-review-dry-ru",
+  "specSlug": "00203-us-322-bin-review-dry-run-cjs-sync-loca",
+  "status": "completed",
+  "statePath": ".sdw/state/run-1797985187253-00203-us-322-bin-review-dry-ru.state.json",
+  "artifactsDir": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru",
+  "generatedAt": "2026-12-23T01:05:10.601Z",
+  "transcriptMode": "host",
+  "inputs": [
+    ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/00203-us-322-bin-review-dry-run-cjs-sync-loca-step-2.md",
+    ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/00203-us-322-bin-review-dry-run-cjs-sync-loca-step-3.md",
+    ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/00203-us-322-bin-review-dry-run-cjs-sync-loca-step-5.md",
+    ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-1-test.prompt.md",
+    ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-1-test.evidence.json",
+    ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-1-impl.prompt.md",
+    ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-1-impl.evidence.json",
+    ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-2-test.prompt.md",
+    ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-2-test.evidence.json",
+    ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-2-impl.prompt.md",
+    ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-2-impl.evidence.json",
+    ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-3-test.prompt.md",
+    ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-3-test.evidence.json",
+    ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-3-impl.prompt.md",
+    ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-3-impl.evidence.json",
+    ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-4-impl.prompt.md",
+    ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-4-impl.evidence.json",
+    ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/step-5-judge.prompt.md",
+    ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/step-5-judge.verdict.json"
+  ],
+  "transcripts": [],
+  "excludedInputs": [],
+  "artifacts": [
+    {
+      "path": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/00203-us-322-bin-review-dry-run-cjs-sync-loca-step-2.md",
+      "expectedBy": "steps.2.artifact",
+      "exists": true,
+      "bytes": 21563,
+      "lines": 233
+    },
+    {
+      "path": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/00203-us-322-bin-review-dry-run-cjs-sync-loca-step-3.md",
+      "expectedBy": "steps.3.artifact",
+      "exists": true,
+      "bytes": 10580,
+      "lines": 152
+    },
+    {
+      "path": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/00203-us-322-bin-review-dry-run-cjs-sync-loca-step-5.md",
+      "expectedBy": "steps.5.artifact",
+      "exists": true,
+      "bytes": 3512,
+      "lines": 59
+    },
+    {
+      "path": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-1-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-1-test.promptPath",
+      "exists": true,
+      "bytes": 15823,
+      "lines": 163
+    },
+    {
+      "path": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-1-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-1-test.evidencePath",
+      "exists": true,
+      "bytes": 1454,
+      "lines": 25
+    },
+    {
+      "path": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-1-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-1-impl.promptPath",
+      "exists": true,
+      "bytes": 16495,
+      "lines": 169
+    },
+    {
+      "path": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-1-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-1-impl.evidencePath",
+      "exists": true,
+      "bytes": 3920,
+      "lines": 47
+    },
+    {
+      "path": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-2-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-2-test.promptPath",
+      "exists": true,
+      "bytes": 17832,
+      "lines": 167
+    },
+    {
+      "path": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-2-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-2-test.evidencePath",
+      "exists": true,
+      "bytes": 1689,
+      "lines": 25
+    },
+    {
+      "path": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-2-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-2-impl.promptPath",
+      "exists": true,
+      "bytes": 16554,
+      "lines": 170
+    },
+    {
+      "path": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-2-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-2-impl.evidencePath",
+      "exists": true,
+      "bytes": 3747,
+      "lines": 54
+    },
+    {
+      "path": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-3-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-3-test.promptPath",
+      "exists": true,
+      "bytes": 16599,
+      "lines": 166
+    },
+    {
+      "path": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-3-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-3-test.evidencePath",
+      "exists": true,
+      "bytes": 2481,
+      "lines": 42
+    },
+    {
+      "path": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-3-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-3-impl.promptPath",
+      "exists": true,
+      "bytes": 16169,
+      "lines": 168
+    },
+    {
+      "path": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-3-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-3-impl.evidencePath",
+      "exists": true,
+      "bytes": 2520,
+      "lines": 35
+    },
+    {
+      "path": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-4-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-4-impl.promptPath",
+      "exists": true,
+      "bytes": 15661,
+      "lines": 168
+    },
+    {
+      "path": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-4-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-4-impl.evidencePath",
+      "exists": true,
+      "bytes": 2609,
+      "lines": 35
+    },
+    {
+      "path": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/step-5-judge.prompt.md",
+      "expectedBy": "steps.5.output.judgePromptPath",
+      "exists": true,
+      "bytes": 52016,
+      "lines": 1145
+    },
+    {
+      "path": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/step-5-judge.verdict.json",
+      "expectedBy": "steps.5.output.judgeVerdictPath",
+      "exists": true,
+      "bytes": 3654,
+      "lines": 52
+    }
+  ],
+  "inspection": {
+    "artifacts": [
+      {
+        "path": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/00203-us-322-bin-review-dry-run-cjs-sync-loca-step-2.md",
+        "expectedBy": "steps.2.artifact",
+        "exists": true,
+        "bytes": 21563,
+        "lines": 233
+      },
+      {
+        "path": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/00203-us-322-bin-review-dry-run-cjs-sync-loca-step-3.md",
+        "expectedBy": "steps.3.artifact",
+        "exists": true,
+        "bytes": 10580,
+        "lines": 152
+      },
+      {
+        "path": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/00203-us-322-bin-review-dry-run-cjs-sync-loca-step-5.md",
+        "expectedBy": "steps.5.artifact",
+        "exists": true,
+        "bytes": 3512,
+        "lines": 59
+      },
+      {
+        "path": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-1-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-1-test.promptPath",
+        "exists": true,
+        "bytes": 15823,
+        "lines": 163
+      },
+      {
+        "path": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-1-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-1-test.evidencePath",
+        "exists": true,
+        "bytes": 1454,
+        "lines": 25
+      },
+      {
+        "path": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-1-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-1-impl.promptPath",
+        "exists": true,
+        "bytes": 16495,
+        "lines": 169
+      },
+      {
+        "path": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-1-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-1-impl.evidencePath",
+        "exists": true,
+        "bytes": 3920,
+        "lines": 47
+      },
+      {
+        "path": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-2-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-2-test.promptPath",
+        "exists": true,
+        "bytes": 17832,
+        "lines": 167
+      },
+      {
+        "path": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-2-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-2-test.evidencePath",
+        "exists": true,
+        "bytes": 1689,
+        "lines": 25
+      },
+      {
+        "path": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-2-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-2-impl.promptPath",
+        "exists": true,
+        "bytes": 16554,
+        "lines": 170
+      },
+      {
+        "path": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-2-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-2-impl.evidencePath",
+        "exists": true,
+        "bytes": 3747,
+        "lines": 54
+      },
+      {
+        "path": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-3-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-3-test.promptPath",
+        "exists": true,
+        "bytes": 16599,
+        "lines": 166
+      },
+      {
+        "path": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-3-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-3-test.evidencePath",
+        "exists": true,
+        "bytes": 2481,
+        "lines": 42
+      },
+      {
+        "path": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-3-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-3-impl.promptPath",
+        "exists": true,
+        "bytes": 16169,
+        "lines": 168
+      },
+      {
+        "path": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-3-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-3-impl.evidencePath",
+        "exists": true,
+        "bytes": 2520,
+        "lines": 35
+      },
+      {
+        "path": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-4-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-4-impl.promptPath",
+        "exists": true,
+        "bytes": 15661,
+        "lines": 168
+      },
+      {
+        "path": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-4-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-4-impl.evidencePath",
+        "exists": true,
+        "bytes": 2609,
+        "lines": 35
+      },
+      {
+        "path": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/step-5-judge.prompt.md",
+        "expectedBy": "steps.5.output.judgePromptPath",
+        "exists": true,
+        "bytes": 52016,
+        "lines": 1145
+      },
+      {
+        "path": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/step-5-judge.verdict.json",
+        "expectedBy": "steps.5.output.judgeVerdictPath",
+        "exists": true,
+        "bytes": 3654,
+        "lines": 52
+      }
+    ],
+    "missingArtifacts": [],
+    "excludedInputs": [],
+    "inputs": [
+      ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/00203-us-322-bin-review-dry-run-cjs-sync-loca-step-2.md",
+      ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/00203-us-322-bin-review-dry-run-cjs-sync-loca-step-3.md",
+      ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/00203-us-322-bin-review-dry-run-cjs-sync-loca-step-5.md",
+      ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-1-test.prompt.md",
+      ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-1-test.evidence.json",
+      ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-1-impl.prompt.md",
+      ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-1-impl.evidence.json",
+      ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-2-test.prompt.md",
+      ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-2-test.evidence.json",
+      ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-2-impl.prompt.md",
+      ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-2-impl.evidence.json",
+      ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-3-test.prompt.md",
+      ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-3-test.evidence.json",
+      ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-3-impl.prompt.md",
+      ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-3-impl.evidence.json",
+      ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-4-impl.prompt.md",
+      ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-4-impl.evidence.json",
+      ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/step-5-judge.prompt.md",
+      ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/step-5-judge.verdict.json"
+    ]
+  },
+  "signals": {
+    "runId": "run-1797985187253-00203-us-322-bin-review-dry-ru",
+    "timestamps": {
+      "createdAt": "2026-12-23T00:19:48.800Z",
+      "updatedAt": "2026-12-23T01:05:10.392Z",
+      "durationMs": 2721592,
+      "steps": [
+        {
+          "step": 1,
+          "name": "derivation",
+          "status": "skipped",
+          "startedAt": "2026-12-23T00:19:48.815Z",
+          "completedAt": "2026-12-23T00:19:48.820Z"
+        },
+        {
+          "step": 2,
+          "name": "refinement",
+          "status": "completed",
+          "startedAt": "2026-12-23T00:19:48.823Z",
+          "completedAt": "2026-12-23T00:20:06.985Z"
+        },
+        {
+          "step": 3,
+          "name": "dag_generation",
+          "status": "completed",
+          "startedAt": "2026-12-23T00:20:06.992Z",
+          "completedAt": "2026-12-23T00:20:07.293Z"
+        },
+        {
+          "step": 4,
+          "name": "implementation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-23T00:40:47.262Z"
+        },
+        {
+          "step": 5,
+          "name": "scoring",
+          "status": "completed",
+          "startedAt": "2026-12-23T00:40:50.280Z",
+          "completedAt": "2026-12-23T00:41:46.548Z"
+        },
+        {
+          "step": 6,
+          "name": "delivery_commit",
+          "status": "completed",
+          "startedAt": "2026-12-23T00:41:47.074Z",
+          "completedAt": "2026-12-23T00:41:47.394Z"
+        },
+        {
+          "step": 7,
+          "name": "code_review",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": null
+        },
+        {
+          "step": 8,
+          "name": "pr_preparation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-23T01:05:10.378Z"
+        }
+      ]
+    },
+    "retries": {
+      "scoreIterations": 2,
+      "reviewIterations": 0,
+      "reviewRounds": 2,
+      "dispatchAbandonments": 0,
+      "total": 4
+    },
+    "abandonedDispatches": [],
+    "scoreIterations": {
+      "score": 10,
+      "minScore": 9,
+      "passed": true,
+      "judgeScore": 10,
+      "iteration": 2,
+      "ref": "#steps.5.output"
+    },
+    "gateRepairs": [],
+    "reviewFindings": {
+      "total": 0,
+      "open": 0,
+      "bySeverity": {},
+      "blockingCount": 0,
+      "findings": []
+    },
+    "unresolvedThreads": {
+      "available": true,
+      "active": 0,
+      "resolved": 0,
+      "pending": []
+    },
+    "missingArtifacts": [],
+    "leftover_run": [],
+    "repeated_run_invocation": [],
+    "transcript_unreadable": []
+  },
+  "candidates": [],
+  "candidateContract": {
+    "fields": [
+      "id",
+      "title",
+      "severity",
+      "category",
+      "evidence",
+      "proposedChange"
+    ],
+    "severity": [
+      "critical",
+      "high",
+      "medium",
+      "low"
+    ],
+    "category": [
+      "memory",
+      "harness-directive",
+      "reviewer-standard",
+      "automated-check",
+      "navigation-pointer",
+      "no-op-deletion"
+    ],
+    "targetScope": [
+      "upstream",
+      "consumer"
+    ]
+  },
+  "candidateMode": null,
+  "suggestedSpecifications": [],
+  "upstreamIssues": [],
+  "warnings": [],
+  "outputs": {
+    "markdown": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/run-1797985187253-00203-us-322-bin-review-dry-ru.retro.md",
+    "json": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/run-1797985187253-00203-us-322-bin-review-dry-ru.retro.json"
+  }
+}

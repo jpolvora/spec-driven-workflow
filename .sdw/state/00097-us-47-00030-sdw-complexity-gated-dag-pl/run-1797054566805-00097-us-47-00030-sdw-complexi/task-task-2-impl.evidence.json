@@ -1,0 +1,52 @@
+{
+  "taskId": "task-2-impl",
+  "status": "success",
+  "acIds": ["AC14", "AC15", "AC16", "AC17", "AC18", "AC19", "AC20", "AC21", "AC22", "AC23", "AC24", "AC25"],
+  "filesChanged": [
+    "skills/sdw-run/scripts/dag_planner.cjs",
+    "skills/sdw-run/scripts/sdw_run.cjs",
+    "skills/sdw-run/scripts/evidence_validator.cjs",
+    "skills/sdw-run/SKILL.md",
+    "skills/sdw-run/references/orchestrator_protocol.md",
+    "docs/index.html"
+  ],
+  "tests": [
+    {
+      "name": "baseline focused suites before changes (TDD red)",
+      "status": "failed",
+      "command": "node --test tests/sdw_dag_workflows.test.cjs tests/sdw_dag_micro.test.cjs tests/sdw_branch_worktree.test.cjs tests/sdw_run_dispatch.test.cjs",
+      "result": "exit 1: 60 tests, 46 pass, 14 fail (12 in sdw_dag_workflows, 2 in sdw_branch_worktree)"
+    },
+    {
+      "name": "syntax check of touched scripts",
+      "status": "passed",
+      "command": "node --check skills/sdw-run/scripts/dag_planner.cjs && node --check skills/sdw-run/scripts/sdw_run.cjs && node --check skills/sdw-run/scripts/evidence_validator.cjs",
+      "result": "exit 0"
+    },
+    {
+      "name": "required focused suites after changes",
+      "status": "passed",
+      "command": "node --test tests/sdw_dag_workflows.test.cjs tests/sdw_dag_micro.test.cjs tests/sdw_branch_worktree.test.cjs tests/sdw_run_dispatch.test.cjs",
+      "result": "exit 0: 60 tests, 60 pass, 0 fail"
+    },
+    {
+      "name": "extended focused suites including legacy DAG and site island",
+      "status": "passed",
+      "command": "node --test tests/sdw_dag_workflows.test.cjs tests/sdw_dag_micro.test.cjs tests/sdw_branch_worktree.test.cjs tests/sdw_run_dispatch.test.cjs tests/sdw_run.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "exit 0: 92 tests, 91 pass, 1 skipped (manual post-deploy AC14), 0 fail"
+    },
+    {
+      "name": "full test suite",
+      "status": "failed",
+      "command": "npm test",
+      "result": "exit 1: 935 tests, 933 pass, 1 skipped, 1 fail (sdw_retro 00047 AC2 zstd transcript)"
+    },
+    {
+      "name": "zstd failure reproduced on pristine HEAD archive",
+      "status": "failed",
+      "command": "node --test tests/sdw_retro.test.cjs (in git archive of HEAD 04afdfb under /tmp/opencode/baseline-00097, removed after run)",
+      "result": "exit 1: 30 tests, 29 pass, 1 fail, same 00047 AC2 zstd failure; pre-existing on baseline, unrelated to this task"
+    }
+  ],
+  "summary": "Planner now emits splitProposal with tasksNeeded/cap on cap refusal, fileDisjointness pairs, execMode sequential with levels, taskCount, and per-task level/parallelizable flags; sdw_run adds a pure dag preview subcommand (human and --json), prints the split proposal and writes no plan tasks on cap refusal, rejects task-finish evidence claiming criteria still assigned to a pending task, reports Queue depth in status, and skips worktrees only for single-unit/low plans; skill docs state the classifier thresholds and cap behavior and the site island was regenerated. Deviations: touchpoint escalation stays at >5 ACs (legacy sdw_run AC7 test pins a 6-AC multi-touchpoint spec as complex, so the spec-text >=7 floor was not aligned), and the evidence fence still allows re-citing already-completed tasks' criteria (legacy dispatch fixtures rely on it; claiming pending tasks' criteria is rejected)."
+}

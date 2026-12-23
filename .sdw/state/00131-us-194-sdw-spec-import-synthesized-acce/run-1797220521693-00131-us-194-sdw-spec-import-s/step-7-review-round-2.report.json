@@ -1,0 +1,62 @@
+{
+  "passed": false,
+  "blockingCount": 2,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "closed-lexicon-absence-treated-as-noun-phrase-proof-double-verb-shall-response",
+      "file": "skills/sdw-spec/scripts/spec_creator.cjs",
+      "line": 180,
+      "evidence": "The round-1 contract (comment at spec_creator.cjs:172-174: 'a closed verb lexicon cannot prove that an unlisted verb is absent') is violated by the two places that still use lexicon absence as positive evidence. (a) EARS path: isParticipleWord (175-181) declares any unlisted -ed/-ing word a participle, so isNounPhraseResponse (188) treats a verb-led response as a noun phrase and normalizeEarsCriterion (261-262) inserts 'ensure': 'The system shall proceed with the import.' -> 'The system shall ensure proceed with the import.'; 'The system shall exceed the configured timeout' -> 'The system shall ensure exceed the configured timeout'; 'The system shall succeed or fail loudly' -> 'The system shall ensure succeed or fail loudly'. proceed/succeed/exceed are absent from IMPERATIVE_VERBS, EARS_RESPONSE_VERBS and SHALL_RESPONSE_OPENERS (verified programmatically). This is the exact defect class of round-1 CR-001 (authored EARS rewritten into an ungrammatical double-verb shall-clause by the closed lexicon); it passes earsViolation silently. (b) Sketch/When path: classifySketchItem (217) defaults every unlisted head to 'noun', so toEarsCriterion (308) and asShallResponse (245) wrap verb-led items with 'ensure' instead of flagging them: end-to-end import probe (extractAcceptanceCriteria on '- [ ] Mirror remote tracker state into the index' / '- [ ] Rerun failed tests') yields 'The system shall ensure mirror remote tracker state into the index' and 'The system shall ensure rerun failed tests'; 'When import runs, mirror remote tracker state' yields 'When import runs, the system shall ensure mirror remote tracker state'. diff/rerun/triage/gate/throttle/dedupe/converge/backfill are also unlisted. Spec grounding: AC1 authorizes inserting an operative verb only for 'a verbless or noun-phrase response' (these responses are neither), and AC2 requires the scaffold-grilling flag when the noun-phrase and imperative readings 'cannot be told apart', which the code's own comment at 173-174 concedes is the case for unlisted verbs. Round-1 CR-001 evidence named the identical 'shall ensure mirror remote tracker state into the index' output as malformed; it is still reachable, now from the sketch path plus the -ed/-ing EARS residual. Current corpus impact measured at 0 of 1267 AC lines (probe: 11 rewrites, all deterministic noun-phrase/participle repairs, 0 suffix-only, 0 'ensure <verb>'), so graded warning rather than critical.",
+      "suggestedFix": "-  return !SHALL_RESPONSE_OPENERS.has(bare);\n+  // An -ed/-ing lead is only a participle when the next token cannot be its\n+  // object: 'existing import tests' repairs, 'proceed with the import' and\n+  // 'exceed the configured timeout' are verb-first authored text.\n+  return !SHALL_RESPONSE_OPENERS.has(bare);\n\n(isNounPhraseResponse: before accepting a participle lead, check the following token; if it is a preposition or determiner ('with', 'to', 'into', 'from', 'for', 'or', 'the', 'a', 'an'), return false so the authored response passes through verbatim.)\n\n-  if (!parts.some((part) => SHALL_RESPONSE_OPENERS.has(part))) return 'noun';\n+  // Absence from the closed lexicon proves nothing: unproven heads are\n+  // ambiguous and get the quoted scaffold flag (AC2), noun-phrase shapes\n+  // still prove themselves in isNounPhraseResponse.\n+  if (!parts.some((part) => SHALL_RESPONSE_OPENERS.has(part))) {\n+    return isNounPhraseResponse(value) ? 'noun' : 'ambiguous';\n+  }\n\n(Pinned tests still hold under this fix: 'When import runs, baseline table reproduced' stays 'ensure baseline table reproduced' because the trailing-participle shape proves 'noun'; 'Baseline table reproduced with a documented, rerunnable method' and 'Candidate F gated by prototype or desk check' become flagged, which AC2's acceptableAc gate accepts.)",
+      "otherLocations": [
+        "skills/sdw-spec/scripts/spec_creator.cjs:217",
+        "skills/sdw-spec/scripts/spec_creator.cjs:245",
+        "skills/sdw-spec/scripts/spec_creator.cjs:308",
+        "tests/sdw_spec_import_synthesized_ac.test.cjs:81"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "negation-headed-sketch-item-concatenated-raw-after-shall-fails-ac1",
+      "file": "skills/sdw-spec/scripts/spec_creator.cjs",
+      "line": 216,
+      "evidence": "classifySketchItem returns 'imperative' for any head in COPULA_OPENERS (164-167), which includes bare negation 'not'/'never', with no predicate evidence; toEarsCriterion (299) then concatenates the raw item after the shall prefix. End-to-end import probe: extractAcceptanceCriteria on '- [ ] Not applicable' returns 'Not applicable' and toEarsCriterion emits 'The system shall not applicable'; 'Not supported on Windows' emits 'The system shall not supported on Windows'. Both responses open with 'not', which the delivery's own AC1 gate does not accept as an operative verb (tests/sdw_spec_import_synthesized_ac.test.cjs:81-95 SHALL_RESPONSE_VERBS contains no 'not'), and neither carries the scaffold flag, so the emitted criterion violates AC1: 'the system shall ensure every emitted criterion opens with an operative verb or carries an explicit scaffold-grilling flag'. The same output also violates AC2's never-concatenate-raw clause for a verbless fragment. Sibling shapes probed in the same area: 'Never leave a half-written spec' is handled correctly (LEADING_ADVERBS skip at 207 lands on listed 'leave' + determiner 'a' -> imperative), 'Have a documented rerun path' and 'Preserve the existing behavior' are grammatical imperatives, and the EARS path never reaches this classifier, so only bare-negation heads ('not ...') produce the raw splice.",
+      "suggestedFix": "-  if (parts.some((part) => COPULA_OPENERS.has(part))) return 'imperative';\n+  if (parts.some((part) => COPULA_OPENERS.has(part))) {\n+    // 'be'/'have'/... open a shall-response directly; bare negation only does\n+    // when a verb follows ('not be retried'), never before a fragment\n+    // ('Not applicable').\n+    if (parts.includes('not') || parts.includes('never')) {\n+      const following = (tokens[cursor + 1] || '').toLowerCase().replace(/[^a-z']/g, '');\n+      return SHALL_RESPONSE_OPENERS.has(following) ? 'imperative' : 'ambiguous';\n+    }\n+    return 'imperative';\n+  }\n\n('Not applicable' then emits the quoted flagged form 'The system shall ensure the scaffold item \"Not applicable\" is grilled before implementation (scaffold: ...)', which passes the AC1 gate; no pinned test covers a 'not'-headed sketch item.)",
+      "otherLocations": [
+        "skills/sdw-spec/scripts/spec_creator.cjs:299",
+        "skills/sdw-spec/scripts/spec_creator.cjs:164-167",
+        "tests/sdw_spec_import_synthesized_ac.test.cjs:81"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "residual-duplicate-lexicon-entries-across-imperative-and-ears-lists",
+      "file": "skills/sdw-spec/scripts/spec_creator.cjs",
+      "line": 57,
+      "evidence": "Partial remainder of round-1 CR-003's duplicate-lexicon note: the fix removed hasOperativeVerb and the 'apply'/'preserve' repeats, but five words are still asserted twice with different intended meanings, 'keep', 'load', 'record', 'render', 'run' appear in both IMPERATIVE_VERBS (52-63, 'imperative sketch verbs') and EARS_RESPONSE_VERBS (77-100, 'the wider shall-response lexicon'), which keeps the two overlapping lexicons harder to audit than the round-1 finding asked for. Runtime impact is nil (SHALL_RESPONSE_OPENERS is a Set), so this is informational.",
+      "suggestedFix": "-  'implement', 'include', 'invoke', 'keep', 'list', 'load', 'log', 'make',\n+  'implement', 'include', 'invoke', 'list', 'log', 'make',\n (drop the five words from one of the two lists; they remain in the union via SHALL_RESPONSE_OPENERS, so classification behavior is unchanged)",
+      "otherLocations": [
+        "skills/sdw-spec/scripts/spec_creator.cjs:87",
+        "skills/sdw-spec/scripts/spec_creator.cjs:89",
+        "skills/sdw-spec/scripts/spec_creator.cjs:93",
+        "skills/sdw-spec/scripts/spec_creator.cjs:94",
+        "skills/sdw-spec/scripts/spec_creator.cjs:96"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-004",
+      "defectClass": "unescaped-quotes-in-flagged-scaffold-response",
+      "file": "skills/sdw-spec/scripts/spec_creator.cjs",
+      "line": 232,
+      "evidence": "flaggedSketchResponse interpolates the raw item between double quotes with no escaping, so a checklist item that itself contains quotes produces a nested, unreadable scaffold marker: toEarsCriterion('output \"sdw-spec loaded.\" as the canonical header') emits 'The system shall ensure the scaffold item \"output \"sdw-spec loaded.\" as the canonical header\" is grilled before implementation (scaffold: ...)'. The output still passes earsViolation (quotes are outside the EARS regex), so the defect is confined to the grilling marker a human reads, but the marker no longer delimits the quoted item unambiguously. Reachable through the import path whenever an acceptance-sketch item quotes a string literal.",
+      "suggestedFix": " function flaggedSketchResponse(text) {\n-  return `ensure the scaffold item \"${text}\" is grilled before implementation`;\n+  const quoted = String(text).replace(/\"/g, \"'\");\n+  return `ensure the scaffold item \"${quoted}\" is grilled before implementation`;\n }",
+      "otherLocations": [],
+      "severity": "info"
+    }
+  ],
+  "summary": "Round 2 verdict: 2 blocking warnings, 2 info. Round-1 fixes verified empirically under pinned Node 22.23.5 with NODE_TEST_CONTEXT unset: corpus probe over 1267 AC lines in .sdw/specs rewrites 11 (down from 656), 0 suffix-only changes, 0 'ensure <verb>' outputs, and all 11 are deterministic noun-phrase/participle repairs; every round-1 CR-001 authored probe ('mirror ... into the index', 'never regress', 'drop new items', 'restore session state', 'support matrix with documented mappings', 'still exit 0.', 'keep untracked files unchanged') passes through verbatim; CR-002 items emit the quoted scaffold form with no 'shall ensure validate|reject|add|normalize'; hasOperativeVerb is gone. New findings: (CR-001, warning) lexicon absence is still used as noun-phrase proof, so authored EARS responses opening with unlisted -ed verbs ('shall proceed with the import' -> 'shall ensure proceed with the import') and unlisted-verb sketch items ('Rerun failed tests' -> 'The system shall ensure rerun failed tests', no flag) produce the double-verb shape round-1 condemned, outside AC1's verbless/noun-phrase repair authorization and without AC2's flag; (CR-002, warning) 'not'-headed sketch items are classified imperative and concatenated raw ('Not applicable' -> 'The system shall not applicable'), which fails the delivery's own AC1 operative-verb gate. Verification evidence: npm test 1427 pass / 0 fail / 1 skip (the round-1 pre-existing sdw_github_actions failure is fixed by the workflow+test default-model update); tests/sdw_spec_import_synthesized_ac.test.cjs 9/9 pass; validate_spec authoring PASS on 00131; sdw-rules doctor PASS (15 skills, 0 violations); sdw-config check PASS (all llmConfig models canonical, exit 0); memo present and searched ('spec_creator toEarsCriterion EARS ensure verb lexicon' returned no matching records, no skip recorded). Working tree clean, no git mutations performed, only the report file written."
+}

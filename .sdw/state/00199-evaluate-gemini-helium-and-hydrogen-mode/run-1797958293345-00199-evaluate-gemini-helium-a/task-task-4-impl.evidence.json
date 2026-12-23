@@ -1,0 +1,46 @@
+{
+  "taskId": "task-4-impl",
+  "status": "success",
+  "acIds": [],
+  "filesChanged": [
+    "FEATURES.md",
+    "skills/sdw-config/references/llm_config_migration.md"
+  ],
+  "exactFileWaivers": [
+    {
+      "path": "skills/sdw-run/references/orchestrator_protocol.md",
+      "reason": "Already updated by task-3-impl with the Antigravity session markers, agy -p dispatch contract, optional --output-format json / --json-schema note, and never-default --dangerously-skip-permissions; verified clean with no absolute OS paths or unverified version pins."
+    },
+    {
+      "path": "tests/sdw_harness_adapters.test.cjs",
+      "reason": "Test files are prohibited from modification in implementation tasks."
+    },
+    {
+      "path": ".sdw/config.json",
+      "reason": "Explicitly excluded from edits by task instructions and spec Out of Scope."
+    }
+  ],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "tests/sdw_harness_adapters.test.cjs",
+      "status": "passed",
+      "command": "node --test tests/sdw_harness_adapters.test.cjs",
+      "result": "exit 0; 68/68 passed (0 failed, 0 skipped)"
+    },
+    {
+      "name": "tests/sdw_config_models.test.cjs",
+      "status": "passed",
+      "command": "node --test tests/sdw_config_models.test.cjs",
+      "result": "exit 0; 15/15 passed (0 failed, 0 skipped)"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0; 15 skills verified with 0 violations"
+    }
+  ],
+  "summary": "Added a concrete harness.effortVariants JSON snippet to skills/sdw-config/references/llm_config_migration.md alongside existing Profiles A/B/C and agy models caveat, updated FEATURES.md minimally to reflect the new antigravity flags (--disable-slash-commands, role-based --mode, --print-timeout, effort-suffix omission) and agy models catalog fallback while preserving the exact 'agy -p --effort' substring, and verified skills/sdw-run/references/orchestrator_protocol.md section 11 matches implemented behavior with zero absolute OS paths or unverified version pins. Invariants checked: FEATURES.md 'agy -p --effort' test assertion in tests/sdw_harness_adapters.test.cjs, agy flags in skills/sdw-run/scripts/harness_adapters.cjs, and agy models precedence in skills/sdw-config/scripts/sdw_config.cjs; sibling writers checked: none for these documentation files."
+}

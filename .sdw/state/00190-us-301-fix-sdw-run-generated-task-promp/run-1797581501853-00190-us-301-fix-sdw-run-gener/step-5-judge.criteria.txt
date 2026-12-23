@@ -1,0 +1,6 @@
+- AC1: The system shall not instruct a subagent-mode worker to run `task finish` in its generated prompt; the prompt shall state that the parent/host submits `task finish` from the evidence path after the worker report.
+- AC2: The system shall render command-mode prompt submission instructions matching the audited command-mode contract, with the owning submitter named explicitly.
+- AC3: The system shall keep generated prompts internally consistent: the Report Contract and the terminal submission section shall name the same submitter and the same next action.
+- AC4: When a subagent worker writes evidence and reports, the host-submitted `task finish` shall accept and checkpoint exactly once, as today.
+- AC5: The system shall keep prompt rendering deterministic per mode, and prompt-hash pin tests shall pass with pins updated only where the ownership wording intentionally changed.
+- AC6: The system shall pass the full `npm test` suite on Node 22.

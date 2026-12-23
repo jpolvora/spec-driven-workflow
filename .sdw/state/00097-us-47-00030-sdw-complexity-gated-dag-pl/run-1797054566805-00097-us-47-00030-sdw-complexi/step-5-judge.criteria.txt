@@ -1,0 +1,25 @@
+- AC1: The system shall classify every refined specification as low, standard, or complex complexity.
+- AC2: When the classifier runs, the system shall consume declared acceptance criteria plus Step 2 blueprint target files.
+- AC3: If the acceptance count is four or fewer, then the system shall assign low complexity.
+- AC4: If the acceptance count is between five and ten, then the system shall assign standard complexity.
+- AC5: If the acceptance count exceeds ten, then the system shall assign complex complexity.
+- AC6: If touchpoints reach three while acceptance count reaches seven, then the system shall assign complex complexity.
+- AC7: When complexity is low, the system shall emit exactly one execution unit for subagent dispatch (one task, or one test-author plus one implementation task when test segregation is enabled).
+- AC8: When complexity is standard, the system shall emit exactly two execution units using the foundation-plus-integration split (each unit is one task, or one test-author plus one implementation task when test segregation is enabled).
+- AC9: When complexity is complex, the system shall emit between three and five execution units.
+- AC10: When complexity is complex, the system shall order acceptance criteria by declaration order with at most five per execution unit.
+- AC11: When complexity is complex, the system shall slice production target files by blueprint order with at most three per execution unit, assigning any remainder to the last unit.
+- AC12: The system shall assign every acceptance criterion to exactly one execution unit.
+- AC13: If decomposition needs more than five execution units, then the system shall refuse the plan with a non-zero exit.
+- AC14: When the cap refuses a plan, the system shall emit a split proposal naming two focused specifications.
+- AC15: When decomposition completes, the system shall compute file disjointness across task pairs.
+- AC16: The system shall record execMode with wave levels with parallelizable flags in the DAG plan.
+- AC17: While parallelizable tasks exist, the system shall keep one-task-at-a-time dispatch.
+- AC18: The system shall record complexity with task count with dependencies with execMode in run state.
+- AC19: The system shall provide a dag preview subcommand printing the plan without side effects.
+- AC20: When dag preview executes with json flag, the system shall emit task identifiers with dependencies with file lists.
+- AC21: When a task is dispatched, the system shall limit its prompt to assigned acceptance criteria.
+- AC22: When task finish receives out-of-scope acceptance evidence, the system shall reject the submission.
+- AC23: While tasks remain incomplete, the system shall report remaining queue depth in status.
+- AC24: The system shall document classifier thresholds with cap behavior in skill docs.
+- AC25: The system shall cover classifier with grouping with cap using tests.

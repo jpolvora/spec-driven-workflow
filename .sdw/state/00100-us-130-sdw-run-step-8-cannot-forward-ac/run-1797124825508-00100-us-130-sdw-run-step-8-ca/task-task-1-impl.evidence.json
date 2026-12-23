@@ -1,0 +1,31 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": [
+    "AC1"
+  ],
+  "filesChanged": [
+    "skills/sdw-run/scripts/sdw_run.cjs"
+  ],
+  "tests": [
+    {
+      "name": "focused ack-prepare tests (baseline before fix)",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --test tests/sdw_run_ack_prepare.test.cjs",
+      "result": "exit 1; 5 tests, 1 pass, 4 fail (failing-first baseline)"
+    },
+    {
+      "name": "focused ack-prepare tests (after fix)",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --check skills/sdw-run/scripts/sdw_run.cjs && node --test tests/sdw_run_ack_prepare.test.cjs",
+      "result": "exit 0; 5 tests, 5 pass, 0 fail"
+    },
+    {
+      "name": "full test suite",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; npm test",
+      "result": "exit 0; 959 tests, 958 pass, 0 fail, 1 skipped"
+    }
+  ],
+  "summary": "sdw-run now parses --ack-prepare (space and = forms) for run/resume, exports parseArgs, documents the flag in help, validates that a non-empty note is present, and forwards --ack-prepare \"<note>\" verbatim as one argv element to sdw-ship-pr at Step 8 only when supplied."
+}

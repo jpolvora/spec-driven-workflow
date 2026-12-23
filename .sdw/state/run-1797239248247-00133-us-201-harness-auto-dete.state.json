@@ -1,0 +1,1838 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797239248247-00133-us-201-harness-auto-dete",
+  "specSlug": "00133-us-201-harness-auto-detection-add-agy-d",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00133-us-201-harness-auto-detection-add-agy-d.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-14T09:07:29.032Z",
+  "updatedAt": "2026-12-14T10:10:15.303Z",
+  "baseCommit": "16e74031519f41bf05f3f511f16705a5d2adbefe",
+  "refineMode": false,
+  "deliveryCommitCreated": true,
+  "branch": "feature/00133-us-201-harness-auto-detection-add-agy-d",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00133-us-201-harness-auto-detection-add-agy-d",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "synced",
+    "reason": null,
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-14T10:10:11.912Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "a84742ae3cccf3dd6aa45078ef228b620bb689f9",
+  "reviewCommit": "a84742ae3cccf3dd6aa45078ef228b620bb689f9",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "00133-us-201-harness-auto-detection-add-agy-d — Test Authoring (Core Logic & Foundation)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_harness_adapters.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix.",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are authoring tests for Task 1 of \"00133-us-201-harness-auto-detection-add-agy-d\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When an adapter name is given as a canonical id or a registered alias (`agy`, `antigravity`, `dsh`, `deepseek-harness`, `muse`, `meta-muse`, `grok`, `cursor`, `cursor-cli`, `cursor-sdk`, `cursor-sdk-engine`, `opencode`, `opencode2`, `claude`, `claude-code`, `unknown`, `generic`), the system shall resolve it to the documented canonical adapter.\n- AC2: When only the markers of one adapter are present, the system shall detect that adapter, with a per-adapter test setting only those markers.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "00133-us-201-harness-auto-detection-add-agy-d — Core Logic & Foundation",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-run/scripts/harness_adapters.cjs",
+        ".github/workflows/agentic-code-review.yml",
+        "skills/sdw-run/references/orchestrator_protocol.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix.",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are implementing Task 1 for \"00133-us-201-harness-auto-detection-add-agy-d\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When an adapter name is given as a canonical id or a registered alias (`agy`, `antigravity`, `dsh`, `deepseek-harness`, `muse`, `meta-muse`, `grok`, `cursor`, `cursor-cli`, `cursor-sdk`, `cursor-sdk-engine`, `opencode`, `opencode2`, `claude`, `claude-code`, `unknown`, `generic`), the system shall resolve it to the documented canonical adapter.\n- AC2: When only the markers of one adapter are present, the system shall detect that adapter, with a per-adapter test setting only those markers.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    },
+    {
+      "id": "task-2-test",
+      "role": "test_author",
+      "title": "00133-us-201-harness-auto-detection-add-agy-d — Test Authoring (Workflows & Integration)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC3",
+        "AC4"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_harness_adapters.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix.",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are authoring tests for Task 2 of \"00133-us-201-harness-auto-detection-add-agy-d\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC3: When markers of more than one adapter match, the system shall resolve the winner by the documented precedence order and diagnostics shall name every matching adapter and marker.\n- AC4: When no adapter markers match, the system shall resolve to `generic` and diagnostics shall list the inspected markers.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    },
+    {
+      "id": "task-2-impl",
+      "role": "implementation",
+      "title": "00133-us-201-harness-auto-detection-add-agy-d — Workflows & Integration",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC3",
+        "AC4"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-config/references/config.schema.json",
+        "skills/sdw-router/references/consumer_agents_setup.md",
+        "skills/sdw-rules/scripts/sdw_rules.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix.",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are implementing Task 2 for \"00133-us-201-harness-auto-detection-add-agy-d\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC3: When markers of more than one adapter match, the system shall resolve the winner by the documented precedence order and diagnostics shall name every matching adapter and marker.\n- AC4: When no adapter markers match, the system shall resolve to `generic` and diagnostics shall list the inspected markers.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    },
+    {
+      "id": "task-3-test",
+      "role": "test_author",
+      "title": "00133-us-201-harness-auto-detection-add-agy-d — Test Authoring (Task 3)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC5",
+        "AC6"
+      ],
+      "level": 2,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_harness_adapters.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix.",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are authoring tests for Task 3 of \"00133-us-201-harness-auto-detection-add-agy-d\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC5: When harness diagnostics are requested for a task context, the system shall name the resolved adapter, the matched marker (or none), and the emitted dispatch command.\n- AC6: The system shall drive `VALID_ADAPTERS` and the `harness.adapter` config schema enum from the one registry, so no adapter id or alias exists in one place but not another.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    },
+    {
+      "id": "task-3-impl",
+      "role": "implementation",
+      "title": "00133-us-201-harness-auto-detection-add-agy-d — Task 3",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC5",
+        "AC6"
+      ],
+      "level": 2,
+      "parallelizable": false,
+      "dependencies": [
+        "task-3-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        ".sdw/specs/00078-sdw-harness-adapters-and-agent-agnostic-dispatch.md",
+        ".sdw/specs/00091-feat-add-dsh-deepseek-harness-as-an-auto.md",
+        ".sdw/specs/00022-sdw-harness-diagnostics.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix.",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are implementing Task 3 for \"00133-us-201-harness-auto-detection-add-agy-d\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC5: When harness diagnostics are requested for a task context, the system shall name the resolved adapter, the matched marker (or none), and the emitted dispatch command.\n- AC6: The system shall drive `VALID_ADAPTERS` and the `harness.adapter` config schema enum from the one registry, so no adapter id or alias exists in one place but not another.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    },
+    {
+      "id": "task-4-test",
+      "role": "test_author",
+      "title": "00133-us-201-harness-auto-detection-add-agy-d — Test Authoring (Task 4)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC7"
+      ],
+      "level": 3,
+      "parallelizable": false,
+      "dependencies": [
+        "task-3-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_harness_adapters.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix.",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are authoring tests for Task 4 of \"00133-us-201-harness-auto-detection-add-agy-d\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC7: The system shall pass `node skills/sdw-rules/scripts/sdw_rules.cjs doctor` and `npm test`.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    },
+    {
+      "id": "task-4-impl",
+      "role": "implementation",
+      "title": "00133-us-201-harness-auto-detection-add-agy-d — Task 4",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC7"
+      ],
+      "level": 3,
+      "parallelizable": false,
+      "dependencies": [
+        "task-4-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        ".sdw/config.schema.json",
+        "skills/sdw-config/scripts/sdw_config.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix.",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are implementing Task 4 for \"00133-us-201-harness-auto-detection-add-agy-d\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC7: The system shall pass `node skills/sdw-rules/scripts/sdw_rules.cjs doctor` and `npm test`.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00133-us-201-harness-auto-detection-add-agy-d/run-1797239248247-00133-us-201-harness-auto-dete",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-14T09:07:29.035Z",
+      "completedAt": "2026-12-14T09:07:29.038Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-14T09:07:29.039Z",
+      "completedAt": "2026-12-14T09:07:29.045Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-run/scripts/harness_adapters.cjs",
+            ".github/workflows/agentic-code-review.yml",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "skills/sdw-config/references/config.schema.json",
+            "skills/sdw-router/references/consumer_agents_setup.md",
+            "skills/sdw-rules/scripts/sdw_rules.cjs",
+            ".sdw/specs/00078-sdw-harness-adapters-and-agent-agnostic-dispatch.md",
+            ".sdw/specs/00091-feat-add-dsh-deepseek-harness-as-an-auto.md",
+            ".sdw/specs/00022-sdw-harness-diagnostics.md",
+            ".sdw/config.schema.json",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "tests/sdw_harness_adapters.test.cjs"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      },
+      "artifact": ".sdw/state/00133-us-201-harness-auto-detection-add-agy-d/run-1797239248247-00133-us-201-harness-auto-dete/00133-us-201-harness-auto-detection-add-agy-d-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-14T09:07:29.046Z",
+      "completedAt": "2026-12-14T09:07:29.059Z",
+      "output": {
+        "complexity": {
+          "acCount": 7,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "complex",
+          "isComplex": true
+        },
+        "execMode": "sequential",
+        "taskCount": 4,
+        "totalTasks": 8,
+        "levels": [
+          [
+            "task-1-test",
+            "task-1-impl"
+          ],
+          [
+            "task-2-test",
+            "task-2-impl"
+          ],
+          [
+            "task-3-test",
+            "task-3-impl"
+          ],
+          [
+            "task-4-test",
+            "task-4-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-4-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-4-impl"
+            ],
+            [
+              "task-3-impl",
+              "task-4-impl"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "taskFileDisjointness": {
+          "disjoint": false,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ],
+            [
+              "task-1-test",
+              "task-2-impl"
+            ],
+            [
+              "task-1-test",
+              "task-3-impl"
+            ],
+            [
+              "task-1-test",
+              "task-4-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-2-test"
+            ],
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-3-test"
+            ],
+            [
+              "task-1-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-4-test"
+            ],
+            [
+              "task-1-impl",
+              "task-4-impl"
+            ],
+            [
+              "task-2-test",
+              "task-2-impl"
+            ],
+            [
+              "task-2-test",
+              "task-3-impl"
+            ],
+            [
+              "task-2-test",
+              "task-4-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-3-test"
+            ],
+            [
+              "task-2-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-4-test"
+            ],
+            [
+              "task-2-impl",
+              "task-4-impl"
+            ],
+            [
+              "task-3-test",
+              "task-3-impl"
+            ],
+            [
+              "task-3-test",
+              "task-4-impl"
+            ],
+            [
+              "task-3-impl",
+              "task-4-test"
+            ],
+            [
+              "task-3-impl",
+              "task-4-impl"
+            ],
+            [
+              "task-4-test",
+              "task-4-impl"
+            ]
+          ],
+          "overlappingPairs": [
+            [
+              "task-1-test",
+              "task-2-test"
+            ],
+            [
+              "task-1-test",
+              "task-3-test"
+            ],
+            [
+              "task-1-test",
+              "task-4-test"
+            ],
+            [
+              "task-2-test",
+              "task-3-test"
+            ],
+            [
+              "task-2-test",
+              "task-4-test"
+            ],
+            [
+              "task-3-test",
+              "task-4-test"
+            ]
+          ]
+        },
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00133-us-201-harness-auto-detection-add-agy-d — Test Authoring (Core Logic & Foundation)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_harness_adapters.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix.",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are authoring tests for Task 1 of \"00133-us-201-harness-auto-detection-add-agy-d\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When an adapter name is given as a canonical id or a registered alias (`agy`, `antigravity`, `dsh`, `deepseek-harness`, `muse`, `meta-muse`, `grok`, `cursor`, `cursor-cli`, `cursor-sdk`, `cursor-sdk-engine`, `opencode`, `opencode2`, `claude`, `claude-code`, `unknown`, `generic`), the system shall resolve it to the documented canonical adapter.\n- AC2: When only the markers of one adapter are present, the system shall detect that adapter, with a per-adapter test setting only those markers.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00133-us-201-harness-auto-detection-add-agy-d — Core Logic & Foundation",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-run/scripts/harness_adapters.cjs",
+              ".github/workflows/agentic-code-review.yml",
+              "skills/sdw-run/references/orchestrator_protocol.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix.",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are implementing Task 1 for \"00133-us-201-harness-auto-detection-add-agy-d\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When an adapter name is given as a canonical id or a registered alias (`agy`, `antigravity`, `dsh`, `deepseek-harness`, `muse`, `meta-muse`, `grok`, `cursor`, `cursor-cli`, `cursor-sdk`, `cursor-sdk-engine`, `opencode`, `opencode2`, `claude`, `claude-code`, `unknown`, `generic`), the system shall resolve it to the documented canonical adapter.\n- AC2: When only the markers of one adapter are present, the system shall detect that adapter, with a per-adapter test setting only those markers.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          },
+          {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00133-us-201-harness-auto-detection-add-agy-d — Test Authoring (Workflows & Integration)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC3",
+              "AC4"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_harness_adapters.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix.",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are authoring tests for Task 2 of \"00133-us-201-harness-auto-detection-add-agy-d\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC3: When markers of more than one adapter match, the system shall resolve the winner by the documented precedence order and diagnostics shall name every matching adapter and marker.\n- AC4: When no adapter markers match, the system shall resolve to `generic` and diagnostics shall list the inspected markers.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          },
+          {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00133-us-201-harness-auto-detection-add-agy-d — Workflows & Integration",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC3",
+              "AC4"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-config/references/config.schema.json",
+              "skills/sdw-router/references/consumer_agents_setup.md",
+              "skills/sdw-rules/scripts/sdw_rules.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix.",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are implementing Task 2 for \"00133-us-201-harness-auto-detection-add-agy-d\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC3: When markers of more than one adapter match, the system shall resolve the winner by the documented precedence order and diagnostics shall name every matching adapter and marker.\n- AC4: When no adapter markers match, the system shall resolve to `generic` and diagnostics shall list the inspected markers.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          },
+          {
+            "id": "task-3-test",
+            "role": "test_author",
+            "title": "00133-us-201-harness-auto-detection-add-agy-d — Test Authoring (Task 3)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC5",
+              "AC6"
+            ],
+            "level": 2,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_harness_adapters.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix.",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are authoring tests for Task 3 of \"00133-us-201-harness-auto-detection-add-agy-d\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC5: When harness diagnostics are requested for a task context, the system shall name the resolved adapter, the matched marker (or none), and the emitted dispatch command.\n- AC6: The system shall drive `VALID_ADAPTERS` and the `harness.adapter` config schema enum from the one registry, so no adapter id or alias exists in one place but not another.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          },
+          {
+            "id": "task-3-impl",
+            "role": "implementation",
+            "title": "00133-us-201-harness-auto-detection-add-agy-d — Task 3",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC5",
+              "AC6"
+            ],
+            "level": 2,
+            "parallelizable": false,
+            "dependencies": [
+              "task-3-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              ".sdw/specs/00078-sdw-harness-adapters-and-agent-agnostic-dispatch.md",
+              ".sdw/specs/00091-feat-add-dsh-deepseek-harness-as-an-auto.md",
+              ".sdw/specs/00022-sdw-harness-diagnostics.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix.",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are implementing Task 3 for \"00133-us-201-harness-auto-detection-add-agy-d\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC5: When harness diagnostics are requested for a task context, the system shall name the resolved adapter, the matched marker (or none), and the emitted dispatch command.\n- AC6: The system shall drive `VALID_ADAPTERS` and the `harness.adapter` config schema enum from the one registry, so no adapter id or alias exists in one place but not another.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          },
+          {
+            "id": "task-4-test",
+            "role": "test_author",
+            "title": "00133-us-201-harness-auto-detection-add-agy-d — Test Authoring (Task 4)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC7"
+            ],
+            "level": 3,
+            "parallelizable": false,
+            "dependencies": [
+              "task-3-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_harness_adapters.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix.",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are authoring tests for Task 4 of \"00133-us-201-harness-auto-detection-add-agy-d\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC7: The system shall pass `node skills/sdw-rules/scripts/sdw_rules.cjs doctor` and `npm test`.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          },
+          {
+            "id": "task-4-impl",
+            "role": "implementation",
+            "title": "00133-us-201-harness-auto-detection-add-agy-d — Task 4",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC7"
+            ],
+            "level": 3,
+            "parallelizable": false,
+            "dependencies": [
+              "task-4-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              ".sdw/config.schema.json",
+              "skills/sdw-config/scripts/sdw_config.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix.",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are implementing Task 4 for \"00133-us-201-harness-auto-detection-add-agy-d\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC7: The system shall pass `node skills/sdw-rules/scripts/sdw_rules.cjs doctor` and `npm test`.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00133-us-201-harness-auto-detection-add-agy-d/run-1797239248247-00133-us-201-harness-auto-dete/00133-us-201-harness-auto-detection-add-agy-d-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00133-us-201-harness-auto-detection-add-agy-d — Test Authoring (Core Logic & Foundation)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_harness_adapters.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are authoring tests for Task 1 of \"00133-us-201-harness-auto-detection-add-agy-d\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When an adapter name is given as a canonical id or a registered alias (`agy`, `antigravity`, `dsh`, `deepseek-harness`, `muse`, `meta-muse`, `grok`, `cursor`, `cursor-cli`, `cursor-sdk`, `cursor-sdk-engine`, `opencode`, `opencode2`, `claude`, `claude-code`, `unknown`, `generic`), the system shall resolve it to the documented canonical adapter.\n- AC2: When only the markers of one adapter are present, the system shall detect that adapter, with a per-adapter test setting only those markers.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00133-us-201-harness-auto-detection-add-agy-d — Core Logic & Foundation",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-run/scripts/harness_adapters.cjs",
+            ".github/workflows/agentic-code-review.yml",
+            "skills/sdw-run/references/orchestrator_protocol.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are implementing Task 1 for \"00133-us-201-harness-auto-detection-add-agy-d\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When an adapter name is given as a canonical id or a registered alias (`agy`, `antigravity`, `dsh`, `deepseek-harness`, `muse`, `meta-muse`, `grok`, `cursor`, `cursor-cli`, `cursor-sdk`, `cursor-sdk-engine`, `opencode`, `opencode2`, `claude`, `claude-code`, `unknown`, `generic`), the system shall resolve it to the documented canonical adapter.\n- AC2: When only the markers of one adapter are present, the system shall detect that adapter, with a per-adapter test setting only those markers.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        },
+        {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00133-us-201-harness-auto-detection-add-agy-d — Test Authoring (Workflows & Integration)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC3",
+            "AC4"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_harness_adapters.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are authoring tests for Task 2 of \"00133-us-201-harness-auto-detection-add-agy-d\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC3: When markers of more than one adapter match, the system shall resolve the winner by the documented precedence order and diagnostics shall name every matching adapter and marker.\n- AC4: When no adapter markers match, the system shall resolve to `generic` and diagnostics shall list the inspected markers.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        },
+        {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00133-us-201-harness-auto-detection-add-agy-d — Workflows & Integration",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC3",
+            "AC4"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-config/references/config.schema.json",
+            "skills/sdw-router/references/consumer_agents_setup.md",
+            "skills/sdw-rules/scripts/sdw_rules.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are implementing Task 2 for \"00133-us-201-harness-auto-detection-add-agy-d\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC3: When markers of more than one adapter match, the system shall resolve the winner by the documented precedence order and diagnostics shall name every matching adapter and marker.\n- AC4: When no adapter markers match, the system shall resolve to `generic` and diagnostics shall list the inspected markers.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        },
+        {
+          "id": "task-3-test",
+          "role": "test_author",
+          "title": "00133-us-201-harness-auto-detection-add-agy-d — Test Authoring (Task 3)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC5",
+            "AC6"
+          ],
+          "level": 2,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_harness_adapters.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are authoring tests for Task 3 of \"00133-us-201-harness-auto-detection-add-agy-d\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC5: When harness diagnostics are requested for a task context, the system shall name the resolved adapter, the matched marker (or none), and the emitted dispatch command.\n- AC6: The system shall drive `VALID_ADAPTERS` and the `harness.adapter` config schema enum from the one registry, so no adapter id or alias exists in one place but not another.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        },
+        {
+          "id": "task-3-impl",
+          "role": "implementation",
+          "title": "00133-us-201-harness-auto-detection-add-agy-d — Task 3",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC5",
+            "AC6"
+          ],
+          "level": 2,
+          "parallelizable": false,
+          "dependencies": [
+            "task-3-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            ".sdw/specs/00078-sdw-harness-adapters-and-agent-agnostic-dispatch.md",
+            ".sdw/specs/00091-feat-add-dsh-deepseek-harness-as-an-auto.md",
+            ".sdw/specs/00022-sdw-harness-diagnostics.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are implementing Task 3 for \"00133-us-201-harness-auto-detection-add-agy-d\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC5: When harness diagnostics are requested for a task context, the system shall name the resolved adapter, the matched marker (or none), and the emitted dispatch command.\n- AC6: The system shall drive `VALID_ADAPTERS` and the `harness.adapter` config schema enum from the one registry, so no adapter id or alias exists in one place but not another.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        },
+        {
+          "id": "task-4-test",
+          "role": "test_author",
+          "title": "00133-us-201-harness-auto-detection-add-agy-d — Test Authoring (Task 4)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC7"
+          ],
+          "level": 3,
+          "parallelizable": false,
+          "dependencies": [
+            "task-3-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_harness_adapters.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are authoring tests for Task 4 of \"00133-us-201-harness-auto-detection-add-agy-d\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC7: The system shall pass `node skills/sdw-rules/scripts/sdw_rules.cjs doctor` and `npm test`.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        },
+        {
+          "id": "task-4-impl",
+          "role": "implementation",
+          "title": "00133-us-201-harness-auto-detection-add-agy-d — Task 4",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC7"
+          ],
+          "level": 3,
+          "parallelizable": false,
+          "dependencies": [
+            "task-4-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            ".sdw/config.schema.json",
+            "skills/sdw-config/scripts/sdw_config.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are implementing Task 4 for \"00133-us-201-harness-auto-detection-add-agy-d\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC7: The system shall pass `node skills/sdw-rules/scripts/sdw_rules.cjs doctor` and `npm test`.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-14T09:55:09.266Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00133-us-201-harness-auto-detection-add-agy-d — Test Authoring (Core Logic & Foundation)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00133-us-201-harness-auto-detection-add-agy-d/run-1797239248247-00133-us-201-harness-auto-dete/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00133-us-201-harness-auto-detection-add-agy-d/run-1797239248247-00133-us-201-harness-auto-dete/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-14T09:07:29.067Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/deepseek-v4.1-flash",
+            "effort": "high",
+            "commitSha": "bf68d9277f0517b889e9cd6bb02a428ce41a6312",
+            "checkpointTag": "sdw-checkpoint-run-1797239248247-00133-us-201-harness-auto-dete-task-1-test",
+            "filesChanged": [
+              "tests/sdw_harness_adapters.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2"
+            ],
+            "summary": "Added red-phase tests for 00133 AC1 (all 17 canonical ids and aliases resolve to their documented canonical adapter, an alias dispatches with the canonical envelope, cursor-sdk resolves for the code-review workflow consumer, and unregistered names fall back to the exact generic envelope) and AC2 (per-adapter detection from only that adapter's env and filesystem markers for antigravity, dsh, claude-code, cursor-sdk, cursor, opencode and muse). Reconciled the 00091 AC3 assertions that spec 00133 supersedes (dsh is no longer env-only) and moved the superseded cursor-over-opencode collision assertions to 00133 AC3 ownership, so the impl task's suite is satisfiable.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-14T09:15:35.377Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00133-us-201-harness-auto-detection-add-agy-d — Core Logic & Foundation",
+            "status": "completed",
+            "promptPath": ".sdw/state/00133-us-201-harness-auto-detection-add-agy-d/run-1797239248247-00133-us-201-harness-auto-dete/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00133-us-201-harness-auto-detection-add-agy-d/run-1797239248247-00133-us-201-harness-auto-dete/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-14T09:15:48.123Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1-free",
+            "effort": "xhigh",
+            "commitSha": "98cecf382d3f00e96d2073f76299e2f21ecba765",
+            "checkpointTag": "sdw-checkpoint-run-1797239248247-00133-us-201-harness-auto-dete-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-run/scripts/harness_adapters.cjs",
+              "skills/sdw-run/references/orchestrator_protocol.md"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2"
+            ],
+            "summary": "Replaced ad-hoc detection in harness_adapters.cjs with one declarative ADAPTER_REGISTRY in precedence order (antigravity>dsh>claude-code>cursor-sdk>cursor>opencode>muse>generic) driving VALID_ADAPTERS (auto+canonical+aliases), alias resolution (agy, deepseek-harness, claude, cursor-sdk-engine, cursor-cli, grok, opencode2, meta-muse, unknown), prefix/fs detection (incl. dsh DSH_HOME/~/.dsh/profiles and muse MUSE_*/$XDG_CONFIG_HOME/muse/~/.config/muse, with CURSOR_SDK_* excluded from cursor), and new muse (muse exec --model/--reasoning-effort, cli) and cursor-sdk (instruction-mode, generic envelope shape) emitters; unregistered names keep the exact warning-to-generic fallback, and orchestrator_protocol.md section 11 documents the same table. Invariants considered: legacy canonical ids and command shapes preserved (agy -p, dsh headless, claude -p, agent -p --trust --force, opencode run, generic instruction), detection stays a pure function of passed env/homedir with unchanged homedir resolution, and deliberate changes are limited to prefix markers, dsh DSH_HOME/fs markers, muse/cursor-sdk additions, and cursor-over-opencode precedence. Sibling writers/consumers checked by grep: sdw_run.cjs formatDispatch call sites (dispatchNextTask and resume, envelope shape unchanged for legacy adapters), sdw_config.cjs allowedAdapters enum and both config.schema.json copies (AC6-owned, left untouched), and .github/workflows/agentic-code-review.yml (already names cursor-sdk via SDW_CODE_REVIEW_ENGINE, unchanged); differential corpus diff count is 10 diffs / 28 cases, all intended, 18 agreements.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-14T09:21:31.990Z"
+          },
+          "task-2-test": {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00133-us-201-harness-auto-detection-add-agy-d — Test Authoring (Workflows & Integration)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00133-us-201-harness-auto-detection-add-agy-d/run-1797239248247-00133-us-201-harness-auto-dete/task-task-2-test.prompt.md",
+            "evidencePath": ".sdw/state/00133-us-201-harness-auto-detection-add-agy-d/run-1797239248247-00133-us-201-harness-auto-dete/task-task-2-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC3",
+              "AC4"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "sequence": 3,
+            "dispatchedAt": "2026-12-14T09:21:41.233Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/deepseek-v4.1-flash",
+            "effort": "high",
+            "commitSha": "566030bc5408945f95b22c8c3c4e03c57d6abaf6",
+            "checkpointTag": "sdw-checkpoint-run-1797239248247-00133-us-201-harness-auto-dete-task-2-test",
+            "filesChanged": [
+              "tests/sdw_harness_adapters.test.cjs"
+            ],
+            "acIds": [
+              "AC3",
+              "AC4"
+            ],
+            "summary": "Added red-phase tests for 00133 AC3 and AC4 against a diagnoseHarness(env, options) contract that returns the resolved adapter, every matching adapter with its matched markers in precedence order, and the inspected markers. AC3 covers the full documented precedence total order (antigravity > dsh > claude-code > cursor-sdk > cursor > opencode > muse), the exact winner and complete match list for a seven-way collision, the deliberate cursor-over-opencode change, CURSOR_SDK_* exclusion from cursor, and a sdw-run dispatchNextTask consumer case; AC4 covers the exact generic fallback with an empty match list plus inspected-marker coverage and a near-miss DSH prefix. Production code was not modified.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-14T09:30:00.870Z"
+          },
+          "task-2-impl": {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00133-us-201-harness-auto-detection-add-agy-d — Workflows & Integration",
+            "status": "completed",
+            "promptPath": ".sdw/state/00133-us-201-harness-auto-detection-add-agy-d/run-1797239248247-00133-us-201-harness-auto-dete/task-task-2-impl.prompt.md",
+            "evidencePath": ".sdw/state/00133-us-201-harness-auto-detection-add-agy-d/run-1797239248247-00133-us-201-harness-auto-dete/task-task-2-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC3",
+              "AC4"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "sequence": 4,
+            "dispatchedAt": "2026-12-14T09:30:12.585Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/muse-ember-1.1-free",
+            "effort": "xhigh",
+            "commitSha": "0df1906bfe3e7629e68116cd114df8429725292f",
+            "checkpointTag": "sdw-checkpoint-run-1797239248247-00133-us-201-harness-auto-dete-task-2-impl",
+            "filesChanged": [
+              "skills/sdw-run/scripts/harness_adapters.cjs"
+            ],
+            "acIds": [
+              "AC3",
+              "AC4"
+            ],
+            "summary": "Added diagnoseHarness(env, options) to skills/sdw-run/scripts/harness_adapters.cjs (the module owning the task-1 registry, in scope per orchestrator note) returning {adapter, matches, inspectedMarkers}: matches reuse collectHarnessMatches in registry precedence order (antigravity>dsh>claude-code>cursor-sdk>cursor>opencode>muse, CURSOR_SDK_* excluded from cursor), adapter is matches[0] or the exact generic fallback, and inspectedMarkers are derived from the registry env prefixes plus the special dsh/antigravity/muse env and fs markers detection inspects; detectHarness now delegates to diagnoseHarness so the winner cannot diverge, and no target-file config/schema/router changes were needed for AC3/AC4. Invariants considered: precedence is the documented total order with no ties, detection stays a pure function of passed env/homedir, legacy canonical ids and command shapes are untouched, and unmatched/near-miss envs keep the exact generic fallback with empty matches. Sibling writers/consumers checked by grep: sdw_run.cjs dispatchNextTask/formatDispatch auto consumers (envelope unchanged, collision consumer test passes), formatConfirmation, sdw_config harness.adapter enum and both config.schema.json copies (AC6-owned, untouched), and tests/sdw_harness_adapters.test.cjs as the only diagnoseHarness consumer; there are no sibling writers of persisted detection state because detection is read-only. Differential corpus diff count: 0 diffs / 12 cases.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-14T09:33:37.700Z"
+          },
+          "task-3-test": {
+            "id": "task-3-test",
+            "role": "test_author",
+            "title": "00133-us-201-harness-auto-detection-add-agy-d — Test Authoring (Task 3)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00133-us-201-harness-auto-detection-add-agy-d/run-1797239248247-00133-us-201-harness-auto-dete/task-task-3-test.prompt.md",
+            "evidencePath": ".sdw/state/00133-us-201-harness-auto-detection-add-agy-d/run-1797239248247-00133-us-201-harness-auto-dete/task-task-3-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC5",
+              "AC6"
+            ],
+            "dependencies": [
+              "task-2-impl"
+            ],
+            "sequence": 5,
+            "dispatchedAt": "2026-12-14T09:33:44.188Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/deepseek-v4.1-flash",
+            "effort": "high",
+            "commitSha": "440bf4460bd9d3e915ab44074927fddb5298f0b2",
+            "checkpointTag": "sdw-checkpoint-run-1797239248247-00133-us-201-harness-auto-dete-task-3-test",
+            "filesChanged": [
+              "tests/sdw_harness_adapters.test.cjs"
+            ],
+            "acIds": [
+              "AC5",
+              "AC6"
+            ],
+            "summary": "Added red-phase tests for 00133 AC5 and AC6 in tests/sdw_harness_adapters.test.cjs against an extended diagnoseHarness(env, {taskContext}) contract that adds the matched marker (null when generic) and the emitted dispatch envelope, covering antigravity's exact emitted command, the generic instruction fallback, and every canonical adapter's dispatch; AC6 asserts one registry drives VALID_ADAPTERS, DEFAULT_SCHEMA, both config.schema.json copies and the config validator, including descriptive rejection of an unregistered adapter. Reconciled the superseded 00078 schema-enum exact-length assertions so only the legacy canonical values stay pinned, and production code was not modified.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-14T09:41:21.129Z"
+          },
+          "task-3-impl": {
+            "id": "task-3-impl",
+            "role": "implementation",
+            "title": "00133-us-201-harness-auto-detection-add-agy-d — Task 3",
+            "status": "completed",
+            "promptPath": ".sdw/state/00133-us-201-harness-auto-detection-add-agy-d/run-1797239248247-00133-us-201-harness-auto-dete/task-task-3-impl.prompt.md",
+            "evidencePath": ".sdw/state/00133-us-201-harness-auto-detection-add-agy-d/run-1797239248247-00133-us-201-harness-auto-dete/task-task-3-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC5",
+              "AC6"
+            ],
+            "dependencies": [
+              "task-3-test"
+            ],
+            "sequence": 6,
+            "dispatchedAt": "2026-12-14T09:41:34.686Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/muse-ember-1.1-free",
+            "effort": "xhigh",
+            "commitSha": "4be957a34bd74c638e88056dd14ff816bf3a992a",
+            "checkpointTag": "sdw-checkpoint-run-1797239248247-00133-us-201-harness-auto-dete-task-3-impl",
+            "filesChanged": [
+              "skills/sdw-run/scripts/harness_adapters.cjs",
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              "skills/sdw-config/references/config.schema.json",
+              ".sdw/config.schema.json"
+            ],
+            "acIds": [
+              "AC5",
+              "AC6"
+            ],
+            "summary": "Extended diagnoseHarness(env,{taskContext}) to report marker (winner first matched marker or null for generic) and dispatch (exact formatDispatch envelope for the resolved adapter and task context) while keeping the AC3/AC4 adapter/matches/inspectedMarkers shape; drove harness.adapter from the one registry by deriving HARNESS_ADAPTERS from harness_adapters.VALID_ADAPTERS in sdw_config.cjs for both DEFAULT_SCHEMA enum and validateConfigSchema, and updated both config.schema.json copies to the identical registry-ordered 18-value enum (auto + 8 canonical + 9 aliases), so unregistered adapters are rejected with one descriptive 'must be one of' error naming muse/cursor-sdk. Invariants considered: canonical ids and command shapes preserved, legacy values (auto/antigravity/claude-code/opencode/cursor/generic/dsh) remain accepted, generic fallback marker is null not a marker string, diagnose winner matches detectHarness (same collectHarnessMatches), detector remains a pure function of passed env/homedir; sibling writers checked via grep for VALID_ADAPTERS/allowedAdapters/harness.adapter enum producers and consumers (sdw_run dispatch, sandbox lazy require of sdw_config, sdw_config init writing DEFAULT_SCHEMA, config_defaults fillDefaults) found no other hand-kept adapter list in production code (only historical specs/tests); mapping differential: validation corpus is the focused suite, legacy 7 values still pass and the 11 newly registered names (cursor-sdk, muse and aliases) now pass, 0 regressions in the 45-test focused file and 0 failures in the 1462-test full suite.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-14T09:45:15.734Z"
+          },
+          "task-4-test": {
+            "id": "task-4-test",
+            "role": "test_author",
+            "title": "00133-us-201-harness-auto-detection-add-agy-d — Test Authoring (Task 4)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00133-us-201-harness-auto-detection-add-agy-d/run-1797239248247-00133-us-201-harness-auto-dete/task-task-4-test.prompt.md",
+            "evidencePath": ".sdw/state/00133-us-201-harness-auto-detection-add-agy-d/run-1797239248247-00133-us-201-harness-auto-dete/task-task-4-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC7"
+            ],
+            "dependencies": [
+              "task-3-impl"
+            ],
+            "sequence": 7,
+            "dispatchedAt": "2026-12-14T09:45:21.794Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/deepseek-v4.1-flash",
+            "effort": "high",
+            "commitSha": "5040e57b2629aa0d1a5212c09a4b6cd0e108ab54",
+            "checkpointTag": "sdw-checkpoint-run-1797239248247-00133-us-201-harness-auto-dete-task-4-test",
+            "filesChanged": [
+              "tests/sdw_harness_adapters.test.cjs"
+            ],
+            "acIds": [
+              "AC7"
+            ],
+            "summary": "Added two AC7 gate tests to tests/sdw_harness_adapters.test.cjs: one spawns node skills/sdw-rules/scripts/sdw_rules.cjs doctor --json and pins exit 0 with zero violations, the other pins the npm test gate wiring (node --test tests/*.test.cjs collects this suite) and forbids test.only/skip escapes. AC7 was already satisfied by task-3-impl, so these are green-phase gate assertions rather than an intentional red; production code was not modified.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-14T09:49:54.529Z"
+          },
+          "task-4-impl": {
+            "id": "task-4-impl",
+            "role": "implementation",
+            "title": "00133-us-201-harness-auto-detection-add-agy-d — Task 4",
+            "status": "completed",
+            "promptPath": ".sdw/state/00133-us-201-harness-auto-detection-add-agy-d/run-1797239248247-00133-us-201-harness-auto-dete/task-task-4-impl.prompt.md",
+            "evidencePath": ".sdw/state/00133-us-201-harness-auto-detection-add-agy-d/run-1797239248247-00133-us-201-harness-auto-dete/task-task-4-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC7"
+            ],
+            "dependencies": [
+              "task-4-test"
+            ],
+            "sequence": 8,
+            "dispatchedAt": "2026-12-14T09:50:03.236Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/muse-ember-1.1-free",
+            "effort": "xhigh",
+            "commitSha": "5040e57b2629aa0d1a5212c09a4b6cd0e108ab54",
+            "checkpointTag": null,
+            "filesChanged": [],
+            "acIds": [
+              "AC7"
+            ],
+            "summary": "No production change was required: AC7 was already satisfied by task-3-impl (registry-driven VALID_ADAPTERS in harness_adapters.cjs, HARNESS_ADAPTERS derived from it in skills/sdw-config/scripts/sdw_config.cjs, and both .sdw/config.schema.json and skills/sdw-config/references/config.schema.json enums already synced), and both AC7 gates pass empirically on pinned Node v22.23.5. Invariants considered: one registry is the sole producer of canonical ids/aliases/precedence, canonical ids and command shapes for legacy values (auto, antigravity, claude-code, opencode, cursor, generic, dsh) are preserved, DEFAULT_SCHEMA and both schema-file enums must equal VALID_ADAPTERS exactly in order with no duplicates, and detection remains a pure function of the passed env/homedir. Sibling writers checked by grep for VALID_ADAPTERS/HARNESS_ADAPTERS/allowedAdapters/harness.adapter across the repo: producers are skills/sdw-run/scripts/harness_adapters.cjs (registry) and skills/sdw-config/scripts/sdw_config.cjs (registry-derived enum plus standalone-install fallback literal that matches the registry), consumers are skills/sdw-run/scripts/sdw_run.cjs dispatch (adapterName/resume reads) and sdw_config validation; no other hand-kept adapter list exists in production code (remaining hits are historical specs and tests). Differential check: compared VALID_ADAPTERS against both schema enums and DEFAULT_SCHEMA over the 18-value corpus, diff count 0, and the full 1464-test suite shows 0 failures, so no regression in AC1-AC6.",
+            "evidenceStatus": "success",
+            "noChange": true,
+            "noChangeReason": "AC7 criteria were already satisfied by task-3-impl; verified by sdw-rules doctor (exit 0, 0 violations), focused tests/sdw_harness_adapters.test.cjs (47 passed including both AC7 gate tests), registry/schema enum differential (diff count 0), and full npm test (1463 passed, 0 failed).",
+            "completedAt": "2026-12-14T09:53:04.175Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 125080
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00133-us-201-harness-auto-detection-add-agy-d — Test Authoring (Core Logic & Foundation)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00133-us-201-harness-auto-detection-add-agy-d/run-1797239248247-00133-us-201-harness-auto-dete/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00133-us-201-harness-auto-detection-add-agy-d/run-1797239248247-00133-us-201-harness-auto-dete/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-14T09:07:29.067Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/deepseek-v4.1-flash",
+          "effort": "high",
+          "commitSha": "bf68d9277f0517b889e9cd6bb02a428ce41a6312",
+          "checkpointTag": "sdw-checkpoint-run-1797239248247-00133-us-201-harness-auto-dete-task-1-test",
+          "filesChanged": [
+            "tests/sdw_harness_adapters.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2"
+          ],
+          "summary": "Added red-phase tests for 00133 AC1 (all 17 canonical ids and aliases resolve to their documented canonical adapter, an alias dispatches with the canonical envelope, cursor-sdk resolves for the code-review workflow consumer, and unregistered names fall back to the exact generic envelope) and AC2 (per-adapter detection from only that adapter's env and filesystem markers for antigravity, dsh, claude-code, cursor-sdk, cursor, opencode and muse). Reconciled the 00091 AC3 assertions that spec 00133 supersedes (dsh is no longer env-only) and moved the superseded cursor-over-opencode collision assertions to 00133 AC3 ownership, so the impl task's suite is satisfiable.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-14T09:15:35.377Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00133-us-201-harness-auto-detection-add-agy-d — Core Logic & Foundation",
+          "status": "completed",
+          "promptPath": ".sdw/state/00133-us-201-harness-auto-detection-add-agy-d/run-1797239248247-00133-us-201-harness-auto-dete/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00133-us-201-harness-auto-detection-add-agy-d/run-1797239248247-00133-us-201-harness-auto-dete/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-14T09:15:48.123Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1-free",
+          "effort": "xhigh",
+          "commitSha": "98cecf382d3f00e96d2073f76299e2f21ecba765",
+          "checkpointTag": "sdw-checkpoint-run-1797239248247-00133-us-201-harness-auto-dete-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-run/scripts/harness_adapters.cjs",
+            "skills/sdw-run/references/orchestrator_protocol.md"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2"
+          ],
+          "summary": "Replaced ad-hoc detection in harness_adapters.cjs with one declarative ADAPTER_REGISTRY in precedence order (antigravity>dsh>claude-code>cursor-sdk>cursor>opencode>muse>generic) driving VALID_ADAPTERS (auto+canonical+aliases), alias resolution (agy, deepseek-harness, claude, cursor-sdk-engine, cursor-cli, grok, opencode2, meta-muse, unknown), prefix/fs detection (incl. dsh DSH_HOME/~/.dsh/profiles and muse MUSE_*/$XDG_CONFIG_HOME/muse/~/.config/muse, with CURSOR_SDK_* excluded from cursor), and new muse (muse exec --model/--reasoning-effort, cli) and cursor-sdk (instruction-mode, generic envelope shape) emitters; unregistered names keep the exact warning-to-generic fallback, and orchestrator_protocol.md section 11 documents the same table. Invariants considered: legacy canonical ids and command shapes preserved (agy -p, dsh headless, claude -p, agent -p --trust --force, opencode run, generic instruction), detection stays a pure function of passed env/homedir with unchanged homedir resolution, and deliberate changes are limited to prefix markers, dsh DSH_HOME/fs markers, muse/cursor-sdk additions, and cursor-over-opencode precedence. Sibling writers/consumers checked by grep: sdw_run.cjs formatDispatch call sites (dispatchNextTask and resume, envelope shape unchanged for legacy adapters), sdw_config.cjs allowedAdapters enum and both config.schema.json copies (AC6-owned, left untouched), and .github/workflows/agentic-code-review.yml (already names cursor-sdk via SDW_CODE_REVIEW_ENGINE, unchanged); differential corpus diff count is 10 diffs / 28 cases, all intended, 18 agreements.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-14T09:21:31.990Z"
+        },
+        "task-2-test": {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00133-us-201-harness-auto-detection-add-agy-d — Test Authoring (Workflows & Integration)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00133-us-201-harness-auto-detection-add-agy-d/run-1797239248247-00133-us-201-harness-auto-dete/task-task-2-test.prompt.md",
+          "evidencePath": ".sdw/state/00133-us-201-harness-auto-detection-add-agy-d/run-1797239248247-00133-us-201-harness-auto-dete/task-task-2-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC3",
+            "AC4"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "sequence": 3,
+          "dispatchedAt": "2026-12-14T09:21:41.233Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/deepseek-v4.1-flash",
+          "effort": "high",
+          "commitSha": "566030bc5408945f95b22c8c3c4e03c57d6abaf6",
+          "checkpointTag": "sdw-checkpoint-run-1797239248247-00133-us-201-harness-auto-dete-task-2-test",
+          "filesChanged": [
+            "tests/sdw_harness_adapters.test.cjs"
+          ],
+          "acIds": [
+            "AC3",
+            "AC4"
+          ],
+          "summary": "Added red-phase tests for 00133 AC3 and AC4 against a diagnoseHarness(env, options) contract that returns the resolved adapter, every matching adapter with its matched markers in precedence order, and the inspected markers. AC3 covers the full documented precedence total order (antigravity > dsh > claude-code > cursor-sdk > cursor > opencode > muse), the exact winner and complete match list for a seven-way collision, the deliberate cursor-over-opencode change, CURSOR_SDK_* exclusion from cursor, and a sdw-run dispatchNextTask consumer case; AC4 covers the exact generic fallback with an empty match list plus inspected-marker coverage and a near-miss DSH prefix. Production code was not modified.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-14T09:30:00.870Z"
+        },
+        "task-2-impl": {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00133-us-201-harness-auto-detection-add-agy-d — Workflows & Integration",
+          "status": "completed",
+          "promptPath": ".sdw/state/00133-us-201-harness-auto-detection-add-agy-d/run-1797239248247-00133-us-201-harness-auto-dete/task-task-2-impl.prompt.md",
+          "evidencePath": ".sdw/state/00133-us-201-harness-auto-detection-add-agy-d/run-1797239248247-00133-us-201-harness-auto-dete/task-task-2-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC3",
+            "AC4"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "sequence": 4,
+          "dispatchedAt": "2026-12-14T09:30:12.585Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/muse-ember-1.1-free",
+          "effort": "xhigh",
+          "commitSha": "0df1906bfe3e7629e68116cd114df8429725292f",
+          "checkpointTag": "sdw-checkpoint-run-1797239248247-00133-us-201-harness-auto-dete-task-2-impl",
+          "filesChanged": [
+            "skills/sdw-run/scripts/harness_adapters.cjs"
+          ],
+          "acIds": [
+            "AC3",
+            "AC4"
+          ],
+          "summary": "Added diagnoseHarness(env, options) to skills/sdw-run/scripts/harness_adapters.cjs (the module owning the task-1 registry, in scope per orchestrator note) returning {adapter, matches, inspectedMarkers}: matches reuse collectHarnessMatches in registry precedence order (antigravity>dsh>claude-code>cursor-sdk>cursor>opencode>muse, CURSOR_SDK_* excluded from cursor), adapter is matches[0] or the exact generic fallback, and inspectedMarkers are derived from the registry env prefixes plus the special dsh/antigravity/muse env and fs markers detection inspects; detectHarness now delegates to diagnoseHarness so the winner cannot diverge, and no target-file config/schema/router changes were needed for AC3/AC4. Invariants considered: precedence is the documented total order with no ties, detection stays a pure function of passed env/homedir, legacy canonical ids and command shapes are untouched, and unmatched/near-miss envs keep the exact generic fallback with empty matches. Sibling writers/consumers checked by grep: sdw_run.cjs dispatchNextTask/formatDispatch auto consumers (envelope unchanged, collision consumer test passes), formatConfirmation, sdw_config harness.adapter enum and both config.schema.json copies (AC6-owned, untouched), and tests/sdw_harness_adapters.test.cjs as the only diagnoseHarness consumer; there are no sibling writers of persisted detection state because detection is read-only. Differential corpus diff count: 0 diffs / 12 cases.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-14T09:33:37.700Z"
+        },
+        "task-3-test": {
+          "id": "task-3-test",
+          "role": "test_author",
+          "title": "00133-us-201-harness-auto-detection-add-agy-d — Test Authoring (Task 3)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00133-us-201-harness-auto-detection-add-agy-d/run-1797239248247-00133-us-201-harness-auto-dete/task-task-3-test.prompt.md",
+          "evidencePath": ".sdw/state/00133-us-201-harness-auto-detection-add-agy-d/run-1797239248247-00133-us-201-harness-auto-dete/task-task-3-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC5",
+            "AC6"
+          ],
+          "dependencies": [
+            "task-2-impl"
+          ],
+          "sequence": 5,
+          "dispatchedAt": "2026-12-14T09:33:44.188Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/deepseek-v4.1-flash",
+          "effort": "high",
+          "commitSha": "440bf4460bd9d3e915ab44074927fddb5298f0b2",
+          "checkpointTag": "sdw-checkpoint-run-1797239248247-00133-us-201-harness-auto-dete-task-3-test",
+          "filesChanged": [
+            "tests/sdw_harness_adapters.test.cjs"
+          ],
+          "acIds": [
+            "AC5",
+            "AC6"
+          ],
+          "summary": "Added red-phase tests for 00133 AC5 and AC6 in tests/sdw_harness_adapters.test.cjs against an extended diagnoseHarness(env, {taskContext}) contract that adds the matched marker (null when generic) and the emitted dispatch envelope, covering antigravity's exact emitted command, the generic instruction fallback, and every canonical adapter's dispatch; AC6 asserts one registry drives VALID_ADAPTERS, DEFAULT_SCHEMA, both config.schema.json copies and the config validator, including descriptive rejection of an unregistered adapter. Reconciled the superseded 00078 schema-enum exact-length assertions so only the legacy canonical values stay pinned, and production code was not modified.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-14T09:41:21.129Z"
+        },
+        "task-3-impl": {
+          "id": "task-3-impl",
+          "role": "implementation",
+          "title": "00133-us-201-harness-auto-detection-add-agy-d — Task 3",
+          "status": "completed",
+          "promptPath": ".sdw/state/00133-us-201-harness-auto-detection-add-agy-d/run-1797239248247-00133-us-201-harness-auto-dete/task-task-3-impl.prompt.md",
+          "evidencePath": ".sdw/state/00133-us-201-harness-auto-detection-add-agy-d/run-1797239248247-00133-us-201-harness-auto-dete/task-task-3-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC5",
+            "AC6"
+          ],
+          "dependencies": [
+            "task-3-test"
+          ],
+          "sequence": 6,
+          "dispatchedAt": "2026-12-14T09:41:34.686Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/muse-ember-1.1-free",
+          "effort": "xhigh",
+          "commitSha": "4be957a34bd74c638e88056dd14ff816bf3a992a",
+          "checkpointTag": "sdw-checkpoint-run-1797239248247-00133-us-201-harness-auto-dete-task-3-impl",
+          "filesChanged": [
+            "skills/sdw-run/scripts/harness_adapters.cjs",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-config/references/config.schema.json",
+            ".sdw/config.schema.json"
+          ],
+          "acIds": [
+            "AC5",
+            "AC6"
+          ],
+          "summary": "Extended diagnoseHarness(env,{taskContext}) to report marker (winner first matched marker or null for generic) and dispatch (exact formatDispatch envelope for the resolved adapter and task context) while keeping the AC3/AC4 adapter/matches/inspectedMarkers shape; drove harness.adapter from the one registry by deriving HARNESS_ADAPTERS from harness_adapters.VALID_ADAPTERS in sdw_config.cjs for both DEFAULT_SCHEMA enum and validateConfigSchema, and updated both config.schema.json copies to the identical registry-ordered 18-value enum (auto + 8 canonical + 9 aliases), so unregistered adapters are rejected with one descriptive 'must be one of' error naming muse/cursor-sdk. Invariants considered: canonical ids and command shapes preserved, legacy values (auto/antigravity/claude-code/opencode/cursor/generic/dsh) remain accepted, generic fallback marker is null not a marker string, diagnose winner matches detectHarness (same collectHarnessMatches), detector remains a pure function of passed env/homedir; sibling writers checked via grep for VALID_ADAPTERS/allowedAdapters/harness.adapter enum producers and consumers (sdw_run dispatch, sandbox lazy require of sdw_config, sdw_config init writing DEFAULT_SCHEMA, config_defaults fillDefaults) found no other hand-kept adapter list in production code (only historical specs/tests); mapping differential: validation corpus is the focused suite, legacy 7 values still pass and the 11 newly registered names (cursor-sdk, muse and aliases) now pass, 0 regressions in the 45-test focused file and 0 failures in the 1462-test full suite.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-14T09:45:15.734Z"
+        },
+        "task-4-test": {
+          "id": "task-4-test",
+          "role": "test_author",
+          "title": "00133-us-201-harness-auto-detection-add-agy-d — Test Authoring (Task 4)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00133-us-201-harness-auto-detection-add-agy-d/run-1797239248247-00133-us-201-harness-auto-dete/task-task-4-test.prompt.md",
+          "evidencePath": ".sdw/state/00133-us-201-harness-auto-detection-add-agy-d/run-1797239248247-00133-us-201-harness-auto-dete/task-task-4-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC7"
+          ],
+          "dependencies": [
+            "task-3-impl"
+          ],
+          "sequence": 7,
+          "dispatchedAt": "2026-12-14T09:45:21.794Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/deepseek-v4.1-flash",
+          "effort": "high",
+          "commitSha": "5040e57b2629aa0d1a5212c09a4b6cd0e108ab54",
+          "checkpointTag": "sdw-checkpoint-run-1797239248247-00133-us-201-harness-auto-dete-task-4-test",
+          "filesChanged": [
+            "tests/sdw_harness_adapters.test.cjs"
+          ],
+          "acIds": [
+            "AC7"
+          ],
+          "summary": "Added two AC7 gate tests to tests/sdw_harness_adapters.test.cjs: one spawns node skills/sdw-rules/scripts/sdw_rules.cjs doctor --json and pins exit 0 with zero violations, the other pins the npm test gate wiring (node --test tests/*.test.cjs collects this suite) and forbids test.only/skip escapes. AC7 was already satisfied by task-3-impl, so these are green-phase gate assertions rather than an intentional red; production code was not modified.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-14T09:49:54.529Z"
+        },
+        "task-4-impl": {
+          "id": "task-4-impl",
+          "role": "implementation",
+          "title": "00133-us-201-harness-auto-detection-add-agy-d — Task 4",
+          "status": "completed",
+          "promptPath": ".sdw/state/00133-us-201-harness-auto-detection-add-agy-d/run-1797239248247-00133-us-201-harness-auto-dete/task-task-4-impl.prompt.md",
+          "evidencePath": ".sdw/state/00133-us-201-harness-auto-detection-add-agy-d/run-1797239248247-00133-us-201-harness-auto-dete/task-task-4-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC7"
+          ],
+          "dependencies": [
+            "task-4-test"
+          ],
+          "sequence": 8,
+          "dispatchedAt": "2026-12-14T09:50:03.236Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/muse-ember-1.1-free",
+          "effort": "xhigh",
+          "commitSha": "5040e57b2629aa0d1a5212c09a4b6cd0e108ab54",
+          "checkpointTag": null,
+          "filesChanged": [],
+          "acIds": [
+            "AC7"
+          ],
+          "summary": "No production change was required: AC7 was already satisfied by task-3-impl (registry-driven VALID_ADAPTERS in harness_adapters.cjs, HARNESS_ADAPTERS derived from it in skills/sdw-config/scripts/sdw_config.cjs, and both .sdw/config.schema.json and skills/sdw-config/references/config.schema.json enums already synced), and both AC7 gates pass empirically on pinned Node v22.23.5. Invariants considered: one registry is the sole producer of canonical ids/aliases/precedence, canonical ids and command shapes for legacy values (auto, antigravity, claude-code, opencode, cursor, generic, dsh) are preserved, DEFAULT_SCHEMA and both schema-file enums must equal VALID_ADAPTERS exactly in order with no duplicates, and detection remains a pure function of the passed env/homedir. Sibling writers checked by grep for VALID_ADAPTERS/HARNESS_ADAPTERS/allowedAdapters/harness.adapter across the repo: producers are skills/sdw-run/scripts/harness_adapters.cjs (registry) and skills/sdw-config/scripts/sdw_config.cjs (registry-derived enum plus standalone-install fallback literal that matches the registry), consumers are skills/sdw-run/scripts/sdw_run.cjs dispatch (adapterName/resume reads) and sdw_config validation; no other hand-kept adapter list exists in production code (remaining hits are historical specs and tests). Differential check: compared VALID_ADAPTERS against both schema enums and DEFAULT_SCHEMA over the 18-value corpus, diff count 0, and the full 1464-test suite shows 0 failures, so no regression in AC1-AC6.",
+          "evidenceStatus": "success",
+          "noChange": true,
+          "noChangeReason": "AC7 criteria were already satisfied by task-3-impl; verified by sdw-rules doctor (exit 0, 0 violations), focused tests/sdw_harness_adapters.test.cjs (47 passed including both AC7 gate tests), registry/schema enum differential (diff count 0), and full npm test (1463 passed, 0 failed).",
+          "completedAt": "2026-12-14T09:53:04.175Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 125080
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 8,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {},
+          "head": "5040e57b2629aa0d1a5212c09a4b6cd0e108ab54"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-14T09:55:15.202Z",
+      "completedAt": "2026-12-14T10:00:36.325Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 9,
+        "totalAcs": 7,
+        "verifiedCount": 7,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "When an adapter name is given as a canonical id or a registered alias (`agy`, `antigravity`, `dsh`, `deepseek-harness`, `muse`, `meta-muse`, `grok`, `cursor`, `cursor-cli`, `cursor-sdk`, `cursor-sdk-engine`, `opencode`, `opencode2`, `claude`, `claude-code`, `unknown`, `generic`), the system shall resolve it to the documented canonical adapter.",
+            "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:14 (ADAPTER_REGISTRY with aliases agy/deepseek-harness/claude/cursor-sdk-engine/cursor-cli/grok/opencode2/meta-muse/unknown), :35-40 (resolveCanonicalAdapter), :236-243 (formatDispatch canonicalises and warns + falls back to generic); alias->canonical mapping independently exercised for all 17 names at tests/sdw_harness_adapters.test.cjs:925, unregistered name fallback with warning at :984"
+          },
+          {
+            "id": "AC2",
+            "text": "When only the markers of one adapter are present, the system shall detect that adapter, with a per-adapter test setting only those markers.",
+            "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:63-129 (per-adapter env-prefix gathering plus per-adapter fs markers, CURSOR_SDK_ excluded from cursor); per-adapter env-only marker cases at tests/sdw_harness_adapters.test.cjs:996 and fs-only marker cases at :1027"
+          },
+          {
+            "id": "AC3",
+            "text": "When markers of more than one adapter match, the system shall resolve the winner by the documented precedence order and diagnostics shall name every matching adapter and marker.",
+            "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:14-23 (registry order = precedence) and :145-158 (diagnoseHarness returns winner + every match with markers, in order); documented order at skills/sdw-run/references/orchestrator_protocol.md:341; suffix-of-precedence collision matrix tests/sdw_harness_adapters.test.cjs:1104, full-collision naming at :1133, cursor-over-opencode at :1159, CURSOR_SDK_ attribution at :1177"
+          },
+          {
+            "id": "AC4",
+            "text": "When no adapter markers match, the system shall resolve to `generic` and diagnostics shall list the inspected markers.",
+            "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:147 (adapter 'generic', matches [] when none) and :117-129 (inspectedHarnessMarkers lists ANTIGRAVITY_*/AGY_*, DSH_*, CLAUDE_*, CURSOR_SDK_*, CURSOR_*, GROK_*, OPENCODE_*, MUSE_* and fs markers); unmatched and near-miss diagnostics at tests/sdw_harness_adapters.test.cjs:1237 and :1270"
+          },
+          {
+            "id": "AC5",
+            "text": "When harness diagnostics are requested for a task context, the system shall name the resolved adapter, the matched marker (or none), and the emitted dispatch command.",
+            "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:145-158 (diagnoseHarness with options.taskContext emits adapter, marker (null when generic), and dispatch envelope from formatDispatch); exact antigravity command, generic null-marker dispatch, and all-adapter parity tests at tests/sdw_harness_adapters.test.cjs:1315, :1337, :1356"
+          },
+          {
+            "id": "AC6",
+            "text": "The system shall drive `VALID_ADAPTERS` and the `harness.adapter` config schema enum from the one registry, so no adapter id or alias exists in one place but not another.",
+            "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:29-33 (VALID_ADAPTERS derived from registry); skills/sdw-config/scripts/sdw_config.cjs:21-37 (enum sourced from the registry with a standalone fallback that lists the same ids/aliases), :925 (DEFAULT_SCHEMA enum = [...HARNESS_ADAPTERS]), :1238 (validator uses the same list); both schema copies match registry and are byte-identical (.sdw/config.schema.json, skills/sdw-config/references/config.schema.json); registry-driven enum/no-duplicate/validator tests at tests/sdw_harness_adapters.test.cjs:1411, :1434, :1450, :1464"
+          },
+          {
+            "id": "AC7",
+            "text": "The system shall pass `node skills/sdw-rules/scripts/sdw_rules.cjs doctor` and `npm test`.",
+            "evidence": "Independently executed on Node v22.23.5: `node skills/sdw-rules/scripts/sdw_rules.cjs doctor` exit 0, \"15 skills verified with 0 violations\"; `npm test` (NODE_TEST_CONTEXT unset) 1463 pass / 0 fail / 1 skip (pre-existing root-only permission test in tests/sdw_evals.test.cjs:391). Gate wiring pinned at tests/sdw_harness_adapters.test.cjs:1508 and :1524"
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          ".sdw/config.schema.json",
+          "skills/sdw-config/references/config.schema.json",
+          "skills/sdw-config/scripts/sdw_config.cjs",
+          "skills/sdw-run/references/orchestrator_protocol.md",
+          "skills/sdw-run/scripts/harness_adapters.cjs",
+          "tests/sdw_harness_adapters.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/deepseek-v4.1-flash",
+          "provider": null,
+          "effort": "high",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "Judge prompt was supplied at a run directory name that does not exist (…-add-agy-d); the actual run directory is …/run-1797239248247-00133-us-201-harness-auto-dete, where this verdict is written. Provided diff verified byte-identical to `git diff 16e7403..HEAD` on feature/00133-us-201-harness-auto-detection-add-agy-d, so the full diff was judged (no truncation). AC7 was verified by execution, not by transcript.",
+          "diffBytes": 58628,
+          "diffTruncated": false
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 9/10). 7/7 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:14 (ADAPTER_REGISTRY with aliases agy/deepseek-harness/claude/cursor-sdk-engine/cursor-cli/grok/opencode2/meta-muse/unknown), :35-40 (resolveCanonicalAdapter), :236-243 (formatDispatch canonicalises and warns + falls back to generic); alias->canonical mapping independently exercised for all 17 names at tests/sdw_harness_adapters.test.cjs:925, unregistered name fallback with warning at :984"
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:63-129 (per-adapter env-prefix gathering plus per-adapter fs markers, CURSOR_SDK_ excluded from cursor); per-adapter env-only marker cases at tests/sdw_harness_adapters.test.cjs:996 and fs-only marker cases at :1027"
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:14-23 (registry order = precedence) and :145-158 (diagnoseHarness returns winner + every match with markers, in order); documented order at skills/sdw-run/references/orchestrator_protocol.md:341; suffix-of-precedence collision matrix tests/sdw_harness_adapters.test.cjs:1104, full-collision naming at :1133, cursor-over-opencode at :1159, CURSOR_SDK_ attribution at :1177"
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:147 (adapter 'generic', matches [] when none) and :117-129 (inspectedHarnessMarkers lists ANTIGRAVITY_*/AGY_*, DSH_*, CLAUDE_*, CURSOR_SDK_*, CURSOR_*, GROK_*, OPENCODE_*, MUSE_* and fs markers); unmatched and near-miss diagnostics at tests/sdw_harness_adapters.test.cjs:1237 and :1270"
+            },
+            {
+              "id": "AC5",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:145-158 (diagnoseHarness with options.taskContext emits adapter, marker (null when generic), and dispatch envelope from formatDispatch); exact antigravity command, generic null-marker dispatch, and all-adapter parity tests at tests/sdw_harness_adapters.test.cjs:1315, :1337, :1356"
+            },
+            {
+              "id": "AC6",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:29-33 (VALID_ADAPTERS derived from registry); skills/sdw-config/scripts/sdw_config.cjs:21-37 (enum sourced from the registry with a standalone fallback that lists the same ids/aliases), :925 (DEFAULT_SCHEMA enum = [...HARNESS_ADAPTERS]), :1238 (validator uses the same list); both schema copies match registry and are byte-identical (.sdw/config.schema.json, skills/sdw-config/references/config.schema.json); registry-driven enum/no-duplicate/validator tests at tests/sdw_harness_adapters.test.cjs:1411, :1434, :1450, :1464"
+            },
+            {
+              "id": "AC7",
+              "verdict": "verified",
+              "evidence": "Independently executed on Node v22.23.5: `node skills/sdw-rules/scripts/sdw_rules.cjs doctor` exit 0, \"15 skills verified with 0 violations\"; `npm test` (NODE_TEST_CONTEXT unset) 1463 pass / 0 fail / 1 skip (pre-existing root-only permission test in tests/sdw_evals.test.cjs:391). Gate wiring pinned at tests/sdw_harness_adapters.test.cjs:1508 and :1524"
+            }
+          ],
+          "qualitativeFindings": {
+            "quality": "Implementation is correct and coherent: one declarative registry (canonical id, aliases, env prefixes) now drives VALID_ADAPTERS, alias resolution, detection, precedence and the config enum, so detection and diagnostics cannot diverge. Failure paths are present (unrecognized name warns and emits the exact generic envelope; unregistered config value produces one descriptive error; near-miss DSH prefix stays generic). Two maintainability risks: (1) special markers (dsh DSH_USER_AGENT_SUFFIX/DSH_HOME, muse XDG path, antigravity gemini path) are hand-written twice, in collectHarnessMatches and inspectedHarnessMarkers, so a future marker added to one would leave AC4 diagnostics under-reporting; moving them into the registry (e.g. envMarkers/fsMarkers fields) would remove the drift. (2) sdw_config keeps an 18-value literal fallback list for standalone installs; it is justified and currently identical, but it is a second list that tests do not force to track future registry edits when sdw-run is absent. Legacy 00091 assertions were intentionally superseded (dsh env-only premise, cursor-over-opencode order) with comments; the replacement AC3 tests cover the new behavior, though the stale test title 'existing detection precedence unchanged' should be retitled.",
+            "simplicity": "Mostly YAGNI-compliant: no new CLI or config surface, registry is a plain table, and diagnoseHarness reuses detectHarness/formatDispatch instead of a parallel path. diagnoseHarness currently has no production caller (only detectHarness and tests), so it is a diagnostics API introduced ahead of a consumer; acceptable for AC4/AC5 but it is surface that nothing but tests exercises. The duplicated marker declarations noted above are the main avoidable redundancy.",
+            "performance": "Negligible overhead: detection is O(adapters x env keys) with at most a handful of fs.existsSync probes (3 homedir probes, plus DSH_HOME/XDG probes) per detect/diagnose call; inspectedHarnessMarkers rebuilds a small array per call. No hot loops or repeated expensive work introduced; earlier-returning detection became a full ordered scan, which is still trivial in size and is what makes multi-match diagnostics possible."
+          },
+          "notes": "Judge prompt was supplied at a run directory name that does not exist (…-add-agy-d); the actual run directory is …/run-1797239248247-00133-us-201-harness-auto-dete, where this verdict is written. Provided diff verified byte-identical to `git diff 16e7403..HEAD` on feature/00133-us-201-harness-auto-detection-add-agy-d, so the full diff was judged (no truncation). AC7 was verified by execution, not by transcript."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00133-us-201-harness-auto-detection-add-agy-d/run-1797239248247-00133-us-201-harness-auto-dete/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00133-us-201-harness-auto-detection-add-agy-d/run-1797239248247-00133-us-201-harness-auto-dete/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4",
+          "AC5",
+          "AC6",
+          "AC7"
+        ],
+        "judgedAt": "2026-12-14T10:00:36.323Z"
+      },
+      "artifact": ".sdw/state/00133-us-201-harness-auto-detection-add-agy-d/run-1797239248247-00133-us-201-harness-auto-dete/00133-us-201-harness-auto-detection-add-agy-d-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-14T10:00:36.582Z",
+      "completedAt": "2026-12-14T10:00:36.736Z",
+      "output": {
+        "deliveryCommit": "a84742ae3cccf3dd6aa45078ef228b620bb689f9",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [],
+        "summary": "Clean review, no blocking findings. Verified AC1 alias resolution (17 names incl. agy/deepseek-harness/meta-muse/grok/cursor-cli/cursor-sdk-engine/opencode2/claude/unknown) with exact-envelope equivalence; AC2 per-adapter env+fs markers isolated via neutral homes; AC3 total-order precedence collisions incl. deliberate cursor-over-opencode change and CURSOR_SDK_ exclusion, diagnostics naming every match; AC4 generic fallback with inspected markers covering all 7 specific adapters; AC5 diagnoseHarness adapter/marker/dispatch contract incl. exact antigravity command and generic null marker; AC6 VALID_ADAPTERS exactly auto+registry ids+aliases with no duplicates and byte-identical schema enums in DEFAULT_SCHEMA plus both config.schema.json mirrors driving validator acceptance/rejection; AC7 sdw-rules doctor passed with 0 violations across 15 skills, adapter suite 47/47 pass, full npm test 1463 pass / 0 fail / 1 skip (skip lives in untouched sdw_refinement_gates suite). Surgical scope (4 prod files + 2 schema mirrors + tests + spec bookkeeping), single registry with no speculative abstraction, legacy 00091 behavior changes explicitly authorized by spec invariants, historical spec docs correctly left frozen, consumer_agents_setup.md needs no sync (no adapter enumeration). Verified by execution on repo-pinned Node v22.23.5.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 1,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [],
+                "summary": "Clean review, no blocking findings. Verified AC1 alias resolution (17 names incl. agy/deepseek-harness/meta-muse/grok/cursor-cli/cursor-sdk-engine/opencode2/claude/unknown) with exact-envelope equivalence; AC2 per-adapter env+fs markers isolated via neutral homes; AC3 total-order precedence collisions incl. deliberate cursor-over-opencode change and CURSOR_SDK_ exclusion, diagnostics naming every match; AC4 generic fallback with inspected markers covering all 7 specific adapters; AC5 diagnoseHarness adapter/marker/dispatch contract incl. exact antigravity command and generic null marker; AC6 VALID_ADAPTERS exactly auto+registry ids+aliases with no duplicates and byte-identical schema enums in DEFAULT_SCHEMA plus both config.schema.json mirrors driving validator acceptance/rejection; AC7 sdw-rules doctor passed with 0 violations across 15 skills, adapter suite 47/47 pass, full npm test 1463 pass / 0 fail / 1 skip (skip lives in untouched sdw_refinement_gates suite). Surgical scope (4 prod files + 2 schema mirrors + tests + spec bookkeeping), single registry with no speculative abstraction, legacy 00091 behavior changes explicitly authorized by spec invariants, historical spec docs correctly left frozen, consumer_agents_setup.md needs no sync (no adapter enumeration). Verified by execution on repo-pinned Node v22.23.5."
+              },
+              "reportFile": ".sdw/state/00133-us-201-harness-auto-detection-add-agy-d/run-1797239248247-00133-us-201-harness-auto-dete/step-7-review-round-1.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-14T10:10:15.109Z",
+      "completedAt": "2026-12-14T10:10:15.174Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00133-us-201-harness-auto-detection-add-agy-d): implement 00133-us-201-harness-auto-detection-add-agy-d",
+        "specSlug": "00133-us-201-harness-auto-detection-add-agy-d",
+        "head": "feature/00133-us-201-harness-auto-detection-add-agy-d",
+        "base": "master",
+        "baseCommit": "16e74031519f41bf05f3f511f16705a5d2adbefe",
+        "deliveryCommit": "a84742ae3cccf3dd6aa45078ef228b620bb689f9",
+        "score": 10,
+        "completedAt": "2026-12-14T10:05:07.955Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "204",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/204",
+          "head": "feature/00133-us-201-harness-auto-detection-add-agy-d",
+          "base": "develop",
+          "reused": false,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00133-us-201-harness-auto-detection-add-agy-d",
+        "branchingSync": {
+          "status": "synced",
+          "reason": null,
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-14T10:10:11.912Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 204,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 5759
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 2,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 6138,
+            "polls": 2
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "harnessReload": {
+    "previousSlug": "00131-us-194-sdw-spec-import-synthesized-acce",
+    "changedFiles": [
+      "skills/sdw-spec/SKILL.md",
+      "skills/sdw-spec/references/spec_standard.md",
+      "skills/sdw-spec/scripts/spec_creator.cjs"
+    ],
+    "atHead": "16e74031519f41bf05f3f511f16705a5d2adbefe"
+  },
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "204",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/204",
+    "head": "feature/00133-us-201-harness-auto-detection-add-agy-d",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 204,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 5759
+  },
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00133-us-201-harness-auto-detection-add-agy-d/run-1797239248247-00133-us-201-harness-auto-dete/run-1797239248247-00133-us-201-harness-auto-dete.retro.md",
+    "reportJson": ".sdw/state/00133-us-201-harness-auto-detection-add-agy-d/run-1797239248247-00133-us-201-harness-auto-dete/run-1797239248247-00133-us-201-harness-auto-dete.retro.json",
+    "error": null,
+    "ranAt": "2026-12-14T10:10:15.187Z"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 2,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6138,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797239248247-00133-us-201-harness-auto-dete --root \"/home/jone/source/spec-driven-workflow\""
+}

@@ -1,0 +1,57 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": ["AC1"],
+  "filesChanged": [
+    "skills/sdw-run/scripts/worker_environment.cjs",
+    "skills/sdw-run/scripts/implementation_runner.cjs",
+    "skills/sdw-run/scripts/score_evaluator.cjs",
+    "skills/sdw-run/scripts/review_evaluator.cjs",
+    "skills/sdw-run/references/orchestrator_protocol.md"
+  ],
+  "tests": [
+    {
+      "name": "worker environment focused suite (pre-fix TDD red)",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; env -u NODE_TEST_CONTEXT node --test tests/sdw_worker_environment.test.cjs",
+      "result": "exit 1; 0 pass, 6 fail (all six AC1 assertions failed: missing .nvmrc pinning / environment block in every prompt and in orchestrator_protocol.md Step 4)"
+    },
+    {
+      "name": "syntax check of touched scripts",
+      "status": "passed",
+      "command": "node --check skills/sdw-run/scripts/worker_environment.cjs skills/sdw-run/scripts/implementation_runner.cjs skills/sdw-run/scripts/score_evaluator.cjs skills/sdw-run/scripts/review_evaluator.cjs (each run individually under Node 22 via nvm)",
+      "result": "exit 0 for all four files"
+    },
+    {
+      "name": "worker environment focused suite (post-fix)",
+      "status": "passed",
+      "command": "env -u NODE_TEST_CONTEXT node --test tests/sdw_worker_environment.test.cjs (Node v22.23.5 via nvm)",
+      "result": "exit 0; 6 pass, 0 fail (test-author, implementation, judge, reviewer, fixer prompts and orchestrator_protocol.md Step 4 all carry the block)"
+    },
+    {
+      "name": "adjacent prompt-builder suites",
+      "status": "passed",
+      "command": "env -u NODE_TEST_CONTEXT node --test tests/sdw_fresh_context_judge.test.cjs tests/sdw_fresh_context_code_review.test.cjs tests/sdw_fixer_reaudit_retro_hints.test.cjs tests/sdw_fixer_brief_evidence_schema.test.cjs tests/sdw_reviewer_severity_enum.test.cjs tests/sdw_review_fix_fence_regression_tests.test.cjs tests/sdw_invariants_brief_quality.test.cjs tests/sdw_run_evidence_schema.test.cjs tests/sdw_enable_testing_features.test.cjs",
+      "result": "exit 0; 84 pass, 0 fail"
+    },
+    {
+      "name": "sandbox and run prompt suites",
+      "status": "passed",
+      "command": "env -u NODE_TEST_CONTEXT node --test tests/sdw_sandbox.test.cjs tests/sdw_run.test.cjs tests/my_test.test.cjs",
+      "result": "exit 0; 131 pass, 0 fail"
+    },
+    {
+      "name": "full test suite (before reporting)",
+      "status": "passed",
+      "command": "env -u NODE_TEST_CONTEXT npm test (Node v22.23.5 via nvm)",
+      "result": "exit 0; 1225 tests, 1224 pass, 0 fail, 1 skipped"
+    },
+    {
+      "name": "skills packaging verification for new script file",
+      "status": "passed",
+      "command": "node scripts/verify_skills.cjs",
+      "result": "exit 0; PASS (three-tier architecture, zero external dependencies)"
+    }
+  ],
+  "summary": "Added one shared worker-environment determinism block (skills/sdw-run/scripts/worker_environment.cjs, mirroring the sandbox-fence shared-renderer pattern; dependency-free) and emitted it from all four prompt producers: renderTaskPrompt (both test-author and implementation roles) in implementation_runner.cjs, buildJudgePrompt in score_evaluator.cjs, and buildReviewerPrompt/buildFixerPrompt in review_evaluator.cjs, each placed after the sandbox fence text when present; plus one contract paragraph and the new section in the section-order list in orchestrator_protocol.md Step 4 (Dispatch Prompt Contract). The block pins repo Node 22 via .nvmrc/nvm use (NVM_DIR/nvm.sh), requires stripping inherited NODE_TEST_CONTEXT for nested test invocations, and requires memo absence (missing/not on PATH) to be recorded as a skip, never silent. Invariants considered: Node >=22.20 <23 pin unchanged (.nvmrc/engines untouched); nested-test environment unchanged (fault_injection.cjs already strips NODE_TEST_CONTEXT for child runs); judge fresh-context isolation preserved (block carries no transcript/evidence content and avoids the word transcript; sdw_fresh_context_judge isolation assertion passes); sandbox fence ordering preserved (block follows fence text in every builder; sdw_sandbox fence comparisons pass); ordering keys n/a (no persisted formats, timestamps, or sequences touched); legacy data n/a (prompt text only, no on-disk format change). Sibling writers checked: grep over skills/ for build*Prompt/renderTaskPrompt/subagentBrief found only the four named producers; consumers sdw_run.cjs (task next/resume, judge, reviewer, fixer dispatch) and sandbox.cjs (promote judge/reviewer replay) call those builders, so the builder-level fix covers every dispatch path and no other prompt writers exist. Differential/corpus check n/a because no inference, mapping, parsing, or classification logic changed (static prompt text only)."
+}

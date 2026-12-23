@@ -1,0 +1,45 @@
+{
+  "taskId": "task-2-test",
+  "status": "success",
+  "acIds": ["AC4", "AC5", "AC6"],
+  "filesChanged": ["tests/sdw_project_reverse_specs.test.cjs"],
+  "exactFileWaivers": [
+    {
+      "path": "tests/sdw_00166_reverse_specs.test.cjs",
+      "reason": "Already carries spec 00166 AC22 (canonical shape) and AC23 (staging-swap failure) tests; this task's 00188 AC4/AC5/AC6 regression guards are added where the 00188 bar fixture and helpers live (sdw_project_reverse_specs.test.cjs), so no change was needed here."
+    },
+    {
+      "path": "tests/sdw_spec_dual_layer_reverse_scaffold.test.cjs",
+      "reason": "Covers the 00166 canonical scaffold and reverse-provenance contract; the 00188 AC4/AC5/AC6 assertions belong in the 00188 reverse-specs suite and were added there instead."
+    },
+    {
+      "path": "tests/sdw_spec_dual_layer_areas.test.cjs",
+      "reason": "Owns the spec 00188 AC3 genuine-conflict detector regression, which another task owns; AC4/AC5/AC6 are outside its scope and were left unchanged."
+    },
+    {
+      "path": "tests/sdw_00166_validator.test.cjs",
+      "reason": "Pins the separate spec 00166 validator foundation AC4/AC5/AC6; unrelated to 00188 AC4/AC5/AC6 and intentionally left unchanged."
+    }
+  ],
+  "tests": [
+    {
+      "name": "syntax check of edited test file",
+      "status": "passed",
+      "command": "node --check tests/sdw_project_reverse_specs.test.cjs",
+      "result": "exit 0; SYNTAX OK"
+    },
+    {
+      "name": "focused reverse-specs suite",
+      "status": "passed",
+      "command": "node --test tests/sdw_project_reverse_specs.test.cjs",
+      "result": "exit 0; 15 tests / 15 pass / 0 fail (12 pre-existing + 3 new: AC4, AC5, AC6)"
+    },
+    {
+      "name": "full suite on Node 22",
+      "status": "passed",
+      "command": "npm test",
+      "result": "exit 0; 2410 tests / 2409 pass / 0 fail / 1 skipped; Node v22.23.5"
+    }
+  ],
+  "summary": "Added three regression tests to tests/sdw_project_reverse_specs.test.cjs pinning 00188 AC4 (no original spec/registry references and only neutral Product Constitution provenance), AC5 (staging authoring-validation failure exits 1 and leaves a prior successful output directory byte-identical), and AC6 (never/must not/shall not/do not prohibition fixtures pass generation and authoring validation end to end on Node 22). All focused checks and the full npm test suite pass on Node 22; pre-existing unowned changes were left untouched."
+}

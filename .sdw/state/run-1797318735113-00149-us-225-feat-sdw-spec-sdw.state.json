@@ -1,0 +1,2032 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797318735113-00149-us-225-feat-sdw-spec-sdw",
+  "specSlug": "00149-us-225-feat-sdw-spec-sdw-run-sdw-projec",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00149-us-225-feat-sdw-spec-sdw-run-sdw-projec.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-15T07:12:15.115Z",
+  "updatedAt": "2026-12-15T08:40:39.875Z",
+  "baseCommit": "67505dde9d6d16532a59d16c1ebd29f3ad48f06c",
+  "refineMode": false,
+  "mode": "full",
+  "turboForced": false,
+  "turboAuto": false,
+  "turboFallback": null,
+  "deliveryCommitCreated": true,
+  "branch": "feature/00149-us-225-feat-sdw-spec-sdw-run-sdw-projec",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00149-us-225-feat-sdw-spec-sdw-run-sdw-projec",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "blocked",
+    "reason": "working tree is dirty",
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-15T08:40:37.113Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "2c79f69261fd1582fb68dd25ea705450ea0cd81b",
+  "reviewCommit": "f11bf4e699b5687a5220df802752d8c9322202e5",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "00149-us-225-feat-sdw-spec-sdw-run-sdw-projec — Test Authoring (Core Logic & Foundation)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Two readers, two altitudes, one file. Area 1 is optimized for a human decision in minutes; Area 2 carries the full executor brief so planning happens once, at spec time, by the frontier authoring model. Format detection stays deterministic (pinned headings), legacy specs keep validating unchanged, and the constitution fold consumes each area once for the layer it was written for, with no second normative statement that can drift.",
+      "testPlan": "Dual-layer spec with Area 2 missing, areas out of order, or Area 1 empty of required content: expect authoring validation to fail closed.",
+      "contextPrompt": "You are authoring tests for Task 1 of \"00149-us-225-feat-sdw-spec-sdw-run-sdw-projec\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When a specification is newly drafted, imported, written, or updated in dual-layer format, the system shall place Area 1 at the top and Area 2 below it under pinned area headings in one file.\n- AC2: The system shall keep Area 1 as plain human prose covering goal, why, user-visible change, scope, out of scope, and human-owned decisions without a duplicated normative EARS list.\n- AC3: The system shall include in Area 2 ordered steps with `Done when:` gates, exact files and symbols, EARS acceptance criteria, invariants and edge cases, negative scenarios, and exact validation commands.\n- AC4: The system shall keep normative acceptance criteria single-sourced in Area 2, shall treat Area 2 as normative on conflict, and shall surface an Area 1 and Area 2 conflict as a specification defect.\n\nArchitectural Approach:\nTwo readers, two altitudes, one file. Area 1 is optimized for a human decision in minutes; Area 2 carries the full executor brief so planning happens once, at spec time, by the frontier authoring model. Format detection stays deterministic (pinned headings), legacy specs keep validating unchanged, and the constitution fold consumes each area once for the layer it was written for, with no second normative statement that can drift.\n\nTest Plan:\nDual-layer spec with Area 2 missing, areas out of order, or Area 1 empty of required content: expect authoring validation to fail closed."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "00149-us-225-feat-sdw-spec-sdw-run-sdw-projec — Core Logic & Foundation",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-spec/references/spec_standard.md",
+        "skills/sdw-project/scripts/sdw_project.cjs",
+        "skills/sdw-spec/scripts/spec_creator.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Two readers, two altitudes, one file. Area 1 is optimized for a human decision in minutes; Area 2 carries the full executor brief so planning happens once, at spec time, by the frontier authoring model. Format detection stays deterministic (pinned headings), legacy specs keep validating unchanged, and the constitution fold consumes each area once for the layer it was written for, with no second normative statement that can drift.",
+      "testPlan": "Dual-layer spec with Area 2 missing, areas out of order, or Area 1 empty of required content: expect authoring validation to fail closed.",
+      "contextPrompt": "You are implementing Task 1 for \"00149-us-225-feat-sdw-spec-sdw-run-sdw-projec\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When a specification is newly drafted, imported, written, or updated in dual-layer format, the system shall place Area 1 at the top and Area 2 below it under pinned area headings in one file.\n- AC2: The system shall keep Area 1 as plain human prose covering goal, why, user-visible change, scope, out of scope, and human-owned decisions without a duplicated normative EARS list.\n- AC3: The system shall include in Area 2 ordered steps with `Done when:` gates, exact files and symbols, EARS acceptance criteria, invariants and edge cases, negative scenarios, and exact validation commands.\n- AC4: The system shall keep normative acceptance criteria single-sourced in Area 2, shall treat Area 2 as normative on conflict, and shall surface an Area 1 and Area 2 conflict as a specification defect.\n\nArchitectural Approach:\nTwo readers, two altitudes, one file. Area 1 is optimized for a human decision in minutes; Area 2 carries the full executor brief so planning happens once, at spec time, by the frontier authoring model. Format detection stays deterministic (pinned headings), legacy specs keep validating unchanged, and the constitution fold consumes each area once for the layer it was written for, with no second normative statement that can drift.\n\nTest Plan:\nDual-layer spec with Area 2 missing, areas out of order, or Area 1 empty of required content: expect authoring validation to fail closed."
+    },
+    {
+      "id": "task-2-test",
+      "role": "test_author",
+      "title": "00149-us-225-feat-sdw-spec-sdw-run-sdw-projec — Test Authoring (Workflows & Integration)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC5",
+        "AC6",
+        "AC7"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Two readers, two altitudes, one file. Area 1 is optimized for a human decision in minutes; Area 2 carries the full executor brief so planning happens once, at spec time, by the frontier authoring model. Format detection stays deterministic (pinned headings), legacy specs keep validating unchanged, and the constitution fold consumes each area once for the layer it was written for, with no second normative statement that can drift.",
+      "testPlan": "Dual-layer spec with Area 2 missing, areas out of order, or Area 1 empty of required content: expect authoring validation to fail closed.",
+      "contextPrompt": "You are authoring tests for Task 2 of \"00149-us-225-feat-sdw-spec-sdw-run-sdw-projec\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC5: If a dual-layer specification is missing an area, has its areas out of order, or has an area empty of required content, then the validator shall fail closed in authoring mode.\n- AC6: While a legacy single-layer specification carries no area markers, the system shall validate it exactly as today in every mode, and partial or malformed area markers shall fail closed instead of being silently misread.\n- AC7: When a dual-layer specification is updated or improved, the system shall rewrite the drifted area and leave the other area consistent, and on explicit user request shall rewrite a legacy specification into dual-layer format as a new revision leaving the original untouched.\n\nArchitectural Approach:\nTwo readers, two altitudes, one file. Area 1 is optimized for a human decision in minutes; Area 2 carries the full executor brief so planning happens once, at spec time, by the frontier authoring model. Format detection stays deterministic (pinned headings), legacy specs keep validating unchanged, and the constitution fold consumes each area once for the layer it was written for, with no second normative statement that can drift.\n\nTest Plan:\nDual-layer spec with Area 2 missing, areas out of order, or Area 1 empty of required content: expect authoring validation to fail closed."
+    },
+    {
+      "id": "task-2-impl",
+      "role": "implementation",
+      "title": "00149-us-225-feat-sdw-spec-sdw-run-sdw-projec — Workflows & Integration",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC5",
+        "AC6",
+        "AC7"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-project/SKILL.md",
+        "references/constitution_format.md",
+        ".sdw/directory-structure.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Two readers, two altitudes, one file. Area 1 is optimized for a human decision in minutes; Area 2 carries the full executor brief so planning happens once, at spec time, by the frontier authoring model. Format detection stays deterministic (pinned headings), legacy specs keep validating unchanged, and the constitution fold consumes each area once for the layer it was written for, with no second normative statement that can drift.",
+      "testPlan": "Dual-layer spec with Area 2 missing, areas out of order, or Area 1 empty of required content: expect authoring validation to fail closed.",
+      "contextPrompt": "You are implementing Task 2 for \"00149-us-225-feat-sdw-spec-sdw-run-sdw-projec\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC5: If a dual-layer specification is missing an area, has its areas out of order, or has an area empty of required content, then the validator shall fail closed in authoring mode.\n- AC6: While a legacy single-layer specification carries no area markers, the system shall validate it exactly as today in every mode, and partial or malformed area markers shall fail closed instead of being silently misread.\n- AC7: When a dual-layer specification is updated or improved, the system shall rewrite the drifted area and leave the other area consistent, and on explicit user request shall rewrite a legacy specification into dual-layer format as a new revision leaving the original untouched.\n\nArchitectural Approach:\nTwo readers, two altitudes, one file. Area 1 is optimized for a human decision in minutes; Area 2 carries the full executor brief so planning happens once, at spec time, by the frontier authoring model. Format detection stays deterministic (pinned headings), legacy specs keep validating unchanged, and the constitution fold consumes each area once for the layer it was written for, with no second normative statement that can drift.\n\nTest Plan:\nDual-layer spec with Area 2 missing, areas out of order, or Area 1 empty of required content: expect authoring validation to fail closed."
+    },
+    {
+      "id": "task-3-test",
+      "role": "test_author",
+      "title": "00149-us-225-feat-sdw-spec-sdw-run-sdw-projec — Test Authoring (Task 3)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC8",
+        "AC9",
+        "AC10"
+      ],
+      "level": 2,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Two readers, two altitudes, one file. Area 1 is optimized for a human decision in minutes; Area 2 carries the full executor brief so planning happens once, at spec time, by the frontier authoring model. Format detection stays deterministic (pinned headings), legacy specs keep validating unchanged, and the constitution fold consumes each area once for the layer it was written for, with no second normative statement that can drift.",
+      "testPlan": "Dual-layer spec with Area 2 missing, areas out of order, or Area 1 empty of required content: expect authoring validation to fail closed.",
+      "contextPrompt": "You are authoring tests for Task 3 of \"00149-us-225-feat-sdw-spec-sdw-run-sdw-projec\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC8: When `sdw-run` consumes a specification, the system shall treat Area 2 as the primary execution brief with Area 1 as goal and context for dual-layer specs and shall read legacy sections as today for single-layer specs, with judge and reviewer fencing unchanged and no new pipeline step.\n- AC9: When `sdw-project` folds an implemented dual-layer specification, the system shall detail Current state and business-rule and feature detail from Area 1 and the reconstructive sections from Area 2 once, with no duplicated folded entries and no references to original spec files.\n- AC10: When `sdw-project check` runs over a dual-layer or mixed-format registry, the system shall report no spurious missing-section warnings for dual-layer detail, shall supersede by newest implemented specification across formats, and shall keep one Delivered features row per specification.\n\nArchitectural Approach:\nTwo readers, two altitudes, one file. Area 1 is optimized for a human decision in minutes; Area 2 carries the full executor brief so planning happens once, at spec time, by the frontier authoring model. Format detection stays deterministic (pinned headings), legacy specs keep validating unchanged, and the constitution fold consumes each area once for the layer it was written for, with no second normative statement that can drift.\n\nTest Plan:\nDual-layer spec with Area 2 missing, areas out of order, or Area 1 empty of required content: expect authoring validation to fail closed."
+    },
+    {
+      "id": "task-3-impl",
+      "role": "implementation",
+      "title": "00149-us-225-feat-sdw-spec-sdw-run-sdw-projec — Task 3",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC8",
+        "AC9",
+        "AC10"
+      ],
+      "level": 2,
+      "parallelizable": false,
+      "dependencies": [
+        "task-3-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "docs/index.html",
+        "scripts/build-site.cjs",
+        "skills/sdw-spec/scripts/validate_spec.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Two readers, two altitudes, one file. Area 1 is optimized for a human decision in minutes; Area 2 carries the full executor brief so planning happens once, at spec time, by the frontier authoring model. Format detection stays deterministic (pinned headings), legacy specs keep validating unchanged, and the constitution fold consumes each area once for the layer it was written for, with no second normative statement that can drift.",
+      "testPlan": "Dual-layer spec with Area 2 missing, areas out of order, or Area 1 empty of required content: expect authoring validation to fail closed.",
+      "contextPrompt": "You are implementing Task 3 for \"00149-us-225-feat-sdw-spec-sdw-run-sdw-projec\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC8: When `sdw-run` consumes a specification, the system shall treat Area 2 as the primary execution brief with Area 1 as goal and context for dual-layer specs and shall read legacy sections as today for single-layer specs, with judge and reviewer fencing unchanged and no new pipeline step.\n- AC9: When `sdw-project` folds an implemented dual-layer specification, the system shall detail Current state and business-rule and feature detail from Area 1 and the reconstructive sections from Area 2 once, with no duplicated folded entries and no references to original spec files.\n- AC10: When `sdw-project check` runs over a dual-layer or mixed-format registry, the system shall report no spurious missing-section warnings for dual-layer detail, shall supersede by newest implemented specification across formats, and shall keep one Delivered features row per specification.\n\nArchitectural Approach:\nTwo readers, two altitudes, one file. Area 1 is optimized for a human decision in minutes; Area 2 carries the full executor brief so planning happens once, at spec time, by the frontier authoring model. Format detection stays deterministic (pinned headings), legacy specs keep validating unchanged, and the constitution fold consumes each area once for the layer it was written for, with no second normative statement that can drift.\n\nTest Plan:\nDual-layer spec with Area 2 missing, areas out of order, or Area 1 empty of required content: expect authoring validation to fail closed."
+    },
+    {
+      "id": "task-4-test",
+      "role": "test_author",
+      "title": "00149-us-225-feat-sdw-spec-sdw-run-sdw-projec — Test Authoring (Task 4)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC11",
+        "AC12",
+        "AC13"
+      ],
+      "level": 3,
+      "parallelizable": false,
+      "dependencies": [
+        "task-3-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Two readers, two altitudes, one file. Area 1 is optimized for a human decision in minutes; Area 2 carries the full executor brief so planning happens once, at spec time, by the frontier authoring model. Format detection stays deterministic (pinned headings), legacy specs keep validating unchanged, and the constitution fold consumes each area once for the layer it was written for, with no second normative statement that can drift.",
+      "testPlan": "Dual-layer spec with Area 2 missing, areas out of order, or Area 1 empty of required content: expect authoring validation to fail closed.",
+      "contextPrompt": "You are authoring tests for Task 4 of \"00149-us-225-feat-sdw-spec-sdw-run-sdw-projec\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC11: When `reverse-specs` generates specifications from a constitution folded from dual-layer specs, the system shall carry the richer folded detail into its output under the existing experiment fence.\n- AC12: The system shall keep every existing single-layer specification valid without forced migration, batch rewrite, or retroactive invalidation.\n- AC13: When `sdw-spec new` or `import` scaffolds a specification, the system shall create both areas under the pinned headings ready for refine authoring.\n\nArchitectural Approach:\nTwo readers, two altitudes, one file. Area 1 is optimized for a human decision in minutes; Area 2 carries the full executor brief so planning happens once, at spec time, by the frontier authoring model. Format detection stays deterministic (pinned headings), legacy specs keep validating unchanged, and the constitution fold consumes each area once for the layer it was written for, with no second normative statement that can drift.\n\nTest Plan:\nDual-layer spec with Area 2 missing, areas out of order, or Area 1 empty of required content: expect authoring validation to fail closed."
+    },
+    {
+      "id": "task-4-impl",
+      "role": "implementation",
+      "title": "00149-us-225-feat-sdw-spec-sdw-run-sdw-projec — Task 4",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC11",
+        "AC12",
+        "AC13"
+      ],
+      "level": 3,
+      "parallelizable": false,
+      "dependencies": [
+        "task-4-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-run/references/orchestrator_protocol.md",
+        "skills/sdw-memory/scripts/sdw_memory.cjs",
+        ".sdw/specs/constitution/area-general.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Two readers, two altitudes, one file. Area 1 is optimized for a human decision in minutes; Area 2 carries the full executor brief so planning happens once, at spec time, by the frontier authoring model. Format detection stays deterministic (pinned headings), legacy specs keep validating unchanged, and the constitution fold consumes each area once for the layer it was written for, with no second normative statement that can drift.",
+      "testPlan": "Dual-layer spec with Area 2 missing, areas out of order, or Area 1 empty of required content: expect authoring validation to fail closed.",
+      "contextPrompt": "You are implementing Task 4 for \"00149-us-225-feat-sdw-spec-sdw-run-sdw-projec\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC11: When `reverse-specs` generates specifications from a constitution folded from dual-layer specs, the system shall carry the richer folded detail into its output under the existing experiment fence.\n- AC12: The system shall keep every existing single-layer specification valid without forced migration, batch rewrite, or retroactive invalidation.\n- AC13: When `sdw-spec new` or `import` scaffolds a specification, the system shall create both areas under the pinned headings ready for refine authoring.\n\nArchitectural Approach:\nTwo readers, two altitudes, one file. Area 1 is optimized for a human decision in minutes; Area 2 carries the full executor brief so planning happens once, at spec time, by the frontier authoring model. Format detection stays deterministic (pinned headings), legacy specs keep validating unchanged, and the constitution fold consumes each area once for the layer it was written for, with no second normative statement that can drift.\n\nTest Plan:\nDual-layer spec with Area 2 missing, areas out of order, or Area 1 empty of required content: expect authoring validation to fail closed."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00149-us-225-feat-sdw-spec-sdw-run-sdw-projec/run-1797318735113-00149-us-225-feat-sdw-spec-sdw",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-15T07:12:15.118Z",
+      "completedAt": "2026-12-15T07:12:15.122Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-15T07:12:15.124Z",
+      "completedAt": "2026-12-15T07:12:15.132Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-spec/references/spec_standard.md",
+            "skills/sdw-project/scripts/sdw_project.cjs",
+            "skills/sdw-spec/scripts/spec_creator.cjs",
+            "skills/sdw-project/SKILL.md",
+            "references/constitution_format.md",
+            ".sdw/directory-structure.md",
+            "docs/index.html",
+            "scripts/build-site.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "skills/sdw-memory/scripts/sdw_memory.cjs",
+            ".sdw/specs/constitution/area-general.md"
+          ],
+          "architecturalApproach": "Two readers, two altitudes, one file. Area 1 is optimized for a human decision in minutes; Area 2 carries the full executor brief so planning happens once, at spec time, by the frontier authoring model. Format detection stays deterministic (pinned headings), legacy specs keep validating unchanged, and the constitution fold consumes each area once for the layer it was written for, with no second normative statement that can drift.",
+          "testPlan": "Dual-layer spec with Area 2 missing, areas out of order, or Area 1 empty of required content: expect authoring validation to fail closed."
+        }
+      },
+      "artifact": ".sdw/state/00149-us-225-feat-sdw-spec-sdw-run-sdw-projec/run-1797318735113-00149-us-225-feat-sdw-spec-sdw/00149-us-225-feat-sdw-spec-sdw-run-sdw-projec-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-15T07:12:15.134Z",
+      "completedAt": "2026-12-15T07:12:15.154Z",
+      "output": {
+        "complexity": {
+          "acCount": 13,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "complex",
+          "isComplex": true
+        },
+        "execMode": "sequential",
+        "taskCount": 4,
+        "totalTasks": 8,
+        "levels": [
+          [
+            "task-1-test",
+            "task-1-impl"
+          ],
+          [
+            "task-2-test",
+            "task-2-impl"
+          ],
+          [
+            "task-3-test",
+            "task-3-impl"
+          ],
+          [
+            "task-4-test",
+            "task-4-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-4-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-4-impl"
+            ],
+            [
+              "task-3-impl",
+              "task-4-impl"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "taskFileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ],
+            [
+              "task-1-test",
+              "task-2-test"
+            ],
+            [
+              "task-1-test",
+              "task-2-impl"
+            ],
+            [
+              "task-1-test",
+              "task-3-test"
+            ],
+            [
+              "task-1-test",
+              "task-3-impl"
+            ],
+            [
+              "task-1-test",
+              "task-4-test"
+            ],
+            [
+              "task-1-test",
+              "task-4-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-2-test"
+            ],
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-3-test"
+            ],
+            [
+              "task-1-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-4-test"
+            ],
+            [
+              "task-1-impl",
+              "task-4-impl"
+            ],
+            [
+              "task-2-test",
+              "task-2-impl"
+            ],
+            [
+              "task-2-test",
+              "task-3-test"
+            ],
+            [
+              "task-2-test",
+              "task-3-impl"
+            ],
+            [
+              "task-2-test",
+              "task-4-test"
+            ],
+            [
+              "task-2-test",
+              "task-4-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-3-test"
+            ],
+            [
+              "task-2-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-4-test"
+            ],
+            [
+              "task-2-impl",
+              "task-4-impl"
+            ],
+            [
+              "task-3-test",
+              "task-3-impl"
+            ],
+            [
+              "task-3-test",
+              "task-4-test"
+            ],
+            [
+              "task-3-test",
+              "task-4-impl"
+            ],
+            [
+              "task-3-impl",
+              "task-4-test"
+            ],
+            [
+              "task-3-impl",
+              "task-4-impl"
+            ],
+            [
+              "task-4-test",
+              "task-4-impl"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00149-us-225-feat-sdw-spec-sdw-run-sdw-projec — Test Authoring (Core Logic & Foundation)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Two readers, two altitudes, one file. Area 1 is optimized for a human decision in minutes; Area 2 carries the full executor brief so planning happens once, at spec time, by the frontier authoring model. Format detection stays deterministic (pinned headings), legacy specs keep validating unchanged, and the constitution fold consumes each area once for the layer it was written for, with no second normative statement that can drift.",
+            "testPlan": "Dual-layer spec with Area 2 missing, areas out of order, or Area 1 empty of required content: expect authoring validation to fail closed.",
+            "contextPrompt": "You are authoring tests for Task 1 of \"00149-us-225-feat-sdw-spec-sdw-run-sdw-projec\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When a specification is newly drafted, imported, written, or updated in dual-layer format, the system shall place Area 1 at the top and Area 2 below it under pinned area headings in one file.\n- AC2: The system shall keep Area 1 as plain human prose covering goal, why, user-visible change, scope, out of scope, and human-owned decisions without a duplicated normative EARS list.\n- AC3: The system shall include in Area 2 ordered steps with `Done when:` gates, exact files and symbols, EARS acceptance criteria, invariants and edge cases, negative scenarios, and exact validation commands.\n- AC4: The system shall keep normative acceptance criteria single-sourced in Area 2, shall treat Area 2 as normative on conflict, and shall surface an Area 1 and Area 2 conflict as a specification defect.\n\nArchitectural Approach:\nTwo readers, two altitudes, one file. Area 1 is optimized for a human decision in minutes; Area 2 carries the full executor brief so planning happens once, at spec time, by the frontier authoring model. Format detection stays deterministic (pinned headings), legacy specs keep validating unchanged, and the constitution fold consumes each area once for the layer it was written for, with no second normative statement that can drift.\n\nTest Plan:\nDual-layer spec with Area 2 missing, areas out of order, or Area 1 empty of required content: expect authoring validation to fail closed."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00149-us-225-feat-sdw-spec-sdw-run-sdw-projec — Core Logic & Foundation",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-spec/references/spec_standard.md",
+              "skills/sdw-project/scripts/sdw_project.cjs",
+              "skills/sdw-spec/scripts/spec_creator.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Two readers, two altitudes, one file. Area 1 is optimized for a human decision in minutes; Area 2 carries the full executor brief so planning happens once, at spec time, by the frontier authoring model. Format detection stays deterministic (pinned headings), legacy specs keep validating unchanged, and the constitution fold consumes each area once for the layer it was written for, with no second normative statement that can drift.",
+            "testPlan": "Dual-layer spec with Area 2 missing, areas out of order, or Area 1 empty of required content: expect authoring validation to fail closed.",
+            "contextPrompt": "You are implementing Task 1 for \"00149-us-225-feat-sdw-spec-sdw-run-sdw-projec\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When a specification is newly drafted, imported, written, or updated in dual-layer format, the system shall place Area 1 at the top and Area 2 below it under pinned area headings in one file.\n- AC2: The system shall keep Area 1 as plain human prose covering goal, why, user-visible change, scope, out of scope, and human-owned decisions without a duplicated normative EARS list.\n- AC3: The system shall include in Area 2 ordered steps with `Done when:` gates, exact files and symbols, EARS acceptance criteria, invariants and edge cases, negative scenarios, and exact validation commands.\n- AC4: The system shall keep normative acceptance criteria single-sourced in Area 2, shall treat Area 2 as normative on conflict, and shall surface an Area 1 and Area 2 conflict as a specification defect.\n\nArchitectural Approach:\nTwo readers, two altitudes, one file. Area 1 is optimized for a human decision in minutes; Area 2 carries the full executor brief so planning happens once, at spec time, by the frontier authoring model. Format detection stays deterministic (pinned headings), legacy specs keep validating unchanged, and the constitution fold consumes each area once for the layer it was written for, with no second normative statement that can drift.\n\nTest Plan:\nDual-layer spec with Area 2 missing, areas out of order, or Area 1 empty of required content: expect authoring validation to fail closed."
+          },
+          {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00149-us-225-feat-sdw-spec-sdw-run-sdw-projec — Test Authoring (Workflows & Integration)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC5",
+              "AC6",
+              "AC7"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Two readers, two altitudes, one file. Area 1 is optimized for a human decision in minutes; Area 2 carries the full executor brief so planning happens once, at spec time, by the frontier authoring model. Format detection stays deterministic (pinned headings), legacy specs keep validating unchanged, and the constitution fold consumes each area once for the layer it was written for, with no second normative statement that can drift.",
+            "testPlan": "Dual-layer spec with Area 2 missing, areas out of order, or Area 1 empty of required content: expect authoring validation to fail closed.",
+            "contextPrompt": "You are authoring tests for Task 2 of \"00149-us-225-feat-sdw-spec-sdw-run-sdw-projec\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC5: If a dual-layer specification is missing an area, has its areas out of order, or has an area empty of required content, then the validator shall fail closed in authoring mode.\n- AC6: While a legacy single-layer specification carries no area markers, the system shall validate it exactly as today in every mode, and partial or malformed area markers shall fail closed instead of being silently misread.\n- AC7: When a dual-layer specification is updated or improved, the system shall rewrite the drifted area and leave the other area consistent, and on explicit user request shall rewrite a legacy specification into dual-layer format as a new revision leaving the original untouched.\n\nArchitectural Approach:\nTwo readers, two altitudes, one file. Area 1 is optimized for a human decision in minutes; Area 2 carries the full executor brief so planning happens once, at spec time, by the frontier authoring model. Format detection stays deterministic (pinned headings), legacy specs keep validating unchanged, and the constitution fold consumes each area once for the layer it was written for, with no second normative statement that can drift.\n\nTest Plan:\nDual-layer spec with Area 2 missing, areas out of order, or Area 1 empty of required content: expect authoring validation to fail closed."
+          },
+          {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00149-us-225-feat-sdw-spec-sdw-run-sdw-projec — Workflows & Integration",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC5",
+              "AC6",
+              "AC7"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-project/SKILL.md",
+              "references/constitution_format.md",
+              ".sdw/directory-structure.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Two readers, two altitudes, one file. Area 1 is optimized for a human decision in minutes; Area 2 carries the full executor brief so planning happens once, at spec time, by the frontier authoring model. Format detection stays deterministic (pinned headings), legacy specs keep validating unchanged, and the constitution fold consumes each area once for the layer it was written for, with no second normative statement that can drift.",
+            "testPlan": "Dual-layer spec with Area 2 missing, areas out of order, or Area 1 empty of required content: expect authoring validation to fail closed.",
+            "contextPrompt": "You are implementing Task 2 for \"00149-us-225-feat-sdw-spec-sdw-run-sdw-projec\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC5: If a dual-layer specification is missing an area, has its areas out of order, or has an area empty of required content, then the validator shall fail closed in authoring mode.\n- AC6: While a legacy single-layer specification carries no area markers, the system shall validate it exactly as today in every mode, and partial or malformed area markers shall fail closed instead of being silently misread.\n- AC7: When a dual-layer specification is updated or improved, the system shall rewrite the drifted area and leave the other area consistent, and on explicit user request shall rewrite a legacy specification into dual-layer format as a new revision leaving the original untouched.\n\nArchitectural Approach:\nTwo readers, two altitudes, one file. Area 1 is optimized for a human decision in minutes; Area 2 carries the full executor brief so planning happens once, at spec time, by the frontier authoring model. Format detection stays deterministic (pinned headings), legacy specs keep validating unchanged, and the constitution fold consumes each area once for the layer it was written for, with no second normative statement that can drift.\n\nTest Plan:\nDual-layer spec with Area 2 missing, areas out of order, or Area 1 empty of required content: expect authoring validation to fail closed."
+          },
+          {
+            "id": "task-3-test",
+            "role": "test_author",
+            "title": "00149-us-225-feat-sdw-spec-sdw-run-sdw-projec — Test Authoring (Task 3)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC8",
+              "AC9",
+              "AC10"
+            ],
+            "level": 2,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Two readers, two altitudes, one file. Area 1 is optimized for a human decision in minutes; Area 2 carries the full executor brief so planning happens once, at spec time, by the frontier authoring model. Format detection stays deterministic (pinned headings), legacy specs keep validating unchanged, and the constitution fold consumes each area once for the layer it was written for, with no second normative statement that can drift.",
+            "testPlan": "Dual-layer spec with Area 2 missing, areas out of order, or Area 1 empty of required content: expect authoring validation to fail closed.",
+            "contextPrompt": "You are authoring tests for Task 3 of \"00149-us-225-feat-sdw-spec-sdw-run-sdw-projec\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC8: When `sdw-run` consumes a specification, the system shall treat Area 2 as the primary execution brief with Area 1 as goal and context for dual-layer specs and shall read legacy sections as today for single-layer specs, with judge and reviewer fencing unchanged and no new pipeline step.\n- AC9: When `sdw-project` folds an implemented dual-layer specification, the system shall detail Current state and business-rule and feature detail from Area 1 and the reconstructive sections from Area 2 once, with no duplicated folded entries and no references to original spec files.\n- AC10: When `sdw-project check` runs over a dual-layer or mixed-format registry, the system shall report no spurious missing-section warnings for dual-layer detail, shall supersede by newest implemented specification across formats, and shall keep one Delivered features row per specification.\n\nArchitectural Approach:\nTwo readers, two altitudes, one file. Area 1 is optimized for a human decision in minutes; Area 2 carries the full executor brief so planning happens once, at spec time, by the frontier authoring model. Format detection stays deterministic (pinned headings), legacy specs keep validating unchanged, and the constitution fold consumes each area once for the layer it was written for, with no second normative statement that can drift.\n\nTest Plan:\nDual-layer spec with Area 2 missing, areas out of order, or Area 1 empty of required content: expect authoring validation to fail closed."
+          },
+          {
+            "id": "task-3-impl",
+            "role": "implementation",
+            "title": "00149-us-225-feat-sdw-spec-sdw-run-sdw-projec — Task 3",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC8",
+              "AC9",
+              "AC10"
+            ],
+            "level": 2,
+            "parallelizable": false,
+            "dependencies": [
+              "task-3-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "docs/index.html",
+              "scripts/build-site.cjs",
+              "skills/sdw-spec/scripts/validate_spec.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Two readers, two altitudes, one file. Area 1 is optimized for a human decision in minutes; Area 2 carries the full executor brief so planning happens once, at spec time, by the frontier authoring model. Format detection stays deterministic (pinned headings), legacy specs keep validating unchanged, and the constitution fold consumes each area once for the layer it was written for, with no second normative statement that can drift.",
+            "testPlan": "Dual-layer spec with Area 2 missing, areas out of order, or Area 1 empty of required content: expect authoring validation to fail closed.",
+            "contextPrompt": "You are implementing Task 3 for \"00149-us-225-feat-sdw-spec-sdw-run-sdw-projec\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC8: When `sdw-run` consumes a specification, the system shall treat Area 2 as the primary execution brief with Area 1 as goal and context for dual-layer specs and shall read legacy sections as today for single-layer specs, with judge and reviewer fencing unchanged and no new pipeline step.\n- AC9: When `sdw-project` folds an implemented dual-layer specification, the system shall detail Current state and business-rule and feature detail from Area 1 and the reconstructive sections from Area 2 once, with no duplicated folded entries and no references to original spec files.\n- AC10: When `sdw-project check` runs over a dual-layer or mixed-format registry, the system shall report no spurious missing-section warnings for dual-layer detail, shall supersede by newest implemented specification across formats, and shall keep one Delivered features row per specification.\n\nArchitectural Approach:\nTwo readers, two altitudes, one file. Area 1 is optimized for a human decision in minutes; Area 2 carries the full executor brief so planning happens once, at spec time, by the frontier authoring model. Format detection stays deterministic (pinned headings), legacy specs keep validating unchanged, and the constitution fold consumes each area once for the layer it was written for, with no second normative statement that can drift.\n\nTest Plan:\nDual-layer spec with Area 2 missing, areas out of order, or Area 1 empty of required content: expect authoring validation to fail closed."
+          },
+          {
+            "id": "task-4-test",
+            "role": "test_author",
+            "title": "00149-us-225-feat-sdw-spec-sdw-run-sdw-projec — Test Authoring (Task 4)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC11",
+              "AC12",
+              "AC13"
+            ],
+            "level": 3,
+            "parallelizable": false,
+            "dependencies": [
+              "task-3-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Two readers, two altitudes, one file. Area 1 is optimized for a human decision in minutes; Area 2 carries the full executor brief so planning happens once, at spec time, by the frontier authoring model. Format detection stays deterministic (pinned headings), legacy specs keep validating unchanged, and the constitution fold consumes each area once for the layer it was written for, with no second normative statement that can drift.",
+            "testPlan": "Dual-layer spec with Area 2 missing, areas out of order, or Area 1 empty of required content: expect authoring validation to fail closed.",
+            "contextPrompt": "You are authoring tests for Task 4 of \"00149-us-225-feat-sdw-spec-sdw-run-sdw-projec\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC11: When `reverse-specs` generates specifications from a constitution folded from dual-layer specs, the system shall carry the richer folded detail into its output under the existing experiment fence.\n- AC12: The system shall keep every existing single-layer specification valid without forced migration, batch rewrite, or retroactive invalidation.\n- AC13: When `sdw-spec new` or `import` scaffolds a specification, the system shall create both areas under the pinned headings ready for refine authoring.\n\nArchitectural Approach:\nTwo readers, two altitudes, one file. Area 1 is optimized for a human decision in minutes; Area 2 carries the full executor brief so planning happens once, at spec time, by the frontier authoring model. Format detection stays deterministic (pinned headings), legacy specs keep validating unchanged, and the constitution fold consumes each area once for the layer it was written for, with no second normative statement that can drift.\n\nTest Plan:\nDual-layer spec with Area 2 missing, areas out of order, or Area 1 empty of required content: expect authoring validation to fail closed."
+          },
+          {
+            "id": "task-4-impl",
+            "role": "implementation",
+            "title": "00149-us-225-feat-sdw-spec-sdw-run-sdw-projec — Task 4",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC11",
+              "AC12",
+              "AC13"
+            ],
+            "level": 3,
+            "parallelizable": false,
+            "dependencies": [
+              "task-4-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              "skills/sdw-memory/scripts/sdw_memory.cjs",
+              ".sdw/specs/constitution/area-general.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Two readers, two altitudes, one file. Area 1 is optimized for a human decision in minutes; Area 2 carries the full executor brief so planning happens once, at spec time, by the frontier authoring model. Format detection stays deterministic (pinned headings), legacy specs keep validating unchanged, and the constitution fold consumes each area once for the layer it was written for, with no second normative statement that can drift.",
+            "testPlan": "Dual-layer spec with Area 2 missing, areas out of order, or Area 1 empty of required content: expect authoring validation to fail closed.",
+            "contextPrompt": "You are implementing Task 4 for \"00149-us-225-feat-sdw-spec-sdw-run-sdw-projec\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC11: When `reverse-specs` generates specifications from a constitution folded from dual-layer specs, the system shall carry the richer folded detail into its output under the existing experiment fence.\n- AC12: The system shall keep every existing single-layer specification valid without forced migration, batch rewrite, or retroactive invalidation.\n- AC13: When `sdw-spec new` or `import` scaffolds a specification, the system shall create both areas under the pinned headings ready for refine authoring.\n\nArchitectural Approach:\nTwo readers, two altitudes, one file. Area 1 is optimized for a human decision in minutes; Area 2 carries the full executor brief so planning happens once, at spec time, by the frontier authoring model. Format detection stays deterministic (pinned headings), legacy specs keep validating unchanged, and the constitution fold consumes each area once for the layer it was written for, with no second normative statement that can drift.\n\nTest Plan:\nDual-layer spec with Area 2 missing, areas out of order, or Area 1 empty of required content: expect authoring validation to fail closed."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00149-us-225-feat-sdw-spec-sdw-run-sdw-projec/run-1797318735113-00149-us-225-feat-sdw-spec-sdw/00149-us-225-feat-sdw-spec-sdw-run-sdw-projec-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00149-us-225-feat-sdw-spec-sdw-run-sdw-projec — Test Authoring (Core Logic & Foundation)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Two readers, two altitudes, one file. Area 1 is optimized for a human decision in minutes; Area 2 carries the full executor brief so planning happens once, at spec time, by the frontier authoring model. Format detection stays deterministic (pinned headings), legacy specs keep validating unchanged, and the constitution fold consumes each area once for the layer it was written for, with no second normative statement that can drift.",
+          "testPlan": "Dual-layer spec with Area 2 missing, areas out of order, or Area 1 empty of required content: expect authoring validation to fail closed.",
+          "contextPrompt": "You are authoring tests for Task 1 of \"00149-us-225-feat-sdw-spec-sdw-run-sdw-projec\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When a specification is newly drafted, imported, written, or updated in dual-layer format, the system shall place Area 1 at the top and Area 2 below it under pinned area headings in one file.\n- AC2: The system shall keep Area 1 as plain human prose covering goal, why, user-visible change, scope, out of scope, and human-owned decisions without a duplicated normative EARS list.\n- AC3: The system shall include in Area 2 ordered steps with `Done when:` gates, exact files and symbols, EARS acceptance criteria, invariants and edge cases, negative scenarios, and exact validation commands.\n- AC4: The system shall keep normative acceptance criteria single-sourced in Area 2, shall treat Area 2 as normative on conflict, and shall surface an Area 1 and Area 2 conflict as a specification defect.\n\nArchitectural Approach:\nTwo readers, two altitudes, one file. Area 1 is optimized for a human decision in minutes; Area 2 carries the full executor brief so planning happens once, at spec time, by the frontier authoring model. Format detection stays deterministic (pinned headings), legacy specs keep validating unchanged, and the constitution fold consumes each area once for the layer it was written for, with no second normative statement that can drift.\n\nTest Plan:\nDual-layer spec with Area 2 missing, areas out of order, or Area 1 empty of required content: expect authoring validation to fail closed."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00149-us-225-feat-sdw-spec-sdw-run-sdw-projec — Core Logic & Foundation",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-spec/references/spec_standard.md",
+            "skills/sdw-project/scripts/sdw_project.cjs",
+            "skills/sdw-spec/scripts/spec_creator.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Two readers, two altitudes, one file. Area 1 is optimized for a human decision in minutes; Area 2 carries the full executor brief so planning happens once, at spec time, by the frontier authoring model. Format detection stays deterministic (pinned headings), legacy specs keep validating unchanged, and the constitution fold consumes each area once for the layer it was written for, with no second normative statement that can drift.",
+          "testPlan": "Dual-layer spec with Area 2 missing, areas out of order, or Area 1 empty of required content: expect authoring validation to fail closed.",
+          "contextPrompt": "You are implementing Task 1 for \"00149-us-225-feat-sdw-spec-sdw-run-sdw-projec\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When a specification is newly drafted, imported, written, or updated in dual-layer format, the system shall place Area 1 at the top and Area 2 below it under pinned area headings in one file.\n- AC2: The system shall keep Area 1 as plain human prose covering goal, why, user-visible change, scope, out of scope, and human-owned decisions without a duplicated normative EARS list.\n- AC3: The system shall include in Area 2 ordered steps with `Done when:` gates, exact files and symbols, EARS acceptance criteria, invariants and edge cases, negative scenarios, and exact validation commands.\n- AC4: The system shall keep normative acceptance criteria single-sourced in Area 2, shall treat Area 2 as normative on conflict, and shall surface an Area 1 and Area 2 conflict as a specification defect.\n\nArchitectural Approach:\nTwo readers, two altitudes, one file. Area 1 is optimized for a human decision in minutes; Area 2 carries the full executor brief so planning happens once, at spec time, by the frontier authoring model. Format detection stays deterministic (pinned headings), legacy specs keep validating unchanged, and the constitution fold consumes each area once for the layer it was written for, with no second normative statement that can drift.\n\nTest Plan:\nDual-layer spec with Area 2 missing, areas out of order, or Area 1 empty of required content: expect authoring validation to fail closed."
+        },
+        {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00149-us-225-feat-sdw-spec-sdw-run-sdw-projec — Test Authoring (Workflows & Integration)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC5",
+            "AC6",
+            "AC7"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Two readers, two altitudes, one file. Area 1 is optimized for a human decision in minutes; Area 2 carries the full executor brief so planning happens once, at spec time, by the frontier authoring model. Format detection stays deterministic (pinned headings), legacy specs keep validating unchanged, and the constitution fold consumes each area once for the layer it was written for, with no second normative statement that can drift.",
+          "testPlan": "Dual-layer spec with Area 2 missing, areas out of order, or Area 1 empty of required content: expect authoring validation to fail closed.",
+          "contextPrompt": "You are authoring tests for Task 2 of \"00149-us-225-feat-sdw-spec-sdw-run-sdw-projec\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC5: If a dual-layer specification is missing an area, has its areas out of order, or has an area empty of required content, then the validator shall fail closed in authoring mode.\n- AC6: While a legacy single-layer specification carries no area markers, the system shall validate it exactly as today in every mode, and partial or malformed area markers shall fail closed instead of being silently misread.\n- AC7: When a dual-layer specification is updated or improved, the system shall rewrite the drifted area and leave the other area consistent, and on explicit user request shall rewrite a legacy specification into dual-layer format as a new revision leaving the original untouched.\n\nArchitectural Approach:\nTwo readers, two altitudes, one file. Area 1 is optimized for a human decision in minutes; Area 2 carries the full executor brief so planning happens once, at spec time, by the frontier authoring model. Format detection stays deterministic (pinned headings), legacy specs keep validating unchanged, and the constitution fold consumes each area once for the layer it was written for, with no second normative statement that can drift.\n\nTest Plan:\nDual-layer spec with Area 2 missing, areas out of order, or Area 1 empty of required content: expect authoring validation to fail closed."
+        },
+        {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00149-us-225-feat-sdw-spec-sdw-run-sdw-projec — Workflows & Integration",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC5",
+            "AC6",
+            "AC7"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-project/SKILL.md",
+            "references/constitution_format.md",
+            ".sdw/directory-structure.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Two readers, two altitudes, one file. Area 1 is optimized for a human decision in minutes; Area 2 carries the full executor brief so planning happens once, at spec time, by the frontier authoring model. Format detection stays deterministic (pinned headings), legacy specs keep validating unchanged, and the constitution fold consumes each area once for the layer it was written for, with no second normative statement that can drift.",
+          "testPlan": "Dual-layer spec with Area 2 missing, areas out of order, or Area 1 empty of required content: expect authoring validation to fail closed.",
+          "contextPrompt": "You are implementing Task 2 for \"00149-us-225-feat-sdw-spec-sdw-run-sdw-projec\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC5: If a dual-layer specification is missing an area, has its areas out of order, or has an area empty of required content, then the validator shall fail closed in authoring mode.\n- AC6: While a legacy single-layer specification carries no area markers, the system shall validate it exactly as today in every mode, and partial or malformed area markers shall fail closed instead of being silently misread.\n- AC7: When a dual-layer specification is updated or improved, the system shall rewrite the drifted area and leave the other area consistent, and on explicit user request shall rewrite a legacy specification into dual-layer format as a new revision leaving the original untouched.\n\nArchitectural Approach:\nTwo readers, two altitudes, one file. Area 1 is optimized for a human decision in minutes; Area 2 carries the full executor brief so planning happens once, at spec time, by the frontier authoring model. Format detection stays deterministic (pinned headings), legacy specs keep validating unchanged, and the constitution fold consumes each area once for the layer it was written for, with no second normative statement that can drift.\n\nTest Plan:\nDual-layer spec with Area 2 missing, areas out of order, or Area 1 empty of required content: expect authoring validation to fail closed."
+        },
+        {
+          "id": "task-3-test",
+          "role": "test_author",
+          "title": "00149-us-225-feat-sdw-spec-sdw-run-sdw-projec — Test Authoring (Task 3)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC8",
+            "AC9",
+            "AC10"
+          ],
+          "level": 2,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Two readers, two altitudes, one file. Area 1 is optimized for a human decision in minutes; Area 2 carries the full executor brief so planning happens once, at spec time, by the frontier authoring model. Format detection stays deterministic (pinned headings), legacy specs keep validating unchanged, and the constitution fold consumes each area once for the layer it was written for, with no second normative statement that can drift.",
+          "testPlan": "Dual-layer spec with Area 2 missing, areas out of order, or Area 1 empty of required content: expect authoring validation to fail closed.",
+          "contextPrompt": "You are authoring tests for Task 3 of \"00149-us-225-feat-sdw-spec-sdw-run-sdw-projec\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC8: When `sdw-run` consumes a specification, the system shall treat Area 2 as the primary execution brief with Area 1 as goal and context for dual-layer specs and shall read legacy sections as today for single-layer specs, with judge and reviewer fencing unchanged and no new pipeline step.\n- AC9: When `sdw-project` folds an implemented dual-layer specification, the system shall detail Current state and business-rule and feature detail from Area 1 and the reconstructive sections from Area 2 once, with no duplicated folded entries and no references to original spec files.\n- AC10: When `sdw-project check` runs over a dual-layer or mixed-format registry, the system shall report no spurious missing-section warnings for dual-layer detail, shall supersede by newest implemented specification across formats, and shall keep one Delivered features row per specification.\n\nArchitectural Approach:\nTwo readers, two altitudes, one file. Area 1 is optimized for a human decision in minutes; Area 2 carries the full executor brief so planning happens once, at spec time, by the frontier authoring model. Format detection stays deterministic (pinned headings), legacy specs keep validating unchanged, and the constitution fold consumes each area once for the layer it was written for, with no second normative statement that can drift.\n\nTest Plan:\nDual-layer spec with Area 2 missing, areas out of order, or Area 1 empty of required content: expect authoring validation to fail closed."
+        },
+        {
+          "id": "task-3-impl",
+          "role": "implementation",
+          "title": "00149-us-225-feat-sdw-spec-sdw-run-sdw-projec — Task 3",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC8",
+            "AC9",
+            "AC10"
+          ],
+          "level": 2,
+          "parallelizable": false,
+          "dependencies": [
+            "task-3-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "docs/index.html",
+            "scripts/build-site.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Two readers, two altitudes, one file. Area 1 is optimized for a human decision in minutes; Area 2 carries the full executor brief so planning happens once, at spec time, by the frontier authoring model. Format detection stays deterministic (pinned headings), legacy specs keep validating unchanged, and the constitution fold consumes each area once for the layer it was written for, with no second normative statement that can drift.",
+          "testPlan": "Dual-layer spec with Area 2 missing, areas out of order, or Area 1 empty of required content: expect authoring validation to fail closed.",
+          "contextPrompt": "You are implementing Task 3 for \"00149-us-225-feat-sdw-spec-sdw-run-sdw-projec\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC8: When `sdw-run` consumes a specification, the system shall treat Area 2 as the primary execution brief with Area 1 as goal and context for dual-layer specs and shall read legacy sections as today for single-layer specs, with judge and reviewer fencing unchanged and no new pipeline step.\n- AC9: When `sdw-project` folds an implemented dual-layer specification, the system shall detail Current state and business-rule and feature detail from Area 1 and the reconstructive sections from Area 2 once, with no duplicated folded entries and no references to original spec files.\n- AC10: When `sdw-project check` runs over a dual-layer or mixed-format registry, the system shall report no spurious missing-section warnings for dual-layer detail, shall supersede by newest implemented specification across formats, and shall keep one Delivered features row per specification.\n\nArchitectural Approach:\nTwo readers, two altitudes, one file. Area 1 is optimized for a human decision in minutes; Area 2 carries the full executor brief so planning happens once, at spec time, by the frontier authoring model. Format detection stays deterministic (pinned headings), legacy specs keep validating unchanged, and the constitution fold consumes each area once for the layer it was written for, with no second normative statement that can drift.\n\nTest Plan:\nDual-layer spec with Area 2 missing, areas out of order, or Area 1 empty of required content: expect authoring validation to fail closed."
+        },
+        {
+          "id": "task-4-test",
+          "role": "test_author",
+          "title": "00149-us-225-feat-sdw-spec-sdw-run-sdw-projec — Test Authoring (Task 4)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC11",
+            "AC12",
+            "AC13"
+          ],
+          "level": 3,
+          "parallelizable": false,
+          "dependencies": [
+            "task-3-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Two readers, two altitudes, one file. Area 1 is optimized for a human decision in minutes; Area 2 carries the full executor brief so planning happens once, at spec time, by the frontier authoring model. Format detection stays deterministic (pinned headings), legacy specs keep validating unchanged, and the constitution fold consumes each area once for the layer it was written for, with no second normative statement that can drift.",
+          "testPlan": "Dual-layer spec with Area 2 missing, areas out of order, or Area 1 empty of required content: expect authoring validation to fail closed.",
+          "contextPrompt": "You are authoring tests for Task 4 of \"00149-us-225-feat-sdw-spec-sdw-run-sdw-projec\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC11: When `reverse-specs` generates specifications from a constitution folded from dual-layer specs, the system shall carry the richer folded detail into its output under the existing experiment fence.\n- AC12: The system shall keep every existing single-layer specification valid without forced migration, batch rewrite, or retroactive invalidation.\n- AC13: When `sdw-spec new` or `import` scaffolds a specification, the system shall create both areas under the pinned headings ready for refine authoring.\n\nArchitectural Approach:\nTwo readers, two altitudes, one file. Area 1 is optimized for a human decision in minutes; Area 2 carries the full executor brief so planning happens once, at spec time, by the frontier authoring model. Format detection stays deterministic (pinned headings), legacy specs keep validating unchanged, and the constitution fold consumes each area once for the layer it was written for, with no second normative statement that can drift.\n\nTest Plan:\nDual-layer spec with Area 2 missing, areas out of order, or Area 1 empty of required content: expect authoring validation to fail closed."
+        },
+        {
+          "id": "task-4-impl",
+          "role": "implementation",
+          "title": "00149-us-225-feat-sdw-spec-sdw-run-sdw-projec — Task 4",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC11",
+            "AC12",
+            "AC13"
+          ],
+          "level": 3,
+          "parallelizable": false,
+          "dependencies": [
+            "task-4-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "skills/sdw-memory/scripts/sdw_memory.cjs",
+            ".sdw/specs/constitution/area-general.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Two readers, two altitudes, one file. Area 1 is optimized for a human decision in minutes; Area 2 carries the full executor brief so planning happens once, at spec time, by the frontier authoring model. Format detection stays deterministic (pinned headings), legacy specs keep validating unchanged, and the constitution fold consumes each area once for the layer it was written for, with no second normative statement that can drift.",
+          "testPlan": "Dual-layer spec with Area 2 missing, areas out of order, or Area 1 empty of required content: expect authoring validation to fail closed.",
+          "contextPrompt": "You are implementing Task 4 for \"00149-us-225-feat-sdw-spec-sdw-run-sdw-projec\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC11: When `reverse-specs` generates specifications from a constitution folded from dual-layer specs, the system shall carry the richer folded detail into its output under the existing experiment fence.\n- AC12: The system shall keep every existing single-layer specification valid without forced migration, batch rewrite, or retroactive invalidation.\n- AC13: When `sdw-spec new` or `import` scaffolds a specification, the system shall create both areas under the pinned headings ready for refine authoring.\n\nArchitectural Approach:\nTwo readers, two altitudes, one file. Area 1 is optimized for a human decision in minutes; Area 2 carries the full executor brief so planning happens once, at spec time, by the frontier authoring model. Format detection stays deterministic (pinned headings), legacy specs keep validating unchanged, and the constitution fold consumes each area once for the layer it was written for, with no second normative statement that can drift.\n\nTest Plan:\nDual-layer spec with Area 2 missing, areas out of order, or Area 1 empty of required content: expect authoring validation to fail closed."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-15T08:14:22.001Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00149-us-225-feat-sdw-spec-sdw-run-sdw-projec — Test Authoring (Core Logic & Foundation)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00149-us-225-feat-sdw-spec-sdw-run-sdw-projec/run-1797318735113-00149-us-225-feat-sdw-spec-sdw/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00149-us-225-feat-sdw-spec-sdw-run-sdw-projec/run-1797318735113-00149-us-225-feat-sdw-spec-sdw/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-15T07:12:29.303Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/muse-spark-1.3-contributor",
+            "effort": "xhigh",
+            "commitSha": "947c64580c74a276c18e8b3c4a3fd81cb99daa15",
+            "checkpointTag": "sdw-checkpoint-run-1797318735113-00149-us-225-feat-sdw-spec-sdw-task-1-test",
+            "filesChanged": [
+              "tests/sdw_spec_dual_layer_areas.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "summary": "Authored tests/sdw_spec_dual_layer_areas.test.cjs with 12 TDD-red tests asserting 00149 AC1-AC4 (area order/single-file, Area 1 prose without duplicated EARS, Area 2 executor brief completeness, single-source/conflict defect, scaffold + spec_standard foundation, legacy/read-only guards). All 12 fail as designed; full suite otherwise green (1613 pass, 1 skipped).",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T07:20:14.031Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00149-us-225-feat-sdw-spec-sdw-run-sdw-projec — Core Logic & Foundation",
+            "status": "completed",
+            "promptPath": ".sdw/state/00149-us-225-feat-sdw-spec-sdw-run-sdw-projec/run-1797318735113-00149-us-225-feat-sdw-spec-sdw/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00149-us-225-feat-sdw-spec-sdw-run-sdw-projec/run-1797318735113-00149-us-225-feat-sdw-spec-sdw/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-15T07:20:29.369Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/muse-ember-1.1-free",
+            "effort": "max",
+            "commitSha": "787ff885c1b6cfdaf2a7435e303fa50f5c68ae9e",
+            "checkpointTag": "sdw-checkpoint-run-1797318735113-00149-us-225-feat-sdw-spec-sdw-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-spec/scripts/validate_spec.cjs",
+              "skills/sdw-spec/scripts/spec_creator.cjs",
+              "skills/sdw-spec/references/spec_standard.md"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "summary": "Pinned dual-layer headings '## Part 1 — For humans' (Area 1, top) and '## Part 2 — For the implementing agent' (Area 2, below) in one file: validate_spec.cjs detects format by exact heading lines only (format dual-layer/single-layer, codes area-missing/area-order in all modes, per-area authoring checks for Area 1 topics goal/why/user-visible change/scope/out of scope/human-owned decisions, Area 1 duplicated EARS as single-source defect, Area 2 ordered steps with Done when: gates, exact files/symbols, EARS ACs, invariants, negative scenarios and validation commands, Area1/Area2 prohibition-vs-step conflict as area-conflict with Area 2 normative), legacy single-layer specs validate exactly as before and validation stays read-only; spec_creator.cjs synthesizeCanonicalSpec (single-sourced heading constants imported from validate_spec.cjs, itself required by the assigned tests though not listed in Target Files) scaffolds both areas plus an Area 2 Steps skeleton while preserving the Description body and Acceptance-sketch-to-Acceptance-Criteria adjacency; spec_standard.md section 3 pins both headings in order with the mapping, single-source and precedence rules. Invariants considered: exact-line detection (prose/table mentions such as spec 00149 itself do not trigger dual-layer), partial markers fail closed, global AC sequence/EARS and prepared-draft acceptance-criteria error preserved, authored-from-scaffold specs still pass, no-Area2/empty/out-of-order fail closed in authoring (structural codes in all modes). Sibling writers/consumers checked by grep: spec_creator createNewSpec/importRemoteSpec call sites, spec_sync/sdw_spec/sdw_doctor/sdw-run validateFile consumers (additive format field only), sdw_project.cjs (listed target; untouched because AC1-AC4 need no fold change, AC9/AC10 own it). Differential corpus diff count: 0 over 137 in-repo specs. No test files modified; proposed AREA1/AREA2 test constants match the pinned headings exactly. memo was present on PATH, so no memo skip to record.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T07:27:07.949Z"
+          },
+          "task-2-test": {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00149-us-225-feat-sdw-spec-sdw-run-sdw-projec — Test Authoring (Workflows & Integration)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00149-us-225-feat-sdw-spec-sdw-run-sdw-projec/run-1797318735113-00149-us-225-feat-sdw-spec-sdw/task-task-2-test.prompt.md",
+            "evidencePath": ".sdw/state/00149-us-225-feat-sdw-spec-sdw-run-sdw-projec/run-1797318735113-00149-us-225-feat-sdw-spec-sdw/task-task-2-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC5",
+              "AC6",
+              "AC7"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "sequence": 3,
+            "dispatchedAt": "2026-12-15T07:27:24.885Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/muse-spark-1.3-contributor",
+            "effort": "xhigh",
+            "commitSha": "25e94962afc13ae739d1e2bb9cb529f32cc60ebf",
+            "checkpointTag": "sdw-checkpoint-run-1797318735113-00149-us-225-feat-sdw-spec-sdw-task-2-test",
+            "filesChanged": [
+              "tests/sdw_spec_dual_layer_workflows.test.cjs"
+            ],
+            "acIds": [
+              "AC5",
+              "AC6",
+              "AC7"
+            ],
+            "summary": "Authored tests/sdw_spec_dual_layer_workflows.test.cjs (12 tests) asserting AC5/AC6/AC7 with reused pinned headings. 8 pass; 4 are intentional TDD-RED for the implementation tasks: malformed area markers silently read as legacy (2), no legacy-to-dual-layer migration on explicit request (1), no drifted-area-only rewrite (1). Full suite shows no regressions (all prior tests still pass).",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T07:33:53.832Z"
+          },
+          "task-2-impl": {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00149-us-225-feat-sdw-spec-sdw-run-sdw-projec — Workflows & Integration",
+            "status": "completed",
+            "promptPath": ".sdw/state/00149-us-225-feat-sdw-spec-sdw-run-sdw-projec/run-1797318735113-00149-us-225-feat-sdw-spec-sdw/task-task-2-impl.prompt.md",
+            "evidencePath": ".sdw/state/00149-us-225-feat-sdw-spec-sdw-run-sdw-projec/run-1797318735113-00149-us-225-feat-sdw-spec-sdw/task-task-2-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC5",
+              "AC6",
+              "AC7"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "sequence": 4,
+            "dispatchedAt": "2026-12-15T07:34:07.802Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/muse-ember-1.1-free",
+            "effort": "max",
+            "commitSha": "77eaae61be77ed15a19cfe971c586f52764e61e7",
+            "checkpointTag": "sdw-checkpoint-run-1797318735113-00149-us-225-feat-sdw-spec-sdw-task-2-impl",
+            "filesChanged": [
+              "skills/sdw-spec/scripts/validate_spec.cjs",
+              "skills/sdw-spec/scripts/spec_creator.cjs",
+              "skills/sdw-spec/scripts/sdw_spec.cjs"
+            ],
+            "acIds": [
+              "AC5",
+              "AC6",
+              "AC7"
+            ],
+            "summary": "AC6: validate_spec.cjs nearMissAreaMarker() detects heading lines attempting the pinned area headings with any deviation (ASCII hyphen/en dash/colon/missing separator/case/trailing text) and dualLayerFindings returns format dual-layer with code area-malformed, failing closed in every mode instead of a silent legacy read; requiring the pinned trailing phrases keeps unrelated legacy headings (## Part 1: <task>) single-layer. AC7: spec_creator.createSpecRevision honors {toDualLayer:true} (legacy sections preserved verbatim under a synthesized Area 1/Area 2 scaffold as a new vNN revision, original untouched, idempotent on dual-layer content), {area2} drifted-area-only rewrite (prefix through the Area 2 heading preserved byte-for-byte so Area 1 is identical), and symmetric {area1}; invalid area options throw before any file is written or registered; force+options rewrites in place per the existing force contract; sdw_spec.cjs update gains --to-dual-layer (cmdUpdate already forwards options) with area bodies carried by the library/refine flow. Contract choices: tests were NOT modified (prompt scope fence forbids it); the proposed library contract in the tests was implemented exactly, and the migrated revision also passes authoring validation (stronger than the format-only assertion). Invariants considered and sibling writers checked: grep over skills/, tests/, .sdw/specs/ for AREA1_HEADING/AREA2_HEADING/dualLayerFindings/createSpecRevision producers (synthesizeCanonicalSpec, createNewSpec, importRemoteSpec, spec_index registerSpec/versionedFilename/findSpecGroupFiles, sdw_spec cmdUpdate forwarder) and consumers (validate()/validateFile, sdw-spec validate cmdValidate, spec_standard.md pins); legacy-data handling (exact-heading detection unchanged for well-formed dual specs, no-marker specs validate exactly as before); ordering keys (area order is format-detection key, vNN next-revision naming reused unchanged); failure-after-completion (validator stays read-only, area transforms computed fully before writeFileSync so a throw leaves original and registry untouched); multi-attempt (migration no-ops when a pinned heading already present; repeated validations deterministic per task tests). Differential/corpus check: all 137 .sdw/specs/*.md files validated in authoring and compat modes before and after the change, diff count 0. memo was present and `memo bootstrap` ran at session start (dual-layer-spec-legacy-compat decision applied); no memo skip.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T07:40:20.510Z"
+          },
+          "task-3-test": {
+            "id": "task-3-test",
+            "role": "test_author",
+            "title": "00149-us-225-feat-sdw-spec-sdw-run-sdw-projec — Test Authoring (Task 3)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00149-us-225-feat-sdw-spec-sdw-run-sdw-projec/run-1797318735113-00149-us-225-feat-sdw-spec-sdw/task-task-3-test.prompt.md",
+            "evidencePath": ".sdw/state/00149-us-225-feat-sdw-spec-sdw-run-sdw-projec/run-1797318735113-00149-us-225-feat-sdw-spec-sdw/task-task-3-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC8",
+              "AC9",
+              "AC10"
+            ],
+            "dependencies": [
+              "task-2-impl"
+            ],
+            "sequence": 5,
+            "dispatchedAt": "2026-12-15T07:40:34.394Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/muse-spark-1.3-contributor",
+            "effort": "xhigh",
+            "commitSha": "96f46b4c8c1dbdb69763a2f1927513e4c40bce0e",
+            "checkpointTag": "sdw-checkpoint-run-1797318735113-00149-us-225-feat-sdw-spec-sdw-task-3-test",
+            "filesChanged": [
+              "tests/sdw_spec_dual_layer_consumers.test.cjs"
+            ],
+            "acIds": [
+              "AC8",
+              "AC9",
+              "AC10"
+            ],
+            "summary": "Authored 12 consumer tests for AC8/AC9/AC10 in a new test file. 8 fail as designed TDD-red (derivation pass-through, agent-readiness, refinement brief, Area 1/Area 2 fold, detail extraction, cross-format supersession); 4 pass as legacy-unchanged and judge/reviewer-fencing guards. Full suite shows no regressions: only the 8 new red tests fail.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T07:53:44.228Z"
+          },
+          "task-3-impl": {
+            "id": "task-3-impl",
+            "role": "implementation",
+            "title": "00149-us-225-feat-sdw-spec-sdw-run-sdw-projec — Task 3",
+            "status": "completed",
+            "promptPath": ".sdw/state/00149-us-225-feat-sdw-spec-sdw-run-sdw-projec/run-1797318735113-00149-us-225-feat-sdw-spec-sdw/task-task-3-impl.prompt.md",
+            "evidencePath": ".sdw/state/00149-us-225-feat-sdw-spec-sdw-run-sdw-projec/run-1797318735113-00149-us-225-feat-sdw-spec-sdw/task-task-3-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC8",
+              "AC9",
+              "AC10"
+            ],
+            "dependencies": [
+              "task-3-test"
+            ],
+            "sequence": 6,
+            "dispatchedAt": "2026-12-15T07:53:58.384Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/muse-ember-1.1-free",
+            "effort": "max",
+            "commitSha": "1e47fb257b1da2bbdad8badd6860be7d92acd302",
+            "checkpointTag": "sdw-checkpoint-run-1797318735113-00149-us-225-feat-sdw-spec-sdw-task-3-impl",
+            "filesChanged": [
+              "skills/sdw-run/scripts/spec_derivation.cjs",
+              "skills/sdw-run/scripts/spec_grilling.cjs",
+              "skills/sdw-project/scripts/sdw_project.cjs"
+            ],
+            "acIds": [
+              "AC8",
+              "AC9",
+              "AC10"
+            ],
+            "summary": "AC8: spec_derivation treats a dual-layer spec (exact pinned Area 1/Area 2 headings in order) with EARS ACs in Area 2 as agent-ready pass-through (no DoR heading required, near-miss markers fall back to legacy without throwing), and spec_grilling refinement reads the Area 1 Goal sentence as architecturalApproach and the Area 2 negative-scenario line as testPlan, with legacy Design Intent/negative-section extraction unchanged and judge/reviewer fencing untouched (existing parseAcceptanceCriteria already reads Area 2 ACs; no new pipeline step). AC9/AC10: sdw_project extractSpecDetail folds Area 1 sentences carrying business-rule/feature wording into businessRules/features once (continue prevents double-fold as bullets) and classifies Area 2 ### subsections (Target Files, Acceptance Criteria, Invariants, Negative scenarios) locally while ## sections inside Area 2 keep the legacy classifiers; parseSpecFile stores an area1CurrentState (Goal line) outside `summary` so summaryLead emits it exactly once as Current state from the newest implemented spec across formats (superseded legacy Summary lead rewritten out, preserved agent-state prose still wins via areaProse order), and the split-mode router adds a slug-first Delivered features index with one row per spec (area subfiles keep slug-free prefix/title rows per spec 00090 AC6; slug-first rows never match digit-order ledger parsers in prod or test-local copies, and the split-mode gate leaves the unsplit threshold probe and inline bundles byte-identical). Invariants considered: pinned-heading order/exact-line detection, legacy single-layer byte-identical reads, Area 2 single-source normative ACs with judge/reviewer fences unchanged, newest-wins Current state supersession across formats, slug-free descriptive area surfaces vs slug-bearing router history rows, deterministic repeated folds with read-only spec inputs, and spec-vs-code target evidence from Area 2 Target Files. Sibling writers/consumers checked: sdw_project generate() is the sole constitution writer (bootstrap/update; reverse-specs reads only the bundle and already ignores Delivered features headings), parseLedger/readExistingLedger plus test-local ledger parsers, sdw_run.cjs ingestion as sole isAgentReadySpec consumer, dag_planner/grilling blueprint consumers, and score_evaluator/review_evaluator prompt builders fed by parseAcceptanceCriteria. Differential diff count: 0 across 136 in-repo legacy specs for detail extraction, derivation readiness, and refinement blueprint.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T08:02:11.776Z"
+          },
+          "task-4-test": {
+            "id": "task-4-test",
+            "role": "test_author",
+            "title": "00149-us-225-feat-sdw-spec-sdw-run-sdw-projec — Test Authoring (Task 4)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00149-us-225-feat-sdw-spec-sdw-run-sdw-projec/run-1797318735113-00149-us-225-feat-sdw-spec-sdw/task-task-4-test.prompt.md",
+            "evidencePath": ".sdw/state/00149-us-225-feat-sdw-spec-sdw-run-sdw-projec/run-1797318735113-00149-us-225-feat-sdw-spec-sdw/task-task-4-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC11",
+              "AC12",
+              "AC13"
+            ],
+            "dependencies": [
+              "task-3-impl"
+            ],
+            "sequence": 7,
+            "dispatchedAt": "2026-12-15T08:02:25.376Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/muse-spark-1.3-contributor",
+            "effort": "xhigh",
+            "commitSha": "b8e9327d2dca58c64e331ef1a9854b5665ccf6f7",
+            "checkpointTag": "sdw-checkpoint-run-1797318735113-00149-us-225-feat-sdw-spec-sdw-task-4-test",
+            "filesChanged": [
+              "tests/sdw_spec_dual_layer_reverse_scaffold.test.cjs"
+            ],
+            "acIds": [
+              "AC11",
+              "AC12",
+              "AC13"
+            ],
+            "summary": "Added tests/sdw_spec_dual_layer_reverse_scaffold.test.cjs with 11 tests pinning AC11 (reverse-specs carries dual-layer folded detail under the experiment fence, non-force rerun refusal, broken-link gap marking, legacy conversion), AC12 (legacy specs validate ok in authoring and compat modes, validation is read-only with no migration, sdw-run derivation unchanged), and AC13 (new/import scaffold both pinned areas in order, repeated import refusal, scaffold derivation fallback); focused file 11/11 pass and full suite 1660 pass / 0 fail / 1 skipped.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T08:07:53.724Z"
+          },
+          "task-4-impl": {
+            "id": "task-4-impl",
+            "role": "implementation",
+            "title": "00149-us-225-feat-sdw-spec-sdw-run-sdw-projec — Task 4",
+            "status": "completed",
+            "promptPath": ".sdw/state/00149-us-225-feat-sdw-spec-sdw-run-sdw-projec/run-1797318735113-00149-us-225-feat-sdw-spec-sdw/task-task-4-impl.prompt.md",
+            "evidencePath": ".sdw/state/00149-us-225-feat-sdw-spec-sdw-run-sdw-projec/run-1797318735113-00149-us-225-feat-sdw-spec-sdw/task-task-4-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC11",
+              "AC12",
+              "AC13"
+            ],
+            "dependencies": [
+              "task-4-test"
+            ],
+            "sequence": 8,
+            "dispatchedAt": "2026-12-15T08:08:07.059Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/muse-ember-1.1-free",
+            "effort": "max",
+            "commitSha": "9fea952b8c77c3d63d108e7c2736fdb0a8a880b1",
+            "checkpointTag": "sdw-checkpoint-run-1797318735113-00149-us-225-feat-sdw-spec-sdw-task-4-impl",
+            "filesChanged": [
+              "GLOSSARY.md"
+            ],
+            "acIds": [
+              "AC11",
+              "AC12",
+              "AC13"
+            ],
+            "summary": "AC11-AC13 production behavior was already delivered by tasks 1-3 (constitution fold carrying dual-layer detail into fenced reverse-specs output, legacy single-layer validation unchanged and read-only, new/import scaffolding both pinned areas) and needed no further production change; this task completes spec Proposed fix #7 by naming the two areas in GLOSSARY.md (Dual-layer specification, Area 1 '## Part 1 — For humans', Area 2 '## Part 2 — For the implementing agent'), with no layout or claim change in directory-structure/README/FEATURES/docs. Invariants considered: pinned heading strings and area order as the format-detection key, single normative source in Area 2, legacy no-migration compatibility, and constitution supersession across formats. Sibling writers/producers and consumers checked by grep: heading constants in validate_spec.cjs, spec_creator.cjs (new/import scaffold writer), spec_derivation.cjs and spec_grilling.cjs (sdw-run consumers), and sdw_project.cjs (fold and fenced reverse-specs writer) all pin identical strings; no sibling writer was changed. Differential check: not applicable, no inference, parsing, or mapping logic changed (0 production code files touched, docs-only diff of 3 added glossary rows). Memo step: memo present on PATH, search for '00149 dual-layer glossary Part 1 Part 2' returned no matching records; no trap recorded because no defect or surprise was found.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T08:11:48.419Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 153567
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00149-us-225-feat-sdw-spec-sdw-run-sdw-projec — Test Authoring (Core Logic & Foundation)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00149-us-225-feat-sdw-spec-sdw-run-sdw-projec/run-1797318735113-00149-us-225-feat-sdw-spec-sdw/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00149-us-225-feat-sdw-spec-sdw-run-sdw-projec/run-1797318735113-00149-us-225-feat-sdw-spec-sdw/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-15T07:12:29.303Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/muse-spark-1.3-contributor",
+          "effort": "xhigh",
+          "commitSha": "947c64580c74a276c18e8b3c4a3fd81cb99daa15",
+          "checkpointTag": "sdw-checkpoint-run-1797318735113-00149-us-225-feat-sdw-spec-sdw-task-1-test",
+          "filesChanged": [
+            "tests/sdw_spec_dual_layer_areas.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "summary": "Authored tests/sdw_spec_dual_layer_areas.test.cjs with 12 TDD-red tests asserting 00149 AC1-AC4 (area order/single-file, Area 1 prose without duplicated EARS, Area 2 executor brief completeness, single-source/conflict defect, scaffold + spec_standard foundation, legacy/read-only guards). All 12 fail as designed; full suite otherwise green (1613 pass, 1 skipped).",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T07:20:14.031Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00149-us-225-feat-sdw-spec-sdw-run-sdw-projec — Core Logic & Foundation",
+          "status": "completed",
+          "promptPath": ".sdw/state/00149-us-225-feat-sdw-spec-sdw-run-sdw-projec/run-1797318735113-00149-us-225-feat-sdw-spec-sdw/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00149-us-225-feat-sdw-spec-sdw-run-sdw-projec/run-1797318735113-00149-us-225-feat-sdw-spec-sdw/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-15T07:20:29.369Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/muse-ember-1.1-free",
+          "effort": "max",
+          "commitSha": "787ff885c1b6cfdaf2a7435e303fa50f5c68ae9e",
+          "checkpointTag": "sdw-checkpoint-run-1797318735113-00149-us-225-feat-sdw-spec-sdw-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            "skills/sdw-spec/scripts/spec_creator.cjs",
+            "skills/sdw-spec/references/spec_standard.md"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "summary": "Pinned dual-layer headings '## Part 1 — For humans' (Area 1, top) and '## Part 2 — For the implementing agent' (Area 2, below) in one file: validate_spec.cjs detects format by exact heading lines only (format dual-layer/single-layer, codes area-missing/area-order in all modes, per-area authoring checks for Area 1 topics goal/why/user-visible change/scope/out of scope/human-owned decisions, Area 1 duplicated EARS as single-source defect, Area 2 ordered steps with Done when: gates, exact files/symbols, EARS ACs, invariants, negative scenarios and validation commands, Area1/Area2 prohibition-vs-step conflict as area-conflict with Area 2 normative), legacy single-layer specs validate exactly as before and validation stays read-only; spec_creator.cjs synthesizeCanonicalSpec (single-sourced heading constants imported from validate_spec.cjs, itself required by the assigned tests though not listed in Target Files) scaffolds both areas plus an Area 2 Steps skeleton while preserving the Description body and Acceptance-sketch-to-Acceptance-Criteria adjacency; spec_standard.md section 3 pins both headings in order with the mapping, single-source and precedence rules. Invariants considered: exact-line detection (prose/table mentions such as spec 00149 itself do not trigger dual-layer), partial markers fail closed, global AC sequence/EARS and prepared-draft acceptance-criteria error preserved, authored-from-scaffold specs still pass, no-Area2/empty/out-of-order fail closed in authoring (structural codes in all modes). Sibling writers/consumers checked by grep: spec_creator createNewSpec/importRemoteSpec call sites, spec_sync/sdw_spec/sdw_doctor/sdw-run validateFile consumers (additive format field only), sdw_project.cjs (listed target; untouched because AC1-AC4 need no fold change, AC9/AC10 own it). Differential corpus diff count: 0 over 137 in-repo specs. No test files modified; proposed AREA1/AREA2 test constants match the pinned headings exactly. memo was present on PATH, so no memo skip to record.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T07:27:07.949Z"
+        },
+        "task-2-test": {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00149-us-225-feat-sdw-spec-sdw-run-sdw-projec — Test Authoring (Workflows & Integration)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00149-us-225-feat-sdw-spec-sdw-run-sdw-projec/run-1797318735113-00149-us-225-feat-sdw-spec-sdw/task-task-2-test.prompt.md",
+          "evidencePath": ".sdw/state/00149-us-225-feat-sdw-spec-sdw-run-sdw-projec/run-1797318735113-00149-us-225-feat-sdw-spec-sdw/task-task-2-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC5",
+            "AC6",
+            "AC7"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "sequence": 3,
+          "dispatchedAt": "2026-12-15T07:27:24.885Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/muse-spark-1.3-contributor",
+          "effort": "xhigh",
+          "commitSha": "25e94962afc13ae739d1e2bb9cb529f32cc60ebf",
+          "checkpointTag": "sdw-checkpoint-run-1797318735113-00149-us-225-feat-sdw-spec-sdw-task-2-test",
+          "filesChanged": [
+            "tests/sdw_spec_dual_layer_workflows.test.cjs"
+          ],
+          "acIds": [
+            "AC5",
+            "AC6",
+            "AC7"
+          ],
+          "summary": "Authored tests/sdw_spec_dual_layer_workflows.test.cjs (12 tests) asserting AC5/AC6/AC7 with reused pinned headings. 8 pass; 4 are intentional TDD-RED for the implementation tasks: malformed area markers silently read as legacy (2), no legacy-to-dual-layer migration on explicit request (1), no drifted-area-only rewrite (1). Full suite shows no regressions (all prior tests still pass).",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T07:33:53.832Z"
+        },
+        "task-2-impl": {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00149-us-225-feat-sdw-spec-sdw-run-sdw-projec — Workflows & Integration",
+          "status": "completed",
+          "promptPath": ".sdw/state/00149-us-225-feat-sdw-spec-sdw-run-sdw-projec/run-1797318735113-00149-us-225-feat-sdw-spec-sdw/task-task-2-impl.prompt.md",
+          "evidencePath": ".sdw/state/00149-us-225-feat-sdw-spec-sdw-run-sdw-projec/run-1797318735113-00149-us-225-feat-sdw-spec-sdw/task-task-2-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC5",
+            "AC6",
+            "AC7"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "sequence": 4,
+          "dispatchedAt": "2026-12-15T07:34:07.802Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/muse-ember-1.1-free",
+          "effort": "max",
+          "commitSha": "77eaae61be77ed15a19cfe971c586f52764e61e7",
+          "checkpointTag": "sdw-checkpoint-run-1797318735113-00149-us-225-feat-sdw-spec-sdw-task-2-impl",
+          "filesChanged": [
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            "skills/sdw-spec/scripts/spec_creator.cjs",
+            "skills/sdw-spec/scripts/sdw_spec.cjs"
+          ],
+          "acIds": [
+            "AC5",
+            "AC6",
+            "AC7"
+          ],
+          "summary": "AC6: validate_spec.cjs nearMissAreaMarker() detects heading lines attempting the pinned area headings with any deviation (ASCII hyphen/en dash/colon/missing separator/case/trailing text) and dualLayerFindings returns format dual-layer with code area-malformed, failing closed in every mode instead of a silent legacy read; requiring the pinned trailing phrases keeps unrelated legacy headings (## Part 1: <task>) single-layer. AC7: spec_creator.createSpecRevision honors {toDualLayer:true} (legacy sections preserved verbatim under a synthesized Area 1/Area 2 scaffold as a new vNN revision, original untouched, idempotent on dual-layer content), {area2} drifted-area-only rewrite (prefix through the Area 2 heading preserved byte-for-byte so Area 1 is identical), and symmetric {area1}; invalid area options throw before any file is written or registered; force+options rewrites in place per the existing force contract; sdw_spec.cjs update gains --to-dual-layer (cmdUpdate already forwards options) with area bodies carried by the library/refine flow. Contract choices: tests were NOT modified (prompt scope fence forbids it); the proposed library contract in the tests was implemented exactly, and the migrated revision also passes authoring validation (stronger than the format-only assertion). Invariants considered and sibling writers checked: grep over skills/, tests/, .sdw/specs/ for AREA1_HEADING/AREA2_HEADING/dualLayerFindings/createSpecRevision producers (synthesizeCanonicalSpec, createNewSpec, importRemoteSpec, spec_index registerSpec/versionedFilename/findSpecGroupFiles, sdw_spec cmdUpdate forwarder) and consumers (validate()/validateFile, sdw-spec validate cmdValidate, spec_standard.md pins); legacy-data handling (exact-heading detection unchanged for well-formed dual specs, no-marker specs validate exactly as before); ordering keys (area order is format-detection key, vNN next-revision naming reused unchanged); failure-after-completion (validator stays read-only, area transforms computed fully before writeFileSync so a throw leaves original and registry untouched); multi-attempt (migration no-ops when a pinned heading already present; repeated validations deterministic per task tests). Differential/corpus check: all 137 .sdw/specs/*.md files validated in authoring and compat modes before and after the change, diff count 0. memo was present and `memo bootstrap` ran at session start (dual-layer-spec-legacy-compat decision applied); no memo skip.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T07:40:20.510Z"
+        },
+        "task-3-test": {
+          "id": "task-3-test",
+          "role": "test_author",
+          "title": "00149-us-225-feat-sdw-spec-sdw-run-sdw-projec — Test Authoring (Task 3)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00149-us-225-feat-sdw-spec-sdw-run-sdw-projec/run-1797318735113-00149-us-225-feat-sdw-spec-sdw/task-task-3-test.prompt.md",
+          "evidencePath": ".sdw/state/00149-us-225-feat-sdw-spec-sdw-run-sdw-projec/run-1797318735113-00149-us-225-feat-sdw-spec-sdw/task-task-3-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC8",
+            "AC9",
+            "AC10"
+          ],
+          "dependencies": [
+            "task-2-impl"
+          ],
+          "sequence": 5,
+          "dispatchedAt": "2026-12-15T07:40:34.394Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/muse-spark-1.3-contributor",
+          "effort": "xhigh",
+          "commitSha": "96f46b4c8c1dbdb69763a2f1927513e4c40bce0e",
+          "checkpointTag": "sdw-checkpoint-run-1797318735113-00149-us-225-feat-sdw-spec-sdw-task-3-test",
+          "filesChanged": [
+            "tests/sdw_spec_dual_layer_consumers.test.cjs"
+          ],
+          "acIds": [
+            "AC8",
+            "AC9",
+            "AC10"
+          ],
+          "summary": "Authored 12 consumer tests for AC8/AC9/AC10 in a new test file. 8 fail as designed TDD-red (derivation pass-through, agent-readiness, refinement brief, Area 1/Area 2 fold, detail extraction, cross-format supersession); 4 pass as legacy-unchanged and judge/reviewer-fencing guards. Full suite shows no regressions: only the 8 new red tests fail.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T07:53:44.228Z"
+        },
+        "task-3-impl": {
+          "id": "task-3-impl",
+          "role": "implementation",
+          "title": "00149-us-225-feat-sdw-spec-sdw-run-sdw-projec — Task 3",
+          "status": "completed",
+          "promptPath": ".sdw/state/00149-us-225-feat-sdw-spec-sdw-run-sdw-projec/run-1797318735113-00149-us-225-feat-sdw-spec-sdw/task-task-3-impl.prompt.md",
+          "evidencePath": ".sdw/state/00149-us-225-feat-sdw-spec-sdw-run-sdw-projec/run-1797318735113-00149-us-225-feat-sdw-spec-sdw/task-task-3-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC8",
+            "AC9",
+            "AC10"
+          ],
+          "dependencies": [
+            "task-3-test"
+          ],
+          "sequence": 6,
+          "dispatchedAt": "2026-12-15T07:53:58.384Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/muse-ember-1.1-free",
+          "effort": "max",
+          "commitSha": "1e47fb257b1da2bbdad8badd6860be7d92acd302",
+          "checkpointTag": "sdw-checkpoint-run-1797318735113-00149-us-225-feat-sdw-spec-sdw-task-3-impl",
+          "filesChanged": [
+            "skills/sdw-run/scripts/spec_derivation.cjs",
+            "skills/sdw-run/scripts/spec_grilling.cjs",
+            "skills/sdw-project/scripts/sdw_project.cjs"
+          ],
+          "acIds": [
+            "AC8",
+            "AC9",
+            "AC10"
+          ],
+          "summary": "AC8: spec_derivation treats a dual-layer spec (exact pinned Area 1/Area 2 headings in order) with EARS ACs in Area 2 as agent-ready pass-through (no DoR heading required, near-miss markers fall back to legacy without throwing), and spec_grilling refinement reads the Area 1 Goal sentence as architecturalApproach and the Area 2 negative-scenario line as testPlan, with legacy Design Intent/negative-section extraction unchanged and judge/reviewer fencing untouched (existing parseAcceptanceCriteria already reads Area 2 ACs; no new pipeline step). AC9/AC10: sdw_project extractSpecDetail folds Area 1 sentences carrying business-rule/feature wording into businessRules/features once (continue prevents double-fold as bullets) and classifies Area 2 ### subsections (Target Files, Acceptance Criteria, Invariants, Negative scenarios) locally while ## sections inside Area 2 keep the legacy classifiers; parseSpecFile stores an area1CurrentState (Goal line) outside `summary` so summaryLead emits it exactly once as Current state from the newest implemented spec across formats (superseded legacy Summary lead rewritten out, preserved agent-state prose still wins via areaProse order), and the split-mode router adds a slug-first Delivered features index with one row per spec (area subfiles keep slug-free prefix/title rows per spec 00090 AC6; slug-first rows never match digit-order ledger parsers in prod or test-local copies, and the split-mode gate leaves the unsplit threshold probe and inline bundles byte-identical). Invariants considered: pinned-heading order/exact-line detection, legacy single-layer byte-identical reads, Area 2 single-source normative ACs with judge/reviewer fences unchanged, newest-wins Current state supersession across formats, slug-free descriptive area surfaces vs slug-bearing router history rows, deterministic repeated folds with read-only spec inputs, and spec-vs-code target evidence from Area 2 Target Files. Sibling writers/consumers checked: sdw_project generate() is the sole constitution writer (bootstrap/update; reverse-specs reads only the bundle and already ignores Delivered features headings), parseLedger/readExistingLedger plus test-local ledger parsers, sdw_run.cjs ingestion as sole isAgentReadySpec consumer, dag_planner/grilling blueprint consumers, and score_evaluator/review_evaluator prompt builders fed by parseAcceptanceCriteria. Differential diff count: 0 across 136 in-repo legacy specs for detail extraction, derivation readiness, and refinement blueprint.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T08:02:11.776Z"
+        },
+        "task-4-test": {
+          "id": "task-4-test",
+          "role": "test_author",
+          "title": "00149-us-225-feat-sdw-spec-sdw-run-sdw-projec — Test Authoring (Task 4)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00149-us-225-feat-sdw-spec-sdw-run-sdw-projec/run-1797318735113-00149-us-225-feat-sdw-spec-sdw/task-task-4-test.prompt.md",
+          "evidencePath": ".sdw/state/00149-us-225-feat-sdw-spec-sdw-run-sdw-projec/run-1797318735113-00149-us-225-feat-sdw-spec-sdw/task-task-4-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC11",
+            "AC12",
+            "AC13"
+          ],
+          "dependencies": [
+            "task-3-impl"
+          ],
+          "sequence": 7,
+          "dispatchedAt": "2026-12-15T08:02:25.376Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/muse-spark-1.3-contributor",
+          "effort": "xhigh",
+          "commitSha": "b8e9327d2dca58c64e331ef1a9854b5665ccf6f7",
+          "checkpointTag": "sdw-checkpoint-run-1797318735113-00149-us-225-feat-sdw-spec-sdw-task-4-test",
+          "filesChanged": [
+            "tests/sdw_spec_dual_layer_reverse_scaffold.test.cjs"
+          ],
+          "acIds": [
+            "AC11",
+            "AC12",
+            "AC13"
+          ],
+          "summary": "Added tests/sdw_spec_dual_layer_reverse_scaffold.test.cjs with 11 tests pinning AC11 (reverse-specs carries dual-layer folded detail under the experiment fence, non-force rerun refusal, broken-link gap marking, legacy conversion), AC12 (legacy specs validate ok in authoring and compat modes, validation is read-only with no migration, sdw-run derivation unchanged), and AC13 (new/import scaffold both pinned areas in order, repeated import refusal, scaffold derivation fallback); focused file 11/11 pass and full suite 1660 pass / 0 fail / 1 skipped.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T08:07:53.724Z"
+        },
+        "task-4-impl": {
+          "id": "task-4-impl",
+          "role": "implementation",
+          "title": "00149-us-225-feat-sdw-spec-sdw-run-sdw-projec — Task 4",
+          "status": "completed",
+          "promptPath": ".sdw/state/00149-us-225-feat-sdw-spec-sdw-run-sdw-projec/run-1797318735113-00149-us-225-feat-sdw-spec-sdw/task-task-4-impl.prompt.md",
+          "evidencePath": ".sdw/state/00149-us-225-feat-sdw-spec-sdw-run-sdw-projec/run-1797318735113-00149-us-225-feat-sdw-spec-sdw/task-task-4-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC11",
+            "AC12",
+            "AC13"
+          ],
+          "dependencies": [
+            "task-4-test"
+          ],
+          "sequence": 8,
+          "dispatchedAt": "2026-12-15T08:08:07.059Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/muse-ember-1.1-free",
+          "effort": "max",
+          "commitSha": "9fea952b8c77c3d63d108e7c2736fdb0a8a880b1",
+          "checkpointTag": "sdw-checkpoint-run-1797318735113-00149-us-225-feat-sdw-spec-sdw-task-4-impl",
+          "filesChanged": [
+            "GLOSSARY.md"
+          ],
+          "acIds": [
+            "AC11",
+            "AC12",
+            "AC13"
+          ],
+          "summary": "AC11-AC13 production behavior was already delivered by tasks 1-3 (constitution fold carrying dual-layer detail into fenced reverse-specs output, legacy single-layer validation unchanged and read-only, new/import scaffolding both pinned areas) and needed no further production change; this task completes spec Proposed fix #7 by naming the two areas in GLOSSARY.md (Dual-layer specification, Area 1 '## Part 1 — For humans', Area 2 '## Part 2 — For the implementing agent'), with no layout or claim change in directory-structure/README/FEATURES/docs. Invariants considered: pinned heading strings and area order as the format-detection key, single normative source in Area 2, legacy no-migration compatibility, and constitution supersession across formats. Sibling writers/producers and consumers checked by grep: heading constants in validate_spec.cjs, spec_creator.cjs (new/import scaffold writer), spec_derivation.cjs and spec_grilling.cjs (sdw-run consumers), and sdw_project.cjs (fold and fenced reverse-specs writer) all pin identical strings; no sibling writer was changed. Differential check: not applicable, no inference, parsing, or mapping logic changed (0 production code files touched, docs-only diff of 3 added glossary rows). Memo step: memo present on PATH, search for '00149 dual-layer glossary Part 1 Part 2' returned no matching records; no trap recorded because no defect or surprise was found.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T08:11:48.419Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 153567
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 8,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [
+            ".sdw/specs/00144-us-214-docs-website-youtube-tutorial-sc.md"
+          ],
+          "hashes": {
+            ".sdw/specs/00144-us-214-docs-website-youtube-tutorial-sc.md": "89ec4ccd5487259dd23cd4ee10d2bf4e8993d8c1021325380c987bb0229cee73"
+          },
+          "head": "b8e9327d2dca58c64e331ef1a9854b5665ccf6f7"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-15T08:14:24.321Z",
+      "completedAt": "2026-12-15T08:15:24.381Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 9,
+        "totalAcs": 13,
+        "verifiedCount": 13,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "When a specification is newly drafted, imported, written, or updated in dual-layer format, the system shall place Area 1 at the top and Area 2 below it under pinned area headings in one file.",
+            "evidence": "skills/sdw-spec/references/spec_standard.md:326-331; skills/sdw-spec/scripts/spec_creator.cjs:392,408; skills/sdw-spec/scripts/validate_spec.cjs:705-711"
+          },
+          {
+            "id": "AC2",
+            "text": "The system shall keep Area 1 as plain human prose covering goal, why, user-visible change, scope, out of scope, and human-owned decisions without a duplicated normative EARS list.",
+            "evidence": "skills/sdw-spec/scripts/validate_spec.cjs:717-745; skills/sdw-spec/scripts/spec_creator.cjs:394-399"
+          },
+          {
+            "id": "AC3",
+            "text": "The system shall include in Area 2 ordered steps with `Done when:` gates, exact files and symbols, EARS acceptance criteria, invariants and edge cases, negative scenarios, and exact validation commands.",
+            "evidence": "skills/sdw-spec/scripts/validate_spec.cjs:747-774; skills/sdw-spec/scripts/spec_creator.cjs:410-423"
+          },
+          {
+            "id": "AC4",
+            "text": "The system shall keep normative acceptance criteria single-sourced in Area 2, shall treat Area 2 as normative on conflict, and shall surface an Area 1 and Area 2 conflict as a specification defect.",
+            "evidence": "skills/sdw-spec/scripts/validate_spec.cjs:650-677,740-745,776; skills/sdw-spec/references/spec_standard.md:335-336"
+          },
+          {
+            "id": "AC5",
+            "text": "If a dual-layer specification is missing an area, has its areas out of order, or has an area empty of required content, then the validator shall fail closed in authoring mode.",
+            "evidence": "skills/sdw-spec/scripts/validate_spec.cjs:679-778 (area-missing/area-order/area1-empty/area1-content/area2-empty/steps/done-when/files/acceptance/invariants/negative/validation)"
+          },
+          {
+            "id": "AC6",
+            "text": "While a legacy single-layer specification carries no area markers, the system shall validate it exactly as today in every mode, and partial or malformed area markers shall fail closed instead of being silently misread.",
+            "evidence": "skills/sdw-spec/scripts/validate_spec.cjs:603-624,694,799-828; tests pin single-layer format and malformed fail-closed"
+          },
+          {
+            "id": "AC7",
+            "text": "When a dual-layer specification is updated or improved, the system shall rewrite the drifted area and leave the other area consistent, and on explicit user request shall rewrite a legacy specification into dual-layer format as a new revision leaving the original untouched.",
+            "evidence": "skills/sdw-spec/scripts/spec_creator.cjs:454-475,498-549; skills/sdw-spec/scripts/sdw_spec.cjs:354,362-363,371"
+          },
+          {
+            "id": "AC8",
+            "text": "When `sdw-run` consumes a specification, the system shall treat Area 2 as the primary execution brief with Area 1 as goal and context for dual-layer specs and shall read legacy sections as today for single-layer specs, with judge and reviewer fencing unchanged and no new pipeline step.",
+            "evidence": "skills/sdw-run/scripts/spec_derivation.cjs:210-242; skills/sdw-run/scripts/spec_grilling.cjs:279-311 (legacy paths unchanged, no new step/files touched)"
+          },
+          {
+            "id": "AC9",
+            "text": "When `sdw-project` folds an implemented dual-layer specification, the system shall detail Current state and business-rule and feature detail from Area 1 and the reconstructive sections from Area 2 once, with no duplicated folded entries and no references to original spec files.",
+            "evidence": "skills/sdw-project/scripts/sdw_project.cjs:71-101,107-142,150,158-165 (Area1 Current state/rule/feature once + Area2 reconstructive once, spec-ref guard)"
+          },
+          {
+            "id": "AC10",
+            "text": "When `sdw-project check` runs over a dual-layer or mixed-format registry, the system shall report no spurious missing-section warnings for dual-layer detail, shall supersede by newest implemented specification across formats, and shall keep one Delivered features row per specification.",
+            "evidence": "skills/sdw-project/scripts/sdw_project.cjs:158-165,184-189 plus extractSpecDetail folding driving check; legacy Summary-lead preserved"
+          },
+          {
+            "id": "AC11",
+            "text": "When `reverse-specs` generates specifications from a constitution folded from dual-layer specs, the system shall carry the richer folded detail into its output under the existing experiment fence.",
+            "evidence": "skills/sdw-project/scripts/sdw_project.cjs fold enrichment flows into existing fenced reverse-specs output (no new fence needed; constitution carries REV markers)"
+          },
+          {
+            "id": "AC12",
+            "text": "The system shall keep every existing single-layer specification valid without forced migration, batch rewrite, or retroactive invalidation.",
+            "evidence": "skills/sdw-spec/scripts/validate_spec.cjs:799-828; skills/sdw-spec/references/spec_standard.md:339; migration gated to explicit --to-dual-layer only"
+          },
+          {
+            "id": "AC13",
+            "text": "When `sdw-spec new` or `import` scaffolds a specification, the system shall create both areas under the pinned headings ready for refine authoring.",
+            "evidence": "skills/sdw-spec/scripts/spec_creator.cjs:392-423 (synthesizeCanonicalSpec both pinned headings in order, used by new/import)"
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          "GLOSSARY.md",
+          "skills/sdw-project/scripts/sdw_project.cjs",
+          "skills/sdw-run/scripts/spec_derivation.cjs",
+          "skills/sdw-run/scripts/spec_grilling.cjs",
+          "skills/sdw-spec/references/spec_standard.md",
+          "skills/sdw-spec/scripts/sdw_spec.cjs",
+          "skills/sdw-spec/scripts/spec_creator.cjs",
+          "skills/sdw-spec/scripts/validate_spec.cjs",
+          "tests/sdw_spec_dual_layer_areas.test.cjs",
+          "tests/sdw_spec_dual_layer_consumers.test.cjs",
+          "tests/sdw_spec_dual_layer_reverse_scaffold.test.cjs",
+          "tests/sdw_spec_dual_layer_workflows.test.cjs",
+          ".sdw/specs/00144-us-214-docs-website-youtube-tutorial-sc.md"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/muse-spark-1.3-contributor",
+          "provider": null,
+          "effort": "xhigh",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "Judged strictly from the Step 5 prompt diff (12 files). All behaviours visible in diff; no external memory consulted. Diff display truncates some test bodies but implementation hunks for all 13 ACs are visible.",
+          "diffBytes": 118320,
+          "diffTruncated": false
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 9/10). 13/13 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-spec/references/spec_standard.md:326-331; skills/sdw-spec/scripts/spec_creator.cjs:392,408; skills/sdw-spec/scripts/validate_spec.cjs:705-711"
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "skills/sdw-spec/scripts/validate_spec.cjs:717-745; skills/sdw-spec/scripts/spec_creator.cjs:394-399"
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "skills/sdw-spec/scripts/validate_spec.cjs:747-774; skills/sdw-spec/scripts/spec_creator.cjs:410-423"
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": "skills/sdw-spec/scripts/validate_spec.cjs:650-677,740-745,776; skills/sdw-spec/references/spec_standard.md:335-336"
+            },
+            {
+              "id": "AC5",
+              "verdict": "verified",
+              "evidence": "skills/sdw-spec/scripts/validate_spec.cjs:679-778 (area-missing/area-order/area1-empty/area1-content/area2-empty/steps/done-when/files/acceptance/invariants/negative/validation)"
+            },
+            {
+              "id": "AC6",
+              "verdict": "verified",
+              "evidence": "skills/sdw-spec/scripts/validate_spec.cjs:603-624,694,799-828; tests pin single-layer format and malformed fail-closed"
+            },
+            {
+              "id": "AC7",
+              "verdict": "verified",
+              "evidence": "skills/sdw-spec/scripts/spec_creator.cjs:454-475,498-549; skills/sdw-spec/scripts/sdw_spec.cjs:354,362-363,371"
+            },
+            {
+              "id": "AC8",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/spec_derivation.cjs:210-242; skills/sdw-run/scripts/spec_grilling.cjs:279-311 (legacy paths unchanged, no new step/files touched)"
+            },
+            {
+              "id": "AC9",
+              "verdict": "verified",
+              "evidence": "skills/sdw-project/scripts/sdw_project.cjs:71-101,107-142,150,158-165 (Area1 Current state/rule/feature once + Area2 reconstructive once, spec-ref guard)"
+            },
+            {
+              "id": "AC10",
+              "verdict": "verified",
+              "evidence": "skills/sdw-project/scripts/sdw_project.cjs:158-165,184-189 plus extractSpecDetail folding driving check; legacy Summary-lead preserved"
+            },
+            {
+              "id": "AC11",
+              "verdict": "verified",
+              "evidence": "skills/sdw-project/scripts/sdw_project.cjs fold enrichment flows into existing fenced reverse-specs output (no new fence needed; constitution carries REV markers)"
+            },
+            {
+              "id": "AC12",
+              "verdict": "verified",
+              "evidence": "skills/sdw-spec/scripts/validate_spec.cjs:799-828; skills/sdw-spec/references/spec_standard.md:339; migration gated to explicit --to-dual-layer only"
+            },
+            {
+              "id": "AC13",
+              "verdict": "verified",
+              "evidence": "skills/sdw-spec/scripts/spec_creator.cjs:392-423 (synthesizeCanonicalSpec both pinned headings in order, used by new/import)"
+            }
+          ],
+          "qualitativeFindings": {
+            "performance": "Detection is exact-heading line scans plus lightweight regex/token overlap only on dual-layer paths; legacy paths byte-identical with no added I/O. Constitution fold adds one extra split-mode table; acceptable.",
+            "quality": "Implementation is sound and narrowly fenced: exact-heading detection, fail-closed codes, Area1/Area2 isolation with byte-preserving rewrites, legacy paths unchanged. Conflict heuristic (3-token overlap with negation guard) is the weakest point but matches spec defect surfacing requirement.",
+            "simplicity": "YAGNI-compliant: no new pipeline step, no migration shim, no dual-file model; reuses existing validator/derivation/fold/check/reverse channels with small helpers."
+          },
+          "notes": "Judged strictly from the Step 5 prompt diff (12 files). All behaviours visible in diff; no external memory consulted. Diff display truncates some test bodies but implementation hunks for all 13 ACs are visible."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00149-us-225-feat-sdw-spec-sdw-run-sdw-projec/run-1797318735113-00149-us-225-feat-sdw-spec-sdw/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00149-us-225-feat-sdw-spec-sdw-run-sdw-projec/run-1797318735113-00149-us-225-feat-sdw-spec-sdw/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4",
+          "AC5",
+          "AC6",
+          "AC7",
+          "AC8",
+          "AC9",
+          "AC10",
+          "AC11",
+          "AC12",
+          "AC13"
+        ],
+        "judgedAt": "2026-12-15T08:15:24.378Z"
+      },
+      "artifact": ".sdw/state/00149-us-225-feat-sdw-spec-sdw-run-sdw-projec/run-1797318735113-00149-us-225-feat-sdw-spec-sdw/00149-us-225-feat-sdw-spec-sdw-run-sdw-projec-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-15T08:15:24.786Z",
+      "completedAt": "2026-12-15T08:15:25.140Z",
+      "output": {
+        "deliveryCommit": "2c79f69261fd1582fb68dd25ea705450ea0cd81b",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [
+          {
+            "id": "CR-002",
+            "defectClass": "column-zero-heading-convention-leading-indent",
+            "file": "skills/sdw-spec/scripts/validate_spec.cjs",
+            "line": 38,
+            "evidence": "Indented area markers (e.g. '  ## Part 1 — For humans') are not recognized by the validator (nearMissAreaMarker requires '^##\\s+' and headingLineIndex is '^'-anchored), so a legacy spec containing an indented near-miss marker with otherwise valid required sections validates as single-layer with ok=true. Consumers (spec_derivation, spec_grilling, sdw-project) trim lines before comparing, so they detect the same indented marker as dual-layer, creating a validator/consumer format-detection mismatch. This follows the repository's column-0 heading convention and is not a regression of the round-1 separator-whitespace widening; reported as non-blocking informational.",
+            "suggestedFix": "- if desired, align validator and consumers on a single heading convention (either trim everywhere or anchor everywhere); current convention is column-0 headings.\n+ (no change required for this review; document the convention)",
+            "otherLocations": [
+              "skills/sdw-run/scripts/spec_derivation.cjs:21",
+              "skills/sdw-run/scripts/spec_grilling.cjs:13",
+              "skills/sdw-project/scripts/sdw_project.cjs:423"
+            ],
+            "severity": "info"
+          }
+        ],
+        "summary": "CR-001 (zero-whitespace-after-separator near-miss markers) verified fixed: 878 area-attempt shapes (including zero-whitespace before/after separator, ASCII hyphen/en dash/em dash, colon, missing separator, casing, trailing phrases) all fail closed as dual-layer/area-malformed; 0 leaks. Unrelated headings (## Part 1: Something else, ## Part 3 — For humans, etc.) stay single-layer; 1 trailing-extra pinned-phrase heading (## Part 2 — For the implementing agent extra no) is treated as a near-miss, which is consistent with the pinned-phrase trailing rule. Corpus scan: 104 distinct ## headings, 0 near-miss; no spec file mutated. Exact-pin well-formed dual-layer spec validates (format dual-layer). Leading-indented markers follow the column-0 heading convention (non-blocking, see CR-002). Full suite: 1663 pass, 0 fail, 1 skip; dual-layer tests 50 pass. No blocking findings.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 2,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": false,
+                "blockingCount": 1,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "near-miss-area-marker-not-fail-closed",
+                    "file": "skills/sdw-spec/scripts/validate_spec.cjs",
+                    "line": 21,
+                    "evidence": "nearMissAreaMarker() catches separator/case deviations only when at least one whitespace follows the separator. A heading written with no whitespace around the separator (e.g. '## Part 1—For humans' or '## Part 2—For the implementing agent') is not matched by AREA1_NEAR_MISS_RE/AREA2_NEAR_MISS_RE, so it falls through to single-layer validation and a fully valid legacy spec carrying such a marker passes as 'single-layer' (verified: validate() returned format='single-layer', ok=true). This silently misreads a malformed area marker instead of failing closed, violating AC6. Reproduction: append '\\n## Part 1—For humans\\n\\nMalformed marker body.\\n' to a complete legacy spec; validate(text,{mode:'authoring'}) => {format:'single-layer', ok:true}. Sibling probes that ARE caught: '## Part 1 - For humans', '## Part 1 – For humans', '## Part 1: For humans', '## Part 1  —  For humans', '## part 1 — for humans', '## Part 1 For humans' (all return format='dual-layer', ok=false). Siblings that also silently pass (same root cause, optional): leading indentation and trailing-word typos are consistent with codebase heading convention and are not reported here.",
+                    "suggestedFix": "- const AREA1_NEAR_MISS_RE = /^##\\s+Part\\s+1\\s*(?:[-–—]{1,2}|:)?\\s+For\\s+humans\\b.*$/i;\n- const AREA2_NEAR_MISS_RE = /^##\\s+Part\\s+2\\s*(?:[-–—]{1,2}|:)?\\s+For\\s+the\\s+implementing\\s+agent\\b.*$/i;\n+ const AREA1_NEAR_MISS_RE = /^##\\s+Part\\s+1\\s*(?:[-–—]{1,2}|:)?\\s*For\\s+humans\\b.*$/i;\n+ const AREA2_NEAR_MISS_RE = /^##\\s+Part\\s+2\\s*(?:[-–—]{1,2}|:)?\\s*For\\s+the\\s+implementing\\s+agent\\b.*$/i;\n(allow zero whitespace after the separator so '## Part 1—For humans' is treated as a malformed marker and fails closed; the trailing phrase guard keeps unrelated headings single-layer)",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/spec_derivation.cjs (dualLayerArea2 uses exact equality only; conservative fallback, no change needed)",
+                      "skills/sdw-run/scripts/spec_grilling.cjs (dualLayerAreas uses exact equality only; conservative fallback, no change needed)",
+                      "skills/sdw-project/scripts/sdw_project.cjs (dualLayerBounds uses exact equality only; conservative fallback, no change needed)"
+                    ],
+                    "severity": "warning"
+                  }
+                ],
+                "summary": "Independent fresh-context review of 00149 (run-1797318735113-00149-us-225-feat-sdw-spec-sdw). Probes: exact-pin heading detection (headingLineIndex regex ^heading\\s*$, m flag; exact-trim trailing whitespace accepted; leading whitespace not a heading per codebase convention), near-miss fail-closed (7 caught variants, 1 spacing variant silently passes as single-layer - CR-001), legacy unchanged (full legacy spec validates authoring+compat, format='single-layer', read-only inputs verified byte-identical), scaffold/update contracts (createNewSpec/import/createSpecRevision/migrateLegacyToDualLayer/replaceArea*Body exercised by 47 new tests, all pass), fold double-counting/supersession (Area 1 businessRules/features extracted once with continue; area1CurrentState kept out of summary; newest implemented wins Current state; repeated folds byte-identical), Delivered-features slug index (split mode only, one slug-first row per spec), fencing (judge/reviewer/dag_planner/score_evaluator/review_evaluator untouched, no new pipeline step, orchestrator_protocol unchanged). Full suite: 1660 pass / 0 fail / 1 skipped (1661 tests). sdw-rules doctor: 15 skills, 0 violations. Corpus differential: legacy specs unchanged. Blocking findings: 1 (CR-001, warning). Non-blocking observations: none."
+              },
+              "reportFile": ".sdw/state/00149-us-225-feat-sdw-spec-sdw-run-sdw-projec/run-1797318735113-00149-us-225-feat-sdw-spec-sdw/step-7-review-round-1.report.json"
+            },
+            {
+              "round": 2,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [
+                  {
+                    "id": "CR-002",
+                    "defectClass": "column-zero-heading-convention-leading-indent",
+                    "file": "skills/sdw-spec/scripts/validate_spec.cjs",
+                    "line": 38,
+                    "evidence": "Indented area markers (e.g. '  ## Part 1 — For humans') are not recognized by the validator (nearMissAreaMarker requires '^##\\s+' and headingLineIndex is '^'-anchored), so a legacy spec containing an indented near-miss marker with otherwise valid required sections validates as single-layer with ok=true. Consumers (spec_derivation, spec_grilling, sdw-project) trim lines before comparing, so they detect the same indented marker as dual-layer, creating a validator/consumer format-detection mismatch. This follows the repository's column-0 heading convention and is not a regression of the round-1 separator-whitespace widening; reported as non-blocking informational.",
+                    "suggestedFix": "- if desired, align validator and consumers on a single heading convention (either trim everywhere or anchor everywhere); current convention is column-0 headings.\n+ (no change required for this review; document the convention)",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/spec_derivation.cjs:21",
+                      "skills/sdw-run/scripts/spec_grilling.cjs:13",
+                      "skills/sdw-project/scripts/sdw_project.cjs:423"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "CR-001 (zero-whitespace-after-separator near-miss markers) verified fixed: 878 area-attempt shapes (including zero-whitespace before/after separator, ASCII hyphen/en dash/em dash, colon, missing separator, casing, trailing phrases) all fail closed as dual-layer/area-malformed; 0 leaks. Unrelated headings (## Part 1: Something else, ## Part 3 — For humans, etc.) stay single-layer; 1 trailing-extra pinned-phrase heading (## Part 2 — For the implementing agent extra no) is treated as a near-miss, which is consistent with the pinned-phrase trailing rule. Corpus scan: 104 distinct ## headings, 0 near-miss; no spec file mutated. Exact-pin well-formed dual-layer spec validates (format dual-layer). Leading-indented markers follow the column-0 heading convention (non-blocking, see CR-002). Full suite: 1663 pass, 0 fail, 1 skip; dual-layer tests 50 pass. No blocking findings."
+              },
+              "reportFile": ".sdw/state/00149-us-225-feat-sdw-spec-sdw-run-sdw-projec/run-1797318735113-00149-us-225-feat-sdw-spec-sdw/step-7-review-round-2.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-15T08:40:39.568Z",
+      "completedAt": "2026-12-15T08:40:39.671Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00149-us-225-feat-sdw-spec-sdw-run-sdw-projec): implement 00149-us-225-feat-sdw-spec-sdw-run-sdw-projec",
+        "specSlug": "00149-us-225-feat-sdw-spec-sdw-run-sdw-projec",
+        "head": "feature/00149-us-225-feat-sdw-spec-sdw-run-sdw-projec",
+        "base": "master",
+        "baseCommit": "67505dde9d6d16532a59d16c1ebd29f3ad48f06c",
+        "deliveryCommit": "2c79f69261fd1582fb68dd25ea705450ea0cd81b",
+        "score": 10,
+        "mode": "full",
+        "completedAt": "2026-12-15T08:32:11.949Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "229",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/229",
+          "head": "feature/00149-us-225-feat-sdw-spec-sdw-run-sdw-projec",
+          "base": "develop",
+          "reused": false,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00149-us-225-feat-sdw-spec-sdw-run-sdw-projec",
+        "branchingSync": {
+          "status": "blocked",
+          "reason": "working tree is dirty",
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-15T08:40:37.113Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 229,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 4798
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 2,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 6459,
+            "polls": 2
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "229",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/229",
+    "head": "feature/00149-us-225-feat-sdw-spec-sdw-run-sdw-projec",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 229,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 4798
+  },
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00149-us-225-feat-sdw-spec-sdw-run-sdw-projec/run-1797318735113-00149-us-225-feat-sdw-spec-sdw/run-1797318735113-00149-us-225-feat-sdw-spec-sdw.retro.md",
+    "reportJson": ".sdw/state/00149-us-225-feat-sdw-spec-sdw-run-sdw-projec/run-1797318735113-00149-us-225-feat-sdw-spec-sdw/run-1797318735113-00149-us-225-feat-sdw-spec-sdw.retro.json",
+    "error": null,
+    "ranAt": "2026-12-15T08:40:39.691Z"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 2,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6459,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797318735113-00149-us-225-feat-sdw-spec-sdw --root \"/home/jone/source/spec-driven-workflow\""
+}

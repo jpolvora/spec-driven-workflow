@@ -1,0 +1,31 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": [
+    "AC1"
+  ],
+  "filesChanged": [
+    "tests/sdw_worker_environment.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "syntax check of new worker environment test file",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --check tests/sdw_worker_environment.test.cjs",
+      "result": "exit 0; syntax-ok (Node v22.23.5)"
+    },
+    {
+      "name": "focused worker environment tests (expected TDD red)",
+      "status": "failed",
+      "command": "env -u NODE_TEST_CONTEXT node --test tests/sdw_worker_environment.test.cjs",
+      "result": "TAP: 6 tests, 0 pass, 6 fail; every generated prompt producer and the orchestrator protocol Step 4 section currently lack the .nvmrc/Node 22 environment block"
+    },
+    {
+      "name": "full test suite before reporting",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; env -u NODE_TEST_CONTEXT npm test",
+      "result": "exit 1; TAP: 1225 tests, 1218 pass, 6 fail, 1 skipped; the only failures are the 6 new expected-red worker environment tests"
+    }
+  ],
+  "summary": "Added failing prompt-content regression tests asserting AC1 across all four prompt producers (renderTaskPrompt test-author and implementation roles, buildJudgePrompt, buildReviewerPrompt, buildFixerPrompt) and the orchestrator_protocol.md Step 4 section: Node 22 pinned via .nvmrc/nvm, NODE_TEST_CONTEXT stripped for nested runs, and memo absence as a recorded skip."
+}

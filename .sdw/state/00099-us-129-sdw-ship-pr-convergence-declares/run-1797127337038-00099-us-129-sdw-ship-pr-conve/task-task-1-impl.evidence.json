@@ -1,0 +1,39 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": [
+    "AC1"
+  ],
+  "filesChanged": [
+    "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+    "skills/sdw-spec/scripts/providers/github.cjs",
+    "skills/sdw-spec/scripts/providers/ado.cjs"
+  ],
+  "tests": [
+    {
+      "name": "00099 convergence checks (red run before fix)",
+      "status": "failed",
+      "command": "node --test tests/sdw_ship_pr_convergence_checks.test.cjs",
+      "result": "exit 1: 0 pass, 3 fail (all three 00099 AC1 tests failed for the intended reasons)"
+    },
+    {
+      "name": "00099 convergence checks (after fix)",
+      "status": "passed",
+      "command": "node --check skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs && node --check skills/sdw-spec/scripts/providers/github.cjs && node --check skills/sdw-spec/scripts/providers/ado.cjs && node --test tests/sdw_ship_pr_convergence_checks.test.cjs",
+      "result": "exit 0: 3 pass, 0 fail"
+    },
+    {
+      "name": "existing ship-pr and SCM provider suites",
+      "status": "passed",
+      "command": "node --test tests/sdw_ship_pr.test.cjs tests/sdw_scm_provider.test.cjs tests/sdw_scm_check_fallback.test.cjs",
+      "result": "exit 0: 104 pass, 0 fail"
+    },
+    {
+      "name": "full test suite",
+      "status": "passed",
+      "command": "npm test",
+      "result": "exit 0: 970 tests, 969 pass, 1 skipped, 0 fail"
+    }
+  ],
+  "summary": "Convergence no longer declares success on a first all-pass snapshot: sdw-ship-pr confirms stability after a settle wait and re-reads checks/threads before converging (a failed confirmation is processed as the round status); GitHub checkPrStatus counts unknown/non-terminal states as pending (only known terminal pass states pass, failed states take precedence); Azure DevOps checkPrStatus treats an empty policy list as pending (allPassed/completed false) instead of passing an active PR. checksStart keeps the earliest successful detection evidence so the confirmation wait does not erase it."
+}

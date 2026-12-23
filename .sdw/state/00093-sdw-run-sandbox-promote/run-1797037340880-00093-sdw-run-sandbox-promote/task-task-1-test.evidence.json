@@ -1,0 +1,40 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": [
+    "AC1",
+    "AC2",
+    "AC3",
+    "AC4",
+    "AC5",
+    "AC6",
+    "AC7",
+    "AC8",
+    "AC9",
+    "AC10"
+  ],
+  "filesChanged": [
+    "tests/sdw_sandbox.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "syntax check of authored test file",
+      "status": "passed",
+      "command": "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH && node --check tests/sdw_sandbox.test.cjs && node --version",
+      "result": "passed (exit 0, node v22.23.5)"
+    },
+    {
+      "name": "focused sandbox suite (TDD red for 00093 AC1-AC10)",
+      "status": "failed",
+      "command": "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH && node --test tests/sdw_sandbox.test.cjs",
+      "result": "failed as intended (TDD red): 37 tests, 20 passed (pre-existing), 17 failed (all new 00093 tests, each failing on Unknown sandbox action \"promote\" / missing promoteSandbox export because the production subcommand is not implemented yet); no fixture errors"
+    },
+    {
+      "name": "full suite before reporting",
+      "status": "failed",
+      "command": "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH && npm test",
+      "result": "failed as intended (TDD red): 830 tests, 812 passed, 17 failed (exactly the new 00093 tests), 1 skipped; no other regressions"
+    }
+  ],
+  "summary": "Added 17 black-box CLI tests in tests/sdw_sandbox.test.cjs strictly asserting 00093 AC1-AC10 for sandbox promote (existence/help, dry-run plan with no mutation, unknown/cleaned run id, Step 4 state/task/gate, Step 5 score, Step 7 review, empty range, dirty/detached real tree, non-ancestor base for existing and absent feature branch, excluded paths), with shallow-clone git fixtures mirroring the existing sandbox suite. No production code changed; the new tests are intentionally red until the promote implementation lands."
+}

@@ -1,0 +1,44 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "findings": [
+    {
+      "id": "CR-005",
+      "defectClass": "resume-judge-freshness-untested",
+      "file": "skills/sdw-run/scripts/sdw_run.cjs",
+      "line": 2036,
+      "evidence": "The round-1 CR-002 fix added a resume-time branch at lines 2036-2068 that stats priorScoring.judgeVerdictPath and skips the timeout fail-closed only when the verdict is newer than dispatchedAt. No committed test exercises that branch: tests/sdw_run_judge_timeout.test.cjs covers only the three cmdScoreSubmit cases, and the resume cases in tests/sdw_fresh_context_judge.test.cjs cover a missing verdict and the post-timeout re-dispatch, not a fresh verdict on disk. The fix round's evidence records a temporary fixture only, so deleting the stat or clearing dispatchedAt would not fail the suite. Verified by fixture: cmdResume returns 5, state stays paused/awaiting_judgment, score null, judgeTimedOut false.",
+      "suggestedFix": "+test('00087-AC7: resume does not zero a fresh verdict past the timeout', () => {\n+  const root = setupRepo();\n+  try {\n+    const state = pauseAwaitingJudge(root, 1000);\n+    state.steps[5].output.dispatchedAt = new Date(Date.now() - 5000).toISOString();\n+    stateManager.saveRunState(root, state);\n+    const verdictAbs = path.join(root, state.steps[5].output.judgeVerdictPath);\n+    fs.mkdirSync(path.dirname(verdictAbs), { recursive: true });\n+    fs.writeFileSync(verdictAbs, JSON.stringify({ score: 10, verdicts: [{ id: 'AC1', verdict: 'verified', evidence: 'index.cjs:1' }, { id: 'AC2', verdict: 'verified', evidence: 'index.cjs:2' }] }));\n+    assert.equal(sdwRun.cmdResume({ root, runId: state.runId }), 5);\n+    const after = stateManager.loadRunState(root, state.runId);\n+    assert.equal(after.score, null);\n+    assert.equal(after.steps[5].status, 'awaiting_judgment');\n+    assert.notEqual(after.steps[5].output.judgeTimedOut, true);\n+  } finally {\n+    fs.rmSync(root, { recursive: true, force: true });\n+  }\n+});",
+      "otherLocations": [
+        "tests/sdw_run_judge_timeout.test.cjs",
+        "tests/sdw_fresh_context_judge.test.cjs:249"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-006",
+      "defectClass": "envelope-gate-substring-false-positive",
+      "file": "scripts/validate_evals.cjs",
+      "line": 11,
+      "evidence": "AC4 is enforced by ENVELOPE_RE = /model|effort|current/i tested against each assertion as a substring, so an assertion that contains 'concurrent' or 'currently' satisfies the gate without naming the envelope model or current. Fixture: an sdw-run eval file whose first case asserts 'Runs steps concurrently with no lock' and whose second case carries no envelope wording returns ok true. The mirror constant ENVELOPE_ASSERTION in tests/sdw_evals.test.cjs has the same hole, so the live test cannot catch it. Wording such as 'Refuses concurrent runs' is plausible for a dispatching skill and would also pass.",
+      "suggestedFix": "-const ENVELOPE_RE = /model|effort|current/i;\n+const ENVELOPE_RE = /\\b(model|effort|current)\\b/i;",
+      "otherLocations": [
+        "tests/sdw_evals.test.cjs:1224"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-007",
+      "defectClass": "id-gate-requires-undocumented-document-order",
+      "file": "scripts/validate_evals.cjs",
+      "line": 187,
+      "evidence": "AC6 verification now uses ids.some((id, i) => id !== i + 1), which requires cases to appear in document order. A fixture whose cases are ordered id 2 then id 1 is rejected with 'invalid id, values must run consecutively from 1 (got 2, 1)', although its id set is unique, starts at 1, and runs consecutively, and skills/sdw-doctor/references/evals.md rule 3 requires only 'ids start at 1 and run consecutively with no gaps'. The positional check is not needed to close round-1 CR-004, which is satisfied by keying the assertable check on item.id === 2.",
+      "suggestedFix": "-  const misordered = ids.some((id, i) => id !== i + 1);\n-  if (misordered) {\n+  const sorted = [...ids].sort((a, b) => a - b);\n+  if (sorted.some((id, i) => id !== i + 1)) {\n     errors.push(rel + ': id: invalid id, values must run consecutively from 1 (got ' + ids.join(', ') + ')');\n   }",
+      "otherLocations": [
+        "skills/sdw-doctor/references/evals.md:35"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Round 1 is fully closed. CR-001: all six dispatching eval files now carry five first-case assertions, with the previously deleted gate restored next to the AC4 envelope assertion. CR-002: the Step 5 resume branch stats the recorded verdict and fails closed only when it is missing or not newer than dispatchedAt; a fresh verdict past the timeout resumes to awaiting_judgment with score null instead of being zeroed. CR-003: skillsChecked no longer counts the synthetic evals bucket; a one-skill fixture without an eval file reports 1. CR-004: the assertable gate keys on id 2, and both an ungrounded id-2 assertion and a non-consecutive id set are rejected. Gates pass: validate_evals validates 14 files across 14 skills, verifySkills reports 14 skills and 14 eval files, sdw-rules doctor reports 0 violations, spec 00087 passes authoring validation, and npm test passes 684/684. No blocking findings. Three informational residuals: the new resume freshness branch has no committed regression test, the AC4 envelope regex accepts substrings such as concurrent/currently, and the id gate now requires document order that AC6 and evals.md do not state. The unowned .sdw/config.json and 00088 spec changes were excluded; only committed branch content was reviewed against develop."
+}

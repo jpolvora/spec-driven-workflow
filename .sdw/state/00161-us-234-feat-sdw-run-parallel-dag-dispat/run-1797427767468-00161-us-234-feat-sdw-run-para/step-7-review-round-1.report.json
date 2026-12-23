@@ -1,0 +1,67 @@
+{
+  "passed": false,
+  "blockingCount": 3,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "documentation-contract-drift",
+      "file": "skills/sdw-run/references/orchestrator_protocol.md",
+      "line": 71,
+      "evidence": "Ordered step 5 of spec 00161 was not delivered. git diff 68f8851..HEAD is empty for skills/sdw-run/SKILL.md, orchestrator_protocol.md, GLOSSARY.md, README.md, FEATURES.md, and docs/index.html (only config_spec.md was updated). orchestrator_protocol.md:71 still says every plan records execMode: sequential and parallelizable is record-only, :50 still models dispatch as one activeTaskId, and :164 still says dag preview prints execMode: sequential. SKILL.md:85 still says dispatch stays one task at a time and :89 still says worktrees are command-mode only and subagent mode uses the primary tree. GLOSSARY.md:83 still defines Worktree as command-mode only. README.md:136, FEATURES.md:78/95, and docs/index.html never mention enableParallelDAG or parallelDagMinAcs, and the embedded skills-data island at docs/index.html:745 copies the stale SKILL.md. These are the authoritative behavior docs (AGENTS.md section 7), so users cannot discover or correctly drive the shipped parallel-DAG behavior.",
+      "suggestedFix": "Update the named docs for enableParallelDAG/parallelDagMinAcs, execMode parallel vs sequential with named fallbacks, the activeTaskIds set, and subagent parallel-dag worktrees; then regenerate the site island with node scripts/build-site.cjs and run tests/sdw_site.test.cjs and tests/sdw_site_interactions.test.cjs.",
+      "otherLocations": ["skills/sdw-run/SKILL.md:85", "skills/sdw-run/SKILL.md:89", "GLOSSARY.md:83", "README.md:136", "FEATURES.md:78", "docs/index.html:745"],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "worktree-branch-cleanup",
+      "file": "skills/sdw-run/scripts/sdw_run.cjs",
+      "line": 5281,
+      "evidence": "cmdTaskFinish integrates a task worktree with taskBranch `sdw-${runId}-${taskId}`, but createTaskWorktree (implementation_runner.cjs:427-448) creates the branch as `task/${runId}/${taskId}`. integrateTaskWorktree uses taskBranch only for `git branch -D` (implementation_runner.cjs:696), and the failure is swallowed by the catch at :698 with a warning. Verified in an isolated /tmp git repo: createTaskWorktree created `task/run-x/task-1`, integration printed '[sdw-run] Warning: Failed to cleanly remove worktree ... git branch delete failed', and the stale branch `task/run-x/task-1` remained. This path is newly reachable because parallel DAG is the first time subagent mode uses worktrees. A later abandon and re-dispatch of the same task then fails createTaskWorktree with 'branch already exists', forcing the worktree-creation-failed fallback.",
+      "suggestedFix": "Pass the branch actually created: taskBranch: (state.steps[4].tasks[taskId] && state.steps[4].tasks[taskId].worktreeBranch) || `task/${state.runId}/${taskId}`; record the same value at sdw_run.cjs:5288, and align branch cleanup at :5260.",
+      "otherLocations": ["skills/sdw-run/scripts/implementation_runner.cjs:431", "skills/sdw-run/scripts/sdw_run.cjs:5288", "skills/sdw-run/scripts/sdw_run.cjs:5260"],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "worktree-partial-creation-cleanup",
+      "file": "skills/sdw-run/scripts/sdw_run.cjs",
+      "line": 4528,
+      "evidence": "When createTaskWorktree succeeds for an earlier task in the wave and fails for a later one, the catch sets parallelFallbackReason='worktree-creation-failed', resets selected to [ready] and worktrees to a new empty Map without removing the already-created worktree(s) or deleting their branches. Those orphan worktrees persist under .sdw/worktrees/{runId}/{taskId}. cmdTaskFinish derives worktreeExists solely from that path (sdw_run.cjs:5175-5179), so a later finish of the orphaned task takes effectiveUseWorktrees=true and calls integrateTaskWorktree on an unused, unchanged worktree; integrateTaskWorktree's `git commit` (implementation_runner.cjs:664-670) fails with 'Failed to commit changes', and finish returns 1 with no retry path. The partial-cleanup shape was probed against the single-worktree loop and the no-change cleanup at sdw_run.cjs:5255-5272; only the success path cleans up.",
+      "suggestedFix": "In the catch at sdw_run.cjs:4528, iterate the worktrees Map built so far and remove each worktree and branch (git worktree remove --force and git branch -D) before resetting selected/worktrees; record the cleanup outcome on state.parallelDag.",
+      "otherLocations": ["skills/sdw-run/scripts/sdw_run.cjs:4526", "skills/sdw-run/scripts/sdw_run.cjs:5175", "skills/sdw-run/scripts/implementation_runner.cjs:664"],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-004",
+      "defectClass": "fallback-surface-inconsistency",
+      "file": ".sdw/specs/00161-us-234-feat-sdw-run-parallel-dag-dispat.md",
+      "line": 109,
+      "evidence": "AC10 requires the worktree-creation-failed reason on the run/dry-run console, dag preview text and --json, the Step 3 artifact, status, and the next dispatch output. The reason is only knowable at dispatch time after createTaskWorktree throws (sdw_run.cjs:4528-4529); preview, dry-run, and Step 3 are computed before any worktree exists, so they cannot report it, and cmdDagPreview recomputes from config (sdw_run.cjs:5688-5702) rather than recorded state, so a dispatch-time failure is not visible there either. This part of AC10 is inherent to the design rather than a functional defect, so it is informational, not blocking.",
+      "suggestedFix": "Either scope AC10 so worktree-creation-failed is reported only on dispatch/status/envelope surfaces (where it is actually known), or persist the dispatch-time reason into state and have dag preview read it in --json.",
+      "otherLocations": ["skills/sdw-run/scripts/sdw_run.cjs:4528", "skills/sdw-run/scripts/sdw_run.cjs:5688", "skills/sdw-run/scripts/sdw_run.cjs:5803"],
+      "severity": "info"
+    },
+    {
+      "id": "CR-005",
+      "defectClass": "spec-invariant-ordering-mismatch",
+      "file": "tests/sdw_00161_parallel_dag_finish.test.cjs",
+      "line": 169,
+      "evidence": "The spec invariant (spec 00161:117) says tasks in a wave integrate in the planner's deterministic order recorded in levels, but cmdTaskFinish integrates on whichever task the host finishes first. The regression test explicitly finishes task-2 before task-1 (lines 167-182) and asserts task-2 is integrated and tagged first. Because the planner only admits file-disjoint, AC-disjoint tasks, the final tree is order-independent, so this does not corrupt work; it is a documented-behavior mismatch, not a safety bug. AC5's 'accept any active wave task' also conflicts with forcing planner order.",
+      "suggestedFix": "Reconcile the spec: state that integration is serialized at finish time in finish-invocation order (and that wave membership guarantees order independence), or enforce planner order by integrating all finished wave tasks at the join point.",
+      "otherLocations": [".sdw/specs/00161-us-234-feat-sdw-run-parallel-dag-dispat.md:104", ".sdw/specs/00161-us-234-feat-sdw-run-parallel-dag-dispat.md:117", "skills/sdw-run/scripts/sdw_run.cjs:5273"],
+      "severity": "info"
+    },
+    {
+      "id": "CR-006",
+      "defectClass": "delivery-process-observation",
+      "file": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/00161-us-234-feat-sdw-run-parallel-dag-dispat.state.json",
+      "line": 1,
+      "evidence": "Non-code delivery observations from the judge caveats: task-2-impl produced no commit because AC4-AC6 were already satisfied by task-1 code (passing tests are the only evidence), and Step 3 planned target sets did not match delivered files (the host corrected task-3/task-4 target sets after a DAG misassignment; task-1 touched schema/config/docs via host edits). These are orchestration/evidence-hygiene issues, not defects in the delivered source, and do not block correctness; recorded here for completeness.",
+      "suggestedFix": "No source fix required; keep the run evidence and delivery record explicit about host-corrected target sets and no-change task lanes.",
+      "otherLocations": ["skills/sdw-run/SKILL.md:1"],
+      "severity": "info"
+    }
+  ],
+  "summary": "Verdict: 3 blocking findings (all warning severity). Verified gates are green: npm test 2254 pass / 0 fail / 1 skip, spec authoring validation PASS (12 ACs), sdw-config check PASS, sdw-rules doctor PASS. Blocking: (1) ordered step 5 docs were not delivered and authoritative docs still describe the old single-task/command-only-worktree behavior; (2) cmdTaskFinish deletes the wrong worktree branch name, leaving a stale branch that can disable a later re-dispatch (reproduced in an isolated /tmp repo); (3) partial worktree-creation failure leaves orphan worktrees that make a later task finish fail. Non-blocking info: worktree-creation-failed cannot appear on pre-dispatch surfaces (AC10 over-reach), integration order follows finish invocation rather than planner levels, and two process-only caveats (no task-2-impl commit; Step 3 target-set corrections). Judge caveats 1-6 were classified as warning/info accordingly."
+}

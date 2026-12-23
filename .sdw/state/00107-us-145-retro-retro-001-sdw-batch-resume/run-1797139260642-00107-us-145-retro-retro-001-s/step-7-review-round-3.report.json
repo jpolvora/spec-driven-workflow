@@ -1,0 +1,23 @@
+{
+  "passed": false,
+  "blockingCount": 1,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "failure-masked-as-already-implemented",
+      "file": "skills/sdw-batch/scripts/batch_queue.cjs",
+      "line": 988,
+      "evidence": "The RETRO-001 guard is incomplete for the failure case it claims to close. `hasOpenRun` falls back to manifest item status only for `in_progress`, `awaiting_implementation`, and `awaiting_judgment`; manifest status `failed` is missing from that list, and `openRunStatuses` only covers run-state files that parse. So an item recorded `failed` in the manifest (runId set, error recorded) whose run-state file is absent or unparsable (crashed/truncated write, cleaned `.sdw/state`, `readRunState` catch at batch_queue.cjs:196-200 returning null) falls through to the registry skip: `!hasOpenRun` is true, the item is rewritten to `already_implemented` at line 990-993, `continue` at line 998 skips it, Step 8 is never delegated, and the failure is dropped. Reproduced with a one-spec fixture (manifest item0 status `failed`, runId `run-failed`, error `step 8 exploded`, truncated `run-failed.state.json`, registry row `completed`): `resumeBatch` returned exit code `0`, `_invoke` was called 0 times, the queue item became `already_implemented`, and the manifest finished `completed` with no delegation. That is exactly the `failed` run masked as implemented which skills/sdw-batch/SKILL.md:29, skills/sdw-batch/references/batch_protocol.md:88 and 119, README.md:456, and FEATURES.md:258 state is impossible; only the state-file-present variant is covered by tests/sdw_batch_resume_reconcile.test.cjs ('resume: a failed run is delegated again before the registry skip').",
+      "suggestedFix": "-      || ['in_progress', 'awaiting_implementation', 'awaiting_judgment'].includes(item.status)\n+      || ['in_progress', 'awaiting_implementation', 'awaiting_judgment', 'failed'].includes(item.status)",
+      "otherLocations": [
+        "skills/sdw-batch/references/batch_protocol.md:88",
+        "skills/sdw-batch/references/batch_protocol.md:119",
+        "skills/sdw-batch/SKILL.md:29",
+        "README.md:456",
+        "FEATURES.md:258"
+      ],
+      "severity": "warning"
+    }
+  ],
+  "summary": "The central RETRO-001 fix is correct and well covered: the registry skip now runs only when no run is open, a paused/in_progress recorded run is delegated through `sdw-run resume`, a completed run reconciles, and the round-1/round-2 documentation drift (SKILL.md, batch_protocol.md, README.md, FEATURES.md, docs island) is resolved. `node --test tests/sdw_batch_resume_reconcile.test.cjs tests/sdw_batch.test.cjs` passes 28/28 and `npm test` passes 1031/1032 (1 skipped) under Node 22. One blocking gap remains: manifest-recorded `failed` items are left out of the `hasOpenRun` status fallback, so a failed run whose state file is missing or unparsable is silently rewritten to `already_implemented` and the batch exits 0 without delegating, contradicting the documented invariant that a failed run is delegated again and never masked as implemented. One-line fix at batch_queue.cjs:988 plus a regression test for the missing-state failure case."
+}

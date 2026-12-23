@@ -1,0 +1,30 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3"],
+  "filesChanged": [
+    "tests/sdw_00169_write_set_coverage.test.cjs",
+    "tests/sdw_00169_task_write_set.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "Focused new 00169 tests (TDD red)",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_00169_write_set_coverage.test.cjs tests/sdw_00169_task_write_set.test.cjs",
+      "result": "exit 1; 12 tests, 2 pass, 10 fail. Failures pin AC1 prompt write-fence wording (3), AC2 Exact-files parser and Step 3 coverage decision (4), AC3 task-finish out-of-set rejection and unaddressed-Exact flagging (3). All failures are the intended missing behavior; the 2 passing tests are complete-coverage and refusal-naming guards."
+    },
+    {
+      "name": "Syntax checks for new test files",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --check tests/sdw_00169_write_set_coverage.test.cjs && node --check tests/sdw_00169_task_write_set.test.cjs",
+      "result": "exit 0; both files parse under Node v22.23.5"
+    },
+    {
+      "name": "Final focused confirmation (condensed output)",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_00169_write_set_coverage.test.cjs tests/sdw_00169_task_write_set.test.cjs 2>&1 | tail -12",
+      "result": "pipeline exit 0 because of tail; node --test portion still exit 1 with 2 pass / 10 fail, unchanged from the first run"
+    }
+  ],
+  "summary": "Authored two failing-first test files covering AC1 (write-fence wording in task and fixer prompts with role segregation), AC2 (Exact-files parser and Step 3 coverage decision for an unassigned .sdw/config.json), and AC3 (task-finish rejection of out-of-set files with distinct-error retries and flagging of unaddressed in-set Exact paths). Production code and all pre-existing tests were left untouched; the 10 failures are the intended TDD red state for the implementation task to turn green."
+}

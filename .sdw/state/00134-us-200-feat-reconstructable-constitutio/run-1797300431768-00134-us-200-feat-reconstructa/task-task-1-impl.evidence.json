@@ -1,0 +1,68 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3"],
+  "filesChanged": [
+    "skills/sdw-project/scripts/sdw_project.cjs",
+    "skills/sdw-project/references/constitution_format.md",
+    "skills/sdw-project/SKILL.md",
+    "docs/index.html"
+  ],
+  "tests": [
+    {
+      "name": "reconstructive core initial red run",
+      "status": "failed",
+      "command": "node --test tests/sdw_project_constitution_reconstructive_core.test.cjs",
+      "result": "exit 1: 0 pass, 8 fail before implementation (TDD red baseline)"
+    },
+    {
+      "name": "syntax check sdw_project.cjs",
+      "status": "passed",
+      "command": "node --check skills/sdw-project/scripts/sdw_project.cjs",
+      "result": "exit 0"
+    },
+    {
+      "name": "reconstructive core suite (AC1-AC3)",
+      "status": "passed",
+      "command": "node --test tests/sdw_project_constitution_reconstructive_core.test.cjs",
+      "result": "exit 0: 8 pass, 0 fail"
+    },
+    {
+      "name": "existing constitution suites regression",
+      "status": "passed",
+      "command": "node --test tests/sdw_project_constitution_core.test.cjs tests/sdw_project_constitution_workflows.test.cjs tests/sdw_project_constitution_area_inference.test.cjs",
+      "result": "exit 0: 75 pass, 0 fail"
+    },
+    {
+      "name": "constitution plus site suites",
+      "status": "passed",
+      "command": "node --test tests/sdw_project_constitution_reconstructive_core.test.cjs tests/sdw_project_constitution_core.test.cjs tests/sdw_project_constitution_workflows.test.cjs tests/sdw_project_constitution_area_inference.test.cjs tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "exit 0: 128 pass, 0 fail, 1 skipped (129 tests)"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0: 15 skills verified, 0 violations"
+    },
+    {
+      "name": "corpus differential over repo specs",
+      "status": "passed",
+      "command": "node -e \"listImplementedSpecs('.sdw/specs') + specDiscrepancies counts\"",
+      "result": "exit 0: 108 implemented specs, 86 requirement + 1235 acceptance bullets extracted, 0 config/interface/target bullets, 0 discrepancies"
+    },
+    {
+      "name": "memo search for related traps",
+      "status": "passed",
+      "command": "memo search \"00134 constitution sdw-project reconstructive\"",
+      "result": "no matching records found"
+    },
+    {
+      "name": "full test suite",
+      "status": "passed",
+      "command": "npm test",
+      "result": "exit 0: 1518 pass, 0 fail, 1 skipped (1519 tests)"
+    }
+  ],
+  "summary": "Fold structured spec bullets (Description requirements, acceptance criteria including invariants and failure cases, config keys, interfaces/CLI/exit codes, named target files) into per-area reconstructive sections after Current state with surface-keyed supersession, confirm concrete surfaces only in spec-named target files so code-only behavior never originates, report unconfirmed surfaces through check as spec-vs-code discrepancies, strip spec-file references and skip narrative paragraphs so descriptive content stands alone, and reject a valueless --spec with no writes; SKILL/format docs updated and the site island regenerated. Invariants considered: Current-state fallback remains the newest Summary lead only (00090 AC7, no Description dump), agent-state blocks stay verbatim, ledger Area precedence, split/inline modes, atomic writes, and disabled no-op unchanged; sibling writers/consumers checked: sdw-ship-pr imports only resolveConstitutionConfig (unchanged), sdw-spec scanning still treats constitution content as non-specification, sdw-run/router hooks unchanged. Differential over in-repo specs: 108 implemented specs extract 86 requirement and 1235 acceptance bullets newly (config/interface/target buckets 0, repo specs declare none in bullet sections), with 0 spec-vs-code discrepancies on the live tree."
+}

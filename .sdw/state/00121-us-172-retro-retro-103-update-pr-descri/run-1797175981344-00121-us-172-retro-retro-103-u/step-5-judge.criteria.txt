@@ -1,0 +1,1 @@
+- AC1: The system shall deliver requirements for remote work item #172: Retro RETRO-103: update PR descriptions via REST pulls endpoint (GraphQL Projects deprecation)

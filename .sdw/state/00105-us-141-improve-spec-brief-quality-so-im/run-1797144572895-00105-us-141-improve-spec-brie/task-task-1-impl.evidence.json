@@ -1,0 +1,61 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": [
+    "AC1",
+    "AC2",
+    "AC3"
+  ],
+  "filesChanged": [
+    "FEATURES.md",
+    "skills/sdw-run/scripts/implementation_runner.cjs",
+    "skills/sdw-spec/references/spec_standard.md",
+    "skills/sdw-spec/scripts/spec_creator.cjs",
+    "skills/sdw-spec/scripts/validate_spec.cjs"
+  ],
+  "tests": [
+    {
+      "name": "Focused invariants/brief-quality suite before implementation (TDD red)",
+      "status": "failed",
+      "command": "node --test tests/sdw_invariants_brief_quality.test.cjs",
+      "result": "exit 1: 4 pass, 10 fail, 14 total (Node 22 via nvm)"
+    },
+    {
+      "name": "Focused invariants/brief-quality suite after implementation",
+      "status": "passed",
+      "command": "node --test tests/sdw_invariants_brief_quality.test.cjs",
+      "result": "exit 0: 14 pass, 0 fail"
+    },
+    {
+      "name": "Related spec/run suites before applicability scoping fix",
+      "status": "failed",
+      "command": "node --test tests/sdw_spec.test.cjs tests/sdw_spec_priority.test.cjs tests/sdw_spec_bugfix_type_and_router_intent.test.cjs tests/sdw_enable_testing_features.test.cjs tests/sdw_run_evidence_schema.test.cjs tests/my_test.test.cjs",
+      "result": "exit 1: 71 pass, 1 fail (00082 pipe-title index round-trip expected PASS, got FAIL under unconditional gate)"
+    },
+    {
+      "name": "Full suite before applicability scoping fix (shared validation change justifies full run)",
+      "status": "failed",
+      "command": "npm test",
+      "result": "exit 1: 1055 pass, 2 fail, 1 skipped, 1058 total (sdw-doctor canonical audit and 00082 pipe-title fixture)"
+    },
+    {
+      "name": "Full suite failure identification rerun",
+      "status": "failed",
+      "command": "npm test 2>&1 | grep -n -A 18 \"not ok\"",
+      "result": "exit 1: same 2 failures identified (sdw-doctor canonical spec-invalid for 33 pre-existing github specs; 00082 pipe-title validation FAIL)"
+    },
+    {
+      "name": "Focused plus related suites after applicability scoping fix",
+      "status": "passed",
+      "command": "node --test tests/sdw_invariants_brief_quality.test.cjs tests/sdw_spec.test.cjs tests/sdw_spec_priority.test.cjs tests/sdw_spec_bugfix_type_and_router_intent.test.cjs tests/sdw_enable_testing_features.test.cjs tests/sdw_run_evidence_schema.test.cjs tests/my_test.test.cjs tests/sdw_doctor.test.cjs",
+      "result": "exit 0: 98 pass, 0 fail"
+    },
+    {
+      "name": "Full suite after applicability scoping fix (shared validation/prompt generation change)",
+      "status": "passed",
+      "command": "npm test",
+      "result": "exit 0: 1057 pass, 0 fail, 1 skipped, 1058 total"
+    }
+  ],
+  "summary": "AC1 adds the authoring-mode Invariants & Edge Cases gate in validate_spec.cjs (missing/empty/bare-n/a/partial-topic sections rejected, n/a because <reason> allowed, local and compat exempt, scoped to draft/awaiting imported specs whose Description/ACs signal persisted state, shared files, or cross-skill contracts so approved/implemented history such as this spec itself is not retroactively invalidated) and scaffolds the section on import in spec_creator.cjs; AC2/AC3 embed the mandatory invariant sweep with evidence-summary listing and adversarial test-author requirements in implementation_runner.cjs briefs, documented in spec_standard.md and FEATURES.md. Invariants considered: imported-spec authoring gate topics (producers, consumers, ordering keys, legacy data, multi-attempt/failure-after-success), n/a-with-reason allowance, import scaffold passing authoring validation, unconditional sweep when testing features are disabled, and pinned exact fallback assertions; sibling writers checked: validate_spec consumers spec_index.cjs and spec_sync.cjs (registry PASS/FAIL), sdw_doctor canonical corpus validation, sdw_run Step 1 authoring validation, spec_creator import synthesis, and implementation_runner prompt consumers in sdw_spec/sdw_enable_testing_features/sdw_sandbox/my_test suites, which drove the draft/applicability scoping that keeps canonical and pipe-title fixtures valid without editing tests."
+}

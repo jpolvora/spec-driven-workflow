@@ -1,0 +1,49 @@
+{
+  "passed": false,
+  "blockingCount": 1,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "split-procedure-cannot-make-the-primary-part-disjoint-from-supplementary-parts",
+      "file": "skills/sdw-run/references/orchestrator_protocol.md",
+      "line": 236,
+      "evidence": "The documented split requires that 'Each criterion is judged exactly once by a fresh judge across the disjoint subsets' and line 234 says the host dispatches 'supplementary' judges for the rest, but the primary Step 5 judge is not a subset judge: `step-5-judge.prompt.md` instructs it to 'Decide, for every criterion below', 'Every criterion above appears exactly once in `verdicts`', and 'When the diff is truncated, judge only what is visible and say so in `notes`' (score_evaluator.cjs:418, 496-500). So the primary verdict always covers every criterion, including the truncated ones it marks `failed`. Merging that natural primary part beside a supplementary part is rejected: verified directly with a full-coverage primary (AC1-AC6) plus a supplementary tail (AC5, AC6), `mergeSplitVerdicts` returns `valid: false` with 'parts[1].verdicts[0] (AC5) judges AC5 more than once (duplicate)' and the same for AC6, and `score_evaluator.cjs merge` therefore exits `1`. The protocol gives no step to restrict the primary to its visible subset, to discard the primary entries that a supplementary judge re-judges, or to emit the head subset as its own labelled part, and hand-editing a judge verdict is host improvisation the same section forbids ('the host never hand-merges verdicts or improvises an ad-hoc node -e merge'). The regression fixtures sidestep this by hand-building a primary part that already covers only AC1-AC2 (tests/sdw_split_judge_truncated_diff.test.cjs:294-301, 1103-1106), a shape the Step 5 prompt never produces, so no test exercises the real two-part split this spec exists to formalize. A host following the documented path dead-ends at the merge and must improvise, which is the RETRO-101 defect the spec set out to remove.",
+      "suggestedFix": "+  - **Disjointness with the primary judge:** the primary Step 5 verdict covers every criterion, so it is never merged as-is beside a supplementary part. Emit the head subset with the same emitter (`--label primary --ids <visible ids> --files <visible files>`), dispatch it from its `step-5-judge-subset-primary.prompt.md`, and merge only disjoint subset verdicts; alternatively, before merging, drop the primary part's entries for the criteria a supplementary judge was supplied (the host removes entries, never edits verdict values). A part that repeats a supplied criterion is rejected by the merge.\n",
+      "otherLocations": [
+        "skills/sdw-run/references/orchestrator_protocol.md:234",
+        "skills/sdw-run/scripts/score_evaluator.cjs:418",
+        "skills/sdw-run/scripts/score_evaluator.cjs:496",
+        "tests/sdw_split_judge_truncated_diff.test.cjs:294"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "stale-uncapped-artifact-recorded-as-current-carve-source",
+      "file": "skills/sdw-run/scripts/sdw_run.cjs",
+      "line": 2350,
+      "evidence": "The scored Step 5 output records `judgeUncappedDiffPath` from `fs.existsSync(judgePaths.uncappedDiffFileAbs)` instead of from the artifact written in this Step 5 capture. `resolveJudgePaths` keys the directory on `slug/runId` (score_evaluator.cjs:159) and Step 5 re-runs in that same directory after `reimplementation_needed` (state.steps[5] status check at sdw_run.cjs:2043, scoreIteration increments at 2359). If iteration N truncated and wrote `step-5-judge-uncapped.diff.txt`, and iteration N+1 produces a non-truncated diff, nothing overwrites or removes the old file, yet the output advertises it as this capture's carve source. The protocol bullet promises the artifact is frozen 'at capture time ... so a later regeneration cannot drift with HEAD or the worktree' (orchestrator_protocol.md:239); an artifact captured in an earlier iteration is the opposite drift. A host that passes that path as `--uncapped-diff` gets byte offsets from a diff that no longer matches the judged change, so the coverage-by-provenance check (score_evaluator.cjs:975-979, 1093-1096) can accept or reject a `failed` verdict against hunks that were never in the judged diff. Recording is reachable in `command` judge mode, where the synchronous path reaches this output.",
+      "suggestedFix": "-      ...(fs.existsSync(judgePaths.uncappedDiffFileAbs) ? { judgeUncappedDiffPath: judgePaths.uncappedDiffFileRel } : {}),\n+      ...(uncappedDiffRel ? { judgeUncappedDiffPath: uncappedDiffRel } : {}),\n and in the capture block: `if (judgeBundle.diffTruncated) { ...write... } else { fs.rmSync(judgePaths.uncappedDiffFileAbs, { force: true }); }`",
+      "otherLocations": [
+        "skills/sdw-run/scripts/sdw_run.cjs:2202",
+        "skills/sdw-run/references/orchestrator_protocol.md:239"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "supplementary-judge-prompt-misses-qualitative-evaluation-instructions",
+      "file": "skills/sdw-run/scripts/score_evaluator.cjs",
+      "line": 605,
+      "evidence": "`buildSupplementaryJudgePrompt` requires `qualitativeFindings` ('is required: an object of dimension assessments for this subset') and the merge joins those assessments into the submitted Step 5 verdict (score_evaluator.cjs:1134-1147), but the supplementary prompt never carries the qualitative evaluation basis the primary prompt does: no `## Qualitative evaluation instructions (sdw-rules harness)` section, no `sdw-rules` / `anti_patterns.md` citation, and no quality/soundness/best-practices/performance/redundancy/simplicity-YAGNI dimension list (compare score_evaluator.cjs:449-460 with 555-625). `opts.skillsRoot` is accepted by the builder and passed by `buildSplitSubsetArtifacts` (score_evaluator.cjs:689) but never read, which is dead intent rather than wiring. The protocol's judge contract says the fresh-context judge prompt 'includes ... explicit qualitative evaluation dimensions' (orchestrator_protocol.md:229-231) and its verdict contract requires `qualitativeFindings` for fresh-context subagent judges; supplementary judges are fresh-context subagents, so a split Step 5 merges unbounded dimension assessments from judges that were never told the dimensions or the rules source, while their scores are weighted into the same verdict.",
+      "suggestedFix": "+  lines.push('## Qualitative evaluation instructions (sdw-rules harness)');\n+  lines.push(`Load and apply the \\`sdw-rules\\` skill (located at \\`${opts.skillsRoot || 'skills'}/sdw-rules/SKILL.md\\` or \\`.agents/skills/sdw-rules/SKILL.md\\`) and its anti-patterns reference.`);\n+  lines.push('Assess quality, correctness, best practices, performance, redundancy, and simplicity/YAGNI for this subset only.');\n   lines.push('## Output contract');",
+      "otherLocations": [
+        "skills/sdw-run/scripts/score_evaluator.cjs:449",
+        "skills/sdw-run/scripts/score_evaluator.cjs:689",
+        "skills/sdw-run/references/orchestrator_protocol.md:229"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Round-2 delta verified. Round-1 CR-001 (silent qualitativeFindings loss) stays fixed, round-2 CR-001 (split procedure depended on an uncapped diff Step 5 never wrote, and no supplementary contract) is substantively fixed: Step 5 now freezes `step-5-judge-uncapped.diff.txt` at capture time and records `judgeUncappedDiffPath`, the protocol names it as the only carve source with a `git diff <state.baseCommit>` fallback, `score_evaluator.cjs subset` emits criteria/diff/prompt artifacts, `buildSupplementaryJudgePrompt` restates the verdict contract and criticity rubric, and merge gained `--diffs`/`--uncapped-diff` coverage-by-provenance. Round-2 CR-002 (stale merged verdict survives a rejected merge) is fixed and tested across rejection, malformed JSON, usage, count-mismatch, and unreadable-input shapes. Verification: focused file 21/21, full suite 1276 pass / 1 skipped / 0 fail under Node 22.23.5, `validate_spec.cjs --mode=authoring` PASS, `sdw_rules.cjs doctor` 15 skills 0 violations, no site or config surfaces touched. One blocking warning: the documented split cannot be executed with the verdict the primary Step 5 judge actually produces, because that verdict covers every criterion and the merge rejects any repeated criterion, so a real primary+supplementary split dead-ends at `merge` with a duplicate error; the protocol needs an explicit step that emits a head subset or drops the primary's re-judged entries, plus a test using a full-coverage primary. Two informational findings: the scored output advertises a previous iteration's uncapped artifact via `fs.existsSync` (stale provenance for the merge offsets), and the supplementary judge prompt requires `qualitativeFindings` without the dimensions or `sdw-rules` basis the primary prompt carries."
+}

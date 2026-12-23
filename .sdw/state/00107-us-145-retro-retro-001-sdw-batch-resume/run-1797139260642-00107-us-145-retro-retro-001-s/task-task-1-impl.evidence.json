@@ -1,0 +1,31 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": [
+    "AC1"
+  ],
+  "filesChanged": [
+    "skills/sdw-batch/scripts/batch_queue.cjs"
+  ],
+  "tests": [
+    {
+      "name": "TDD red: sdw_batch_resume_reconcile before fix",
+      "status": "failed",
+      "command": "node --test tests/sdw_batch_resume_reconcile.test.cjs",
+      "result": "2 pass, 4 fail (paused, re-paused, in_progress and completed-state resume cases incorrectly marked already_implemented)"
+    },
+    {
+      "name": "Focused batch tests after fix",
+      "status": "passed",
+      "command": "node --check skills/sdw-batch/scripts/batch_queue.cjs && node --test tests/sdw_batch_resume_reconcile.test.cjs tests/sdw_batch.test.cjs",
+      "result": "exit 0; 26 pass, 0 fail"
+    },
+    {
+      "name": "Full suite (shared executeQueue helper changed)",
+      "status": "passed",
+      "command": "npm test",
+      "result": "1030 tests: 1029 pass, 1 skipped, 0 fail"
+    }
+  ],
+  "summary": "executeQueue now reconciles a recorded run before the already-implemented registry skip: paused/in_progress runs delegate sdw-run resume and completed run states reconcile to completed, while registry-completed items with no open run still skip as already_implemented."
+}

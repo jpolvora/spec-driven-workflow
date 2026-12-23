@@ -1,0 +1,57 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "findings": [
+    {
+      "id": "CR-002",
+      "defectClass": "size-bound-verification-gap",
+      "file": "tests/sdw_ship_pr_delivery_summary_integration.test.cjs",
+      "line": 271,
+      "evidence": "Pre-existing round-1 informational finding, unchanged by this fix and explicitly out of the declared fix scope (fixer addressed only CR-001 and CR-004). The AC5 test asserts content !== null plus content.length <= 800 and lineCount <= 12 on deliveryContent (text after the '## Delivery summary' heading); it never asserts that non-empty spec-derived goal prose survived bounding, so a heading with empty or truncated-away content passes. The rendered section title is appended at skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:488 after boundDeliverySummaryLines computed the content bound. Non-blocking.",
+      "suggestedFix": "Measure from '## Delivery summary' through '## Commits' in the AC5 assertion and assert the bounded content still contains goal prose (e.g. /delivery/) so an empty summary fails.",
+      "otherLocations": [
+        "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:188",
+        "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:488"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "weak-test-assertion",
+      "file": "tests/sdw_ship_pr_delivery_summary.test.cjs",
+      "line": 155,
+      "evidence": "Pre-existing round-1 informational finding, unchanged by this fix and explicitly out of the declared fix scope. The AC2 test asserts renderedBullets.length >= 1 && renderedBullets.length <= 5 against a fixture that supplies five bullets, so a regression rendering only one bullet passes. The doesNotMatch assertions cover only the sixth and seventh bullets, so the upper cap is pinned but the intended five bullets are not. Non-blocking.",
+      "suggestedFix": "Change the lower bound to === 5 for this five-bullet fixture, or assert each intended bullet is individually present.",
+      "otherLocations": [
+        "tests/sdw_ship_pr_delivery_summary.test.cjs:156"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-005",
+      "defectClass": "edge-case-path-gap",
+      "file": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+      "line": 468,
+      "evidence": "Pre-existing round-1 informational finding, unchanged by this fix and explicitly out of the declared fix scope. buildPrBody returns early at 468-472 when both commits and files are empty, before buildDeliverySummaryLines is called at 485, so the generated summary is omitted on that legacy one-liner fallback path. The documented contract in ship_protocol.md states empty git context falls back to a legacy one-liner, so this is a contract-boundary caveat rather than a regression. Non-blocking.",
+      "suggestedFix": "Build the delivery lines before the no-commits fallback and append them to the fallback body, or remove the early return so the normal renderer handles the empty case, if the product contract is changed to include this path.",
+      "otherLocations": [
+        "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:485"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-006",
+      "defectClass": "truncation-semantics",
+      "file": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+      "line": 213,
+      "evidence": "Pre-existing round-1 informational finding, unchanged by this fix and explicitly out of the declared fix scope. boundDeliverySummaryLines truncates the longest line with truncateDeliveryLine (188), which cuts at the last word boundary; for an oversized single-sentence goal the rendered line ends as a mid-sentence fragment with an ellipsis, so AC2's 'goal in one or two sentences' is not fully preserved after bounding. Non-blocking.",
+      "suggestedFix": "Drop whole trailing sentences/bullets before truncating a sentence, or document that the size bound may end the goal with an ellipsis fragment.",
+      "otherLocations": [
+        "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:188",
+        "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:216"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Round-2 verdict: PASS, 0 blocking findings. CR-001 (the round-1 blocking warning) is genuinely closed end to end: skills/sdw-ship-pr/references/ship_protocol.md §3.1 plus the creation-payload row now document placement between '## Summary' and '## Commits', sources (### Goal first two sentences, up to five ### User-visible change bullets, acceptance-criteria count with compact list/contiguous range), resolved tracker item id, split-child parent provenance with delivered parent AC range, the 12-line/800-character bound, absent/unreadable-spec and missing-section omission with no empty heading, and verbatim explicit-body preservation apart from the closing keyword and turbo disclosure. FEATURES.md carries the Spec-Derived Delivery Summary entry; docs/index.html Step 8 copy names the generated-body delivery summary. CR-004 is fixed in firstTwoSentences by trimming each matched sentence before joining (single space), with a regression test. Island claim verified: the skills-data island embeds SKILL.md text and no SKILL.md changed, so regeneration is a no-op; running `node scripts/build-site.cjs --root <tmp copy>` produced a docs/index.html byte-identical to the committed one, confirming the island is generator-fresh and not hand-edited. Verification: targeted delivery-summary + site suites 82 tests (81 pass, 1 expected skip, 0 fail); fix commit 47df70c touches only the 5 task-relevant files with no scope drift; regression tests were additive only (no assertions weakened); the explicit-body path at buildPrBody:464-467 is unchanged and AC6 verbatim-preservation tests pass. The four remaining findings are the unchanged round-1 informational items, carried over for visibility and not blocking. The earlier llmConfig chore is user-approved and not a defect."
+}

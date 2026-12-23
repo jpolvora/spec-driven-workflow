@@ -1,0 +1,171 @@
+{
+  "batchId": "batch-1797136676655",
+  "createdAt": "2026-12-13T04:37:56.656Z",
+  "updatedAt": "2026-12-13T05:59:53.858Z",
+  "status": "paused",
+  "policy": {
+    "continueOnError": false,
+    "syncIndex": true,
+    "autoMerge": true
+  },
+  "total": 8,
+  "currentIndex": 2,
+  "queue": [
+    {
+      "index": 0,
+      "spec": ".sdw/specs/00084-us-102-sdw-run-dag-target-files-omit-sp.md",
+      "slug": "00084-us-102-sdw-run-dag-target-files-omit-sp",
+      "status": "already_implemented",
+      "skipReason": "already implemented (index.specs.md status: completed)",
+      "runId": "run-1797136676701-00084-us-102-sdw-run-dag-targe",
+      "deliveryCommit": null,
+      "branch": "feature/00084-us-102-sdw-run-dag-target-files-omit-sp",
+      "durationMs": 1038,
+      "error": null
+    },
+    {
+      "index": 1,
+      "spec": ".sdw/specs/00107-us-145-retro-retro-001-sdw-batch-resume.md",
+      "slug": "00107-us-145-retro-retro-001-sdw-batch-resume",
+      "status": "completed",
+      "skipReason": null,
+      "runId": "run-1797139260642-00107-us-145-retro-retro-001-s",
+      "deliveryCommit": "006238cacf19da5e6fb722b636abd5719fa64d70",
+      "branch": "feature/00107-us-145-retro-retro-001-sdw-batch-resume",
+      "durationMs": 860,
+      "error": null,
+      "pullRequest": {
+        "number": 152,
+        "url": "https://github.com/jpolvora/spec-driven-workflow/pull/152",
+        "head": "feature/00107-us-145-retro-retro-001-sdw-batch-resume",
+        "base": "develop",
+        "reused": false,
+        "dryRun": false,
+        "state": "MERGED",
+        "merged": true,
+        "mergedAt": "2026-12-13T05:59:44Z"
+      },
+      "prNumber": 152,
+      "pullRequestNumber": 152,
+      "merge": {
+        "requested": true,
+        "attempted": false,
+        "ok": null,
+        "reason": "review did not converge"
+      },
+      "reviewConvergence": {
+        "enabled": true,
+        "converged": false,
+        "rounds": 3,
+        "resolvedThreads": 0,
+        "activeThreads": 0,
+        "pendingThreads": [],
+        "failingChecks": [],
+        "checksStart": {
+          "detected": true,
+          "waitedMs": 6221,
+          "polls": 2
+        },
+        "issuesFixed": [],
+        "preemptions": 0,
+        "supersededChecks": []
+      },
+      "branchingSync": {
+        "status": "skipped",
+        "reason": "pull request not observed as MERGED",
+        "integrationBranch": "develop",
+        "workBranch": "develop",
+        "at": "2026-12-13T05:55:22.000Z"
+      },
+      "prState": "MERGED",
+      "pullRequestState": "MERGED",
+      "observedPrState": "MERGED",
+      "merged": true,
+      "prMerged": true,
+      "retroFollowUp": {
+        "status": "skipped"
+      },
+      "workBranchSync": {
+        "status": "synced",
+        "workBranch": "develop",
+        "integrationBranch": "develop",
+        "sha": "f7712227aab20de601254c8f1e8b5662e8fdc4dc",
+        "target": "f7712227aab20de601254c8f1e8b5662e8fdc4dc"
+      },
+      "syncedWorkBranchTip": "f7712227aab20de601254c8f1e8b5662e8fdc4dc",
+      "blockingReason": null
+    },
+    {
+      "index": 2,
+      "spec": ".sdw/specs/00108-us-146-retro-retro-002-sdw-ship-pr-merg.md",
+      "slug": "00108-us-146-retro-retro-002-sdw-ship-pr-merg",
+      "status": "awaiting_implementation",
+      "skipReason": null,
+      "runId": "run-1797141593034-00108-us-146-retro-retro-002-s",
+      "deliveryCommit": null,
+      "branch": "feature/00108-us-146-retro-retro-002-sdw-ship-pr-merg",
+      "durationMs": 824,
+      "error": null
+    },
+    {
+      "index": 3,
+      "spec": ".sdw/specs/00109-us-147-retro-retro-003-close-verified-d.md",
+      "slug": "00109-us-147-retro-retro-003-close-verified-d",
+      "status": "pending",
+      "skipReason": null,
+      "runId": null,
+      "deliveryCommit": null,
+      "branch": null,
+      "durationMs": null,
+      "error": null
+    },
+    {
+      "index": 4,
+      "spec": ".sdw/specs/00105-us-141-improve-spec-brief-quality-so-im.md",
+      "slug": "00105-us-141-improve-spec-brief-quality-so-im",
+      "status": "pending",
+      "skipReason": null,
+      "runId": null,
+      "deliveryCommit": null,
+      "branch": null,
+      "durationMs": null,
+      "error": null
+    },
+    {
+      "index": 5,
+      "spec": ".sdw/specs/00111-us-149-retro-retro-005-document-review.md",
+      "slug": "00111-us-149-retro-retro-005-document-review",
+      "status": "pending",
+      "skipReason": null,
+      "runId": null,
+      "deliveryCommit": null,
+      "branch": null,
+      "durationMs": null,
+      "error": null
+    },
+    {
+      "index": 6,
+      "spec": ".sdw/specs/00110-us-148-retro-retro-004-host-agents-md-a.md",
+      "slug": "00110-us-148-retro-retro-004-host-agents-md-a",
+      "status": "pending",
+      "skipReason": null,
+      "runId": null,
+      "deliveryCommit": null,
+      "branch": null,
+      "durationMs": null,
+      "error": null
+    },
+    {
+      "index": 7,
+      "spec": ".sdw/specs/00106-us-142-raise-default-conformance-gate-s.md",
+      "slug": "00106-us-142-raise-default-conformance-gate-s",
+      "status": "pending",
+      "skipReason": null,
+      "runId": null,
+      "deliveryCommit": null,
+      "branch": null,
+      "durationMs": null,
+      "error": null
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3"],
+  "filesChanged": [
+    "skills/sdw-config/scripts/sdw_config.cjs",
+    "skills/sdw-config/SKILL.md",
+    "docs/index.html"
+  ],
+  "tests": [
+    {
+      "name": "syntax check sdw_config.cjs",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --check skills/sdw-config/scripts/sdw_config.cjs",
+      "result": "exit 0 (CHECK_OK), node v22.23.5"
+    },
+    {
+      "name": "focused sdw_config test file (00156+00157 corpus)",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_config.test.cjs",
+      "result": "exit 0; 46 tests, 46 pass, 0 fail"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0; 15 skills verified with 0 violations (sdw-config SKILL.md within 120-line budget)"
+    },
+    {
+      "name": "spec authoring validation",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring .sdw/specs/00157-autoload-apply-insertion-idempotence-and.md",
+      "result": "exit 0; PASS (3 ACs)"
+    },
+    {
+      "name": "full suite before docs regeneration",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; npm test",
+      "result": "exit 1; 1813 tests, 1811 pass, 1 fail (site freshness: stale docs/index.html after SKILL frontmatter invocation change), 1 skipped; fixed by regenerating docs island"
+    },
+    {
+      "name": "site tests after docs regeneration",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node scripts/build-site.cjs; node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "generator exit 0; site tests exit 0; 49 tests, 48 pass, 1 skipped, 0 fail"
+    },
+    {
+      "name": "full suite final",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; npm test",
+      "result": "exit 0; 1813 tests, 1812 pass, 0 fail, 1 skipped"
+    }
+  ],
+  "summary": "Implemented exported cmdAutoloadApply (CLI autoload-apply --file <rel> --root <dir>) reusing the 00156 fail-closed snippet store/renderAutoloadSnippet and isPathInside: clean insert after first H1 or at top preserving other lines, minimal nested creation (# Project plus block, parents under root), marker-span replacement only (byte-identical rerun), output naming file, action (created|inserted|updated), and snippet store plus rendered sdw-router/SKILL.md path; added the one-line skip/decline fallback in sdw-config SKILL.md (exactly one consumer_agents_setup.md skip line stating exit without writes, confirmation bound to exact file and position) and regenerated the docs island for the new invocation. Invariants considered: producer is autoload-apply only for the marker block rendering the single templates/autoload-block.md store; consumers are scanAutoloadCandidate paired-marker detection, the session-start harness loading the @sdw-router/SKILL.md line, and the post-apply plan/doctor/route verify; ordering keys are first H1 (or top) and the existing block span, no mtime ordering; legacy semantic (non-marker) files and all bytes outside the block stay untouched, and targets stay under --root via isPathInside. Sibling writers checked by grep over skills/sdw-config and the repo: cmdInit (never writes instruction files, unchanged), cmdAutoloadPlan/renderAutoloadSnippet (read-only/fail-closed, reused unchanged), and no other writer of the sdw-autoload markers exists. Differential/corpus check over the in-repo sdw_config fixtures (tests/sdw_config.test.cjs, 46 tests including 00156 and 00157 scenarios): 0 unexpected diffs; full suite 1812 pass, 0 fail, 1 skipped."
+}

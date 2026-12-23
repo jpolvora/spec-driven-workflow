@@ -1,0 +1,18 @@
+{
+  "modifiedFiles": [
+    "skills/sdw-run/scripts/review_evaluator.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001",
+    "CR-002"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --test tests/sdw_fixer_brief_evidence_schema.test.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --test tests/sdw_fixer_brief_evidence_schema.test.cjs tests/sdw_fresh_context_code_review.test.cjs tests/sdw_reviewer_severity_enum.test.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node -e \"buildFixerPrompt placeholder and CR-002 wording checks (PROMPT_CHECKS_OK)\"; git diff --stat; git diff"
+    ]
+  },
+  "summary": "Fixed fixer brief evidence example to use a placeholder modifiedFiles entry and corrected instruction 3 to state only verification.passed is gate-enforced while modifiedFiles/findingsFixed are recorded for auditability."
+}

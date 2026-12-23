@@ -1,0 +1,6 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "findings": [],
+  "summary": "Round 1 review of spec 00201: all 10 ACs verified. BUILTIN_PROFILES renamed opencode->opencode-cheaper and added opencode-max with pinned cells; all three schema copies aligned and byte-identical; .sdw/config.json carries both builtins beside unchanged custom profiles.opencode with activeProfile opencode and turboBatch off; availableModels opencode-go subset matches the live 16-ID catalog (no hy4). sdw-config check passes for the repo and for temporary activations to opencode-cheaper and opencode-max; novel custom profile (opencode-power) resolves and validates without code change; effort enum and effortVariants membership hold. Docs, GLOSSARY, FEATURES, README, and regenerated site copy are consistent; site tests pass. Full suite: 2617 pass, 1 skip; spec validation PASS; sdw-rules doctor PASS."
+}

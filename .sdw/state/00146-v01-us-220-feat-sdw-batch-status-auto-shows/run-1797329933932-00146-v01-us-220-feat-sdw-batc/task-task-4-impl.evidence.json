@@ -1,0 +1,58 @@
+{
+  "taskId": "task-4-impl",
+  "status": "success",
+  "acIds": [
+    "AC16",
+    "AC17"
+  ],
+  "filesChanged": [
+    "skills/sdw-batch/SKILL.md",
+    "skills/sdw-batch/references/batch_protocol.md",
+    "docs/index.html"
+  ],
+  "tests": [
+    {
+      "name": "focused sdw_batch tests after AC17 docs edits",
+      "status": "passed",
+      "command": "node --test tests/sdw_batch.test.cjs",
+      "result": "exit 0; 48 pass / 0 fail (46 baseline passes plus both AC17 docs tests; AC16 formatStatus tests unchanged and passing)"
+    },
+    {
+      "name": "full suite first run (pre site regeneration)",
+      "status": "failed",
+      "command": "npm test",
+      "result": "exit 1; 1720 pass / 1 fail / 1 skipped; sole failure AC8/AC9 site freshness (stale generated skills-data island after SKILL.md edit)"
+    },
+    {
+      "name": "full suite captured-log run identifying the failure",
+      "status": "failed",
+      "command": "npm test > /tmp/opencode/full-suite-task4-impl.log 2>&1",
+      "result": "exit 1; 1720 pass / 1 fail / 1 skipped; not ok 1507 AC8/AC9 freshness in tests/sdw_site.test.cjs"
+    },
+    {
+      "name": "regenerate site skills-data island (never hand-edited)",
+      "status": "passed",
+      "command": "node scripts/build-site.cjs",
+      "result": "exit 0; generated 15 skill cards across 6 groups; docs/index.html diff is the single generated sdw-batch skills-data line"
+    },
+    {
+      "name": "focused batch plus site tests after regeneration",
+      "status": "passed",
+      "command": "node --test tests/sdw_batch.test.cjs tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "exit 0; 94 tests: 93 pass / 0 fail / 1 skipped"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0; 15 skills verified with 0 violations"
+    },
+    {
+      "name": "full suite final run before reporting",
+      "status": "passed",
+      "command": "npm test",
+      "result": "exit 0; 1722 tests: 1721 pass / 0 fail / 1 skipped (baseline 1719 pass / 2 fail / 1 skipped; both AC17 docs tests now green, AC16 preserved)"
+    }
+  ],
+  "summary": "AC17 docs sync: skills/sdw-batch/SKILL.md status bullet and skills/sdw-batch/references/batch_protocol.md section 6 now name the `# | Spec | Status | Mode | PR | Duration` queue table (same shared formatStatus render at batch start, item state changes, and closing summary), the `No batch running` plus `sdw-batch run <specPath...>` guidance with exit 0 when no manifest exists, and `--json` as the machine path printing the manifest; docs/index.html regenerated via scripts/build-site.cjs so the site freshness gate stays green. AC16 preserved: no production code changed, formatStatus behavior untouched, its 2 unit tests still pass within the 48/48 focused file. Invariants considered: formatStatus is a pure manifest renderer (definition skills/sdw-batch/scripts/batch_queue.cjs:1613, exported :1723) with consumers at skills/sdw-batch/scripts/sdw_batch.cjs:98 (status, --json branch) and batch_queue.cjs:1104 (transition/closing renders from earlier tasks); sibling writers checked by repo grep for formatStatus, `No batch running`, and `--json` under skills/sdw-batch (CLI fallback at sdw_batch.cjs:94-96, queue fallback at batch_queue.cjs:1615), none touched; persisted manifest format unchanged so no legacy-data handling applies. Downstream consumer found during verification: scripts/build-site.cjs embeds SKILL.md bodies into the docs/index.html skills-data island, regenerated surgically (one generated line). Differential/corpus check: not applicable, docs-only change with zero code paths altered (diff count 0)."
+}

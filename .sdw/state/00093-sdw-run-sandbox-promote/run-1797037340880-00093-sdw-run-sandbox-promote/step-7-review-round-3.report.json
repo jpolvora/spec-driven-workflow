@@ -1,0 +1,34 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "post-merge-gate-timeout-ignores-config",
+      "file": "skills/sdw-run/scripts/sandbox.cjs",
+      "line": 686,
+      "evidence": "The post-merge gate runner hardcodes `timeout: 600000` and never reads `verification.timeoutMs`, while Step 4 gate resolution honours that key (sdw_run.cjs:684-686). A consumer that raises the timeout for a slow integration suite (for example `timeoutMs: 1200000`) gets its post-merge gate killed at 10 minutes and is recorded as a gate failure with `promoteStatus: pending-eval`, even though the identical Step 4 gate passed inside the clone. The spec Notes require the post-merge gates to reuse Step 4 gate resolution (`.sdw/specs/00093-sdw-run-sandbox-promote.md:70`), and the command fallback added in round 2 already mirrors the rest of that resolution (`requiredBuild`/`runAllTests`), so the timeout is the remaining divergence.",
+      "suggestedFix": "-function runPromoteGateCommand(sourceRoot, command) {\n-  return spawnSync(command, {\n-    cwd: sourceRoot,\n-    shell: true,\n-    encoding: 'utf8',\n-    timeout: 600000\n-  });\n-}\n+function runPromoteGateCommand(sourceRoot, command, timeoutMs) {\n+  return spawnSync(command, {\n+    cwd: sourceRoot,\n+    shell: true,\n+    encoding: 'utf8',\n+    timeout: timeoutMs\n+  });\n+}\n@@\n   const verification = (config && config.verification) || {};\n+  const gateTimeoutMs = Number(verification.timeoutMs) > 0 ? Number(verification.timeoutMs) : 600000;\n   const gateSpecs = [];\n@@\n-    const proc = runPromoteGateCommand(sourceRoot, command);\n+    const proc = runPromoteGateCommand(sourceRoot, command, gateTimeoutMs);",
+      "otherLocations": [
+        "skills/sdw-run/scripts/sandbox.cjs:681",
+        "skills/sdw-run/scripts/sdw_run.cjs:684",
+        ".sdw/specs/00093-sdw-run-sandbox-promote.md:70"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "promote-eligibility-reads-foreign-run-state",
+      "file": "skills/sdw-run/scripts/sandbox.cjs",
+      "line": 984,
+      "evidence": "Promote eligibility calls `readRunState(cloneRoot, runId)`, which falls back to the newest `*.state.json` in the clone when `{runId}.state.json` is absent (sandbox.cjs:311-321, pre-existing helper reused here). The returned state is never checked against `state.runId`, so a clone that carries another run's committed state file (a consumer who commits `.sdw/state`, or a stale copy left in the clone) can satisfy AC4/AC5/AC6 with foreign task, gate, score, and review evidence instead of refusing. The spec Notes state eligibility evidence is read from `.sdw/state/{runId}.state.json` and that any missing field fails closed (`promote` preflight, `.sdw/specs/00093-sdw-run-sandbox-promote.md:69`). This is narrow in practice (the default template gitignores `.sdw/state/*`, and the post-merge gates/judge/review still re-evaluate the landed result), but a mismatched state file should be a refusal, not evidence.",
+      "suggestedFix": " const state = readRunState(cloneRoot, runId);\n-if (!state) refuse('sandbox run state is missing in the clone (Step 4 incomplete, no run state found).');\n+if (!state) refuse('sandbox run state is missing in the clone (Step 4 incomplete, no run state found).');\n+if (state.runId && state.runId !== runId) {\n+  refuse(`sandbox clone run state belongs to run \"${state.runId}\", not \"${runId}\".`);\n+}",
+      "otherLocations": [
+        "skills/sdw-run/scripts/sandbox.cjs:311",
+        "skills/sdw-run/scripts/sandbox.cjs:1005"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Round-3 re-review of the 00093 delivery after the round-2 fix commit (b5679c9). All four round-2 findings are fixed and verified in the code: CR-001 the stale subagent judge verdict and its `promote-judge.verdict-tip.txt` sidecar are discarded before the exit-5 pause (sandbox.cjs:791-812), so a verdict for a moved tip no longer loops; CR-002 the promote judge/review envelopes now override promptFile/verdictFile/reportFile/submitCommand to the `promote-eval` artifacts and promote writes a real `promote-review.prompt.md` (sandbox.cjs:800-806, 862-882); CR-003 a `promote-review.tip.txt` sidecar invalidates a review report bound to an older tip (sandbox.cjs:838-844); CR-004 post-merge gates and the dry-run plan now honour requiredBuild/runAllTests with the Step 4 default commands (sandbox.cjs:695-698, 1125-1129). Verification: `node --test tests/sdw_sandbox.test.cjs` 61/61 pass, full `npm test` 853 pass / 0 fail / 1 skipped, `sdw-rules doctor` exit 0 (15 skills, 0 violations), spec authoring validation PASS (19 ACs). I independently reproduced the repository's real default (`scoring.judgeMode: subagent` + `codeReview.mode: subagent`) in a temp fixture copied outside the workspace: first promote exits 5, writing the verdict resumes to the review-pending exit 5, writing the report reaches exit 0 ship-ready with the feature branch, and the real `.sdw/state` listing is byte-identical before and after. AC1-AC19 re-checked against the current code: preflight refusals (AC3-AC10), feature-branch create/checkout/fetch/merge with divergent-branch guard and ancestor check (AC11), conflict abort/original-branch restore (AC12), pending-eval recording (AC13), ship-ready recording/report/no push/no PR (AC14), post-merge judge and review refusals (AC15/AC16), idempotent and resume semantics (AC17), fence wrapping of task/judge/reviewer/fixer prompts and envelopes (AC18), and fence-escape evidence rejection (AC19) all read correctly. No blocking defects found. Two informational notes only: post-merge gate commands hardcode the 600000 ms timeout instead of `verification.timeoutMs`, and promote eligibility consumes `readRunState`'s newest-file fallback without checking `state.runId`, so a clone carrying a foreign committed state file could supply eligibility evidence instead of failing closed."
+}

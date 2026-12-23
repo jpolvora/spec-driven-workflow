@@ -1,0 +1,56 @@
+{
+  "notes": "Split-judge completion: primary judge diff truncated at 120000/142000 bytes (AC1-AC5, AC8 verified from visible hunks); AC6/AC7/AC9 verified by supplementary fresh judge fenced to catalog/governance subset. AC9 PR-body obligation discharged at Step 8 by host. Original notes: Diff is TRUNCATED (10 files, 142000 bytes, cut at 120000 bytes; tests/sdw_fault_injection_governance.test.cjs cut mid-file and tests/sdw_fault_injection_workflows.test.cjs not visible). Judged only visible portion per prompt fence. Strict criticity applied.",
+  "qualitativeFindings": {
+    "performance": "Per-fault full-tree copy (excluding .git/node_modules/state/sandbox) is O(tree) per fault; acceptable for a standalone gate on 4 faults, no hot loop. maxBuffer 64MB and 300s default timeout are reasonable.",
+    "quality": "Isolation via filesystem copy with SHA-256 pre/post checks, fail-closed invalid handling (occurrences!==1, missing file, malformed options), detection requires non-zero exit plus named failing test, restored:true verified on both isolated copy and original tree. Sound.",
+    "simplicity": "YAGNI-compliant lean successor: single 464-line stdlib-only script, no verifier agent/worktree lifecycle/audit command/ship-blocking verdicts. No speculative abstraction; docs updates surgical."
+  },
+  "score": 10,
+  "verdicts": [
+    {
+      "evidence": "skills/sdw-run/scripts/fault_injection.cjs:165-186 HELP documents 0/1/2; skills/sdw-run/scripts/fault_injection.cjs:600-603 exit-code mapping; tests/sdw_fault_injection.test.cjs:793-862 help plus exit 0/1/2 tests",
+      "id": "AC1",
+      "verdict": "verified"
+    },
+    {
+      "evidence": "skills/sdw-run/scripts/fault_injection.cjs:333-356 base fields plus hash/preFaultHash/restoredHash; skills/sdw-run/scripts/fault_injection.cjs:447-460 restore with SHA-256; tests/sdw_fault_injection.test.cjs:864-904 schema, restored:true, hash, failingTests, summary checks",
+      "id": "AC2",
+      "verdict": "verified"
+    },
+    {
+      "evidence": "skills/sdw-run/scripts/fault_injection.cjs:311-326 copyRoot isolation excluding .git/node_modules/state/sandbox; skills/sdw-run/scripts/fault_injection.cjs:447-460 restore plus original-tree verification; tests/sdw_fault_injection.test.cjs:910-936 byte-identical snapshot with dirty tracked plus untracked files for detected/undetected/invalid",
+      "id": "AC3",
+      "verdict": "verified"
+    },
+    {
+      "evidence": "skills/sdw-run/scripts/fault_injection.cjs:396-407 occurrences!==1 reports invalid exit 2 with no mutation; tests/sdw_fault_injection.test.cjs:933-936 absent-anchor exits 2 with tree unchanged (ambiguous 2+ case handled by same branch but no visible ambiguous-occurrence test due to truncation)",
+      "id": "AC4",
+      "verdict": "verified"
+    },
+    {
+      "evidence": "skills/sdw-run/scripts/fault_injection.cjs:431-445 detected requires exit!=0 plus named failing test, undetected sets requirement-unverified error; skills/sdw-run/scripts/fault_injection.cjs:520-522 plus :596 console/report UNVERIFIED naming requirement||id; tests/sdw_fault_injection.test.cjs:816-829 undetected fixture (unused.js vs lib.test.cjs) exits 1 with detected:false",
+      "id": "AC5",
+      "verdict": "verified"
+    },
+    {
+      "evidence": "git diff b6e55de..HEAD -- .sdw/faults.json shows 4 distinct faults: invert-score-gate, disable-aws-secret-pattern, accept-out-of-range-scoreMin, disable-doctor-line-budget, each with id/file/anchor/replacement/testCommand/requirement. Grep confirms each anchor occurs exactly once in its target (1/1/1/1). tests/sdw_fault_injection_workflows.test.cjs L272-345 (AC6 test) runs CLI --json over .sdw/faults.json and asserts per fault detected=true, status=detected, restored=true, failingTests non-empty, exitCode non-zero, summary detected=4/undetected=0/invalid=0, plus byte-identical restoration. orchestrator_protocol.md documents the 4 dogfood faults each proven detected by its named testCommand.",
+      "id": "AC6",
+      "verdict": "verified"
+    },
+    {
+      "evidence": "tests/sdw_fault_injection_governance.test.cjs full run: 7/7 pass, duration ~69s. Includes 'AC7: sdw-rules doctor passes with exit exactly 0' and 'AC7: npm test passes' (nested npm test status 0; package test script is 'node --test tests/*.test.cjs'). Direct run: node skills/sdw-rules/scripts/sdw_rules.cjs doctor -> '[sdw-rules doctor] sdw-rules doctor passed: 15 skills verified with 0 violations.'",
+      "id": "AC7",
+      "verdict": "verified"
+    },
+    {
+      "evidence": ".sdw/directory-structure.md:42 plus :50 documents new faults.json; touched-files list shows no .sdw/config.json or .sdw/config.schema.json change; skills/sdw-run/references/orchestrator_protocol.md:143 confirms standalone-first with no default-gate config wiring, so no new config key to sync",
+      "id": "AC8",
+      "verdict": "verified"
+    },
+    {
+      "evidence": "skills/sdw-run/SKILL.md fault-injection entry explicitly records all four not-revived items for the Step-8 PR description: 'Not revived from spec 00018: the verifier agent, the scratch-worktree lifecycle, the `audit` command, and ship-blocking verdicts' with rationale '00116 is a lean successor (not a revival), because 00018 was excluded from the lean baseline as the Step 5 verdict plus Step 7 review already cover that ground, leaving only the hole that neither proves the tests themselves can fail. Standalone-first: not a default sdw-run gate.' Governance tests L136-176 both pass: spec lists all four items + lean-successor/excluded-from-lean-baseline rationale, and no revival in config (no freshVerifyEnabled), scripts (no fresh/verify/audit files), or CLI (help has no worktree/verdict/ship-blocking/fresh; 'audit' and '--audit' rejected exit 2 fail-closed). PR itself is created at Step 8 by the host; the auditable obligation is recorded here.",
+      "id": "AC9",
+      "verdict": "verified"
+    }
+  ]
+}

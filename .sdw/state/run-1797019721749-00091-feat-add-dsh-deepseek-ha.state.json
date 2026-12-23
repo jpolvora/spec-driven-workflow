@@ -1,0 +1,1165 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797019721749-00091-feat-add-dsh-deepseek-ha",
+  "specSlug": "00091-feat-add-dsh-deepseek-harness-as-an-auto",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00091-feat-add-dsh-deepseek-harness-as-an-auto.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-11T20:08:41.751Z",
+  "updatedAt": "2026-12-11T20:27:05.083Z",
+  "baseCommit": "41270902fa2e88930d3b2970fb307f495036528c",
+  "refineMode": false,
+  "deliveryCommitCreated": true,
+  "branch": "feature/00091-feat-add-dsh-deepseek-harness-as-an-auto",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00091-feat-add-dsh-deepseek-harness-as-an-auto",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "skipped",
+    "reason": "pull request not observed as MERGED",
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-11T20:27:04.942Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "484774959d7f913eeea603ab35f3ad7930c38348",
+  "reviewCommit": "484774959d7f913eeea603ab35f3ad7930c38348",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "00091-feat-add-dsh-deepseek-harness-as-an-auto — Test Authoring (Core Logic & Foundation)",
+      "description": "Author failing tests strictly asserting core logic acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4",
+        "AC5"
+      ],
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_harness_adapters.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: add dsh (DeepSeek Harness) as an auto-detectable configurable harness adapter (extension of spec 00078 harness adapters).",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are authoring tests for Task 1 (Core Logic) of \"00091-feat-add-dsh-deepseek-harness-as-an-auto\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall accept `dsh` as a `harness.adapter` value in config schema validation (`sdw-config check` passes with `adapter: \"dsh\"`), and both schema copies (`.sdw/config.schema.json`, `skills/sdw-config/references/config.schema.json`) shall list it in the enum.\n- AC2: When `harness.adapter` is `auto` and the environment carries `DSH_USER_AGENT_SUFFIX` starting with `dsh-profile/`, the system shall detect the active harness as `dsh`.\n- AC3: When `DSH_USER_AGENT_SUFFIX` is absent or lacks the `dsh-profile/` prefix, the system shall not detect `dsh`, regardless of any `~/.dsh` directory present on disk (no filesystem fallback).\n- AC4: When dispatch formats a task for the `dsh` adapter, the system shall emit a `cli` envelope whose command starts with `dsh headless ` and carries the shared prompt instruction text (prompt-file instruction when a prompt file exists, otherwise the provided prompt content).\n- AC5: The `dsh` dispatch envelope shall record the resolved model and effort, and shall not pass the resolved model as a CLI flag token in the command.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for feat: add dsh (DeepSeek Harness) as an auto-detectable configurable harness adapter (extension of spec 00078 harness adapters).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "00091-feat-add-dsh-deepseek-harness-as-an-auto — Core Logic & Foundation",
+      "description": "Implement core modules, state management, and baseline logic to satisfy test suite without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4",
+        "AC5"
+      ],
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        ".sdw/config.json",
+        ".sdw/config.schema.json",
+        "skills/sdw-config/references/config.schema.json",
+        "skills/sdw-run/scripts/harness_adapters.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: add dsh (DeepSeek Harness) as an auto-detectable configurable harness adapter (extension of spec 00078 harness adapters).",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are implementing Task 1 (Core Logic) for \"00091-feat-add-dsh-deepseek-harness-as-an-auto\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The system shall accept `dsh` as a `harness.adapter` value in config schema validation (`sdw-config check` passes with `adapter: \"dsh\"`), and both schema copies (`.sdw/config.schema.json`, `skills/sdw-config/references/config.schema.json`) shall list it in the enum.\n- AC2: When `harness.adapter` is `auto` and the environment carries `DSH_USER_AGENT_SUFFIX` starting with `dsh-profile/`, the system shall detect the active harness as `dsh`.\n- AC3: When `DSH_USER_AGENT_SUFFIX` is absent or lacks the `dsh-profile/` prefix, the system shall not detect `dsh`, regardless of any `~/.dsh` directory present on disk (no filesystem fallback).\n- AC4: When dispatch formats a task for the `dsh` adapter, the system shall emit a `cli` envelope whose command starts with `dsh headless ` and carries the shared prompt instruction text (prompt-file instruction when a prompt file exists, otherwise the provided prompt content).\n- AC5: The `dsh` dispatch envelope shall record the resolved model and effort, and shall not pass the resolved model as a CLI flag token in the command.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for feat: add dsh (DeepSeek Harness) as an auto-detectable configurable harness adapter (extension of spec 00078 harness adapters)."
+    },
+    {
+      "id": "task-2-test",
+      "role": "test_author",
+      "title": "00091-feat-add-dsh-deepseek-harness-as-an-auto — Test Authoring (Workflows & Integration)",
+      "description": "Author failing tests strictly asserting downstream workflow and integration criteria without modifying production code.",
+      "coveredAcs": [
+        "AC6",
+        "AC7",
+        "AC8",
+        "AC9"
+      ],
+      "dependencies": [
+        "task-1-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_harness_adapters.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: add dsh (DeepSeek Harness) as an auto-detectable configurable harness adapter (extension of spec 00078 harness adapters).",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are authoring tests for Task 2 (Workflows & Integration) of \"00091-feat-add-dsh-deepseek-harness-as-an-auto\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC6: The system shall keep every existing adapter's detection and dispatch behavior unchanged, including marker precedence for antigravity, claude-code, opencode and cursor, the `generic` fallthrough, and the warn-and-fall-back behavior for unrecognized adapter values.\n- AC7: The harness confirmation/prompt modality for `dsh` shall resolve to the same default as `generic`.\n- AC8: When `harness` is absent from `.sdw/config.json`, the system shall keep defaulting `adapter` to `auto` and `sdw-config check` shall pass the scaffolded default configuration.\n- AC9: The system shall enumerate `dsh`, with its `DSH_USER_AGENT_SUFFIX` detection marker and headless dispatch, in user-facing adapter listings (the `FEATURES.md` harness-adapters description and any config reference table that lists adapter values).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    },
+    {
+      "id": "task-2-impl",
+      "role": "implementation",
+      "title": "00091-feat-add-dsh-deepseek-harness-as-an-auto — Workflows, Verification & PR Integration",
+      "description": "Implement downstream workflow loops, reviews, and integrations to satisfy test suite without modifying test files.",
+      "coveredAcs": [
+        "AC6",
+        "AC7",
+        "AC8",
+        "AC9"
+      ],
+      "dependencies": [
+        "task-2-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        ".sdw/config.json",
+        ".sdw/config.schema.json",
+        "skills/sdw-config/references/config.schema.json",
+        "skills/sdw-run/scripts/harness_adapters.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: add dsh (DeepSeek Harness) as an auto-detectable configurable harness adapter (extension of spec 00078 harness adapters).",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are implementing Task 2 (Workflows & Integration) for \"00091-feat-add-dsh-deepseek-harness-as-an-auto\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC6: The system shall keep every existing adapter's detection and dispatch behavior unchanged, including marker precedence for antigravity, claude-code, opencode and cursor, the `generic` fallthrough, and the warn-and-fall-back behavior for unrecognized adapter values.\n- AC7: The harness confirmation/prompt modality for `dsh` shall resolve to the same default as `generic`.\n- AC8: When `harness` is absent from `.sdw/config.json`, the system shall keep defaulting `adapter` to `auto` and `sdw-config check` shall pass the scaffolded default configuration.\n- AC9: The system shall enumerate `dsh`, with its `DSH_USER_AGENT_SUFFIX` detection marker and headless dispatch, in user-facing adapter listings (the `FEATURES.md` harness-adapters description and any config reference table that lists adapter values).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00091-feat-add-dsh-deepseek-harness-as-an-auto/run-1797019721749-00091-feat-add-dsh-deepseek-ha",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-11T20:08:41.755Z",
+      "completedAt": "2026-12-11T20:08:41.758Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-11T20:08:41.760Z",
+      "completedAt": "2026-12-11T20:08:41.768Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            ".sdw/config.json",
+            ".sdw/config.schema.json",
+            "skills/sdw-config/references/config.schema.json",
+            "skills/sdw-run/scripts/harness_adapters.cjs",
+            "tests/sdw_harness_adapters.test.cjs"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: add dsh (DeepSeek Harness) as an auto-detectable configurable harness adapter (extension of spec 00078 harness adapters).",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      },
+      "artifact": ".sdw/state/00091-feat-add-dsh-deepseek-harness-as-an-auto/run-1797019721749-00091-feat-add-dsh-deepseek-ha/00091-feat-add-dsh-deepseek-harness-as-an-auto-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-11T20:08:41.769Z",
+      "completedAt": "2026-12-11T20:08:41.779Z",
+      "output": {
+        "complexity": {
+          "acCount": 9,
+          "touchpoints": [
+            "cli",
+            "state",
+            "pr",
+            "ui"
+          ],
+          "level": "complex",
+          "isComplex": true
+        },
+        "totalTasks": 4,
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00091-feat-add-dsh-deepseek-harness-as-an-auto — Test Authoring (Core Logic & Foundation)",
+            "description": "Author failing tests strictly asserting core logic acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_harness_adapters.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: add dsh (DeepSeek Harness) as an auto-detectable configurable harness adapter (extension of spec 00078 harness adapters).",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are authoring tests for Task 1 (Core Logic) of \"00091-feat-add-dsh-deepseek-harness-as-an-auto\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall accept `dsh` as a `harness.adapter` value in config schema validation (`sdw-config check` passes with `adapter: \"dsh\"`), and both schema copies (`.sdw/config.schema.json`, `skills/sdw-config/references/config.schema.json`) shall list it in the enum.\n- AC2: When `harness.adapter` is `auto` and the environment carries `DSH_USER_AGENT_SUFFIX` starting with `dsh-profile/`, the system shall detect the active harness as `dsh`.\n- AC3: When `DSH_USER_AGENT_SUFFIX` is absent or lacks the `dsh-profile/` prefix, the system shall not detect `dsh`, regardless of any `~/.dsh` directory present on disk (no filesystem fallback).\n- AC4: When dispatch formats a task for the `dsh` adapter, the system shall emit a `cli` envelope whose command starts with `dsh headless ` and carries the shared prompt instruction text (prompt-file instruction when a prompt file exists, otherwise the provided prompt content).\n- AC5: The `dsh` dispatch envelope shall record the resolved model and effort, and shall not pass the resolved model as a CLI flag token in the command.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for feat: add dsh (DeepSeek Harness) as an auto-detectable configurable harness adapter (extension of spec 00078 harness adapters).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00091-feat-add-dsh-deepseek-harness-as-an-auto — Core Logic & Foundation",
+            "description": "Implement core modules, state management, and baseline logic to satisfy test suite without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              ".sdw/config.json",
+              ".sdw/config.schema.json",
+              "skills/sdw-config/references/config.schema.json",
+              "skills/sdw-run/scripts/harness_adapters.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: add dsh (DeepSeek Harness) as an auto-detectable configurable harness adapter (extension of spec 00078 harness adapters).",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are implementing Task 1 (Core Logic) for \"00091-feat-add-dsh-deepseek-harness-as-an-auto\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The system shall accept `dsh` as a `harness.adapter` value in config schema validation (`sdw-config check` passes with `adapter: \"dsh\"`), and both schema copies (`.sdw/config.schema.json`, `skills/sdw-config/references/config.schema.json`) shall list it in the enum.\n- AC2: When `harness.adapter` is `auto` and the environment carries `DSH_USER_AGENT_SUFFIX` starting with `dsh-profile/`, the system shall detect the active harness as `dsh`.\n- AC3: When `DSH_USER_AGENT_SUFFIX` is absent or lacks the `dsh-profile/` prefix, the system shall not detect `dsh`, regardless of any `~/.dsh` directory present on disk (no filesystem fallback).\n- AC4: When dispatch formats a task for the `dsh` adapter, the system shall emit a `cli` envelope whose command starts with `dsh headless ` and carries the shared prompt instruction text (prompt-file instruction when a prompt file exists, otherwise the provided prompt content).\n- AC5: The `dsh` dispatch envelope shall record the resolved model and effort, and shall not pass the resolved model as a CLI flag token in the command.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for feat: add dsh (DeepSeek Harness) as an auto-detectable configurable harness adapter (extension of spec 00078 harness adapters)."
+          },
+          {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00091-feat-add-dsh-deepseek-harness-as-an-auto — Test Authoring (Workflows & Integration)",
+            "description": "Author failing tests strictly asserting downstream workflow and integration criteria without modifying production code.",
+            "coveredAcs": [
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_harness_adapters.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: add dsh (DeepSeek Harness) as an auto-detectable configurable harness adapter (extension of spec 00078 harness adapters).",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are authoring tests for Task 2 (Workflows & Integration) of \"00091-feat-add-dsh-deepseek-harness-as-an-auto\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC6: The system shall keep every existing adapter's detection and dispatch behavior unchanged, including marker precedence for antigravity, claude-code, opencode and cursor, the `generic` fallthrough, and the warn-and-fall-back behavior for unrecognized adapter values.\n- AC7: The harness confirmation/prompt modality for `dsh` shall resolve to the same default as `generic`.\n- AC8: When `harness` is absent from `.sdw/config.json`, the system shall keep defaulting `adapter` to `auto` and `sdw-config check` shall pass the scaffolded default configuration.\n- AC9: The system shall enumerate `dsh`, with its `DSH_USER_AGENT_SUFFIX` detection marker and headless dispatch, in user-facing adapter listings (the `FEATURES.md` harness-adapters description and any config reference table that lists adapter values).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          },
+          {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00091-feat-add-dsh-deepseek-harness-as-an-auto — Workflows, Verification & PR Integration",
+            "description": "Implement downstream workflow loops, reviews, and integrations to satisfy test suite without modifying test files.",
+            "coveredAcs": [
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              ".sdw/config.json",
+              ".sdw/config.schema.json",
+              "skills/sdw-config/references/config.schema.json",
+              "skills/sdw-run/scripts/harness_adapters.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: add dsh (DeepSeek Harness) as an auto-detectable configurable harness adapter (extension of spec 00078 harness adapters).",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are implementing Task 2 (Workflows & Integration) for \"00091-feat-add-dsh-deepseek-harness-as-an-auto\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC6: The system shall keep every existing adapter's detection and dispatch behavior unchanged, including marker precedence for antigravity, claude-code, opencode and cursor, the `generic` fallthrough, and the warn-and-fall-back behavior for unrecognized adapter values.\n- AC7: The harness confirmation/prompt modality for `dsh` shall resolve to the same default as `generic`.\n- AC8: When `harness` is absent from `.sdw/config.json`, the system shall keep defaulting `adapter` to `auto` and `sdw-config check` shall pass the scaffolded default configuration.\n- AC9: The system shall enumerate `dsh`, with its `DSH_USER_AGENT_SUFFIX` detection marker and headless dispatch, in user-facing adapter listings (the `FEATURES.md` harness-adapters description and any config reference table that lists adapter values).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00091-feat-add-dsh-deepseek-harness-as-an-auto/run-1797019721749-00091-feat-add-dsh-deepseek-ha/00091-feat-add-dsh-deepseek-harness-as-an-auto-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00091-feat-add-dsh-deepseek-harness-as-an-auto — Test Authoring (Core Logic & Foundation)",
+          "description": "Author failing tests strictly asserting core logic acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_harness_adapters.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: add dsh (DeepSeek Harness) as an auto-detectable configurable harness adapter (extension of spec 00078 harness adapters).",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are authoring tests for Task 1 (Core Logic) of \"00091-feat-add-dsh-deepseek-harness-as-an-auto\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall accept `dsh` as a `harness.adapter` value in config schema validation (`sdw-config check` passes with `adapter: \"dsh\"`), and both schema copies (`.sdw/config.schema.json`, `skills/sdw-config/references/config.schema.json`) shall list it in the enum.\n- AC2: When `harness.adapter` is `auto` and the environment carries `DSH_USER_AGENT_SUFFIX` starting with `dsh-profile/`, the system shall detect the active harness as `dsh`.\n- AC3: When `DSH_USER_AGENT_SUFFIX` is absent or lacks the `dsh-profile/` prefix, the system shall not detect `dsh`, regardless of any `~/.dsh` directory present on disk (no filesystem fallback).\n- AC4: When dispatch formats a task for the `dsh` adapter, the system shall emit a `cli` envelope whose command starts with `dsh headless ` and carries the shared prompt instruction text (prompt-file instruction when a prompt file exists, otherwise the provided prompt content).\n- AC5: The `dsh` dispatch envelope shall record the resolved model and effort, and shall not pass the resolved model as a CLI flag token in the command.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for feat: add dsh (DeepSeek Harness) as an auto-detectable configurable harness adapter (extension of spec 00078 harness adapters).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00091-feat-add-dsh-deepseek-harness-as-an-auto — Core Logic & Foundation",
+          "description": "Implement core modules, state management, and baseline logic to satisfy test suite without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            ".sdw/config.json",
+            ".sdw/config.schema.json",
+            "skills/sdw-config/references/config.schema.json",
+            "skills/sdw-run/scripts/harness_adapters.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: add dsh (DeepSeek Harness) as an auto-detectable configurable harness adapter (extension of spec 00078 harness adapters).",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are implementing Task 1 (Core Logic) for \"00091-feat-add-dsh-deepseek-harness-as-an-auto\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The system shall accept `dsh` as a `harness.adapter` value in config schema validation (`sdw-config check` passes with `adapter: \"dsh\"`), and both schema copies (`.sdw/config.schema.json`, `skills/sdw-config/references/config.schema.json`) shall list it in the enum.\n- AC2: When `harness.adapter` is `auto` and the environment carries `DSH_USER_AGENT_SUFFIX` starting with `dsh-profile/`, the system shall detect the active harness as `dsh`.\n- AC3: When `DSH_USER_AGENT_SUFFIX` is absent or lacks the `dsh-profile/` prefix, the system shall not detect `dsh`, regardless of any `~/.dsh` directory present on disk (no filesystem fallback).\n- AC4: When dispatch formats a task for the `dsh` adapter, the system shall emit a `cli` envelope whose command starts with `dsh headless ` and carries the shared prompt instruction text (prompt-file instruction when a prompt file exists, otherwise the provided prompt content).\n- AC5: The `dsh` dispatch envelope shall record the resolved model and effort, and shall not pass the resolved model as a CLI flag token in the command.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for feat: add dsh (DeepSeek Harness) as an auto-detectable configurable harness adapter (extension of spec 00078 harness adapters)."
+        },
+        {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00091-feat-add-dsh-deepseek-harness-as-an-auto — Test Authoring (Workflows & Integration)",
+          "description": "Author failing tests strictly asserting downstream workflow and integration criteria without modifying production code.",
+          "coveredAcs": [
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_harness_adapters.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: add dsh (DeepSeek Harness) as an auto-detectable configurable harness adapter (extension of spec 00078 harness adapters).",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are authoring tests for Task 2 (Workflows & Integration) of \"00091-feat-add-dsh-deepseek-harness-as-an-auto\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC6: The system shall keep every existing adapter's detection and dispatch behavior unchanged, including marker precedence for antigravity, claude-code, opencode and cursor, the `generic` fallthrough, and the warn-and-fall-back behavior for unrecognized adapter values.\n- AC7: The harness confirmation/prompt modality for `dsh` shall resolve to the same default as `generic`.\n- AC8: When `harness` is absent from `.sdw/config.json`, the system shall keep defaulting `adapter` to `auto` and `sdw-config check` shall pass the scaffolded default configuration.\n- AC9: The system shall enumerate `dsh`, with its `DSH_USER_AGENT_SUFFIX` detection marker and headless dispatch, in user-facing adapter listings (the `FEATURES.md` harness-adapters description and any config reference table that lists adapter values).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        },
+        {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00091-feat-add-dsh-deepseek-harness-as-an-auto — Workflows, Verification & PR Integration",
+          "description": "Implement downstream workflow loops, reviews, and integrations to satisfy test suite without modifying test files.",
+          "coveredAcs": [
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            ".sdw/config.json",
+            ".sdw/config.schema.json",
+            "skills/sdw-config/references/config.schema.json",
+            "skills/sdw-run/scripts/harness_adapters.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: add dsh (DeepSeek Harness) as an auto-detectable configurable harness adapter (extension of spec 00078 harness adapters).",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are implementing Task 2 (Workflows & Integration) for \"00091-feat-add-dsh-deepseek-harness-as-an-auto\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC6: The system shall keep every existing adapter's detection and dispatch behavior unchanged, including marker precedence for antigravity, claude-code, opencode and cursor, the `generic` fallthrough, and the warn-and-fall-back behavior for unrecognized adapter values.\n- AC7: The harness confirmation/prompt modality for `dsh` shall resolve to the same default as `generic`.\n- AC8: When `harness` is absent from `.sdw/config.json`, the system shall keep defaulting `adapter` to `auto` and `sdw-config check` shall pass the scaffolded default configuration.\n- AC9: The system shall enumerate `dsh`, with its `DSH_USER_AGENT_SUFFIX` detection marker and headless dispatch, in user-facing adapter listings (the `FEATURES.md` harness-adapters description and any config reference table that lists adapter values).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-11T20:21:56.629Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00091-feat-add-dsh-deepseek-harness-as-an-auto — Test Authoring (Core Logic & Foundation)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00091-feat-add-dsh-deepseek-harness-as-an-auto/run-1797019721749-00091-feat-add-dsh-deepseek-ha/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00091-feat-add-dsh-deepseek-harness-as-an-auto/run-1797019721749-00091-feat-add-dsh-deepseek-ha/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-11T20:08:41.785Z",
+            "commitSha": "35c8c6f5fd73ff4ae37008d2f2b03953f53ae1da",
+            "checkpointTag": "sdw-checkpoint-run-1797019721749-00091-feat-add-dsh-deepseek-ha-task-1-test",
+            "filesChanged": [
+              "tests/sdw_harness_adapters.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "summary": "Added failing 00091 AC1-AC5 tests for the dsh adapter (schema validation and both schema copies, DSH_USER_AGENT_SUFFIX auto-detection, no ~/.dsh filesystem fallback, dsh headless cli envelope with shared prompt text, and model/effort recorded without a model CLI flag) and updated stale adapter-enum assertions in the same file to include dsh order-agnostically. No production code was modified.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-11T20:11:06.586Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00091-feat-add-dsh-deepseek-harness-as-an-auto — Core Logic & Foundation",
+            "status": "completed",
+            "promptPath": ".sdw/state/00091-feat-add-dsh-deepseek-harness-as-an-auto/run-1797019721749-00091-feat-add-dsh-deepseek-ha/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00091-feat-add-dsh-deepseek-harness-as-an-auto/run-1797019721749-00091-feat-add-dsh-deepseek-ha/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-11T20:12:44.033Z",
+            "commitSha": "d51d3edca0b38180368145b8262ea3c1208415ea",
+            "checkpointTag": "sdw-checkpoint-run-1797019721749-00091-feat-add-dsh-deepseek-ha-task-1-impl",
+            "filesChanged": [
+              ".sdw/config.schema.json",
+              "skills/sdw-config/references/config.schema.json",
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              "skills/sdw-run/scripts/harness_adapters.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "summary": "Added dsh to the harness.adapter enum in both schema copies, DEFAULT_SCHEMA, and the validator list; added dsh to VALID_ADAPTERS; added env-only DSH_USER_AGENT_SUFFIX dsh-profile/ detection after Antigravity; added dsh cli dispatch emitting dsh headless with the shared promptText and recorded model/effort without a model flag. .sdw/config.json not modified.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-11T20:14:17.505Z"
+          },
+          "task-2-test": {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00091-feat-add-dsh-deepseek-harness-as-an-auto — Test Authoring (Workflows & Integration)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00091-feat-add-dsh-deepseek-harness-as-an-auto/run-1797019721749-00091-feat-add-dsh-deepseek-ha/task-task-2-test.prompt.md",
+            "evidencePath": ".sdw/state/00091-feat-add-dsh-deepseek-harness-as-an-auto/run-1797019721749-00091-feat-add-dsh-deepseek-ha/task-task-2-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "sequence": 3,
+            "dispatchedAt": "2026-12-11T20:14:26.978Z",
+            "commitSha": "67469ded78de3de50e0c9e9cde58431b4b9be0a1",
+            "checkpointTag": "sdw-checkpoint-run-1797019721749-00091-feat-add-dsh-deepseek-ha-task-2-test",
+            "filesChanged": [
+              "tests/sdw_harness_adapters.test.cjs"
+            ],
+            "acIds": [
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9",
+              "AC10",
+              "AC11",
+              "AC12"
+            ],
+            "summary": "Added failing 00091 AC6-AC12 tests (detection-only precedence invariance with dsh after antigravity, dsh readline confirmation modality, absent-harness auto default with scaffolded-config validation, FEATURES.md dsh/marker/refreshed-shape listings, opencode --variant and antigravity agy -p --effort refresh, claude -p and cursor agent -p --trust --force refresh, and shared prompt instruction embedding with shell-escaped quotes for every cli adapter) and updated the pre-existing antigravity, opencode, and claude-code dispatch tests to the refreshed contracts. No production code was modified and .sdw/config.json was not touched.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-11T20:17:11.169Z"
+          },
+          "task-2-impl": {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00091-feat-add-dsh-deepseek-harness-as-an-auto — Workflows, Verification & PR Integration",
+            "status": "completed",
+            "promptPath": ".sdw/state/00091-feat-add-dsh-deepseek-harness-as-an-auto/run-1797019721749-00091-feat-add-dsh-deepseek-ha/task-task-2-impl.prompt.md",
+            "evidencePath": ".sdw/state/00091-feat-add-dsh-deepseek-harness-as-an-auto/run-1797019721749-00091-feat-add-dsh-deepseek-ha/task-task-2-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "sequence": 4,
+            "dispatchedAt": "2026-12-11T20:17:20.779Z",
+            "commitSha": "7d0ce41c1b7de954dfbe14723f40e0750b0a657b",
+            "checkpointTag": "sdw-checkpoint-run-1797019721749-00091-feat-add-dsh-deepseek-ha-task-2-impl",
+            "filesChanged": [
+              "skills/sdw-run/scripts/harness_adapters.cjs",
+              "FEATURES.md"
+            ],
+            "acIds": [
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9",
+              "AC10",
+              "AC11",
+              "AC12"
+            ],
+            "summary": "Refreshed cli dispatch in harness_adapters.cjs (opencode run -m/--variant, agy -p --model/--effort, claude -p --model, agent -p --trust --force --model, dsh headless) embedding shared promptText with double-quote escaping and omitting current/absent model and invalid effort flags, retired the invoke_subagent PascalCase envelope, added dsh to the readline confirmation group with detection unchanged, and enumerated dsh with DSH_USER_AGENT_SUFFIX marker and refreshed shapes in FEATURES.md; .sdw/config.json untouched. Sole full-suite failure is the stale production_wiring antigravity envelope assertion, which requires a test update outside the implementer fence.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-11T20:19:58.686Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 28332
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00091-feat-add-dsh-deepseek-harness-as-an-auto — Test Authoring (Core Logic & Foundation)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00091-feat-add-dsh-deepseek-harness-as-an-auto/run-1797019721749-00091-feat-add-dsh-deepseek-ha/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00091-feat-add-dsh-deepseek-harness-as-an-auto/run-1797019721749-00091-feat-add-dsh-deepseek-ha/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-11T20:08:41.785Z",
+          "commitSha": "35c8c6f5fd73ff4ae37008d2f2b03953f53ae1da",
+          "checkpointTag": "sdw-checkpoint-run-1797019721749-00091-feat-add-dsh-deepseek-ha-task-1-test",
+          "filesChanged": [
+            "tests/sdw_harness_adapters.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "summary": "Added failing 00091 AC1-AC5 tests for the dsh adapter (schema validation and both schema copies, DSH_USER_AGENT_SUFFIX auto-detection, no ~/.dsh filesystem fallback, dsh headless cli envelope with shared prompt text, and model/effort recorded without a model CLI flag) and updated stale adapter-enum assertions in the same file to include dsh order-agnostically. No production code was modified.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-11T20:11:06.586Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00091-feat-add-dsh-deepseek-harness-as-an-auto — Core Logic & Foundation",
+          "status": "completed",
+          "promptPath": ".sdw/state/00091-feat-add-dsh-deepseek-harness-as-an-auto/run-1797019721749-00091-feat-add-dsh-deepseek-ha/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00091-feat-add-dsh-deepseek-harness-as-an-auto/run-1797019721749-00091-feat-add-dsh-deepseek-ha/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-11T20:12:44.033Z",
+          "commitSha": "d51d3edca0b38180368145b8262ea3c1208415ea",
+          "checkpointTag": "sdw-checkpoint-run-1797019721749-00091-feat-add-dsh-deepseek-ha-task-1-impl",
+          "filesChanged": [
+            ".sdw/config.schema.json",
+            "skills/sdw-config/references/config.schema.json",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-run/scripts/harness_adapters.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "summary": "Added dsh to the harness.adapter enum in both schema copies, DEFAULT_SCHEMA, and the validator list; added dsh to VALID_ADAPTERS; added env-only DSH_USER_AGENT_SUFFIX dsh-profile/ detection after Antigravity; added dsh cli dispatch emitting dsh headless with the shared promptText and recorded model/effort without a model flag. .sdw/config.json not modified.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-11T20:14:17.505Z"
+        },
+        "task-2-test": {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00091-feat-add-dsh-deepseek-harness-as-an-auto — Test Authoring (Workflows & Integration)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00091-feat-add-dsh-deepseek-harness-as-an-auto/run-1797019721749-00091-feat-add-dsh-deepseek-ha/task-task-2-test.prompt.md",
+          "evidencePath": ".sdw/state/00091-feat-add-dsh-deepseek-harness-as-an-auto/run-1797019721749-00091-feat-add-dsh-deepseek-ha/task-task-2-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "sequence": 3,
+          "dispatchedAt": "2026-12-11T20:14:26.978Z",
+          "commitSha": "67469ded78de3de50e0c9e9cde58431b4b9be0a1",
+          "checkpointTag": "sdw-checkpoint-run-1797019721749-00091-feat-add-dsh-deepseek-ha-task-2-test",
+          "filesChanged": [
+            "tests/sdw_harness_adapters.test.cjs"
+          ],
+          "acIds": [
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9",
+            "AC10",
+            "AC11",
+            "AC12"
+          ],
+          "summary": "Added failing 00091 AC6-AC12 tests (detection-only precedence invariance with dsh after antigravity, dsh readline confirmation modality, absent-harness auto default with scaffolded-config validation, FEATURES.md dsh/marker/refreshed-shape listings, opencode --variant and antigravity agy -p --effort refresh, claude -p and cursor agent -p --trust --force refresh, and shared prompt instruction embedding with shell-escaped quotes for every cli adapter) and updated the pre-existing antigravity, opencode, and claude-code dispatch tests to the refreshed contracts. No production code was modified and .sdw/config.json was not touched.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-11T20:17:11.169Z"
+        },
+        "task-2-impl": {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00091-feat-add-dsh-deepseek-harness-as-an-auto — Workflows, Verification & PR Integration",
+          "status": "completed",
+          "promptPath": ".sdw/state/00091-feat-add-dsh-deepseek-harness-as-an-auto/run-1797019721749-00091-feat-add-dsh-deepseek-ha/task-task-2-impl.prompt.md",
+          "evidencePath": ".sdw/state/00091-feat-add-dsh-deepseek-harness-as-an-auto/run-1797019721749-00091-feat-add-dsh-deepseek-ha/task-task-2-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "sequence": 4,
+          "dispatchedAt": "2026-12-11T20:17:20.779Z",
+          "commitSha": "7d0ce41c1b7de954dfbe14723f40e0750b0a657b",
+          "checkpointTag": "sdw-checkpoint-run-1797019721749-00091-feat-add-dsh-deepseek-ha-task-2-impl",
+          "filesChanged": [
+            "skills/sdw-run/scripts/harness_adapters.cjs",
+            "FEATURES.md"
+          ],
+          "acIds": [
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9",
+            "AC10",
+            "AC11",
+            "AC12"
+          ],
+          "summary": "Refreshed cli dispatch in harness_adapters.cjs (opencode run -m/--variant, agy -p --model/--effort, claude -p --model, agent -p --trust --force --model, dsh headless) embedding shared promptText with double-quote escaping and omitting current/absent model and invalid effort flags, retired the invoke_subagent PascalCase envelope, added dsh to the readline confirmation group with detection unchanged, and enumerated dsh with DSH_USER_AGENT_SUFFIX marker and refreshed shapes in FEATURES.md; .sdw/config.json untouched. Sole full-suite failure is the stale production_wiring antigravity envelope assertion, which requires a test update outside the implementer fence.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-11T20:19:58.686Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 28332
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 4,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [
+            ".sdw/config.json",
+            ".sdw/specs/00091-feat-add-dsh-deepseek-harness-as-an-auto.md"
+          ],
+          "hashes": {
+            ".sdw/config.json": "da47498201402fd6b38bb290418fe3bc1006a21fba4a677c8b0c9112b20b1c8b",
+            ".sdw/specs/00091-feat-add-dsh-deepseek-harness-as-an-auto.md": "340207c8bfe6707ffa916275a0786528e0c03fa9238f736c05fb44582cfab93d"
+          }
+        }
+      },
+      "error": "Test verification failed: Command failed: npm test"
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-11T20:21:56.697Z",
+      "completedAt": "2026-12-11T20:23:28.744Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 8,
+        "totalAcs": 12,
+        "verifiedCount": 12,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "The system shall accept `dsh` as a `harness.adapter` value in config schema validation (`sdw-config check` passes with `adapter: \"dsh\"`), and both schema copies (`.sdw/config.schema.json`, `skills/sdw-config/references/config.schema.json`) shall list it in the enum.",
+            "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1218 allowedAdapters includes 'dsh'; .sdw/config.schema.json:506 lists \"dsh\"; skills/sdw-config/references/config.schema.json:506 lists \"dsh\"; skills/sdw-config/scripts/sdw_config.cjs:1977 check calls validateConfigSchema"
+          },
+          {
+            "id": "AC2",
+            "text": "When `harness.adapter` is `auto` and the environment carries `DSH_USER_AGENT_SUFFIX` starting with `dsh-profile/`, the system shall detect the active harness as `dsh`.",
+            "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:39-41 returns 'dsh' when DSH_USER_AGENT_SUFFIX is a string starting with 'dsh-profile/'; skills/sdw-run/scripts/harness_adapters.cjs:121-123 auto routes through detectHarness"
+          },
+          {
+            "id": "AC3",
+            "text": "When `DSH_USER_AGENT_SUFFIX` is absent or lacks the `dsh-profile/` prefix, the system shall not detect `dsh`, regardless of any `~/.dsh` directory present on disk (no filesystem fallback).",
+            "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:38-41 env-only prefix check with no ~/.dsh filesystem probe (only antigravity fs probe at lines 27-36); tests/sdw_harness_adapters.test.cjs:478-492 fake ~/.dsh home and non-prefixed/non-string markers yield generic"
+          },
+          {
+            "id": "AC4",
+            "text": "When dispatch formats a task for the `dsh` adapter, the system shall emit a `cli` envelope whose command starts with `dsh headless ` and carries the shared prompt instruction text (prompt-file instruction when a prompt file exists, otherwise the provided prompt content).",
+            "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:131-133 shared promptText is the prompt-file instruction when promptFile is set else promptContent; skills/sdw-run/scripts/harness_adapters.cjs:169-177 dsh cli envelope command starts 'dsh headless ' and embeds that text"
+          },
+          {
+            "id": "AC5",
+            "text": "The `dsh` dispatch envelope shall record the resolved model and effort, and shall not pass the resolved model as a CLI flag token in the command.",
+            "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:170-176 dsh command is only 'dsh headless \"<prompt>\"' with no model flag insertion, while envelope returns resolved model and effort"
+          },
+          {
+            "id": "AC6",
+            "text": "The system shall keep every existing adapter's detection behavior unchanged, including marker precedence for antigravity, claude-code, opencode and cursor, the `generic` fallthrough, and the warn-and-fall-back behavior for unrecognized adapter values.",
+            "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:23-58 antigravity first, then dsh, then claude-code:44, opencode:49, cursor:54, generic fallthrough:58 preserving existing relative precedence; skills/sdw-run/scripts/harness_adapters.cjs:125-128 unrecognized adapter warns and falls back to generic"
+          },
+          {
+            "id": "AC7",
+            "text": "The harness confirmation/prompt modality for `dsh` shall resolve to the same default as `generic`.",
+            "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:245 dsh joins generic/claude-code/opencode/cursor in the readline confirmation group, same modality as generic"
+          },
+          {
+            "id": "AC8",
+            "text": "When `harness` is absent from `.sdw/config.json`, the system shall keep defaulting `adapter` to `auto` and `sdw-config check` shall pass the scaffolded default configuration.",
+            "evidence": "skills/sdw-config/scripts/sdw_config.cjs:462-463 DEFAULT_CONFIG harness.adapter is 'auto'; skills/sdw-config/scripts/sdw_config.cjs:1638-1640 load merges DEFAULT_CONFIG.harness when harness is absent; scaffolded DEFAULT_CONFIG validates (probe and tests/sdw_harness_adapters.test.cjs:655-658)"
+          },
+          {
+            "id": "AC9",
+            "text": "The system shall enumerate `dsh`, with its `DSH_USER_AGENT_SUFFIX` detection marker and headless dispatch, in user-facing adapter listings (the `FEATURES.md` harness-adapters description and any config reference table that lists adapter values).",
+            "evidence": "FEATURES.md:19 enumerates dsh, names DSH_USER_AGENT_SUFFIX detection and 'dsh headless' dispatch, plus refreshed shapes 'opencode run --variant', 'claude -p', 'agent -p --trust --force', 'agy -p --effort'"
+          },
+          {
+            "id": "AC10",
+            "text": "When dispatch formats an `opencode` or `antigravity` task, the system shall emit `opencode run` with `-m` omitted for `current`/absent model and `--variant` carrying a resolved valid effort, or `agy -p` with `--model` omitted for `current`/absent model and `--effort` carrying a resolved valid effort.",
+            "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:138-139 modelFlagValue null for 'current', effortFlagValue only for VALID_EFFORTS low|medium|high; skills/sdw-run/scripts/harness_adapters.cjs:143-145 antigravity 'agy -p' with conditional --model/--effort; skills/sdw-run/scripts/harness_adapters.cjs:156-159 opencode 'opencode run' with conditional -m/--variant; tests/sdw_llm_config_production_wiring.test.cjs:270-281 antigravity convergence"
+          },
+          {
+            "id": "AC11",
+            "text": "When dispatch formats a `claude-code` or `cursor` task, the system shall emit a `cli` envelope with `claude -p` or `agent -p --trust --force` respectively, omitting `--model` when the resolved model is `current` or absent.",
+            "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:180-182 claude-code cli 'claude -p' with conditional --model; skills/sdw-run/scripts/harness_adapters.cjs:192-195 cursor cli 'agent -p --trust --force' with conditional --model; skills/sdw-run/scripts/harness_adapters.cjs:138 modelFlagValue null when resolved model is 'current'"
+          },
+          {
+            "id": "AC12",
+            "text": "When any `cli`-mode adapter dispatch carries a prompt file, the system shall embed the shared prompt instruction text (the `Read <promptFile> ...` instruction) in the command instead of the bare prompt-file path, and shall shell-escape embedded double quotes in the prompt argument.",
+            "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:130-135 shared promptText from promptFile instruction and escapedPromptText replaces double quotes with \\\"; all cli branches embed escapedPromptText at lines 143, 158, 170, 181, 193 instead of the bare promptFile path"
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          ".sdw/config.json",
+          ".sdw/config.schema.json",
+          ".sdw/specs/00091-feat-add-dsh-deepseek-harness-as-an-auto.md",
+          "FEATURES.md",
+          "skills/sdw-config/references/config.schema.json",
+          "skills/sdw-config/scripts/sdw_config.cjs",
+          "skills/sdw-run/references/orchestrator_protocol.md",
+          "skills/sdw-run/scripts/harness_adapters.cjs",
+          "tests/sdw_harness_adapters.test.cjs",
+          "tests/sdw_llm_config_production_wiring.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/muse-spark-1.3-contributor",
+          "provider": null,
+          "effort": "high",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "All 12 verified against end-state files, not the capped inlined diff alone. Commands (Node v22.23.5): node --test tests/sdw_harness_adapters.test.cjs tests/sdw_llm_config_production_wiring.test.cjs => 34 pass, 0 fail; node skills/sdw-config/scripts/sdw_config.cjs check => PASS exit 0; inline read-only probes confirmed validateConfigSchema({adapter:'dsh'}) valid, DEFAULT_CONFIG adapter 'auto' valid, current/absent model omission for opencode/antigravity/claude-code/cursor, auto->dsh dispatch, and dsh/generic confirmation both readline; the two schema copies are byte-identical.",
+          "diffBytes": 64632,
+          "diffTruncated": false
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 8/10). 12/12 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1218 allowedAdapters includes 'dsh'; .sdw/config.schema.json:506 lists \"dsh\"; skills/sdw-config/references/config.schema.json:506 lists \"dsh\"; skills/sdw-config/scripts/sdw_config.cjs:1977 check calls validateConfigSchema"
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:39-41 returns 'dsh' when DSH_USER_AGENT_SUFFIX is a string starting with 'dsh-profile/'; skills/sdw-run/scripts/harness_adapters.cjs:121-123 auto routes through detectHarness"
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:38-41 env-only prefix check with no ~/.dsh filesystem probe (only antigravity fs probe at lines 27-36); tests/sdw_harness_adapters.test.cjs:478-492 fake ~/.dsh home and non-prefixed/non-string markers yield generic"
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:131-133 shared promptText is the prompt-file instruction when promptFile is set else promptContent; skills/sdw-run/scripts/harness_adapters.cjs:169-177 dsh cli envelope command starts 'dsh headless ' and embeds that text"
+            },
+            {
+              "id": "AC5",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:170-176 dsh command is only 'dsh headless \"<prompt>\"' with no model flag insertion, while envelope returns resolved model and effort"
+            },
+            {
+              "id": "AC6",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:23-58 antigravity first, then dsh, then claude-code:44, opencode:49, cursor:54, generic fallthrough:58 preserving existing relative precedence; skills/sdw-run/scripts/harness_adapters.cjs:125-128 unrecognized adapter warns and falls back to generic"
+            },
+            {
+              "id": "AC7",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:245 dsh joins generic/claude-code/opencode/cursor in the readline confirmation group, same modality as generic"
+            },
+            {
+              "id": "AC8",
+              "verdict": "verified",
+              "evidence": "skills/sdw-config/scripts/sdw_config.cjs:462-463 DEFAULT_CONFIG harness.adapter is 'auto'; skills/sdw-config/scripts/sdw_config.cjs:1638-1640 load merges DEFAULT_CONFIG.harness when harness is absent; scaffolded DEFAULT_CONFIG validates (probe and tests/sdw_harness_adapters.test.cjs:655-658)"
+            },
+            {
+              "id": "AC9",
+              "verdict": "verified",
+              "evidence": "FEATURES.md:19 enumerates dsh, names DSH_USER_AGENT_SUFFIX detection and 'dsh headless' dispatch, plus refreshed shapes 'opencode run --variant', 'claude -p', 'agent -p --trust --force', 'agy -p --effort'"
+            },
+            {
+              "id": "AC10",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:138-139 modelFlagValue null for 'current', effortFlagValue only for VALID_EFFORTS low|medium|high; skills/sdw-run/scripts/harness_adapters.cjs:143-145 antigravity 'agy -p' with conditional --model/--effort; skills/sdw-run/scripts/harness_adapters.cjs:156-159 opencode 'opencode run' with conditional -m/--variant; tests/sdw_llm_config_production_wiring.test.cjs:270-281 antigravity convergence"
+            },
+            {
+              "id": "AC11",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:180-182 claude-code cli 'claude -p' with conditional --model; skills/sdw-run/scripts/harness_adapters.cjs:192-195 cursor cli 'agent -p --trust --force' with conditional --model; skills/sdw-run/scripts/harness_adapters.cjs:138 modelFlagValue null when resolved model is 'current'"
+            },
+            {
+              "id": "AC12",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:130-135 shared promptText from promptFile instruction and escapedPromptText replaces double quotes with \\\"; all cli branches embed escapedPromptText at lines 143, 158, 170, 181, 193 instead of the bare promptFile path"
+            }
+          ],
+          "qualitativeFindings": {
+            "quality": "Centralized promptText/escapedPromptText/modelFlagValue/effortFlagValue in formatDispatch removes per-branch duplication and the stale invoke_subagent/claude-agent/cursor-prose shapes; resolveRoleName removal aligns with the retired antigravity envelope. Residual, outside AC9's stated FEATURES/config-reference scope (spec line 61 'No other docs change'): skills/sdw-run/references/orchestrator_protocol.md:305-315 still documents old invoke_subagent/claude shapes and omits dsh. Shell escaping covers embedded double quotes per AC12 but not $, backtick, or backslash inside double quotes.",
+            "simplicity": "YAGNI compliant: one env check inserted after antigravity, no dsh profile config key, no dsh model flag, shared flag computation instead of per-adapter duplication, dead resolveRoleName removed.",
+            "performance": "No measurable overhead: one string prefix check, one regex replace per dispatch, no filesystem probe added for dsh, no new dependencies or I/O."
+          },
+          "notes": "All 12 verified against end-state files, not the capped inlined diff alone. Commands (Node v22.23.5): node --test tests/sdw_harness_adapters.test.cjs tests/sdw_llm_config_production_wiring.test.cjs => 34 pass, 0 fail; node skills/sdw-config/scripts/sdw_config.cjs check => PASS exit 0; inline read-only probes confirmed validateConfigSchema({adapter:'dsh'}) valid, DEFAULT_CONFIG adapter 'auto' valid, current/absent model omission for opencode/antigravity/claude-code/cursor, auto->dsh dispatch, and dsh/generic confirmation both readline; the two schema copies are byte-identical."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00091-feat-add-dsh-deepseek-harness-as-an-auto/run-1797019721749-00091-feat-add-dsh-deepseek-ha/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00091-feat-add-dsh-deepseek-harness-as-an-auto/run-1797019721749-00091-feat-add-dsh-deepseek-ha/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4",
+          "AC5",
+          "AC6",
+          "AC7",
+          "AC8",
+          "AC9",
+          "AC10",
+          "AC11",
+          "AC12"
+        ],
+        "judgedAt": "2026-12-11T20:23:28.742Z"
+      },
+      "artifact": ".sdw/state/00091-feat-add-dsh-deepseek-harness-as-an-auto/run-1797019721749-00091-feat-add-dsh-deepseek-ha/00091-feat-add-dsh-deepseek-harness-as-an-auto-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-11T20:23:29.012Z",
+      "completedAt": "2026-12-11T20:23:29.222Z",
+      "output": {
+        "deliveryCommit": "484774959d7f913eeea603ab35f3ad7930c38348",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [
+          {
+            "id": "CR-001",
+            "defectClass": "incomplete-shell-escaping",
+            "file": "skills/sdw-run/scripts/harness_adapters.cjs",
+            "line": 135,
+            "evidence": "escapedPromptText only replaces double quotes. A prompt containing backslash+quote (a\\\"b) becomes a\\\\\"b inside the quoted argument, so the shell reads an escaped backslash followed by a terminating quote and the argument breaks; dollar and backtick sequences inside the added double quotes also remain shell-active (verified: a prompt containing $(echo PWNED) executes the substitution when the emitted command is run through a shell), and a non-string promptContent throws on .replace. AC12 plain-quote cases pass and no in-repo consumer auto-executes the command, so this is info-level hardening, not a blocking AC failure.",
+            "suggestedFix": "-  const escapedPromptText = promptText.replace(/\"/g, '\\\\\"');\n+  const escapedPromptText = String(promptText).replace(/\\\\/g, '\\\\\\\\').replace(/\"/g, '\\\\\"').replace(/\\$/g, '\\\\$').replace(/`/g, '\\\\`');",
+            "otherLocations": [
+              "skills/sdw-run/scripts/harness_adapters.cjs:143",
+              "skills/sdw-run/scripts/harness_adapters.cjs:159",
+              "skills/sdw-run/scripts/harness_adapters.cjs:170",
+              "skills/sdw-run/scripts/harness_adapters.cjs:181",
+              "skills/sdw-run/scripts/harness_adapters.cjs:193"
+            ],
+            "severity": "info"
+          }
+        ],
+        "summary": "Clean blocking review: AC1-AC12 verified in end-state (dsh enum in both schema copies and sdw_config validate/DEFAULT_SCHEMA, env-only dsh-profile/ detection inserted after antigravity with existing precedence and generic fallthrough unchanged, dsh headless envelope without model flag, opencode --variant, claude -p, cursor agent -p --trust --force, antigravity agy -p with --model/--effort omission for current, shared prompt instruction embedded in all cli commands, FEATURES.md and orchestrator_protocol.md section 11 listings updated, no permission flags beyond cursor --trust/--force). Verified with Node 22.23.5: tests/sdw_harness_adapters.test.cjs 26/26 pass, tests/sdw_llm_config_production_wiring.test.cjs 8/8 pass, sdw-config check PASS. .sdw/config.json maintainer edits excluded per dispatch instructions. One info-level shell-escaping hardening note (CR-001); zero blocking findings.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 1,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "incomplete-shell-escaping",
+                    "file": "skills/sdw-run/scripts/harness_adapters.cjs",
+                    "line": 135,
+                    "evidence": "escapedPromptText only replaces double quotes. A prompt containing backslash+quote (a\\\"b) becomes a\\\\\"b inside the quoted argument, so the shell reads an escaped backslash followed by a terminating quote and the argument breaks; dollar and backtick sequences inside the added double quotes also remain shell-active (verified: a prompt containing $(echo PWNED) executes the substitution when the emitted command is run through a shell), and a non-string promptContent throws on .replace. AC12 plain-quote cases pass and no in-repo consumer auto-executes the command, so this is info-level hardening, not a blocking AC failure.",
+                    "suggestedFix": "-  const escapedPromptText = promptText.replace(/\"/g, '\\\\\"');\n+  const escapedPromptText = String(promptText).replace(/\\\\/g, '\\\\\\\\').replace(/\"/g, '\\\\\"').replace(/\\$/g, '\\\\$').replace(/`/g, '\\\\`');",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/harness_adapters.cjs:143",
+                      "skills/sdw-run/scripts/harness_adapters.cjs:159",
+                      "skills/sdw-run/scripts/harness_adapters.cjs:170",
+                      "skills/sdw-run/scripts/harness_adapters.cjs:181",
+                      "skills/sdw-run/scripts/harness_adapters.cjs:193"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Clean blocking review: AC1-AC12 verified in end-state (dsh enum in both schema copies and sdw_config validate/DEFAULT_SCHEMA, env-only dsh-profile/ detection inserted after antigravity with existing precedence and generic fallthrough unchanged, dsh headless envelope without model flag, opencode --variant, claude -p, cursor agent -p --trust --force, antigravity agy -p with --model/--effort omission for current, shared prompt instruction embedded in all cli commands, FEATURES.md and orchestrator_protocol.md section 11 listings updated, no permission flags beyond cursor --trust/--force). Verified with Node 22.23.5: tests/sdw_harness_adapters.test.cjs 26/26 pass, tests/sdw_llm_config_production_wiring.test.cjs 8/8 pass, sdw-config check PASS. .sdw/config.json maintainer edits excluded per dispatch instructions. One info-level shell-escaping hardening note (CR-001); zero blocking findings."
+              },
+              "reportFile": ".sdw/state/00091-feat-add-dsh-deepseek-harness-as-an-auto/run-1797019721749-00091-feat-add-dsh-deepseek-ha/step-7-review-round-1.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-11T20:27:04.945Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00091-feat-add-dsh-deepseek-harness-as-an-auto): implement 00091-feat-add-dsh-deepseek-harness-as-an-auto",
+        "specSlug": "00091-feat-add-dsh-deepseek-harness-as-an-auto",
+        "head": "feature/00091-feat-add-dsh-deepseek-harness-as-an-auto",
+        "base": "master",
+        "baseCommit": "41270902fa2e88930d3b2970fb307f495036528c",
+        "deliveryCommit": "484774959d7f913eeea603ab35f3ad7930c38348",
+        "score": 10,
+        "completedAt": "2026-12-11T20:25:52.302Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "118",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/118",
+          "head": "feature/00091-feat-add-dsh-deepseek-harness-as-an-auto",
+          "base": "develop",
+          "reused": false,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00091-feat-add-dsh-deepseek-harness-as-an-auto",
+        "branchingSync": {
+          "status": "skipped",
+          "reason": "pull request not observed as MERGED",
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-11T20:27:04.942Z"
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 2,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 6366,
+            "polls": 2
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      },
+      "completedAt": "2026-12-11T20:27:04.957Z"
+    }
+  },
+  "errors": [
+    {
+      "step": 4,
+      "timestamp": "2026-12-11T20:20:32.329Z",
+      "error": "Test verification failed: Command failed: npm test"
+    }
+  ],
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "118",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/118",
+    "head": "feature/00091-feat-add-dsh-deepseek-harness-as-an-auto",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797019721749-00091-feat-add-dsh-deepseek-ha --root \"/home/jone/source/spec-driven-workflow\"",
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00091-feat-add-dsh-deepseek-harness-as-an-auto/run-1797019721749-00091-feat-add-dsh-deepseek-ha/run-1797019721749-00091-feat-add-dsh-deepseek-ha.retro.md",
+    "reportJson": ".sdw/state/00091-feat-add-dsh-deepseek-harness-as-an-auto/run-1797019721749-00091-feat-add-dsh-deepseek-ha/run-1797019721749-00091-feat-add-dsh-deepseek-ha.retro.json",
+    "error": null,
+    "ranAt": "2026-12-11T20:27:04.972Z"
+  }
+}

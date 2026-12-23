@@ -1,0 +1,42 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": ["AC1"],
+  "filesChanged": [
+    "tests/sdw_github_pr_update_rest.test.cjs",
+    "tests/sdw_ship_pr.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "syntax check of touched test files",
+      "status": "passed",
+      "command": "nvm use; unset NODE_TEST_CONTEXT; node --check tests/sdw_github_pr_update_rest.test.cjs && node --check tests/sdw_ship_pr.test.cjs",
+      "result": "exit 0, SYNTAX_OK on Node v22.23.5"
+    },
+    {
+      "name": "new REST regression tests (TDD red)",
+      "status": "failed",
+      "command": "nvm use; unset NODE_TEST_CONTEXT; node --test tests/sdw_github_pr_update_rest.test.cjs",
+      "result": "exit 1; 10 tests, 2 pass (missing-prNumber and dry-run guards), 8 fail as intended because GitHubProvider.updatePullRequest still calls gh pr edit instead of REST PATCH pulls"
+    },
+    {
+      "name": "ship-pr reused-PR consumer tests (TDD red)",
+      "status": "failed",
+      "command": "nvm use; unset NODE_TEST_CONTEXT; node --test --test-name-pattern=\"active PR reuse complements|reused pull request body carries|unreadable reused PR body|qualified closing line keeps|never creates or edits\" tests/sdw_ship_pr.test.cjs",
+      "result": "exit 1; 5 tests matched, 1 pass (dry-run), 4 fail as intended: fakes now capture the REST PATCH --input JSON body and the old gh pr edit path delivers no body"
+    },
+    {
+      "name": "full suite before reporting",
+      "status": "failed",
+      "command": "nvm use; unset NODE_TEST_CONTEXT; npm test",
+      "result": "exit 1; 1301 tests, 1288 pass, 12 fail, 1 skipped; the 12 failures are exactly the 8 new REST tests plus the 4 updated ship-pr reuse tests, no collateral failures"
+    },
+    {
+      "name": "memo recall before authoring",
+      "status": "passed",
+      "command": "memo search \"updatePullRequest gh pr edit REST pulls\"",
+      "result": "exit 0, no matching records found (memo present on PATH, so no skip recorded)"
+    }
+  ],
+  "summary": "Authored failing fake-executor tests for AC1: GitHub updatePullRequest must amend bodies via REST PATCH repos/{owner}/{repo}/pulls/{n} with a JSON payload (never gh pr edit), covering append/replace/title-only exact payloads, repeated-append idempotence, special-character round-trip, empty legacy body, genuine REST failure, failure-after-success, missing-prNumber rejection, and dry-run. Updated the four ship-pr reused-PR fakes (named consumer) to capture the REST payload body instead of gh pr edit --body-file."
+}

@@ -1,0 +1,579 @@
+{
+  "runId": "run-1797377105022-00162-us-237-feat-config-sdw-r",
+  "specSlug": "00162-us-237-feat-config-sdw-run-configurable",
+  "status": "completed",
+  "statePath": ".sdw/state/run-1797377105022-00162-us-237-feat-config-sdw-r.state.json",
+  "artifactsDir": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r",
+  "generatedAt": "2026-12-16T00:23:54.881Z",
+  "transcriptMode": "host",
+  "inputs": [
+    ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/00162-us-237-feat-config-sdw-run-configurable-step-2.md",
+    ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/00162-us-237-feat-config-sdw-run-configurable-step-3.md",
+    ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/00162-us-237-feat-config-sdw-run-configurable-step-5.md",
+    ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-1-test.prompt.md",
+    ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-1-test.evidence.json",
+    ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-1-impl.prompt.md",
+    ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-1-impl.evidence.json",
+    ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-2-test.prompt.md",
+    ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-2-test.evidence.json",
+    ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-2-impl.prompt.md",
+    ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-2-impl.evidence.json",
+    ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-3-test.prompt.md",
+    ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-3-test.evidence.json",
+    ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-3-impl.prompt.md",
+    ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-3-impl.evidence.json",
+    ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-4-test.prompt.md",
+    ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-4-test.evidence.json",
+    ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-4-impl.prompt.md",
+    ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-4-impl.evidence.json",
+    ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-5-test.prompt.md",
+    ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-5-test.evidence.json",
+    ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-5-impl.prompt.md",
+    ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-5-impl.evidence.json",
+    ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/step-5-judge.prompt.md",
+    ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/step-5-judge.verdict.json"
+  ],
+  "transcripts": [],
+  "excludedInputs": [],
+  "artifacts": [
+    {
+      "path": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/00162-us-237-feat-config-sdw-run-configurable-step-2.md",
+      "expectedBy": "steps.2.artifact",
+      "exists": true,
+      "bytes": 17517,
+      "lines": 196
+    },
+    {
+      "path": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/00162-us-237-feat-config-sdw-run-configurable-step-3.md",
+      "expectedBy": "steps.3.artifact",
+      "exists": true,
+      "bytes": 11690,
+      "lines": 166
+    },
+    {
+      "path": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/00162-us-237-feat-config-sdw-run-configurable-step-5.md",
+      "expectedBy": "steps.5.artifact",
+      "exists": true,
+      "bytes": 3782,
+      "lines": 68
+    },
+    {
+      "path": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-1-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-1-test.promptPath",
+      "exists": true,
+      "bytes": 11836,
+      "lines": 130
+    },
+    {
+      "path": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-1-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-1-test.evidencePath",
+      "exists": true,
+      "bytes": 3362,
+      "lines": 59
+    },
+    {
+      "path": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-1-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-1-impl.promptPath",
+      "exists": true,
+      "bytes": 12687,
+      "lines": 137
+    },
+    {
+      "path": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-1-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-1-impl.evidencePath",
+      "exists": true,
+      "bytes": 2752,
+      "lines": 45
+    },
+    {
+      "path": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-2-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-2-test.promptPath",
+      "exists": true,
+      "bytes": 12918,
+      "lines": 134
+    },
+    {
+      "path": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-2-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-2-test.evidencePath",
+      "exists": true,
+      "bytes": 4937,
+      "lines": 80
+    },
+    {
+      "path": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-2-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-2-impl.promptPath",
+      "exists": true,
+      "bytes": 12506,
+      "lines": 137
+    },
+    {
+      "path": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-2-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-2-impl.evidencePath",
+      "exists": true,
+      "bytes": 3587,
+      "lines": 50
+    },
+    {
+      "path": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-3-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-3-test.promptPath",
+      "exists": true,
+      "bytes": 13082,
+      "lines": 133
+    },
+    {
+      "path": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-3-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-3-test.evidencePath",
+      "exists": true,
+      "bytes": 1814,
+      "lines": 28
+    },
+    {
+      "path": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-3-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-3-impl.promptPath",
+      "exists": true,
+      "bytes": 12400,
+      "lines": 136
+    },
+    {
+      "path": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-3-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-3-impl.evidencePath",
+      "exists": true,
+      "bytes": 3730,
+      "lines": 51
+    },
+    {
+      "path": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-4-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-4-test.promptPath",
+      "exists": true,
+      "bytes": 12764,
+      "lines": 133
+    },
+    {
+      "path": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-4-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-4-test.evidencePath",
+      "exists": true,
+      "bytes": 5163,
+      "lines": 73
+    },
+    {
+      "path": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-4-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-4-impl.promptPath",
+      "exists": true,
+      "bytes": 12312,
+      "lines": 136
+    },
+    {
+      "path": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-4-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-4-impl.evidencePath",
+      "exists": true,
+      "bytes": 2412,
+      "lines": 27
+    },
+    {
+      "path": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-5-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-5-test.promptPath",
+      "exists": true,
+      "bytes": 12469,
+      "lines": 133
+    },
+    {
+      "path": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-5-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-5-test.evidencePath",
+      "exists": true,
+      "bytes": 3318,
+      "lines": 49
+    },
+    {
+      "path": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-5-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-5-impl.promptPath",
+      "exists": true,
+      "bytes": 12228,
+      "lines": 136
+    },
+    {
+      "path": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-5-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-5-impl.evidencePath",
+      "exists": true,
+      "bytes": 3655,
+      "lines": 50
+    },
+    {
+      "path": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/step-5-judge.prompt.md",
+      "expectedBy": "steps.5.output.judgePromptPath",
+      "exists": true,
+      "bytes": 125862,
+      "lines": 684
+    },
+    {
+      "path": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/step-5-judge.verdict.json",
+      "expectedBy": "steps.5.output.judgeVerdictPath",
+      "exists": true,
+      "bytes": 4589,
+      "lines": 47
+    }
+  ],
+  "inspection": {
+    "artifacts": [
+      {
+        "path": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/00162-us-237-feat-config-sdw-run-configurable-step-2.md",
+        "expectedBy": "steps.2.artifact",
+        "exists": true,
+        "bytes": 17517,
+        "lines": 196
+      },
+      {
+        "path": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/00162-us-237-feat-config-sdw-run-configurable-step-3.md",
+        "expectedBy": "steps.3.artifact",
+        "exists": true,
+        "bytes": 11690,
+        "lines": 166
+      },
+      {
+        "path": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/00162-us-237-feat-config-sdw-run-configurable-step-5.md",
+        "expectedBy": "steps.5.artifact",
+        "exists": true,
+        "bytes": 3782,
+        "lines": 68
+      },
+      {
+        "path": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-1-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-1-test.promptPath",
+        "exists": true,
+        "bytes": 11836,
+        "lines": 130
+      },
+      {
+        "path": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-1-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-1-test.evidencePath",
+        "exists": true,
+        "bytes": 3362,
+        "lines": 59
+      },
+      {
+        "path": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-1-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-1-impl.promptPath",
+        "exists": true,
+        "bytes": 12687,
+        "lines": 137
+      },
+      {
+        "path": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-1-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-1-impl.evidencePath",
+        "exists": true,
+        "bytes": 2752,
+        "lines": 45
+      },
+      {
+        "path": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-2-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-2-test.promptPath",
+        "exists": true,
+        "bytes": 12918,
+        "lines": 134
+      },
+      {
+        "path": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-2-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-2-test.evidencePath",
+        "exists": true,
+        "bytes": 4937,
+        "lines": 80
+      },
+      {
+        "path": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-2-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-2-impl.promptPath",
+        "exists": true,
+        "bytes": 12506,
+        "lines": 137
+      },
+      {
+        "path": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-2-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-2-impl.evidencePath",
+        "exists": true,
+        "bytes": 3587,
+        "lines": 50
+      },
+      {
+        "path": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-3-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-3-test.promptPath",
+        "exists": true,
+        "bytes": 13082,
+        "lines": 133
+      },
+      {
+        "path": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-3-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-3-test.evidencePath",
+        "exists": true,
+        "bytes": 1814,
+        "lines": 28
+      },
+      {
+        "path": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-3-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-3-impl.promptPath",
+        "exists": true,
+        "bytes": 12400,
+        "lines": 136
+      },
+      {
+        "path": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-3-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-3-impl.evidencePath",
+        "exists": true,
+        "bytes": 3730,
+        "lines": 51
+      },
+      {
+        "path": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-4-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-4-test.promptPath",
+        "exists": true,
+        "bytes": 12764,
+        "lines": 133
+      },
+      {
+        "path": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-4-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-4-test.evidencePath",
+        "exists": true,
+        "bytes": 5163,
+        "lines": 73
+      },
+      {
+        "path": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-4-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-4-impl.promptPath",
+        "exists": true,
+        "bytes": 12312,
+        "lines": 136
+      },
+      {
+        "path": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-4-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-4-impl.evidencePath",
+        "exists": true,
+        "bytes": 2412,
+        "lines": 27
+      },
+      {
+        "path": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-5-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-5-test.promptPath",
+        "exists": true,
+        "bytes": 12469,
+        "lines": 133
+      },
+      {
+        "path": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-5-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-5-test.evidencePath",
+        "exists": true,
+        "bytes": 3318,
+        "lines": 49
+      },
+      {
+        "path": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-5-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-5-impl.promptPath",
+        "exists": true,
+        "bytes": 12228,
+        "lines": 136
+      },
+      {
+        "path": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-5-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-5-impl.evidencePath",
+        "exists": true,
+        "bytes": 3655,
+        "lines": 50
+      },
+      {
+        "path": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/step-5-judge.prompt.md",
+        "expectedBy": "steps.5.output.judgePromptPath",
+        "exists": true,
+        "bytes": 125862,
+        "lines": 684
+      },
+      {
+        "path": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/step-5-judge.verdict.json",
+        "expectedBy": "steps.5.output.judgeVerdictPath",
+        "exists": true,
+        "bytes": 4589,
+        "lines": 47
+      }
+    ],
+    "missingArtifacts": [],
+    "excludedInputs": [],
+    "inputs": [
+      ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/00162-us-237-feat-config-sdw-run-configurable-step-2.md",
+      ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/00162-us-237-feat-config-sdw-run-configurable-step-3.md",
+      ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/00162-us-237-feat-config-sdw-run-configurable-step-5.md",
+      ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-1-test.prompt.md",
+      ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-1-test.evidence.json",
+      ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-1-impl.prompt.md",
+      ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-1-impl.evidence.json",
+      ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-2-test.prompt.md",
+      ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-2-test.evidence.json",
+      ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-2-impl.prompt.md",
+      ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-2-impl.evidence.json",
+      ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-3-test.prompt.md",
+      ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-3-test.evidence.json",
+      ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-3-impl.prompt.md",
+      ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-3-impl.evidence.json",
+      ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-4-test.prompt.md",
+      ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-4-test.evidence.json",
+      ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-4-impl.prompt.md",
+      ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-4-impl.evidence.json",
+      ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-5-test.prompt.md",
+      ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-5-test.evidence.json",
+      ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-5-impl.prompt.md",
+      ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-5-impl.evidence.json",
+      ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/step-5-judge.prompt.md",
+      ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/step-5-judge.verdict.json"
+    ]
+  },
+  "signals": {
+    "runId": "run-1797377105022-00162-us-237-feat-config-sdw-r",
+    "timestamps": {
+      "createdAt": "2026-12-15T23:25:06.169Z",
+      "updatedAt": "2026-12-16T00:23:54.713Z",
+      "durationMs": 3528544,
+      "steps": [
+        {
+          "step": 1,
+          "name": "derivation",
+          "status": "skipped",
+          "startedAt": "2026-12-15T23:25:06.173Z",
+          "completedAt": "2026-12-15T23:25:06.178Z"
+        },
+        {
+          "step": 2,
+          "name": "refinement",
+          "status": "completed",
+          "startedAt": "2026-12-15T23:25:06.181Z",
+          "completedAt": "2026-12-15T23:25:06.198Z"
+        },
+        {
+          "step": 3,
+          "name": "dag_generation",
+          "status": "completed",
+          "startedAt": "2026-12-15T23:25:06.200Z",
+          "completedAt": "2026-12-15T23:25:06.226Z"
+        },
+        {
+          "step": 4,
+          "name": "implementation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-16T00:01:48.625Z"
+        },
+        {
+          "step": 5,
+          "name": "scoring",
+          "status": "completed",
+          "startedAt": "2026-12-16T00:01:48.706Z",
+          "completedAt": "2026-12-16T00:07:58.799Z"
+        },
+        {
+          "step": 6,
+          "name": "delivery_commit",
+          "status": "completed",
+          "startedAt": "2026-12-16T00:07:59.349Z",
+          "completedAt": "2026-12-16T00:07:59.691Z"
+        },
+        {
+          "step": 7,
+          "name": "code_review",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": null
+        },
+        {
+          "step": 8,
+          "name": "pr_preparation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-16T00:23:54.699Z"
+        }
+      ]
+    },
+    "retries": {
+      "scoreIterations": 2,
+      "reviewIterations": 0,
+      "reviewRounds": 2,
+      "dispatchAbandonments": 0,
+      "total": 4
+    },
+    "abandonedDispatches": [],
+    "scoreIterations": {
+      "score": 10,
+      "minScore": 9,
+      "passed": true,
+      "judgeScore": 10,
+      "iteration": 2,
+      "ref": "#steps.5.output"
+    },
+    "gateRepairs": [],
+    "reviewFindings": {
+      "total": 2,
+      "open": 0,
+      "bySeverity": {
+        "info": 2
+      },
+      "blockingCount": 0,
+      "findings": [
+        {
+          "id": "CR-001",
+          "severity": "info",
+          "path": null,
+          "line": 1379,
+          "status": null,
+          "ref": "#steps.7.output.findings[0]"
+        },
+        {
+          "id": "CR-002",
+          "severity": "info",
+          "path": null,
+          "line": 1142,
+          "status": null,
+          "ref": "#steps.7.output.findings[1]"
+        }
+      ]
+    },
+    "unresolvedThreads": {
+      "available": true,
+      "active": 0,
+      "resolved": 0,
+      "pending": []
+    },
+    "missingArtifacts": [],
+    "leftover_run": [],
+    "repeated_run_invocation": [],
+    "transcript_unreadable": []
+  },
+  "candidates": [],
+  "candidateContract": {
+    "fields": [
+      "id",
+      "title",
+      "severity",
+      "category",
+      "evidence",
+      "proposedChange"
+    ],
+    "severity": [
+      "critical",
+      "high",
+      "medium",
+      "low"
+    ],
+    "category": [
+      "memory",
+      "harness-directive",
+      "reviewer-standard",
+      "automated-check",
+      "navigation-pointer",
+      "no-op-deletion"
+    ],
+    "targetScope": [
+      "upstream",
+      "consumer"
+    ]
+  },
+  "candidateMode": null,
+  "suggestedSpecifications": [],
+  "upstreamIssues": [],
+  "warnings": [],
+  "outputs": {
+    "markdown": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/run-1797377105022-00162-us-237-feat-config-sdw-r.retro.md",
+    "json": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/run-1797377105022-00162-us-237-feat-config-sdw-r.retro.json"
+  }
+}

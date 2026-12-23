@@ -1,0 +1,56 @@
+{
+  "taskId": "task-turbo",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4"],
+  "filesChanged": [
+    "package.json",
+    "skills/sdw-run/scripts/node_version_check.cjs",
+    "skills/sdw-run/scripts/sdw_run.cjs",
+    "tests/sdw_node_version_check.test.cjs"
+  ],
+  "acEvidence": {
+    "AC1": "tests/sdw_node_version_check.test.cjs::AC1: the package.json pretest gate fails with one actionable line and runs zero tests under a wrong-major Node",
+    "AC2": "tests/sdw_node_version_check.test.cjs::AC2: runVerificationGates fails before any gate work under a mocked wrong-major Node",
+    "AC3": "tests/sdw_node_version_check.test.cjs::AC3: runVerificationGates runs normally under a mocked 22.x Node",
+    "AC4": "tests/sdw_node_version_check.test.cjs::AC4: checkNodeVersion rejects a wrong-major version with the actionable message"
+  },
+  "tests": [
+    {
+      "name": "focused regression suite (pinned Node v22.23.5)",
+      "status": "passed",
+      "command": "node --test tests/sdw_node_version_check.test.cjs (PATH pinned to Node v22.23.5, NODE_TEST_CONTEXT unset)",
+      "result": "exit 0; 9 pass, 0 fail"
+    },
+    {
+      "name": "gate-adjacent existing suites (pinned Node v22.23.5)",
+      "status": "passed",
+      "command": "node --test tests/sdw_enable_testing_features.test.cjs tests/sdw_worker_environment.test.cjs",
+      "result": "exit 0; 20 pass, 0 fail"
+    },
+    {
+      "name": "exact-test-script assertion suites plus regression suite (pinned Node v22.23.5)",
+      "status": "passed",
+      "command": "node --test tests/sdw_node_version_check.test.cjs tests/sdw_fault_injection_governance.test.cjs tests/sdw_harness_adapters.test.cjs tests/sdw_review_loop_same_class_sweep.test.cjs",
+      "result": "exit 0; 82 pass, 0 fail (pretest design keeps scripts.test exactly 'node --test tests/*.test.cjs')"
+    },
+    {
+      "name": "real Node v26.14.0 fail-fast at every entry point",
+      "status": "passed",
+      "command": "PATH pinned to Node v26.14.0: npm test; node skills/sdw-run/scripts/node_version_check.cjs; node skills/sdw-run/scripts/sdw_run.cjs --help",
+      "result": "npm test: pretest prints the single error line naming >=22.20.0 <23 and nvm use, test script never runs (zero tests); helper and CLI each exit 1 with the same one line"
+    },
+    {
+      "name": "full suite, initial test-script wiring (superseded by pretest design)",
+      "status": "failed",
+      "command": "npm test (pinned Node v22.23.5)",
+      "result": "exit 1; 1485 pass, 3 fail (00116/00133/sweep exact scripts.test string assertions), 1 skipped; resolved by moving the check to npm pretest without touching those assertions"
+    },
+    {
+      "name": "full suite final (pinned Node v22.23.5)",
+      "status": "passed",
+      "command": "npm test (PATH pinned to Node v22.23.5, NODE_TEST_CONTEXT unset)",
+      "result": "exit 0; 1489 tests, 1488 pass, 1 skipped, 0 fail"
+    }
+  ],
+  "summary": "Added one dependency-free shared Node version check (skills/sdw-run/scripts/node_version_check.cjs) that reads the declared engines.node range and exits 1 with a single actionable line naming >=22.20.0 <23 and the nvm use fix; wired into the npm pretest lifecycle (scripts.test unchanged), the sdw_run CLI entry, and the start of runVerificationGates. Silent under Node 22.x; regression tests inject versions (pure function argument and mocked process.version subprocesses) so they never depend on the host Node."
+}

@@ -1,0 +1,54 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3"],
+  "filesChanged": [
+    "tests/sdw_project_reverse_specs.test.cjs",
+    "tests/sdw_spec_dual_layer_areas.test.cjs"
+  ],
+  "exactFileWaivers": [
+    {
+      "path": "tests/sdw_00166_reverse_specs.test.cjs",
+      "reason": "Assigned AC1 and AC2 end-to-end tests live in tests/sdw_project_reverse_specs.test.cjs and the AC3 genuine-conflict guard lives in tests/sdw_spec_dual_layer_areas.test.cjs; tests/sdw_00166_reverse_specs.test.cjs holds the pre-existing 00166 AC22/AC23 canonical-output and staging tests, which stay green unchanged and need no task-1 assertion or edit."
+    }
+  ],
+  "tests": [
+    {
+      "name": "syntax check: both touched test files",
+      "status": "passed",
+      "command": "node --check tests/sdw_project_reverse_specs.test.cjs && node --check tests/sdw_spec_dual_layer_areas.test.cjs",
+      "result": "exit 0: no syntax errors under Node v22.23.5 (nvm use 22), NODE_TEST_CONTEXT unset"
+    },
+    {
+      "name": "00188 AC1: prohibition-bearing area generates an authoring-valid reverse-spec that preserves the bar",
+      "status": "failed",
+      "command": "node --test --test-name-pattern='00188 AC1' tests/sdw_project_reverse_specs.test.cjs",
+      "result": "exit 1 (TDD red): 1 test, 0 pass, 1 fail. RED reason: reverse-specs exits 1 with '00002-sdw-batch.md: Area 1/Area 2 conflict: Area 2 step \"Implement every requirement and acceptance criterion recorded for sdw-batch.\" contradicts the Area 1 prohibition \"- `sdw-batch` never implements, reviews, or commits code itself; implementation,\"'. No output file is written."
+    },
+    {
+      "name": "00188 AC1/AC2 end-to-end suite with new tests",
+      "status": "failed",
+      "command": "node --test tests/sdw_project_reverse_specs.test.cjs",
+      "result": "exit 1 (TDD red): 12 tests, 9 pass, 3 fail. The only failures are 00188 AC1, AC2, and AC2 gaps. AC2 RED: HEAD constitution-only bundle (read via git show) exits 1 with code 1 and written [] instead of exit 0 and 17 architecture-first specs; AC2 gaps RED: same sdw-batch area-conflict aborts generation even though the broken-link gaps are correctly reported in JSON and stderr. All 9 pre-existing reverse-specs tests pass."
+    },
+    {
+      "name": "00188 AC3: genuine Area 1 prohibition contradicted by an Area 2 step still fails validation and exits non-zero",
+      "status": "passed",
+      "command": "node --test tests/sdw_spec_dual_layer_areas.test.cjs",
+      "result": "exit 0 (regression pin): 15 tests, 15 pass, 0 fail. The new 00188 AC3 test passes: a control spec passes authoring validation while the batch-rewrite conflict variant makes validate_spec.cjs --mode=authoring exit 1 and emit area-conflict; the existing genuine-conflict test stays green unchanged."
+    },
+    {
+      "name": "focused combined run of both touched test files",
+      "status": "failed",
+      "command": "node --test tests/sdw_project_reverse_specs.test.cjs tests/sdw_spec_dual_layer_areas.test.cjs",
+      "result": "exit 1 (TDD red): 27 tests, 24 pass, 3 fail. The only failures are the three intended 00188 reds (AC1, AC2, AC2 gaps); the AC3 guard and all 23 pre-existing tests pass."
+    },
+    {
+      "name": "memo bootstrap (worker environment determinism)",
+      "status": "skipped",
+      "command": "command -v memo",
+      "result": "memo absent from PATH; step skipped and recorded explicitly rather than silently"
+    }
+  ],
+  "summary": "Authored three TDD-red end-to-end tests in tests/sdw_project_reverse_specs.test.cjs pinning AC1 (bar-bearing fixture, bar preserved in output), AC2 (HEAD constitution-only bundle, exit 0, architecture-first authoring-valid specs, input hash guards) and honest gap reporting, plus one green AC3 guard in tests/sdw_spec_dual_layer_areas.test.cjs pinning the genuine-conflict detector and CLI non-zero exit. All three reds fail with the exact sdw-batch Area 1/Area 2 conflict named in the spec; no production or non-test file was modified."
+}

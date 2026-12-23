@@ -1,0 +1,47 @@
+{
+  "taskId": "task-2-impl",
+  "status": "success",
+  "acIds": ["AC4", "AC5", "AC6"],
+  "filesChanged": [],
+  "noChange": true,
+  "noChangeReason": "AC4/AC5/AC6 were already satisfied by the accepted task-1-impl generator fix plus retained spec-00135 provenance and staging semantics; the focused reverse-specs suite (15/15 pass) and npm test (2409 pass, 1 skipped) pass on Node 22 with no production edit from this task.",
+  "exactFileWaivers": [
+    {
+      "path": "skills/sdw-project/scripts/sdw_project.cjs",
+      "reason": "Intentionally unchanged: AC4/AC5/AC6 are already satisfied by existing production code (builder-scoped step wording from the accepted task-1-impl plus spec 00135 retained neutral provenance and staging semantics). All 15 focused tests pass without a production edit; a token edit would be churn, not a fix."
+    },
+    {
+      "path": "skills/sdw-project/SKILL.md",
+      "reason": "Intentionally unchanged: this task introduces no new generated-step wording contract; editing the SKILL.md body would change generated docs/index.html, which is outside the write fence and would fail the site freshness gate."
+    },
+    {
+      "path": "skills/sdw-project/references/constitution_format.md",
+      "reason": "Intentionally unchanged: the generated-step wording contract was already recorded there by the accepted task-1-impl; AC4/AC5/AC6 add no new contract text to document."
+    },
+    {
+      "path": "skills/sdw-spec/scripts/validate_spec.cjs",
+      "reason": "Intentionally unchanged: the preferred generator-side fix is already in place; altering the conflict detector would risk the AC3 genuine-conflict regression owned by another task."
+    }
+  ],
+  "tests": [
+    {
+      "name": "Focused reverse-specs suite (AC4/AC5/AC6 plus pre-existing cases) on Node 22",
+      "status": "passed",
+      "command": "node --test tests/sdw_project_reverse_specs.test.cjs (Node v22.23.5 via nvm, NODE_TEST_CONTEXT unset)",
+      "result": "exit 0; 15 tests / 15 pass / 0 fail / 0 skipped (includes 00188 AC4, 00188 AC5, 00188 AC6 end-to-end prohibition variants)"
+    },
+    {
+      "name": "Full suite on Node 22 (AC6 npm test requirement)",
+      "status": "passed",
+      "command": "npm test (Node v22.23.5 via nvm, NODE_TEST_CONTEXT unset)",
+      "result": "exit 0; 2410 tests / 2409 pass / 0 fail / 1 skipped"
+    },
+    {
+      "name": "Vault memory query (memory-first protocol)",
+      "status": "passed",
+      "command": "memo search \"reverse-specs provenance staging prohibition\"",
+      "result": "exit 0; no matching records (no additional trap beyond the trap already reconciled in the specification and task-1-impl evidence)"
+    }
+  ],
+  "summary": "No production change was required: AC4 (neutral provenance line at sdw_project.cjs:1467, frontmatter source: local at :1439, no original-file or registry references), AC5 (staging authoring-validation failure throws at :1750, exits 1, cleans staging/backup dirs at :1770-1775, leaving prior output intact), and AC6 (never/must not/shall not/do not prohibition fixtures round-trip end to end) are all already satisfied by the accepted task-1-impl generator fix plus spec 00135 retained semantics; all 15 focused tests and the full 2410-test suite pass on Node 22. Invariants considered: sole provenance/step wording producer renderReverseSpec (:1400-1538), sole reverse-specs output writer cmdReverseSpecs with staging/backup swap under {areasDir}/reverse-specs (:1698-1780), architecture-first numbering and 17-file HEAD count, HEAD prose handled as-is, fail-closed behavior, and original/registry/product-code non-ingestion; sibling writers checked: generate, cmdUpdate, cmdBootstrap, cmdCheck, renderConsumerAgentsMd, none of which write under {areasDir}/reverse-specs. Differential/corpus check: not applicable because no inference/mapping/parsing/classification logic changed; the corpus verification is already recorded in the accepted task-1-impl evidence (17/17 HEAD specs authoring PASS and 4 prohibition variants preserved). No test files or out-of-fence files were touched; the only working-tree changes remain the pre-existing unowned .sdw/specs/index.specs.md modification and untracked 00188 spec"
+}

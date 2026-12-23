@@ -1,0 +1,1470 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797420650566-00169-us-254-fix-sdw-run-dag-t",
+  "specSlug": "00169-us-254-fix-sdw-run-dag-task-fences-can",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00169-us-254-fix-sdw-run-dag-task-fences-can.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-16T11:30:51.506Z",
+  "updatedAt": "2026-12-16T12:57:49.929Z",
+  "baseCommit": "bc5d0417836f8e8b0aa0a833c521278bb7f85586",
+  "refineMode": false,
+  "mode": "full",
+  "turboForced": false,
+  "turboAuto": false,
+  "turboFallback": null,
+  "verification": {
+    "testScope": "affected",
+    "affectedTestCommandPresent": true,
+    "fullTests": false
+  },
+  "dag": {
+    "maxUnits": 5,
+    "maxAcsPerUnit": 8,
+    "maxFilesPerUnit": 5
+  },
+  "deliveryCommitCreated": true,
+  "branch": "feature/00169-us-254-fix-sdw-run-dag-task-fences-can",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00169-us-254-fix-sdw-run-dag-task-fences-can",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "synced",
+    "reason": null,
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-16T12:57:46.263Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "41fa2997c77f4a483fed0470368fb4969e5b6dc1",
+  "reviewCommit": "9c271e16e9d84f99fbc7b44250147340149bd0a9",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "00169-us-254-fix-sdw-run-dag-task-fences-can — Test Authoring (Core Logic & Foundation)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_dag_target_files.test.cjs",
+        "tests/sdw_dag_spec_named_target_files.test.cjs",
+        "tests/sdw_dag_micro.test.cjs",
+        "tests/sdw_00162_dag_chunk_and_config_check.test.cjs",
+        "tests/sdw_review_fix_fence_regression_tests.test.cjs",
+        "tests/sdw_run_evidence_schema.test.cjs",
+        "tests/sdw_task2_gates.test.cjs",
+        "tests/sdw_00169_write_set_coverage.test.cjs",
+        "tests/sdw_00169_task_write_set.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Make the DAG task fence a write fence, and make write-set coverage of the specification's Exact files an explicit Step 3 decision, so a spec-required file can no longer fall out of every task's fence and surface only as a Step 4 full-suite failure.",
+      "testPlan": "A specification lists `.sdw/config.json` in Exact files, no task write set contains it, and no waiver exists: expect Step 3 to fail (or to record the blocking advisory) naming the path, and expect no Step 4 dispatch that silently omits it.",
+      "contextPrompt": "You are authoring tests for Task 1 of \"00169-us-254-fix-sdw-run-dag-task-fences-can\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The sdw-run task and fixer prompts shall state the write-fence rule (read any project file, write only files in the task write set) with role segregation preserved, and shall contain no language presenting the fence as a read or territory restriction.\n- AC2: When Step 3 DAG generation finishes for a specification whose Exact files include a sync-owed template or config path, the system shall assign that path to at least one task write set, record it waived with a reason, or refuse Step 3 or record a blocking advisory surfaced at task dispatch.\n- AC3: When an implementation task finishes, the system shall reject a filesChanged entry outside the task write set and shall flag each Exact-files path inside the write set that the evidence neither changed nor waived.\n\nArchitectural Approach:\nMake the DAG task fence a write fence, and make write-set coverage of the specification's Exact files an explicit Step 3 decision, so a spec-required file can no longer fall out of every task's fence and surface only as a Step 4 full-suite failure.\n\nTest Plan:\nA specification lists `.sdw/config.json` in Exact files, no task write set contains it, and no waiver exists: expect Step 3 to fail (or to record the blocking advisory) naming the path, and expect no Step 4 dispatch that silently omits it."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "00169-us-254-fix-sdw-run-dag-task-fences-can — Core Logic & Foundation",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        ".sdw/config.json",
+        "skills/sdw-run/templates/fixer-scope-fence.md",
+        "skills/sdw-run/templates/implementation-rules.md",
+        "skills/sdw-run/templates/test-author-instructions.md",
+        "skills/sdw-run/scripts/implementation_runner.cjs",
+        "skills/sdw-run/scripts/review_evaluator.cjs",
+        "skills/sdw-run/scripts/dag_planner.cjs",
+        "skills/sdw-run/scripts/artifact_writer.cjs",
+        "skills/sdw-run/scripts/sdw_run.cjs",
+        "skills/sdw-run/scripts/evidence_validator.cjs",
+        "skills/sdw-run/references/orchestrator_protocol.md",
+        ".sdw/specs/00159-us-232-feat-config-make-turbo-size-guar.md",
+        "skills/sdw-rules/scripts/sdw_rules.cjs",
+        "skills/sdw-spec/scripts/validate_spec.cjs",
+        ".sdw/specs/00169-us-254-fix-sdw-run-dag-task-fences-can.md",
+        "skills/sdw-memory/scripts/sdw_memory.cjs",
+        ".sdw/specs/constitution/area-sdw-run.md",
+        ".sdw/specs/constitution/area-general.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Make the DAG task fence a write fence, and make write-set coverage of the specification's Exact files an explicit Step 3 decision, so a spec-required file can no longer fall out of every task's fence and surface only as a Step 4 full-suite failure.",
+      "testPlan": "A specification lists `.sdw/config.json` in Exact files, no task write set contains it, and no waiver exists: expect Step 3 to fail (or to record the blocking advisory) naming the path, and expect no Step 4 dispatch that silently omits it.",
+      "contextPrompt": "You are implementing Task 1 for \"00169-us-254-fix-sdw-run-dag-task-fences-can\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The sdw-run task and fixer prompts shall state the write-fence rule (read any project file, write only files in the task write set) with role segregation preserved, and shall contain no language presenting the fence as a read or territory restriction.\n- AC2: When Step 3 DAG generation finishes for a specification whose Exact files include a sync-owed template or config path, the system shall assign that path to at least one task write set, record it waived with a reason, or refuse Step 3 or record a blocking advisory surfaced at task dispatch.\n- AC3: When an implementation task finishes, the system shall reject a filesChanged entry outside the task write set and shall flag each Exact-files path inside the write set that the evidence neither changed nor waived.\n\nArchitectural Approach:\nMake the DAG task fence a write fence, and make write-set coverage of the specification's Exact files an explicit Step 3 decision, so a spec-required file can no longer fall out of every task's fence and surface only as a Step 4 full-suite failure.\n\nTest Plan:\nA specification lists `.sdw/config.json` in Exact files, no task write set contains it, and no waiver exists: expect Step 3 to fail (or to record the blocking advisory) naming the path, and expect no Step 4 dispatch that silently omits it."
+    },
+    {
+      "id": "task-2-test",
+      "role": "test_author",
+      "title": "00169-us-254-fix-sdw-run-dag-task-fences-can — Test Authoring (Workflows & Integration)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC4",
+        "AC5"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_dag_target_files.test.cjs",
+        "tests/sdw_dag_spec_named_target_files.test.cjs",
+        "tests/sdw_dag_micro.test.cjs",
+        "tests/sdw_00162_dag_chunk_and_config_check.test.cjs",
+        "tests/sdw_review_fix_fence_regression_tests.test.cjs",
+        "tests/sdw_run_evidence_schema.test.cjs",
+        "tests/sdw_task2_gates.test.cjs",
+        "tests/sdw_00169_write_set_coverage.test.cjs",
+        "tests/sdw_00169_task_write_set.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Make the DAG task fence a write fence, and make write-set coverage of the specification's Exact files an explicit Step 3 decision, so a spec-required file can no longer fall out of every task's fence and surface only as a Step 4 full-suite failure.",
+      "testPlan": "A specification lists `.sdw/config.json` in Exact files, no task write set contains it, and no waiver exists: expect Step 3 to fail (or to record the blocking advisory) naming the path, and expect no Step 4 dispatch that silently omits it.",
+      "contextPrompt": "You are authoring tests for Task 2 of \"00169-us-254-fix-sdw-run-dag-task-fences-can\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: When a fixture specification mirroring 00162 is planned, the system shall produce DAG tasks whose write sets cover `.sdw/config.json` and shall keep the complete-coverage happy path passing.\n- AC5: The sdw-run system shall keep existing DAG and task-finish test expectations unchanged and pass the full npm test suite on Node 22.\n\nArchitectural Approach:\nMake the DAG task fence a write fence, and make write-set coverage of the specification's Exact files an explicit Step 3 decision, so a spec-required file can no longer fall out of every task's fence and surface only as a Step 4 full-suite failure.\n\nTest Plan:\nA specification lists `.sdw/config.json` in Exact files, no task write set contains it, and no waiver exists: expect Step 3 to fail (or to record the blocking advisory) naming the path, and expect no Step 4 dispatch that silently omits it."
+    },
+    {
+      "id": "task-2-impl",
+      "role": "implementation",
+      "title": "00169-us-254-fix-sdw-run-dag-task-fences-can — Workflows & Integration",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC4",
+        "AC5"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        ".sdw/config.json",
+        "skills/sdw-run/templates/fixer-scope-fence.md",
+        "skills/sdw-run/templates/implementation-rules.md",
+        "skills/sdw-run/templates/test-author-instructions.md",
+        "skills/sdw-run/scripts/implementation_runner.cjs",
+        "skills/sdw-run/scripts/review_evaluator.cjs",
+        "skills/sdw-run/scripts/dag_planner.cjs",
+        "skills/sdw-run/scripts/artifact_writer.cjs",
+        "skills/sdw-run/scripts/sdw_run.cjs",
+        "skills/sdw-run/scripts/evidence_validator.cjs",
+        "skills/sdw-run/references/orchestrator_protocol.md",
+        ".sdw/specs/00159-us-232-feat-config-make-turbo-size-guar.md",
+        "skills/sdw-rules/scripts/sdw_rules.cjs",
+        "skills/sdw-spec/scripts/validate_spec.cjs",
+        ".sdw/specs/00169-us-254-fix-sdw-run-dag-task-fences-can.md",
+        "skills/sdw-memory/scripts/sdw_memory.cjs",
+        ".sdw/specs/constitution/area-sdw-run.md",
+        ".sdw/specs/constitution/area-general.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Make the DAG task fence a write fence, and make write-set coverage of the specification's Exact files an explicit Step 3 decision, so a spec-required file can no longer fall out of every task's fence and surface only as a Step 4 full-suite failure.",
+      "testPlan": "A specification lists `.sdw/config.json` in Exact files, no task write set contains it, and no waiver exists: expect Step 3 to fail (or to record the blocking advisory) naming the path, and expect no Step 4 dispatch that silently omits it.",
+      "contextPrompt": "You are implementing Task 2 for \"00169-us-254-fix-sdw-run-dag-task-fences-can\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: When a fixture specification mirroring 00162 is planned, the system shall produce DAG tasks whose write sets cover `.sdw/config.json` and shall keep the complete-coverage happy path passing.\n- AC5: The sdw-run system shall keep existing DAG and task-finish test expectations unchanged and pass the full npm test suite on Node 22.\n\nArchitectural Approach:\nMake the DAG task fence a write fence, and make write-set coverage of the specification's Exact files an explicit Step 3 decision, so a spec-required file can no longer fall out of every task's fence and surface only as a Step 4 full-suite failure.\n\nTest Plan:\nA specification lists `.sdw/config.json` in Exact files, no task write set contains it, and no waiver exists: expect Step 3 to fail (or to record the blocking advisory) naming the path, and expect no Step 4 dispatch that silently omits it."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00169-us-254-fix-sdw-run-dag-task-fences-can/run-1797420650566-00169-us-254-fix-sdw-run-dag-t",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-16T11:30:51.511Z",
+      "completedAt": "2026-12-16T11:30:51.514Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-16T11:30:51.516Z",
+      "completedAt": "2026-12-16T11:30:51.527Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            ".sdw/config.json",
+            "skills/sdw-run/templates/fixer-scope-fence.md",
+            "skills/sdw-run/templates/implementation-rules.md",
+            "skills/sdw-run/templates/test-author-instructions.md",
+            "skills/sdw-run/scripts/implementation_runner.cjs",
+            "skills/sdw-run/scripts/review_evaluator.cjs",
+            "skills/sdw-run/scripts/dag_planner.cjs",
+            "skills/sdw-run/scripts/artifact_writer.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/scripts/evidence_validator.cjs",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            ".sdw/specs/00159-us-232-feat-config-make-turbo-size-guar.md",
+            "tests/sdw_dag_target_files.test.cjs",
+            "tests/sdw_dag_spec_named_target_files.test.cjs",
+            "tests/sdw_dag_micro.test.cjs",
+            "tests/sdw_00162_dag_chunk_and_config_check.test.cjs",
+            "tests/sdw_review_fix_fence_regression_tests.test.cjs",
+            "tests/sdw_run_evidence_schema.test.cjs",
+            "tests/sdw_task2_gates.test.cjs",
+            "skills/sdw-rules/scripts/sdw_rules.cjs",
+            "tests/sdw_00169_write_set_coverage.test.cjs",
+            "tests/sdw_00169_task_write_set.test.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            ".sdw/specs/00169-us-254-fix-sdw-run-dag-task-fences-can.md",
+            "skills/sdw-memory/scripts/sdw_memory.cjs",
+            ".sdw/specs/constitution/area-sdw-run.md",
+            ".sdw/specs/constitution/area-general.md"
+          ],
+          "architecturalApproach": "Make the DAG task fence a write fence, and make write-set coverage of the specification's Exact files an explicit Step 3 decision, so a spec-required file can no longer fall out of every task's fence and surface only as a Step 4 full-suite failure.",
+          "testPlan": "A specification lists `.sdw/config.json` in Exact files, no task write set contains it, and no waiver exists: expect Step 3 to fail (or to record the blocking advisory) naming the path, and expect no Step 4 dispatch that silently omits it."
+        }
+      },
+      "artifact": ".sdw/state/00169-us-254-fix-sdw-run-dag-task-fences-can/run-1797420650566-00169-us-254-fix-sdw-run-dag-t/00169-us-254-fix-sdw-run-dag-task-fences-can-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-16T11:30:51.529Z",
+      "completedAt": "2026-12-16T11:30:51.543Z",
+      "output": {
+        "complexity": {
+          "acCount": 5,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "standard",
+          "isComplex": false
+        },
+        "execMode": "sequential",
+        "taskCount": 2,
+        "totalTasks": 4,
+        "levels": [
+          [
+            "task-1-test",
+            "task-1-impl"
+          ],
+          [
+            "task-2-test",
+            "task-2-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": false,
+          "disjointPairs": [],
+          "overlappingPairs": [
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ]
+          ]
+        },
+        "taskFileDisjointness": {
+          "disjoint": false,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ],
+            [
+              "task-1-test",
+              "task-2-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-2-test"
+            ],
+            [
+              "task-2-test",
+              "task-2-impl"
+            ]
+          ],
+          "overlappingPairs": [
+            [
+              "task-1-test",
+              "task-2-test"
+            ],
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ]
+          ]
+        },
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00169-us-254-fix-sdw-run-dag-task-fences-can — Test Authoring (Core Logic & Foundation)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_dag_target_files.test.cjs",
+              "tests/sdw_dag_spec_named_target_files.test.cjs",
+              "tests/sdw_dag_micro.test.cjs",
+              "tests/sdw_00162_dag_chunk_and_config_check.test.cjs",
+              "tests/sdw_review_fix_fence_regression_tests.test.cjs",
+              "tests/sdw_run_evidence_schema.test.cjs",
+              "tests/sdw_task2_gates.test.cjs",
+              "tests/sdw_00169_write_set_coverage.test.cjs",
+              "tests/sdw_00169_task_write_set.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Make the DAG task fence a write fence, and make write-set coverage of the specification's Exact files an explicit Step 3 decision, so a spec-required file can no longer fall out of every task's fence and surface only as a Step 4 full-suite failure.",
+            "testPlan": "A specification lists `.sdw/config.json` in Exact files, no task write set contains it, and no waiver exists: expect Step 3 to fail (or to record the blocking advisory) naming the path, and expect no Step 4 dispatch that silently omits it.",
+            "contextPrompt": "You are authoring tests for Task 1 of \"00169-us-254-fix-sdw-run-dag-task-fences-can\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The sdw-run task and fixer prompts shall state the write-fence rule (read any project file, write only files in the task write set) with role segregation preserved, and shall contain no language presenting the fence as a read or territory restriction.\n- AC2: When Step 3 DAG generation finishes for a specification whose Exact files include a sync-owed template or config path, the system shall assign that path to at least one task write set, record it waived with a reason, or refuse Step 3 or record a blocking advisory surfaced at task dispatch.\n- AC3: When an implementation task finishes, the system shall reject a filesChanged entry outside the task write set and shall flag each Exact-files path inside the write set that the evidence neither changed nor waived.\n\nArchitectural Approach:\nMake the DAG task fence a write fence, and make write-set coverage of the specification's Exact files an explicit Step 3 decision, so a spec-required file can no longer fall out of every task's fence and surface only as a Step 4 full-suite failure.\n\nTest Plan:\nA specification lists `.sdw/config.json` in Exact files, no task write set contains it, and no waiver exists: expect Step 3 to fail (or to record the blocking advisory) naming the path, and expect no Step 4 dispatch that silently omits it."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00169-us-254-fix-sdw-run-dag-task-fences-can — Core Logic & Foundation",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              ".sdw/config.json",
+              "skills/sdw-run/templates/fixer-scope-fence.md",
+              "skills/sdw-run/templates/implementation-rules.md",
+              "skills/sdw-run/templates/test-author-instructions.md",
+              "skills/sdw-run/scripts/implementation_runner.cjs",
+              "skills/sdw-run/scripts/review_evaluator.cjs",
+              "skills/sdw-run/scripts/dag_planner.cjs",
+              "skills/sdw-run/scripts/artifact_writer.cjs",
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-run/scripts/evidence_validator.cjs",
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              ".sdw/specs/00159-us-232-feat-config-make-turbo-size-guar.md",
+              "skills/sdw-rules/scripts/sdw_rules.cjs",
+              "skills/sdw-spec/scripts/validate_spec.cjs",
+              ".sdw/specs/00169-us-254-fix-sdw-run-dag-task-fences-can.md",
+              "skills/sdw-memory/scripts/sdw_memory.cjs",
+              ".sdw/specs/constitution/area-sdw-run.md",
+              ".sdw/specs/constitution/area-general.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Make the DAG task fence a write fence, and make write-set coverage of the specification's Exact files an explicit Step 3 decision, so a spec-required file can no longer fall out of every task's fence and surface only as a Step 4 full-suite failure.",
+            "testPlan": "A specification lists `.sdw/config.json` in Exact files, no task write set contains it, and no waiver exists: expect Step 3 to fail (or to record the blocking advisory) naming the path, and expect no Step 4 dispatch that silently omits it.",
+            "contextPrompt": "You are implementing Task 1 for \"00169-us-254-fix-sdw-run-dag-task-fences-can\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The sdw-run task and fixer prompts shall state the write-fence rule (read any project file, write only files in the task write set) with role segregation preserved, and shall contain no language presenting the fence as a read or territory restriction.\n- AC2: When Step 3 DAG generation finishes for a specification whose Exact files include a sync-owed template or config path, the system shall assign that path to at least one task write set, record it waived with a reason, or refuse Step 3 or record a blocking advisory surfaced at task dispatch.\n- AC3: When an implementation task finishes, the system shall reject a filesChanged entry outside the task write set and shall flag each Exact-files path inside the write set that the evidence neither changed nor waived.\n\nArchitectural Approach:\nMake the DAG task fence a write fence, and make write-set coverage of the specification's Exact files an explicit Step 3 decision, so a spec-required file can no longer fall out of every task's fence and surface only as a Step 4 full-suite failure.\n\nTest Plan:\nA specification lists `.sdw/config.json` in Exact files, no task write set contains it, and no waiver exists: expect Step 3 to fail (or to record the blocking advisory) naming the path, and expect no Step 4 dispatch that silently omits it."
+          },
+          {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00169-us-254-fix-sdw-run-dag-task-fences-can — Test Authoring (Workflows & Integration)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC4",
+              "AC5"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_dag_target_files.test.cjs",
+              "tests/sdw_dag_spec_named_target_files.test.cjs",
+              "tests/sdw_dag_micro.test.cjs",
+              "tests/sdw_00162_dag_chunk_and_config_check.test.cjs",
+              "tests/sdw_review_fix_fence_regression_tests.test.cjs",
+              "tests/sdw_run_evidence_schema.test.cjs",
+              "tests/sdw_task2_gates.test.cjs",
+              "tests/sdw_00169_write_set_coverage.test.cjs",
+              "tests/sdw_00169_task_write_set.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Make the DAG task fence a write fence, and make write-set coverage of the specification's Exact files an explicit Step 3 decision, so a spec-required file can no longer fall out of every task's fence and surface only as a Step 4 full-suite failure.",
+            "testPlan": "A specification lists `.sdw/config.json` in Exact files, no task write set contains it, and no waiver exists: expect Step 3 to fail (or to record the blocking advisory) naming the path, and expect no Step 4 dispatch that silently omits it.",
+            "contextPrompt": "You are authoring tests for Task 2 of \"00169-us-254-fix-sdw-run-dag-task-fences-can\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: When a fixture specification mirroring 00162 is planned, the system shall produce DAG tasks whose write sets cover `.sdw/config.json` and shall keep the complete-coverage happy path passing.\n- AC5: The sdw-run system shall keep existing DAG and task-finish test expectations unchanged and pass the full npm test suite on Node 22.\n\nArchitectural Approach:\nMake the DAG task fence a write fence, and make write-set coverage of the specification's Exact files an explicit Step 3 decision, so a spec-required file can no longer fall out of every task's fence and surface only as a Step 4 full-suite failure.\n\nTest Plan:\nA specification lists `.sdw/config.json` in Exact files, no task write set contains it, and no waiver exists: expect Step 3 to fail (or to record the blocking advisory) naming the path, and expect no Step 4 dispatch that silently omits it."
+          },
+          {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00169-us-254-fix-sdw-run-dag-task-fences-can — Workflows & Integration",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC4",
+              "AC5"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              ".sdw/config.json",
+              "skills/sdw-run/templates/fixer-scope-fence.md",
+              "skills/sdw-run/templates/implementation-rules.md",
+              "skills/sdw-run/templates/test-author-instructions.md",
+              "skills/sdw-run/scripts/implementation_runner.cjs",
+              "skills/sdw-run/scripts/review_evaluator.cjs",
+              "skills/sdw-run/scripts/dag_planner.cjs",
+              "skills/sdw-run/scripts/artifact_writer.cjs",
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-run/scripts/evidence_validator.cjs",
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              ".sdw/specs/00159-us-232-feat-config-make-turbo-size-guar.md",
+              "skills/sdw-rules/scripts/sdw_rules.cjs",
+              "skills/sdw-spec/scripts/validate_spec.cjs",
+              ".sdw/specs/00169-us-254-fix-sdw-run-dag-task-fences-can.md",
+              "skills/sdw-memory/scripts/sdw_memory.cjs",
+              ".sdw/specs/constitution/area-sdw-run.md",
+              ".sdw/specs/constitution/area-general.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Make the DAG task fence a write fence, and make write-set coverage of the specification's Exact files an explicit Step 3 decision, so a spec-required file can no longer fall out of every task's fence and surface only as a Step 4 full-suite failure.",
+            "testPlan": "A specification lists `.sdw/config.json` in Exact files, no task write set contains it, and no waiver exists: expect Step 3 to fail (or to record the blocking advisory) naming the path, and expect no Step 4 dispatch that silently omits it.",
+            "contextPrompt": "You are implementing Task 2 for \"00169-us-254-fix-sdw-run-dag-task-fences-can\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: When a fixture specification mirroring 00162 is planned, the system shall produce DAG tasks whose write sets cover `.sdw/config.json` and shall keep the complete-coverage happy path passing.\n- AC5: The sdw-run system shall keep existing DAG and task-finish test expectations unchanged and pass the full npm test suite on Node 22.\n\nArchitectural Approach:\nMake the DAG task fence a write fence, and make write-set coverage of the specification's Exact files an explicit Step 3 decision, so a spec-required file can no longer fall out of every task's fence and surface only as a Step 4 full-suite failure.\n\nTest Plan:\nA specification lists `.sdw/config.json` in Exact files, no task write set contains it, and no waiver exists: expect Step 3 to fail (or to record the blocking advisory) naming the path, and expect no Step 4 dispatch that silently omits it."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00169-us-254-fix-sdw-run-dag-task-fences-can/run-1797420650566-00169-us-254-fix-sdw-run-dag-t/00169-us-254-fix-sdw-run-dag-task-fences-can-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00169-us-254-fix-sdw-run-dag-task-fences-can — Test Authoring (Core Logic & Foundation)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_dag_target_files.test.cjs",
+            "tests/sdw_dag_spec_named_target_files.test.cjs",
+            "tests/sdw_dag_micro.test.cjs",
+            "tests/sdw_00162_dag_chunk_and_config_check.test.cjs",
+            "tests/sdw_review_fix_fence_regression_tests.test.cjs",
+            "tests/sdw_run_evidence_schema.test.cjs",
+            "tests/sdw_task2_gates.test.cjs",
+            "tests/sdw_00169_write_set_coverage.test.cjs",
+            "tests/sdw_00169_task_write_set.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Make the DAG task fence a write fence, and make write-set coverage of the specification's Exact files an explicit Step 3 decision, so a spec-required file can no longer fall out of every task's fence and surface only as a Step 4 full-suite failure.",
+          "testPlan": "A specification lists `.sdw/config.json` in Exact files, no task write set contains it, and no waiver exists: expect Step 3 to fail (or to record the blocking advisory) naming the path, and expect no Step 4 dispatch that silently omits it.",
+          "contextPrompt": "You are authoring tests for Task 1 of \"00169-us-254-fix-sdw-run-dag-task-fences-can\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The sdw-run task and fixer prompts shall state the write-fence rule (read any project file, write only files in the task write set) with role segregation preserved, and shall contain no language presenting the fence as a read or territory restriction.\n- AC2: When Step 3 DAG generation finishes for a specification whose Exact files include a sync-owed template or config path, the system shall assign that path to at least one task write set, record it waived with a reason, or refuse Step 3 or record a blocking advisory surfaced at task dispatch.\n- AC3: When an implementation task finishes, the system shall reject a filesChanged entry outside the task write set and shall flag each Exact-files path inside the write set that the evidence neither changed nor waived.\n\nArchitectural Approach:\nMake the DAG task fence a write fence, and make write-set coverage of the specification's Exact files an explicit Step 3 decision, so a spec-required file can no longer fall out of every task's fence and surface only as a Step 4 full-suite failure.\n\nTest Plan:\nA specification lists `.sdw/config.json` in Exact files, no task write set contains it, and no waiver exists: expect Step 3 to fail (or to record the blocking advisory) naming the path, and expect no Step 4 dispatch that silently omits it."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00169-us-254-fix-sdw-run-dag-task-fences-can — Core Logic & Foundation",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            ".sdw/config.json",
+            "skills/sdw-run/templates/fixer-scope-fence.md",
+            "skills/sdw-run/templates/implementation-rules.md",
+            "skills/sdw-run/templates/test-author-instructions.md",
+            "skills/sdw-run/scripts/implementation_runner.cjs",
+            "skills/sdw-run/scripts/review_evaluator.cjs",
+            "skills/sdw-run/scripts/dag_planner.cjs",
+            "skills/sdw-run/scripts/artifact_writer.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/scripts/evidence_validator.cjs",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            ".sdw/specs/00159-us-232-feat-config-make-turbo-size-guar.md",
+            "skills/sdw-rules/scripts/sdw_rules.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            ".sdw/specs/00169-us-254-fix-sdw-run-dag-task-fences-can.md",
+            "skills/sdw-memory/scripts/sdw_memory.cjs",
+            ".sdw/specs/constitution/area-sdw-run.md",
+            ".sdw/specs/constitution/area-general.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Make the DAG task fence a write fence, and make write-set coverage of the specification's Exact files an explicit Step 3 decision, so a spec-required file can no longer fall out of every task's fence and surface only as a Step 4 full-suite failure.",
+          "testPlan": "A specification lists `.sdw/config.json` in Exact files, no task write set contains it, and no waiver exists: expect Step 3 to fail (or to record the blocking advisory) naming the path, and expect no Step 4 dispatch that silently omits it.",
+          "contextPrompt": "You are implementing Task 1 for \"00169-us-254-fix-sdw-run-dag-task-fences-can\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The sdw-run task and fixer prompts shall state the write-fence rule (read any project file, write only files in the task write set) with role segregation preserved, and shall contain no language presenting the fence as a read or territory restriction.\n- AC2: When Step 3 DAG generation finishes for a specification whose Exact files include a sync-owed template or config path, the system shall assign that path to at least one task write set, record it waived with a reason, or refuse Step 3 or record a blocking advisory surfaced at task dispatch.\n- AC3: When an implementation task finishes, the system shall reject a filesChanged entry outside the task write set and shall flag each Exact-files path inside the write set that the evidence neither changed nor waived.\n\nArchitectural Approach:\nMake the DAG task fence a write fence, and make write-set coverage of the specification's Exact files an explicit Step 3 decision, so a spec-required file can no longer fall out of every task's fence and surface only as a Step 4 full-suite failure.\n\nTest Plan:\nA specification lists `.sdw/config.json` in Exact files, no task write set contains it, and no waiver exists: expect Step 3 to fail (or to record the blocking advisory) naming the path, and expect no Step 4 dispatch that silently omits it."
+        },
+        {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00169-us-254-fix-sdw-run-dag-task-fences-can — Test Authoring (Workflows & Integration)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC4",
+            "AC5"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_dag_target_files.test.cjs",
+            "tests/sdw_dag_spec_named_target_files.test.cjs",
+            "tests/sdw_dag_micro.test.cjs",
+            "tests/sdw_00162_dag_chunk_and_config_check.test.cjs",
+            "tests/sdw_review_fix_fence_regression_tests.test.cjs",
+            "tests/sdw_run_evidence_schema.test.cjs",
+            "tests/sdw_task2_gates.test.cjs",
+            "tests/sdw_00169_write_set_coverage.test.cjs",
+            "tests/sdw_00169_task_write_set.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Make the DAG task fence a write fence, and make write-set coverage of the specification's Exact files an explicit Step 3 decision, so a spec-required file can no longer fall out of every task's fence and surface only as a Step 4 full-suite failure.",
+          "testPlan": "A specification lists `.sdw/config.json` in Exact files, no task write set contains it, and no waiver exists: expect Step 3 to fail (or to record the blocking advisory) naming the path, and expect no Step 4 dispatch that silently omits it.",
+          "contextPrompt": "You are authoring tests for Task 2 of \"00169-us-254-fix-sdw-run-dag-task-fences-can\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: When a fixture specification mirroring 00162 is planned, the system shall produce DAG tasks whose write sets cover `.sdw/config.json` and shall keep the complete-coverage happy path passing.\n- AC5: The sdw-run system shall keep existing DAG and task-finish test expectations unchanged and pass the full npm test suite on Node 22.\n\nArchitectural Approach:\nMake the DAG task fence a write fence, and make write-set coverage of the specification's Exact files an explicit Step 3 decision, so a spec-required file can no longer fall out of every task's fence and surface only as a Step 4 full-suite failure.\n\nTest Plan:\nA specification lists `.sdw/config.json` in Exact files, no task write set contains it, and no waiver exists: expect Step 3 to fail (or to record the blocking advisory) naming the path, and expect no Step 4 dispatch that silently omits it."
+        },
+        {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00169-us-254-fix-sdw-run-dag-task-fences-can — Workflows & Integration",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC4",
+            "AC5"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            ".sdw/config.json",
+            "skills/sdw-run/templates/fixer-scope-fence.md",
+            "skills/sdw-run/templates/implementation-rules.md",
+            "skills/sdw-run/templates/test-author-instructions.md",
+            "skills/sdw-run/scripts/implementation_runner.cjs",
+            "skills/sdw-run/scripts/review_evaluator.cjs",
+            "skills/sdw-run/scripts/dag_planner.cjs",
+            "skills/sdw-run/scripts/artifact_writer.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/scripts/evidence_validator.cjs",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            ".sdw/specs/00159-us-232-feat-config-make-turbo-size-guar.md",
+            "skills/sdw-rules/scripts/sdw_rules.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            ".sdw/specs/00169-us-254-fix-sdw-run-dag-task-fences-can.md",
+            "skills/sdw-memory/scripts/sdw_memory.cjs",
+            ".sdw/specs/constitution/area-sdw-run.md",
+            ".sdw/specs/constitution/area-general.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Make the DAG task fence a write fence, and make write-set coverage of the specification's Exact files an explicit Step 3 decision, so a spec-required file can no longer fall out of every task's fence and surface only as a Step 4 full-suite failure.",
+          "testPlan": "A specification lists `.sdw/config.json` in Exact files, no task write set contains it, and no waiver exists: expect Step 3 to fail (or to record the blocking advisory) naming the path, and expect no Step 4 dispatch that silently omits it.",
+          "contextPrompt": "You are implementing Task 2 for \"00169-us-254-fix-sdw-run-dag-task-fences-can\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: When a fixture specification mirroring 00162 is planned, the system shall produce DAG tasks whose write sets cover `.sdw/config.json` and shall keep the complete-coverage happy path passing.\n- AC5: The sdw-run system shall keep existing DAG and task-finish test expectations unchanged and pass the full npm test suite on Node 22.\n\nArchitectural Approach:\nMake the DAG task fence a write fence, and make write-set coverage of the specification's Exact files an explicit Step 3 decision, so a spec-required file can no longer fall out of every task's fence and surface only as a Step 4 full-suite failure.\n\nTest Plan:\nA specification lists `.sdw/config.json` in Exact files, no task write set contains it, and no waiver exists: expect Step 3 to fail (or to record the blocking advisory) naming the path, and expect no Step 4 dispatch that silently omits it."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-16T12:04:03.548Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00169-us-254-fix-sdw-run-dag-task-fences-can — Test Authoring (Core Logic & Foundation)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00169-us-254-fix-sdw-run-dag-task-fences-can/run-1797420650566-00169-us-254-fix-sdw-run-dag-t/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00169-us-254-fix-sdw-run-dag-task-fences-can/run-1797420650566-00169-us-254-fix-sdw-run-dag-t/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-16T11:31:01.141Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/hy4-flash",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "6761ea89fca09fe74fdd6f6bab223fe2227b2d09",
+            "checkpointTag": "sdw-checkpoint-run-1797420650566-00169-us-254-fix-sdw-run-dag-t-task-1-test",
+            "filesChanged": [
+              "tests/sdw_00169_write_set_coverage.test.cjs",
+              "tests/sdw_00169_task_write_set.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "Authored two failing-first test files covering AC1 (write-fence wording in task and fixer prompts with role segregation), AC2 (Exact-files parser and Step 3 coverage decision for an unassigned .sdw/config.json), and AC3 (task-finish rejection of out-of-set files with distinct-error retries and flagging of unaddressed in-set Exact paths). Production code and all pre-existing tests were left untouched; the 10 failures are the intended TDD red state for the implementation task to turn green.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-16T11:37:27.512Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00169-us-254-fix-sdw-run-dag-task-fences-can — Core Logic & Foundation",
+            "status": "completed",
+            "promptPath": ".sdw/state/00169-us-254-fix-sdw-run-dag-task-fences-can/run-1797420650566-00169-us-254-fix-sdw-run-dag-t/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00169-us-254-fix-sdw-run-dag-task-fences-can/run-1797420650566-00169-us-254-fix-sdw-run-dag-t/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-16T11:37:37.361Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/deepseek-v4.1-flash",
+            "effort": "default",
+            "requestedEffort": "default",
+            "effectiveEffort": "default",
+            "exactFileFlags": [
+              {
+                "path": "skills/sdw-run/scripts/review_evaluator.cjs",
+                "reason": "Exact file inside the task write set was neither changed nor waived"
+              },
+              {
+                "path": "skills/sdw-run/references/orchestrator_protocol.md",
+                "reason": "Exact file inside the task write set was neither changed nor waived"
+              }
+            ],
+            "commitSha": "88cca6e871c28ca3ea0671256c13e7431f99a35b",
+            "checkpointTag": "sdw-checkpoint-run-1797420650566-00169-us-254-fix-sdw-run-dag-t-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-run/scripts/artifact_writer.cjs",
+              "skills/sdw-run/scripts/dag_planner.cjs",
+              "skills/sdw-run/scripts/evidence_validator.cjs",
+              "skills/sdw-run/scripts/implementation_runner.cjs",
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              "skills/sdw-run/templates/fixer-scope-fence.md",
+              "skills/sdw-run/templates/implementation-rules.md",
+              "skills/sdw-run/templates/test-author-instructions.md"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "AC1-AC3 implemented: task/fixer prompt templates and Scope Fence block state a write-only fence (read any project file, write only the task write set) with role segregation intact; dag_planner adds extractExactFiles and Step 3 Exact-files coverage that refuses uncovered paths while artifact_writer records the coverage table; evidence_validator adds validateWriteSet and cmdTaskFinish rejects out-of-set filesChanged entries and flags unaddressed in-write-set Exact files. Invariants considered: normalized project-relative paths (backslashes/leading ./), declaration-order dedup, pathless legacy plans with empty write sets, refine/noChange empty-filesChanged allowances, legacy states without exactFileCoverage, and unchanged validateFixScope fixer behavior. Sibling writers/consumers checked: sdw_run Step 3 state/artifact writer, dispatchNextTask prompt/envelope consumption of targetFiles, implementation_runner templates, review_evaluator buildFixerPrompt/validateFixScope, evidence_validator validateEvidence/File; no other producers of exactFileCoverage, writeSetViolations, or exactFileFlags found. Corpus check over 172 in-repo specs: 25 Exact-files declarations, 207 normalized paths, 0 anomalous tokens; no prior parser existed, diff count 0 against fixtures. Host follow-up: updated orchestrator_protocol.md with the write-fence, Exact-files coverage, and task-finish write-set contract; waived review_evaluator.cjs with a recorded reason because buildFixerPrompt renders the updated fixer-scope-fence template and has no stale read/territory wording.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-16T11:48:13.354Z"
+          },
+          "task-2-test": {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00169-us-254-fix-sdw-run-dag-task-fences-can — Test Authoring (Workflows & Integration)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00169-us-254-fix-sdw-run-dag-task-fences-can/run-1797420650566-00169-us-254-fix-sdw-run-dag-t/task-task-2-test.prompt.md",
+            "evidencePath": ".sdw/state/00169-us-254-fix-sdw-run-dag-task-fences-can/run-1797420650566-00169-us-254-fix-sdw-run-dag-t/task-task-2-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "sequence": 3,
+            "dispatchedAt": "2026-12-16T11:48:26.575Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/hy4-flash",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "exactFileFlags": [
+              {
+                "path": "tests/sdw_00169_write_set_coverage.test.cjs",
+                "reason": "Exact file inside the task write set was neither changed nor waived"
+              },
+              {
+                "path": "tests/sdw_00169_task_write_set.test.cjs",
+                "reason": "Exact file inside the task write set was neither changed nor waived"
+              }
+            ],
+            "commitSha": "33bf616b904451e572c340a0c3a4bab7f8a2f4f4",
+            "checkpointTag": "sdw-checkpoint-run-1797420650566-00169-us-254-fix-sdw-run-dag-t-task-2-test",
+            "filesChanged": [
+              "tests/sdw_00169_dag_config_fixture.test.cjs"
+            ],
+            "acIds": [
+              "AC4",
+              "AC5"
+            ],
+            "summary": "Added tests/sdw_00169_dag_config_fixture.test.cjs with 8 AC4 tests: a fixture mirroring 00162 whose DAG write sets cover .sdw/config.json, complete-coverage happy path, byte-stable/deduplicated coverage table, Step 3 artifact coverage row, n/a fallback for a spec with no Exact files, uncovered-path refusal boundary, and the 00116 AC8 config/schema sync invariant. AC5 verified by unchanged existing DAG/task-finish expectations (102/102 focused) and a green full npm test on Node 22 (2203 pass, 1 pre-existing skip).",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-16T11:55:28.166Z"
+          },
+          "task-2-impl": {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00169-us-254-fix-sdw-run-dag-task-fences-can — Workflows & Integration",
+            "status": "completed",
+            "promptPath": ".sdw/state/00169-us-254-fix-sdw-run-dag-task-fences-can/run-1797420650566-00169-us-254-fix-sdw-run-dag-t/task-task-2-impl.prompt.md",
+            "evidencePath": ".sdw/state/00169-us-254-fix-sdw-run-dag-task-fences-can/run-1797420650566-00169-us-254-fix-sdw-run-dag-t/task-task-2-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "sequence": 4,
+            "dispatchedAt": "2026-12-16T11:55:38.133Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/deepseek-v4.1-flash",
+            "effort": "default",
+            "requestedEffort": "default",
+            "effectiveEffort": "default",
+            "commitSha": "33bf616b904451e572c340a0c3a4bab7f8a2f4f4",
+            "checkpointTag": null,
+            "filesChanged": [],
+            "acIds": [
+              "AC4",
+              "AC5"
+            ],
+            "summary": "No production change required: re-verified AC4 (tests/sdw_00169_dag_config_fixture.test.cjs 8/8 plus 00169 focused tests 20/20) and AC5 (existing DAG/task-finish 82/82 and full npm test 2203 pass, 0 fail, 1 pre-existing skip on Node 22) against the current tree; all passing behavior was delivered by task-1-impl and task-2-test. Invariants considered: producers/consumers of task write sets (dagPlanner.generateDagPlan targetFiles, implementation_runner prompt builder, review_evaluator.validateFixScope unchanged), sibling writers of Step 3 artifact/state and task-finish evidence validation (sdw_run.cjs + evidence_validator.cjs + artifact_writer.cjs verified via tests), and normalized/deduplicated Exact-path coverage ordering; no inference/classification logic changed, so no differential corpus diff applies (diff count 0).",
+            "evidenceStatus": "success",
+            "noChange": true,
+            "noChangeReason": "AC4 and AC5 are already satisfied on the current tree: task-1-impl landed the write-fence and Exact-files coverage production behavior, task-2-test landed tests/sdw_00169_dag_config_fixture.test.cjs (8/8 AC4 tests pass), existing DAG/task-finish expectations remain green, and the full npm test suite passes on Node 22 (2203 pass, 0 fail, 1 pre-existing skip). Re-verified against the actual tree; no production gap in AC4/AC5 required an additional edit.",
+            "completedAt": "2026-12-16T12:01:03.627Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 179902,
+            "scope": "affected",
+            "fallbackReason": "shared-delta",
+            "selected": [],
+            "total": 132,
+            "selectorMs": 291
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00169-us-254-fix-sdw-run-dag-task-fences-can — Test Authoring (Core Logic & Foundation)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00169-us-254-fix-sdw-run-dag-task-fences-can/run-1797420650566-00169-us-254-fix-sdw-run-dag-t/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00169-us-254-fix-sdw-run-dag-task-fences-can/run-1797420650566-00169-us-254-fix-sdw-run-dag-t/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-16T11:31:01.141Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/hy4-flash",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "6761ea89fca09fe74fdd6f6bab223fe2227b2d09",
+          "checkpointTag": "sdw-checkpoint-run-1797420650566-00169-us-254-fix-sdw-run-dag-t-task-1-test",
+          "filesChanged": [
+            "tests/sdw_00169_write_set_coverage.test.cjs",
+            "tests/sdw_00169_task_write_set.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "Authored two failing-first test files covering AC1 (write-fence wording in task and fixer prompts with role segregation), AC2 (Exact-files parser and Step 3 coverage decision for an unassigned .sdw/config.json), and AC3 (task-finish rejection of out-of-set files with distinct-error retries and flagging of unaddressed in-set Exact paths). Production code and all pre-existing tests were left untouched; the 10 failures are the intended TDD red state for the implementation task to turn green.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-16T11:37:27.512Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00169-us-254-fix-sdw-run-dag-task-fences-can — Core Logic & Foundation",
+          "status": "completed",
+          "promptPath": ".sdw/state/00169-us-254-fix-sdw-run-dag-task-fences-can/run-1797420650566-00169-us-254-fix-sdw-run-dag-t/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00169-us-254-fix-sdw-run-dag-task-fences-can/run-1797420650566-00169-us-254-fix-sdw-run-dag-t/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-16T11:37:37.361Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/deepseek-v4.1-flash",
+          "effort": "default",
+          "requestedEffort": "default",
+          "effectiveEffort": "default",
+          "exactFileFlags": [
+            {
+              "path": "skills/sdw-run/scripts/review_evaluator.cjs",
+              "reason": "Exact file inside the task write set was neither changed nor waived"
+            },
+            {
+              "path": "skills/sdw-run/references/orchestrator_protocol.md",
+              "reason": "Exact file inside the task write set was neither changed nor waived"
+            }
+          ],
+          "commitSha": "88cca6e871c28ca3ea0671256c13e7431f99a35b",
+          "checkpointTag": "sdw-checkpoint-run-1797420650566-00169-us-254-fix-sdw-run-dag-t-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-run/scripts/artifact_writer.cjs",
+            "skills/sdw-run/scripts/dag_planner.cjs",
+            "skills/sdw-run/scripts/evidence_validator.cjs",
+            "skills/sdw-run/scripts/implementation_runner.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "skills/sdw-run/templates/fixer-scope-fence.md",
+            "skills/sdw-run/templates/implementation-rules.md",
+            "skills/sdw-run/templates/test-author-instructions.md"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "AC1-AC3 implemented: task/fixer prompt templates and Scope Fence block state a write-only fence (read any project file, write only the task write set) with role segregation intact; dag_planner adds extractExactFiles and Step 3 Exact-files coverage that refuses uncovered paths while artifact_writer records the coverage table; evidence_validator adds validateWriteSet and cmdTaskFinish rejects out-of-set filesChanged entries and flags unaddressed in-write-set Exact files. Invariants considered: normalized project-relative paths (backslashes/leading ./), declaration-order dedup, pathless legacy plans with empty write sets, refine/noChange empty-filesChanged allowances, legacy states without exactFileCoverage, and unchanged validateFixScope fixer behavior. Sibling writers/consumers checked: sdw_run Step 3 state/artifact writer, dispatchNextTask prompt/envelope consumption of targetFiles, implementation_runner templates, review_evaluator buildFixerPrompt/validateFixScope, evidence_validator validateEvidence/File; no other producers of exactFileCoverage, writeSetViolations, or exactFileFlags found. Corpus check over 172 in-repo specs: 25 Exact-files declarations, 207 normalized paths, 0 anomalous tokens; no prior parser existed, diff count 0 against fixtures. Host follow-up: updated orchestrator_protocol.md with the write-fence, Exact-files coverage, and task-finish write-set contract; waived review_evaluator.cjs with a recorded reason because buildFixerPrompt renders the updated fixer-scope-fence template and has no stale read/territory wording.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-16T11:48:13.354Z"
+        },
+        "task-2-test": {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00169-us-254-fix-sdw-run-dag-task-fences-can — Test Authoring (Workflows & Integration)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00169-us-254-fix-sdw-run-dag-task-fences-can/run-1797420650566-00169-us-254-fix-sdw-run-dag-t/task-task-2-test.prompt.md",
+          "evidencePath": ".sdw/state/00169-us-254-fix-sdw-run-dag-task-fences-can/run-1797420650566-00169-us-254-fix-sdw-run-dag-t/task-task-2-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "sequence": 3,
+          "dispatchedAt": "2026-12-16T11:48:26.575Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/hy4-flash",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "exactFileFlags": [
+            {
+              "path": "tests/sdw_00169_write_set_coverage.test.cjs",
+              "reason": "Exact file inside the task write set was neither changed nor waived"
+            },
+            {
+              "path": "tests/sdw_00169_task_write_set.test.cjs",
+              "reason": "Exact file inside the task write set was neither changed nor waived"
+            }
+          ],
+          "commitSha": "33bf616b904451e572c340a0c3a4bab7f8a2f4f4",
+          "checkpointTag": "sdw-checkpoint-run-1797420650566-00169-us-254-fix-sdw-run-dag-t-task-2-test",
+          "filesChanged": [
+            "tests/sdw_00169_dag_config_fixture.test.cjs"
+          ],
+          "acIds": [
+            "AC4",
+            "AC5"
+          ],
+          "summary": "Added tests/sdw_00169_dag_config_fixture.test.cjs with 8 AC4 tests: a fixture mirroring 00162 whose DAG write sets cover .sdw/config.json, complete-coverage happy path, byte-stable/deduplicated coverage table, Step 3 artifact coverage row, n/a fallback for a spec with no Exact files, uncovered-path refusal boundary, and the 00116 AC8 config/schema sync invariant. AC5 verified by unchanged existing DAG/task-finish expectations (102/102 focused) and a green full npm test on Node 22 (2203 pass, 1 pre-existing skip).",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-16T11:55:28.166Z"
+        },
+        "task-2-impl": {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00169-us-254-fix-sdw-run-dag-task-fences-can — Workflows & Integration",
+          "status": "completed",
+          "promptPath": ".sdw/state/00169-us-254-fix-sdw-run-dag-task-fences-can/run-1797420650566-00169-us-254-fix-sdw-run-dag-t/task-task-2-impl.prompt.md",
+          "evidencePath": ".sdw/state/00169-us-254-fix-sdw-run-dag-task-fences-can/run-1797420650566-00169-us-254-fix-sdw-run-dag-t/task-task-2-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "sequence": 4,
+          "dispatchedAt": "2026-12-16T11:55:38.133Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/deepseek-v4.1-flash",
+          "effort": "default",
+          "requestedEffort": "default",
+          "effectiveEffort": "default",
+          "commitSha": "33bf616b904451e572c340a0c3a4bab7f8a2f4f4",
+          "checkpointTag": null,
+          "filesChanged": [],
+          "acIds": [
+            "AC4",
+            "AC5"
+          ],
+          "summary": "No production change required: re-verified AC4 (tests/sdw_00169_dag_config_fixture.test.cjs 8/8 plus 00169 focused tests 20/20) and AC5 (existing DAG/task-finish 82/82 and full npm test 2203 pass, 0 fail, 1 pre-existing skip on Node 22) against the current tree; all passing behavior was delivered by task-1-impl and task-2-test. Invariants considered: producers/consumers of task write sets (dagPlanner.generateDagPlan targetFiles, implementation_runner prompt builder, review_evaluator.validateFixScope unchanged), sibling writers of Step 3 artifact/state and task-finish evidence validation (sdw_run.cjs + evidence_validator.cjs + artifact_writer.cjs verified via tests), and normalized/deduplicated Exact-path coverage ordering; no inference/classification logic changed, so no differential corpus diff applies (diff count 0).",
+          "evidenceStatus": "success",
+          "noChange": true,
+          "noChangeReason": "AC4 and AC5 are already satisfied on the current tree: task-1-impl landed the write-fence and Exact-files coverage production behavior, task-2-test landed tests/sdw_00169_dag_config_fixture.test.cjs (8/8 AC4 tests pass), existing DAG/task-finish expectations remain green, and the full npm test suite passes on Node 22 (2203 pass, 0 fail, 1 pre-existing skip). Re-verified against the actual tree; no production gap in AC4/AC5 required an additional edit.",
+          "completedAt": "2026-12-16T12:01:03.627Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 179902,
+          "scope": "affected",
+          "fallbackReason": "shared-delta",
+          "selected": [],
+          "total": 132,
+          "selectorMs": 291
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 4,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {},
+          "head": "33bf616b904451e572c340a0c3a4bab7f8a2f4f4"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-16T12:04:03.774Z",
+      "completedAt": "2026-12-16T12:17:20.303Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 9,
+        "totalAcs": 5,
+        "verifiedCount": 5,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "The sdw-run task and fixer prompts shall state the write-fence rule (read any project file, write only files in the task write set) with role segregation preserved, and shall contain no language presenting the fence as a read or territory restriction.",
+            "evidence": "skills/sdw-run/scripts/implementation_runner.cjs:213 states the write fence (read any project file, write only the task write set, role segregation preserved); skills/sdw-run/templates/fixer-scope-fence.md:2 replaces the 'strictly enclosed' territory wording; skills/sdw-run/templates/implementation-rules.md:4 and skills/sdw-run/templates/test-author-instructions.md:2 align; rendered task and fixer prompts carry no read-restriction wording (tests/sdw_00169_task_write_set.test.cjs:57-130 pass)."
+          },
+          {
+            "id": "AC2",
+            "text": "When Step 3 DAG generation finishes for a specification whose Exact files include a sync-owed template or config path, the system shall assign that path to at least one task write set, record it waived with a reason, or refuse Step 3 or record a blocking advisory surfaced at task dispatch.",
+            "evidence": "skills/sdw-run/scripts/dag_planner.cjs:227 extractExactFiles, :632-663 coverage table, :642-651 exact-files-uncovered refusal naming missingExactFiles; skills/sdw-run/scripts/sdw_run.cjs:2144-2150 refuses Step 3 via refuseDagPlan before dispatch; skills/sdw-run/scripts/artifact_writer.cjs:161-176 renders the coverage table; tests/sdw_00169_write_set_coverage.test.cjs:63-120 pass."
+          },
+          {
+            "id": "AC3",
+            "text": "When an implementation task finishes, the system shall reject a filesChanged entry outside the task write set and shall flag each Exact-files path inside the write set that the evidence neither changed nor waived.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4541-4565 rejects out-of-set filesChanged entries and leaves the task dispatched; :4566-4620 flags in-set Exact files neither changed nor waived (exactFileWaivers with non-empty reason accepted); shared helper skills/sdw-run/scripts/evidence_validator.cjs:61 validateWriteSet enforces role segregation; tests/sdw_00169_task_write_set.test.cjs:258-323 pass, and the live run recorded flags/waivers on task-1-impl and task-2-test."
+          },
+          {
+            "id": "AC4",
+            "text": "When a fixture specification mirroring 00162 is planned, the system shall produce DAG tasks whose write sets cover `.sdw/config.json` and shall keep the complete-coverage happy path passing.",
+            "evidence": "tests/sdw_00169_dag_config_fixture.test.cjs:86-111 assert a 00162-shaped fixture plans tasks whose write sets include .sdw/config.json and a stable assigned coverage row; :149-175 assert the Step 3 artifact table; :176-195 the no-Exact-files n/a happy path; :196-207 the uncovered-refusal boundary; :208-234 the 00116 AC8 sync invariant. All pass."
+          },
+          {
+            "id": "AC5",
+            "text": "The sdw-run system shall keep existing DAG and task-finish test expectations unchanged and pass the full npm test suite on Node 22.",
+            "evidence": "npm test on Node 22.23.5: 2204 tests, 2203 pass, 0 fail, 1 skipped; the only existing-test edit is three intentional golden prompt hash pins in tests/sdw_run_prompt_templates.test.cjs:73-179, a pure consequence of the AC1 wording change (no DAG or task-finish expectations changed)."
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          "skills/sdw-run/references/orchestrator_protocol.md",
+          "skills/sdw-run/scripts/artifact_writer.cjs",
+          "skills/sdw-run/scripts/dag_planner.cjs",
+          "skills/sdw-run/scripts/evidence_validator.cjs",
+          "skills/sdw-run/scripts/implementation_runner.cjs",
+          "skills/sdw-run/scripts/sdw_run.cjs",
+          "skills/sdw-run/templates/fixer-scope-fence.md",
+          "skills/sdw-run/templates/implementation-rules.md",
+          "skills/sdw-run/templates/test-author-instructions.md",
+          "tests/sdw_00169_dag_config_fixture.test.cjs",
+          "tests/sdw_00169_task_write_set.test.cjs",
+          "tests/sdw_00169_write_set_coverage.test.cjs",
+          "tests/sdw_run_prompt_templates.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/subq-savant-1.4-free",
+          "provider": null,
+          "effort": "low",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "All 5 ACs verified strictly (score 10). Caveats: AC2's waiver alternative is unreachable from Step 3 (the refusal path satisfies the disjunction), turbo/refine paths skip coverage by design, and the AC4 fixture supplies .sdw/config.json in its default targetFiles so it pins the coverage/refusal machinery rather than planner inference. No test asserts a waived in-set Exact path is accepted (a spec Done-when), though the live run did exercise it. Scope is clean: only sdw-run skill files and tests changed; docs updated in orchestrator_protocol.md; sdw_rules doctor passes (15 skills, 0 violations); no read-territory language remains in the task/fixer fences.",
+          "diffBytes": 55761,
+          "diffTruncated": false
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 9/10). 5/5 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/implementation_runner.cjs:213 states the write fence (read any project file, write only the task write set, role segregation preserved); skills/sdw-run/templates/fixer-scope-fence.md:2 replaces the 'strictly enclosed' territory wording; skills/sdw-run/templates/implementation-rules.md:4 and skills/sdw-run/templates/test-author-instructions.md:2 align; rendered task and fixer prompts carry no read-restriction wording (tests/sdw_00169_task_write_set.test.cjs:57-130 pass)."
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/dag_planner.cjs:227 extractExactFiles, :632-663 coverage table, :642-651 exact-files-uncovered refusal naming missingExactFiles; skills/sdw-run/scripts/sdw_run.cjs:2144-2150 refuses Step 3 via refuseDagPlan before dispatch; skills/sdw-run/scripts/artifact_writer.cjs:161-176 renders the coverage table; tests/sdw_00169_write_set_coverage.test.cjs:63-120 pass."
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4541-4565 rejects out-of-set filesChanged entries and leaves the task dispatched; :4566-4620 flags in-set Exact files neither changed nor waived (exactFileWaivers with non-empty reason accepted); shared helper skills/sdw-run/scripts/evidence_validator.cjs:61 validateWriteSet enforces role segregation; tests/sdw_00169_task_write_set.test.cjs:258-323 pass, and the live run recorded flags/waivers on task-1-impl and task-2-test."
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": "tests/sdw_00169_dag_config_fixture.test.cjs:86-111 assert a 00162-shaped fixture plans tasks whose write sets include .sdw/config.json and a stable assigned coverage row; :149-175 assert the Step 3 artifact table; :176-195 the no-Exact-files n/a happy path; :196-207 the uncovered-refusal boundary; :208-234 the 00116 AC8 sync invariant. All pass."
+            },
+            {
+              "id": "AC5",
+              "verdict": "verified",
+              "evidence": "npm test on Node 22.23.5: 2204 tests, 2203 pass, 0 fail, 1 skipped; the only existing-test edit is three intentional golden prompt hash pins in tests/sdw_run_prompt_templates.test.cjs:73-179, a pure consequence of the AC1 wording change (no DAG or task-finish expectations changed)."
+            }
+          ],
+          "qualitativeFindings": {
+            "quality": "Sound. The two task-finish rejections are distinct, name the offending paths, save state, and leave the task dispatched for retry; the run itself exercised them (2 flags plus waivers on task-1-impl, 2 flags plus waivers on task-2-test) with non-empty reasons. Caveats: exactFileFlags stay on completed task records after a successful waived retry (stale audit data), and the refused Step 3 path records coverage only in run state, not in a Step 3 artifact, while orchestrator_protocol.md says both.",
+            "simplicity": "Mostly YAGNI-clean. Minor excess: exactFileCoverage.advisories is always empty, planner waiver inputs (opts.exactFileWaivers/opts.waivers) are never supplied by Step 3 so the waived status is only reachable in direct planner tests, and the waiver-collection logic is duplicated between dag_planner.cjs and sdw_run.cjs. No overengineering in the enforcement path.",
+            "performance": "Negligible overhead: one linear scan of the spec text, an O(tasks x files) coverage comparison, and one additional spec read at task finish. No new subprocesses or heavy work."
+          },
+          "notes": "All 5 ACs verified strictly (score 10). Caveats: AC2's waiver alternative is unreachable from Step 3 (the refusal path satisfies the disjunction), turbo/refine paths skip coverage by design, and the AC4 fixture supplies .sdw/config.json in its default targetFiles so it pins the coverage/refusal machinery rather than planner inference. No test asserts a waived in-set Exact path is accepted (a spec Done-when), though the live run did exercise it. Scope is clean: only sdw-run skill files and tests changed; docs updated in orchestrator_protocol.md; sdw_rules doctor passes (15 skills, 0 violations); no read-territory language remains in the task/fixer fences."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00169-us-254-fix-sdw-run-dag-task-fences-can/run-1797420650566-00169-us-254-fix-sdw-run-dag-t/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00169-us-254-fix-sdw-run-dag-task-fences-can/run-1797420650566-00169-us-254-fix-sdw-run-dag-t/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4",
+          "AC5"
+        ],
+        "judgedAt": "2026-12-16T12:17:20.301Z"
+      },
+      "artifact": ".sdw/state/00169-us-254-fix-sdw-run-dag-task-fences-can/run-1797420650566-00169-us-254-fix-sdw-run-dag-t/00169-us-254-fix-sdw-run-dag-task-fences-can-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-16T12:17:20.824Z",
+      "completedAt": "2026-12-16T12:17:21.034Z",
+      "output": {
+        "deliveryCommit": "41fa2997c77f4a483fed0470368fb4969e5b6dc1",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [],
+        "summary": "Round 2 clean. All round-1 findings are fixed in commit 9c271e1 and verified against the actual diff, not the fixer report. CR-001 (blocking): cmdTaskFinish now builds previousTaskRecord as a shallow copy and deletes writeSetViolations, exactFileFlags, and branchGuard before spreading into the completed record (sdw_run.cjs:4801-4811); grep confirms those are the only three rejection-marker assignment sites (4451/4454, 4575/4581, 4627/4633), and a new regression test exercises reject -> reject -> waived retry -> completed and asserts the completed record carries no stale markers. CR-002: dag_planner.cjs removes the unreachable waiverMap/advisories branches; exact-file coverage is now assignment-only with refusal (exact-files-uncovered) as the sole live AC2 posture, state.exactFileCoverage is persisted in both cmdRun and refuseDagPlan, and refusal wording changed to assign-or-split. No remaining consumer reads exactFileCoverage.advisories or status 'waived' inside sdw-run (grep clean; artifact_writer's waiverReason column is legacy-tolerant). Spec line 51 explicitly accepts refusal for AC2. CR-003: refuseDagPlan writes a failed Step 3 artifact when plan.exactFileCoverage exists (sdw_run.cjs:1434-1454), passes the artifact path to updateStepState (state_manager.cjs:289,321-323 stores stepObj.artifact), and records top-level exactFileCoverage; verified by a new end-to-end cmdRun refusal test covering state + artifact contents + Status: failed. CR-004: the tautological self-generated sync test was replaced with the real 00116 AC8 invariant extracted verbatim into tests/fixtures/config_schema_sync.cjs and imported by both the governance suite and the 00169 fixture test; the fixture copies the real schemas, proves the checker flags a missing dag key (/dag/), and passes once dag is restored. Checks: AC1 write-fence wording and role segregation intact (template diffs only reword scope lines); AC3 write-set gate and Exact-files flag intact; AC4 happy path green; AC5 full npm test 2206 pass / 1 skip / 0 fail on Node v22.23.5, focused 65/65, sdw-rules doctor 0 violations, spec validate PASS. Scope confined to 8 files already named in the spec's Exact files; no drift, no weakened tests (branch-guard tests strengthened and intact); golden prompt hashes untouched by the fix commit; new tests/fixtures/config_schema_sync.cjs is an established-fixture pattern (joins judge_env.cjs/judge_stub.cjs/models.txt) and is not a .test.cjs auto-target. Working tree remained clean throughout (strict read-only honored). One pre-existing, non-blocking observation carried forward from round-1 CR-002 and consciously left by the documented remedy: task-finish waivers are still worker-supplied evidence (sdw_run.cjs:4600-4621) even though spec line 52 says the orchestrator records waivers; it affects no AC, is not introduced or worsened by this fix, and is recorded only here for transparency. Memo bootstrap ran (0 active traps; 4 decisions, none applicable).",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 2,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": false,
+                "blockingCount": 1,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "state-transition-consistency",
+                    "file": "skills/sdw-run/scripts/sdw_run.cjs",
+                    "line": 4783,
+                    "evidence": "A rejected task finish writes rejection markers onto the task record: writeSetViolations at line 4560 and exactFileFlags at line 4612 (each forcing status to 'dispatched'). When the corrected retry succeeds, the completion assignment at line 4783 spreads the existing record `...(state.steps[4].tasks[taskId] || {})` and overwrites only status/evidence fields; it never deletes writeSetViolations or exactFileFlags. A task that finishes with status 'completed' after a waived retry therefore still carries exactFileFlags claiming Exact files were 'neither changed nor waived', contradicting its completed state and the spec invariant that a recorded waiver applies to every later attempt (spec line 110). No test covers a successful waived retry; the three AC3 tests in tests/sdw_00169_task_write_set.test.cjs cover only repeated rejections.",
+                    "suggestedFix": "-  state.steps[4].tasks[taskId] = {\n-    ...(state.steps[4].tasks[taskId] || {}),\n+  const previousTaskRecord = state.steps[4].tasks[taskId] || {};\n+  delete previousTaskRecord.writeSetViolations;\n+  delete previousTaskRecord.exactFileFlags;\n+  state.steps[4].tasks[taskId] = {\n+    ...previousTaskRecord,",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/sdw_run.cjs:4560",
+                      "skills/sdw-run/scripts/sdw_run.cjs:4612",
+                      "tests/sdw_00169_task_write_set.test.cjs:1369"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "dead-code-incomplete-ac2-surface",
+                    "file": "skills/sdw-run/scripts/dag_planner.cjs",
+                    "line": 618,
+                    "evidence": "collectWaivers(opts.exactFileWaivers) and collectWaivers(opts.waivers) can never populate waiverMap in a real run: every generateDagPlan call (sdw_run.cjs:2144, :2168, and dag preview at :5086) passes a literal options object with no waiver keys, and nothing writes state.exactFileCoverage anywhere (grep finds only the local binding at dag_planner.cjs:632). Consequently exactFileCoverage.advisories stays [] (line 636) and no coverage row can have status 'waived' or a waiverReason; only the fail-closed 'exact-files-uncovered' refusal is live. AC2's 'record it waived with a reason' and 'blocking advisory' outcomes are unreachable, and the only task-finish waivers (sdw_run.cjs:4593-4594) are worker-supplied evidence, contrary to the spec's 'waivers come only from Step 3 artifact/state' and 'a worker cannot waive its own fence' (spec lines 51-52). AC2 is still met through refusal, so this is non-blocking dead code plus a spec-intent gap.",
+                    "suggestedFix": "Either pass recorded Step 3 waivers into generateDagPlan and persist them to state.exactFileCoverage (and populate advisories), or remove the unreachable waiver/advisory branches and document refusal as the sole AC2 posture.",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/sdw_run.cjs:2144",
+                      "skills/sdw-run/scripts/sdw_run.cjs:2168",
+                      "skills/sdw-run/scripts/sdw_run.cjs:5086",
+                      "skills/sdw-run/scripts/dag_planner.cjs:636"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-003",
+                    "defectClass": "observability-gap",
+                    "file": "skills/sdw-run/scripts/sdw_run.cjs",
+                    "line": 1434,
+                    "evidence": "On an 'exact-files-uncovered' refusal, refuseDagPlan stores the whole plan (including exactFileCoverage) into step 3 state but never calls artifactWriter.writeStep3Artifact, so the coverage table is absent from the run artifacts. The spec's Ordered step 2 asks for the coverage table in both run state and the Step 3 artifact (spec line 82); only the complete-coverage path writes the artifact (sdw_run.cjs:2152), and the new artifact test (tests/sdw_00169_dag_config_fixture.test.cjs:979) covers only that happy path. Impact is low because refusal is consistent with the pre-existing cap/missing-target refusals (also artifact-free) and AC2 accepts refusal, but the artifact-backed coverage view the spec promises does not exist for the fail-closed case.",
+                    "suggestedFix": "In refuseDagPlan, when plan.exactFileCoverage exists, call writeStep3Artifact with the refused plan so the coverage table is persisted, then record the returned artifact path on the failed step.",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/sdw_run.cjs:2152",
+                      "skills/sdw-run/scripts/artifact_writer.cjs:163"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-004",
+                    "defectClass": "test-tautology",
+                    "file": "tests/sdw_00169_dag_config_fixture.test.cjs",
+                    "line": 1059,
+                    "evidence": "The test 'AC4: the 00116 AC8 sync invariant passes for the fixture once the dag template value is written' writes the identical schemaText byte string into both schema files (lines 1059-1060) and then asserts they are byte-identical (line 1065); it also checks its own constructed config keys against its own constructed schema properties. No production code or the real 00116 AC8 assertion (tests/sdw_fault_injection_governance.test.cjs:82) is exercised, so the assertion is true by construction and cannot detect a real schema/template drift regression. The other AC4 tests in the file do exercise the real planner, so this affects only the sync sub-claim.",
+                    "suggestedFix": "Build a fixture config and a single schema, then run the actual 00116 AC8 checker (or extract and import that assertion) on them; assert its verdict instead of re-implementing the invariant with self-generated data.",
+                    "otherLocations": [
+                      "tests/sdw_00169_dag_config_fixture.test.cjs:1065",
+                      "tests/sdw_fault_injection_governance.test.cjs:82"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "AC1/3/4/5 functionally met: write-fence wording and role segregation preserved, Step 3 fail-closed coverage and task-finish write-set gate work, full suite 2203 pass/1 skip, spec validate and rules doctor exit 0. One blocking state-consistency defect (CR-001): completed task records retain exactFileFlags/writeSetViolations from an earlier rejected attempt after a successful waived retry. Three non-blocking gaps: Step 3 waiver/advisory branches are unreachable (CR-002), an 'exact-files-uncovered' refusal records coverage in state but writes no Step 3 artifact (CR-003), and the AC4 sync-invariant test is a tautology (CR-004)."
+              },
+              "reportFile": ".sdw/state/00169-us-254-fix-sdw-run-dag-task-fences-can/run-1797420650566-00169-us-254-fix-sdw-run-dag-t/step-7-review-round-1.report.json"
+            },
+            {
+              "round": 2,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [],
+                "summary": "Round 2 clean. All round-1 findings are fixed in commit 9c271e1 and verified against the actual diff, not the fixer report. CR-001 (blocking): cmdTaskFinish now builds previousTaskRecord as a shallow copy and deletes writeSetViolations, exactFileFlags, and branchGuard before spreading into the completed record (sdw_run.cjs:4801-4811); grep confirms those are the only three rejection-marker assignment sites (4451/4454, 4575/4581, 4627/4633), and a new regression test exercises reject -> reject -> waived retry -> completed and asserts the completed record carries no stale markers. CR-002: dag_planner.cjs removes the unreachable waiverMap/advisories branches; exact-file coverage is now assignment-only with refusal (exact-files-uncovered) as the sole live AC2 posture, state.exactFileCoverage is persisted in both cmdRun and refuseDagPlan, and refusal wording changed to assign-or-split. No remaining consumer reads exactFileCoverage.advisories or status 'waived' inside sdw-run (grep clean; artifact_writer's waiverReason column is legacy-tolerant). Spec line 51 explicitly accepts refusal for AC2. CR-003: refuseDagPlan writes a failed Step 3 artifact when plan.exactFileCoverage exists (sdw_run.cjs:1434-1454), passes the artifact path to updateStepState (state_manager.cjs:289,321-323 stores stepObj.artifact), and records top-level exactFileCoverage; verified by a new end-to-end cmdRun refusal test covering state + artifact contents + Status: failed. CR-004: the tautological self-generated sync test was replaced with the real 00116 AC8 invariant extracted verbatim into tests/fixtures/config_schema_sync.cjs and imported by both the governance suite and the 00169 fixture test; the fixture copies the real schemas, proves the checker flags a missing dag key (/dag/), and passes once dag is restored. Checks: AC1 write-fence wording and role segregation intact (template diffs only reword scope lines); AC3 write-set gate and Exact-files flag intact; AC4 happy path green; AC5 full npm test 2206 pass / 1 skip / 0 fail on Node v22.23.5, focused 65/65, sdw-rules doctor 0 violations, spec validate PASS. Scope confined to 8 files already named in the spec's Exact files; no drift, no weakened tests (branch-guard tests strengthened and intact); golden prompt hashes untouched by the fix commit; new tests/fixtures/config_schema_sync.cjs is an established-fixture pattern (joins judge_env.cjs/judge_stub.cjs/models.txt) and is not a .test.cjs auto-target. Working tree remained clean throughout (strict read-only honored). One pre-existing, non-blocking observation carried forward from round-1 CR-002 and consciously left by the documented remedy: task-finish waivers are still worker-supplied evidence (sdw_run.cjs:4600-4621) even though spec line 52 says the orchestrator records waivers; it affects no AC, is not introduced or worsened by this fix, and is recorded only here for transparency. Memo bootstrap ran (0 active traps; 4 decisions, none applicable)."
+              },
+              "reportFile": ".sdw/state/00169-us-254-fix-sdw-run-dag-task-fences-can/run-1797420650566-00169-us-254-fix-sdw-run-dag-t/step-7-review-round-2.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-16T12:57:49.569Z",
+      "completedAt": "2026-12-16T12:57:49.700Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00169-us-254-fix-sdw-run-dag-task-fences-can): implement 00169-us-254-fix-sdw-run-dag-task-fences-can",
+        "specSlug": "00169-us-254-fix-sdw-run-dag-task-fences-can",
+        "head": "feature/00169-us-254-fix-sdw-run-dag-task-fences-can",
+        "base": "master",
+        "baseCommit": "bc5d0417836f8e8b0aa0a833c521278bb7f85586",
+        "deliveryCommit": "41fa2997c77f4a483fed0470368fb4969e5b6dc1",
+        "score": 10,
+        "mode": "full",
+        "completedAt": "2026-12-16T12:48:53.961Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "269",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/269",
+          "head": "feature/00169-us-254-fix-sdw-run-dag-task-fences-can",
+          "base": "develop",
+          "reused": false,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00169-us-254-fix-sdw-run-dag-task-fences-can",
+        "branchingSync": {
+          "status": "synced",
+          "reason": null,
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-16T12:57:46.263Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 269,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 7334,
+          "branchCleanup": {
+            "enabled": true,
+            "remoteDeleted": true,
+            "localDeleted": false,
+            "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00169-us-254-fix-sdw-run-dag-task-fences-can\nerror: branch 'feature/00169-us-254-fix-sdw-run-dag-task-fences-can' not found\n"
+          }
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 2,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 6579,
+            "polls": 2
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "harnessReload": {
+    "previousSlug": "00174-us-263-feat-sdw-run-give-every-dispatch",
+    "changedFiles": [
+      "skills/sdw-config/references/config.schema.json",
+      "skills/sdw-config/references/config_spec.md",
+      "skills/sdw-config/scripts/sdw_config.cjs",
+      "skills/sdw-run/SKILL.md",
+      "skills/sdw-run/references/orchestrator_protocol.md",
+      "skills/sdw-run/references/role_briefs.md",
+      "skills/sdw-run/scripts/harness_adapters.cjs",
+      "skills/sdw-run/scripts/implementation_runner.cjs",
+      "skills/sdw-run/scripts/prompt_templates.cjs",
+      "skills/sdw-run/scripts/review_evaluator.cjs",
+      "skills/sdw-run/scripts/sandbox.cjs",
+      "skills/sdw-run/scripts/score_evaluator.cjs",
+      "skills/sdw-run/scripts/sdw_run.cjs"
+    ],
+    "atHead": "bc5d0417836f8e8b0aa0a833c521278bb7f85586"
+  },
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "269",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/269",
+    "head": "feature/00169-us-254-fix-sdw-run-dag-task-fences-can",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 269,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 7334,
+    "branchCleanup": {
+      "enabled": true,
+      "remoteDeleted": true,
+      "localDeleted": false,
+      "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00169-us-254-fix-sdw-run-dag-task-fences-can\nerror: branch 'feature/00169-us-254-fix-sdw-run-dag-task-fences-can' not found\n"
+    }
+  },
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00169-us-254-fix-sdw-run-dag-task-fences-can/run-1797420650566-00169-us-254-fix-sdw-run-dag-t/run-1797420650566-00169-us-254-fix-sdw-run-dag-t.retro.md",
+    "reportJson": ".sdw/state/00169-us-254-fix-sdw-run-dag-task-fences-can/run-1797420650566-00169-us-254-fix-sdw-run-dag-t/run-1797420650566-00169-us-254-fix-sdw-run-dag-t.retro.json",
+    "error": null,
+    "ranAt": "2026-12-16T12:57:49.715Z"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 2,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6579,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797420650566-00169-us-254-fix-sdw-run-dag-t --root \"/home/jone/source/spec-driven-workflow\""
+}

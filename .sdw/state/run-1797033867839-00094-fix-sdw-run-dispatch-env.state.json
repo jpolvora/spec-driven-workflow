@@ -1,0 +1,1235 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797033867839-00094-fix-sdw-run-dispatch-env",
+  "specSlug": "00094-fix-sdw-run-dispatch-envelopes-hide-reso",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00094-fix-sdw-run-dispatch-envelopes-hide-reso.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-12T00:04:28.614Z",
+  "updatedAt": "2026-12-12T01:02:11.571Z",
+  "baseCommit": "e2fecd5fe85ade904a715dfc0072b6a5716b0c54",
+  "refineMode": false,
+  "deliveryCommitCreated": true,
+  "branch": "feature/00094-fix-sdw-run-dispatch-envelopes-hide-reso",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00094-fix-sdw-run-dispatch-envelopes-hide-reso",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "skipped",
+    "reason": "pull request not observed as MERGED",
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-12T01:02:11.437Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "616ccafce85ef74c6cf880f678170f4b1f39532e",
+  "reviewCommit": "42605c6afbadb69b0496d14a01800ce38d2d216c",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "00094-fix-sdw-run-dispatch-envelopes-hide-reso — Test Authoring (Core Logic & Foundation)",
+      "description": "Author failing tests strictly asserting core logic acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4"
+      ],
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Make every dispatch self-describing: the printed brief, the persisted run state, and every emitted follow-up command show the resolved harness, model, and effort and target the correct root, so `llmConfig` honoring is auditable from the run artifacts alone in any harness and in sandbox or normal mode.",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are authoring tests for Task 1 (Core Logic) of \"00094-fix-sdw-run-dispatch-envelopes-hide-reso\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When a task dispatch envelope is printed without `--json`, the system shall display the harness adapter name, the resolved model, the resolved effort, and the harness command or instruction for the dispatched task.\n- AC2: When `dispatchNextTask` dispatches a task, the system shall persist the harness adapter name, resolved model, and resolved effort on the dispatched task record in the run state.\n- AC3: The system shall include the resolved model in the `subagentBrief` for every task dispatch and resume redispatch, instructing the orchestrator to use that model for a concrete model value and to inherit the current host model when the resolved model is `current`.\n- AC4: The system shall include the resolved effort in the `subagentBrief` and in the printed judge, reviewer, and fixer spawn instructions, so the orchestrator can apply it where the host harness supports an effort or variant parameter.\n\nArchitectural Approach:\nMake every dispatch self-describing: the printed brief, the persisted run state, and every emitted follow-up command show the resolved harness, model, and effort and target the correct root, so `llmConfig` honoring is auditable from the run artifacts alone in any harness and in sandbox or normal mode.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "00094-fix-sdw-run-dispatch-envelopes-hide-reso — Core Logic & Foundation",
+      "description": "Implement core modules, state management, and baseline logic to satisfy test suite without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4"
+      ],
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-run/scripts/sdw_run.cjs",
+        "skills/sdw-run/scripts/score_evaluator.cjs",
+        "skills/sdw-run/scripts/review_evaluator.cjs",
+        "skills/sdw-run/scripts/harness_adapters.cjs",
+        "skills/sdw-run/references/orchestrator_protocol.md",
+        ".sdw/sandbox/run-00083-llm-sandbox1/report.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Make every dispatch self-describing: the printed brief, the persisted run state, and every emitted follow-up command show the resolved harness, model, and effort and target the correct root, so `llmConfig` honoring is auditable from the run artifacts alone in any harness and in sandbox or normal mode.",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are implementing Task 1 (Core Logic) for \"00094-fix-sdw-run-dispatch-envelopes-hide-reso\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When a task dispatch envelope is printed without `--json`, the system shall display the harness adapter name, the resolved model, the resolved effort, and the harness command or instruction for the dispatched task.\n- AC2: When `dispatchNextTask` dispatches a task, the system shall persist the harness adapter name, resolved model, and resolved effort on the dispatched task record in the run state.\n- AC3: The system shall include the resolved model in the `subagentBrief` for every task dispatch and resume redispatch, instructing the orchestrator to use that model for a concrete model value and to inherit the current host model when the resolved model is `current`.\n- AC4: The system shall include the resolved effort in the `subagentBrief` and in the printed judge, reviewer, and fixer spawn instructions, so the orchestrator can apply it where the host harness supports an effort or variant parameter.\n\nArchitectural Approach:\nMake every dispatch self-describing: the printed brief, the persisted run state, and every emitted follow-up command show the resolved harness, model, and effort and target the correct root, so `llmConfig` honoring is auditable from the run artifacts alone in any harness and in sandbox or normal mode."
+    },
+    {
+      "id": "task-2-test",
+      "role": "test_author",
+      "title": "00094-fix-sdw-run-dispatch-envelopes-hide-reso — Test Authoring (Workflows & Integration)",
+      "description": "Author failing tests strictly asserting downstream workflow and integration criteria without modifying production code.",
+      "coveredAcs": [
+        "AC5",
+        "AC6",
+        "AC7",
+        "AC8"
+      ],
+      "dependencies": [
+        "task-1-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Make every dispatch self-describing: the printed brief, the persisted run state, and every emitted follow-up command show the resolved harness, model, and effort and target the correct root, so `llmConfig` honoring is auditable from the run artifacts alone in any harness and in sandbox or normal mode.",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are authoring tests for Task 2 (Workflows & Integration) of \"00094-fix-sdw-run-dispatch-envelopes-hide-reso\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC5: While a run executes in a sandbox clone, the system shall include `--root \"<clonePath>\"` in every follow-up command emitted in envelopes and printed instructions, including `score submit`, `review submit`, and `review fix-finish`.\n- AC6: While a run does not execute in a sandbox clone, the system shall omit `--root` from emitted follow-up commands.\n- AC7: If the harness payload for a dispatch carries no resolved model or no command, then the system shall omit the corresponding printed line instead of printing an empty or fabricated value.\n- AC8: The sdw-run test suites shall cover printed model/effort visibility, persisted dispatch fields, `subagentBrief` model instruction, and sandbox `--root` presence on judge, review, and fix commands with non-sandbox omission, and the full `npm test` suite shall pass.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    },
+    {
+      "id": "task-2-impl",
+      "role": "implementation",
+      "title": "00094-fix-sdw-run-dispatch-envelopes-hide-reso — Workflows, Verification & PR Integration",
+      "description": "Implement downstream workflow loops, reviews, and integrations to satisfy test suite without modifying test files.",
+      "coveredAcs": [
+        "AC5",
+        "AC6",
+        "AC7",
+        "AC8"
+      ],
+      "dependencies": [
+        "task-2-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-run/scripts/sdw_run.cjs",
+        "skills/sdw-run/scripts/score_evaluator.cjs",
+        "skills/sdw-run/scripts/review_evaluator.cjs",
+        "skills/sdw-run/scripts/harness_adapters.cjs",
+        "skills/sdw-run/references/orchestrator_protocol.md",
+        ".sdw/sandbox/run-00083-llm-sandbox1/report.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Make every dispatch self-describing: the printed brief, the persisted run state, and every emitted follow-up command show the resolved harness, model, and effort and target the correct root, so `llmConfig` honoring is auditable from the run artifacts alone in any harness and in sandbox or normal mode.",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are implementing Task 2 (Workflows & Integration) for \"00094-fix-sdw-run-dispatch-envelopes-hide-reso\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC5: While a run executes in a sandbox clone, the system shall include `--root \"<clonePath>\"` in every follow-up command emitted in envelopes and printed instructions, including `score submit`, `review submit`, and `review fix-finish`.\n- AC6: While a run does not execute in a sandbox clone, the system shall omit `--root` from emitted follow-up commands.\n- AC7: If the harness payload for a dispatch carries no resolved model or no command, then the system shall omit the corresponding printed line instead of printing an empty or fabricated value.\n- AC8: The sdw-run test suites shall cover printed model/effort visibility, persisted dispatch fields, `subagentBrief` model instruction, and sandbox `--root` presence on judge, review, and fix commands with non-sandbox omission, and the full `npm test` suite shall pass.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00094-fix-sdw-run-dispatch-envelopes-hide-reso/run-1797033867839-00094-fix-sdw-run-dispatch-env",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-12T00:04:28.617Z",
+      "completedAt": "2026-12-12T00:04:28.621Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-12T00:04:28.622Z",
+      "completedAt": "2026-12-12T00:04:28.630Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "concurrency_and_ordering",
+            "question": "How should task execution ordering be scheduled?",
+            "options": [
+              "(Recommended) Execute sequentially by default, parallelizing only independent DAG tasks",
+              "Execute all tasks sequentially without parallelization",
+              "Execute all tasks concurrently with independent workers"
+            ],
+            "defaultChoice": "(Recommended) Execute sequentially by default, parallelizing only independent DAG tasks"
+          },
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "concurrency_and_ordering",
+            "question": "How should task execution ordering be scheduled?",
+            "chosenOption": "(Recommended) Execute sequentially by default, parallelizing only independent DAG tasks"
+          },
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/scripts/score_evaluator.cjs",
+            "skills/sdw-run/scripts/review_evaluator.cjs",
+            "skills/sdw-run/scripts/harness_adapters.cjs",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            ".sdw/sandbox/run-00083-llm-sandbox1/report.md"
+          ],
+          "architecturalApproach": "Make every dispatch self-describing: the printed brief, the persisted run state, and every emitted follow-up command show the resolved harness, model, and effort and target the correct root, so `llmConfig` honoring is auditable from the run artifacts alone in any harness and in sandbox or normal mode.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      },
+      "artifact": ".sdw/state/00094-fix-sdw-run-dispatch-envelopes-hide-reso/run-1797033867839-00094-fix-sdw-run-dispatch-env/00094-fix-sdw-run-dispatch-envelopes-hide-reso-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-12T00:04:28.632Z",
+      "completedAt": "2026-12-12T00:04:28.641Z",
+      "output": {
+        "complexity": {
+          "acCount": 8,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "complex",
+          "isComplex": true
+        },
+        "totalTasks": 4,
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00094-fix-sdw-run-dispatch-envelopes-hide-reso — Test Authoring (Core Logic & Foundation)",
+            "description": "Author failing tests strictly asserting core logic acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Make every dispatch self-describing: the printed brief, the persisted run state, and every emitted follow-up command show the resolved harness, model, and effort and target the correct root, so `llmConfig` honoring is auditable from the run artifacts alone in any harness and in sandbox or normal mode.",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are authoring tests for Task 1 (Core Logic) of \"00094-fix-sdw-run-dispatch-envelopes-hide-reso\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When a task dispatch envelope is printed without `--json`, the system shall display the harness adapter name, the resolved model, the resolved effort, and the harness command or instruction for the dispatched task.\n- AC2: When `dispatchNextTask` dispatches a task, the system shall persist the harness adapter name, resolved model, and resolved effort on the dispatched task record in the run state.\n- AC3: The system shall include the resolved model in the `subagentBrief` for every task dispatch and resume redispatch, instructing the orchestrator to use that model for a concrete model value and to inherit the current host model when the resolved model is `current`.\n- AC4: The system shall include the resolved effort in the `subagentBrief` and in the printed judge, reviewer, and fixer spawn instructions, so the orchestrator can apply it where the host harness supports an effort or variant parameter.\n\nArchitectural Approach:\nMake every dispatch self-describing: the printed brief, the persisted run state, and every emitted follow-up command show the resolved harness, model, and effort and target the correct root, so `llmConfig` honoring is auditable from the run artifacts alone in any harness and in sandbox or normal mode.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00094-fix-sdw-run-dispatch-envelopes-hide-reso — Core Logic & Foundation",
+            "description": "Implement core modules, state management, and baseline logic to satisfy test suite without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-run/scripts/score_evaluator.cjs",
+              "skills/sdw-run/scripts/review_evaluator.cjs",
+              "skills/sdw-run/scripts/harness_adapters.cjs",
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              ".sdw/sandbox/run-00083-llm-sandbox1/report.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Make every dispatch self-describing: the printed brief, the persisted run state, and every emitted follow-up command show the resolved harness, model, and effort and target the correct root, so `llmConfig` honoring is auditable from the run artifacts alone in any harness and in sandbox or normal mode.",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are implementing Task 1 (Core Logic) for \"00094-fix-sdw-run-dispatch-envelopes-hide-reso\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When a task dispatch envelope is printed without `--json`, the system shall display the harness adapter name, the resolved model, the resolved effort, and the harness command or instruction for the dispatched task.\n- AC2: When `dispatchNextTask` dispatches a task, the system shall persist the harness adapter name, resolved model, and resolved effort on the dispatched task record in the run state.\n- AC3: The system shall include the resolved model in the `subagentBrief` for every task dispatch and resume redispatch, instructing the orchestrator to use that model for a concrete model value and to inherit the current host model when the resolved model is `current`.\n- AC4: The system shall include the resolved effort in the `subagentBrief` and in the printed judge, reviewer, and fixer spawn instructions, so the orchestrator can apply it where the host harness supports an effort or variant parameter.\n\nArchitectural Approach:\nMake every dispatch self-describing: the printed brief, the persisted run state, and every emitted follow-up command show the resolved harness, model, and effort and target the correct root, so `llmConfig` honoring is auditable from the run artifacts alone in any harness and in sandbox or normal mode."
+          },
+          {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00094-fix-sdw-run-dispatch-envelopes-hide-reso — Test Authoring (Workflows & Integration)",
+            "description": "Author failing tests strictly asserting downstream workflow and integration criteria without modifying production code.",
+            "coveredAcs": [
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Make every dispatch self-describing: the printed brief, the persisted run state, and every emitted follow-up command show the resolved harness, model, and effort and target the correct root, so `llmConfig` honoring is auditable from the run artifacts alone in any harness and in sandbox or normal mode.",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are authoring tests for Task 2 (Workflows & Integration) of \"00094-fix-sdw-run-dispatch-envelopes-hide-reso\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC5: While a run executes in a sandbox clone, the system shall include `--root \"<clonePath>\"` in every follow-up command emitted in envelopes and printed instructions, including `score submit`, `review submit`, and `review fix-finish`.\n- AC6: While a run does not execute in a sandbox clone, the system shall omit `--root` from emitted follow-up commands.\n- AC7: If the harness payload for a dispatch carries no resolved model or no command, then the system shall omit the corresponding printed line instead of printing an empty or fabricated value.\n- AC8: The sdw-run test suites shall cover printed model/effort visibility, persisted dispatch fields, `subagentBrief` model instruction, and sandbox `--root` presence on judge, review, and fix commands with non-sandbox omission, and the full `npm test` suite shall pass.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          },
+          {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00094-fix-sdw-run-dispatch-envelopes-hide-reso — Workflows, Verification & PR Integration",
+            "description": "Implement downstream workflow loops, reviews, and integrations to satisfy test suite without modifying test files.",
+            "coveredAcs": [
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-run/scripts/score_evaluator.cjs",
+              "skills/sdw-run/scripts/review_evaluator.cjs",
+              "skills/sdw-run/scripts/harness_adapters.cjs",
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              ".sdw/sandbox/run-00083-llm-sandbox1/report.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Make every dispatch self-describing: the printed brief, the persisted run state, and every emitted follow-up command show the resolved harness, model, and effort and target the correct root, so `llmConfig` honoring is auditable from the run artifacts alone in any harness and in sandbox or normal mode.",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are implementing Task 2 (Workflows & Integration) for \"00094-fix-sdw-run-dispatch-envelopes-hide-reso\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC5: While a run executes in a sandbox clone, the system shall include `--root \"<clonePath>\"` in every follow-up command emitted in envelopes and printed instructions, including `score submit`, `review submit`, and `review fix-finish`.\n- AC6: While a run does not execute in a sandbox clone, the system shall omit `--root` from emitted follow-up commands.\n- AC7: If the harness payload for a dispatch carries no resolved model or no command, then the system shall omit the corresponding printed line instead of printing an empty or fabricated value.\n- AC8: The sdw-run test suites shall cover printed model/effort visibility, persisted dispatch fields, `subagentBrief` model instruction, and sandbox `--root` presence on judge, review, and fix commands with non-sandbox omission, and the full `npm test` suite shall pass.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00094-fix-sdw-run-dispatch-envelopes-hide-reso/run-1797033867839-00094-fix-sdw-run-dispatch-env/00094-fix-sdw-run-dispatch-envelopes-hide-reso-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00094-fix-sdw-run-dispatch-envelopes-hide-reso — Test Authoring (Core Logic & Foundation)",
+          "description": "Author failing tests strictly asserting core logic acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Make every dispatch self-describing: the printed brief, the persisted run state, and every emitted follow-up command show the resolved harness, model, and effort and target the correct root, so `llmConfig` honoring is auditable from the run artifacts alone in any harness and in sandbox or normal mode.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are authoring tests for Task 1 (Core Logic) of \"00094-fix-sdw-run-dispatch-envelopes-hide-reso\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When a task dispatch envelope is printed without `--json`, the system shall display the harness adapter name, the resolved model, the resolved effort, and the harness command or instruction for the dispatched task.\n- AC2: When `dispatchNextTask` dispatches a task, the system shall persist the harness adapter name, resolved model, and resolved effort on the dispatched task record in the run state.\n- AC3: The system shall include the resolved model in the `subagentBrief` for every task dispatch and resume redispatch, instructing the orchestrator to use that model for a concrete model value and to inherit the current host model when the resolved model is `current`.\n- AC4: The system shall include the resolved effort in the `subagentBrief` and in the printed judge, reviewer, and fixer spawn instructions, so the orchestrator can apply it where the host harness supports an effort or variant parameter.\n\nArchitectural Approach:\nMake every dispatch self-describing: the printed brief, the persisted run state, and every emitted follow-up command show the resolved harness, model, and effort and target the correct root, so `llmConfig` honoring is auditable from the run artifacts alone in any harness and in sandbox or normal mode.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00094-fix-sdw-run-dispatch-envelopes-hide-reso — Core Logic & Foundation",
+          "description": "Implement core modules, state management, and baseline logic to satisfy test suite without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/scripts/score_evaluator.cjs",
+            "skills/sdw-run/scripts/review_evaluator.cjs",
+            "skills/sdw-run/scripts/harness_adapters.cjs",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            ".sdw/sandbox/run-00083-llm-sandbox1/report.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Make every dispatch self-describing: the printed brief, the persisted run state, and every emitted follow-up command show the resolved harness, model, and effort and target the correct root, so `llmConfig` honoring is auditable from the run artifacts alone in any harness and in sandbox or normal mode.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are implementing Task 1 (Core Logic) for \"00094-fix-sdw-run-dispatch-envelopes-hide-reso\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When a task dispatch envelope is printed without `--json`, the system shall display the harness adapter name, the resolved model, the resolved effort, and the harness command or instruction for the dispatched task.\n- AC2: When `dispatchNextTask` dispatches a task, the system shall persist the harness adapter name, resolved model, and resolved effort on the dispatched task record in the run state.\n- AC3: The system shall include the resolved model in the `subagentBrief` for every task dispatch and resume redispatch, instructing the orchestrator to use that model for a concrete model value and to inherit the current host model when the resolved model is `current`.\n- AC4: The system shall include the resolved effort in the `subagentBrief` and in the printed judge, reviewer, and fixer spawn instructions, so the orchestrator can apply it where the host harness supports an effort or variant parameter.\n\nArchitectural Approach:\nMake every dispatch self-describing: the printed brief, the persisted run state, and every emitted follow-up command show the resolved harness, model, and effort and target the correct root, so `llmConfig` honoring is auditable from the run artifacts alone in any harness and in sandbox or normal mode."
+        },
+        {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00094-fix-sdw-run-dispatch-envelopes-hide-reso — Test Authoring (Workflows & Integration)",
+          "description": "Author failing tests strictly asserting downstream workflow and integration criteria without modifying production code.",
+          "coveredAcs": [
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Make every dispatch self-describing: the printed brief, the persisted run state, and every emitted follow-up command show the resolved harness, model, and effort and target the correct root, so `llmConfig` honoring is auditable from the run artifacts alone in any harness and in sandbox or normal mode.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are authoring tests for Task 2 (Workflows & Integration) of \"00094-fix-sdw-run-dispatch-envelopes-hide-reso\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC5: While a run executes in a sandbox clone, the system shall include `--root \"<clonePath>\"` in every follow-up command emitted in envelopes and printed instructions, including `score submit`, `review submit`, and `review fix-finish`.\n- AC6: While a run does not execute in a sandbox clone, the system shall omit `--root` from emitted follow-up commands.\n- AC7: If the harness payload for a dispatch carries no resolved model or no command, then the system shall omit the corresponding printed line instead of printing an empty or fabricated value.\n- AC8: The sdw-run test suites shall cover printed model/effort visibility, persisted dispatch fields, `subagentBrief` model instruction, and sandbox `--root` presence on judge, review, and fix commands with non-sandbox omission, and the full `npm test` suite shall pass.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        },
+        {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00094-fix-sdw-run-dispatch-envelopes-hide-reso — Workflows, Verification & PR Integration",
+          "description": "Implement downstream workflow loops, reviews, and integrations to satisfy test suite without modifying test files.",
+          "coveredAcs": [
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/scripts/score_evaluator.cjs",
+            "skills/sdw-run/scripts/review_evaluator.cjs",
+            "skills/sdw-run/scripts/harness_adapters.cjs",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            ".sdw/sandbox/run-00083-llm-sandbox1/report.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Make every dispatch self-describing: the printed brief, the persisted run state, and every emitted follow-up command show the resolved harness, model, and effort and target the correct root, so `llmConfig` honoring is auditable from the run artifacts alone in any harness and in sandbox or normal mode.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are implementing Task 2 (Workflows & Integration) for \"00094-fix-sdw-run-dispatch-envelopes-hide-reso\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC5: While a run executes in a sandbox clone, the system shall include `--root \"<clonePath>\"` in every follow-up command emitted in envelopes and printed instructions, including `score submit`, `review submit`, and `review fix-finish`.\n- AC6: While a run does not execute in a sandbox clone, the system shall omit `--root` from emitted follow-up commands.\n- AC7: If the harness payload for a dispatch carries no resolved model or no command, then the system shall omit the corresponding printed line instead of printing an empty or fabricated value.\n- AC8: The sdw-run test suites shall cover printed model/effort visibility, persisted dispatch fields, `subagentBrief` model instruction, and sandbox `--root` presence on judge, review, and fix commands with non-sandbox omission, and the full `npm test` suite shall pass.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-12T00:17:52.866Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00094-fix-sdw-run-dispatch-envelopes-hide-reso — Test Authoring (Core Logic & Foundation)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00094-fix-sdw-run-dispatch-envelopes-hide-reso/run-1797033867839-00094-fix-sdw-run-dispatch-env/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00094-fix-sdw-run-dispatch-envelopes-hide-reso/run-1797033867839-00094-fix-sdw-run-dispatch-env/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-12T00:04:28.647Z",
+            "commitSha": "3071bdbb13b730f482fe5fab25273fd06f10cd7e",
+            "checkpointTag": "sdw-checkpoint-run-1797033867839-00094-fix-sdw-run-dispatch-env-task-1-test",
+            "filesChanged": [
+              "tests/sdw_run_dispatch_envelope_visibility.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "summary": "Authored 8 failing tests in tests/sdw_run_dispatch_envelope_visibility.test.cjs strictly asserting AC1-AC4: non-JSON print shows adapter/model/effort/harness command, dispatchNextTask persists harnessAdapter/model/effort on the task record, subagentBrief (dispatch, current-sentinel inherit, and resume redispatch) states resolved model and effort, and printed judge/reviewer/fixer spawn instructions state resolved effort. No production code modified.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-12T00:07:19.282Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00094-fix-sdw-run-dispatch-envelopes-hide-reso — Core Logic & Foundation",
+            "status": "completed",
+            "promptPath": ".sdw/state/00094-fix-sdw-run-dispatch-envelopes-hide-reso/run-1797033867839-00094-fix-sdw-run-dispatch-env/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00094-fix-sdw-run-dispatch-envelopes-hide-reso/run-1797033867839-00094-fix-sdw-run-dispatch-env/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-12T00:07:21.447Z",
+            "commitSha": "2100a70a6a1ad923de5d96f9f4c84321fa56c8c0",
+            "checkpointTag": "sdw-checkpoint-run-1797033867839-00094-fix-sdw-run-dispatch-env-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-run/scripts/harness_adapters.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "summary": "Printed dispatch envelopes now show harness adapter, resolved model, resolved effort, and harness command/instruction; dispatchNextTask and resume redispatch persist/report harnessAdapter, model, and effort in run state and subagentBrief (with current-host inheritance), and printed judge/reviewer/fixer spawn instructions state the resolved model/effort. Missing-role generated DAG tasks now infer the implementation role so llmConfig resolves, and merged scaffold legacy defaults no longer masquerade as a resolved model when the raw user config set none.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-12T00:12:39.928Z"
+          },
+          "task-2-test": {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00094-fix-sdw-run-dispatch-envelopes-hide-reso — Test Authoring (Workflows & Integration)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00094-fix-sdw-run-dispatch-envelopes-hide-reso/run-1797033867839-00094-fix-sdw-run-dispatch-env/task-task-2-test.prompt.md",
+            "evidencePath": ".sdw/state/00094-fix-sdw-run-dispatch-envelopes-hide-reso/run-1797033867839-00094-fix-sdw-run-dispatch-env/task-task-2-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "sequence": 3,
+            "dispatchedAt": "2026-12-12T00:12:42.539Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "low",
+            "commitSha": "49d68745131c90b20ec91085140a4207a54d2e51",
+            "checkpointTag": "sdw-checkpoint-run-1797033867839-00094-fix-sdw-run-dispatch-env-task-2-test",
+            "filesChanged": [
+              "tests/sdw_run_dispatch_sandbox_root.test.cjs"
+            ],
+            "acIds": [
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8"
+            ],
+            "summary": "Authored 15 tests in tests/sdw_run_dispatch_sandbox_root.test.cjs strictly asserting AC5-AC8: sandbox-marker clones put --root \"<clonePath>\" on judge score submit, reviewer review submit, and fixer review fix-finish in evaluator envelopes (submitCommand/finishCommand), printed follow-up instructions, and persisted envelopes, with --root omitted outside a sandbox; AC7 tests drive the real dispatch print with payloads lacking a model and/or command and assert the corresponding lines are omitted, never fabricated. The 6 AC5 tests fail red by design until the implementation task wires followUpRootFlag/sandbox-marker detection into the evaluator and printed commands; AC8 full-suite pass is deferred to that implementation. No production code modified.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-12T00:15:15.842Z"
+          },
+          "task-2-impl": {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00094-fix-sdw-run-dispatch-envelopes-hide-reso — Workflows, Verification & PR Integration",
+            "status": "completed",
+            "promptPath": ".sdw/state/00094-fix-sdw-run-dispatch-envelopes-hide-reso/run-1797033867839-00094-fix-sdw-run-dispatch-env/task-task-2-impl.prompt.md",
+            "evidencePath": ".sdw/state/00094-fix-sdw-run-dispatch-envelopes-hide-reso/run-1797033867839-00094-fix-sdw-run-dispatch-env/task-task-2-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "sequence": 4,
+            "dispatchedAt": "2026-12-12T00:15:17.900Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "high",
+            "commitSha": "7fd8fb3827723cc811b31107009ddc43152a2df5",
+            "checkpointTag": "sdw-checkpoint-run-1797033867839-00094-fix-sdw-run-dispatch-env-task-2-impl",
+            "filesChanged": [
+              "skills/sdw-run/scripts/score_evaluator.cjs",
+              "skills/sdw-run/scripts/review_evaluator.cjs",
+              "skills/sdw-run/scripts/sdw_run.cjs"
+            ],
+            "acIds": [
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8"
+            ],
+            "summary": "Wired sandbox-marker followUpRootFlag (via sandbox.readMarker) into judge score submit, reviewer review submit, and fixer review fix-finish envelope commands in score_evaluator.cjs and review_evaluator.cjs, and into every printed score submit/review submit/review fix-finish instruction in sdw_run.cjs; --root is omitted outside a sandbox and AC7 print omission was verified by the suite.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-12T00:17:20.399Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 32457
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00094-fix-sdw-run-dispatch-envelopes-hide-reso — Test Authoring (Core Logic & Foundation)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00094-fix-sdw-run-dispatch-envelopes-hide-reso/run-1797033867839-00094-fix-sdw-run-dispatch-env/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00094-fix-sdw-run-dispatch-envelopes-hide-reso/run-1797033867839-00094-fix-sdw-run-dispatch-env/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-12T00:04:28.647Z",
+          "commitSha": "3071bdbb13b730f482fe5fab25273fd06f10cd7e",
+          "checkpointTag": "sdw-checkpoint-run-1797033867839-00094-fix-sdw-run-dispatch-env-task-1-test",
+          "filesChanged": [
+            "tests/sdw_run_dispatch_envelope_visibility.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "summary": "Authored 8 failing tests in tests/sdw_run_dispatch_envelope_visibility.test.cjs strictly asserting AC1-AC4: non-JSON print shows adapter/model/effort/harness command, dispatchNextTask persists harnessAdapter/model/effort on the task record, subagentBrief (dispatch, current-sentinel inherit, and resume redispatch) states resolved model and effort, and printed judge/reviewer/fixer spawn instructions state resolved effort. No production code modified.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-12T00:07:19.282Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00094-fix-sdw-run-dispatch-envelopes-hide-reso — Core Logic & Foundation",
+          "status": "completed",
+          "promptPath": ".sdw/state/00094-fix-sdw-run-dispatch-envelopes-hide-reso/run-1797033867839-00094-fix-sdw-run-dispatch-env/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00094-fix-sdw-run-dispatch-envelopes-hide-reso/run-1797033867839-00094-fix-sdw-run-dispatch-env/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-12T00:07:21.447Z",
+          "commitSha": "2100a70a6a1ad923de5d96f9f4c84321fa56c8c0",
+          "checkpointTag": "sdw-checkpoint-run-1797033867839-00094-fix-sdw-run-dispatch-env-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/scripts/harness_adapters.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "summary": "Printed dispatch envelopes now show harness adapter, resolved model, resolved effort, and harness command/instruction; dispatchNextTask and resume redispatch persist/report harnessAdapter, model, and effort in run state and subagentBrief (with current-host inheritance), and printed judge/reviewer/fixer spawn instructions state the resolved model/effort. Missing-role generated DAG tasks now infer the implementation role so llmConfig resolves, and merged scaffold legacy defaults no longer masquerade as a resolved model when the raw user config set none.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-12T00:12:39.928Z"
+        },
+        "task-2-test": {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00094-fix-sdw-run-dispatch-envelopes-hide-reso — Test Authoring (Workflows & Integration)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00094-fix-sdw-run-dispatch-envelopes-hide-reso/run-1797033867839-00094-fix-sdw-run-dispatch-env/task-task-2-test.prompt.md",
+          "evidencePath": ".sdw/state/00094-fix-sdw-run-dispatch-envelopes-hide-reso/run-1797033867839-00094-fix-sdw-run-dispatch-env/task-task-2-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "sequence": 3,
+          "dispatchedAt": "2026-12-12T00:12:42.539Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "low",
+          "commitSha": "49d68745131c90b20ec91085140a4207a54d2e51",
+          "checkpointTag": "sdw-checkpoint-run-1797033867839-00094-fix-sdw-run-dispatch-env-task-2-test",
+          "filesChanged": [
+            "tests/sdw_run_dispatch_sandbox_root.test.cjs"
+          ],
+          "acIds": [
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8"
+          ],
+          "summary": "Authored 15 tests in tests/sdw_run_dispatch_sandbox_root.test.cjs strictly asserting AC5-AC8: sandbox-marker clones put --root \"<clonePath>\" on judge score submit, reviewer review submit, and fixer review fix-finish in evaluator envelopes (submitCommand/finishCommand), printed follow-up instructions, and persisted envelopes, with --root omitted outside a sandbox; AC7 tests drive the real dispatch print with payloads lacking a model and/or command and assert the corresponding lines are omitted, never fabricated. The 6 AC5 tests fail red by design until the implementation task wires followUpRootFlag/sandbox-marker detection into the evaluator and printed commands; AC8 full-suite pass is deferred to that implementation. No production code modified.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-12T00:15:15.842Z"
+        },
+        "task-2-impl": {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00094-fix-sdw-run-dispatch-envelopes-hide-reso — Workflows, Verification & PR Integration",
+          "status": "completed",
+          "promptPath": ".sdw/state/00094-fix-sdw-run-dispatch-envelopes-hide-reso/run-1797033867839-00094-fix-sdw-run-dispatch-env/task-task-2-impl.prompt.md",
+          "evidencePath": ".sdw/state/00094-fix-sdw-run-dispatch-envelopes-hide-reso/run-1797033867839-00094-fix-sdw-run-dispatch-env/task-task-2-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "sequence": 4,
+          "dispatchedAt": "2026-12-12T00:15:17.900Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "high",
+          "commitSha": "7fd8fb3827723cc811b31107009ddc43152a2df5",
+          "checkpointTag": "sdw-checkpoint-run-1797033867839-00094-fix-sdw-run-dispatch-env-task-2-impl",
+          "filesChanged": [
+            "skills/sdw-run/scripts/score_evaluator.cjs",
+            "skills/sdw-run/scripts/review_evaluator.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs"
+          ],
+          "acIds": [
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8"
+          ],
+          "summary": "Wired sandbox-marker followUpRootFlag (via sandbox.readMarker) into judge score submit, reviewer review submit, and fixer review fix-finish envelope commands in score_evaluator.cjs and review_evaluator.cjs, and into every printed score submit/review submit/review fix-finish instruction in sdw_run.cjs; --root is omitted outside a sandbox and AC7 print omission was verified by the suite.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-12T00:17:20.399Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 32457
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 4,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {}
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-12T00:17:56.000Z",
+      "completedAt": "2026-12-12T00:19:24.035Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 8,
+        "totalAcs": 8,
+        "verifiedCount": 8,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "When a task dispatch envelope is printed without `--json`, the system shall display the harness adapter name, the resolved model, the resolved effort, and the harness command or instruction for the dispatched task.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:printDispatchEnvelope (Harness/Model/Effort/Harness command lines)"
+          },
+          {
+            "id": "AC2",
+            "text": "When `dispatchNextTask` dispatches a task, the system shall persist the harness adapter name, resolved model, and resolved effort on the dispatched task record in the run state.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:dispatchNextTask tasks[ready.id].harnessAdapter/model/effort"
+          },
+          {
+            "id": "AC3",
+            "text": "The system shall include the resolved model in the `subagentBrief` for every task dispatch and resume redispatch, instructing the orchestrator to use that model for a concrete model value and to inherit the current host model when the resolved model is `current`.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:formatModelEffortInstruction + dispatchNextTask/resume subagentBrief (Use model / inherit current host model)"
+          },
+          {
+            "id": "AC4",
+            "text": "The system shall include the resolved effort in the `subagentBrief` and in the printed judge, reviewer, and fixer spawn instructions, so the orchestrator can apply it where the host harness supports an effort or variant parameter.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:judge/reviewer/fixer spawn lines via formatModelEffortInstruction (effort/variant)"
+          },
+          {
+            "id": "AC5",
+            "text": "While a run executes in a sandbox clone, the system shall include `--root \"<clonePath>\"` in every follow-up command emitted in envelopes and printed instructions, including `score submit`, `review submit`, and `review fix-finish`.",
+            "evidence": "skills/sdw-run/scripts/score_evaluator.cjs:buildJudgeEnvelope + skills/sdw-run/scripts/review_evaluator.cjs:buildReviewerEnvelope/buildFixerEnvelope + skills/sdw-run/scripts/sdw_run.cjs printed score/review/fix-finish follow-ups (followUpRootFlag)"
+          },
+          {
+            "id": "AC6",
+            "text": "While a run does not execute in a sandbox clone, the system shall omit `--root` from emitted follow-up commands.",
+            "evidence": "skills/sdw-run/scripts/score_evaluator.cjs + skills/sdw-run/scripts/review_evaluator.cjs + skills/sdw-run/scripts/sdw_run.cjs:followUpRootFlag returns '' without sandbox marker"
+          },
+          {
+            "id": "AC7",
+            "text": "If the harness payload for a dispatch carries no resolved model or no command, then the system shall omit the corresponding printed line instead of printing an empty or fabricated value.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:printDispatchEnvelope guards (if harness.model / if harness.effort / if harnessCommand)"
+          },
+          {
+            "id": "AC8",
+            "text": "The sdw-run test suites shall cover printed model/effort visibility, persisted dispatch fields, `subagentBrief` model instruction, and sandbox `--root` presence on judge, review, and fix commands with non-sandbox omission, and the full `npm test` suite shall pass.",
+            "evidence": "tests/sdw_run_dispatch_envelope_visibility.test.cjs + tests/sdw_run_dispatch_sandbox_root.test.cjs; npm test 835 pass / 0 fail / 1 skipped"
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          "skills/sdw-run/scripts/harness_adapters.cjs",
+          "skills/sdw-run/scripts/review_evaluator.cjs",
+          "skills/sdw-run/scripts/score_evaluator.cjs",
+          "skills/sdw-run/scripts/sdw_run.cjs",
+          "tests/sdw_run_dispatch_envelope_visibility.test.cjs",
+          "tests/sdw_run_dispatch_sandbox_root.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/muse-spark-1.3-contributor",
+          "provider": null,
+          "effort": "high",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "All 8 criteria verified against the visible diff. New suites: 23/23 pass. Full npm test: 835 pass, 0 fail, 1 skipped (836 total).",
+          "diffBytes": 55516,
+          "diffTruncated": false
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 8/10). 8/8 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:printDispatchEnvelope (Harness/Model/Effort/Harness command lines)"
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:dispatchNextTask tasks[ready.id].harnessAdapter/model/effort"
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:formatModelEffortInstruction + dispatchNextTask/resume subagentBrief (Use model / inherit current host model)"
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:judge/reviewer/fixer spawn lines via formatModelEffortInstruction (effort/variant)"
+            },
+            {
+              "id": "AC5",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/score_evaluator.cjs:buildJudgeEnvelope + skills/sdw-run/scripts/review_evaluator.cjs:buildReviewerEnvelope/buildFixerEnvelope + skills/sdw-run/scripts/sdw_run.cjs printed score/review/fix-finish follow-ups (followUpRootFlag)"
+            },
+            {
+              "id": "AC6",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/score_evaluator.cjs + skills/sdw-run/scripts/review_evaluator.cjs + skills/sdw-run/scripts/sdw_run.cjs:followUpRootFlag returns '' without sandbox marker"
+            },
+            {
+              "id": "AC7",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:printDispatchEnvelope guards (if harness.model / if harness.effort / if harnessCommand)"
+            },
+            {
+              "id": "AC8",
+              "verdict": "verified",
+              "evidence": "tests/sdw_run_dispatch_envelope_visibility.test.cjs + tests/sdw_run_dispatch_sandbox_root.test.cjs; npm test 835 pass / 0 fail / 1 skipped"
+            }
+          ],
+          "qualitativeFindings": {
+            "performance": "No measurable overhead: string concatenation and a marker-file check per envelope; test-measured dispatch path unchanged in complexity.",
+            "quality": "Sound and well-guarded: conditional prints, try/catch around sandbox marker reads, path normalization, and explicit current-vs-concrete model wording. Minor note: followUpRootFlag is triplicated across sdw_run/score_evaluator/review_evaluator, acceptable for module self-containment; taskRole fallback widened from undefined to implementation, adjacent but consistent with dispatch correctness.",
+            "simplicity": "YAGNI-compliant: single small formatter (formatModelEffortInstruction) reused across dispatch/resume/judge/reviewer/fixer; no new abstractions or config surface."
+          },
+          "notes": "All 8 criteria verified against the visible diff. New suites: 23/23 pass. Full npm test: 835 pass, 0 fail, 1 skipped (836 total)."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00094-fix-sdw-run-dispatch-envelopes-hide-reso/run-1797033867839-00094-fix-sdw-run-dispatch-env/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00094-fix-sdw-run-dispatch-envelopes-hide-reso/run-1797033867839-00094-fix-sdw-run-dispatch-env/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4",
+          "AC5",
+          "AC6",
+          "AC7",
+          "AC8"
+        ],
+        "judgedAt": "2026-12-12T00:19:24.033Z"
+      },
+      "artifact": ".sdw/state/00094-fix-sdw-run-dispatch-envelopes-hide-reso/run-1797033867839-00094-fix-sdw-run-dispatch-env/00094-fix-sdw-run-dispatch-envelopes-hide-reso-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-12T00:19:24.300Z",
+      "completedAt": "2026-12-12T00:19:24.581Z",
+      "output": {
+        "deliveryCommit": "616ccafce85ef74c6cf880f678170f4b1f39532e",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [],
+        "summary": "Round-4 verification: clean approval. All three round-3 items are resolved and no new defect was found. CR-001 (round 3, warning): the bare `task-<n>` role clause is gone; dispatchNextTask (sdw_run.cjs:3288) and the resume redispatch (sdw_run.cjs:3926) now share inferTaskRoleFromId, which maps only legacy `-impl`/`-test` suffixes, so default non-segregated dispatches again resolve role-undefined and fall through to the pre-spec default. Measured on a temp repo with llmConfig.implement configured: bare task-1 dispatches Model flash / Effort low (base behavior), while an explicit role task-1-impl dispatches Model impl-model-94 / Effort high and Harness command `opencode run -m impl-model-94 --variant high ...`, so AC1 is satisfied for both default and configured roles. Persisted `role: ready.role` no longer feeds an inferred 'implementation' into the evidence gate, and `task finish` (sdw_run.cjs:3625-3627) still falls back to id inference, so task-<n>-impl evidence behavior is unchanged from base. CR-002 (round 3, info): resume's finishCommand now delegates to followUpRootFlag; the only remaining direct readMarker call in that template guards evidence-path quoting and is unchanged from the suggested fix. CR-003 (round 3, info): the new AC2 on-disk test drives real cmdTaskNext, reloads via stateManager.loadRunState, and asserts harnessAdapter/model/effort on the deserialized record. AC1-AC7 hold: printDispatchEnvelope shows adapter, model, effort, and command/instruction (AC1) and omits each line when the payload lacks it (AC7); dispatchNextTask persists harnessAdapter/model/effort (AC2, verified on disk); subagentBrief and resume brief carry the model instruction including the 'current' inherit wording (AC3); judge, reviewer, and fixer printed spawn instructions carry the resolved effort (AC4); all follow-up emitters use one followUpRootFlag and `--root` is accepted by score submit, review submit, and review fix-finish (AC5, confirmed by CLI invocation; state rooted at the passed root); non-sandbox prints and envelopes omit --root (AC6); docs sync in GLOSSARY.md and orchestrator_protocol.md. Empirical evidence: feature suites 24/24 pass (9 visibility + 15 sandbox-root), full `npm test` 837 tests (836 pass, 1 skipped, 0 fail), validate_spec.cjs --mode=authoring PASS (8 ACs), sdw_rules.cjs doctor PASS (15 skills, 0 violations), node --check clean on all four touched scripts. Observations, not findings and no action requested: the persisted `harnessAdapter` field is currently write-only (resume re-derives the adapter from config, so a mid-run config change would print a different adapter than the original dispatch), and the AC1 suite asserts the print path with default-resolved values while configured-role resolution is covered by the AC2/AC3 tests plus the manual check above.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 4,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": false,
+                "blockingCount": 4,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "out-of-scope-resolution-change",
+                    "file": "skills/sdw-run/scripts/harness_adapters.cjs",
+                    "line": 93,
+                    "evidence": "resolveDispatchModel rewrites a legacy-resolved model to 'current' when options.config.raw omits harness.subagent.defaultModel. Spec 00094 says resolution is unchanged and only presentation/persistence is in scope (Out of Scope row: 'Changing llmConfig values, roles, or resolution precedence ... this spec only surfaces and persists their results'; Notes: harness_adapters.cjs is in scope 'only if a shared brief-formatting helper is needed'). Behavior before: a config without the legacy key inherited the merged DEFAULT_CONFIG value 'flash' and dispatched a concrete model flag. After: the same config dispatches with no model flag (host default). The rewrite is also config-shape dependent: the canonical .sdw/config.json template writes \"defaultModel\": \"flash\" (.sdw/config.json:112), so template users still see 'flash' while key-omitting configs see 'current'. Effort is not rewritten, so a key-omitting config now prints Model: current with the scaffold Effort: low. The new test 'AC3: subagentBrief for the \"current\" sentinel' (tests/sdw_run_dispatch_envelope_visibility.test.cjs:241-250) only passes because of this unrequested resolution change.",
+                    "suggestedFix": "-          if (res.source === 'legacy'\n-              && (llmRole === 'implement' || llmRole === 'test')\n-              && resolvedModel\n-              && options.config && options.config.raw\n-              && !(options.config.raw.harness && options.config.raw.harness.subagent && options.config.raw.harness.subagent.defaultModel)) {\n-            resolvedModel = 'current';\n-          }\n+          // Spec 00094: resolution is unchanged; only surface/persist res.model/res.effort\n// and, in tests/sdw_run_dispatch_envelope_visibility.test.cjs:241, drive the sentinel\n// case through an explicit setting instead of the merged default:\n//   config: { harness: { adapter: 'generic' }, llmConfig: { implement: 'current' } }",
+                    "otherLocations": [
+                      "tests/sdw_run_dispatch_envelope_visibility.test.cjs:241",
+                      ".sdw/config.json:112"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "duplicated-sandbox-root-helper",
+                    "file": "skills/sdw-run/scripts/review_evaluator.cjs",
+                    "line": 23,
+                    "evidence": "The diff adds a second and third copy of followUpRootFlag (review_evaluator.cjs:23-29 and score_evaluator.cjs:26-32) alongside the existing helper at sdw_run.cjs:312-318. Spec 00094 Notes explicitly require: 'Reuse the existing followUpRootFlag / sandbox-marker detection instead of adding a second root-resolution path.' The copies already drift: the sdw_run version emits normalizePath(root) verbatim while both evaluator copies emit normalizePath(path.resolve(root)). Three copies of the same six-line sandbox condition must now be kept in sync.",
+                    "suggestedFix": "Move the single helper into skills/sdw-run/scripts/sandbox.cjs (which already owns readMarker):\n+function rootFlag(root) {\n+  try {\n+    return root && readMarker(root) ? ` --root \"${normalizePath(path.resolve(root))}\"` : '';\n+  } catch (_) {\n+    return '';\n+  }\n+}\n+module.exports = { ...existing, rootFlag };\n// sdw_run.cjs: function followUpRootFlag(root) { return sandbox.rootFlag(root); }\n// score_evaluator.cjs / review_evaluator.cjs: use sandbox.rootFlag(targetRoot); delete the local copies.",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/score_evaluator.cjs:26",
+                      "skills/sdw-run/scripts/sdw_run.cjs:312"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-003",
+                    "defectClass": "documentation-drift",
+                    "file": "skills/sdw-run/references/orchestrator_protocol.md",
+                    "line": 297,
+                    "evidence": "The sandbox contract still reads: 'dispatch envelopes and task prompts print absolute sandbox paths ... and `task finish` / `resume` commands carry `--root <clonePath>`.' After this spec, judge (`score submit`), reviewer (`review submit`), and fixer (`review fix-finish`) follow-ups also carry `--root`, which is the core AC5 behavior. The spec lists orchestrator_protocol.md in Files in scope ('where it describes dispatch envelopes'), and repository AGENTS.md section 7 requires keeping instructions/references current. The envelope glossary entry also enumerates printed-record fields and still omits the now-visible harness/model/effort surface.",
+                    "suggestedFix": "- **Paths:** dispatch envelopes and task prompts print absolute sandbox paths, the working directory is the clone root, and `task finish` / `resume` commands carry `--root <clonePath>`.\n+ **Paths:** dispatch envelopes and task prompts print absolute sandbox paths, the working directory is the clone root, and every follow-up command (`task finish`, `resume`, `score submit`, `review submit`, `review fix-finish`) carries `--root <clonePath>`.",
+                    "otherLocations": [
+                      "GLOSSARY.md:48",
+                      "skills/sdw-run/references/orchestrator_protocol.md:154"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-004",
+                    "defectClass": "acceptance-test-coverage-gap",
+                    "file": "tests/sdw_run_dispatch_envelope_visibility.test.cjs",
+                    "line": 188,
+                    "evidence": "AC8 requires the suites to cover printed model/effort visibility, but the AC1 effort assertion can pass without the new 'Effort:' header: lines.find(line => /(effort|variant)/i.test(line) && /\\bhigh\\b/.test(line)) also matches the subagentBrief line ('... Use model \"impl-model-94x\"; use effort \"high\" ...'). Deleting `console.log('  Effort:    ...')` from printDispatchEnvelope would keep this test green. The AC7 tests (tests/sdw_run_dispatch_sandbox_root.test.cjs:559-600) pin the 'Model:' header with /Model:/ but never assert the 'Effort:' header, including the case where effort is present (payload effort 'high' at line 576). Backtick-labeled header visibility for effort is therefore unguarded even though the implementation currently prints it.",
+                    "suggestedFix": "// AC1: pin the header lines, not any line mentioning the value\n+    const modelHeader = lines.find(line => /^\\s*Model:\\s+impl-model-94x\\s*$/.test(line));\n+    const effortHeader = lines.find(line => /^\\s*Effort:\\s+high\\s*$/.test(line));\n+    assert.ok(modelHeader, `Print must show a Model header line:\\n${output}`);\n+    assert.ok(effortHeader, `Print must show an Effort header line:\\n${output}`);\n// AC7 null-payload case: also assert no effort header is fabricated\n+  assert.ok(!/^\\s*Effort:/m.test(output), 'No effort line may print without a resolved effort');",
+                    "otherLocations": [
+                      "tests/sdw_run_dispatch_sandbox_root.test.cjs:576"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-005",
+                    "defectClass": "persisted-dispatch-fields-unused-on-resume",
+                    "file": "skills/sdw-run/scripts/sdw_run.cjs",
+                    "line": 3914,
+                    "evidence": "AC2 persists harnessAdapter/model/effort on the dispatched task record (sdw_run.cjs:3325-3328), but resume redispatch reads resumeModel/resumeEffort from the DAG task entry and spec frontmatter only: `const resumeModel = activeTask.model || resumeSpecFrontmatter.model` (line 3914) and `activeRecord.model` is never consulted. The re-emitted resume envelope is therefore re-resolved from current config instead of matching the persisted audit record it is supposed to expose; if config changed between dispatch and resume, the printed model/effort differ from run state.",
+                    "suggestedFix": "-          const resumeModel = activeTask.model || resumeSpecFrontmatter.model;\n-          const resumeEffort = activeTask.effort || resumeSpecFrontmatter.effort;\n+          const resumeModel = activeRecord.model || activeTask.model || resumeSpecFrontmatter.model;\n+          const resumeEffort = activeRecord.effort || activeTask.effort || resumeSpecFrontmatter.effort;",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/sdw_run.cjs:3325"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-006",
+                    "defectClass": "role-inference-scope-creep",
+                    "file": "skills/sdw-run/scripts/sdw_run.cjs",
+                    "line": 3282,
+                    "evidence": "The default role inference changed from `endsWith('-impl') ? 'implementation' : endsWith('-test') ? 'test_author' : undefined` to `endsWith('-test') ? 'test_author' : 'implementation'`, so any task id that is not test-like is now labelled (and model-resolved) as implementation. No AC asks for this, and it is inconsistent with the unchanged inference at sdw_run.cjs:3619 (task finish) and 1777/1842. Planner-generated DAGs always set role explicitly, so the change only affects hand-authored/legacy DAGs, where a task such as `task-3-verify` now inherits llmConfig.implement instead of the subagent default.",
+                    "suggestedFix": "-  const taskRole = ready.role || (ready.id.endsWith('-test') ? 'test_author' : 'implementation');\n+  const taskRole = ready.role || (ready.id.endsWith('-impl') ? 'implementation' : (ready.id.endsWith('-test') ? 'test_author' : undefined));\n// Apply the same revert to the resume fallback at line 3918, or move role-inference changes to their own specification.",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/sdw_run.cjs:3918",
+                      "skills/sdw-run/scripts/sdw_run.cjs:3619"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Implementation satisfies AC1-AC7 functionally and the full suite passes (835 pass, 1 skip, 0 fail; 23/23 feature tests). Blocking issues: (1) harness_adapters.cjs rewrites legacy model resolution to 'current' for configs that omit harness.subagent.defaultModel, contradicting the spec's unchanged-resolution scope; (2) followUpRootFlag was copy-pasted into both evaluators despite the explicit reuse note, and the copies already drift; (3) orchestrator_protocol.md still states only task finish/resume carry --root; (4) the AC8 test for printed effort visibility can pass without the Effort header. Non-blocking: resume redispatch ignores the persisted model/effort, and the widened role inference is unsolicited scope creep."
+              },
+              "reportFile": ".sdw/state/00094-fix-sdw-run-dispatch-envelopes-hide-reso/run-1797033867839-00094-fix-sdw-run-dispatch-env/step-7-review-round-1.report.json"
+            },
+            {
+              "round": 2,
+              "report": {
+                "passed": false,
+                "blockingCount": 1,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "evidence-gate-regression",
+                    "file": "skills/sdw-run/scripts/sdw_run.cjs",
+                    "line": 3289,
+                    "evidence": "dispatchNextTask now persists the inferred taskRole on the run-state task record (sdw_run.cjs:3289, `role: taskRole`). For the default non-segregated planner output (bare `task-1`/`task-2` with no role, dag_planner.cjs:360,377) the new inference at sdw_run.cjs:3280 yields 'implementation'. cmdTaskFinish reads that record role as `taskRole` (sdw_run.cjs:3615-3616) and passes it to evidence validation, where `taskRole === 'implementation'` rejects every filesChanged path matching the default test patterns `['tests/**', '**/*.test.*', '**/*.spec.*']` (evidence_validator.cjs:157-159). Reproduced against HEAD with a default `.sdw/config.json` (only specsDir/stateDir): dispatch `task-1`, worker edits `app.cjs` and adds `tests/new.test.cjs`, `task finish` exits 1 with `Rejecting task: implementation worker modified test file tests/new.test.cjs`. The identical scenario at the pre-spec base commit (`3071bdb`) exits 0 and accepts the task, so this is a regression introduced by this spec, not pre-existing behavior. Non-segregated runs are the default configuration (enableTestingFeatures false), so a worker that touches a test file now fails the Step 4 evidence gate that previously accepted it.",
+                    "suggestedFix": "   tasks[ready.id] = {\n     ...previous,\n     id: ready.id,\n-    role: taskRole,\n+    // Persist only the planner-declared role: `task finish` feeds this value into\n+    // evidence validation, where 'implementation' rejects every test-file edit.\n+    role: ready.role,",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/sdw_run.cjs:3280",
+                      "skills/sdw-run/scripts/sdw_run.cjs:3615",
+                      "skills/sdw-run/scripts/sdw_run.cjs:3916",
+                      "skills/sdw-run/scripts/evidence_validator.cjs:157"
+                    ],
+                    "severity": "warning"
+                  }
+                ],
+                "summary": "Round-2 verification: all six round-1 findings are addressed (legacy-to-current rewrite removed, single followUpRootFlag shared from harness_adapters, protocol/GLOSSARY sync, anchored Model:/Effort: header assertions, resume prefers persisted model/effort, role inference narrowed). AC1-AC7 hold under the new tests; `node --test` on both new suites is 23/23 green, full `npm test` is 835 pass / 1 skipped / 0 fail, `validate_spec.cjs --mode=authoring` PASS and `sdw_rules.cjs doctor` PASS. One blocking regression remains: persisting the newly inferred 'implementation' role on the task record changes Step 4 evidence validation for the default non-segregated planner tasks, rejecting test-file changes that the pre-spec build accepted (reproduced on HEAD vs base 3071bdb). Minimal fix: persist `role: ready.role` on the task record and keep the inferred `taskRole` for envelope/brief formatting only; tested locally, the patch keeps all 23 spec tests green and makes the finish repro exit 0. Non-blocking observation: the role-inference expression is now duplicated at sdw_run.cjs:3280 and inline at 3916 while 1773/1838/3615 keep the two-branch form; and AC2's test asserts the in-memory record rather than a reloaded run-state file."
+              },
+              "reportFile": ".sdw/state/00094-fix-sdw-run-dispatch-envelopes-hide-reso/run-1797033867839-00094-fix-sdw-run-dispatch-env/step-7-review-round-2.report.json"
+            },
+            {
+              "round": 3,
+              "report": {
+                "passed": false,
+                "blockingCount": 1,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "out-of-scope-resolution-change",
+                    "file": "skills/sdw-run/scripts/sdw_run.cjs",
+                    "line": 3280,
+                    "evidence": "dispatchNextTask still infers the dispatch role for bare planner ids: `ready.role || (ready.id.endsWith('-impl') || /^task-\\d+$/.test(ready.id) ? 'implementation' : ...)` (sdw_run.cjs:3280, mirrored inline at sdw_run.cjs:3918). That inferred role is passed to harnessAdapters.formatDispatch (sdw_run.cjs:3323, 3918), where it maps to llmConfig role 'implement' and changes the resolved model/effort. The bare `task-<n>` shape is not a legacy/hand-authored edge case: it is the default non-segregated planner output (dag_planner.cjs:257, 360, 377 emit id 'task-1'/'task-2' with no role), and non-segregated is the default configuration. Measured against HEAD with config `{ harness: { adapter: 'generic' }, llmConfig: { implement: { model: 'impl-model-x', effort: 'high' } } }`: formatDispatch with `role: undefined` (the pre-spec input, base 3071bdb:3267 had no bare-id clause) yields model 'flash', effort 'low'; with the new inferred `role: 'implementation'` it yields 'impl-model-x', 'high'. So every default-path dispatch now resolves a different model and effort than before this spec. That directly contradicts the specification's own boundary: Out of Scope 'Changing `llmConfig` values, roles, or resolution precedence' (00094 spec line 58) and Notes '`llmConfig` resolution rules, precedence, the `current` sentinel, and `applyModelFallback` behavior are unchanged; this spec only surfaces and persists their results' (00094 spec line 51). It is the same defect class as round-1 CR-001 (blocking, fixed elsewhere): a dispatch-resolution change made so a new AC1/resume test expectation passes. Round-1 fix evidence confirms the revert was rejected because 'AC1/resume' tests failed (21 pass, 2 fail), i.e. the test expectations, not an AC, drive the behavior change. Functionally the suite is green (23/23 feature tests, 836 full-suite tests with 835 pass / 1 skip), so this is a scope/behavior-contract defect, not a runtime failure.",
+                    "suggestedFix": "-  const taskRole = ready.role || (ready.id.endsWith('-impl') || /^task-\\d+$/.test(ready.id) ? 'implementation' : (ready.id.endsWith('-test') ? 'test_author' : undefined));\n+  const taskRole = ready.role || (ready.id.endsWith('-impl') ? 'implementation' : (ready.id.endsWith('-test') ? 'test_author' : undefined));\n// Same revert at sdw_run.cjs:3918 (extract one helper to remove the duplicate expression),\n// then let the tests assert the already-resolved default instead of a role-driven model:\n// tests/sdw_run_dispatch_envelope_visibility.test.cjs AC1 -> expect Model: flash / Effort: low,\n// or give the fixture DAG an explicit '-impl' id so the implement role is intentional.\n// tests/sdw_run_dispatch_envelope_visibility.test.cjs resume test -> same adjustment (the\n// persisted record would carry 'flash'/'low').",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/sdw_run.cjs:3918",
+                      "skills/sdw-run/scripts/dag_planner.cjs:257",
+                      "skills/sdw-run/scripts/dag_planner.cjs:360",
+                      ".sdw/specs/00094-fix-sdw-run-dispatch-envelopes-hide-reso.md:58",
+                      "tests/sdw_run_dispatch_envelope_visibility.test.cjs:97"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "duplicated-sandbox-root-path",
+                    "file": "skills/sdw-run/scripts/sdw_run.cjs",
+                    "line": 3942,
+                    "evidence": "The resume envelope's `task finish` finishCommand still decides `--root` with an inline copy of the sandbox condition, and calls sandbox.readMarker(targetRoot) twice in one template: `${sandbox.readMarker(targetRoot) ? ` --root \"${normalizePath(targetRoot)}\"` : ''}` (sdw_run.cjs:3942). Every other follow-up emitter now delegates to the single helper (harness_adapters.followUpRootFlag, used at sdw_run.cjs:2168/2534/2554/2649/4417/4600 and in both evaluators), and the helper normalizes with path.resolve(root) while this line uses normalizePath(root). Behavior is equivalent for the absolute targetRoot the CLI passes today, so no AC is violated, but it is the second root-resolution path the spec Notes asked to avoid ('Reuse the existing `followUpRootFlag` / sandbox-marker detection instead of adding a second root-resolution path', 00094 spec line 50) and it can drift (e.g. a future helper change to the quoting/normalization).",
+                    "suggestedFix": "-            finishCommand: `node \"${runCommandPath()}\" task finish --run-id ${state.runId} --task ${dispatch.activeTaskId} --evidence ${sandbox.readMarker(targetRoot) ? `\"${activeRecord.evidencePath}\"` : activeRecord.evidencePath}${sandbox.readMarker(targetRoot) ? ` --root \"${normalizePath(targetRoot)}\"` : ''}`\n+            finishCommand: `node \"${runCommandPath()}\" task finish --run-id ${state.runId} --task ${dispatch.activeTaskId} --evidence ${sandbox.readMarker(targetRoot) ? `\"${activeRecord.evidencePath}\"` : activeRecord.evidencePath}${followUpRootFlag(targetRoot)}`",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/harness_adapters.cjs:14"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-003",
+                    "defectClass": "acceptance-test-coverage-gap",
+                    "file": "tests/sdw_run_dispatch_envelope_visibility.test.cjs",
+                    "line": 210,
+                    "evidence": "The AC2 test asserts the fields on the in-memory object returned by dispatchNextTask (`state.steps[4].tasks['task-1-impl']`), but never reloads the run-state file. The only writer is cmdTaskNext (stateManager.saveRunState(targetRoot, result.state) at sdw_run.cjs:3437), so nothing in the spec suites proves AC2's wording, 'persist ... in the run state', survives serialization. All three new fields are plain strings, so the risk is low, and this was already noted as non-blocking in round 2 (step-7-review-report round 2 summary), but it remains open.",
+                    "suggestedFix": "// after a cmdTaskNext run (the AC7 fixtures already call sdwRun.cmdTaskNext), assert persistence on disk:\n+    const persisted = stateManager.loadRunState(ws.tmpDir, 'run-94-ac7');\n+    const rec = persisted.steps[4].tasks['task-1-impl'];\n+    assert.equal(rec.harnessAdapter, 'generic');\n+    assert.equal(rec.model, 'ac7-model-x');\n+    assert.equal(rec.effort, 'high');",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/sdw_run.cjs:3437"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Round-3 verification: the round-2 blocking finding is fixed (dispatchNextTask persists `role: ready.role`, so bare non-segregated tasks no longer feed 'implementation' into Step 4 evidence validation; verified by reading the finish path at sdw_run.cjs:3617 and evidence_validator.cjs:157). AC1-AC7 hold and the round-1 fixes are intact: one shared followUpRootFlag, protocol/GLOSSARY sync, anchored Model:/Effort: assertions, resumed model/effort preferring the persisted record, and --root on all follow-up commands with non-sandbox omission. Evidence: feature suites 23/23 pass, full `npm test` 836 tests (835 pass, 1 skipped, 0 fail), validate_spec.cjs authoring PASS, sdw_rules.cjs doctor PASS (15 skills, 0 violations). One blocking finding remains: the role inference added for bare `task-<n>` ids (sdw_run.cjs:3280, 3918) changes llmConfig resolution for the default non-segregated planner path (measured: base flashes 'flash'/'low', HEAD dispatches 'impl-model-x'/'high' for the same config), which the spec's Out of Scope row ('changing llmConfig values, roles, or resolution precedence') and Notes explicitly forbid; the fix is to revert the bare-id clause and let the two affected tests assert the already-resolved default model/effort (or use an explicit -impl fixture). Two non-blocking items: resume's finishCommand still hand-rolls the sandbox root flag instead of followUpRootFlag, and the AC2 test asserts the in-memory record instead of a reloaded run-state file."
+              },
+              "reportFile": ".sdw/state/00094-fix-sdw-run-dispatch-envelopes-hide-reso/run-1797033867839-00094-fix-sdw-run-dispatch-env/step-7-review-round-3.report.json"
+            },
+            {
+              "round": 4,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [],
+                "summary": "Round-4 verification: clean approval. All three round-3 items are resolved and no new defect was found. CR-001 (round 3, warning): the bare `task-<n>` role clause is gone; dispatchNextTask (sdw_run.cjs:3288) and the resume redispatch (sdw_run.cjs:3926) now share inferTaskRoleFromId, which maps only legacy `-impl`/`-test` suffixes, so default non-segregated dispatches again resolve role-undefined and fall through to the pre-spec default. Measured on a temp repo with llmConfig.implement configured: bare task-1 dispatches Model flash / Effort low (base behavior), while an explicit role task-1-impl dispatches Model impl-model-94 / Effort high and Harness command `opencode run -m impl-model-94 --variant high ...`, so AC1 is satisfied for both default and configured roles. Persisted `role: ready.role` no longer feeds an inferred 'implementation' into the evidence gate, and `task finish` (sdw_run.cjs:3625-3627) still falls back to id inference, so task-<n>-impl evidence behavior is unchanged from base. CR-002 (round 3, info): resume's finishCommand now delegates to followUpRootFlag; the only remaining direct readMarker call in that template guards evidence-path quoting and is unchanged from the suggested fix. CR-003 (round 3, info): the new AC2 on-disk test drives real cmdTaskNext, reloads via stateManager.loadRunState, and asserts harnessAdapter/model/effort on the deserialized record. AC1-AC7 hold: printDispatchEnvelope shows adapter, model, effort, and command/instruction (AC1) and omits each line when the payload lacks it (AC7); dispatchNextTask persists harnessAdapter/model/effort (AC2, verified on disk); subagentBrief and resume brief carry the model instruction including the 'current' inherit wording (AC3); judge, reviewer, and fixer printed spawn instructions carry the resolved effort (AC4); all follow-up emitters use one followUpRootFlag and `--root` is accepted by score submit, review submit, and review fix-finish (AC5, confirmed by CLI invocation; state rooted at the passed root); non-sandbox prints and envelopes omit --root (AC6); docs sync in GLOSSARY.md and orchestrator_protocol.md. Empirical evidence: feature suites 24/24 pass (9 visibility + 15 sandbox-root), full `npm test` 837 tests (836 pass, 1 skipped, 0 fail), validate_spec.cjs --mode=authoring PASS (8 ACs), sdw_rules.cjs doctor PASS (15 skills, 0 violations), node --check clean on all four touched scripts. Observations, not findings and no action requested: the persisted `harnessAdapter` field is currently write-only (resume re-derives the adapter from config, so a mid-run config change would print a different adapter than the original dispatch), and the AC1 suite asserts the print path with default-resolved values while configured-role resolution is covered by the AC2/AC3 tests plus the manual check above."
+              },
+              "reportFile": ".sdw/state/00094-fix-sdw-run-dispatch-envelopes-hide-reso/run-1797033867839-00094-fix-sdw-run-dispatch-env/step-7-review-round-4.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-12T01:02:11.439Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00094-fix-sdw-run-dispatch-envelopes-hide-reso): implement 00094-fix-sdw-run-dispatch-envelopes-hide-reso",
+        "specSlug": "00094-fix-sdw-run-dispatch-envelopes-hide-reso",
+        "head": "feature/00094-fix-sdw-run-dispatch-envelopes-hide-reso",
+        "base": "master",
+        "baseCommit": "e2fecd5fe85ade904a715dfc0072b6a5716b0c54",
+        "deliveryCommit": "616ccafce85ef74c6cf880f678170f4b1f39532e",
+        "score": 10,
+        "completedAt": "2026-12-12T01:00:58.866Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "122",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/122",
+          "head": "feature/00094-fix-sdw-run-dispatch-envelopes-hide-reso",
+          "base": "develop",
+          "reused": false,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00094-fix-sdw-run-dispatch-envelopes-hide-reso",
+        "branchingSync": {
+          "status": "skipped",
+          "reason": "pull request not observed as MERGED",
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-12T01:02:11.437Z"
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 2,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 6593,
+            "polls": 2
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      },
+      "completedAt": "2026-12-12T01:02:11.450Z"
+    }
+  },
+  "errors": [],
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "122",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/122",
+    "head": "feature/00094-fix-sdw-run-dispatch-envelopes-hide-reso",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797033867839-00094-fix-sdw-run-dispatch-env --root \"/home/jone/source/spec-driven-workflow\"",
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00094-fix-sdw-run-dispatch-envelopes-hide-reso/run-1797033867839-00094-fix-sdw-run-dispatch-env/run-1797033867839-00094-fix-sdw-run-dispatch-env.retro.md",
+    "reportJson": ".sdw/state/00094-fix-sdw-run-dispatch-envelopes-hide-reso/run-1797033867839-00094-fix-sdw-run-dispatch-env/run-1797033867839-00094-fix-sdw-run-dispatch-env.retro.json",
+    "error": null,
+    "ranAt": "2026-12-12T01:02:11.464Z"
+  }
+}

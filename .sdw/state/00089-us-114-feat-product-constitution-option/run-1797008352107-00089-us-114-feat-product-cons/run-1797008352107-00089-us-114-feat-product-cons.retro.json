@@ -1,0 +1,368 @@
+{
+  "runId": "run-1797008352107-00089-us-114-feat-product-cons",
+  "specSlug": "00089-us-114-feat-product-constitution-option",
+  "status": "completed",
+  "statePath": ".sdw/state/run-1797008352107-00089-us-114-feat-product-cons.state.json",
+  "artifactsDir": ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons",
+  "generatedAt": "2026-12-11T17:37:01.451Z",
+  "transcriptMode": "host",
+  "inputs": [
+    ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/00089-us-114-feat-product-constitution-option-step-2.md",
+    ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/00089-us-114-feat-product-constitution-option-step-3.md",
+    ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/00089-us-114-feat-product-constitution-option-step-5.md",
+    ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/task-task-1-test.prompt.md",
+    ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/task-task-1-test.evidence.json",
+    ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/task-task-1-impl.prompt.md",
+    ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/task-task-1-impl.evidence.json",
+    ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/task-task-2-test.prompt.md",
+    ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/task-task-2-test.evidence.json",
+    ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/task-task-2-impl.prompt.md",
+    ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/task-task-2-impl.evidence.json",
+    ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/step-5-judge.prompt.md",
+    ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/step-5-judge.verdict.json"
+  ],
+  "transcripts": [],
+  "excludedInputs": [],
+  "artifacts": [
+    {
+      "path": ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/00089-us-114-feat-product-constitution-option-step-2.md",
+      "expectedBy": "steps.2.artifact",
+      "exists": true,
+      "bytes": 18626,
+      "lines": 246
+    },
+    {
+      "path": ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/00089-us-114-feat-product-constitution-option-step-3.md",
+      "expectedBy": "steps.3.artifact",
+      "exists": true,
+      "bytes": 10236,
+      "lines": 95
+    },
+    {
+      "path": ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/00089-us-114-feat-product-constitution-option-step-5.md",
+      "expectedBy": "steps.5.artifact",
+      "exists": true,
+      "bytes": 5761,
+      "lines": 73
+    },
+    {
+      "path": ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/task-task-1-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-1-test.promptPath",
+      "exists": true,
+      "bytes": 9163,
+      "lines": 116
+    },
+    {
+      "path": ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/task-task-1-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-1-test.evidencePath",
+      "exists": true,
+      "bytes": 1368,
+      "lines": 13
+    },
+    {
+      "path": ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/task-task-1-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-1-impl.promptPath",
+      "exists": true,
+      "bytes": 9985,
+      "lines": 122
+    },
+    {
+      "path": ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/task-task-1-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-1-impl.evidencePath",
+      "exists": true,
+      "bytes": 2081,
+      "lines": 28
+    },
+    {
+      "path": ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/task-task-2-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-2-test.promptPath",
+      "exists": true,
+      "bytes": 9309,
+      "lines": 116
+    },
+    {
+      "path": ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/task-task-2-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-2-test.evidencePath",
+      "exists": true,
+      "bytes": 1786,
+      "lines": 13
+    },
+    {
+      "path": ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/task-task-2-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-2-impl.promptPath",
+      "exists": true,
+      "bytes": 9332,
+      "lines": 121
+    },
+    {
+      "path": ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/task-task-2-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-2-impl.evidencePath",
+      "exists": true,
+      "bytes": 2207,
+      "lines": 25
+    },
+    {
+      "path": ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/step-5-judge.prompt.md",
+      "expectedBy": "steps.5.output.judgePromptPath",
+      "exists": true,
+      "bytes": 126247,
+      "lines": 2590
+    },
+    {
+      "path": ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/step-5-judge.verdict.json",
+      "expectedBy": "steps.5.output.judgeVerdictPath",
+      "exists": true,
+      "bytes": 4904,
+      "lines": 1
+    }
+  ],
+  "inspection": {
+    "artifacts": [
+      {
+        "path": ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/00089-us-114-feat-product-constitution-option-step-2.md",
+        "expectedBy": "steps.2.artifact",
+        "exists": true,
+        "bytes": 18626,
+        "lines": 246
+      },
+      {
+        "path": ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/00089-us-114-feat-product-constitution-option-step-3.md",
+        "expectedBy": "steps.3.artifact",
+        "exists": true,
+        "bytes": 10236,
+        "lines": 95
+      },
+      {
+        "path": ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/00089-us-114-feat-product-constitution-option-step-5.md",
+        "expectedBy": "steps.5.artifact",
+        "exists": true,
+        "bytes": 5761,
+        "lines": 73
+      },
+      {
+        "path": ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/task-task-1-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-1-test.promptPath",
+        "exists": true,
+        "bytes": 9163,
+        "lines": 116
+      },
+      {
+        "path": ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/task-task-1-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-1-test.evidencePath",
+        "exists": true,
+        "bytes": 1368,
+        "lines": 13
+      },
+      {
+        "path": ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/task-task-1-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-1-impl.promptPath",
+        "exists": true,
+        "bytes": 9985,
+        "lines": 122
+      },
+      {
+        "path": ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/task-task-1-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-1-impl.evidencePath",
+        "exists": true,
+        "bytes": 2081,
+        "lines": 28
+      },
+      {
+        "path": ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/task-task-2-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-2-test.promptPath",
+        "exists": true,
+        "bytes": 9309,
+        "lines": 116
+      },
+      {
+        "path": ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/task-task-2-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-2-test.evidencePath",
+        "exists": true,
+        "bytes": 1786,
+        "lines": 13
+      },
+      {
+        "path": ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/task-task-2-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-2-impl.promptPath",
+        "exists": true,
+        "bytes": 9332,
+        "lines": 121
+      },
+      {
+        "path": ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/task-task-2-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-2-impl.evidencePath",
+        "exists": true,
+        "bytes": 2207,
+        "lines": 25
+      },
+      {
+        "path": ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/step-5-judge.prompt.md",
+        "expectedBy": "steps.5.output.judgePromptPath",
+        "exists": true,
+        "bytes": 126247,
+        "lines": 2590
+      },
+      {
+        "path": ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/step-5-judge.verdict.json",
+        "expectedBy": "steps.5.output.judgeVerdictPath",
+        "exists": true,
+        "bytes": 4904,
+        "lines": 1
+      }
+    ],
+    "missingArtifacts": [],
+    "excludedInputs": [],
+    "inputs": [
+      ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/00089-us-114-feat-product-constitution-option-step-2.md",
+      ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/00089-us-114-feat-product-constitution-option-step-3.md",
+      ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/00089-us-114-feat-product-constitution-option-step-5.md",
+      ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/task-task-1-test.prompt.md",
+      ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/task-task-1-test.evidence.json",
+      ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/task-task-1-impl.prompt.md",
+      ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/task-task-1-impl.evidence.json",
+      ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/task-task-2-test.prompt.md",
+      ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/task-task-2-test.evidence.json",
+      ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/task-task-2-impl.prompt.md",
+      ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/task-task-2-impl.evidence.json",
+      ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/step-5-judge.prompt.md",
+      ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/step-5-judge.verdict.json"
+    ]
+  },
+  "signals": {
+    "runId": "run-1797008352107-00089-us-114-feat-product-cons",
+    "timestamps": {
+      "createdAt": "2026-12-11T16:59:12.109Z",
+      "updatedAt": "2026-12-11T17:37:01.351Z",
+      "durationMs": 2269242,
+      "steps": [
+        {
+          "step": 1,
+          "name": "derivation",
+          "status": "skipped",
+          "startedAt": "2026-12-11T16:59:12.112Z",
+          "completedAt": "2026-12-11T16:59:12.115Z"
+        },
+        {
+          "step": 2,
+          "name": "refinement",
+          "status": "completed",
+          "startedAt": "2026-12-11T16:59:12.117Z",
+          "completedAt": "2026-12-11T16:59:12.126Z"
+        },
+        {
+          "step": 3,
+          "name": "dag_generation",
+          "status": "completed",
+          "startedAt": "2026-12-11T16:59:12.128Z",
+          "completedAt": "2026-12-11T16:59:12.138Z"
+        },
+        {
+          "step": 4,
+          "name": "implementation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-11T17:17:58.363Z"
+        },
+        {
+          "step": 5,
+          "name": "scoring",
+          "status": "completed",
+          "startedAt": "2026-12-11T17:17:58.432Z",
+          "completedAt": "2026-12-11T17:18:36.617Z"
+        },
+        {
+          "step": 6,
+          "name": "delivery_commit",
+          "status": "completed",
+          "startedAt": "2026-12-11T17:18:36.847Z",
+          "completedAt": "2026-12-11T17:18:37.121Z"
+        },
+        {
+          "step": 7,
+          "name": "code_review",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": null
+        },
+        {
+          "step": 8,
+          "name": "pr_preparation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-11T17:37:01.337Z"
+        }
+      ]
+    },
+    "retries": {
+      "scoreIterations": 2,
+      "reviewIterations": 0,
+      "reviewRounds": 2,
+      "dispatchAbandonments": 0,
+      "total": 4
+    },
+    "abandonedDispatches": [],
+    "scoreIterations": {
+      "score": 10,
+      "minScore": 8,
+      "passed": true,
+      "judgeScore": 10,
+      "iteration": 2,
+      "ref": "#steps.5.output"
+    },
+    "gateRepairs": [],
+    "reviewFindings": {
+      "total": 0,
+      "open": 0,
+      "bySeverity": {},
+      "blockingCount": 0,
+      "findings": []
+    },
+    "unresolvedThreads": {
+      "available": true,
+      "active": 0,
+      "resolved": 0,
+      "pending": []
+    },
+    "missingArtifacts": [],
+    "leftover_run": [],
+    "repeated_run_invocation": [],
+    "transcript_unreadable": []
+  },
+  "candidates": [],
+  "candidateContract": {
+    "fields": [
+      "id",
+      "title",
+      "severity",
+      "category",
+      "evidence",
+      "proposedChange"
+    ],
+    "severity": [
+      "critical",
+      "high",
+      "medium",
+      "low"
+    ],
+    "category": [
+      "memory",
+      "harness-directive",
+      "reviewer-standard",
+      "automated-check",
+      "navigation-pointer",
+      "no-op-deletion"
+    ],
+    "targetScope": [
+      "upstream",
+      "consumer"
+    ]
+  },
+  "candidateMode": null,
+  "suggestedSpecifications": [],
+  "upstreamIssues": [],
+  "warnings": [],
+  "outputs": {
+    "markdown": ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/run-1797008352107-00089-us-114-feat-product-cons.retro.md",
+    "json": ".sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/run-1797008352107-00089-us-114-feat-product-cons.retro.json"
+  }
+}

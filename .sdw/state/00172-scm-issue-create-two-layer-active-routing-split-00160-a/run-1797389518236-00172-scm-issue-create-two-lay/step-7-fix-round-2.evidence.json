@@ -1,0 +1,21 @@
+{
+  "runId": "run-1797389518236-00172-scm-issue-create-two-lay",
+  "iteration": 2,
+  "modifiedFiles": [
+    "skills/sdw-router/scripts/sdw_router.cjs",
+    "tests/sdw_router_issue_default.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-004"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "node --check skills/sdw-router/scripts/sdw_router.cjs",
+      "node --check tests/sdw_router_issue_default.test.cjs",
+      "node --test tests/sdw_router_issue_default.test.cjs tests/sdw_spec_dual_layer_areas.test.cjs tests/sdw_spec_dual_layer_workflows.test.cjs tests/sdw_spec_issue_roundtrip.test.cjs tests/sdw_scm_provider.test.cjs",
+      "node --test tests/sdw_router.test.cjs tests/sdw_spec_bugfix_type_and_router_intent.test.cjs"
+    ]
+  },
+  "summary": "CR-004: remoteIssueInputFromPrompt now filters authoring-verb-only clauses (including please/can-you and leading /sdw-spec invocation forms, while preserving clauses carrying must/shall/should/will content) from both acceptance criteria and steps, so title-only active prompts carry empty structured criteria and fail closed in authoring validation with zero provider calls; re-checked neighboring writers/consumers synthesizeCanonicalSpec() and createRemoteIssue() CR-002 empty-criteria guard in spec_creator.cjs, sdw_spec.cjs cmdIssue --input forwarding, createScmIssueViaSpecCli subprocess error propagation, and routePrompt active SCM default; shapes considered: bare-title createRemoteIssue, title-only spec/issue wording, explicit skill-prefixed issue wording, mixed title+explicit-bullet prompts, and modal-bearing requirement sentences (CR-005/CR-006 left untouched as out of scope)."
+}

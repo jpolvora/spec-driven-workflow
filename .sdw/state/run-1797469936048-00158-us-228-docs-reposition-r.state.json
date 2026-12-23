@@ -1,0 +1,865 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797469936048-00158-us-228-docs-reposition-r",
+  "specSlug": "00158-us-228-docs-reposition-readme-website-a",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00158-us-228-docs-reposition-readme-website-a.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-17T01:12:22.351Z",
+  "updatedAt": "2026-12-17T01:43:27.858Z",
+  "baseCommit": "c27a39d190aecd7a0d85ebcceab70319bcce6558",
+  "refineMode": false,
+  "mode": "turbo",
+  "turboForced": false,
+  "turboAuto": true,
+  "turboFallback": null,
+  "verification": {
+    "testScope": "affected",
+    "affectedTestCommandPresent": true,
+    "fullTests": false
+  },
+  "dag": {
+    "maxUnits": 5,
+    "maxAcsPerUnit": 8,
+    "maxFilesPerUnit": 5
+  },
+  "deliveryCommitCreated": true,
+  "branch": "feature/00158-us-228-docs-reposition-readme-website-a",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00158-us-228-docs-reposition-readme-website-a",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "synced",
+    "reason": null,
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-17T01:43:24.604Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": {
+    "useWorktrees": false,
+    "useFeatureBranches": true,
+    "worktreesSource": "turbo-default",
+    "featureBranchSource": "config"
+  },
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "9f3e5d3d7cc3c7cfa0e6643908b2b3b485348e22",
+  "reviewCommit": null,
+  "score": null,
+  "scoreIteration": 0,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-turbo",
+      "title": "Turbo: 00158-us-228-docs-reposition-readme-website-a",
+      "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4",
+        "AC5",
+        "AC6",
+        "AC7",
+        "AC8",
+        "AC9",
+        "AC10",
+        "AC11",
+        "AC12",
+        "AC13",
+        "AC14",
+        "AC15",
+        "AC16",
+        "AC17"
+      ],
+      "dependencies": [],
+      "status": "pending",
+      "level": 0,
+      "parallelizable": false,
+      "turbo": true,
+      "targetFiles": [
+        "README.md",
+        "FEATURES.md",
+        "docs/index.html",
+        "GLOSSARY.md",
+        "scripts/build-site.cjs",
+        "tests/sdw_site.test.cjs",
+        "tests/sdw_site_interactions.test.cjs"
+      ],
+      "contextPrompt": "You are implementing the feature \"00158-us-228-docs-reposition-readme-website-a\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: The README.md, FEATURES.md, and docs/index.html copy shall contain no workflow-skills remake or reimagining framing, and README.md shall replace the removed introduction and Why the Rework subsection with self-standing positioning.\n- AC2: When a reader opens the README or the website hero and FAQ, the documentation shall describe SDW as spec-driven development plus test-driven development: spec-first contract, fenced test-backed implementation, scored gates, review loops, and fail-closed advancement.\n- AC3: The rewritten copy shall name the mechanism (gate, fence, score, or loop) behind every virtue claim and shall remove or substantiate unbacked superlatives such as unprecedented and guaranteed.\n- AC4: The documentation shall highlight the constitution-ready story: the generated constitution bundle, the automatic delivery-time update hook, the area-split current-state and reconstructive fold, memory query-back, and fenced reverse-specs.\n- AC5: The documentation shall highlight flexible configuration: one schema-validated .sdw/config.json covering per-role models and efforts, judge mode and thresholds, SCM provider, branching presets and lanes, execution modes, and feature toggles.\n- AC6: The documentation shall present the turbo fast path with its guardrails (explicit opt-in, size limits, retained evidence gate, and PR disclosure) and shall not present turbo as a quality bypass.\n- AC7: The documentation shall represent the configuration schema audit grouped by feature: autonomy dials (autoShip, autoMerge, push, and fast cleanup), nine-role llmConfig routing with availableModels validation, judge and review execution modes and timeouts, verification gates and test segregation, pre-PR discovery obligations, retro follow-up policy, 17-adapter harness auto-detection, portable path tokens, and the convergence preemption budget.\n- AC8: The documentation shall highlight configurable subagents: one fresh context-fenced worker per task, bounded memory enrichment of at most 10 hints at dispatch and authoring, judge and reviewer bundles fenced to criteria and diff, per-role model and effort routing in llmConfig, and on-disk state, artifacts, and evidence that keep orchestrator context lean and token spend proportional to the change.\n- AC9: The documentation shall highlight DAG decomposition: the criteria-count classifier with unit caps and split-required proposals, the wave and dependency structure with test-before-implementation pairing, context-fenced per-task dispatch, and one checkpoint commit per accepted task.\n- AC10: The documentation shall highlight delegated code review: sdw-code-review as the sole review authority, a fresh-context reviewer, a separate fixer role with re-audit and same-class sweep duties, bounded rounds with ceiling-exhaustion recovery, continuous-integration agentic review, and the local review dry run.\n- AC11: The documentation shall mention each front-door, discipline, and distribution feature: sdw-router intent routing with its clarification gate and pass-through, sdw-rules doctor, audit-spec, and log-trap tooling, three-tier progressive disclosure as tested token efficiency, and npx skills project or global installation with sdw-config and sdw-doctor lifecycle.\n- AC12: The documentation shall mention crash safety and standalone tools: resumable run state with checkpoint commits and tags, command-mode DAG execution, standalone sdw-code-review with the local review dry run, and the fault-injection-proven native test suite.\n- AC13: The documentation shall explain the self-improvement loop: dogfooded specification runs upgrade skills/ through the same gates, retro candidates and memory records feed future authoring and dispatch under operator decisions rather than silent self-modification, and regression tests plus constitution refresh make each lesson permanent.\n- AC14: The documentation shall explain ship, converge, and retro as first-class features: gated idempotent pull-request shipping with observed-merge recording, thread convergence that pushes fixes before resolving and never self-approves, and evidence-bound retrospectives whose candidates route to specifications, memory, or operator edits.\n- AC15: The documentation shall explain two-layer specifications: human prose in Part 1 and an executor brief in Part 2 of one file, single-sourced normative criteria, dual-area scaffolding on new and import, format-aware fail-closed validation that leaves legacy specs unchanged, and Area 1 and Area 2 as constitution fold sources.\n- AC16: The documentation shall mention at least once in README or website copy each remaining inventory item: memory backends, batch, sandbox, and second-pass modes, ship, security, fault-injection, retro, and doctor machinery, the specification lifecycle, and the harness-agnostic zero-dependency platform.\n- AC17: When the copy edits are complete, the system shall regenerate the site island with node scripts/build-site.cjs, pass the site tests, and update GLOSSARY.md if new terms were introduced."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00158-us-228-docs-reposition-readme-website-a/run-1797469936048-00158-us-228-docs-reposition-r",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-17T01:12:22.359Z",
+      "completedAt": "2026-12-17T01:12:22.364Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-17T01:12:22.365Z",
+      "completedAt": "2026-12-17T01:12:36.116Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            "docs/index.html",
+            "scripts/build-site.cjs",
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-config/references/config_spec.md",
+            "constitution/area-scm.md",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            "skills/sdw-rules/scripts/sdw_rules.cjs",
+            "skills/sdw-memory/scripts/sdw_memory.cjs"
+          ],
+          "architecturalApproach": "Reposition the public copy (`README.md`, `FEATURES.md`, `docs/index.html`) around what SDW is today: a mix of spec-driven development (SDD) and test-driven development (TDD) with professional guardrails that make AI-assisted development safe to release as production software. Drop the framing that presents SDW as a remake or reimagining of the former `workflow-skills` framework.",
+          "testPlan": "A residual `workflow-skills` remake or reimagining string remains in `README.md`, `FEATURES.md`, or `docs/index.html`: expect `grep -rn \"workflow-skills\" README.md FEATURES.md docs/index.html` to print the offender and AC1 to fail; delivery is blocked until it is removed."
+        },
+        "advisory": {
+          "signals": [
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00027-llm-judge-conformance-scoring",
+              "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00027-llm-judge-conformance-scoring",
+              "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "scm",
+              "path": ".sdw/specs/constitution/area-scm.md",
+              "specSlug": "00011-github-actions-integration",
+              "snippet": "Current state scm is the explicit source-control surface: one configured provider drives GitHub or Azure DevOps operations, repository automation runs through GitHub Actions, and imported tracker items close through the delivering pull request. scmProvider in .sdw/config.json selects the active provider ( github or azu"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "scm",
+              "path": ".sdw/specs/constitution/area-scm.md",
+              "specSlug": "00011-github-actions-integration",
+              "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-spec",
+              "path": ".sdw/specs/constitution/area-sdw-spec.md",
+              "specSlug": "00002-sdw-spec-management",
+              "snippet": "Current state sdw-spec owns the specification lifecycle: authoring, validation, registry synchronization, status transitions, import, archival, and drift repair. init bootstraps {specsDir}/index.specs.md ; list shows registered specifications with statuses and validation health; sync reconciles the registry against on-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-spec",
+              "path": ".sdw/specs/constitution/area-sdw-spec.md",
+              "specSlug": "00002-sdw-spec-management",
+              "snippet": "Prefix Feature --- --- 00002 SDW Spec Management Skill 00038 SDW Spec Drift Repair 00077 Bugfix Specification Type and Router Intent Support 00082 sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes) 00131 sdw-spec import: synthesized acceptance criteria are"
+            }
+          ]
+        }
+      },
+      "artifact": ".sdw/state/00158-us-228-docs-reposition-readme-website-a/run-1797469936048-00158-us-228-docs-reposition-r/00158-us-228-docs-reposition-readme-website-a-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-17T01:12:36.131Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo",
+        "acCount": 17,
+        "targetFileCount": 7,
+        "acLimit": 20,
+        "targetFileLimit": 12,
+        "targetFiles": [
+          "README.md",
+          "FEATURES.md",
+          "docs/index.html",
+          "GLOSSARY.md",
+          "scripts/build-site.cjs",
+          "tests/sdw_site.test.cjs",
+          "tests/sdw_site_interactions.test.cjs"
+        ],
+        "guardrail": "pass",
+        "tasks": [
+          {
+            "id": "task-turbo",
+            "title": "Turbo: 00158-us-228-docs-reposition-readme-website-a",
+            "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9",
+              "AC10",
+              "AC11",
+              "AC12",
+              "AC13",
+              "AC14",
+              "AC15",
+              "AC16",
+              "AC17"
+            ],
+            "dependencies": [],
+            "status": "pending",
+            "level": 0,
+            "parallelizable": false,
+            "turbo": true,
+            "targetFiles": [
+              "README.md",
+              "FEATURES.md",
+              "docs/index.html",
+              "GLOSSARY.md",
+              "scripts/build-site.cjs",
+              "tests/sdw_site.test.cjs",
+              "tests/sdw_site_interactions.test.cjs"
+            ],
+            "contextPrompt": "You are implementing the feature \"00158-us-228-docs-reposition-readme-website-a\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: The README.md, FEATURES.md, and docs/index.html copy shall contain no workflow-skills remake or reimagining framing, and README.md shall replace the removed introduction and Why the Rework subsection with self-standing positioning.\n- AC2: When a reader opens the README or the website hero and FAQ, the documentation shall describe SDW as spec-driven development plus test-driven development: spec-first contract, fenced test-backed implementation, scored gates, review loops, and fail-closed advancement.\n- AC3: The rewritten copy shall name the mechanism (gate, fence, score, or loop) behind every virtue claim and shall remove or substantiate unbacked superlatives such as unprecedented and guaranteed.\n- AC4: The documentation shall highlight the constitution-ready story: the generated constitution bundle, the automatic delivery-time update hook, the area-split current-state and reconstructive fold, memory query-back, and fenced reverse-specs.\n- AC5: The documentation shall highlight flexible configuration: one schema-validated .sdw/config.json covering per-role models and efforts, judge mode and thresholds, SCM provider, branching presets and lanes, execution modes, and feature toggles.\n- AC6: The documentation shall present the turbo fast path with its guardrails (explicit opt-in, size limits, retained evidence gate, and PR disclosure) and shall not present turbo as a quality bypass.\n- AC7: The documentation shall represent the configuration schema audit grouped by feature: autonomy dials (autoShip, autoMerge, push, and fast cleanup), nine-role llmConfig routing with availableModels validation, judge and review execution modes and timeouts, verification gates and test segregation, pre-PR discovery obligations, retro follow-up policy, 17-adapter harness auto-detection, portable path tokens, and the convergence preemption budget.\n- AC8: The documentation shall highlight configurable subagents: one fresh context-fenced worker per task, bounded memory enrichment of at most 10 hints at dispatch and authoring, judge and reviewer bundles fenced to criteria and diff, per-role model and effort routing in llmConfig, and on-disk state, artifacts, and evidence that keep orchestrator context lean and token spend proportional to the change.\n- AC9: The documentation shall highlight DAG decomposition: the criteria-count classifier with unit caps and split-required proposals, the wave and dependency structure with test-before-implementation pairing, context-fenced per-task dispatch, and one checkpoint commit per accepted task.\n- AC10: The documentation shall highlight delegated code review: sdw-code-review as the sole review authority, a fresh-context reviewer, a separate fixer role with re-audit and same-class sweep duties, bounded rounds with ceiling-exhaustion recovery, continuous-integration agentic review, and the local review dry run.\n- AC11: The documentation shall mention each front-door, discipline, and distribution feature: sdw-router intent routing with its clarification gate and pass-through, sdw-rules doctor, audit-spec, and log-trap tooling, three-tier progressive disclosure as tested token efficiency, and npx skills project or global installation with sdw-config and sdw-doctor lifecycle.\n- AC12: The documentation shall mention crash safety and standalone tools: resumable run state with checkpoint commits and tags, command-mode DAG execution, standalone sdw-code-review with the local review dry run, and the fault-injection-proven native test suite.\n- AC13: The documentation shall explain the self-improvement loop: dogfooded specification runs upgrade skills/ through the same gates, retro candidates and memory records feed future authoring and dispatch under operator decisions rather than silent self-modification, and regression tests plus constitution refresh make each lesson permanent.\n- AC14: The documentation shall explain ship, converge, and retro as first-class features: gated idempotent pull-request shipping with observed-merge recording, thread convergence that pushes fixes before resolving and never self-approves, and evidence-bound retrospectives whose candidates route to specifications, memory, or operator edits.\n- AC15: The documentation shall explain two-layer specifications: human prose in Part 1 and an executor brief in Part 2 of one file, single-sourced normative criteria, dual-area scaffolding on new and import, format-aware fail-closed validation that leaves legacy specs unchanged, and Area 1 and Area 2 as constitution fold sources.\n- AC16: The documentation shall mention at least once in README or website copy each remaining inventory item: memory backends, batch, sandbox, and second-pass modes, ship, security, fault-injection, retro, and doctor machinery, the specification lifecycle, and the harness-agnostic zero-dependency platform.\n- AC17: When the copy edits are complete, the system shall regenerate the site island with node scripts/build-site.cjs, pass the site tests, and update GLOSSARY.md if new terms were introduced."
+          }
+        ],
+        "totalTasks": 1
+      },
+      "artifact": null,
+      "tasks": [
+        {
+          "id": "task-turbo",
+          "title": "Turbo: 00158-us-228-docs-reposition-readme-website-a",
+          "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9",
+            "AC10",
+            "AC11",
+            "AC12",
+            "AC13",
+            "AC14",
+            "AC15",
+            "AC16",
+            "AC17"
+          ],
+          "dependencies": [],
+          "status": "pending",
+          "level": 0,
+          "parallelizable": false,
+          "turbo": true,
+          "targetFiles": [
+            "README.md",
+            "FEATURES.md",
+            "docs/index.html",
+            "GLOSSARY.md",
+            "scripts/build-site.cjs",
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs"
+          ],
+          "contextPrompt": "You are implementing the feature \"00158-us-228-docs-reposition-readme-website-a\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: The README.md, FEATURES.md, and docs/index.html copy shall contain no workflow-skills remake or reimagining framing, and README.md shall replace the removed introduction and Why the Rework subsection with self-standing positioning.\n- AC2: When a reader opens the README or the website hero and FAQ, the documentation shall describe SDW as spec-driven development plus test-driven development: spec-first contract, fenced test-backed implementation, scored gates, review loops, and fail-closed advancement.\n- AC3: The rewritten copy shall name the mechanism (gate, fence, score, or loop) behind every virtue claim and shall remove or substantiate unbacked superlatives such as unprecedented and guaranteed.\n- AC4: The documentation shall highlight the constitution-ready story: the generated constitution bundle, the automatic delivery-time update hook, the area-split current-state and reconstructive fold, memory query-back, and fenced reverse-specs.\n- AC5: The documentation shall highlight flexible configuration: one schema-validated .sdw/config.json covering per-role models and efforts, judge mode and thresholds, SCM provider, branching presets and lanes, execution modes, and feature toggles.\n- AC6: The documentation shall present the turbo fast path with its guardrails (explicit opt-in, size limits, retained evidence gate, and PR disclosure) and shall not present turbo as a quality bypass.\n- AC7: The documentation shall represent the configuration schema audit grouped by feature: autonomy dials (autoShip, autoMerge, push, and fast cleanup), nine-role llmConfig routing with availableModels validation, judge and review execution modes and timeouts, verification gates and test segregation, pre-PR discovery obligations, retro follow-up policy, 17-adapter harness auto-detection, portable path tokens, and the convergence preemption budget.\n- AC8: The documentation shall highlight configurable subagents: one fresh context-fenced worker per task, bounded memory enrichment of at most 10 hints at dispatch and authoring, judge and reviewer bundles fenced to criteria and diff, per-role model and effort routing in llmConfig, and on-disk state, artifacts, and evidence that keep orchestrator context lean and token spend proportional to the change.\n- AC9: The documentation shall highlight DAG decomposition: the criteria-count classifier with unit caps and split-required proposals, the wave and dependency structure with test-before-implementation pairing, context-fenced per-task dispatch, and one checkpoint commit per accepted task.\n- AC10: The documentation shall highlight delegated code review: sdw-code-review as the sole review authority, a fresh-context reviewer, a separate fixer role with re-audit and same-class sweep duties, bounded rounds with ceiling-exhaustion recovery, continuous-integration agentic review, and the local review dry run.\n- AC11: The documentation shall mention each front-door, discipline, and distribution feature: sdw-router intent routing with its clarification gate and pass-through, sdw-rules doctor, audit-spec, and log-trap tooling, three-tier progressive disclosure as tested token efficiency, and npx skills project or global installation with sdw-config and sdw-doctor lifecycle.\n- AC12: The documentation shall mention crash safety and standalone tools: resumable run state with checkpoint commits and tags, command-mode DAG execution, standalone sdw-code-review with the local review dry run, and the fault-injection-proven native test suite.\n- AC13: The documentation shall explain the self-improvement loop: dogfooded specification runs upgrade skills/ through the same gates, retro candidates and memory records feed future authoring and dispatch under operator decisions rather than silent self-modification, and regression tests plus constitution refresh make each lesson permanent.\n- AC14: The documentation shall explain ship, converge, and retro as first-class features: gated idempotent pull-request shipping with observed-merge recording, thread convergence that pushes fixes before resolving and never self-approves, and evidence-bound retrospectives whose candidates route to specifications, memory, or operator edits.\n- AC15: The documentation shall explain two-layer specifications: human prose in Part 1 and an executor brief in Part 2 of one file, single-sourced normative criteria, dual-area scaffolding on new and import, format-aware fail-closed validation that leaves legacy specs unchanged, and Area 1 and Area 2 as constitution fold sources.\n- AC16: The documentation shall mention at least once in README or website copy each remaining inventory item: memory backends, batch, sandbox, and second-pass modes, ship, security, fault-injection, retro, and doctor machinery, the specification lifecycle, and the harness-agnostic zero-dependency platform.\n- AC17: When the copy edits are complete, the system shall regenerate the site island with node scripts/build-site.cjs, pass the site tests, and update GLOSSARY.md if new terms were introduced."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-17T01:28:34.889Z",
+      "output": {
+        "tasks": {
+          "task-turbo": {
+            "id": "task-turbo",
+            "title": "Turbo: 00158-us-228-docs-reposition-readme-website-a",
+            "status": "completed",
+            "promptPath": ".sdw/state/00158-us-228-docs-reposition-readme-website-a/run-1797469936048-00158-us-228-docs-reposition-r/task-task-turbo.prompt.md",
+            "evidencePath": ".sdw/state/00158-us-228-docs-reposition-readme-website-a/run-1797469936048-00158-us-228-docs-reposition-r/task-task-turbo.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9",
+              "AC10",
+              "AC11",
+              "AC12",
+              "AC13",
+              "AC14",
+              "AC15",
+              "AC16",
+              "AC17"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-17T01:12:36.137Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/hy4-flash",
+            "effort": "default",
+            "requestedEffort": "default",
+            "effectiveEffort": "default",
+            "commitSha": "104552b9ee7d12244f31781d0acb22d47899aa5b",
+            "checkpointTag": "sdw-checkpoint-run-1797469936048-00158-us-228-docs-reposition-r-task-turbo",
+            "filesChanged": [
+              "README.md",
+              "FEATURES.md",
+              "docs/index.html",
+              "GLOSSARY.md"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9",
+              "AC10",
+              "AC11",
+              "AC12",
+              "AC13",
+              "AC14",
+              "AC15",
+              "AC16",
+              "AC17"
+            ],
+            "acEvidence": {
+              "AC1": "README.md::57 (self-standing SDD+TDD intro replaces the removed remake sentence and Why the Rework subsection; grep for workflow-skills/reimagining is empty across README.md, FEATURES.md, docs/index.html)",
+              "AC2": "docs/index.html::124 (hero subtitle names spec-first contract, fenced test-backed implementation, scored gates, review/fix loops, fail-closed advancement; FAQ answer at line 681)",
+              "AC3": "FEATURES.md::9 (executive summary names gate/fence/score/loop per virtue; tagline and value-prop table rewritten; grep for next-generation|unprecedented|guaranteed is empty)",
+              "AC4": "FEATURES.md::22 (constitution bundle, delivery-time update hook, area-split reconstructive fold, memory query-back, fenced reverse-specs)",
+              "AC5": "FEATURES.md::23 (one schema-validated .sdw/config.json: models/efforts, judge thresholds, SCM, branching, modes, toggles)",
+              "AC6": "FEATURES.md::24 (explicit --turbo opt-in, 15/6 size guardrail, retained evidence gate, PR disclosure, no quality bypass)",
+              "AC7": "FEATURES.md::25 (config schema audit grouped by feature: autonomy dials, nine-role llmConfig, modes/timeouts, test segregation, pre-PR obligations, retro policy, 17 adapters, portable tokens, convergence preemption)",
+              "AC8": "FEATURES.md::26 (one fenced worker per task, ≤10 hints, fenced judge/reviewer bundles, per-role routing, on-disk state/artifacts/evidence)",
+              "AC9": "FEATURES.md::27 (criteria-count classifier, unit caps, split proposals, test-before-implementation waves, fenced dispatch, checkpoint commit per task)",
+              "AC10": "FEATURES.md::28 (sdw-code-review sole authority, fresh reviewer, separate fixer with re-audit/same-class sweep, bounded rounds, CI review, local dry run)",
+              "AC11": "FEATURES.md::31 (sdw-router clarification gate/pass-through, doctor/audit-spec/log-trap, three-tier token efficiency, npx skills lifecycle)",
+              "AC12": "FEATURES.md::32 (resumable state, checkpoint commits/tags, command-mode DAG, standalone review, fault-injection-proven native suite)",
+              "AC13": "FEATURES.md::33 (dogfooded spec runs upgrade skills/ through same gates, operator-decided candidates, regression tests plus constitution refresh)",
+              "AC14": "FEATURES.md::29 (gated idempotent ship with observed-merge recording, push-before-resolve convergence, evidence-bound retro routing)",
+              "AC15": "FEATURES.md::30 (Part 1 human prose / Part 2 executor brief in one file, single-sourced criteria, dual-area scaffolding, fail-closed validation, Areas 1/2 fold sources)",
+              "AC16": "README.md::61 (memory backends, batch, sandbox, second-pass, ship, security scan, fault-injection suite, retro, doctor, spec lifecycle, harness-agnostic zero-dependency platform)",
+              "AC17": "docs/index.html::7 (meta/OG/Twitter/JSON-LD copy updated; node scripts/build-site.cjs regenerated island; site tests pass; GLOSSARY.md::14 and ::15 add SDD/TDD)"
+            },
+            "summary": "Repositioned README.md, FEATURES.md, and docs/index.html copy from workflow-skills remake framing to SDD+TDD with mechanism-named guardrails, added a grouped feature/mechanism value-prop table covering the full inventory, added SDD/TDD glossary entries, and regenerated the site island. All assigned ACs are covered and every named validation command passed.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-17T01:17:03.916Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 257711,
+            "scope": "affected",
+            "fallbackReason": "empty-selection",
+            "selected": [],
+            "total": 161,
+            "selectorMs": 158
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-turbo": {
+          "id": "task-turbo",
+          "title": "Turbo: 00158-us-228-docs-reposition-readme-website-a",
+          "status": "completed",
+          "promptPath": ".sdw/state/00158-us-228-docs-reposition-readme-website-a/run-1797469936048-00158-us-228-docs-reposition-r/task-task-turbo.prompt.md",
+          "evidencePath": ".sdw/state/00158-us-228-docs-reposition-readme-website-a/run-1797469936048-00158-us-228-docs-reposition-r/task-task-turbo.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9",
+            "AC10",
+            "AC11",
+            "AC12",
+            "AC13",
+            "AC14",
+            "AC15",
+            "AC16",
+            "AC17"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-17T01:12:36.137Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/hy4-flash",
+          "effort": "default",
+          "requestedEffort": "default",
+          "effectiveEffort": "default",
+          "commitSha": "104552b9ee7d12244f31781d0acb22d47899aa5b",
+          "checkpointTag": "sdw-checkpoint-run-1797469936048-00158-us-228-docs-reposition-r-task-turbo",
+          "filesChanged": [
+            "README.md",
+            "FEATURES.md",
+            "docs/index.html",
+            "GLOSSARY.md"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9",
+            "AC10",
+            "AC11",
+            "AC12",
+            "AC13",
+            "AC14",
+            "AC15",
+            "AC16",
+            "AC17"
+          ],
+          "acEvidence": {
+            "AC1": "README.md::57 (self-standing SDD+TDD intro replaces the removed remake sentence and Why the Rework subsection; grep for workflow-skills/reimagining is empty across README.md, FEATURES.md, docs/index.html)",
+            "AC2": "docs/index.html::124 (hero subtitle names spec-first contract, fenced test-backed implementation, scored gates, review/fix loops, fail-closed advancement; FAQ answer at line 681)",
+            "AC3": "FEATURES.md::9 (executive summary names gate/fence/score/loop per virtue; tagline and value-prop table rewritten; grep for next-generation|unprecedented|guaranteed is empty)",
+            "AC4": "FEATURES.md::22 (constitution bundle, delivery-time update hook, area-split reconstructive fold, memory query-back, fenced reverse-specs)",
+            "AC5": "FEATURES.md::23 (one schema-validated .sdw/config.json: models/efforts, judge thresholds, SCM, branching, modes, toggles)",
+            "AC6": "FEATURES.md::24 (explicit --turbo opt-in, 15/6 size guardrail, retained evidence gate, PR disclosure, no quality bypass)",
+            "AC7": "FEATURES.md::25 (config schema audit grouped by feature: autonomy dials, nine-role llmConfig, modes/timeouts, test segregation, pre-PR obligations, retro policy, 17 adapters, portable tokens, convergence preemption)",
+            "AC8": "FEATURES.md::26 (one fenced worker per task, ≤10 hints, fenced judge/reviewer bundles, per-role routing, on-disk state/artifacts/evidence)",
+            "AC9": "FEATURES.md::27 (criteria-count classifier, unit caps, split proposals, test-before-implementation waves, fenced dispatch, checkpoint commit per task)",
+            "AC10": "FEATURES.md::28 (sdw-code-review sole authority, fresh reviewer, separate fixer with re-audit/same-class sweep, bounded rounds, CI review, local dry run)",
+            "AC11": "FEATURES.md::31 (sdw-router clarification gate/pass-through, doctor/audit-spec/log-trap, three-tier token efficiency, npx skills lifecycle)",
+            "AC12": "FEATURES.md::32 (resumable state, checkpoint commits/tags, command-mode DAG, standalone review, fault-injection-proven native suite)",
+            "AC13": "FEATURES.md::33 (dogfooded spec runs upgrade skills/ through same gates, operator-decided candidates, regression tests plus constitution refresh)",
+            "AC14": "FEATURES.md::29 (gated idempotent ship with observed-merge recording, push-before-resolve convergence, evidence-bound retro routing)",
+            "AC15": "FEATURES.md::30 (Part 1 human prose / Part 2 executor brief in one file, single-sourced criteria, dual-area scaffolding, fail-closed validation, Areas 1/2 fold sources)",
+            "AC16": "README.md::61 (memory backends, batch, sandbox, second-pass, ship, security scan, fault-injection suite, retro, doctor, spec lifecycle, harness-agnostic zero-dependency platform)",
+            "AC17": "docs/index.html::7 (meta/OG/Twitter/JSON-LD copy updated; node scripts/build-site.cjs regenerated island; site tests pass; GLOSSARY.md::14 and ::15 add SDD/TDD)"
+          },
+          "summary": "Repositioned README.md, FEATURES.md, and docs/index.html copy from workflow-skills remake framing to SDD+TDD with mechanism-named guardrails, added a grouped feature/mechanism value-prop table covering the full inventory, added SDD/TDD glossary entries, and regenerated the site island. All assigned ACs are covered and every named validation command passed.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-17T01:17:03.916Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 257711,
+          "scope": "affected",
+          "fallbackReason": "empty-selection",
+          "selected": [],
+          "total": 161,
+          "selectorMs": 158
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "activeTaskIds": [],
+        "sequence": 1,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [
+            ".sdw/specs/index.specs.md"
+          ],
+          "hashes": {
+            ".sdw/specs/index.specs.md": "3ca5adb12aa1d45a87d339c94e12228f3bba4ffa00ff57cbe3ef11dcb073e191"
+          },
+          "head": "c27a39d190aecd7a0d85ebcceab70319bcce6558"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-17T01:28:34.938Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo"
+      },
+      "artifact": null
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-17T01:28:35.309Z",
+      "completedAt": "2026-12-17T01:28:35.458Z",
+      "output": {
+        "deliveryCommit": "9f3e5d3d7cc3c7cfa0e6643908b2b3b485348e22",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-17T01:39:01.459Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo"
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-17T01:43:27.618Z",
+      "completedAt": "2026-12-17T01:43:27.709Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00158-us-228-docs-reposition-readme-website-a): implement 00158-us-228-docs-reposition-readme-website-a",
+        "specSlug": "00158-us-228-docs-reposition-readme-website-a",
+        "head": "feature/00158-us-228-docs-reposition-readme-website-a",
+        "base": "master",
+        "baseCommit": "c27a39d190aecd7a0d85ebcceab70319bcce6558",
+        "deliveryCommit": "9f3e5d3d7cc3c7cfa0e6643908b2b3b485348e22",
+        "score": null,
+        "mode": "turbo",
+        "turboDisclosure": "Turbo delivery: judge scoring (Step 5) and local code review (Step 7) were skipped by explicit user choice; review is delegated to CI. A Step 8 loop converging with zero review threads is not a passed review.",
+        "completedAt": "2026-12-17T01:39:01.462Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "276",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/276",
+          "head": "feature/00158-us-228-docs-reposition-readme-website-a",
+          "base": "develop",
+          "reused": true,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00158-us-228-docs-reposition-readme-website-a",
+        "branchingSync": {
+          "status": "synced",
+          "reason": null,
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-17T01:43:24.604Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 276,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 6952,
+          "branchCleanup": {
+            "enabled": true,
+            "remoteDeleted": true,
+            "localDeleted": false,
+            "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00158-us-228-docs-reposition-readme-website-a\nerror: branch 'feature/00158-us-228-docs-reposition-readme-website-a' not found\n"
+          }
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 1,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 672,
+            "polls": 1
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "enableParallelDAG": true,
+  "parallelDag": {
+    "enabled": true,
+    "execMode": "sequential",
+    "fallbackReason": "turbo"
+  },
+  "worktreeDecision": {
+    "effective": false,
+    "source": "parallel-dag",
+    "fallbackReason": "turbo"
+  },
+  "harnessReload": {
+    "previousSlug": "00176-us-266-perf-sdw-run-sdw-batch-map-order",
+    "changedFiles": [
+      "skills/sdw-batch/SKILL.md",
+      "skills/sdw-batch/references/batch_protocol.md",
+      "skills/sdw-batch/scripts/batch_queue.cjs",
+      "skills/sdw-config/references/config_spec.md",
+      "skills/sdw-run/SKILL.md",
+      "skills/sdw-run/references/orchestrator_protocol.md",
+      "skills/sdw-run/scripts/artifact_writer.cjs",
+      "skills/sdw-run/scripts/dag_planner.cjs",
+      "skills/sdw-run/scripts/sdw_run.cjs",
+      "skills/sdw-run/scripts/spec_grilling.cjs"
+    ],
+    "atHead": "c27a39d190aecd7a0d85ebcceab70319bcce6558"
+  },
+  "step2": {
+    "advisory": {
+      "signals": [
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00027-llm-judge-conformance-scoring",
+          "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00027-llm-judge-conformance-scoring",
+          "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "scm",
+          "path": ".sdw/specs/constitution/area-scm.md",
+          "specSlug": "00011-github-actions-integration",
+          "snippet": "Current state scm is the explicit source-control surface: one configured provider drives GitHub or Azure DevOps operations, repository automation runs through GitHub Actions, and imported tracker items close through the delivering pull request. scmProvider in .sdw/config.json selects the active provider ( github or azu"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "scm",
+          "path": ".sdw/specs/constitution/area-scm.md",
+          "specSlug": "00011-github-actions-integration",
+          "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-spec",
+          "path": ".sdw/specs/constitution/area-sdw-spec.md",
+          "specSlug": "00002-sdw-spec-management",
+          "snippet": "Current state sdw-spec owns the specification lifecycle: authoring, validation, registry synchronization, status transitions, import, archival, and drift repair. init bootstraps {specsDir}/index.specs.md ; list shows registered specifications with statuses and validation health; sync reconciles the registry against on-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-spec",
+          "path": ".sdw/specs/constitution/area-sdw-spec.md",
+          "specSlug": "00002-sdw-spec-management",
+          "snippet": "Prefix Feature --- --- 00002 SDW Spec Management Skill 00038 SDW Spec Drift Repair 00077 Bugfix Specification Type and Router Intent Support 00082 sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes) 00131 sdw-spec import: synthesized acceptance criteria are"
+        }
+      ]
+    }
+  },
+  "pullRequest": {
+    "number": "276",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/276",
+    "head": "feature/00158-us-228-docs-reposition-readme-website-a",
+    "base": "develop",
+    "reused": true,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 276,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 6952,
+    "branchCleanup": {
+      "enabled": true,
+      "remoteDeleted": true,
+      "localDeleted": false,
+      "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00158-us-228-docs-reposition-readme-website-a\nerror: branch 'feature/00158-us-228-docs-reposition-readme-website-a' not found\n"
+    }
+  },
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00158-us-228-docs-reposition-readme-website-a/run-1797469936048-00158-us-228-docs-reposition-r/run-1797469936048-00158-us-228-docs-reposition-r.retro.md",
+    "reportJson": ".sdw/state/00158-us-228-docs-reposition-readme-website-a/run-1797469936048-00158-us-228-docs-reposition-r/run-1797469936048-00158-us-228-docs-reposition-r.retro.json",
+    "error": null,
+    "ranAt": "2026-12-17T01:43:27.718Z"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 1,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 672,
+      "polls": 1
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797469936048-00158-us-228-docs-reposition-r --root \"/home/jone/source/spec-driven-workflow\""
+}

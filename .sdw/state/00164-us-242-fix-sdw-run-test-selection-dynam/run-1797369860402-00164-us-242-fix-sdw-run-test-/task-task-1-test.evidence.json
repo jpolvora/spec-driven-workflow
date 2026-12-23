@@ -1,0 +1,39 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4"],
+  "filesChanged": ["tests/sdw_refinement_gates.test.cjs"],
+  "tests": [
+    {
+      "name": "syntax check of edited test file",
+      "status": "passed",
+      "command": "node --check tests/sdw_refinement_gates.test.cjs (PATH pinned to Node v22.23.5, NODE_TEST_CONTEXT unset)",
+      "result": "exit 0; syntax OK"
+    },
+    {
+      "name": "focused new 00164 tests (TDD red baseline against unfixed selector)",
+      "status": "failed",
+      "command": "node --test --test-name-pattern=\"00164\" tests/sdw_refinement_gates.test.cjs (PATH pinned to Node v22.23.5, NODE_TEST_CONTEXT unset)",
+      "result": "non-zero exit; 8 tests: 6 pass, 2 fail. The 2 failures are the new AC1 tests failing for the right reason: selectAffectedTests returns mode 'full' / fallbackReason 'shared-delta' for a string-embedded require() delta, and runVerificationGates records 'shared-delta' and runs the full command. All 6 AC2/AC3 guard tests pass."
+    },
+    {
+      "name": "targeted 00152/00153 suites (AC4 baseline)",
+      "status": "failed",
+      "command": "node --test tests/sdw_refinement_gates.test.cjs tests/sdw_00152_review_fix_round1.test.cjs tests/sdw_00152_review_fix_round2.test.cjs tests/sdw_00152_step8_thread_fix.test.cjs tests/sdw_00153_review_fix_round1.test.cjs tests/sdw_00153_review_fix_round2.test.cjs tests/sdw_enable_testing_features.test.cjs (PATH pinned to Node v22.23.5, NODE_TEST_CONTEXT unset)",
+      "result": "non-zero exit; 73 tests: 71 pass, 2 fail, 0 skipped. Only the 2 new AC1 reds fail; all pre-existing 00152/00153 selector fixtures keep their exact fallbackReason values."
+    },
+    {
+      "name": "full test suite (AC4 baseline)",
+      "status": "failed",
+      "command": "npm test (PATH pinned to Node v22.23.5, NODE_TEST_CONTEXT unset)",
+      "result": "non-zero exit; 1902 tests: 1899 pass, 2 fail, 1 skipped (pre-existing). Only the 2 new AC1 reds fail; no collateral failures."
+    },
+    {
+      "name": "post-fix green validation in a temporary repo copy",
+      "status": "passed",
+      "command": "temp copy under /tmp/opencode/sdw-fix-sim with a reference stripStringsAndComments wired into hasDynamicSpecifier; node --test --test-name-pattern=\"00164\" tests/sdw_refinement_gates.test.cjs (PATH pinned to Node v22.23.5, NODE_TEST_CONTEXT unset)",
+      "result": "exit 0; 8 tests: 8 pass, 0 fail. Confirms the new reds go green under a correct fix and the AC2/AC3 guards stay green. No production file in the working tree was modified."
+    }
+  ],
+  "summary": "Added eight regression tests to tests/sdw_refinement_gates.test.cjs beside the existing 00152 selector fixtures. AC1: a changed test file whose require() occurrences are only string-embedded (escaped quotes) or commented selects itself via affected/null, both at selectAffectedTests level and through the runVerificationGates consumer. AC2: genuine require(variable), dynamic import(variable), a mixed string-plus-real dynamic require, a template-literal interpolation, and an unterminated string all widen to full with exact fallbackReason shared-delta. AC3: one consolidated test pins every existing fixture's exact fallbackReason (null, shared-delta, empty-selection, selection-too-broad, selector-error) including transitive closure. AC4: targeted 00152/00153 command and npm test were run on Node 22; the only 2 failures are the deliberate AC1 reds, which turn green under the reference fix (verified in a temp copy). Production code was not edited; full-suite green is deferred to the implementation task."
+}

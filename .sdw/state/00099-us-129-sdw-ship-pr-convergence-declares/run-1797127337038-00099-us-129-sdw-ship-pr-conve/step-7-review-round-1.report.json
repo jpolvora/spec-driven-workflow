@@ -1,0 +1,66 @@
+{
+  "passed": false,
+  "blockingCount": 2,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "convergence-declares-success-on-incomplete-check-set",
+      "file": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+      "line": 1602,
+      "evidence": "The new confirmation wait delegates to waitForNextRound(), which on the default GitHub path (provider.supportsNativeWatch() true, i.e. gh with `gh run watch --exit-status`) calls provider.watchPrChecks and returns without ever reaching the pollInterval fallback (sdw_ship_pr.cjs:1511-1516). watchPrChecks only watches run ids already visible in `gh pr checks` (github.cjs:387-404); when the visible fast run is already complete, `gh run watch <id> --exit-status` returns immediately, so the confirmation snapshot is taken 0 ms after the original snapshot and sees the same incomplete check set. Reproduced against the production module with a scripted gh executor advertising --exit-status and a completed visible `lint` run: report.reviewConvergence.converged=true, report.success=true, shipStatus=delivered after 17 ms, while the slower `test` check only became visible at 40 ms (still pending). This is the exact failure the spec describes (false 'All checks passed' before the Actions `test` run is associated). The added test only covers the polling path because its fake `gh pr checks --help` returns '' and disables nativeWatch (tests/sdw_ship_pr_convergence_checks.test.cjs:593), so the default path is unverified. The same defect class also exists at the post-resolution convergence point, which declares success on an unconfirmed snapshot (sdw_ship_pr.cjs:1861).",
+      "suggestedFix": "-            await waitForNextRound();\n+            // A native watch returns immediately for already-finished runs; require a\n+            // bounded settle even then so a not-yet-associated run can appear.\n+            await new Promise(r => setTimeout(r, Math.max(pollIntervalMs, 1000)));\n             const confirmedStatus = await provider.checkPrStatus(prResult.number);\n@@\n-            if (updatedStatus.allPassed && updatedThreads.activeCount === 0) {\n+            if (await isConfirmedConverged(updatedStatus, updatedThreads)) {",
+      "otherLocations": [
+        "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1861",
+        "skills/sdw-spec/scripts/providers/github.cjs:398"
+      ],
+      "severity": "critical"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "authoritative-contract-drift",
+      "file": "skills/sdw-ship-pr/references/ship_protocol.md",
+      "line": 146,
+      "evidence": "The authoritative convergence protocol still states '- If all checks pass and `activeCount === 0`, marks review converged.' and does not mention the new stability confirmation, the 'unknown/non-terminal state is pending' classification, or the Azure DevOps empty-policy semantics. FEATURES.md:200 ('Safe Review Convergence') is likewise stale. AGENTS.md §4 names ship_protocol.md as the authoritative contract and §7 requires keeping FEATURES.md and references current, so the shipped contract now contradicts the behavior the diff introduces.",
+      "suggestedFix": "Replace the single-snapshot bullet with: '- If all checks pass and `activeCount === 0`, waits one settle period and re-reads status/threads; only two consecutive all-pass snapshots mark review converged. Unknown/non-terminal check states are pending, and a provider reporting no checks or policies is not passed.' Mirror the confirmation and classification rules in FEATURES.md:200.",
+      "otherLocations": [
+        "FEATURES.md:200"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "checks-start-evidence-overwrite",
+      "file": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+      "line": 1477,
+      "evidence": "recordChecksStart keeps the previous value only when both records are detected (`previous.detected && record.detected`). The helper's stated purpose (lines 1472-1474) is to keep the earliest successful detection, but a later awaitChecksToStart call (confirmation or preemption waits) that times out because provider.checkPrStatus throws on every poll records `{ detected: false }` and overwrites the real `{ detected: true, waitedMs, polls }` evidence, making the report claim 'No check run started' when checks were observed earlier.",
+      "suggestedFix": "-          if (previous && previous.detected && record.detected) return;\n+          if (previous && (previous.detected || !record.detected)) return;",
+      "otherLocations": [],
+      "severity": "info"
+    },
+    {
+      "id": "CR-004",
+      "defectClass": "provider-vocabulary-mismatch-in-check-classification",
+      "file": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+      "line": 1559,
+      "evidence": "PASSED_CHECK_STATES was introduced with GitHub-only vocabulary and omits the Azure DevOps terminal policy statuses emitted by ado.cjs:316-320 ('approved', 'notApplicable'/'notapplicable'). checkClassOf therefore classifies every approved ADO policy as 'pending', so the preemption logic at sdw_ship_pr.cjs:1629-1646 can no longer recognize an approved-to-queued replacement (previously approved mapped to 'passed' and triggered the fresh-window reset), burning the round budget instead of adapting to the replacement run.",
+      "suggestedFix": "Add the Azure DevOps terminal pass statuses: const PASSED_CHECK_STATES = new Set(['pass','passed','success','successful','succeeded','neutral','skipped','skipping','approved','notapplicable']); and cover it with an ADO checkClassOf assertion.",
+      "otherLocations": [
+        "skills/sdw-spec/scripts/providers/ado.cjs:316"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-005",
+      "defectClass": "unbounded-pending-for-policy-less-ado-prs",
+      "file": "skills/sdw-spec/scripts/providers/ado.cjs",
+      "line": 313,
+      "evidence": "Removing the PR-active fallback makes allPassed provably false when `az repos pr policy list` returns [] (`policies.length > 0` can never hold), so an Azure DevOps repository without branch policies can never converge: the loop exhausts --max-iterations and ends review_pending with success=false, where it previously delivered. The new test asserts this semantics intentionally, but it is a consumer-visible behavior change that is neither documented nor distinguished from 'policies not associated yet'.",
+      "suggestedFix": "Keep the pending semantics but document the consequence in ship_protocol.md §4.2 and the ADO notes, or gate it behind an explicit option (for example `requireBranchPolicies`) so policy-less ADO consumers are not silently turned into permanent review_pending.",
+      "otherLocations": [
+        "skills/sdw-ship-pr/references/ship_protocol.md:146"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "The diff adds an all-pass confirmation round, refuses to classify unknown check states as passed, and makes ADO empty-policy statuses pending; the new tests pass and the full suite passes (969 pass, 0 fail, 1 skipped). The primary fix is incomplete: on the default GitHub native-watch path the confirmation wait is zero-length because watchPrChecks only watches already-associated runs, so convergence can still be declared before a late `test` check appears (reproduced: converged=true at 17 ms while the slower check appeared at 40 ms); the post-resolution convergence point remains unconfirmed. The authoritative convergence protocol and FEATURES.md were not updated, and two narrower evidence/classification issues affect ADO and checksStart reporting."
+}

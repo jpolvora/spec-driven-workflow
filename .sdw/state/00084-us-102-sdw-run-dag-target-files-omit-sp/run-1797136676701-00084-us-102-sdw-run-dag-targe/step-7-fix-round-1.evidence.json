@@ -1,0 +1,20 @@
+{
+  "modifiedFiles": [
+    "skills/sdw-run/scripts/dag_planner.cjs",
+    "tests/sdw_dag_spec_named_target_files.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001",
+    "CR-002"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --test tests/sdw_dag_spec_named_target_files.test.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --test tests/sdw_dag_target_files.test.cjs tests/sdw_dag_workflows.test.cjs tests/sdw_dag_micro.test.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; npm test 2>&1 | tail -n 30",
+      "git status --short; git diff --check"
+    ]
+  },
+  "summary": "Guarded bare .md AC tokens with an existence check against targetRoot in extractSpecNamedTargetFiles and added the CR-002 ambiguous basename/placeholder negative regression test."
+}

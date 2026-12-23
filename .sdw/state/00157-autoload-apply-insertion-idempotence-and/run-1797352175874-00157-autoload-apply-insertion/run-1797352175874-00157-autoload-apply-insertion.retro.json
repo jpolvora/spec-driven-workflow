@@ -1,0 +1,304 @@
+{
+  "runId": "run-1797352175874-00157-autoload-apply-insertion",
+  "specSlug": "00157-autoload-apply-insertion-idempotence-and",
+  "status": "completed",
+  "statePath": ".sdw/state/run-1797352175874-00157-autoload-apply-insertion.state.json",
+  "artifactsDir": ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion",
+  "generatedAt": "2026-12-15T17:36:11.591Z",
+  "transcriptMode": "host",
+  "inputs": [
+    ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/00157-autoload-apply-insertion-idempotence-and-step-2.md",
+    ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/00157-autoload-apply-insertion-idempotence-and-step-3.md",
+    ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/00157-autoload-apply-insertion-idempotence-and-step-5.md",
+    ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/task-task-1-test.prompt.md",
+    ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/task-task-1-test.evidence.json",
+    ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/task-task-1-impl.prompt.md",
+    ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/task-task-1-impl.evidence.json",
+    ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/step-5-judge.prompt.md",
+    ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/step-5-judge.verdict.json"
+  ],
+  "transcripts": [],
+  "excludedInputs": [],
+  "artifacts": [
+    {
+      "path": ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/00157-autoload-apply-insertion-idempotence-and-step-2.md",
+      "expectedBy": "steps.2.artifact",
+      "exists": true,
+      "bytes": 30255,
+      "lines": 230
+    },
+    {
+      "path": ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/00157-autoload-apply-insertion-idempotence-and-step-3.md",
+      "expectedBy": "steps.3.artifact",
+      "exists": true,
+      "bytes": 4466,
+      "lines": 54
+    },
+    {
+      "path": ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/00157-autoload-apply-insertion-idempotence-and-step-5.md",
+      "expectedBy": "steps.5.artifact",
+      "exists": true,
+      "bytes": 1848,
+      "lines": 44
+    },
+    {
+      "path": ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/task-task-1-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-1-test.promptPath",
+      "exists": true,
+      "bytes": 12351,
+      "lines": 123
+    },
+    {
+      "path": ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/task-task-1-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-1-test.evidencePath",
+      "exists": true,
+      "bytes": 916,
+      "lines": 1
+    },
+    {
+      "path": ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/task-task-1-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-1-impl.promptPath",
+      "exists": true,
+      "bytes": 13571,
+      "lines": 142
+    },
+    {
+      "path": ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/task-task-1-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-1-impl.evidencePath",
+      "exists": true,
+      "bytes": 4258,
+      "lines": 56
+    },
+    {
+      "path": ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/step-5-judge.prompt.md",
+      "expectedBy": "steps.5.output.judgePromptPath",
+      "exists": true,
+      "bytes": 76186,
+      "lines": 610
+    },
+    {
+      "path": ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/step-5-judge.verdict.json",
+      "expectedBy": "steps.5.output.judgeVerdictPath",
+      "exists": true,
+      "bytes": 980,
+      "lines": 1
+    }
+  ],
+  "inspection": {
+    "artifacts": [
+      {
+        "path": ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/00157-autoload-apply-insertion-idempotence-and-step-2.md",
+        "expectedBy": "steps.2.artifact",
+        "exists": true,
+        "bytes": 30255,
+        "lines": 230
+      },
+      {
+        "path": ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/00157-autoload-apply-insertion-idempotence-and-step-3.md",
+        "expectedBy": "steps.3.artifact",
+        "exists": true,
+        "bytes": 4466,
+        "lines": 54
+      },
+      {
+        "path": ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/00157-autoload-apply-insertion-idempotence-and-step-5.md",
+        "expectedBy": "steps.5.artifact",
+        "exists": true,
+        "bytes": 1848,
+        "lines": 44
+      },
+      {
+        "path": ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/task-task-1-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-1-test.promptPath",
+        "exists": true,
+        "bytes": 12351,
+        "lines": 123
+      },
+      {
+        "path": ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/task-task-1-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-1-test.evidencePath",
+        "exists": true,
+        "bytes": 916,
+        "lines": 1
+      },
+      {
+        "path": ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/task-task-1-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-1-impl.promptPath",
+        "exists": true,
+        "bytes": 13571,
+        "lines": 142
+      },
+      {
+        "path": ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/task-task-1-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-1-impl.evidencePath",
+        "exists": true,
+        "bytes": 4258,
+        "lines": 56
+      },
+      {
+        "path": ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/step-5-judge.prompt.md",
+        "expectedBy": "steps.5.output.judgePromptPath",
+        "exists": true,
+        "bytes": 76186,
+        "lines": 610
+      },
+      {
+        "path": ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/step-5-judge.verdict.json",
+        "expectedBy": "steps.5.output.judgeVerdictPath",
+        "exists": true,
+        "bytes": 980,
+        "lines": 1
+      }
+    ],
+    "missingArtifacts": [],
+    "excludedInputs": [],
+    "inputs": [
+      ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/00157-autoload-apply-insertion-idempotence-and-step-2.md",
+      ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/00157-autoload-apply-insertion-idempotence-and-step-3.md",
+      ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/00157-autoload-apply-insertion-idempotence-and-step-5.md",
+      ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/task-task-1-test.prompt.md",
+      ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/task-task-1-test.evidence.json",
+      ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/task-task-1-impl.prompt.md",
+      ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/task-task-1-impl.evidence.json",
+      ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/step-5-judge.prompt.md",
+      ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/step-5-judge.verdict.json"
+    ]
+  },
+  "signals": {
+    "runId": "run-1797352175874-00157-autoload-apply-insertion",
+    "timestamps": {
+      "createdAt": "2026-12-15T16:29:36.742Z",
+      "updatedAt": "2026-12-15T17:36:11.428Z",
+      "durationMs": 3994686,
+      "steps": [
+        {
+          "step": 1,
+          "name": "derivation",
+          "status": "skipped",
+          "startedAt": "2026-12-15T16:29:36.747Z",
+          "completedAt": "2026-12-15T16:29:36.752Z"
+        },
+        {
+          "step": 2,
+          "name": "refinement",
+          "status": "completed",
+          "startedAt": "2026-12-15T16:29:36.754Z",
+          "completedAt": "2026-12-15T16:29:36.767Z"
+        },
+        {
+          "step": 3,
+          "name": "dag_generation",
+          "status": "completed",
+          "startedAt": "2026-12-15T16:29:36.769Z",
+          "completedAt": "2026-12-15T16:29:36.789Z"
+        },
+        {
+          "step": 4,
+          "name": "implementation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-15T16:45:21.143Z"
+        },
+        {
+          "step": 5,
+          "name": "scoring",
+          "status": "completed",
+          "startedAt": "2026-12-15T16:45:50.908Z",
+          "completedAt": "2026-12-15T16:46:22.077Z"
+        },
+        {
+          "step": 6,
+          "name": "delivery_commit",
+          "status": "completed",
+          "startedAt": "2026-12-15T16:46:22.517Z",
+          "completedAt": "2026-12-15T16:46:22.849Z"
+        },
+        {
+          "step": 7,
+          "name": "code_review",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": null
+        },
+        {
+          "step": 8,
+          "name": "pr_preparation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-15T17:36:11.416Z"
+        }
+      ]
+    },
+    "retries": {
+      "scoreIterations": 2,
+      "reviewIterations": 0,
+      "reviewRounds": 3,
+      "dispatchAbandonments": 0,
+      "total": 5
+    },
+    "abandonedDispatches": [],
+    "scoreIterations": {
+      "score": 10,
+      "minScore": 9,
+      "passed": true,
+      "judgeScore": 10,
+      "iteration": 2,
+      "ref": "#steps.5.output"
+    },
+    "gateRepairs": [],
+    "reviewFindings": {
+      "total": 0,
+      "open": 0,
+      "bySeverity": {},
+      "blockingCount": 0,
+      "findings": []
+    },
+    "unresolvedThreads": {
+      "available": true,
+      "active": 0,
+      "resolved": 0,
+      "pending": []
+    },
+    "missingArtifacts": [],
+    "leftover_run": [],
+    "repeated_run_invocation": [],
+    "transcript_unreadable": []
+  },
+  "candidates": [],
+  "candidateContract": {
+    "fields": [
+      "id",
+      "title",
+      "severity",
+      "category",
+      "evidence",
+      "proposedChange"
+    ],
+    "severity": [
+      "critical",
+      "high",
+      "medium",
+      "low"
+    ],
+    "category": [
+      "memory",
+      "harness-directive",
+      "reviewer-standard",
+      "automated-check",
+      "navigation-pointer",
+      "no-op-deletion"
+    ],
+    "targetScope": [
+      "upstream",
+      "consumer"
+    ]
+  },
+  "candidateMode": null,
+  "suggestedSpecifications": [],
+  "upstreamIssues": [],
+  "warnings": [],
+  "outputs": {
+    "markdown": ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/run-1797352175874-00157-autoload-apply-insertion.retro.md",
+    "json": ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/run-1797352175874-00157-autoload-apply-insertion.retro.json"
+  }
+}

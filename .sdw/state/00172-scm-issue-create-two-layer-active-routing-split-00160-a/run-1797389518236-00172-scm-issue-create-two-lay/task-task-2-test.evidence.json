@@ -1,0 +1,39 @@
+{
+  "taskId": "task-2-test",
+  "status": "success",
+  "acIds": [
+    "AC4",
+    "AC5"
+  ],
+  "filesChanged": [
+    "tests/sdw_scm_provider.test.cjs",
+    "tests/sdw_router_issue_default.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "syntax check: sdw_scm_provider + sdw_router_issue_default test files",
+      "status": "passed",
+      "command": "node --check tests/sdw_scm_provider.test.cjs && node --check tests/sdw_router_issue_default.test.cjs",
+      "result": "exit 0: both test files parse under Node v22.23.5"
+    },
+    {
+      "name": "00172 AC4 SCM provider suite (TDD red)",
+      "status": "failed",
+      "command": "node --test tests/sdw_scm_provider.test.cjs",
+      "result": "exit 1: 32 tests, 29 pass, 3 fail. Reds pin that the ScmProvider base contract lacks createWorkItem, and that GitHubProvider/AzureDevOpsProvider do not implement createWorkItem with the gh issue create / az boards work-item create argv and normalized {id,title,url,state} result. The none/unsupported named-refusal case passes as a pin."
+    },
+    {
+      "name": "00172 AC5 router issue-default suite (TDD red)",
+      "status": "failed",
+      "command": "node --test tests/sdw_router_issue_default.test.cjs",
+      "result": "exit 1: 4 tests, 1 pass, 3 fail. Reds pin the missing read-only isRunOrBatchActive(config) helper and the missing active+configured+authenticated remote-issue routing (URL reported, issue created, git status/branch/registry byte-identical) for both an in-progress run and a paused batch with an in-flight item. The completed-run local-route regression passes."
+    },
+    {
+      "name": "memo bootstrap and search (memory step)",
+      "status": "passed",
+      "command": "memo bootstrap; memo search \"SCM issue create active run routing provider\"",
+      "result": "memo is on PATH; bootstrap returned the context brief (hybrid sync pull warning only) and the search returned no matching records. No durable trap or decision added for a focused test-authoring task."
+    }
+  ],
+  "summary": "Authored 6 TDD-red tests: AC4 pins the ScmProvider create contract (base declaration plus GitHub and Azure DevOps gh/az create argv with normalized id/url and a named none refusal); AC5 pins read-only active run/batch detection, active+configured+authenticated routing to a remote-only issue with URL reported and git status/branch/registry byte-identical, paused-batch routing, and the completed-run local-route regression. Production code, specification, state, and other tasks' files were not touched; no commit or task finish was run."
+}

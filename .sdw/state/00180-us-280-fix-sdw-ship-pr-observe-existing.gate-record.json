@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "gate": "test",
+  "status": "passed",
+  "runId": "run-1797491560962-00180-us-280-fix-sdw-ship-pr-o",
+  "specSlug": "00180-us-280-fix-sdw-ship-pr-observe-existing",
+  "treeHash": "c7b2b201fb7f67188d820f37daeaa50b617dd51c46805d0801ca2101d7e2833c",
+  "head": "17a74b94b326a65fa07ce0b7f3906e5c7c324b4e",
+  "generatedAt": "2026-12-17T07:31:19.475Z",
+  "evidence": {
+    "scope": "affected",
+    "fallbackReason": "shared-delta",
+    "selected": [],
+    "total": 163,
+    "durationMs": 266898,
+    "selectorMs": 172
+  }
+}

@@ -1,0 +1,482 @@
+{
+  "runId": "run-1797999088820-00207-us-333-enhance-docs-stic",
+  "specSlug": "00207-us-333-enhance-docs-sticky-constitution",
+  "status": "completed",
+  "statePath": ".sdw/state/run-1797999088820-00207-us-333-enhance-docs-stic.state.json",
+  "artifactsDir": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic",
+  "generatedAt": "2026-12-23T05:40:51.430Z",
+  "transcriptMode": "host",
+  "inputs": [
+    ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/00207-us-333-enhance-docs-sticky-constitution-step-2.md",
+    ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/00207-us-333-enhance-docs-sticky-constitution-step-3.md",
+    ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/00207-us-333-enhance-docs-sticky-constitution-step-5.md",
+    ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-1-test.prompt.md",
+    ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-1-test.evidence.json",
+    ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-1-impl.prompt.md",
+    ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-1-impl.evidence.json",
+    ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-2-test.prompt.md",
+    ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-2-test.evidence.json",
+    ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-2-impl.prompt.md",
+    ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-2-impl.evidence.json",
+    ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-3-test.prompt.md",
+    ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-3-test.evidence.json",
+    ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-3-impl.prompt.md",
+    ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-3-impl.evidence.json",
+    ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-4-impl.prompt.md",
+    ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-4-impl.evidence.json",
+    ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/step-5-judge.prompt.md",
+    ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/step-5-judge.verdict.json"
+  ],
+  "transcripts": [],
+  "excludedInputs": [],
+  "artifacts": [
+    {
+      "path": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/00207-us-333-enhance-docs-sticky-constitution-step-2.md",
+      "expectedBy": "steps.2.artifact",
+      "exists": true,
+      "bytes": 23096,
+      "lines": 169
+    },
+    {
+      "path": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/00207-us-333-enhance-docs-sticky-constitution-step-3.md",
+      "expectedBy": "steps.3.artifact",
+      "exists": true,
+      "bytes": 12639,
+      "lines": 155
+    },
+    {
+      "path": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/00207-us-333-enhance-docs-sticky-constitution-step-5.md",
+      "expectedBy": "steps.5.artifact",
+      "exists": true,
+      "bytes": 4279,
+      "lines": 71
+    },
+    {
+      "path": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-1-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-1-test.promptPath",
+      "exists": true,
+      "bytes": 16043,
+      "lines": 164
+    },
+    {
+      "path": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-1-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-1-test.evidencePath",
+      "exists": true,
+      "bytes": 2455,
+      "lines": 42
+    },
+    {
+      "path": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-1-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-1-impl.promptPath",
+      "exists": true,
+      "bytes": 16880,
+      "lines": 170
+    },
+    {
+      "path": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-1-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-1-impl.evidencePath",
+      "exists": true,
+      "bytes": 2095,
+      "lines": 32
+    },
+    {
+      "path": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-2-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-2-test.promptPath",
+      "exists": true,
+      "bytes": 16998,
+      "lines": 168
+    },
+    {
+      "path": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-2-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-2-test.evidencePath",
+      "exists": true,
+      "bytes": 3048,
+      "lines": 44
+    },
+    {
+      "path": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-2-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-2-impl.promptPath",
+      "exists": true,
+      "bytes": 16735,
+      "lines": 169
+    },
+    {
+      "path": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-2-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-2-impl.evidencePath",
+      "exists": true,
+      "bytes": 1603,
+      "lines": 22
+    },
+    {
+      "path": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-3-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-3-test.promptPath",
+      "exists": true,
+      "bytes": 16591,
+      "lines": 167
+    },
+    {
+      "path": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-3-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-3-test.evidencePath",
+      "exists": true,
+      "bytes": 2973,
+      "lines": 44
+    },
+    {
+      "path": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-3-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-3-impl.promptPath",
+      "exists": true,
+      "bytes": 16513,
+      "lines": 168
+    },
+    {
+      "path": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-3-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-3-impl.evidencePath",
+      "exists": true,
+      "bytes": 2242,
+      "lines": 31
+    },
+    {
+      "path": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-4-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-4-impl.promptPath",
+      "exists": true,
+      "bytes": 17066,
+      "lines": 174
+    },
+    {
+      "path": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-4-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-4-impl.evidencePath",
+      "exists": true,
+      "bytes": 3748,
+      "lines": 59
+    },
+    {
+      "path": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/step-5-judge.prompt.md",
+      "expectedBy": "steps.5.output.judgePromptPath",
+      "exists": true,
+      "bytes": 127783,
+      "lines": 379
+    },
+    {
+      "path": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/step-5-judge.verdict.json",
+      "expectedBy": "steps.5.output.judgeVerdictPath",
+      "exists": true,
+      "bytes": 4022,
+      "lines": 52
+    }
+  ],
+  "inspection": {
+    "artifacts": [
+      {
+        "path": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/00207-us-333-enhance-docs-sticky-constitution-step-2.md",
+        "expectedBy": "steps.2.artifact",
+        "exists": true,
+        "bytes": 23096,
+        "lines": 169
+      },
+      {
+        "path": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/00207-us-333-enhance-docs-sticky-constitution-step-3.md",
+        "expectedBy": "steps.3.artifact",
+        "exists": true,
+        "bytes": 12639,
+        "lines": 155
+      },
+      {
+        "path": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/00207-us-333-enhance-docs-sticky-constitution-step-5.md",
+        "expectedBy": "steps.5.artifact",
+        "exists": true,
+        "bytes": 4279,
+        "lines": 71
+      },
+      {
+        "path": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-1-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-1-test.promptPath",
+        "exists": true,
+        "bytes": 16043,
+        "lines": 164
+      },
+      {
+        "path": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-1-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-1-test.evidencePath",
+        "exists": true,
+        "bytes": 2455,
+        "lines": 42
+      },
+      {
+        "path": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-1-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-1-impl.promptPath",
+        "exists": true,
+        "bytes": 16880,
+        "lines": 170
+      },
+      {
+        "path": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-1-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-1-impl.evidencePath",
+        "exists": true,
+        "bytes": 2095,
+        "lines": 32
+      },
+      {
+        "path": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-2-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-2-test.promptPath",
+        "exists": true,
+        "bytes": 16998,
+        "lines": 168
+      },
+      {
+        "path": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-2-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-2-test.evidencePath",
+        "exists": true,
+        "bytes": 3048,
+        "lines": 44
+      },
+      {
+        "path": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-2-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-2-impl.promptPath",
+        "exists": true,
+        "bytes": 16735,
+        "lines": 169
+      },
+      {
+        "path": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-2-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-2-impl.evidencePath",
+        "exists": true,
+        "bytes": 1603,
+        "lines": 22
+      },
+      {
+        "path": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-3-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-3-test.promptPath",
+        "exists": true,
+        "bytes": 16591,
+        "lines": 167
+      },
+      {
+        "path": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-3-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-3-test.evidencePath",
+        "exists": true,
+        "bytes": 2973,
+        "lines": 44
+      },
+      {
+        "path": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-3-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-3-impl.promptPath",
+        "exists": true,
+        "bytes": 16513,
+        "lines": 168
+      },
+      {
+        "path": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-3-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-3-impl.evidencePath",
+        "exists": true,
+        "bytes": 2242,
+        "lines": 31
+      },
+      {
+        "path": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-4-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-4-impl.promptPath",
+        "exists": true,
+        "bytes": 17066,
+        "lines": 174
+      },
+      {
+        "path": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-4-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-4-impl.evidencePath",
+        "exists": true,
+        "bytes": 3748,
+        "lines": 59
+      },
+      {
+        "path": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/step-5-judge.prompt.md",
+        "expectedBy": "steps.5.output.judgePromptPath",
+        "exists": true,
+        "bytes": 127783,
+        "lines": 379
+      },
+      {
+        "path": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/step-5-judge.verdict.json",
+        "expectedBy": "steps.5.output.judgeVerdictPath",
+        "exists": true,
+        "bytes": 4022,
+        "lines": 52
+      }
+    ],
+    "missingArtifacts": [],
+    "excludedInputs": [],
+    "inputs": [
+      ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/00207-us-333-enhance-docs-sticky-constitution-step-2.md",
+      ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/00207-us-333-enhance-docs-sticky-constitution-step-3.md",
+      ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/00207-us-333-enhance-docs-sticky-constitution-step-5.md",
+      ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-1-test.prompt.md",
+      ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-1-test.evidence.json",
+      ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-1-impl.prompt.md",
+      ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-1-impl.evidence.json",
+      ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-2-test.prompt.md",
+      ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-2-test.evidence.json",
+      ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-2-impl.prompt.md",
+      ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-2-impl.evidence.json",
+      ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-3-test.prompt.md",
+      ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-3-test.evidence.json",
+      ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-3-impl.prompt.md",
+      ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-3-impl.evidence.json",
+      ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-4-impl.prompt.md",
+      ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-4-impl.evidence.json",
+      ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/step-5-judge.prompt.md",
+      ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/step-5-judge.verdict.json"
+    ]
+  },
+  "signals": {
+    "runId": "run-1797999088820-00207-us-333-enhance-docs-stic",
+    "timestamps": {
+      "createdAt": "2026-12-23T04:11:28.823Z",
+      "updatedAt": "2026-12-23T05:40:51.243Z",
+      "durationMs": 5362420,
+      "steps": [
+        {
+          "step": 1,
+          "name": "derivation",
+          "status": "skipped",
+          "startedAt": "2026-12-23T04:11:28.838Z",
+          "completedAt": "2026-12-23T04:11:28.843Z"
+        },
+        {
+          "step": 2,
+          "name": "refinement",
+          "status": "completed",
+          "startedAt": "2026-12-23T04:11:28.846Z",
+          "completedAt": "2026-12-23T04:11:46.632Z"
+        },
+        {
+          "step": 3,
+          "name": "dag_generation",
+          "status": "completed",
+          "startedAt": "2026-12-23T04:11:46.635Z",
+          "completedAt": "2026-12-23T04:11:46.861Z"
+        },
+        {
+          "step": 4,
+          "name": "implementation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-23T04:39:27.770Z"
+        },
+        {
+          "step": 5,
+          "name": "scoring",
+          "status": "completed",
+          "startedAt": "2026-12-23T04:39:28.029Z",
+          "completedAt": "2026-12-23T05:23:09.312Z"
+        },
+        {
+          "step": 6,
+          "name": "delivery_commit",
+          "status": "completed",
+          "startedAt": "2026-12-23T04:44:56.729Z",
+          "completedAt": "2026-12-23T04:44:57.048Z"
+        },
+        {
+          "step": 7,
+          "name": "code_review",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": null
+        },
+        {
+          "step": 8,
+          "name": "pr_preparation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-23T05:40:50.460Z"
+        }
+      ]
+    },
+    "retries": {
+      "scoreIterations": 6,
+      "reviewIterations": 0,
+      "reviewRounds": 1,
+      "dispatchAbandonments": 1,
+      "total": 8
+    },
+    "abandonedDispatches": [
+      {
+        "taskId": "task-4-impl",
+        "reason": "blocked on repository test 00201 AC8 expecting refine effort high; maintainer-ordered config is max; host aligns pinned expectation then re-dispatches verification",
+        "at": "2026-12-23T04:33:54.185Z",
+        "ref": "#steps.4.dispatch.abandonments[0]"
+      }
+    ],
+    "scoreIterations": {
+      "score": 10,
+      "minScore": 10,
+      "passed": true,
+      "judgeScore": 10,
+      "iteration": 6,
+      "ref": "#steps.5.output"
+    },
+    "gateRepairs": [],
+    "reviewFindings": {
+      "total": 1,
+      "open": 0,
+      "bySeverity": {
+        "info": 1
+      },
+      "blockingCount": 0,
+      "findings": [
+        {
+          "id": "CR-001",
+          "severity": "info",
+          "path": null,
+          "line": 5,
+          "status": null,
+          "ref": "#steps.7.output.findings[0]"
+        }
+      ]
+    },
+    "unresolvedThreads": {
+      "available": true,
+      "active": 0,
+      "resolved": 0,
+      "pending": []
+    },
+    "missingArtifacts": [],
+    "leftover_run": [],
+    "repeated_run_invocation": [],
+    "transcript_unreadable": []
+  },
+  "candidates": [],
+  "candidateContract": {
+    "fields": [
+      "id",
+      "title",
+      "severity",
+      "category",
+      "evidence",
+      "proposedChange"
+    ],
+    "severity": [
+      "critical",
+      "high",
+      "medium",
+      "low"
+    ],
+    "category": [
+      "memory",
+      "harness-directive",
+      "reviewer-standard",
+      "automated-check",
+      "navigation-pointer",
+      "no-op-deletion"
+    ],
+    "targetScope": [
+      "upstream",
+      "consumer"
+    ]
+  },
+  "candidateMode": null,
+  "suggestedSpecifications": [],
+  "upstreamIssues": [],
+  "warnings": [],
+  "outputs": {
+    "markdown": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/run-1797999088820-00207-us-333-enhance-docs-stic.retro.md",
+    "json": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/run-1797999088820-00207-us-333-enhance-docs-stic.retro.json"
+  }
+}

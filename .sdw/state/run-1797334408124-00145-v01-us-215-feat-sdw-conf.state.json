@@ -1,0 +1,247 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797334408124-00145-v01-us-215-feat-sdw-conf",
+  "specSlug": "00145-v01-us-215-feat-sdw-config-optional-harness",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00145-v01-us-215-feat-sdw-config-optional-harness.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "failed",
+  "currentStep": 3,
+  "totalSteps": 8,
+  "createdAt": "2026-12-15T11:33:29.098Z",
+  "updatedAt": "2026-12-15T11:33:29.145Z",
+  "baseCommit": "bef855773a3af9a957d61a66b33708004112a9cf",
+  "refineMode": false,
+  "mode": "full",
+  "turboForced": false,
+  "turboAuto": false,
+  "turboFallback": null,
+  "deliveryCommitCreated": null,
+  "branch": "feature/00145-v01-us-215-feat-sdw-config-optional-harness",
+  "baseBranch": "master",
+  "branchReused": false,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00145-v01-us-215-feat-sdw-config-optional-harness",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": null,
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": null,
+    "cliAuthenticated": null,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": null,
+  "reviewCommit": null,
+  "score": null,
+  "scoreIteration": 0,
+  "reviewIteration": 0,
+  "dagTasks": [],
+  "artifactsDir": ".sdw/state/00145-v01-us-215-feat-sdw-config-optional-harness/run-1797334408124-00145-v01-us-215-feat-sdw-conf",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-15T11:33:29.103Z",
+      "completedAt": "2026-12-15T11:33:29.107Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-15T11:33:29.109Z",
+      "completedAt": "2026-12-15T11:33:29.122Z",
+      "output": {
+        "hasGaps": false,
+        "gaps": [],
+        "gapsResolved": [],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-router/references/consumer_agents_setup.md",
+            "tests/sdw_config.test.cjs",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-config/SKILL.md",
+            ".cursor/rules/x.mdc",
+            "docs/index.html",
+            "skills/sdw-rules/scripts/sdw_rules.cjs",
+            "scripts/build-site.cjs",
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs",
+            "skills/sdw-doctor/references/checks.md",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            ".sdw/specs/00145-v01-us-215-feat-sdw-config-optional-harness.md",
+            ".agents/AGENTS.md",
+            "skills/sdw-rules/SKILL.md",
+            "skills/sdw-router/SKILL.md",
+            "sdw-router/SKILL.md",
+            "sdw-rules/SKILL.md",
+            ".github/muse-instructions.md",
+            "skills/sdw-config/templates/autoload-block.md",
+            ".sdw/config.json",
+            ".sdw/directory-structure.md",
+            ".sdw/specs/constitution/area-sdw-run.md"
+          ],
+          "architecturalApproach": "Goal: Give a freshly installed consumer project a simple, optional way to start each session already routed through `sdw-router`, so the router can apply `sdw-rules` before any dispatch. Today a consumer can install the skills and finish `sdw-config init` with a successful-looking result, while session-start routing still depends on remembering `/sdw-*` commands or naming `@sdw-router`; the only written help is a copy-paste block in `skills/sdw-router/references/consumer_agents_setup.md`, and that guidance appears in neither the README Quickstart nor the website install section, with `sdw-config init` silent about the gap and `sdw-doctor` silent about it too.",
+          "testPlan": "User skips at confirmation: expect zero writes, verified by mtime/content snapshot, with the manual fallback named in one line."
+        }
+      },
+      "artifact": ".sdw/state/00145-v01-us-215-feat-sdw-config-optional-harness/run-1797334408124-00145-v01-us-215-feat-sdw-conf/00145-v01-us-215-feat-sdw-config-optional-harness-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "failed",
+      "startedAt": "2026-12-15T11:33:29.124Z",
+      "completedAt": null,
+      "output": {
+        "refused": "cap-exceeded",
+        "reason": "cap-exceeded",
+        "error": "split-required tasks-needed=8 cap=5: decomposition exceeds the cap of five execution units; split the specification",
+        "declaration": "split the specification into focused specifications within the five-unit cap",
+        "specSlug": "00145-v01-us-215-feat-sdw-config-optional-harness",
+        "complexity": {
+          "acCount": 13,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "complex",
+          "isComplex": true
+        },
+        "tasksNeeded": 8,
+        "cap": 5,
+        "splitProposal": [
+          {
+            "slug": "00145-v01-us-215-feat-sdw-config-optional-harness-a",
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5",
+              "AC6",
+              "AC7"
+            ],
+            "targetFiles": [
+              "skills/sdw-router/references/consumer_agents_setup.md",
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              "skills/sdw-config/SKILL.md",
+              ".cursor/rules/x.mdc",
+              "docs/index.html",
+              "skills/sdw-rules/scripts/sdw_rules.cjs",
+              "scripts/build-site.cjs",
+              "skills/sdw-doctor/references/checks.md",
+              "skills/sdw-spec/scripts/validate_spec.cjs",
+              ".sdw/specs/00145-v01-us-215-feat-sdw-config-optional-harness.md",
+              ".agents/AGENTS.md"
+            ]
+          },
+          {
+            "slug": "00145-v01-us-215-feat-sdw-config-optional-harness-b",
+            "acIds": [
+              "AC8",
+              "AC9",
+              "AC10",
+              "AC11",
+              "AC12",
+              "AC13"
+            ],
+            "targetFiles": [
+              "skills/sdw-rules/SKILL.md",
+              "skills/sdw-router/SKILL.md",
+              "sdw-router/SKILL.md",
+              "sdw-rules/SKILL.md",
+              ".github/muse-instructions.md",
+              "skills/sdw-config/templates/autoload-block.md",
+              ".sdw/config.json",
+              ".sdw/directory-structure.md",
+              ".sdw/specs/constitution/area-sdw-run.md",
+              "FEATURES.md",
+              "GLOSSARY.md"
+            ]
+          }
+        ],
+        "totalTasks": 0,
+        "tasks": []
+      },
+      "artifact": null,
+      "tasks": []
+    },
+    "4": {
+      "name": "implementation",
+      "status": "pending",
+      "startedAt": null,
+      "completedAt": null,
+      "output": null,
+      "artifact": null,
+      "tasks": {},
+      "gates": {},
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 0,
+        "dispatchedAt": null,
+        "abandonments": []
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "pending",
+      "startedAt": null,
+      "completedAt": null,
+      "output": null,
+      "artifact": null
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "pending",
+      "startedAt": null,
+      "completedAt": null,
+      "output": null,
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "pending",
+      "startedAt": null,
+      "completedAt": null,
+      "output": null,
+      "artifact": null
+    },
+    "8": {
+      "name": "pr_preparation",
+      "status": "pending",
+      "startedAt": null,
+      "completedAt": null,
+      "output": null,
+      "artifact": null
+    }
+  },
+  "errors": [],
+  "harnessReload": {
+    "previousSlug": "00146-v01-us-220-feat-sdw-batch-status-auto-shows",
+    "changedFiles": [
+      "skills/sdw-batch/SKILL.md",
+      "skills/sdw-batch/references/batch_protocol.md",
+      "skills/sdw-batch/scripts/batch_queue.cjs",
+      "skills/sdw-batch/scripts/sdw_batch.cjs"
+    ],
+    "atHead": "bef855773a3af9a957d61a66b33708004112a9cf"
+  }
+}

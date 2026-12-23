@@ -1,0 +1,23 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3"],
+  "filesChanged": [
+    "tests/sdw_project_constitution_reconstructive_core.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "focused reconstructive constitution core tests (TDD red)",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --check tests/sdw_project_constitution_reconstructive_core.test.cjs && node --test tests/sdw_project_constitution_reconstructive_core.test.cjs",
+      "result": "exit 1: 8 tests failed, 0 passed; all 8 fail because production code does not yet capture structured spec detail/code evidence/discrepancy checks/standalone content or reject missing --spec value"
+    },
+    {
+      "name": "full test suite (expected red due to new failing regression tests)",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; npm test",
+      "result": "exit 1: 1519 tests, 1510 pass, 8 fail (only the 8 new tests), 1 skipped; no existing test regressed"
+    }
+  ],
+  "summary": "Added failing black-box regression tests for AC1-AC3 covering bootstrap/update structured spec folding with supersession, input rejection for malformed --spec, code-evidence confirmation and discrepancy reporting in check, code-only exclusion, and standalone no-copy/no-reference descriptive output."
+}

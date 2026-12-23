@@ -1,0 +1,107 @@
+{
+  "taskId": "task-turbo",
+  "status": "success",
+  "acIds": [
+    "AC1",
+    "AC2",
+    "AC3",
+    "AC4",
+    "AC5",
+    "AC6",
+    "AC7",
+    "AC8",
+    "AC9",
+    "AC10",
+    "AC11",
+    "AC12",
+    "AC13",
+    "AC14",
+    "AC15",
+    "AC16",
+    "AC17"
+  ],
+  "filesChanged": [
+    "README.md",
+    "FEATURES.md",
+    "docs/index.html",
+    "GLOSSARY.md"
+  ],
+  "acEvidence": {
+    "AC1": "README.md::57 (self-standing SDD+TDD intro replaces the removed remake sentence and Why the Rework subsection; grep for workflow-skills/reimagining is empty across README.md, FEATURES.md, docs/index.html)",
+    "AC2": "docs/index.html::124 (hero subtitle names spec-first contract, fenced test-backed implementation, scored gates, review/fix loops, fail-closed advancement; FAQ answer at line 681)",
+    "AC3": "FEATURES.md::9 (executive summary names gate/fence/score/loop per virtue; tagline and value-prop table rewritten; grep for next-generation|unprecedented|guaranteed is empty)",
+    "AC4": "FEATURES.md::22 (constitution bundle, delivery-time update hook, area-split reconstructive fold, memory query-back, fenced reverse-specs)",
+    "AC5": "FEATURES.md::23 (one schema-validated .sdw/config.json: models/efforts, judge thresholds, SCM, branching, modes, toggles)",
+    "AC6": "FEATURES.md::24 (explicit --turbo opt-in, 15/6 size guardrail, retained evidence gate, PR disclosure, no quality bypass)",
+    "AC7": "FEATURES.md::25 (config schema audit grouped by feature: autonomy dials, nine-role llmConfig, modes/timeouts, test segregation, pre-PR obligations, retro policy, 17 adapters, portable tokens, convergence preemption)",
+    "AC8": "FEATURES.md::26 (one fenced worker per task, \u226410 hints, fenced judge/reviewer bundles, per-role routing, on-disk state/artifacts/evidence)",
+    "AC9": "FEATURES.md::27 (criteria-count classifier, unit caps, split proposals, test-before-implementation waves, fenced dispatch, checkpoint commit per task)",
+    "AC10": "FEATURES.md::28 (sdw-code-review sole authority, fresh reviewer, separate fixer with re-audit/same-class sweep, bounded rounds, CI review, local dry run)",
+    "AC11": "FEATURES.md::31 (sdw-router clarification gate/pass-through, doctor/audit-spec/log-trap, three-tier token efficiency, npx skills lifecycle)",
+    "AC12": "FEATURES.md::32 (resumable state, checkpoint commits/tags, command-mode DAG, standalone review, fault-injection-proven native suite)",
+    "AC13": "FEATURES.md::33 (dogfooded spec runs upgrade skills/ through same gates, operator-decided candidates, regression tests plus constitution refresh)",
+    "AC14": "FEATURES.md::29 (gated idempotent ship with observed-merge recording, push-before-resolve convergence, evidence-bound retro routing)",
+    "AC15": "FEATURES.md::30 (Part 1 human prose / Part 2 executor brief in one file, single-sourced criteria, dual-area scaffolding, fail-closed validation, Areas 1/2 fold sources)",
+    "AC16": "README.md::61 (memory backends, batch, sandbox, second-pass, ship, security scan, fault-injection suite, retro, doctor, spec lifecycle, harness-agnostic zero-dependency platform)",
+    "AC17": "docs/index.html::7 (meta/OG/Twitter/JSON-LD copy updated; node scripts/build-site.cjs regenerated island; site tests pass; GLOSSARY.md::14 and ::15 add SDD/TDD)"
+  },
+  "tests": [
+    {
+      "name": "site suites (sdw_site + sdw_site_interactions)",
+      "status": "passed",
+      "command": "node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "exit 0; 80 tests, 79 passed, 0 failed, 1 skipped (same counts as pre-edit baseline)"
+    },
+    {
+      "name": "spec validator",
+      "status": "passed",
+      "command": "node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring .sdw/specs/00158-us-228-docs-reposition-readme-website-a.md",
+      "result": "exit 0; PASS (17 ACs)"
+    },
+    {
+      "name": "site island regeneration",
+      "status": "passed",
+      "command": "node scripts/build-site.cjs",
+      "result": "exit 0; generated 15 skill cards across 6 groups; stamped version 0.14.0; no skill source changed so island/cards/footer diff is empty"
+    },
+    {
+      "name": "remake-framing sweep",
+      "status": "passed",
+      "command": "grep -rn \"workflow-skills\\|reimagining\" README.md FEATURES.md docs/index.html",
+      "result": "exit 1 (no matches; expected pass for a negative grep)"
+    },
+    {
+      "name": "hype-superlative sweep",
+      "status": "passed",
+      "command": "grep -nE \"next-generation|unprecedented|guaranteed\" README.md FEATURES.md docs/index.html",
+      "result": "exit 1 (no matches; expected pass for a negative grep)"
+    },
+    {
+      "name": "sdw-rules audit-spec",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs audit-spec .sdw/specs/00158-us-228-docs-reposition-readme-website-a.md",
+      "result": "exit 0; scope audit passed with 3 advisory composite-AC warnings (expected per spec)"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0; 15 skills verified with 0 violations"
+    }
+  ],
+  "summary": "Repositioned README.md, FEATURES.md, and docs/index.html copy from workflow-skills remake framing to SDD+TDD with mechanism-named guardrails, added a grouped feature/mechanism value-prop table covering the full inventory, added SDD/TDD glossary entries, and regenerated the site island. All assigned ACs are covered and every named validation command passed.",
+  "exactFileWaivers": [
+    {
+      "path": "scripts/build-site.cjs",
+      "reason": "Executed to regenerate site island per AC17 (exit 0, 15 cards/6 groups); no source change needed, no edit made."
+    },
+    {
+      "path": "tests/sdw_site.test.cjs",
+      "reason": "Executed (79 pass, 1 skip combined with interactions suite, identical to pre-edit baseline); no edit needed."
+    },
+    {
+      "path": "tests/sdw_site_interactions.test.cjs",
+      "reason": "Executed (79 pass, 1 skip combined with site suite, identical to pre-edit baseline); no edit needed."
+    }
+  ]
+}

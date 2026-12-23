@@ -1,0 +1,36 @@
+{
+  "runId": "run-1797427767468-00161-us-234-feat-sdw-run-para",
+  "iteration": 1,
+  "modifiedFiles": [
+    "skills/sdw-run/references/orchestrator_protocol.md",
+    "skills/sdw-run/SKILL.md",
+    "GLOSSARY.md",
+    "README.md",
+    "FEATURES.md",
+    "docs/index.html",
+    "skills/sdw-run/scripts/sdw_run.cjs",
+    "tests/sdw_00161_parallel_dag_worktree_cleanup.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001",
+    "CR-002",
+    "CR-003",
+    "CR-004",
+    "CR-005"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --check skills/sdw-run/scripts/sdw_run.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_00161_parallel_dag_worktree_cleanup.test.cjs tests/sdw_00161_parallel_dag_finish.test.cjs tests/sdw_run_no_change_finish.test.cjs tests/sdw_run_implementation.test.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node scripts/build-site.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_00161_*.test.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_rules.test.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; cmp -s skills/sdw-config/references/config.schema.json .sdw/config.schema.json",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; npm test"
+    ]
+  },
+  "summary": "Fixed CR-001 docs/site island (orchestrator_protocol.md, SKILL.md, GLOSSARY.md, README.md, FEATURES.md, regenerated docs/index.html via build-site) to describe enableParallelDAG wave co-dispatch, per-task worktrees, independence rules, resume/preview/status, fallback reasons, parallelDagMinAcs default 6, config validation, and truthful finish-invocation serialized integration (CR-005) plus the dispatch-time worktree-creation-failed surface limitation (CR-004); fixed CR-002 by passing and recording the actual created task/{runId}/{taskId} (or recorded worktreeBranch) branch in task finish integration, no-change cleanup, and state.worktrees; fixed CR-003 by removing all worktrees/branches created so far on partial parallel worktree creation failure (force remove plus branch delete) and recording state.parallelDag.worktreeCleanup before sequential fallback; re-audited createTaskWorktree/integrateTaskWorktree/cleanupNoChangeTaskWorktree callers (dispatchNextTask, cmdTaskFinish, command-mode Step 4 loop), state.parallelDag/activeTaskIds readers (status, dag preview, resume, fallback resolution), and the docs/build-site freshness contract; same-class shapes considered: legacy sdw-* branch alias in no-change cleanup, recorded vs fallback branch derivation, partial failure after branch-only or worktree-only creation, orphan worktrees after task abandon (noted out-of-fence suspicion, not changed because preserving a lost worker's worktree is intentional), and CR-006 required no source change."
+}

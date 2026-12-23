@@ -1,0 +1,790 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797129073070-00104-us-134-constitution-area",
+  "specSlug": "00104-us-134-constitution-area-inference-misa",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00104-us-134-constitution-area-inference-misa.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-13T02:31:13.830Z",
+  "updatedAt": "2026-12-13T02:51:59.688Z",
+  "baseCommit": "d98340ceefff2a6e967c7864637c167a5c04ab9b",
+  "refineMode": false,
+  "deliveryCommitCreated": true,
+  "branch": "feature/00104-us-134-constitution-area-inference-misa",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00104-us-134-constitution-area-inference-misa",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "skipped",
+    "reason": "pull request not observed as MERGED",
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-13T02:51:59.541Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "161c9d969a962ba705471280a9eb60f393d8a15f",
+  "reviewCommit": "c6566c61e710876c73b9859e8ad876abdf79302e",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "Author Tests for 00104-us-134-constitution-area-inference-misa",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Constitution area inference misassigns specs by incidental title keywords.",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are authoring tests for the feature \"00104-us-134-constitution-area-inference-misa\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall deliver requirements for remote work item #134: Constitution area inference misassigns specs by incidental title keywords\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Constitution area inference misassigns specs by incidental title keywords.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "Implement 00104-us-134-constitution-area-inference-misa",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        ".sdw/specs/constitution.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Constitution area inference misassigns specs by incidental title keywords.",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are implementing the feature \"00104-us-134-constitution-area-inference-misa\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: The system shall deliver requirements for remote work item #134: Constitution area inference misassigns specs by incidental title keywords\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Constitution area inference misassigns specs by incidental title keywords.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-13T02:31:13.832Z",
+      "completedAt": "2026-12-13T02:31:13.835Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-13T02:31:13.836Z",
+      "completedAt": "2026-12-13T02:31:13.843Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "concurrency_and_ordering",
+            "question": "How should task execution ordering be scheduled?",
+            "options": [
+              "(Recommended) Execute sequentially by default, parallelizing only independent DAG tasks",
+              "Execute all tasks sequentially without parallelization",
+              "Execute all tasks concurrently with independent workers"
+            ],
+            "defaultChoice": "(Recommended) Execute sequentially by default, parallelizing only independent DAG tasks"
+          },
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "concurrency_and_ordering",
+            "question": "How should task execution ordering be scheduled?",
+            "chosenOption": "(Recommended) Execute sequentially by default, parallelizing only independent DAG tasks"
+          },
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            ".sdw/specs/constitution.md"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Constitution area inference misassigns specs by incidental title keywords.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      },
+      "artifact": ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area/00104-us-134-constitution-area-inference-misa-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-13T02:31:13.845Z",
+      "completedAt": "2026-12-13T02:31:13.854Z",
+      "output": {
+        "complexity": {
+          "acCount": 1,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "low",
+          "isComplex": false
+        },
+        "execMode": "sequential",
+        "taskCount": 1,
+        "totalTasks": 2,
+        "levels": [
+          [
+            "task-1-test",
+            "task-1-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [],
+          "overlappingPairs": []
+        },
+        "taskFileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00104-us-134-constitution-area-inference-misa",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Constitution area inference misassigns specs by incidental title keywords.",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are authoring tests for the feature \"00104-us-134-constitution-area-inference-misa\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall deliver requirements for remote work item #134: Constitution area inference misassigns specs by incidental title keywords\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Constitution area inference misassigns specs by incidental title keywords.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00104-us-134-constitution-area-inference-misa",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              ".sdw/specs/constitution.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Constitution area inference misassigns specs by incidental title keywords.",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are implementing the feature \"00104-us-134-constitution-area-inference-misa\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: The system shall deliver requirements for remote work item #134: Constitution area inference misassigns specs by incidental title keywords\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Constitution area inference misassigns specs by incidental title keywords.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area/00104-us-134-constitution-area-inference-misa-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00104-us-134-constitution-area-inference-misa",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Constitution area inference misassigns specs by incidental title keywords.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are authoring tests for the feature \"00104-us-134-constitution-area-inference-misa\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall deliver requirements for remote work item #134: Constitution area inference misassigns specs by incidental title keywords\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Constitution area inference misassigns specs by incidental title keywords.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00104-us-134-constitution-area-inference-misa",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            ".sdw/specs/constitution.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Constitution area inference misassigns specs by incidental title keywords.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are implementing the feature \"00104-us-134-constitution-area-inference-misa\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: The system shall deliver requirements for remote work item #134: Constitution area inference misassigns specs by incidental title keywords\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Constitution area inference misassigns specs by incidental title keywords.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-13T02:38:25.207Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00104-us-134-constitution-area-inference-misa",
+            "status": "completed",
+            "promptPath": ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-13T02:31:13.860Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "low",
+            "commitSha": "3cede7bada89dfb0b26bf2628dd941517957ead1",
+            "checkpointTag": "sdw-checkpoint-run-1797129073070-00104-us-134-constitution-area-task-1-test",
+            "filesChanged": [
+              "tests/sdw_project_constitution_area_inference.test.cjs"
+            ],
+            "acIds": [
+              "AC1"
+            ],
+            "summary": "Authored 8 black-box sdw-project bootstrap tests for spec 00104 AC1 in tests/sdw_project_constitution_area_inference.test.cjs. Three tests reproduce the #134 incidental-keyword misassignments and fail against the current detector (TDD red); five precedence/leading-domain controls pass. No production code was modified.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T02:33:55.853Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00104-us-134-constitution-area-inference-misa",
+            "status": "completed",
+            "promptPath": ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-13T02:33:55.983Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "high",
+            "commitSha": "bd6c51c1ed37dd4f2d451feb4c219e75f3cfb49a",
+            "checkpointTag": "sdw-checkpoint-run-1797129073070-00104-us-134-constitution-area-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-project/scripts/sdw_project.cjs",
+              "skills/sdw-project/SKILL.md",
+              "skills/sdw-project/references/constitution_format.md"
+            ],
+            "acIds": [
+              "AC1"
+            ],
+            "summary": "Constitution keyword-area inference in sdw_project.cjs now matches only exact tokenized family words in the leading slug/title phrase (first three tokens, stopping at a with/for/and/while/via/using trailing clause), so secretary is not secret and trailing credentials/hybrid/packaging/install mentions no longer misassign areas, while leading security/packaging still fold to their family areas. Updated the sdw-project SKILL.md and constitution_format.md keyword-family description to match; no existing constitution fixtures encoded the old incidental-substring behavior, so no test files were changed.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T02:37:16.770Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 68428
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00104-us-134-constitution-area-inference-misa",
+          "status": "completed",
+          "promptPath": ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-13T02:31:13.860Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "low",
+          "commitSha": "3cede7bada89dfb0b26bf2628dd941517957ead1",
+          "checkpointTag": "sdw-checkpoint-run-1797129073070-00104-us-134-constitution-area-task-1-test",
+          "filesChanged": [
+            "tests/sdw_project_constitution_area_inference.test.cjs"
+          ],
+          "acIds": [
+            "AC1"
+          ],
+          "summary": "Authored 8 black-box sdw-project bootstrap tests for spec 00104 AC1 in tests/sdw_project_constitution_area_inference.test.cjs. Three tests reproduce the #134 incidental-keyword misassignments and fail against the current detector (TDD red); five precedence/leading-domain controls pass. No production code was modified.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T02:33:55.853Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00104-us-134-constitution-area-inference-misa",
+          "status": "completed",
+          "promptPath": ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-13T02:33:55.983Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "high",
+          "commitSha": "bd6c51c1ed37dd4f2d451feb4c219e75f3cfb49a",
+          "checkpointTag": "sdw-checkpoint-run-1797129073070-00104-us-134-constitution-area-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-project/scripts/sdw_project.cjs",
+            "skills/sdw-project/SKILL.md",
+            "skills/sdw-project/references/constitution_format.md"
+          ],
+          "acIds": [
+            "AC1"
+          ],
+          "summary": "Constitution keyword-area inference in sdw_project.cjs now matches only exact tokenized family words in the leading slug/title phrase (first three tokens, stopping at a with/for/and/while/via/using trailing clause), so secretary is not secret and trailing credentials/hybrid/packaging/install mentions no longer misassign areas, while leading security/packaging still fold to their family areas. Updated the sdw-project SKILL.md and constitution_format.md keyword-family description to match; no existing constitution fixtures encoded the old incidental-substring behavior, so no test files were changed.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T02:37:16.770Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 68428
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 2,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {}
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-13T02:38:25.482Z",
+      "completedAt": "2026-12-13T02:39:06.834Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 8,
+        "totalAcs": 1,
+        "verifiedCount": 1,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "The system shall deliver requirements for remote work item #134: Constitution area inference misassigns specs by incidental title keywords",
+            "evidence": "skills/sdw-project/scripts/sdw_project.cjs:233-282"
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          "skills/sdw-project/SKILL.md",
+          "skills/sdw-project/references/constitution_format.md",
+          "skills/sdw-project/scripts/sdw_project.cjs",
+          "tests/sdw_project_constitution_area_inference.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/muse-spark-1.3-contributor",
+          "provider": null,
+          "effort": "high",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "All 8 black-box tests in tests/sdw_project_constitution_area_inference.test.cjs pass; diff pins both failure paths (trailing-clause credentials/packaging words, in-token substring secretary) and preserves leading-domain and precedence-wins behavior.",
+          "diffBytes": 15322,
+          "diffTruncated": false
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 8/10). 1/1 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-project/scripts/sdw_project.cjs:233-282"
+            }
+          ],
+          "qualitativeFindings": {
+            "performance": "Trivial tokenize-and-set-lookup per spec; no measurable overhead.",
+            "quality": "Exact-token matching over leading domain phrase (first 3 tokens, cut at with/for/and/while/via/using) replaces regex substring matching; precedence (ledger, Notes hint, subsystem, sdw-* token) untouched; docs updated to match code.",
+            "simplicity": "Minimal change: one token-list table, one starter set, one small helper; no new config, subcommands, or abstractions. YAGNI-compliant."
+          },
+          "notes": "All 8 black-box tests in tests/sdw_project_constitution_area_inference.test.cjs pass; diff pins both failure paths (trailing-clause credentials/packaging words, in-token substring secretary) and preserves leading-domain and precedence-wins behavior."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1"
+        ],
+        "judgedAt": "2026-12-13T02:39:06.833Z"
+      },
+      "artifact": ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area/00104-us-134-constitution-area-inference-misa-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-13T02:39:07.120Z",
+      "completedAt": "2026-12-13T02:39:07.301Z",
+      "output": {
+        "deliveryCommit": "161c9d969a962ba705471280a9eb60f393d8a15f",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [
+          {
+            "id": "CR-001",
+            "defectClass": "mid-phrase-conjunction-truncates-leading-domain-phrase",
+            "file": "skills/sdw-project/scripts/sdw_project.cjs",
+            "line": 250,
+            "evidence": "leadingDomainTokens cuts the phrase at the FIRST occurrence of any starter token after index 0, not at a trailing clause: `const starterIndex = tokens.findIndex((token, index) => index > 0 && INCIDENTAL_CLAUSE_STARTERS.has(token));` with 'and' in the starter set (skills/sdw-project/scripts/sdw_project.cjs:243, :250-251). A coordinating 'and' that joins two leading nouns therefore deletes the second domain word. Reproduced black-box: a temp project spec `00110-us-140-audit-and-batch-workflows` titled \"Audit and batch workflows\" bootstraps to area `general`, while the pre-00104 inference (git d98340c) returns `sdw-batch`; `batch` here is a leading-phrase token, not an incidental trailing clause, so the documented rule (references/constitution_format.md:73, 'stopping at a trailing clause introduced by with/for/and/...') does not describe the actual behavior. Impact is latent only: comparing specArea() over all 90 files in .sdw/specs between d98340c and HEAD yields 0 area changes, so no currently folded spec regresses; the new suite has no case where a family word follows a mid-phrase conjunction (tests/sdw_project_constitution_area_inference.test.cjs:182 covers only position-4 words in starter-free phrases).",
+            "suggestedFix": " skills/sdw-project/scripts/sdw_project.cjs\n-const INCIDENTAL_CLAUSE_STARTERS = new Set(['with', 'for', 'and', 'while', 'via', 'using', 'when']);\n+const INCIDENTAL_CLAUSE_STARTERS = new Set(['with', 'for', 'while', 'via', 'using', 'when']);\n\n tests/sdw_project_constitution_area_inference.test.cjs\n+test('AC1 (00104): a coordinating and does not drop a leading domain word', (t) => {\n+  const { rows, areas } = bootstrapAreas(t, 'conjunction', [\n+    specFor('00110', 'us-140-audit-and-batch-workflows', 'Audit and batch workflows')\n+  ]);\n+  assert.equal(areas.get(rows[0].slug), 'sdw-batch');\n+});\n\nAlternative if any-occurrence truncation is the intended contract: make the reference state 'stops at the first with/for/and/... token anywhere in the phrase' instead of 'a trailing clause', and pin one conjunction case.",
+            "otherLocations": [
+              "skills/sdw-project/scripts/sdw_project.cjs:243",
+              "skills/sdw-project/references/constitution_format.md:73",
+              "tests/sdw_project_constitution_area_inference.test.cjs:182"
+            ],
+            "severity": "info"
+          },
+          {
+            "id": "CR-002",
+            "defectClass": "reference-word-family-list-omits-inflected-forms-code-accepts",
+            "file": "skills/sdw-project/references/constitution_format.md",
+            "line": 73,
+            "evidence": "The reference states 'matching exact tokenized words only (`retro`, then `batch`, then `changelog`, then `security|secret|credentials`, then `packaging|install|hybrid`, then `scm|github|azure|tracker`, then `memory|memo|vault`)', but KEYWORD_AREAS (skills/sdw-project/scripts/sdw_project.cjs:233-241) also accepts forms absent from that list: retrospective/retrospectives, batches, changelogs, secrets, credential, package/packages/packaged, installs/installed/installing/installer/installers/installation/installations, trackers, memos, vaults. The omission is load-bearing, not cosmetic: the new test at tests/sdw_project_constitution_area_inference.test.cjs:206 asserts 00031 resolves to sdw-retro precisely because the code matches 'retrospective', a word the 'exact tokenized words only (retro, ...)' sentence does not enumerate. SKILL.md:62 describes the phrase window but names no family words at all, so the Tier-2 reference is the only place a maintainer would check the accepted vocabulary.",
+            "suggestedFix": " skills/sdw-project/references/constitution_format.md\n-5. **Keyword family**: ordered word families over the leading slug/title domain phrase (stopping at a trailing clause introduced by `with`/`for`/`and`/`while`/`via`/`using`/`when`), matching exact tokenized words only (`retro`, then `batch`, then `changelog`, then `security|secret|credentials`, then `packaging|install|hybrid`, then `scm|github|azure|tracker`, then `memory|memo|vault`), so a word inside a larger token (e.g. `secretary`) or only in a trailing clause does not assign the family area.\n+5. **Keyword family**: ordered word families over the leading slug/title domain phrase (stopping at a trailing clause introduced by `with`/`for`/`and`/`while`/`via`/`using`/`when`), matching exact tokenized words only (ordered roots `retro`/`retrospective`, `batch`, `changelog`, `security`/`secret`/`credential`, `package`/`packaging`/`install`/`installer`/`installation`/`hybrid`, `scm`/`github`/`azure`/`tracker`, `memory`/`memo`/`vault`, each plus its regular plural/inflected forms), so a word inside a larger token (e.g. `secretary`) or only in a trailing clause does not assign the family area.",
+            "otherLocations": [
+              "skills/sdw-project/scripts/sdw_project.cjs:233",
+              "tests/sdw_project_constitution_area_inference.test.cjs:206"
+            ],
+            "severity": "info"
+          }
+        ],
+        "summary": "No blocking findings; both round-1 findings are resolved and verified. Round-1 CR-001 (three-token window plus unskipped 'us-<n>' slug filler dropped legitimate domain words) is fixed: leadingDomainTokens now strips every leading numeric segment and 'us' (skills/sdw-project/scripts/sdw_project.cjs:247-249) and returns the full leading phrase (:250-251), and a old-vs-new specArea comparison over all 90 .sdw/specs files shows 0 area changes versus d98340c, while the reported misassignments ('... with credentials kept worker-local', '... with hybrid packaging for local install', 'Secretary ...') resolve to `general` and leading-keyword positives still resolve (security/packaging). Round-1 CR-002 (negative-only assertions) is fixed: the three misassignment cases now pin assert.equal(area, 'general') and a new position-4/leading-phrase case pins sdw-retro, scm, scm, scm (tests/sdw_project_constitution_area_inference.test.cjs:182-211); the hint/subsystem/token precedence tests are unchanged. Verification: node --test tests/sdw_project_constitution_area_inference.test.cjs -> 9/9 pass; constitution core+workflows suites -> 66/66 pass; full npm test -> 981 pass, 1 fail, 1 skipped, and the single failure ('00047 AC2: a zstd transcript is decoded frame by frame', tests/sdw_retro.test.cjs:750) is pre-existing and unrelated, reproducing identically on the pre-00104 tree extracted from commit d98340c (Node 26.14.0 vs the pinned Node 22 zstd decompress behavior). Two info findings remain: a mid-phrase 'and' truncates a legitimate leading domain word (latent, no current spec affected), and the Tier-2 reference under-enumerates the inflected family words the script accepts (notably 'retrospective', on which one new test depends). Scope is surgical: 6 changed files, all required by the spec, with spec status/index row and SKILL.md plus reference updated in the same delivery.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 2,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": false,
+                "blockingCount": 1,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "over-narrow-leading-token-window-drops-legitimate-domain-words",
+                    "file": "skills/sdw-project/scripts/sdw_project.cjs",
+                    "line": 250,
+                    "evidence": "leadingDomainTokens truncates the leading phrase to three tokens (`return leading.slice(0, 3);`), and the slug cleanup only removes a 5-digit prefix, so the `us-<n>` filler that every specification slug carries burns two of the three slots (`00105-us-135-...` -> ['us','135',...]). A family word that sits after the third token of an otherwise clean leading phrase is therefore dropped and the spec falls back to `general`, which is the same class of misassignment this spec exists to fix. Measured against this repository's 90 real specifications with the pre-00104 inference as baseline, 5 specs change area and 4 of them lose a correct family area: 00031-sdw-delivery-records-retro-learning-lifecycle (sdw-retro -> general; title token 4 is 'retrospective'), 00051-issue-linkage-imported-scm-issues-close- (scm -> general; 'scm' is token 4 of the title), 00080-us-97-always-carry-the-scm-closing-refe (scm -> general; slug tokens after 00080 are ['us','97','always'], title tokens are ['always','carry','the','scm']), 00092-sdw-static-site-github-pages (scm -> general; 'github' is token 5 of the title). Existing folded specs keep their area through ledger precedence (skills/sdw-project/scripts/sdw_project.cjs:675 and :662), so the regression hits newly folded specs and any `bootstrap --force` rebuild. Removing the three-token cap and skipping generic numeric/'us' slug segments leaves all 90 specs at their pre-00104 area while still fixing the three reported cases: 00007 '... with credentials kept worker-local' -> general, 00008 '... with hybrid packaging for local install' -> general, 00009 'Secretary ... for new hires' -> general, and the leading-keyword positives 00015 -> sdw-security-checks, 00016 -> packaging are unchanged.",
+                    "suggestedFix": " skills/sdw-project/scripts/sdw_project.cjs\n-  if (dropNumericPrefix && tokens.length > 0 && /^\\d{5}$/.test(tokens[0])) tokens.shift();\n+  if (dropNumericPrefix) {\n+    while (tokens.length && (/^\\d+$/.test(tokens[0]) || tokens[0] === 'us')) tokens.shift();\n+  }\n   const starterIndex = tokens.findIndex((token, index) => index > 0 && INCIDENTAL_CLAUSE_STARTERS.has(token));\n   const leading = starterIndex === -1 ? tokens : tokens.slice(0, starterIndex);\n-  return leading.slice(0, 3);\n+  return leading;\n\n skills/sdw-project/references/constitution_format.md\n-5. **Keyword family**: ordered word families over the leading slug/title domain phrase (first three tokens, stopping at a trailing clause introduced by `with`/`for`/`and`/`while`/`via`/`using`), ...\n+5. **Keyword family**: ordered word families over the leading slug/title domain phrase (stopping at a trailing clause introduced by `with`/`for`/`and`/`while`/`via`/`using`/`when`), ...\n\n skills/sdw-project/SKILL.md\n-... then ordered keyword families over leading exact slug/title tokens (incidental trailing-clause or in-token substrings do not count), then `general` ...\n+... then ordered keyword families over the exact tokens of the leading slug/title phrase (incidental trailing-clause or in-token substrings do not count), then `general` ...\n\nIf the three-token window is kept instead, the slug cleanup must still drop `us` and all numeric segments, and tests must pin the affected position-4 cases below.",
+                    "otherLocations": [
+                      "skills/sdw-project/scripts/sdw_project.cjs:247",
+                      "skills/sdw-project/references/constitution_format.md:73",
+                      "skills/sdw-project/SKILL.md:62",
+                      ".sdw/specs/00031-sdw-delivery-records-retro-learning-lifecycle.md:4",
+                      ".sdw/specs/00051-issue-linkage-imported-scm-issues-close-.md:4",
+                      ".sdw/specs/00080-us-97-always-carry-the-scm-closing-refe.md:4",
+                      ".sdw/specs/00092-sdw-static-site-github-pages.md:4"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "negative-only-test-assertions-leave-regression-unpinned",
+                    "file": "tests/sdw_project_constitution_area_inference.test.cjs",
+                    "line": 141,
+                    "evidence": "The three misassignment cases assert only `assert.notEqual(area, '<wrong family area>')` (tests/sdw_project_constitution_area_inference.test.cjs:141, :158, :175), so any other area, including `general`, satisfies them; the value the fix actually produces for those titles is never pinned, and the specification's Expected outcome ('so provisioning/MVP specs land in worker/product areas', .sdw/specs/00104-us-134-constitution-area-inference-misa.md:25) is never asserted. No case places a family word after the third token of the slug or title, so the CR-001 regression is invisible to this suite: an implementation that always returns `general` passes all 8 tests except the five `assert.equal` positives at :186-:228.",
+                    "suggestedFix": "+test('AC1 (00104): a family word later in the leading phrase still assigns its family area', (t) => {\n+  const { rows, areas } = bootstrapAreas(t, 'scm-late-token', [\n+    specFor('00080', 'us-97-always-carry-the-scm-closing-refe', 'Always carry the SCM closing reference for specs imported from a provider')\n+  ]);\n+  assert.equal(areas.get(rows[0].slug), 'scm');\n+});\n+\n // in the existing provisioning/MVP cases, pin the chosen contract explicitly:\n-  assert.notEqual(area, 'sdw-security-checks', '...');\n+  assert.equal(area, 'general', 'no family word in the leading phrase, so the documented fallback applies');",
+                    "otherLocations": [
+                      "tests/sdw_project_constitution_area_inference.test.cjs:158",
+                      "tests/sdw_project_constitution_area_inference.test.cjs:175",
+                      ".sdw/specs/00104-us-134-constitution-area-inference-misa.md:25"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "One blocking finding. The area-inference change is directionally correct and the reported misassignments (worker provisioning with trailing credentials, MVP with trailing packaging/install words, 'secretary' matching 'secret') are fixed, with subsystem/Notes/sdw-* precedence preserved and 8 new black-box CLI tests passing. However the new three-token leading-phrase window, combined with slugs that keep the 'us-<n>' filler after the numeric prefix is dropped, discards legitimate domain words: 4 of this repository's 90 specifications regress from a correct family area (sdw-retro, scm, scm, scm) to 'general'. Dropping the token cap and skipping numeric/'us' slugs keeps all 90 specs unchanged while preserving the fix. The new tests assert only the negative outcome, so this regression is untested; adding a position-4 family-word case and asserting the chosen fallback closes that gap. Verified read-only: `node --test tests/sdw_project_constitution_area_inference.test.cjs` (8/8 pass), `node --test tests/sdw_project_constitution_core.test.cjs tests/sdw_project_constitution_workflows.test.cjs` (66/66 pass), plus an old-vs-new inference comparison over .sdw/specs."
+              },
+              "reportFile": ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area/step-7-review-round-1.report.json"
+            },
+            {
+              "round": 2,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "mid-phrase-conjunction-truncates-leading-domain-phrase",
+                    "file": "skills/sdw-project/scripts/sdw_project.cjs",
+                    "line": 250,
+                    "evidence": "leadingDomainTokens cuts the phrase at the FIRST occurrence of any starter token after index 0, not at a trailing clause: `const starterIndex = tokens.findIndex((token, index) => index > 0 && INCIDENTAL_CLAUSE_STARTERS.has(token));` with 'and' in the starter set (skills/sdw-project/scripts/sdw_project.cjs:243, :250-251). A coordinating 'and' that joins two leading nouns therefore deletes the second domain word. Reproduced black-box: a temp project spec `00110-us-140-audit-and-batch-workflows` titled \"Audit and batch workflows\" bootstraps to area `general`, while the pre-00104 inference (git d98340c) returns `sdw-batch`; `batch` here is a leading-phrase token, not an incidental trailing clause, so the documented rule (references/constitution_format.md:73, 'stopping at a trailing clause introduced by with/for/and/...') does not describe the actual behavior. Impact is latent only: comparing specArea() over all 90 files in .sdw/specs between d98340c and HEAD yields 0 area changes, so no currently folded spec regresses; the new suite has no case where a family word follows a mid-phrase conjunction (tests/sdw_project_constitution_area_inference.test.cjs:182 covers only position-4 words in starter-free phrases).",
+                    "suggestedFix": " skills/sdw-project/scripts/sdw_project.cjs\n-const INCIDENTAL_CLAUSE_STARTERS = new Set(['with', 'for', 'and', 'while', 'via', 'using', 'when']);\n+const INCIDENTAL_CLAUSE_STARTERS = new Set(['with', 'for', 'while', 'via', 'using', 'when']);\n\n tests/sdw_project_constitution_area_inference.test.cjs\n+test('AC1 (00104): a coordinating and does not drop a leading domain word', (t) => {\n+  const { rows, areas } = bootstrapAreas(t, 'conjunction', [\n+    specFor('00110', 'us-140-audit-and-batch-workflows', 'Audit and batch workflows')\n+  ]);\n+  assert.equal(areas.get(rows[0].slug), 'sdw-batch');\n+});\n\nAlternative if any-occurrence truncation is the intended contract: make the reference state 'stops at the first with/for/and/... token anywhere in the phrase' instead of 'a trailing clause', and pin one conjunction case.",
+                    "otherLocations": [
+                      "skills/sdw-project/scripts/sdw_project.cjs:243",
+                      "skills/sdw-project/references/constitution_format.md:73",
+                      "tests/sdw_project_constitution_area_inference.test.cjs:182"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "reference-word-family-list-omits-inflected-forms-code-accepts",
+                    "file": "skills/sdw-project/references/constitution_format.md",
+                    "line": 73,
+                    "evidence": "The reference states 'matching exact tokenized words only (`retro`, then `batch`, then `changelog`, then `security|secret|credentials`, then `packaging|install|hybrid`, then `scm|github|azure|tracker`, then `memory|memo|vault`)', but KEYWORD_AREAS (skills/sdw-project/scripts/sdw_project.cjs:233-241) also accepts forms absent from that list: retrospective/retrospectives, batches, changelogs, secrets, credential, package/packages/packaged, installs/installed/installing/installer/installers/installation/installations, trackers, memos, vaults. The omission is load-bearing, not cosmetic: the new test at tests/sdw_project_constitution_area_inference.test.cjs:206 asserts 00031 resolves to sdw-retro precisely because the code matches 'retrospective', a word the 'exact tokenized words only (retro, ...)' sentence does not enumerate. SKILL.md:62 describes the phrase window but names no family words at all, so the Tier-2 reference is the only place a maintainer would check the accepted vocabulary.",
+                    "suggestedFix": " skills/sdw-project/references/constitution_format.md\n-5. **Keyword family**: ordered word families over the leading slug/title domain phrase (stopping at a trailing clause introduced by `with`/`for`/`and`/`while`/`via`/`using`/`when`), matching exact tokenized words only (`retro`, then `batch`, then `changelog`, then `security|secret|credentials`, then `packaging|install|hybrid`, then `scm|github|azure|tracker`, then `memory|memo|vault`), so a word inside a larger token (e.g. `secretary`) or only in a trailing clause does not assign the family area.\n+5. **Keyword family**: ordered word families over the leading slug/title domain phrase (stopping at a trailing clause introduced by `with`/`for`/`and`/`while`/`via`/`using`/`when`), matching exact tokenized words only (ordered roots `retro`/`retrospective`, `batch`, `changelog`, `security`/`secret`/`credential`, `package`/`packaging`/`install`/`installer`/`installation`/`hybrid`, `scm`/`github`/`azure`/`tracker`, `memory`/`memo`/`vault`, each plus its regular plural/inflected forms), so a word inside a larger token (e.g. `secretary`) or only in a trailing clause does not assign the family area.",
+                    "otherLocations": [
+                      "skills/sdw-project/scripts/sdw_project.cjs:233",
+                      "tests/sdw_project_constitution_area_inference.test.cjs:206"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "No blocking findings; both round-1 findings are resolved and verified. Round-1 CR-001 (three-token window plus unskipped 'us-<n>' slug filler dropped legitimate domain words) is fixed: leadingDomainTokens now strips every leading numeric segment and 'us' (skills/sdw-project/scripts/sdw_project.cjs:247-249) and returns the full leading phrase (:250-251), and a old-vs-new specArea comparison over all 90 .sdw/specs files shows 0 area changes versus d98340c, while the reported misassignments ('... with credentials kept worker-local', '... with hybrid packaging for local install', 'Secretary ...') resolve to `general` and leading-keyword positives still resolve (security/packaging). Round-1 CR-002 (negative-only assertions) is fixed: the three misassignment cases now pin assert.equal(area, 'general') and a new position-4/leading-phrase case pins sdw-retro, scm, scm, scm (tests/sdw_project_constitution_area_inference.test.cjs:182-211); the hint/subsystem/token precedence tests are unchanged. Verification: node --test tests/sdw_project_constitution_area_inference.test.cjs -> 9/9 pass; constitution core+workflows suites -> 66/66 pass; full npm test -> 981 pass, 1 fail, 1 skipped, and the single failure ('00047 AC2: a zstd transcript is decoded frame by frame', tests/sdw_retro.test.cjs:750) is pre-existing and unrelated, reproducing identically on the pre-00104 tree extracted from commit d98340c (Node 26.14.0 vs the pinned Node 22 zstd decompress behavior). Two info findings remain: a mid-phrase 'and' truncates a legitimate leading domain word (latent, no current spec affected), and the Tier-2 reference under-enumerates the inflected family words the script accepts (notably 'retrospective', on which one new test depends). Scope is surgical: 6 changed files, all required by the spec, with spec status/index row and SKILL.md plus reference updated in the same delivery."
+              },
+              "reportFile": ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area/step-7-review-round-2.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-13T02:51:59.542Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00104-us-134-constitution-area-inference-misa): implement 00104-us-134-constitution-area-inference-misa",
+        "specSlug": "00104-us-134-constitution-area-inference-misa",
+        "head": "feature/00104-us-134-constitution-area-inference-misa",
+        "base": "master",
+        "baseCommit": "d98340ceefff2a6e967c7864637c167a5c04ab9b",
+        "deliveryCommit": "161c9d969a962ba705471280a9eb60f393d8a15f",
+        "score": 10,
+        "completedAt": "2026-12-13T02:49:50.413Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "140",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/140",
+          "head": "feature/00104-us-134-constitution-area-inference-misa",
+          "base": "develop",
+          "reused": false,
+          "dryRun": false
+        },
+        "shipStatus": "review_pending",
+        "pushedBranch": "feature/00104-us-134-constitution-area-inference-misa",
+        "branchingSync": {
+          "status": "skipped",
+          "reason": "pull request not observed as MERGED",
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-13T02:51:59.541Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": false,
+          "ok": null,
+          "reason": "review did not converge"
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": false,
+          "rounds": 3,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 690,
+            "polls": 1
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      },
+      "completedAt": "2026-12-13T02:51:59.559Z"
+    }
+  },
+  "errors": [
+    {
+      "step": 5,
+      "timestamp": "2026-12-13T02:38:51.930Z",
+      "error": "Judge subagent timed out: the judge verdict file is missing or unreadable after 26377ms (timeout: 600000ms)."
+    }
+  ],
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "140",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/140",
+    "head": "feature/00104-us-134-constitution-area-inference-misa",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "review_pending",
+  "merge": {
+    "requested": true,
+    "attempted": false,
+    "ok": null,
+    "reason": "review did not converge"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": false,
+    "rounds": 3,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 690,
+      "polls": 1
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797129073070-00104-us-134-constitution-area --root \"/home/jone/source/spec-driven-workflow\"",
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area/run-1797129073070-00104-us-134-constitution-area.retro.md",
+    "reportJson": ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area/run-1797129073070-00104-us-134-constitution-area.retro.json",
+    "error": null,
+    "ranAt": "2026-12-13T02:51:59.570Z"
+  }
+}

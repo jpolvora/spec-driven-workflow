@@ -1,0 +1,1331 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797335195581-00152-affected-file-test-selec",
+  "specSlug": "00152-affected-file-test-selection-foundation-",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00152-affected-file-test-selection-foundation-.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-15T11:46:36.501Z",
+  "updatedAt": "2026-12-15T14:10:55.457Z",
+  "baseCommit": "78fa606857c181af1886295e7fd910f9f53f1890",
+  "refineMode": false,
+  "mode": "full",
+  "turboForced": false,
+  "turboAuto": false,
+  "turboFallback": null,
+  "deliveryCommitCreated": true,
+  "branch": "feature/00152-affected-file-test-selection-foundation-",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00152-affected-file-test-selection-foundation-",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "synced",
+    "reason": null,
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-15T14:10:54.241Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "18d8e2dc408453561cca0dc218bbaa1c6f3292af",
+  "reviewCommit": "db9dfe85e0cfef248bf7659fae7a12b023c9f825",
+  "score": 10,
+  "scoreIteration": 4,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "00152-affected-file-test-selection-foundation- — Test Authoring (Core Logic & Foundation)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_refinement_gates.test.cjs",
+        "tests/sdw_enable_testing_features.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Lay the foundation for affected-file test selection so that during-run gates test only what the run changed, while the Step 8 ship gate still runs the full suite once. This split (00151-a) covers the deterministic selector module, the two config keys, and the gate wiring that consumes them.",
+      "testPlan": "`testScope: \"turbo\"` in config: expect `sdw-config check` to exit non-zero naming `verification.testScope` and the allowed values, and no gate to run.",
+      "contextPrompt": "You are authoring tests for Task 1 of \"00152-affected-file-test-selection-foundation-\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: While `verification.testScope` resolves to `affected` and `runAllTests` is true, the system shall execute only the selected tests at every during-run gate wired by this foundation (Step 4, review-fix verification, sandbox promote) and shall record the selection manifest with per-test reasons, selected/total counts, and selector and execution durations.\n- AC2: When the verification delta touches shared infrastructure, when the selection is empty while production files changed, when selection covers most of the suite, or when selection fails, the system shall run the full suite and record the named fallback reason.\n- AC3: While `verification.testScope` resolves to `affected` and `affectedTestCommand` is unset, the system shall run the full suite at during-run gates with fallback reason `no-affected-command`, and `sdw-config check` shall additionally fail when `runAllTests` is true in that combination, naming the missing key.\n\nArchitectural Approach:\nLay the foundation for affected-file test selection so that during-run gates test only what the run changed, while the Step 8 ship gate still runs the full suite once. This split (00151-a) covers the deterministic selector module, the two config keys, and the gate wiring that consumes them.\n\nTest Plan:\n`testScope: \"turbo\"` in config: expect `sdw-config check` to exit non-zero naming `verification.testScope` and the allowed values, and no gate to run."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "00152-affected-file-test-selection-foundation- — Core Logic & Foundation",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-config/scripts/sdw_config.cjs",
+        "skills/sdw-config/references/config_spec.md",
+        ".sdw/config.json",
+        "skills/sdw-run/scripts/sdw_run.cjs",
+        "skills/sdw-run/scripts/test_selection.cjs",
+        "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+        "skills/sdw-run/scripts/sandbox.cjs",
+        "skills/sdw-run/templates/test-discipline.md",
+        "skills/sdw-config/references/config.schema.json",
+        ".sdw/config.schema.json",
+        "skills/sdw-spec/scripts/validate_spec.cjs",
+        ".sdw/specs/00152-affected-file-test-selection-foundation-.md",
+        "skills/sdw-rules/scripts/sdw_rules.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Lay the foundation for affected-file test selection so that during-run gates test only what the run changed, while the Step 8 ship gate still runs the full suite once. This split (00151-a) covers the deterministic selector module, the two config keys, and the gate wiring that consumes them.",
+      "testPlan": "`testScope: \"turbo\"` in config: expect `sdw-config check` to exit non-zero naming `verification.testScope` and the allowed values, and no gate to run.",
+      "contextPrompt": "You are implementing Task 1 for \"00152-affected-file-test-selection-foundation-\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: While `verification.testScope` resolves to `affected` and `runAllTests` is true, the system shall execute only the selected tests at every during-run gate wired by this foundation (Step 4, review-fix verification, sandbox promote) and shall record the selection manifest with per-test reasons, selected/total counts, and selector and execution durations.\n- AC2: When the verification delta touches shared infrastructure, when the selection is empty while production files changed, when selection covers most of the suite, or when selection fails, the system shall run the full suite and record the named fallback reason.\n- AC3: While `verification.testScope` resolves to `affected` and `affectedTestCommand` is unset, the system shall run the full suite at during-run gates with fallback reason `no-affected-command`, and `sdw-config check` shall additionally fail when `runAllTests` is true in that combination, naming the missing key.\n\nArchitectural Approach:\nLay the foundation for affected-file test selection so that during-run gates test only what the run changed, while the Step 8 ship gate still runs the full suite once. This split (00151-a) covers the deterministic selector module, the two config keys, and the gate wiring that consumes them.\n\nTest Plan:\n`testScope: \"turbo\"` in config: expect `sdw-config check` to exit non-zero naming `verification.testScope` and the allowed values, and no gate to run."
+    },
+    {
+      "id": "task-2-test",
+      "role": "test_author",
+      "title": "00152-affected-file-test-selection-foundation- — Test Authoring (Workflows & Integration)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC4",
+        "AC5"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_refinement_gates.test.cjs",
+        "tests/sdw_enable_testing_features.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Lay the foundation for affected-file test selection so that during-run gates test only what the run changed, while the Step 8 ship gate still runs the full suite once. This split (00151-a) covers the deterministic selector module, the two config keys, and the gate wiring that consumes them.",
+      "testPlan": "`testScope: \"turbo\"` in config: expect `sdw-config check` to exit non-zero naming `verification.testScope` and the allowed values, and no gate to run.",
+      "contextPrompt": "You are authoring tests for Task 2 of \"00152-affected-file-test-selection-foundation-\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: The Step 8 ship gate shall run the full suite exactly once under `runAllTests`, in both the internal and delegated configurations, regardless of `verification.testScope`.\n- AC5: When `verification.testScope` is invalid, `affectedTestCommand` holds a non-string non-null value, or `runAllTests` is true with `testScope` resolving to `affected` and no `affectedTestCommand`, the `sdw-config check` command shall fail naming the offending key.\n\nArchitectural Approach:\nLay the foundation for affected-file test selection so that during-run gates test only what the run changed, while the Step 8 ship gate still runs the full suite once. This split (00151-a) covers the deterministic selector module, the two config keys, and the gate wiring that consumes them.\n\nTest Plan:\n`testScope: \"turbo\"` in config: expect `sdw-config check` to exit non-zero naming `verification.testScope` and the allowed values, and no gate to run."
+    },
+    {
+      "id": "task-2-impl",
+      "role": "implementation",
+      "title": "00152-affected-file-test-selection-foundation- — Workflows & Integration",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC4",
+        "AC5"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-config/scripts/sdw_config.cjs",
+        "skills/sdw-config/references/config_spec.md",
+        ".sdw/config.json",
+        "skills/sdw-run/scripts/sdw_run.cjs",
+        "skills/sdw-run/scripts/test_selection.cjs",
+        "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+        "skills/sdw-run/scripts/sandbox.cjs",
+        "skills/sdw-run/templates/test-discipline.md",
+        "skills/sdw-config/references/config.schema.json",
+        ".sdw/config.schema.json",
+        "skills/sdw-spec/scripts/validate_spec.cjs",
+        ".sdw/specs/00152-affected-file-test-selection-foundation-.md",
+        "skills/sdw-rules/scripts/sdw_rules.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Lay the foundation for affected-file test selection so that during-run gates test only what the run changed, while the Step 8 ship gate still runs the full suite once. This split (00151-a) covers the deterministic selector module, the two config keys, and the gate wiring that consumes them.",
+      "testPlan": "`testScope: \"turbo\"` in config: expect `sdw-config check` to exit non-zero naming `verification.testScope` and the allowed values, and no gate to run.",
+      "contextPrompt": "You are implementing Task 2 for \"00152-affected-file-test-selection-foundation-\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: The Step 8 ship gate shall run the full suite exactly once under `runAllTests`, in both the internal and delegated configurations, regardless of `verification.testScope`.\n- AC5: When `verification.testScope` is invalid, `affectedTestCommand` holds a non-string non-null value, or `runAllTests` is true with `testScope` resolving to `affected` and no `affectedTestCommand`, the `sdw-config check` command shall fail naming the offending key.\n\nArchitectural Approach:\nLay the foundation for affected-file test selection so that during-run gates test only what the run changed, while the Step 8 ship gate still runs the full suite once. This split (00151-a) covers the deterministic selector module, the two config keys, and the gate wiring that consumes them.\n\nTest Plan:\n`testScope: \"turbo\"` in config: expect `sdw-config check` to exit non-zero naming `verification.testScope` and the allowed values, and no gate to run."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00152-affected-file-test-selection-foundation-/run-1797335195581-00152-affected-file-test-selec",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-15T11:46:36.505Z",
+      "completedAt": "2026-12-15T11:46:36.509Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-15T11:46:36.511Z",
+      "completedAt": "2026-12-15T11:46:36.525Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-config/references/config_spec.md",
+            ".sdw/config.json",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/scripts/test_selection.cjs",
+            "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+            "skills/sdw-run/scripts/sandbox.cjs",
+            "skills/sdw-run/templates/test-discipline.md",
+            "tests/sdw_refinement_gates.test.cjs",
+            "tests/sdw_enable_testing_features.test.cjs",
+            "skills/sdw-config/references/config.schema.json",
+            ".sdw/config.schema.json",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            ".sdw/specs/00152-affected-file-test-selection-foundation-.md",
+            "skills/sdw-rules/scripts/sdw_rules.cjs"
+          ],
+          "architecturalApproach": "Lay the foundation for affected-file test selection so that during-run gates test only what the run changed, while the Step 8 ship gate still runs the full suite once. This split (00151-a) covers the deterministic selector module, the two config keys, and the gate wiring that consumes them.",
+          "testPlan": "`testScope: \"turbo\"` in config: expect `sdw-config check` to exit non-zero naming `verification.testScope` and the allowed values, and no gate to run."
+        }
+      },
+      "artifact": ".sdw/state/00152-affected-file-test-selection-foundation-/run-1797335195581-00152-affected-file-test-selec/00152-affected-file-test-selection-foundation--step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-15T11:46:36.527Z",
+      "completedAt": "2026-12-15T11:46:36.546Z",
+      "output": {
+        "complexity": {
+          "acCount": 5,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "standard",
+          "isComplex": false
+        },
+        "execMode": "sequential",
+        "taskCount": 2,
+        "totalTasks": 4,
+        "levels": [
+          [
+            "task-1-test",
+            "task-1-impl"
+          ],
+          [
+            "task-2-test",
+            "task-2-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": false,
+          "disjointPairs": [],
+          "overlappingPairs": [
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ]
+          ]
+        },
+        "taskFileDisjointness": {
+          "disjoint": false,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ],
+            [
+              "task-1-test",
+              "task-2-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-2-test"
+            ],
+            [
+              "task-2-test",
+              "task-2-impl"
+            ]
+          ],
+          "overlappingPairs": [
+            [
+              "task-1-test",
+              "task-2-test"
+            ],
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ]
+          ]
+        },
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00152-affected-file-test-selection-foundation- — Test Authoring (Core Logic & Foundation)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_refinement_gates.test.cjs",
+              "tests/sdw_enable_testing_features.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Lay the foundation for affected-file test selection so that during-run gates test only what the run changed, while the Step 8 ship gate still runs the full suite once. This split (00151-a) covers the deterministic selector module, the two config keys, and the gate wiring that consumes them.",
+            "testPlan": "`testScope: \"turbo\"` in config: expect `sdw-config check` to exit non-zero naming `verification.testScope` and the allowed values, and no gate to run.",
+            "contextPrompt": "You are authoring tests for Task 1 of \"00152-affected-file-test-selection-foundation-\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: While `verification.testScope` resolves to `affected` and `runAllTests` is true, the system shall execute only the selected tests at every during-run gate wired by this foundation (Step 4, review-fix verification, sandbox promote) and shall record the selection manifest with per-test reasons, selected/total counts, and selector and execution durations.\n- AC2: When the verification delta touches shared infrastructure, when the selection is empty while production files changed, when selection covers most of the suite, or when selection fails, the system shall run the full suite and record the named fallback reason.\n- AC3: While `verification.testScope` resolves to `affected` and `affectedTestCommand` is unset, the system shall run the full suite at during-run gates with fallback reason `no-affected-command`, and `sdw-config check` shall additionally fail when `runAllTests` is true in that combination, naming the missing key.\n\nArchitectural Approach:\nLay the foundation for affected-file test selection so that during-run gates test only what the run changed, while the Step 8 ship gate still runs the full suite once. This split (00151-a) covers the deterministic selector module, the two config keys, and the gate wiring that consumes them.\n\nTest Plan:\n`testScope: \"turbo\"` in config: expect `sdw-config check` to exit non-zero naming `verification.testScope` and the allowed values, and no gate to run."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00152-affected-file-test-selection-foundation- — Core Logic & Foundation",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              "skills/sdw-config/references/config_spec.md",
+              ".sdw/config.json",
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-run/scripts/test_selection.cjs",
+              "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+              "skills/sdw-run/scripts/sandbox.cjs",
+              "skills/sdw-run/templates/test-discipline.md",
+              "skills/sdw-config/references/config.schema.json",
+              ".sdw/config.schema.json",
+              "skills/sdw-spec/scripts/validate_spec.cjs",
+              ".sdw/specs/00152-affected-file-test-selection-foundation-.md",
+              "skills/sdw-rules/scripts/sdw_rules.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Lay the foundation for affected-file test selection so that during-run gates test only what the run changed, while the Step 8 ship gate still runs the full suite once. This split (00151-a) covers the deterministic selector module, the two config keys, and the gate wiring that consumes them.",
+            "testPlan": "`testScope: \"turbo\"` in config: expect `sdw-config check` to exit non-zero naming `verification.testScope` and the allowed values, and no gate to run.",
+            "contextPrompt": "You are implementing Task 1 for \"00152-affected-file-test-selection-foundation-\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: While `verification.testScope` resolves to `affected` and `runAllTests` is true, the system shall execute only the selected tests at every during-run gate wired by this foundation (Step 4, review-fix verification, sandbox promote) and shall record the selection manifest with per-test reasons, selected/total counts, and selector and execution durations.\n- AC2: When the verification delta touches shared infrastructure, when the selection is empty while production files changed, when selection covers most of the suite, or when selection fails, the system shall run the full suite and record the named fallback reason.\n- AC3: While `verification.testScope` resolves to `affected` and `affectedTestCommand` is unset, the system shall run the full suite at during-run gates with fallback reason `no-affected-command`, and `sdw-config check` shall additionally fail when `runAllTests` is true in that combination, naming the missing key.\n\nArchitectural Approach:\nLay the foundation for affected-file test selection so that during-run gates test only what the run changed, while the Step 8 ship gate still runs the full suite once. This split (00151-a) covers the deterministic selector module, the two config keys, and the gate wiring that consumes them.\n\nTest Plan:\n`testScope: \"turbo\"` in config: expect `sdw-config check` to exit non-zero naming `verification.testScope` and the allowed values, and no gate to run."
+          },
+          {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00152-affected-file-test-selection-foundation- — Test Authoring (Workflows & Integration)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC4",
+              "AC5"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_refinement_gates.test.cjs",
+              "tests/sdw_enable_testing_features.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Lay the foundation for affected-file test selection so that during-run gates test only what the run changed, while the Step 8 ship gate still runs the full suite once. This split (00151-a) covers the deterministic selector module, the two config keys, and the gate wiring that consumes them.",
+            "testPlan": "`testScope: \"turbo\"` in config: expect `sdw-config check` to exit non-zero naming `verification.testScope` and the allowed values, and no gate to run.",
+            "contextPrompt": "You are authoring tests for Task 2 of \"00152-affected-file-test-selection-foundation-\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: The Step 8 ship gate shall run the full suite exactly once under `runAllTests`, in both the internal and delegated configurations, regardless of `verification.testScope`.\n- AC5: When `verification.testScope` is invalid, `affectedTestCommand` holds a non-string non-null value, or `runAllTests` is true with `testScope` resolving to `affected` and no `affectedTestCommand`, the `sdw-config check` command shall fail naming the offending key.\n\nArchitectural Approach:\nLay the foundation for affected-file test selection so that during-run gates test only what the run changed, while the Step 8 ship gate still runs the full suite once. This split (00151-a) covers the deterministic selector module, the two config keys, and the gate wiring that consumes them.\n\nTest Plan:\n`testScope: \"turbo\"` in config: expect `sdw-config check` to exit non-zero naming `verification.testScope` and the allowed values, and no gate to run."
+          },
+          {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00152-affected-file-test-selection-foundation- — Workflows & Integration",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC4",
+              "AC5"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              "skills/sdw-config/references/config_spec.md",
+              ".sdw/config.json",
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-run/scripts/test_selection.cjs",
+              "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+              "skills/sdw-run/scripts/sandbox.cjs",
+              "skills/sdw-run/templates/test-discipline.md",
+              "skills/sdw-config/references/config.schema.json",
+              ".sdw/config.schema.json",
+              "skills/sdw-spec/scripts/validate_spec.cjs",
+              ".sdw/specs/00152-affected-file-test-selection-foundation-.md",
+              "skills/sdw-rules/scripts/sdw_rules.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Lay the foundation for affected-file test selection so that during-run gates test only what the run changed, while the Step 8 ship gate still runs the full suite once. This split (00151-a) covers the deterministic selector module, the two config keys, and the gate wiring that consumes them.",
+            "testPlan": "`testScope: \"turbo\"` in config: expect `sdw-config check` to exit non-zero naming `verification.testScope` and the allowed values, and no gate to run.",
+            "contextPrompt": "You are implementing Task 2 for \"00152-affected-file-test-selection-foundation-\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: The Step 8 ship gate shall run the full suite exactly once under `runAllTests`, in both the internal and delegated configurations, regardless of `verification.testScope`.\n- AC5: When `verification.testScope` is invalid, `affectedTestCommand` holds a non-string non-null value, or `runAllTests` is true with `testScope` resolving to `affected` and no `affectedTestCommand`, the `sdw-config check` command shall fail naming the offending key.\n\nArchitectural Approach:\nLay the foundation for affected-file test selection so that during-run gates test only what the run changed, while the Step 8 ship gate still runs the full suite once. This split (00151-a) covers the deterministic selector module, the two config keys, and the gate wiring that consumes them.\n\nTest Plan:\n`testScope: \"turbo\"` in config: expect `sdw-config check` to exit non-zero naming `verification.testScope` and the allowed values, and no gate to run."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00152-affected-file-test-selection-foundation-/run-1797335195581-00152-affected-file-test-selec/00152-affected-file-test-selection-foundation--step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00152-affected-file-test-selection-foundation- — Test Authoring (Core Logic & Foundation)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_refinement_gates.test.cjs",
+            "tests/sdw_enable_testing_features.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Lay the foundation for affected-file test selection so that during-run gates test only what the run changed, while the Step 8 ship gate still runs the full suite once. This split (00151-a) covers the deterministic selector module, the two config keys, and the gate wiring that consumes them.",
+          "testPlan": "`testScope: \"turbo\"` in config: expect `sdw-config check` to exit non-zero naming `verification.testScope` and the allowed values, and no gate to run.",
+          "contextPrompt": "You are authoring tests for Task 1 of \"00152-affected-file-test-selection-foundation-\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: While `verification.testScope` resolves to `affected` and `runAllTests` is true, the system shall execute only the selected tests at every during-run gate wired by this foundation (Step 4, review-fix verification, sandbox promote) and shall record the selection manifest with per-test reasons, selected/total counts, and selector and execution durations.\n- AC2: When the verification delta touches shared infrastructure, when the selection is empty while production files changed, when selection covers most of the suite, or when selection fails, the system shall run the full suite and record the named fallback reason.\n- AC3: While `verification.testScope` resolves to `affected` and `affectedTestCommand` is unset, the system shall run the full suite at during-run gates with fallback reason `no-affected-command`, and `sdw-config check` shall additionally fail when `runAllTests` is true in that combination, naming the missing key.\n\nArchitectural Approach:\nLay the foundation for affected-file test selection so that during-run gates test only what the run changed, while the Step 8 ship gate still runs the full suite once. This split (00151-a) covers the deterministic selector module, the two config keys, and the gate wiring that consumes them.\n\nTest Plan:\n`testScope: \"turbo\"` in config: expect `sdw-config check` to exit non-zero naming `verification.testScope` and the allowed values, and no gate to run."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00152-affected-file-test-selection-foundation- — Core Logic & Foundation",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-config/references/config_spec.md",
+            ".sdw/config.json",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/scripts/test_selection.cjs",
+            "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+            "skills/sdw-run/scripts/sandbox.cjs",
+            "skills/sdw-run/templates/test-discipline.md",
+            "skills/sdw-config/references/config.schema.json",
+            ".sdw/config.schema.json",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            ".sdw/specs/00152-affected-file-test-selection-foundation-.md",
+            "skills/sdw-rules/scripts/sdw_rules.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Lay the foundation for affected-file test selection so that during-run gates test only what the run changed, while the Step 8 ship gate still runs the full suite once. This split (00151-a) covers the deterministic selector module, the two config keys, and the gate wiring that consumes them.",
+          "testPlan": "`testScope: \"turbo\"` in config: expect `sdw-config check` to exit non-zero naming `verification.testScope` and the allowed values, and no gate to run.",
+          "contextPrompt": "You are implementing Task 1 for \"00152-affected-file-test-selection-foundation-\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: While `verification.testScope` resolves to `affected` and `runAllTests` is true, the system shall execute only the selected tests at every during-run gate wired by this foundation (Step 4, review-fix verification, sandbox promote) and shall record the selection manifest with per-test reasons, selected/total counts, and selector and execution durations.\n- AC2: When the verification delta touches shared infrastructure, when the selection is empty while production files changed, when selection covers most of the suite, or when selection fails, the system shall run the full suite and record the named fallback reason.\n- AC3: While `verification.testScope` resolves to `affected` and `affectedTestCommand` is unset, the system shall run the full suite at during-run gates with fallback reason `no-affected-command`, and `sdw-config check` shall additionally fail when `runAllTests` is true in that combination, naming the missing key.\n\nArchitectural Approach:\nLay the foundation for affected-file test selection so that during-run gates test only what the run changed, while the Step 8 ship gate still runs the full suite once. This split (00151-a) covers the deterministic selector module, the two config keys, and the gate wiring that consumes them.\n\nTest Plan:\n`testScope: \"turbo\"` in config: expect `sdw-config check` to exit non-zero naming `verification.testScope` and the allowed values, and no gate to run."
+        },
+        {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00152-affected-file-test-selection-foundation- — Test Authoring (Workflows & Integration)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC4",
+            "AC5"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_refinement_gates.test.cjs",
+            "tests/sdw_enable_testing_features.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Lay the foundation for affected-file test selection so that during-run gates test only what the run changed, while the Step 8 ship gate still runs the full suite once. This split (00151-a) covers the deterministic selector module, the two config keys, and the gate wiring that consumes them.",
+          "testPlan": "`testScope: \"turbo\"` in config: expect `sdw-config check` to exit non-zero naming `verification.testScope` and the allowed values, and no gate to run.",
+          "contextPrompt": "You are authoring tests for Task 2 of \"00152-affected-file-test-selection-foundation-\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: The Step 8 ship gate shall run the full suite exactly once under `runAllTests`, in both the internal and delegated configurations, regardless of `verification.testScope`.\n- AC5: When `verification.testScope` is invalid, `affectedTestCommand` holds a non-string non-null value, or `runAllTests` is true with `testScope` resolving to `affected` and no `affectedTestCommand`, the `sdw-config check` command shall fail naming the offending key.\n\nArchitectural Approach:\nLay the foundation for affected-file test selection so that during-run gates test only what the run changed, while the Step 8 ship gate still runs the full suite once. This split (00151-a) covers the deterministic selector module, the two config keys, and the gate wiring that consumes them.\n\nTest Plan:\n`testScope: \"turbo\"` in config: expect `sdw-config check` to exit non-zero naming `verification.testScope` and the allowed values, and no gate to run."
+        },
+        {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00152-affected-file-test-selection-foundation- — Workflows & Integration",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC4",
+            "AC5"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-config/references/config_spec.md",
+            ".sdw/config.json",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/scripts/test_selection.cjs",
+            "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+            "skills/sdw-run/scripts/sandbox.cjs",
+            "skills/sdw-run/templates/test-discipline.md",
+            "skills/sdw-config/references/config.schema.json",
+            ".sdw/config.schema.json",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            ".sdw/specs/00152-affected-file-test-selection-foundation-.md",
+            "skills/sdw-rules/scripts/sdw_rules.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Lay the foundation for affected-file test selection so that during-run gates test only what the run changed, while the Step 8 ship gate still runs the full suite once. This split (00151-a) covers the deterministic selector module, the two config keys, and the gate wiring that consumes them.",
+          "testPlan": "`testScope: \"turbo\"` in config: expect `sdw-config check` to exit non-zero naming `verification.testScope` and the allowed values, and no gate to run.",
+          "contextPrompt": "You are implementing Task 2 for \"00152-affected-file-test-selection-foundation-\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: The Step 8 ship gate shall run the full suite exactly once under `runAllTests`, in both the internal and delegated configurations, regardless of `verification.testScope`.\n- AC5: When `verification.testScope` is invalid, `affectedTestCommand` holds a non-string non-null value, or `runAllTests` is true with `testScope` resolving to `affected` and no `affectedTestCommand`, the `sdw-config check` command shall fail naming the offending key.\n\nArchitectural Approach:\nLay the foundation for affected-file test selection so that during-run gates test only what the run changed, while the Step 8 ship gate still runs the full suite once. This split (00151-a) covers the deterministic selector module, the two config keys, and the gate wiring that consumes them.\n\nTest Plan:\n`testScope: \"turbo\"` in config: expect `sdw-config check` to exit non-zero naming `verification.testScope` and the allowed values, and no gate to run."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-15T12:29:05.097Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00152-affected-file-test-selection-foundation- — Test Authoring (Core Logic & Foundation)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00152-affected-file-test-selection-foundation-/run-1797335195581-00152-affected-file-test-selec/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00152-affected-file-test-selection-foundation-/run-1797335195581-00152-affected-file-test-selec/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-15T11:46:47.225Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/muse-spark-1.3-contributor",
+            "effort": "xhigh",
+            "commitSha": "55eec6e8e09621709b4d05abc0fced98552c47b5",
+            "checkpointTag": "sdw-checkpoint-run-1797335195581-00152-affected-file-test-selec-task-1-test",
+            "filesChanged": [
+              "tests/sdw_enable_testing_features.test.cjs",
+              "tests/sdw_refinement_gates.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "Added 12 failing-first tests (11 TDD-red for AC1-AC3 plus 1 passing legacy guard) across the two target test files: Step 4 affected-gate manifest and re-selection, selector module contract with four exact fallback reasons, no-affected-command fallback, config-check missing-key rule, and ship-pr review-fix affected verification. Full suite shows no regressions outside the 11 intentional red tests.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T11:53:35.311Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00152-affected-file-test-selection-foundation- — Core Logic & Foundation",
+            "status": "completed",
+            "promptPath": ".sdw/state/00152-affected-file-test-selection-foundation-/run-1797335195581-00152-affected-file-test-selec/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00152-affected-file-test-selection-foundation-/run-1797335195581-00152-affected-file-test-selec/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-15T11:53:58.383Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/muse-ember-1.1-free",
+            "effort": "max",
+            "commitSha": "807dda158621f5f28a8e0665862e9ae9013f66f0",
+            "checkpointTag": "sdw-checkpoint-run-1797335195581-00152-affected-file-test-selec-task-1-impl",
+            "filesChanged": [
+              ".sdw/config.json",
+              ".sdw/config.schema.json",
+              "skills/sdw-config/references/config.schema.json",
+              "skills/sdw-config/references/config_spec.md",
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              "skills/sdw-run/scripts/sandbox.cjs",
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-run/scripts/test_selection.cjs",
+              "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "Created skills/sdw-run/scripts/test_selection.cjs (deterministic selector: test discovery via implementation.testPatterns, changed-test-file and basename mapping, regex import-graph reverse closure with depth/fan-in caps, shared-infrastructure set, never throws; returns selected/total/mode/fallbackReason with exact reasons shared-delta, empty-selection, selection-too-broad, selector-error) and wired it into Step 4 runVerificationGates (per-attempt reselection over accumulating delta, gates.test manifest scope/fallbackReason/selected/total/durationMs/selectorMs, no-affected-command and full-mode fallbacks), ship-pr review-fix verification at both executor sites, and sandbox evaluatePromotedResult gates (merged delta vs prePromoteTip, optional ctx full-tests override); producers pass maxImportDepth 1 for direct during-run coverage while the selector default retains transitive closure. Added verification.testScope (default affected, absent resolves affected) and verification.affectedTestCommand (default null) to DEFAULT_CONFIG, DEFAULT_SCHEMA, both config.schema.json copies, config_spec.md, .sdw/config.json template (node --test {files}), and the loadProjectConfig fallback, with config validation rejecting invalid testScope, non-string non-null affectedTestCommand, and runAllTests=true with testing features on and affected scope but no affectedTestCommand naming verification.affectedTestCommand. Invariants considered: runAllTests remains the only gate on/off switch (reqTests resolution untouched); enableTestingFeatures=false still skips before any selection; invalid scope fails closed to full at gates and is rejected by config check; selector names empty-selection only when production files changed and nothing covers them while an empty changed set yields affected with zero selected; manifest fields are additive (status/exitCode/durationMs/error preserved) and gate inputs are not mutated. Sibling writers checked by grep: runVerificationGates call sites (command mode, task finish, resume) all delegate to the single producer; ship-pr sites are the failing-checks and review-thread executor verifications (threadFixer caller-owned path unchanged); sandbox runPromoteGates covers every evaluation attempt; all runAllTests readers audited including Step 8 internal branch and ship board gate, which were intentionally left untouched for AC4 (task-2), and the verification validation block necessarily also covers the AC5 invalid-type rules while AC5 assertions remain task-2 scope. Differential corpus over the repo root (115 discovered tests): default-depth vs depth-1 selection diff was 59 files for skills/sdw-config/scripts/sdw_config.cjs (86 vs 27 selected) and 0 for sdw_run.cjs (shared-delta fan-in cap both), package.json, .sdw/config.json, and the empty changed set.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T12:08:08.503Z"
+          },
+          "task-2-test": {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00152-affected-file-test-selection-foundation- — Test Authoring (Workflows & Integration)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00152-affected-file-test-selection-foundation-/run-1797335195581-00152-affected-file-test-selec/task-task-2-test.prompt.md",
+            "evidencePath": ".sdw/state/00152-affected-file-test-selection-foundation-/run-1797335195581-00152-affected-file-test-selec/task-task-2-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "sequence": 3,
+            "dispatchedAt": "2026-12-15T12:08:21.741Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/muse-spark-1.3-contributor",
+            "effort": "xhigh",
+            "commitSha": "a4fe584c68e4dcb3a42dbe45cb515f15f450a948",
+            "checkpointTag": "sdw-checkpoint-run-1797335195581-00152-affected-file-test-selec-task-2-test",
+            "filesChanged": [
+              "tests/sdw_refinement_gates.test.cjs",
+              "tests/sdw_enable_testing_features.test.cjs"
+            ],
+            "acIds": [
+              "AC4",
+              "AC5"
+            ],
+            "summary": "Added 7 tests covering AC4 (Step 8 exactly-once full in internal, delegated, and direct ship-pr configurations) and AC5 (sdw-config check naming verification.testScope / verification.affectedTestCommand). AC4-internal is TDD-red (ship runs full twice: internal gate plus ship-pr delegation); all other new tests pass as guards.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T12:19:31.368Z"
+          },
+          "task-2-impl": {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00152-affected-file-test-selection-foundation- — Workflows & Integration",
+            "status": "completed",
+            "promptPath": ".sdw/state/00152-affected-file-test-selection-foundation-/run-1797335195581-00152-affected-file-test-selec/task-task-2-impl.prompt.md",
+            "evidencePath": ".sdw/state/00152-affected-file-test-selection-foundation-/run-1797335195581-00152-affected-file-test-selec/task-task-2-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "sequence": 4,
+            "dispatchedAt": "2026-12-15T12:19:43.552Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/muse-ember-1.1-free",
+            "effort": "max",
+            "commitSha": "433819f8642a75479b71956333bbfed0c0c9cccf",
+            "checkpointTag": "sdw-checkpoint-run-1797335195581-00152-affected-file-test-selec-task-2-impl",
+            "filesChanged": [
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs"
+            ],
+            "acIds": [
+              "AC4",
+              "AC5"
+            ],
+            "summary": "AC4: sdw-run Step 8 now records when its internal branch ran the full test gate (step8InternalTestGateRan, set only after the successful full run when runAllTests is effective) and forwards --skip-tests to sdw-ship-pr; ship-pr parses the flag and records the pre-PR tests board row as skipped/already-run instead of executing testCommand a second time, while direct/delegated ship-pr invocation without the flag still runs the full suite exactly once regardless of testScope. AC5 needed no change: existing sdw-config validation already names verification.testScope / verification.affectedTestCommand and its guards stay green. Invariants considered: every runAllTests reader (sdw_config validation, sdw_run Step 4 reqTests + Step 8 internal gate, sandbox promote gates, ship-pr pre-PR gate, PR-body Verification section, both ship-pr review-fix executor sites) and every testScope/affectedTestCommand consumer (Step 4 gates, review-fix resolution, sandbox); sibling writers checked: sdw_run.cjs Step 8 is the sole spawn site delegating to sdw_ship_pr.cjs (sandbox and batch reach it only through the sdw-run API and were left untouched), ship-pr review-fix verification sites intentionally unaffected (skip applies only to the pre-PR tests board gate), Step 4 affected selection and sdw-config check untouched so AC1-AC3/AC5 are preserved. Differential: additive CLI flag only, no inference/mapping/classification logic changed; existing parseArgs and ship/run behavior diff count 0 (108/108 sibling tests pass, absent flag leaves skipTests unset).",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T12:26:32.334Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 152750,
+            "scope": "affected",
+            "fallbackReason": null,
+            "selected": [],
+            "total": 115,
+            "selectorMs": 73
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00152-affected-file-test-selection-foundation- — Test Authoring (Core Logic & Foundation)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00152-affected-file-test-selection-foundation-/run-1797335195581-00152-affected-file-test-selec/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00152-affected-file-test-selection-foundation-/run-1797335195581-00152-affected-file-test-selec/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-15T11:46:47.225Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/muse-spark-1.3-contributor",
+          "effort": "xhigh",
+          "commitSha": "55eec6e8e09621709b4d05abc0fced98552c47b5",
+          "checkpointTag": "sdw-checkpoint-run-1797335195581-00152-affected-file-test-selec-task-1-test",
+          "filesChanged": [
+            "tests/sdw_enable_testing_features.test.cjs",
+            "tests/sdw_refinement_gates.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "Added 12 failing-first tests (11 TDD-red for AC1-AC3 plus 1 passing legacy guard) across the two target test files: Step 4 affected-gate manifest and re-selection, selector module contract with four exact fallback reasons, no-affected-command fallback, config-check missing-key rule, and ship-pr review-fix affected verification. Full suite shows no regressions outside the 11 intentional red tests.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T11:53:35.311Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00152-affected-file-test-selection-foundation- — Core Logic & Foundation",
+          "status": "completed",
+          "promptPath": ".sdw/state/00152-affected-file-test-selection-foundation-/run-1797335195581-00152-affected-file-test-selec/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00152-affected-file-test-selection-foundation-/run-1797335195581-00152-affected-file-test-selec/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-15T11:53:58.383Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/muse-ember-1.1-free",
+          "effort": "max",
+          "commitSha": "807dda158621f5f28a8e0665862e9ae9013f66f0",
+          "checkpointTag": "sdw-checkpoint-run-1797335195581-00152-affected-file-test-selec-task-1-impl",
+          "filesChanged": [
+            ".sdw/config.json",
+            ".sdw/config.schema.json",
+            "skills/sdw-config/references/config.schema.json",
+            "skills/sdw-config/references/config_spec.md",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-run/scripts/sandbox.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/scripts/test_selection.cjs",
+            "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "Created skills/sdw-run/scripts/test_selection.cjs (deterministic selector: test discovery via implementation.testPatterns, changed-test-file and basename mapping, regex import-graph reverse closure with depth/fan-in caps, shared-infrastructure set, never throws; returns selected/total/mode/fallbackReason with exact reasons shared-delta, empty-selection, selection-too-broad, selector-error) and wired it into Step 4 runVerificationGates (per-attempt reselection over accumulating delta, gates.test manifest scope/fallbackReason/selected/total/durationMs/selectorMs, no-affected-command and full-mode fallbacks), ship-pr review-fix verification at both executor sites, and sandbox evaluatePromotedResult gates (merged delta vs prePromoteTip, optional ctx full-tests override); producers pass maxImportDepth 1 for direct during-run coverage while the selector default retains transitive closure. Added verification.testScope (default affected, absent resolves affected) and verification.affectedTestCommand (default null) to DEFAULT_CONFIG, DEFAULT_SCHEMA, both config.schema.json copies, config_spec.md, .sdw/config.json template (node --test {files}), and the loadProjectConfig fallback, with config validation rejecting invalid testScope, non-string non-null affectedTestCommand, and runAllTests=true with testing features on and affected scope but no affectedTestCommand naming verification.affectedTestCommand. Invariants considered: runAllTests remains the only gate on/off switch (reqTests resolution untouched); enableTestingFeatures=false still skips before any selection; invalid scope fails closed to full at gates and is rejected by config check; selector names empty-selection only when production files changed and nothing covers them while an empty changed set yields affected with zero selected; manifest fields are additive (status/exitCode/durationMs/error preserved) and gate inputs are not mutated. Sibling writers checked by grep: runVerificationGates call sites (command mode, task finish, resume) all delegate to the single producer; ship-pr sites are the failing-checks and review-thread executor verifications (threadFixer caller-owned path unchanged); sandbox runPromoteGates covers every evaluation attempt; all runAllTests readers audited including Step 8 internal branch and ship board gate, which were intentionally left untouched for AC4 (task-2), and the verification validation block necessarily also covers the AC5 invalid-type rules while AC5 assertions remain task-2 scope. Differential corpus over the repo root (115 discovered tests): default-depth vs depth-1 selection diff was 59 files for skills/sdw-config/scripts/sdw_config.cjs (86 vs 27 selected) and 0 for sdw_run.cjs (shared-delta fan-in cap both), package.json, .sdw/config.json, and the empty changed set.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T12:08:08.503Z"
+        },
+        "task-2-test": {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00152-affected-file-test-selection-foundation- — Test Authoring (Workflows & Integration)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00152-affected-file-test-selection-foundation-/run-1797335195581-00152-affected-file-test-selec/task-task-2-test.prompt.md",
+          "evidencePath": ".sdw/state/00152-affected-file-test-selection-foundation-/run-1797335195581-00152-affected-file-test-selec/task-task-2-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "sequence": 3,
+          "dispatchedAt": "2026-12-15T12:08:21.741Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/muse-spark-1.3-contributor",
+          "effort": "xhigh",
+          "commitSha": "a4fe584c68e4dcb3a42dbe45cb515f15f450a948",
+          "checkpointTag": "sdw-checkpoint-run-1797335195581-00152-affected-file-test-selec-task-2-test",
+          "filesChanged": [
+            "tests/sdw_refinement_gates.test.cjs",
+            "tests/sdw_enable_testing_features.test.cjs"
+          ],
+          "acIds": [
+            "AC4",
+            "AC5"
+          ],
+          "summary": "Added 7 tests covering AC4 (Step 8 exactly-once full in internal, delegated, and direct ship-pr configurations) and AC5 (sdw-config check naming verification.testScope / verification.affectedTestCommand). AC4-internal is TDD-red (ship runs full twice: internal gate plus ship-pr delegation); all other new tests pass as guards.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T12:19:31.368Z"
+        },
+        "task-2-impl": {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00152-affected-file-test-selection-foundation- — Workflows & Integration",
+          "status": "completed",
+          "promptPath": ".sdw/state/00152-affected-file-test-selection-foundation-/run-1797335195581-00152-affected-file-test-selec/task-task-2-impl.prompt.md",
+          "evidencePath": ".sdw/state/00152-affected-file-test-selection-foundation-/run-1797335195581-00152-affected-file-test-selec/task-task-2-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "sequence": 4,
+          "dispatchedAt": "2026-12-15T12:19:43.552Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/muse-ember-1.1-free",
+          "effort": "max",
+          "commitSha": "433819f8642a75479b71956333bbfed0c0c9cccf",
+          "checkpointTag": "sdw-checkpoint-run-1797335195581-00152-affected-file-test-selec-task-2-impl",
+          "filesChanged": [
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs"
+          ],
+          "acIds": [
+            "AC4",
+            "AC5"
+          ],
+          "summary": "AC4: sdw-run Step 8 now records when its internal branch ran the full test gate (step8InternalTestGateRan, set only after the successful full run when runAllTests is effective) and forwards --skip-tests to sdw-ship-pr; ship-pr parses the flag and records the pre-PR tests board row as skipped/already-run instead of executing testCommand a second time, while direct/delegated ship-pr invocation without the flag still runs the full suite exactly once regardless of testScope. AC5 needed no change: existing sdw-config validation already names verification.testScope / verification.affectedTestCommand and its guards stay green. Invariants considered: every runAllTests reader (sdw_config validation, sdw_run Step 4 reqTests + Step 8 internal gate, sandbox promote gates, ship-pr pre-PR gate, PR-body Verification section, both ship-pr review-fix executor sites) and every testScope/affectedTestCommand consumer (Step 4 gates, review-fix resolution, sandbox); sibling writers checked: sdw_run.cjs Step 8 is the sole spawn site delegating to sdw_ship_pr.cjs (sandbox and batch reach it only through the sdw-run API and were left untouched), ship-pr review-fix verification sites intentionally unaffected (skip applies only to the pre-PR tests board gate), Step 4 affected selection and sdw-config check untouched so AC1-AC3/AC5 are preserved. Differential: additive CLI flag only, no inference/mapping/classification logic changed; existing parseArgs and ship/run behavior diff count 0 (108/108 sibling tests pass, absent flag leaves skipTests unset).",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T12:26:32.334Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 152750,
+          "scope": "affected",
+          "fallbackReason": null,
+          "selected": [],
+          "total": 115,
+          "selectorMs": 73
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 4,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {},
+          "head": "a4fe584c68e4dcb3a42dbe45cb515f15f450a948"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-15T12:29:08.697Z",
+      "completedAt": "2026-12-15T12:47:06.863Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 9,
+        "totalAcs": 5,
+        "verifiedCount": 5,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "While `verification.testScope` resolves to `affected` and `runAllTests` is true, the system shall execute only the selected tests at every during-run gate wired by this foundation (Step 4, review-fix verification, sandbox promote) and shall record the selection manifest with per-test reasons, selected/total counts, and selector and execution durations.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:895, tests/sdw_refinement_gates.test.cjs:549 (passes; 3/8 < 0.8 broad fraction so retry stays affected per spec)"
+          },
+          {
+            "id": "AC2",
+            "text": "When the verification delta touches shared infrastructure, when the selection is empty while production files changed, when selection covers most of the suite, or when selection fails, the system shall run the full suite and record the named fallback reason.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:895-899, skills/sdw-run/scripts/sandbox.cjs:745-750, skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:2171-2177; new broad-fallback tests in both test files pass; full npm test 1743 pass / 0 fail"
+          },
+          {
+            "id": "AC3",
+            "text": "While `verification.testScope` resolves to `affected` and `affectedTestCommand` is unset, the system shall run the full suite at during-run gates with fallback reason `no-affected-command`, and `sdw-config check` shall additionally fail when `runAllTests` is true in that combination, naming the missing key.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:877"
+          },
+          {
+            "id": "AC4",
+            "text": "The Step 8 ship gate shall run the full suite exactly once under `runAllTests`, in both the internal and delegated configurations, regardless of `verification.testScope`.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:3492, tests/sdw_refinement_gates.test.cjs AC4 internal/delegated tests pass"
+          },
+          {
+            "id": "AC5",
+            "text": "When `verification.testScope` is invalid, `affectedTestCommand` holds a non-string non-null value, or `runAllTests` is true with `testScope` resolving to `affected` and no `affectedTestCommand`, the `sdw-config check` command shall fail naming the offending key.",
+            "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1449"
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          ".sdw/config.json",
+          ".sdw/config.schema.json",
+          "skills/sdw-config/references/config.schema.json",
+          "skills/sdw-config/references/config_spec.md",
+          "skills/sdw-config/scripts/sdw_config.cjs",
+          "skills/sdw-run/scripts/sandbox.cjs",
+          "skills/sdw-run/scripts/sdw_run.cjs",
+          "skills/sdw-run/scripts/test_selection.cjs",
+          "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+          "tests/sdw_enable_testing_features.test.cjs",
+          "tests/sdw_refinement_gates.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/muse-spark-1.3-contributor",
+          "provider": null,
+          "effort": "xhigh",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "Round-2 re-judge after fix 6a4f6e5: AC2 remediated. All three selection-too-broad overrides deleted (sandbox.cjs ~750, sdw_run.cjs ~899, sdw_ship_pr.cjs ~2174); every affected-command substitution is now gated strictly on selection.mode === 'affected', so any mode 'full' (selection-too-broad, shared-delta, empty-selection, selector-error, no-affected-command, full-mode) runs the full testCommand. Same-class sweep finds only one other substitution site repo-wide: sdw_ship_pr.cjs:2163 (selector module unloadable) runs the affected command over raw changed paths; pre-existing, outside the round-1 verdict, reachable only if the in-tree module fails to load — noted, not failed. Fix-evidence BLOCKER claim is refuted: BROAD_FRACTION is 0.8 and the retry fixture holds 8 tests, so attempt-3 selection (3/8 = 37.5%) is correctly mode 'affected'; the retry test passes unmodified. Executed: node --test on both touched test files (22/22 and 23/23 pass) and full npm test (1743 pass, 1 skipped, 0 fail).",
+          "diffBytes": 81813,
+          "diffTruncated": false
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 9/10). 5/5 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:895, tests/sdw_refinement_gates.test.cjs:549 (passes; 3/8 < 0.8 broad fraction so retry stays affected per spec)"
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:895-899, skills/sdw-run/scripts/sandbox.cjs:745-750, skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:2171-2177; new broad-fallback tests in both test files pass; full npm test 1743 pass / 0 fail"
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:877"
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:3492, tests/sdw_refinement_gates.test.cjs AC4 internal/delegated tests pass"
+            },
+            {
+              "id": "AC5",
+              "verdict": "verified",
+              "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1449"
+            }
+          ],
+          "qualitativeFindings": {
+            "performance": "Selector walks the repo file tree and parses imports per gate attempt; bounded by SKIP_DIRS, depth cap 1 at gates, and fan-in cap. Acceptable for a foundation; no runaway overhead on the narrow path.",
+            "quality": "Step 4 and sandbox manifests record scope, fallbackReason, selected with per-file reasons, total, selectorMs and durationMs. Review-fix executes the affected command over the fix delta only on mode 'affected' and logs fallbacks otherwise. Config validation names offending keys. Ship exactly-once handoff (internal full run then --skip-tests) is correctly sequenced after gate success.",
+            "simplicity": "YAGNI-compliant: one selector module reused by relative require in three producers, quotePath reuse, no new deps or knobs. The fix is pure deletion of the three speculative overrides plus add-only regression tests."
+          },
+          "notes": "Round-2 re-judge after fix 6a4f6e5: AC2 remediated. All three selection-too-broad overrides deleted (sandbox.cjs ~750, sdw_run.cjs ~899, sdw_ship_pr.cjs ~2174); every affected-command substitution is now gated strictly on selection.mode === 'affected', so any mode 'full' (selection-too-broad, shared-delta, empty-selection, selector-error, no-affected-command, full-mode) runs the full testCommand. Same-class sweep finds only one other substitution site repo-wide: sdw_ship_pr.cjs:2163 (selector module unloadable) runs the affected command over raw changed paths; pre-existing, outside the round-1 verdict, reachable only if the in-tree module fails to load — noted, not failed. Fix-evidence BLOCKER claim is refuted: BROAD_FRACTION is 0.8 and the retry fixture holds 8 tests, so attempt-3 selection (3/8 = 37.5%) is correctly mode 'affected'; the retry test passes unmodified. Executed: node --test on both touched test files (22/22 and 23/23 pass) and full npm test (1743 pass, 1 skipped, 0 fail)."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00152-affected-file-test-selection-foundation-/run-1797335195581-00152-affected-file-test-selec/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00152-affected-file-test-selection-foundation-/run-1797335195581-00152-affected-file-test-selec/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4",
+          "AC5"
+        ],
+        "judgedAt": "2026-12-15T12:47:06.859Z"
+      },
+      "artifact": ".sdw/state/00152-affected-file-test-selection-foundation-/run-1797335195581-00152-affected-file-test-selec/00152-affected-file-test-selection-foundation--step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-15T12:47:07.330Z",
+      "completedAt": "2026-12-15T12:47:07.657Z",
+      "output": {
+        "deliveryCommit": "18d8e2dc408453561cca0dc218bbaa1c6f3292af",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [],
+        "summary": "Clean approval. CR-005 FIXED (db9dfe8): listChangedPaths gained opt-in throwOnError and the review-fix resolver's post-fix changed-path read uses it, failing closed to the full suite with selector-error. Independent probes (4): (A) failing-checks review-fix path with faulty git status -> npm test executed (pre-PR + review-fix = 2), no affected_check command, manifest {scope:'affected', fallbackReason:'selector-error', selected:[], total:0, command:'npm test'}; (B) active-review-thread path with faulty git status -> same inverted result, npm test 2, no affected command, fallbackReason selector-error; (C) snapshot/prePrCommand caller with faulty git status remains non-throwing and passes prePrCommand; (D) non-blocking observation: if only the pre-fix before snapshot fails transiently and later git status succeeds, the snapshot swallows to empty and the resolver computes a conservative superset delta, running affected selection for the changed file (tests/alpha.test.cjs, fallbackReason null) rather than full; no crash, no empty-affected pass, and persistent git failure still fails closed. Prior clean areas rechecked via round-1 suite (CR-001 committed delta, CR-002 selector-load failure, CR-003 manifest, CR-004 fullTests override) all pass. Verification under Node 22: 50 targeted tests pass (round1 4, round2 1, enable_testing_features, refinement_gates including AC4/AC5/Step 8 exactly-once), 127 ship-pr tests pass, `sdw-config check` PASS, spec validator PASS, `sdw-rules doctor` PASS. No blocking reproduction found.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 3,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": false,
+                "blockingCount": 4,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "step4-selector-missing-committed-delta",
+                    "file": "skills/sdw-run/scripts/test_selection.cjs",
+                    "line": 161,
+                    "evidence": "computeChangedFiles() only reads uncommitted `git status --porcelain -z -uall` plus `git diff --name-only HEAD` (lines 142-168); it never accepts a base commit. Step 4 already commits task deltas via checkpointTask() in task finish (sdw_run.cjs:4412, before runVerificationGates at :4665) and in command mode for test_author checkpoints (sdw_run.cjs:2255, before gates at :2293). Repro probe: temp git repo with src/alpha.cjs + tests/alpha.test.cjs, baseline commit, then modify src/alpha.cjs and commit (simulating a task checkpoint), call sdwRun.runVerificationGates(tmp, config{testScope:'affected', affectedTestCommand:'node rec.cjs {files}', testCommand:'node full.cjs'}, {runAllTests:true}). Result: selector changed=[] and selectAffectedTests returns {mode:'affected', selected:[], total:2, fallbackReason:null}; Step 4 passes {files}='' to the affected command, records gates.test={status:'passed', scope:'affected', fallbackReason:null, selected:[], total:2}, runs no tests, and never runs full.cjs. This violates AC1 (selected tests from the changed delta) and AC2 / negative scenario (empty selection while production files changed must run full suite with a named fallback reason, never pass on empty selection).",
+                    "suggestedFix": "- computeChangedFiles(root) uses git status + `git diff --name-only HEAD`\n+ computeChangedFiles(root, { baseCommit } = {}) includes `git diff --name-only ${baseCommit}..HEAD` when baseCommit is supplied, and selectAffectedTests treats a non-empty committed delta with an empty selection as empty-selection/full fallback\n- runVerificationGates(targetRoot, config, options) at sdw_run.cjs:883 passes no base\n+ pass state.baseCommit from cmdRun/task finish/resume call sites into runVerificationGates/selectAffectedTests so committed run deltas are visible to Step 4 selection",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/sdw_run.cjs:883",
+                      "skills/sdw-run/scripts/sdw_run.cjs:886",
+                      "skills/sdw-run/scripts/sdw_run.cjs:4412",
+                      "skills/sdw-run/scripts/sdw_run.cjs:4665",
+                      "skills/sdw-run/scripts/sdw_run.cjs:2293"
+                    ],
+                    "severity": "critical"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "review-fix-selection-failure-fail-open",
+                    "file": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+                    "line": 2163,
+                    "evidence": "In resolveReviewFixTestCommand(), selector load failure (catch at line 2161) returns affectedCommand with raw changed files substituted into {files} (line 2163) instead of running the full testCommand with fallbackReason selector-error. Repro probe: same runShipPr fixture as the 00152-AC1 test (config scmProvider github, runAllTests true, testScope affected, affectedTestCommand 'node affected_check.cjs {files}', fake executor reports ` M src/alpha.cjs` after reviewFixCommand), with Module._load forced to throw for sdw-run/scripts/test_selection.cjs. Executed commands included `npm test`, `node fix_script.cjs`, and `node affected_check.cjs src/alpha.cjs` (raw production file path, not tests, and not full npm test). Sibling shape: listChangedPaths() errors are swallowed at lines 2156-2159, yielding changed=[] and an affected command with empty {files}. AC2 requires selector failure and empty-while-changed to run the full suite and record the named fallback reason.",
+                    "suggestedFix": "- if (!selector || typeof selector.selectAffectedTests !== 'function') return affectedCommand.replace(/\\{files\\}/g, changed.map(file => shellQuote(file)).join(' '));\n+ if (!selector || typeof selector.selectAffectedTests !== 'function') { recordFallback('selector-error'); return testCommand; }\n- catch (e) {}\n+ catch (e) { recordFallback('selector-error'); return testCommand; }",
+                    "otherLocations": [
+                      "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:2156",
+                      "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:2165",
+                      "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:2323",
+                      "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:2401"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-003",
+                    "defectClass": "review-fix-manifest-not-recorded",
+                    "file": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+                    "line": 2171,
+                    "evidence": "resolveReviewFixTestCommand() computes selection but returns only a command string; the selection manifest (per-test reasons, selected/total counts, selector duration, execution duration, fallback reason) is discarded. Repro probe: runShipPr fixture with 3 tests and fix delta ` M src/alpha.cjs`; executed command was `node affected_check.cjs tests/alpha.test.cjs` (affected path), and the returned report JSON contained none of `selected`, `total`, `selectorMs`, `fallbackReason`, or `scope`; only a log line exists on fallback. AC1 explicitly requires recording the selection manifest at every during-run gate wired by this foundation, including review-fix verification. Step 4 records it in gates.test and sandbox records it in facts.gates.test; this producer has no equivalent record.",
+                    "suggestedFix": "- const reviewTestCommand = resolveReviewFixTestCommand(beforeReviewFix);\n+ const reviewTestSelection = resolveReviewFixTestCommand(beforeReviewFix);\n+ recordSelectionManifest(report.reviewConvergence, reviewTestSelection);\n- return affectedCommand.replace(...)\n+ return { command: affectedCommand.replace(...), manifest: { scope: 'affected', fallbackReason: null, selected: selection.selected, total: selection.total, selectorMs, durationMs } };\nReturn full testCommand with manifest { scope, fallbackReason, selected: [], total, selectorMs: 0 } on every fallback path.",
+                    "otherLocations": [
+                      "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:2147",
+                      "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:2323",
+                      "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:2401"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-004",
+                    "defectClass": "sandbox-promote-full-tests-override-unwired",
+                    "file": "skills/sdw-run/scripts/sandbox.cjs",
+                    "line": 717,
+                    "evidence": "resolvePromoteTestSelection() checks `ctx.fullTests === true || (ctx.state && ctx.state.verification && ctx.state.verification.fullTests === true)`, but evaluatePromotedResult's only caller finishEvaluation() constructs evalCtx without `state` or `fullTests` at both call sites (sandbox.cjs:1394-1397 and :1475-1478), and promoteSandbox's readRunState() state (line 1108) is never passed in. Repro probe: temp git repo with 3 tests, sandbox branch modifies only src/alpha.cjs, clone run state has `verification: { fullTests: true }`, config testScope 'affected' with distinct affectedTestCommand and testCommand. sandbox.promoteSandbox() returned ship-ready and ran affected `tests/alpha.test.cjs` (facts.gates.test fallbackReason null) instead of the full test command. Spec step 4 requires a recorded full-tests override in run state to be treated as full selection.",
+                    "suggestedFix": "- finishEvaluation({ sourceRoot, cloneRoot, runId, slug, config, threshold, featureBranch, prePromoteTip, promotedCommit, sandboxTip })\n+ finishEvaluation({ sourceRoot, cloneRoot, runId, slug, config, threshold, featureBranch, prePromoteTip, promotedCommit, sandboxTip, state })\n(pass `state` at both finishEvaluation call sites so `ctx.state.verification.fullTests === true` is reachable)",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/sandbox.cjs:1303",
+                      "skills/sdw-run/scripts/sandbox.cjs:1394",
+                      "skills/sdw-run/scripts/sandbox.cjs:1475"
+                    ],
+                    "severity": "warning"
+                  }
+                ],
+                "summary": "Blocked: 4 blocking findings (1 critical, 3 warning). Step 4 misses committed run deltas (task checkpoints) and passes an empty {files} affected command without full fallback; ship-pr review-fix fails open when the selector module or changed-path read fails and never records the AC1 selection manifest; sandbox promote's run-state full-tests override is unreachable because evalCtx omits state. Probes: 4 reproduction probes (all reproduced), targeted tests 45/45 pass under Node 22, sdw-config check pass, sdw-rules doctor pass, spec validator pass."
+              },
+              "reportFile": ".sdw/state/00152-affected-file-test-selection-foundation-/run-1797335195581-00152-affected-file-test-selec/step-7-review-round-1.report.json"
+            },
+            {
+              "round": 2,
+              "report": {
+                "passed": false,
+                "blockingCount": 1,
+                "findings": [
+                  {
+                    "id": "CR-005",
+                    "defectClass": "review-fix-path-read-failure-fail-open",
+                    "file": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+                    "line": 2168,
+                    "evidence": "resolveReviewFixTestCommand() wraps listChangedPaths(executor) in try/catch (lines 2167-2174) expecting path-read failures to produce fallbackReason selector-error, but listChangedPaths() (lines 446-453) catches executor errors and returns an empty Set. A faulty `git status --porcelain -z -uall` therefore yields changed=[], selectAffectedTests({changed: []}) returns {mode:'affected', selected:[], fallbackReason:null}, and the gate runs the affected command with an empty {files} list instead of the full suite. Exact reproduction probe: temp git repo with src/alpha.cjs and tests/{alpha,beta,gamma}.test.cjs; runShipPr with config {runAllTests:true, enableTestingFeatures:true, testScope:'affected', affectedTestCommand:'node affected_check.cjs {files}', testCommand:'npm test'} and fake executor that throws on `git status --porcelain`, reports failing CI check, and applies reviewFixCommand. Observed executed test commands [\"npm test\",\"node affected_check.cjs \"] and report.reviewConvergence.testSelection = {scope:'affected', fallbackReason:null, selected:[], total:3, selectorMs:42, durationMs:0, command:'node affected_check.cjs '}. This violates AC2 and its negative scenario: selector/path-read failure (faulty git state) must run the full suite with fallbackReason 'selector-error', and must never pass/execute affected mode on an empty selection. Round-1 CR-002 selector-load exact repro is inverted (Module._load failure now runs npm test with selector-error), but this sibling shape from CR-002 remains fail-open.",
+                    "suggestedFix": "- function listChangedPaths(executor) {\n-   let out = '';\n-   try {\n-     out = String(executor('git status --porcelain -z -uall') || '');\n-   } catch (e) {\n-     return new Set();\n-   }\n-   return new Set(parsePorcelain(out).map(entry => entry.path));\n- }\n+ function listChangedPaths(executor, options = {}) {\n+   let out = '';\n+   try {\n+     out = String(executor('git status --porcelain -z -uall') || '');\n+   } catch (e) {\n+     if (options.throwOnError) throw e;\n+     return new Set();\n+   }\n+   return new Set(parsePorcelain(out).map(entry => entry.path));\n+ }\n...\n-             const afterSet = listChangedPaths(executor);\n+             const afterSet = listChangedPaths(executor, { throwOnError: true });",
+                    "otherLocations": [
+                      "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:446",
+                      "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:2167",
+                      "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:2377",
+                      "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:2459"
+                    ],
+                    "severity": "warning"
+                  }
+                ],
+                "summary": "Blocked: 1 blocking finding (warning). Round-1 CR-001..CR-004 exact reproductions inverted except a remaining sibling of CR-002. Per-CR verdicts: CR-001 FIXED (committed delta visible via baseCommit and persisted-run-state load; Step 4 ran tests/alpha.test.cjs only, fallbackReason null, full suite not run; targeted test passes). CR-002 PARTIAL (selector-load failure now fails closed to npm test with fallbackReason selector-error; faulty-git-state/listChangedPaths failure still runs affected command with empty {files} and fallbackReason null -> CR-005). CR-003 FIXED (report.reviewConvergence.testSelection records scope, fallbackReason, selected[{file,reason}], total, selectorMs, durationMs, command on affected path). CR-004 FIXED (state reaches evaluatePromotedResult; fullTests:true runs full suite with fallbackReason full-mode; no override still runs affected selection; broad delta runs full with selection-too-broad). Clean areas rechecked: broad fallback works at Step 4, ship review-fix, and sandbox; exactly-once Step 8 internal and delegated tests pass (marker count 1 each); AC5 config validation tests pass and `sdw-config check` exits 0; spec validator and `sdw-rules doctor` pass. Probes: 7 independent probes (CR-001 inverted pass, CR-002 selector-load pass, CR-002 sibling fail reproduced -> CR-005, CR-003 manifest pass, CR-004 fullTests/no-override/broad pass); targeted tests 4/4 round-1 suite and 45/45 spec suites pass under Node 22."
+              },
+              "reportFile": ".sdw/state/00152-affected-file-test-selection-foundation-/run-1797335195581-00152-affected-file-test-selec/step-7-review-round-2.report.json"
+            },
+            {
+              "round": 3,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [],
+                "summary": "Clean approval. CR-005 FIXED (db9dfe8): listChangedPaths gained opt-in throwOnError and the review-fix resolver's post-fix changed-path read uses it, failing closed to the full suite with selector-error. Independent probes (4): (A) failing-checks review-fix path with faulty git status -> npm test executed (pre-PR + review-fix = 2), no affected_check command, manifest {scope:'affected', fallbackReason:'selector-error', selected:[], total:0, command:'npm test'}; (B) active-review-thread path with faulty git status -> same inverted result, npm test 2, no affected command, fallbackReason selector-error; (C) snapshot/prePrCommand caller with faulty git status remains non-throwing and passes prePrCommand; (D) non-blocking observation: if only the pre-fix before snapshot fails transiently and later git status succeeds, the snapshot swallows to empty and the resolver computes a conservative superset delta, running affected selection for the changed file (tests/alpha.test.cjs, fallbackReason null) rather than full; no crash, no empty-affected pass, and persistent git failure still fails closed. Prior clean areas rechecked via round-1 suite (CR-001 committed delta, CR-002 selector-load failure, CR-003 manifest, CR-004 fullTests override) all pass. Verification under Node 22: 50 targeted tests pass (round1 4, round2 1, enable_testing_features, refinement_gates including AC4/AC5/Step 8 exactly-once), 127 ship-pr tests pass, `sdw-config check` PASS, spec validator PASS, `sdw-rules doctor` PASS. No blocking reproduction found."
+              },
+              "reportFile": ".sdw/state/00152-affected-file-test-selection-foundation-/run-1797335195581-00152-affected-file-test-selec/step-7-review-round-3.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-15T14:10:55.163Z",
+      "completedAt": "2026-12-15T14:10:55.269Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00152-affected-file-test-selection-foundation-): implement 00152-affected-file-test-selection-foundation-",
+        "specSlug": "00152-affected-file-test-selection-foundation-",
+        "head": "feature/00152-affected-file-test-selection-foundation-",
+        "base": "master",
+        "baseCommit": "78fa606857c181af1886295e7fd910f9f53f1890",
+        "deliveryCommit": "18d8e2dc408453561cca0dc218bbaa1c6f3292af",
+        "score": 10,
+        "mode": "full",
+        "completedAt": "2026-12-15T14:07:40.204Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "238",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/238",
+          "head": "feature/00152-affected-file-test-selection-foundation-",
+          "base": "develop",
+          "reused": true,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00152-affected-file-test-selection-foundation-",
+        "branchingSync": {
+          "status": "synced",
+          "reason": null,
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-15T14:10:54.241Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 238,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 4904
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 1,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 754,
+            "polls": 1
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "harnessReload": {
+    "previousSlug": "00146-v01-us-220-feat-sdw-batch-status-auto-shows",
+    "changedFiles": [
+      "skills/sdw-batch/SKILL.md",
+      "skills/sdw-batch/references/batch_protocol.md",
+      "skills/sdw-batch/scripts/batch_queue.cjs",
+      "skills/sdw-batch/scripts/sdw_batch.cjs"
+    ],
+    "atHead": "78fa606857c181af1886295e7fd910f9f53f1890"
+  },
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "238",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/238",
+    "head": "feature/00152-affected-file-test-selection-foundation-",
+    "base": "develop",
+    "reused": true,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 238,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 4904
+  },
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00152-affected-file-test-selection-foundation-/run-1797335195581-00152-affected-file-test-selec/run-1797335195581-00152-affected-file-test-selec.retro.md",
+    "reportJson": ".sdw/state/00152-affected-file-test-selection-foundation-/run-1797335195581-00152-affected-file-test-selec/run-1797335195581-00152-affected-file-test-selec.retro.json",
+    "error": null,
+    "ranAt": "2026-12-15T14:10:55.286Z"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 1,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 754,
+      "polls": 1
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797335195581-00152-affected-file-test-selec --root \"/home/jone/source/spec-driven-workflow\""
+}

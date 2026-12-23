@@ -1,0 +1,27 @@
+{
+  "taskId": "task-2-test",
+  "status": "success",
+  "acIds": ["AC8", "AC9", "AC10", "AC11", "AC12", "AC13"],
+  "filesChanged": ["tests/sdw_evals.test.cjs"],
+  "tests": [
+    {
+      "name": "node --check tests/sdw_evals.test.cjs",
+      "command": "export PATH=\"/home/jone/.nvm/versions/node/v22.23.5/bin:$PATH\" && node --check tests/sdw_evals.test.cjs",
+      "status": "passed",
+      "detail": "exit 0; syntax valid on Node v22.23.5"
+    },
+    {
+      "name": "node --test --test-reporter=spec tests/sdw_evals.test.cjs",
+      "command": "export PATH=\"/home/jone/.nvm/versions/node/v22.23.5/bin:$PATH\" && node --test --test-reporter=spec tests/sdw_evals.test.cjs",
+      "status": "failed",
+      "detail": "exit 1; 35 tests, 30 pass, 5 fail. Expected red: AC9 (3 cases; verify_skills does not run eval validation) and AC12 (2 cases; skills/sdw-doctor/references/evals.md missing and SKILL.md does not link it). AC8, AC10, AC11 and AC13 cases pass on the current tree."
+    },
+    {
+      "name": "npm test (full suite before reporting)",
+      "command": "export PATH=\"/home/jone/.nvm/versions/node/v22.23.5/bin:$PATH\" && npm test",
+      "status": "failed",
+      "detail": "exit 1; 656 tests, 651 pass, 5 fail; all 5 failures are the new AC9/AC12 cases in tests/sdw_evals.test.cjs, no pre-existing test regressed"
+    }
+  ],
+  "summary": "Appended 16 node:test cases to tests/sdw_evals.test.cjs asserting AC8-AC13 without touching AC1-AC7 cases: CLI non-zero exit plus file/field naming for missing, unreadable, contract-violating and multi-file fixtures (AC8); verify_skills eval reporting and packaging failure on missing and malformed evals (AC9); --json shape ok/files/skills/errors on live and violating fixtures (AC10); harness-neutral eval text without host paths, model names, or versions (AC11); sdw-doctor evals.md documentation plus SKILL.md link (AC12); absence of bulk eval generators in scripts, skill scripts, package.json, and validator exports (AC13). AC9 and AC12 are red by design pending implementation; no production code was modified."
+}

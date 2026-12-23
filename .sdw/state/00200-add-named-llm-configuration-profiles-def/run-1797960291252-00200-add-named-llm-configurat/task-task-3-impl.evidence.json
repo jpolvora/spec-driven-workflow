@@ -1,0 +1,49 @@
+{
+  "taskId": "task-3-impl",
+  "status": "success",
+  "acIds": [
+    "AC13",
+    "AC14",
+    "AC15"
+  ],
+  "filesChanged": [
+    ".sdw/config.json",
+    "skills/sdw-config/SKILL.md",
+    "skills/sdw-config/references/config_spec.md",
+    "skills/sdw-config/references/llm_config_migration.md",
+    "GLOSSARY.md",
+    "README.md",
+    "FEATURES.md",
+    "docs/index.html"
+  ],
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "build-site",
+      "status": "passed",
+      "command": "node scripts/build-site.cjs",
+      "result": "exit 0; generated 15 skill cards across 6 groups, stamped version 0.16.7 in docs/index.html, generated docs/constitution.html"
+    },
+    {
+      "name": "site-tests",
+      "status": "passed",
+      "command": "node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "exit 0; 85 passed, 0 failed, 1 skipped (AC14 manual post-deploy)"
+    },
+    {
+      "name": "sdw-rules-doctor",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0; 15 skills verified with 0 violations (skills/sdw-config/SKILL.md is 114 lines)"
+    },
+    {
+      "name": "sdw-config-check",
+      "status": "passed",
+      "command": "node skills/sdw-config/scripts/sdw_config.cjs check",
+      "result": "exit 0; Status PASS, activeProfile antigravity, 9 roles validated against availableModels"
+    }
+  ],
+  "summary": "Updated .sdw/config.json with activeProfile \"antigravity\", built-in profiles (default, opencode, antigravity) matching .sdw/config.schema.json defaults, and baseline \"current\" llmConfig entries while preserving availableModels and all other keys (including turboBatch: \"auto\"). Synchronized skills/sdw-config/SKILL.md (114 lines <= 120), skills/sdw-config/references/config_spec.md, skills/sdw-config/references/llm_config_migration.md, GLOSSARY.md, README.md, FEATURES.md, and docs/index.html (rebuilt via node scripts/build-site.cjs). Invariant sweep checked all activeProfile producers/consumers across skills/ and tests/ and verified sdw-config check resolves all 9 roles from profiles.antigravity; sibling writers (sdw_config.cjs sync/init, build-site.cjs) preserved without touching test files; differential corpus check n/a (config and docs sync only)."
+}

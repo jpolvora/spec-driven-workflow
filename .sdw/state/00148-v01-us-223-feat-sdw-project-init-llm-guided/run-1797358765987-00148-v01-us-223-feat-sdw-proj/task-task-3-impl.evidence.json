@@ -1,0 +1,53 @@
+{
+  "taskId": "task-3-impl",
+  "status": "success",
+  "acIds": [
+    "AC7",
+    "AC8",
+    "AC9"
+  ],
+  "filesChanged": [
+    "skills/sdw-project/SKILL.md",
+    "skills/sdw-project/scripts/sdw_project.cjs",
+    "docs/index.html"
+  ],
+  "tests": [
+    {
+      "name": "baseline focused core suite before fix (TDD red)",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_project_constitution_core.test.cjs",
+      "result": "exit 1: 44 pass / 4 fail / 0 skipped of 48 (AC7 protocol wording, AC8 no-application-code wording, and both AC9 refusal tests red)"
+    },
+    {
+      "name": "syntax check of edited script",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --check skills/sdw-project/scripts/sdw_project.cjs",
+      "result": "exit 0: no syntax errors"
+    },
+    {
+      "name": "focused core suite after fix",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_project_constitution_core.test.cjs",
+      "result": "exit 0: 48 pass / 0 fail / 0 skipped of 48, including AC6 re-run preservation and both AC9 refusal fixtures"
+    },
+    {
+      "name": "site suites and sdw-rules doctor after SKILL.md change and island regeneration",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs; node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0: site 51 pass / 1 skipped of 52; doctor passed, 15 skills verified with 0 violations"
+    },
+    {
+      "name": "manual --force bypass probe on an sdw-config scaffold",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node skills/sdw-config/scripts/sdw_config.cjs init --root <tmp>; node skills/sdw-project/scripts/sdw_project.cjs init \"I want a dashboard to manage stock of my products\" --root <tmp> --force --json",
+      "result": "exit 0: guard bypassed under --force, skeleton created, constitution.enabled became true, overwritten paths reported"
+    },
+    {
+      "name": "full suite final run",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; npm test",
+      "result": "exit 0: 1875 pass / 0 fail / 1 skipped of 1876"
+    }
+  ],
+  "summary": "SKILL.md guided-init step 5 now presents only drafts that pass validate_spec.cjs --mode=authoring and trace to a PRD section, states init implements no specification and no application code with first specs remaining drafts awaiting a separate explicit sdw-run order, and documents the refusal naming sdw-project check and sdw-rules doctor; cmdInitProject gains a pre-write AC9 refusal guard: without --force, an existing .sdw/config.json whose constitution.enabled is not true (sdw-config init-only scaffold or legacy config predating sdw-project init, which flips only that flag to true) refuses with code 1 naming the check/doctor path before any write, while enabled:true re-runs proceed and preserve user edits via existing skipped writes; docs/index.html regenerated via scripts/build-site.cjs. Invariants considered: .sdw/config.json existence and constitution.enabled as the sdw-project-init marker (producers sdw-config init enabled:false and sdw-project init flipping to true; consumers readRawConfig/resolveConstitutionConfig), the INIT_SKILL_SECTION slice and its AC3-AC8 consumers, AC6 legacy-PRD re-run (no config on first run, enabled:true on re-run, PRD stub marker absent so not used as predicate), script purity (builtin requires only, no network/LLM surface), and unchanged isInsideRoot/atomic-write paths. Sibling writers checked: sdw-config init via spawnSync remains sole config-defaults writer and now runs only after the guard, renderInitPrd/writeSkeletonFile remain sole PROJECT.PRD.md/AGENTS.md writers, sdw-project update/bootstrap/check/reverse-specs and the constitution-disabled short-circuit are untouched, sdw-spec validate_spec.cjs remains the unchanged authoring gate (valid draft passes, invalid draft exits 1), and sdw-router scan consumption of .agents/skills is untouched. Differential check: guard classification exercised over the in-repo init fixtures (empty dir, legacy PRD only, sdw-config scaffold, legacy config repeated, init-scaffold re-run, plus manual --force probe), 0 mismatched outcomes after the fix (focused 48/48)."
+}

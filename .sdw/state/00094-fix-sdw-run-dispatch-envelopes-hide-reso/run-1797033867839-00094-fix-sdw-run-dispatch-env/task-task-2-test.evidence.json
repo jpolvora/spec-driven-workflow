@@ -1,0 +1,27 @@
+{
+  "taskId": "task-2-test",
+  "status": "success",
+  "acIds": ["AC5", "AC6", "AC7", "AC8"],
+  "filesChanged": ["tests/sdw_run_dispatch_sandbox_root.test.cjs"],
+  "tests": [
+    {
+      "name": "Syntax check for new test file",
+      "status": "passed",
+      "command": "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH && node --check tests/sdw_run_dispatch_sandbox_root.test.cjs",
+      "result": "Exit 0"
+    },
+    {
+      "name": "Focused 00094 sandbox root and AC7 omission suite (TDD red for AC5)",
+      "status": "failed",
+      "command": "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH && node --test tests/sdw_run_dispatch_sandbox_root.test.cjs",
+      "result": "15 tests: 9 pass, 6 fail. The 6 failures are exactly the AC5 assertions (judge score submit, reviewer review submit, and fixer review fix-finish commands omit --root in sandbox clones) at both evaluator-envelope and printed-instruction/persisted-envelope level; all setups reach the real envelope builders and dispatch lines. AC6 non-sandbox omission (6 tests) and AC7 no-model/no-command print omission (3 tests, via stubbed harness payload through cmdTaskNext) already pass as guards."
+    },
+    {
+      "name": "Full test suite",
+      "status": "failed",
+      "command": "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH && npm test",
+      "result": "836 tests: 829 pass, 6 fail (exactly the 6 new TDD-red AC5 tests), 1 skipped"
+    }
+  ],
+  "summary": "Authored 15 tests in tests/sdw_run_dispatch_sandbox_root.test.cjs strictly asserting AC5-AC8: sandbox-marker clones put --root \"<clonePath>\" on judge score submit, reviewer review submit, and fixer review fix-finish in evaluator envelopes (submitCommand/finishCommand), printed follow-up instructions, and persisted envelopes, with --root omitted outside a sandbox; AC7 tests drive the real dispatch print with payloads lacking a model and/or command and assert the corresponding lines are omitted, never fabricated. The 6 AC5 tests fail red by design until the implementation task wires followUpRootFlag/sandbox-marker detection into the evaluator and printed commands; AC8 full-suite pass is deferred to that implementation. No production code modified."
+}

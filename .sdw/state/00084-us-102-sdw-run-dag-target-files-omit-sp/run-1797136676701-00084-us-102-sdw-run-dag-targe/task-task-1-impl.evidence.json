@@ -1,0 +1,45 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": ["AC1"],
+  "filesChanged": ["skills/sdw-run/scripts/dag_planner.cjs"],
+  "tests": [
+    {
+      "name": "focused red before fix",
+      "status": "failed",
+      "command": "node --test tests/sdw_dag_spec_named_target_files.test.cjs",
+      "result": "6 fail, 0 pass (all AC1 spec-named union assertions failed before the change)"
+    },
+    {
+      "name": "syntax check dag_planner",
+      "status": "passed",
+      "command": "node --check skills/sdw-run/scripts/dag_planner.cjs",
+      "result": "exit 0"
+    },
+    {
+      "name": "focused spec-named target files after fix",
+      "status": "passed",
+      "command": "node --test tests/sdw_dag_spec_named_target_files.test.cjs",
+      "result": "exit 0; 6 pass, 0 fail"
+    },
+    {
+      "name": "adjacent DAG suites",
+      "status": "passed",
+      "command": "node --test tests/sdw_dag_target_files.test.cjs tests/sdw_dag_micro.test.cjs tests/sdw_dag_workflows.test.cjs tests/sdw_refinement_gates.test.cjs tests/my_test.test.cjs",
+      "result": "exit 0; 57 pass, 0 fail"
+    },
+    {
+      "name": "full suite",
+      "status": "failed",
+      "command": "npm test",
+      "result": "1011 tests: 1009 pass, 1 fail, 1 skipped; sole failure is unrelated tests/sdw_retro.test.cjs:750 zstd transcript frame-count assertion (pre-existing, reproduced with this change stashed; outside this task fence)"
+    },
+    {
+      "name": "sdw_retro zstd without change (pre-existing check)",
+      "status": "failed",
+      "command": "git stash push -- skills/sdw-run/scripts/dag_planner.cjs && node --test --test-name-pattern=\"zstd transcript\" tests/sdw_retro.test.cjs; git stash pop",
+      "result": "same 1 failure at tests/sdw_retro.test.cjs:780 without the change; change restored intact afterwards"
+    }
+  ],
+  "summary": "dag_planner now unions spec-named files into DAG target files in every resolution branch (blueprint, opts, fallback bucket, named fallback): slash paths named anywhere in the spec plus root-level .md documentation files named by an AC, deduplicated, globs excluded; segregated test-author tasks remain excluded via the existing test/production split."
+}

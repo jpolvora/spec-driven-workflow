@@ -1,0 +1,39 @@
+{
+  "taskId": "task-3-test",
+  "status": "success",
+  "acIds": [
+    "AC7",
+    "AC8",
+    "AC9"
+  ],
+  "filesChanged": [
+    "tests/sdw_memory_degradation_and_judge_fencing.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "Syntax check new test file",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --check tests/sdw_memory_degradation_and_judge_fencing.test.cjs",
+      "result": "exit 0"
+    },
+    {
+      "name": "00136 degradation/judge-fencing/rules tests (focused)",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_memory_degradation_and_judge_fencing.test.cjs",
+      "result": "exit 1; Node v22.23.5; 15 tests, 14 pass, 1 fail, 0 skipped. The single failure is the expected AC9 red: the sdw-rules MEMORY-FIRST section does not yet name authoring/dispatch consult points or constitution/history sources. All 8 AC7 and 4 AC8 tests and the AC9 budget/mechanism tests pass against current production code."
+    },
+    {
+      "name": "Prior 00136 and rules test files (no regression)",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_memory_constitution_query.test.cjs tests/sdw_memory_history_workflows.test.cjs tests/sdw_memory.test.cjs tests/sdw_rules.test.cjs",
+      "result": "exit 0; 50 tests, 50 pass, 0 fail, 0 skipped."
+    },
+    {
+      "name": "Full suite before reporting",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; npm test",
+      "result": "exit 1; 1603 tests, 1601 pass, 1 fail, 1 skipped. The 1 failure is exactly the new red AC9 MEMORY-FIRST naming test; no other test regressed (only change in the tree is the new test file)."
+    }
+  ],
+  "summary": "Authored 15 tests in tests/sdw_memory_degradation_and_judge_fencing.test.cjs strictly asserting AC7 (every backend disabled, enabled-but-missing, or unreadable stores degrade to exactly [] hints with the exact five consult-skipped sources in queryMemory/consultMemory/CLI exit 0, partial degradation lets a healthy files hint survive a broken traps store, a missing-to-healthy-to-broken-to-restored traps sequence leaves no stale hints, missing/malformed config degrades identically, queries are read-only, and the sdw-run queryTraps caller receives exactly []), AC8 (primary, supplementary, and split-subset judge prompts plus the dispatch envelope exclude supplied projectContext/memoryContext/hints/evidence/transcript with criteriaText pinned exactly, and the Step 5 producers in score_evaluator/sdw_run/sandbox never consult memory), and AC9 (MEMORY-FIRST names authoring and dispatch consult points plus constitution and history sources within 80 lines with doctor passing, mechanism tokens absent from sdw-rules and pinned only in memory_protocol.md). AC9 naming test is red pending implementation; no production code modified."
+}

@@ -1,0 +1,27 @@
+{
+  "taskId": "task-2-test",
+  "status": "success",
+  "acIds": ["AC4", "AC5"],
+  "filesChanged": ["tests/sdw_site.test.cjs"],
+  "tests": [
+    {
+      "name": "syntax check",
+      "status": "passed",
+      "command": "node --check tests/sdw_site.test.cjs",
+      "result": "exit 0 (Node v22.23.5)"
+    },
+    {
+      "name": "focused site tests incl. new 00114 AC4/AC5 tests",
+      "status": "passed",
+      "command": "node --test tests/sdw_site.test.cjs",
+      "result": "exit 0; 26 tests, 26 pass, 0 fail"
+    },
+    {
+      "name": "full test suite (AC5)",
+      "status": "passed",
+      "command": "npm test",
+      "result": "exit 0; 1203 tests, 1202 pass, 1 skipped, 0 fail (Node v22.23.5, ~76s)"
+    }
+  ],
+  "summary": "Added six 00114 tests to tests/sdw_site.test.cjs. AC4 derives heading level/text/order, area-section producer order (main document first, then sorted sdw-project area files), table header/data cells and row counts, and list group/item counts from the constitution sources and compares them exactly against docs/constitution.html, plus a scratch-fixture test pinning exact h1/h2/li/th/td sequences with the separator row excluded. AC5 pins empty runtime dependencies in package.json and stdlib-only requires in scripts/build-site.cjs; the full suite passes on Node 22."
+}

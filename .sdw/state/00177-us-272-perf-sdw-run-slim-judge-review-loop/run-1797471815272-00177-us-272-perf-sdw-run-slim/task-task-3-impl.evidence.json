@@ -1,0 +1,33 @@
+{
+  "taskId": "task-3-impl",
+  "status": "success",
+  "acIds": ["AC8", "AC9"],
+  "filesChanged": ["skills/sdw-run/scripts/sdw_run.cjs"],
+  "tests": [
+    {
+      "name": "sdw_00177 red baseline (pre-patch, abandoned sequence 7)",
+      "status": "failed",
+      "command": "node --test tests/sdw_00177_judge_review_slim.test.cjs",
+      "result": "exit 1; 20 tests, 16 pass, 4 fail (AC8 x3, AC9 x1) because gates.test.treeFingerprint was absent"
+    },
+    {
+      "name": "sdw_run.cjs syntax check",
+      "status": "passed",
+      "command": "node --check skills/sdw-run/scripts/sdw_run.cjs",
+      "result": "exit 0; SYNTAX OK"
+    },
+    {
+      "name": "sdw_00177 judge/review slim suite",
+      "status": "passed",
+      "command": "node --test tests/sdw_00177_judge_review_slim.test.cjs",
+      "result": "exit 0; 20 tests, 20 pass, 0 fail (AC1-AC9, including AC7 turbo pin, AC8 x3, AC9 handoff)"
+    },
+    {
+      "name": "neighbor suites regression check",
+      "status": "passed",
+      "command": "node --test tests/sdw_run_scoring.test.cjs tests/sdw_fresh_context_judge.test.cjs tests/sdw_split_judge_truncated_diff.test.cjs tests/sdw_run_turbo.test.cjs tests/sdw_batch_turbo.test.cjs",
+      "result": "exit 0; 124 tests, 124 pass, 0 fail"
+    }
+  ],
+  "summary": "Host expanded the write set to include skills/sdw-run/scripts/sdw_run.cjs (sequence 8 re-dispatch), so the fence block is resolved and the proposed producer patch was applied there only. Added Read-only computeTreeFingerprint(targetRoot) over git ls-files -z tracked paths with sha256 over rel + NUL + working-tree bytes + NUL, returning null on any git/read failure or empty tracked set; recorded treeFingerprint on the three gates.test records (pass, test failure, secret-leak failure) without dropping existing fields, and exported the helper for Step 5 capture. AC8 fingerprint stability/tracked-edit change/tree-unchanged and AC9 real-fingerprint producer-to-consumer handoff now pass; AC7 turbo behavior was left untouched and stays green. Invariants considered: gate record producers in sdw_run.cjs, state writers at state.steps[4].gates, the gateReuse consumer in score_evaluator.cjs, sibling sandbox.cjs gate records, and review severity handling. Sibling writers checked: score_evaluator.cjs (task-1-impl), review_evaluator.cjs and sdw_run.cjs prior 3-line edit (task-2-impl), and tests/sdw_00177_judge_review_slim.test.cjs (task-3-test) remain unmodified. Differential diff count: N/A (new additive fingerprint field; existing gate fields and selection/scoring behavior unchanged). No templates, rules, validator, test files, or state files were edited."
+}

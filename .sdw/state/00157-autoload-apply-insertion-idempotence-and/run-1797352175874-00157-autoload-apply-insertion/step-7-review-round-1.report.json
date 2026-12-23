@@ -1,0 +1,51 @@
+{
+  "passed": false,
+  "blockingCount": 3,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "h1-detection-not-markdown-aware",
+      "file": "skills/sdw-config/scripts/sdw_config.cjs",
+      "line": 2023,
+      "evidence": "Insertion position uses the raw line regex /^#\\s+\\S/ with no Markdown block context. Repro A: AGENTS.md = '```sh\\n# comment\\n```\\n\\n# Real Title\\nBody\\n'; apply exits 0 and writes '```sh\\n# comment\\n<!-- sdw-autoload:start -->\\n@<skillsRoot>/sdw-router/SKILL.md\\n<!-- sdw-autoload:end -->\\n```\\n\\n# Real Title\\nBody\\n', inserting the block inside the fenced code block instead of after the real H1. Repro B: AGENTS.md = '---\\n# config comment\\ntitle: x\\n---\\n# Real Title\\nBody\\n'; apply exits 0 and inserts the block (including the @path line) inside the YAML frontmatter, corrupting it. Repro C: valid indented ATX H1 '  # Title\\nBody\\n' is treated as no H1 and the block is inserted at top before the heading. Setext H1 'Title\\n=====' and bare '#' are also missed. Violates AC2 insertion position and can alter document structure.",
+      "suggestedFix": "-        const h1Idx = lines.findIndex((line) => /^#\\s+\\S/.test(line.replace(/\\r$/, '')));\n-        const insertIdx = h1Idx === -1 ? 0 : h1Idx + 1;\n+        const h1Idx = findFirstH1Line(lines);\n+        const insertIdx = h1Idx === -1 ? 0 : h1Idx + 1;\n@@\n+function findFirstH1Line(lines) {\n+  let inFence = false;\n+  let fenceChar = null;\n+  let inFrontmatter = lines.length > 0 && lines[0].replace(/\\r$/, '') === '---';\n+  for (let i = 0; i < lines.length; i++) {\n+    const line = lines[i].replace(/\\r$/, '');\n+    if (inFrontmatter) {\n+      if (i > 0 && line === '---') inFrontmatter = false;\n+      continue;\n+    }\n+    const fence = line.match(/^ {0,3}(`{3,}|~{3,})/);\n+    if (fence) {\n+      if (!inFence) { inFence = true; fenceChar = fence[1][0]; }\n+      else if (fence[1][0] === fenceChar) inFence = false;\n+      continue;\n+    }\n+    if (inFence) continue;\n+    if (/^ {0,3}#(?:[ \\t]+\\S|[ \\t]*$)/.test(line)) return i;\n+  }\n+  return -1;\n+}",
+      "otherLocations": [],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "crlf-line-ending-drift",
+      "file": "skills/sdw-config/scripts/sdw_config.cjs",
+      "line": 2028,
+      "evidence": "The writer splits only on '\\n' and always joins with '\\n', while the rendered snippet is LF-only. On CRLF input the inserted block is LF while untouched lines keep CRLF. Repro A: AGENTS.md = '# Title\\r\\n\\r\\nIntro\\r\\n'; after apply the file is '# Title\\r\\n<!-- sdw-autoload:start -->\\n@<skillsRoot>/sdw-router/SKILL.md\\n<!-- sdw-autoload:end -->\\n\\r\\nIntro\\r\\n' (mixed EOL). Repro B: marker file '# Title\\r\\n\\r\\n<!-- sdw-autoload:start -->\\r\\n@old/x\\r\\n<!-- sdw-autoload:end -->\\r\\n\\r\\nTail\\r\\n' is rewritten with LF-only marker/body lines. A deterministic content-preserving writer should keep the file's CRLF convention for inserted/replaced block lines.",
+      "suggestedFix": "       const content = fs.readFileSync(targetAbs, 'utf8');\n       const lines = content.split('\\n');\n+      const snippetOut = content.includes('\\r\\n')\n+        ? snippetLines.map((line) => `${line}\\r`)\n+        : snippetLines;\n@@\n-        lines.splice(startIdx, endIdx - startIdx + 1, ...snippetLines);\n+        lines.splice(startIdx, endIdx - startIdx + 1, ...snippetOut);\n@@\n-        lines.splice(insertIdx, 0, ...snippetLines);\n+        lines.splice(insertIdx, 0, ...snippetOut);",
+      "otherLocations": [
+        "skills/sdw-config/scripts/sdw_config.cjs:1999"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "symlink-path-escape-root",
+      "file": "skills/sdw-config/scripts/sdw_config.cjs",
+      "line": 1983,
+      "evidence": "Containment relies only on lexical isPathInside(targetAbs, targetRoot); neither existing target symlinks nor symlinked parent directories are resolved, so apply writes outside --root. Repro A (symlinked parent): create <root>/linkdir -> <outside>, run autoload-apply --file linkdir/AGENTS.md --root <root>; exits 0 and creates <outside>/AGENTS.md. Repro B (symlinked target): create <outside>/real.md, link <root>/AGENTS.md -> <outside>/real.md, run autoload-apply --file AGENTS.md --root <root>; exits 0 and edits <outside>/real.md, inserting the block outside the project. This violates the spec's 'writer touches only project-relative files under --root' and 'parent directories under root only' guarantee (00155 may own refusal wording, but the 00157 containment invariant is already broken).",
+      "suggestedFix": "+function isRealPathInside(childPath, parentPath) {\n+  const parentReal = fs.realpathSync(path.resolve(parentPath));\n+  let probe = path.resolve(childPath);\n+  while (!fs.existsSync(probe) && path.dirname(probe) !== probe) probe = path.dirname(probe);\n+  const probeReal = fs.realpathSync(probe);\n+  const resolved = path.resolve(probeReal, path.relative(probe, path.resolve(childPath)));\n+  const rel = path.relative(parentReal, resolved);\n+  return rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel);\n+}\n@@\n-  if (!isPathInside(targetAbs, targetRoot)) {\n+  if (!isPathInside(targetAbs, targetRoot) || !isRealPathInside(targetAbs, targetRoot)) {\n     console.error(`[sdw-config autoload-apply] refused: ${relPosix} is outside root ${normalizePath(targetRoot)}`);",
+      "otherLocations": [
+        "skills/sdw-config/scripts/sdw_config.cjs:93"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-004",
+      "defectClass": "vacuous-zero-write-snapshot-test",
+      "file": "tests/sdw_config.test.cjs",
+      "line": 723,
+      "evidence": "The AC1 snapshot test 'skip/decline leaves every byte and mtime untouched (snapshot)' takes snapshotTree00156(tmpDir), then only reads skills/sdw-config/SKILL.md (outside tmpDir) and compares snapshotTree00156(tmpDir) against the same before snapshot. No product code path runs against tmpDir, so the mtime/content assertion is tautological and cannot detect any write on a skip path. AC1 zero-write coverage currently rests only on static skill-text assertions.",
+      "suggestedFix": "-    const before = snapshotTree00156(tmpDir);\n-    const skillText = fs.readFileSync(...);\n-    assert.ok(skillText.includes(SKIP_FALLBACK_00157), ...);\n-    assert.deepEqual(snapshotTree00156(tmpDir), before, 'skip writes nothing: contents and mtimes unchanged');\n+    // No product command executes on skip; either drive a real no-write entry point\n+    // (e.g. autoload-plan) around the snapshot or keep only the skill-text contract\n+    // assertions instead of a self-comparison.",
+      "otherLocations": [],
+      "severity": "info"
+    }
+  ],
+  "summary": "Independent fresh-context review of spec 00157 round 1. Verified: full tests (tests/sdw_config.test.cjs 46/46 pass; site tests 48 pass/1 skip), spec authoring validation PASS (3 ACs), sdw-rules doctor PASS (15 skills), plus 31 ad-hoc edge probes. Passing areas: no-trailing-newline clean/marker files, nested parent creation under root, marker replacement with stale/changed snippets and changed --skills-root (byte-identical rerun), output names file/action/snippet paths in text and JSON, lexical ../ and absolute-outside refusal, duplicate/orphan marker idempotence. Blocking defects reproduced: (1) H1 insertion regex misclassifies fenced code lines/YAML frontmatter comments as H1 and misses indented/setext H1; (2) CRLF files get mixed LF/CRLF block lines; (3) symlinked target or parent escapes --root and writes outside the project. Non-blocking: AC1 zero-write snapshot test is vacuous."
+}

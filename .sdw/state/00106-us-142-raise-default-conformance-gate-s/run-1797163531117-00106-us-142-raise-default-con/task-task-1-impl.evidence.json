@@ -1,0 +1,52 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": [
+    "AC1",
+    "AC2",
+    "AC3"
+  ],
+  "filesChanged": [
+    ".sdw/config.schema.json",
+    "skills/sdw-config/references/config.schema.json",
+    "skills/sdw-config/references/config_spec.md",
+    "skills/sdw-config/scripts/sdw_config.cjs",
+    "skills/sdw-doctor/scripts/sdw_doctor.cjs",
+    "skills/sdw-run/scripts/sandbox.cjs",
+    "skills/sdw-run/scripts/sdw_run.cjs",
+    "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs"
+  ],
+  "tests": [
+    {
+      "name": "00106 focused tests (pre-fix red run)",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; env -u NODE_TEST_CONTEXT node --test --test-name-pattern=\"00106\" tests/sdw_config.test.cjs tests/sdw_sandbox.test.cjs tests/sdw_doctor.test.cjs tests/sdw_ship_pr.test.cjs",
+      "result": "Node v22.23.5: 7 tests, 1 pass, 6 fail (absent scoreMin still resolved to 8); sandbox promote proceeded at threshold 8 instead of refusing at 9"
+    },
+    {
+      "name": "00106 focused tests (post-fix)",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; env -u NODE_TEST_CONTEXT node --test --test-name-pattern=\"00106\" tests/sdw_config.test.cjs tests/sdw_sandbox.test.cjs tests/sdw_doctor.test.cjs tests/sdw_ship_pr.test.cjs",
+      "result": "Node v22.23.5: 7 tests, 7 pass, 0 fail"
+    },
+    {
+      "name": "Touched-area test files",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; env -u NODE_TEST_CONTEXT node --test tests/sdw_config.test.cjs tests/sdw_config_defaults.test.cjs tests/sdw_config_models.test.cjs tests/sdw_sandbox.test.cjs tests/sdw_doctor.test.cjs tests/sdw_ship_pr.test.cjs",
+      "result": "223 tests, 223 pass, 0 fail, 0 skipped"
+    },
+    {
+      "name": "Syntax and JSON validation of touched files",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --check skills/sdw-config/scripts/sdw_config.cjs && node --check skills/sdw-run/scripts/sdw_run.cjs && node --check skills/sdw-run/scripts/sandbox.cjs && node --check skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs && node --check skills/sdw-doctor/scripts/sdw_doctor.cjs && node -e \"JSON.parse(...)\" on both config.schema.json files",
+      "result": "exit 0: syntax+json ok"
+    },
+    {
+      "name": "Full test suite (npm test, Node 22)",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; env -u NODE_TEST_CONTEXT npm test",
+      "result": "1215 tests: 1214 pass, 1 skipped, 0 fail (Node v22.23.5)"
+    }
+  ],
+  "summary": "Raised every code/schema scoreMin default from 8 to 9 (15 declarations across 8 files): sdw-config DEFAULT_CONFIG and DEFAULT_SCHEMA (driving init scaffold, loadConfig merge, and schema-driven sync fill), both on-disk config.schema.json defaults, config_spec.md schema fragment/table/baseline, sdw-run loadProjectConfig default, dry-run settings, effective-min, score-submit minScore, and --min-score help text, sandbox promote threshold fallback, sdw-ship-pr run-state gate fallback, and the sdw-doctor smoke fixture (its judge scores 10, so raising the fixture to 9 is safe). Explicit values are untouched: validation stays integer 0-10 and absent-vs-explicit resolution at every site (`!== undefined` checks, spread-over-default in loadProjectConfig/loadConfig, `Number.isFinite` in the ship gate, `firstFiniteNumber(state.scoreThreshold, config.scoreMin, 9)` in sandbox, schema fillDefaults preserving present values incl. falsy 0) preserves 0/4/7/8 as-is, and sync never overwrites an explicit 8. Invariant sweep: grepped `scoreMin` and `default 8`/`8/10` across skills/, scripts/, .sdw/, and tests/ for all producers/consumers and sibling writers of config files (sdw-config init/sync are the only config writers; no other scoreMin writers exist in scripts/); deliberately left `.sdw/config.json` explicit 8 (AC4 owner; leaving it also proves non-force-migration), SKILL.md/ship_protocol/docs default mentions (AC5 owner; the site island embeds only SKILL.md, so touching them here would stale the island and break the site test), and historical spec records untouched. Differential check: full suite over all in-repo fixtures shows 0 failures (1214 pass, 1 pre-existing skip); the 15 changed default declarations produced no fixture expectation diffs beyond the 00106 red tests now green."
+}

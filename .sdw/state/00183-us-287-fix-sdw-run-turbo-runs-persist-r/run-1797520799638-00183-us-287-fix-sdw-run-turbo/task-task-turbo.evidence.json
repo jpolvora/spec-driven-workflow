@@ -1,0 +1,53 @@
+{
+  "taskId": "task-turbo",
+  "status": "success",
+  "acIds": [
+    "AC1",
+    "AC2",
+    "AC3"
+  ],
+  "filesChanged": [
+    "skills/sdw-run/scripts/sdw_run.cjs",
+    "skills/sdw-run/scripts/evidence_validator.cjs",
+    "skills/sdw-run/references/role_briefs.md",
+    "tests/sdw_run_turbo.test.cjs"
+  ],
+  "acEvidence": {
+    "AC1": "skills/sdw-run/scripts/sdw_run.cjs::declaredRegressionTestFiles",
+    "AC2": "skills/sdw-run/scripts/evidence_validator.cjs::validateEvidence",
+    "AC3": "skills/sdw-run/scripts/sdw_run.cjs::cmdRun byte-identical when no declared test file"
+  },
+  "tests": [
+    {
+      "name": "00183 focused AC1-AC3 checks",
+      "status": "passed",
+      "command": "node /tmp/opencode/verify-00183.cjs",
+      "result": "exit 0; 14/14 checks passed (write set, scoped exception, gate reject/accept, no-test byte-identical dispatch and finish)"
+    },
+    {
+      "name": "sdw-run turbo suite",
+      "status": "passed",
+      "command": "node --test tests/sdw_run_turbo.test.cjs",
+      "result": "exit 0; 36 pass, 0 fail"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0; 15 skills verified, 0 violations"
+    },
+    {
+      "name": "syntax checks",
+      "status": "passed",
+      "command": "node --check skills/sdw-run/scripts/sdw_run.cjs && node --check skills/sdw-run/scripts/evidence_validator.cjs",
+      "result": "exit 0; both files parse cleanly"
+    },
+    {
+      "name": "00183 persisted regression tests (host test follow-up, trap turbo-worker-regression-tests-discarded workaround)",
+      "status": "passed",
+      "command": "node --test tests/sdw_run_turbo.test.cjs",
+      "result": "exit 0; tests 39, pass 39, fail 0 (36 baseline + 3 new 00183 AC1/AC2/AC3 tests); verified host-side after test worker report"
+    }
+  ],
+  "summary": "Turbo now extracts spec-declared regression test files from ordered steps and Exact files, records them in the synthetic task write set with a scoped brief exception, and fails evidence validation naming any declared test file left unchanged. Specs naming no test file keep the prior dispatch and finish path; full-mode segregation is untouched. Host dispatched a test-capable follow-up that persisted 3 regression tests in tests/sdw_run_turbo.test.cjs covering AC1 dispatch/write-set, AC2 evidence gate reject/accept, and AC3 no-declaration equivalence."
+}

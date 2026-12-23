@@ -1,0 +1,36 @@
+{
+  "score": 10,
+  "verdicts": [
+    {
+      "id": "AC1",
+      "verdict": "verified",
+      "evidence": "skills/sdw-spec/scripts/providers/github.cjs:23-46 maps pass/fail/pending/skipping/cancel explicitly via GH_CHECK_BUCKET_CLASS and GH_TERMINAL_BUCKETS; skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:118-128,1690-1715 defines GH_CHECK_BUCKETS/GH_TERMINAL_BUCKETS and explicit bucket classification in checkClassOf/isTerminalCheck"
+    },
+    {
+      "id": "AC2",
+      "verdict": "verified",
+      "evidence": "skills/sdw-spec/scripts/providers/github.cjs:370-500 flags empty, malformed-JSON, bucket-missing, and unknown-bucket rollups with rollupError/rollupMalformed; skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1851-1940,2060-2160,2515-2590 bounds retries via checksStartTimeoutMs/MAX_MALFORMED_ROLLUP_POLLS/MAX_MERGE_MALFORMED_POLLS and terminates with setRollupFailure/boundedRollupError"
+    },
+    {
+      "id": "AC3",
+      "verdict": "verified",
+      "evidence": "skills/sdw-spec/scripts/providers/github.cjs:286-468 captures rawStdout/rawStderr on every path, embeds both in rollupError, and attaches rawOutput/stderr to thrown failures; skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:255-257,2340-2420 includes raw output and stderr in bounded rollup errors and retains them on watch/merge errors"
+    },
+    {
+      "id": "AC4",
+      "verdict": "verified",
+      "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1863-1935 logs per-attempt segmented progress with elapsed, attempt count, summary, and timeout; native-watch segments bounded by maxSegments/segmentMs and log progress, bounded poll/merge loops bounded by round/timeout with sleepWithProgress; tests/sdw_ship_pr_wait_progress.test.cjs:501-538 asserts segmented progress and termination"
+    },
+    {
+      "id": "AC5",
+      "verdict": "verified",
+      "evidence": "tests/sdw_ship_pr_convergence_checks.test.cjs:933-995 adds regression tests for empty [] and bucket-missing rollups asserting bounded elapsed time, rounds < max, clear rollupError, report.error, and blocking=true; skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs handles termination before the round ceiling"
+    }
+  ],
+  "qualitativeFindings": {
+    "quality": "Correct and coherent implementation across provider classification and ship-pr wait loops. Bucket values are mapped in both layers, malformed/empty rollups surface explicit errors with raw output and stderr, and all wait paths (checks-start, native watch, bounded poll, merge settle) terminate through bounded retry/timeout guards. Minor duplication of bucket constant sets between github.cjs and sdw_ship_pr.cjs, but each layer owns its own contract.",
+    "simplicity": "Reasonable YAGNI compliance: small helper functions (rollupFailureOf, noteRollupSnapshot, boundedRollupError, setRollupFailure) avoid repeated inline logic. Some overlapping malformed-rollup handling branches exist across watch/poll/merge paths due to distinct failure sources, but no unnecessary framework or broad abstraction was introduced.",
+    "performance": "Negligible overhead: constant Set lookups per check, bounded poll counts, and existing sleep/timeout bounds prevent unbounded loops. No new expensive I/O or redundant provider calls beyond bounded status refreshes."
+  },
+  "notes": "All five ACs verified from the provided diff. Strict criticity satisfied including failure paths: empty or malformed rollups terminate with clear errors after bounded retries, attach raw output and stderr, and progress logging is present for bounded wait modes. Test coverage explicitly exercises empty and bucket-missing rollups as regression cases."
+}

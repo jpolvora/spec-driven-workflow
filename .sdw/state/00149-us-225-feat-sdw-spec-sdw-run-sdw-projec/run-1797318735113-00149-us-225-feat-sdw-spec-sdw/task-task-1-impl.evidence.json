@@ -1,0 +1,49 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4"],
+  "filesChanged": [
+    "skills/sdw-spec/scripts/validate_spec.cjs",
+    "skills/sdw-spec/scripts/spec_creator.cjs",
+    "skills/sdw-spec/references/spec_standard.md"
+  ],
+  "tests": [
+    {
+      "name": "TDD red baseline (before implementation)",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_spec_dual_layer_areas.test.cjs",
+      "result": "exit non-zero; 12 tests, 0 pass, 12 fail (all dual-layer assertions red as designed)"
+    },
+    {
+      "name": "Focused dual-layer suite (final)",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_spec_dual_layer_areas.test.cjs",
+      "result": "exit 0; 12 tests, 12 pass, 0 fail"
+    },
+    {
+      "name": "Sibling sdw-spec suites",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_spec.test.cjs tests/sdw_spec_prepare_authoring_split.test.cjs tests/sdw_spec_import_no_duplicate_ac.test.cjs tests/sdw_spec_priority.test.cjs tests/sdw_spec_bugfix_type_and_router_intent.test.cjs tests/sdw_fix_round1_cli_wiring.test.cjs",
+      "result": "exit 0; 64 tests, 64 pass, 0 fail"
+    },
+    {
+      "name": "Differential corpus over .sdw/specs (authoring mode, before vs after)",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node -e \"validateFile over .sdw/specs/*.md (137 files) before and after, compare {ok,format,codes}\"",
+      "result": "exit 0; 137 files, 136 ok / 1 pre-existing fail (constitution.md, failing before too), diff count 0"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0; 15 skills verified with 0 violations"
+    },
+    {
+      "name": "Full suite (npm test, once before reporting)",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; npm test",
+      "result": "exit 0; 1626 tests, 1625 pass, 0 fail, 1 skipped"
+    }
+  ],
+  "summary": "Pinned dual-layer headings '## Part 1 — For humans' (Area 1, top) and '## Part 2 — For the implementing agent' (Area 2, below) in one file: validate_spec.cjs detects format by exact heading lines only (format dual-layer/single-layer, codes area-missing/area-order in all modes, per-area authoring checks for Area 1 topics goal/why/user-visible change/scope/out of scope/human-owned decisions, Area 1 duplicated EARS as single-source defect, Area 2 ordered steps with Done when: gates, exact files/symbols, EARS ACs, invariants, negative scenarios and validation commands, Area1/Area2 prohibition-vs-step conflict as area-conflict with Area 2 normative), legacy single-layer specs validate exactly as before and validation stays read-only; spec_creator.cjs synthesizeCanonicalSpec (single-sourced heading constants imported from validate_spec.cjs, itself required by the assigned tests though not listed in Target Files) scaffolds both areas plus an Area 2 Steps skeleton while preserving the Description body and Acceptance-sketch-to-Acceptance-Criteria adjacency; spec_standard.md section 3 pins both headings in order with the mapping, single-source and precedence rules. Invariants considered: exact-line detection (prose/table mentions such as spec 00149 itself do not trigger dual-layer), partial markers fail closed, global AC sequence/EARS and prepared-draft acceptance-criteria error preserved, authored-from-scaffold specs still pass, no-Area2/empty/out-of-order fail closed in authoring (structural codes in all modes). Sibling writers/consumers checked by grep: spec_creator createNewSpec/importRemoteSpec call sites, spec_sync/sdw_spec/sdw_doctor/sdw-run validateFile consumers (additive format field only), sdw_project.cjs (listed target; untouched because AC1-AC4 need no fold change, AC9/AC10 own it). Differential corpus diff count: 0 over 137 in-repo specs. No test files modified; proposed AREA1/AREA2 test constants match the pinned headings exactly. memo was present on PATH, so no memo skip to record."
+}

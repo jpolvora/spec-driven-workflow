@@ -1,0 +1,31 @@
+{
+  "score": 10,
+  "verdicts": [
+    {
+      "id": "AC1",
+      "verdict": "verified",
+      "evidence": "skills/sdw-config/scripts/llm_config.cjs:4; skills/sdw-config/scripts/sdw_config.cjs:19,965-1037,1240-1243,1588-1589. All nine role enums and defaultEffort use low|medium|high|xhigh|max|default; invalid values fail with the full allowed set. Node 22 targeted tests 1-3 passed, including rejection and unchanged config bytes."
+    },
+    {
+      "id": "AC2",
+      "verdict": "verified",
+      "evidence": "skills/sdw-config/scripts/llm_config.cjs:86-90; skills/sdw-run/scripts/harness_adapters.cjs:9,87-120,157-184. Resolution accepts the new values verbatim, every adapter returns them in the envelope, and OpenCode/Antigravity emit their flags unchanged. Node 22 targeted tests 4-8 passed for all five roles and all six concrete adapters."
+    },
+    {
+      "id": "AC3",
+      "verdict": "verified",
+      "evidence": ".sdw/config.schema.json:527-876; skills/sdw-config/references/config.schema.json:527-876; skills/sdw-config/scripts/sdw_config.cjs:19,965-1037; skills/sdw-config/references/config_spec.md:318. cmp confirmed byte-identical schemas; Node 22 targeted tests 9-12 passed enum, validator, and documentation synchronization checks."
+    },
+    {
+      "id": "AC4",
+      "verdict": "verified",
+      "evidence": "skills/sdw-config/scripts/llm_config.cjs:26-37,87-89,97-102. Legacy free-form effort resolution remains separate from VALID_EFFORTS and preserves values such as ultra; the diff does not alter legacy schema validation. Node 22 targeted tests 13-14 passed validation, resolution, and sdw-config check reporting."
+    }
+  ],
+  "qualitativeFindings": {
+    "quality": "Correct and narrowly scoped. The implementation expands the shared effort vocabulary and removes the separate defaultEffort allowlist without adding translation or clamping. Regression tests cover success and failure paths, adapter propagation, schema byte identity, and legacy behavior.",
+    "simplicity": "YAGNI compliant. No new abstractions or machinery. The effort list is repeated across schema and adapter boundaries, following existing structure; this creates future synchronization responsibility but is not a blocking defect for the current scope.",
+    "performance": "Negligible overhead. Validation uses small array membership checks, and dispatch resolution is unchanged apart from the expanded list. Tests use bounded temporary fixtures and clean them up."
+  },
+  "notes": "All 14 targeted tests passed on repo-pinned Node v22.23.5 with NODE_TEST_CONTEXT unset. The provided diff was not truncated. No other files were modified and score submit was not run."
+}

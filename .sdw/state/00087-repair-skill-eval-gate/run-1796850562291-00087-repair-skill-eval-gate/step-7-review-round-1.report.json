@@ -1,0 +1,53 @@
+{
+  "passed": false,
+  "blockingCount": 1,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "eval-coverage-substituted-instead-of-added",
+      "file": "skills/sdw-run/evals/evals.json",
+      "line": 12,
+      "evidence": "AC4's envelope assertion was substituted for an existing first-case gate assertion in all six subagent-dispatching eval files instead of being added. Each file still carries four assertions, so documented behavior is no longer asserted anywhere in the file: sdw-run loses \"Pauses with exit 5 for the judge and resumes the verdict through score submit\"; sdw-batch loses \"Skips specifications recorded as completed or archived in index.specs.md as already_implemented\"; sdw-code-review loses \"Reports findings with stable CR identifiers, severity, file:line, and rule citation\"; sdw-fixer loses \"Writes the report at --report and records one knowledge entry per fixed defect class through sdw-memory\"; sdw-retro loses \"Writes both report files and exits 0 even when a transcript is unreadable\"; sdw-ship-pr loses \"Creates or reuses the pull request and updates an active PR description when reused\". Spec 00087 section \"Envelope rule\" says each eval file \"gains at least one assertion\", and section \"Assertable second cases\" authorizes dropping assertions only in the listed second cases, so deleting first-case coverage is unrequested scope and contradicts evals.md rule 7 (mirror the skill's gates). Each deleted gate is still documented in the skill (sdw-run SKILL.md line 78 judge pause; sdw-batch SKILL.md line 29; sdw-code-review SKILL.md line 39; sdw-fixer SKILL.md lines 44-45; sdw-retro SKILL.md lines 29 and 67; sdw-ship-pr SKILL.md lines 87 and 90).",
+      "suggestedFix": "-        \"Honors the model and effort resolved in the dispatch envelope and falls back to current when it omits them\"\n+        \"Pauses with exit 5 for the judge and resumes the verdict through score submit\",\n+        \"Honors the model and effort resolved in the dispatch envelope and falls back to current when it omits them\"",
+      "otherLocations": [
+        "skills/sdw-batch/evals/evals.json:12",
+        "skills/sdw-code-review/evals/evals.json:12",
+        "skills/sdw-fixer/evals/evals.json:12",
+        "skills/sdw-retro/evals/evals.json:12",
+        "skills/sdw-ship-pr/evals/evals.json:12"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "judge-freshness-still-wall-clock-on-resume",
+      "file": "skills/sdw-run/scripts/sdw_run.cjs",
+      "line": 2035,
+      "evidence": "The Step 5 resume branch still fails closed on `Date.now() - dispatchedAt > timeoutMs` without reading the verdict artifact or its mtime (lines 2032-2035). The Timer defect this spec repairs is \"a valid verdict is zeroed when the judge waits on a provider quota\"; AC7 fixes that only in `score submit`. If a quota-delayed judge writes its verdict file and the run is continued with `resume` while Step 5 is still `awaiting_judgment`, the fresh verdict on disk is ignored and the run is zeroed exactly as before. Literal AC7 scopes the fix to `score submit`, so this is informational, but it leaves the stated design intent (freshness is a property of the artifact) inconsistent across entry points.",
+      "suggestedFix": "Reuse the verdict-mtime check before the resume-time timeout branch, e.g. stat the recorded judgeVerdictPath and only fail closed when it is missing or not newer than dispatchedAt.",
+      "otherLocations": [],
+      "severity": "info"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "skill-count-inflated-by-eval-errors",
+      "file": "scripts/verify_skills.cjs",
+      "line": 203,
+      "evidence": "Moving eval validation inside `verifySkills()` makes eval errors part of the `errors` array before `skillsChecked` is computed. Every eval error carries `skill: 'evals'`, so it is counted as an additional skill. Reproduced with a fixture root containing one skill and no eval file: `{ ok: false, skillsChecked: 2, skills: [1 entry], evals: { files: 0, skills: 1 } }`. The non-JSON CLI then prints \"Audited 2 skill(s)\" for a tree with one skill, which is wrong packaging telemetry (AC2's own counts stay correct).",
+      "suggestedFix": "-    skillsChecked: skills.length + errors.filter(e => !skills.find(s => s.name === e.skill)).length,\n+    skillsChecked: skills.length + errors.filter(e => e.skill !== 'evals' && !skills.find(s => s.name === e.skill)).length,",
+      "otherLocations": [],
+      "severity": "info"
+    },
+    {
+      "id": "CR-004",
+      "defectClass": "assertable-rule-keyed-on-array-index",
+      "file": "scripts/validate_evals.cjs",
+      "line": 160,
+      "evidence": "AC5 is enforced with `if (i === 1)`, i.e. the second array element, while `tests/sdw_evals.test.cjs` enforces the same rule against `id === 2`. The id gate accepts any consecutive set because it compares a sorted copy, so an eval file ordered [id 1, id 3, id 2] passes AC6 and the validator checks the id-3 case for assertability while the id-2 case escapes unchecked. Verified with a fixture: an eval file with ids 1,3,2 whose id-2 case holds three ungrounded assertions returns `ok: true`.",
+      "suggestedFix": "-      if (i === 1) {\n-        for (const assertion of ungroundedAssertions(item)) {\n+      if (item.id === 2) {\n+        for (const assertion of ungroundedAssertions(item)) {",
+      "otherLocations": [],
+      "severity": "info"
+    }
+  ],
+  "summary": "All nine ACs are implemented and empirically exercised: `node scripts/validate_evals.cjs` validates 14 files across 14 skills, `node scripts/verify_skills.cjs --json` returns ok with an `evals` summary, `node skills/sdw-rules/scripts/sdw_rules.cjs doctor` passes 14 skills, and the full `npm test` suite passes 684/684 including the new packaging-API, eval-rule, and judge-freshness cases. One blocking defect (CR-001, warning): AC4's envelope assertion was swapped in place of an existing first-case assertion in six eval files instead of being added, silently deleting coverage for documented gates the spec did not authorize removing. Three informational findings cover a residual wall-clock judge check on the resume path, an inflated `skillsChecked` count after the gate move, and an index-vs-id gap in the AC5 gate. Note: the review brief's diff also contains an uncommitted `.sdw/config.json` llmConfig change; `git diff develop...HEAD` does not include it, so it is not part of the reviewed delivery and was not evaluated."
+}

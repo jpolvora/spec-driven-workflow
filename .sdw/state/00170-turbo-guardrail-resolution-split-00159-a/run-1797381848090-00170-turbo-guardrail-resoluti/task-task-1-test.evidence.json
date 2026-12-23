@@ -1,0 +1,133 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": [
+    "AC1",
+    "AC2",
+    "AC3",
+    "AC4"
+  ],
+  "filesChanged": [
+    "tests/sdw_batch_turbo.test.cjs",
+    "tests/sdw_run_turbo.test.cjs",
+    "tests/sdw_config.test.cjs",
+    "tests/sdw_config_defaults.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "00170 AC1: absent guardrail keys keep the 15/6 auto boundary (sdw_batch_turbo.test.cjs)",
+      "status": "passed",
+      "command": "node --test tests/sdw_batch_turbo.test.cjs",
+      "result": "exit 1 (file: 11 tests, 8 pass, 3 fail); this non-regression pin passes against hardcoded 15/6"
+    },
+    {
+      "name": "00170 AC2: configured guardrail limits drive batch auto selection (16 ACs turbo, 21 ACs full) (sdw_batch_turbo.test.cjs)",
+      "status": "failed",
+      "command": "node --test tests/sdw_batch_turbo.test.cjs",
+      "result": "exit 1 (file: 11 tests, 8 pass, 3 fail); TDD red: hardcoded 15 makes the 16-AC item fall back to full"
+    },
+    {
+      "name": "00170 AC3: forced batch paths bypass the configured guardrail and stay forced (sdw_batch_turbo.test.cjs)",
+      "status": "passed",
+      "command": "node --test tests/sdw_batch_turbo.test.cjs",
+      "result": "exit 1 (file: 11 tests, 8 pass, 3 fail); this non-regression pin passes (forced paths already bypass)"
+    },
+    {
+      "name": "00170 AC4: an invalid guardrail limit fails batch start naming the key and delegates nothing (sdw_batch_turbo.test.cjs)",
+      "status": "failed",
+      "command": "node --test tests/sdw_batch_turbo.test.cjs",
+      "result": "exit 1 (file: 11 tests, 8 pass, 3 fail); TDD red: batch start ignores invalid limit keys"
+    },
+    {
+      "name": "00170 AC4 negative: an invalid limit plus batch --turbo still fails closed naming the key (sdw_batch_turbo.test.cjs)",
+      "status": "failed",
+      "command": "node --test tests/sdw_batch_turbo.test.cjs",
+      "result": "exit 1 (file: 11 tests, 8 pass, 3 fail); TDD red: --turbo does not yet fail closed on invalid config"
+    },
+    {
+      "name": "00170 AC2: a configured AC limit lets a 16-AC single-run --turbo pass (sdw_run_turbo.test.cjs)",
+      "status": "failed",
+      "command": "node --test tests/sdw_run_turbo.test.cjs",
+      "result": "exit 1 (file: 16 tests, 12 pass, 4 fail); TDD red: hardcoded limit 15 refuses 16 ACs"
+    },
+    {
+      "name": "00170 AC2: unforced --turbo beyond a configured limit refuses naming the configured values and remedy (sdw_run_turbo.test.cjs)",
+      "status": "failed",
+      "command": "node --test tests/sdw_run_turbo.test.cjs",
+      "result": "exit 1 (file: 16 tests, 12 pass, 4 fail); TDD red: refusal prints limit 15 instead of configured 20"
+    },
+    {
+      "name": "00170 AC3: --turbo-forced bypasses the configured guardrail and records counts plus limits in the bypassed warning (sdw_run_turbo.test.cjs)",
+      "status": "failed",
+      "command": "node --test tests/sdw_run_turbo.test.cjs",
+      "result": "exit 1 (file: 16 tests, 12 pass, 4 fail); TDD red: warning records ACs 21/15, target files 0/6"
+    },
+    {
+      "name": "00170 AC2: dry-run preliminary guardrail prints the configured AC limit (sdw_run_turbo.test.cjs)",
+      "status": "failed",
+      "command": "node --test tests/sdw_run_turbo.test.cjs",
+      "result": "exit 1 (file: 16 tests, 12 pass, 4 fail); TDD red: plan prints 18 criteria (limit 15) -> refuse"
+    },
+    {
+      "name": "00170 AC1: resolveTurboGuardrailLimits falls back to exactly 15/6 for absent and null keys (sdw_config.test.cjs)",
+      "status": "failed",
+      "command": "node --test tests/sdw_config.test.cjs",
+      "result": "exit 1 (file: 94 tests, 87 pass, 7 fail); TDD red: resolver is not exported"
+    },
+    {
+      "name": "00170 AC1: resolver defaults equal DEFAULT_CONFIG values so the degraded-path mirror cannot drift (sdw_config.test.cjs)",
+      "status": "failed",
+      "command": "node --test tests/sdw_config.test.cjs",
+      "result": "exit 1 (file: 94 tests, 87 pass, 7 fail); TDD red: DEFAULT_CONFIG lacks both limit keys"
+    },
+    {
+      "name": "00170 AC1: loadConfig resolves absent guardrail keys to exactly 15/6 (legacy config) (sdw_config.test.cjs)",
+      "status": "failed",
+      "command": "node --test tests/sdw_config.test.cjs",
+      "result": "exit 1 (file: 94 tests, 87 pass, 7 fail); TDD red: loadConfig does not resolve absent keys to 15/6"
+    },
+    {
+      "name": "00170 AC2: resolveTurboGuardrailLimits honors configured limits (sdw_config.test.cjs)",
+      "status": "failed",
+      "command": "node --test tests/sdw_config.test.cjs",
+      "result": "exit 1 (file: 94 tests, 87 pass, 7 fail); TDD red: no resolver to honor configured values"
+    },
+    {
+      "name": "00170 AC4: validateConfigSchema rejects invalid guardrail limits naming the offending key (sdw_config.test.cjs)",
+      "status": "failed",
+      "command": "node --test tests/sdw_config.test.cjs",
+      "result": "exit 1 (file: 94 tests, 87 pass, 7 fail); TDD red: -1, 1.5, and \"15\" validate as true"
+    },
+    {
+      "name": "00170 AC4: the shared resolver throws naming the offending guardrail key (sdw_config.test.cjs)",
+      "status": "failed",
+      "command": "node --test tests/sdw_config.test.cjs",
+      "result": "exit 1 (file: 94 tests, 87 pass, 7 fail); TDD red: resolver is not exported"
+    },
+    {
+      "name": "00170 AC4: sdw-config check fails naming the offending key and leaves the config untouched (sdw_config.test.cjs)",
+      "status": "failed",
+      "command": "node --test tests/sdw_config.test.cjs",
+      "result": "exit 1 (file: 94 tests, 87 pass, 7 fail); TDD red: check exits 0 on a negative limit"
+    },
+    {
+      "name": "00170 AC1: embedded and both published schemas declare guardrail defaults 15/6 as non-negative integers (sdw_config_defaults.test.cjs)",
+      "status": "failed",
+      "command": "node --test tests/sdw_config_defaults.test.cjs",
+      "result": "exit 1 (file: 11 tests, 8 pass, 3 fail); TDD red: schema copies lack both keys"
+    },
+    {
+      "name": "00170 AC1: init materializes guardrail defaults 15/6 from the schema (sdw_config_defaults.test.cjs)",
+      "status": "failed",
+      "command": "node --test tests/sdw_config_defaults.test.cjs",
+      "result": "exit 1 (file: 11 tests, 8 pass, 3 fail); TDD red: init omits both keys"
+    },
+    {
+      "name": "00170 AC1 sequence: sync adds an absent guardrail default and preserves a configured one across repeated attempts (sdw_config_defaults.test.cjs)",
+      "status": "failed",
+      "command": "node --test tests/sdw_config_defaults.test.cjs",
+      "result": "exit 1 (file: 11 tests, 8 pass, 3 fail); TDD red: sync does not add turboGuardrailMaxAcs"
+    }
+  ],
+  "summary": "Added 19 TDD-red tests across the four assigned test files covering AC1-AC4: guardrail defaults/schema materialization, one shared resolver, batch auto selection, single-run refusal and forced bypass messages, dry-run limit, and fail-closed validation. Against the current hardcoded 15/6 implementation 17 new tests fail as intended and 2 non-regression pins pass; all pre-existing tests remain green. No production code was modified."
+}

@@ -1,0 +1,32 @@
+{
+  "passed": false,
+  "blockingCount": 1,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "snapshot-not-enforced-in-delegated-run",
+      "file": "skills/sdw-run/scripts/sdw_run.cjs",
+      "line": 2025,
+      "evidence": "A batch-delegated item is started with only --turbo and --turbo-auto/--turbo-forced (skills/sdw-batch/scripts/batch_queue.cjs invokeOrchestrator, lines 615-618); the manifest limits (acLimit/targetFileLimit) are never forwarded. The Step 3 guardrail in sdw_run.cjs calls turboGuardrailLimitsOf(config, targetRoot, options), which re-reads live .sdw/config.json. So an auto item the batch admitted as turbo against the snapshot (e.g. 20 ACs) is refused or falls back to full when the config was edited mid-batch (e.g. turboGuardrailMaxAcs 5). This violates AC1 (apply the limits snapshotted at creation, ignore mid-batch config edits) and the batch_protocol.md line 153 claim that limit edits apply to the next batch only. The modeDecision recorded by the batch and the run state then disagree. Tests in tests/sdw_batch_turbo.test.cjs (line 510) only assert the batch-side decision, not the delegated run's Step 3 outcome.",
+      "suggestedFix": "- const turboLimits = turboGuardrailLimitsOf(config, targetRoot, options);\n+ const turboLimits = turboSnapshotLimits || turboGuardrailLimitsOf(config, targetRoot, options);\n(and forward the manifest acLimit/targetFileLimit from invokeOrchestrator as --turbo-ac-limit / --turbo-file-limit, parsed in parseArgs and applied only when present)",
+      "otherLocations": [
+        "skills/sdw-batch/scripts/batch_queue.cjs:615",
+        "skills/sdw-batch/references/batch_protocol.md:153",
+        "skills/sdw-run/scripts/sdw_run.cjs:1301",
+        "tests/sdw_batch_turbo.test.cjs:510"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "unrelated-spec-frontmatter-edit",
+      "file": ".sdw/specs/00171-turbo-guardrail-snapshot-docs-split-00159-b.md",
+      "line": 10,
+      "evidence": "The status change to implemented also deletes the blank line between the closing frontmatter fence and the H1 title. This is an unrelated whitespace change to a spec file, outside the status update.",
+      "suggestedFix": "- ---\n- \n  # Specification\n+ ---\n+ \n  # Specification",
+      "otherLocations": [".sdw/specs/index.specs.md:171"],
+      "severity": "info"
+    }
+  ],
+  "summary": "Limits are configurable, documented, and covered by passing tests (sdw_batch_turbo, sdw_run_turbo, sdw_site, sdw_site_interactions: 105 pass, 0 fail, 1 manual skip; build-site regeneration is byte-identical). One blocking gap: the batch snapshot is not enforced inside the delegated sdw-run Step 3 guardrail, which reads live config, contrary to AC1. Fix CR-001 before delivery."
+}

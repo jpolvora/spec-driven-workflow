@@ -1,0 +1,49 @@
+{
+  "taskId": "task-2-test",
+  "status": "success",
+  "acIds": ["AC4", "AC5", "AC6"],
+  "filesChanged": [
+    "tests/sdw_run_evidence_schema.test.cjs",
+    "tests/sdw_run_implementation.test.cjs",
+    "tests/sdw_run_prompt_templates.test.cjs"
+  ],
+  "exactFileWaivers": [
+    {
+      "path": "tests/sdw_00166_reverse_specs.test.cjs",
+      "reason": "This file is in the task write set but holds the pre-existing spec 00166 AC22/AC23 reverse-specs output-shape and staging tests, unrelated to AC4 (noChange/noChangeReason schema documentation and host-only Step 3 exclusion), AC5 (conditional turbo acEvidence and non-turbo determinism), and AC6 (source-derived schema-completeness guard). My assigned tests live in tests/sdw_run_evidence_schema.test.cjs and tests/sdw_run_implementation.test.cjs, so this file was intentionally left unchanged and not token-edited."
+    }
+  ],
+  "tests": [
+    {
+      "name": "syntax check: three touched test files",
+      "status": "passed",
+      "command": "node --check tests/sdw_run_evidence_schema.test.cjs && node --check tests/sdw_run_implementation.test.cjs && node --check tests/sdw_run_prompt_templates.test.cjs",
+      "result": "exit 0: no syntax errors; Node v22.23.5 via nvm use 22 (default v26 not used), NODE_TEST_CONTEXT unset"
+    },
+    {
+      "name": "00189 AC4/AC5/AC6: evidence-schema contract suite after authoring",
+      "status": "failed",
+      "command": "node --test tests/sdw_run_evidence_schema.test.cjs",
+      "result": "exit 1 (TDD red by design): 12 tests, 10 pass, 2 fail. New AC4 test fails because the rendered non-turbo Evidence Schema does not document noChange/noChangeReason; new AC6 source-derived completeness guard reports missing worker-actionable fields [noChange, noChangeReason]. New AC4 host-only exclusion test, both AC5 tests (conditional turbo acEvidence, byte-identical repeated non-turbo render), and all 7 pre-existing tests pass."
+    },
+    {
+      "name": "00189 AC4: implementation end-to-end suite after authoring",
+      "status": "failed",
+      "command": "node --test tests/sdw_run_implementation.test.cjs",
+      "result": "exit 1 (TDD red by design): 15 tests, 14 pass, 1 fail. The new AC4 test's finish path passes (documented-shape noChange evidence accepted, task completed, noChange marker recorded) and it fails only on the final assertion that the prompt teaches noChange/noChangeReason. All 14 pre-existing tests pass unchanged."
+    },
+    {
+      "name": "00189 host supplement 2: reconcile byte-exact golden prompt hash pins",
+      "status": "passed",
+      "command": "node --test tests/sdw_run_prompt_templates.test.cjs",
+      "result": "exit 0, 31/31 pass after reconciling both pins. Verified by running the suite before the edit: 29 pass, 2 fail with actual normalized hash db2ef77438765fa91b752abf9f558004e25d8398f7e8d9383b7d5937fbffba36 versus old pin 1cafbd44c8e4c87ecabe0178b652642e69def5455fa90b532fcccf35b9a09098. Pin values before: 1cafbd44c8e4c87ecabe0178b652642e69def5455fa90b532fcccf35b9a09098 (00127 AC3 at line 76 and 00130 AC1 at line 182); after: db2ef77438765fa91b752abf9f558004e25d8398f7e8d9383b7d5937fbffba36. Both pins still hash through implementation_runner.normalizePromptPaths, so the 00130 AC3 pin audit stays green."
+    },
+    {
+      "name": "memo query (worker environment determinism)",
+      "status": "passed",
+      "command": "command -v memo && memo search \"task prompt evidence schema noChange noChangeReason completeness\"",
+      "result": "memo is present on PATH; search returned 'No matching records found.' No skip needed."
+    }
+  ],
+  "summary": "Authored five focused contract tests: AC4 pins noChange/noChangeReason schema documentation with eligibility guidance and pins that host-only Step 3 coverage waivers stay out of the worker schema; AC5 pins conditional turbo acEvidence plus byte-identical repeated non-turbo rendering; AC6 adds a source-derived completeness guard over the fields read by cmdTaskFinish and validateEvidence that fails while any worker-actionable field is undocumented. AC4 documentation tests and the AC6 guard are red by design (noChange/noChangeReason not yet documented) and turn green once implementation documents them; all existing assertions and production code are untouched. Reconciled the two byte-exact golden prompt hash pins from 1cafbd44c8e4c87ecabe0178b652642e69def5455fa90b532fcccf35b9a09098 to the empirically verified db2ef77438765fa91b752abf9f558004e25d8398f7e8d9383b7d5937fbffba36, restoring the prompt-template suite to 31/31."
+}

@@ -1,0 +1,208 @@
+{
+  "runId": "run-1797837551087-00195-fix-sdw-spec-generator-g",
+  "specSlug": "00195-fix-sdw-spec-generator-generated-specs-m",
+  "status": "completed",
+  "statePath": ".sdw/state/run-1797837551087-00195-fix-sdw-spec-generator-g.state.json",
+  "artifactsDir": ".sdw/state/00195-fix-sdw-spec-generator-generated-specs-m/run-1797837551087-00195-fix-sdw-spec-generator-g",
+  "generatedAt": "2026-12-21T07:41:50.126Z",
+  "transcriptMode": "host",
+  "inputs": [
+    ".sdw/state/00195-fix-sdw-spec-generator-generated-specs-m/run-1797837551087-00195-fix-sdw-spec-generator-g/00195-fix-sdw-spec-generator-generated-specs-m-step-2.md",
+    ".sdw/state/00195-fix-sdw-spec-generator-generated-specs-m/run-1797837551087-00195-fix-sdw-spec-generator-g/task-task-turbo.prompt.md",
+    ".sdw/state/00195-fix-sdw-spec-generator-generated-specs-m/run-1797837551087-00195-fix-sdw-spec-generator-g/task-task-turbo.evidence.json"
+  ],
+  "transcripts": [],
+  "excludedInputs": [],
+  "artifacts": [
+    {
+      "path": ".sdw/state/00195-fix-sdw-spec-generator-generated-specs-m/run-1797837551087-00195-fix-sdw-spec-generator-g/00195-fix-sdw-spec-generator-generated-specs-m-step-2.md",
+      "expectedBy": "steps.2.artifact",
+      "exists": true,
+      "bytes": 25029,
+      "lines": 202
+    },
+    {
+      "path": ".sdw/state/00195-fix-sdw-spec-generator-generated-specs-m/run-1797837551087-00195-fix-sdw-spec-generator-g/task-task-turbo.prompt.md",
+      "expectedBy": "steps.4.tasks.task-turbo.promptPath",
+      "exists": true,
+      "bytes": 16234,
+      "lines": 160
+    },
+    {
+      "path": ".sdw/state/00195-fix-sdw-spec-generator-generated-specs-m/run-1797837551087-00195-fix-sdw-spec-generator-g/task-task-turbo.evidence.json",
+      "expectedBy": "steps.4.tasks.task-turbo.evidencePath",
+      "exists": true,
+      "bytes": 2147,
+      "lines": 45
+    }
+  ],
+  "inspection": {
+    "artifacts": [
+      {
+        "path": ".sdw/state/00195-fix-sdw-spec-generator-generated-specs-m/run-1797837551087-00195-fix-sdw-spec-generator-g/00195-fix-sdw-spec-generator-generated-specs-m-step-2.md",
+        "expectedBy": "steps.2.artifact",
+        "exists": true,
+        "bytes": 25029,
+        "lines": 202
+      },
+      {
+        "path": ".sdw/state/00195-fix-sdw-spec-generator-generated-specs-m/run-1797837551087-00195-fix-sdw-spec-generator-g/task-task-turbo.prompt.md",
+        "expectedBy": "steps.4.tasks.task-turbo.promptPath",
+        "exists": true,
+        "bytes": 16234,
+        "lines": 160
+      },
+      {
+        "path": ".sdw/state/00195-fix-sdw-spec-generator-generated-specs-m/run-1797837551087-00195-fix-sdw-spec-generator-g/task-task-turbo.evidence.json",
+        "expectedBy": "steps.4.tasks.task-turbo.evidencePath",
+        "exists": true,
+        "bytes": 2147,
+        "lines": 45
+      }
+    ],
+    "missingArtifacts": [],
+    "excludedInputs": [],
+    "inputs": [
+      ".sdw/state/00195-fix-sdw-spec-generator-generated-specs-m/run-1797837551087-00195-fix-sdw-spec-generator-g/00195-fix-sdw-spec-generator-generated-specs-m-step-2.md",
+      ".sdw/state/00195-fix-sdw-spec-generator-generated-specs-m/run-1797837551087-00195-fix-sdw-spec-generator-g/task-task-turbo.prompt.md",
+      ".sdw/state/00195-fix-sdw-spec-generator-generated-specs-m/run-1797837551087-00195-fix-sdw-spec-generator-g/task-task-turbo.evidence.json"
+    ]
+  },
+  "signals": {
+    "runId": "run-1797837551087-00195-fix-sdw-spec-generator-g",
+    "timestamps": {
+      "createdAt": "2026-12-21T07:19:12.780Z",
+      "updatedAt": "2026-12-21T07:41:49.879Z",
+      "durationMs": 1357099,
+      "steps": [
+        {
+          "step": 1,
+          "name": "derivation",
+          "status": "skipped",
+          "startedAt": "2026-12-21T07:19:12.790Z",
+          "completedAt": "2026-12-21T07:19:12.796Z"
+        },
+        {
+          "step": 2,
+          "name": "refinement",
+          "status": "completed",
+          "startedAt": "2026-12-21T07:19:12.804Z",
+          "completedAt": "2026-12-21T07:19:26.664Z"
+        },
+        {
+          "step": 3,
+          "name": "dag_generation",
+          "status": "skipped",
+          "startedAt": null,
+          "completedAt": "2026-12-21T07:19:26.685Z"
+        },
+        {
+          "step": 4,
+          "name": "implementation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-21T07:24:32.809Z"
+        },
+        {
+          "step": 5,
+          "name": "scoring",
+          "status": "skipped",
+          "startedAt": null,
+          "completedAt": "2026-12-21T07:24:35.766Z"
+        },
+        {
+          "step": 6,
+          "name": "delivery_commit",
+          "status": "completed",
+          "startedAt": "2026-12-21T07:24:36.512Z",
+          "completedAt": "2026-12-21T07:24:36.833Z"
+        },
+        {
+          "step": 7,
+          "name": "code_review",
+          "status": "skipped",
+          "startedAt": null,
+          "completedAt": "2026-12-21T07:41:48.029Z"
+        },
+        {
+          "step": 8,
+          "name": "pr_preparation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-21T07:41:49.865Z"
+        }
+      ]
+    },
+    "retries": {
+      "scoreIterations": 0,
+      "reviewIterations": 0,
+      "reviewRounds": 0,
+      "dispatchAbandonments": 0,
+      "total": 0
+    },
+    "abandonedDispatches": [],
+    "scoreIterations": {
+      "score": null,
+      "minScore": null,
+      "passed": null,
+      "judgeScore": null,
+      "iteration": 0,
+      "ref": "#steps.5.output"
+    },
+    "gateRepairs": [],
+    "reviewFindings": {
+      "total": 0,
+      "open": 0,
+      "bySeverity": {},
+      "blockingCount": null,
+      "findings": []
+    },
+    "unresolvedThreads": {
+      "available": true,
+      "active": 0,
+      "resolved": 0,
+      "pending": []
+    },
+    "missingArtifacts": [],
+    "leftover_run": [],
+    "repeated_run_invocation": [],
+    "transcript_unreadable": []
+  },
+  "candidates": [],
+  "candidateContract": {
+    "fields": [
+      "id",
+      "title",
+      "severity",
+      "category",
+      "evidence",
+      "proposedChange"
+    ],
+    "severity": [
+      "critical",
+      "high",
+      "medium",
+      "low"
+    ],
+    "category": [
+      "memory",
+      "harness-directive",
+      "reviewer-standard",
+      "automated-check",
+      "navigation-pointer",
+      "no-op-deletion"
+    ],
+    "targetScope": [
+      "upstream",
+      "consumer"
+    ]
+  },
+  "candidateMode": null,
+  "suggestedSpecifications": [],
+  "upstreamIssues": [],
+  "warnings": [],
+  "outputs": {
+    "markdown": ".sdw/state/00195-fix-sdw-spec-generator-generated-specs-m/run-1797837551087-00195-fix-sdw-spec-generator-g/run-1797837551087-00195-fix-sdw-spec-generator-g.retro.md",
+    "json": ".sdw/state/00195-fix-sdw-spec-generator-generated-specs-m/run-1797837551087-00195-fix-sdw-spec-generator-g/run-1797837551087-00195-fix-sdw-spec-generator-g.retro.json"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "score": 10,
+  "verdicts": [
+    {
+      "id": "AC1",
+      "verdict": "verified",
+      "evidence": "skills/sdw-config/scripts/sdw_config.cjs:537-538,1316-1345; skills/sdw-batch/scripts/batch_queue.cjs:94-96,175-179; skills/sdw-run/scripts/sdw_run.cjs:715-731,1139-1142"
+    },
+    {
+      "id": "AC2",
+      "verdict": "verified",
+      "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:175-178; skills/sdw-run/scripts/sdw_run.cjs:2030-2038"
+    },
+    {
+      "id": "AC3",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:2031-2048,2081; skills/sdw-batch/scripts/batch_queue.cjs:600-603"
+    },
+    {
+      "id": "AC4",
+      "verdict": "verified",
+      "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1340-1342,1514-1524; skills/sdw-batch/scripts/batch_queue.cjs:81-83"
+    }
+  ],
+  "qualitativeFindings": {
+    "quality": "Correct and fail-closed. Needed tests pass on Node 22.23.5 (132/132), sdw-config check passes template config and rejects invalid values per tests, sdw-rules doctor passes. Minor: the spec's negative scenario asks for a test pinning the chosen zero policy; zero is documented in schema/config_spec and accepted by validation/resolver but not directly tested.",
+    "simplicity": "Single resolver in sdw-config is the right shape and the TURBO_* constant pairs are removed. Mild overengineering: resolveTurboGuardrailLimits accepts four key spellings (flat/nested, canonical/acLimit,targetFileLimit) only to support passing an already-resolved limits object back through itself; sdw_run's turboGuardrailLimitsOf re-resolves its own output at Step 3. Simplifying to flat config keys would remove the alias branches.",
+    "performance": "No meaningful overhead; resolver is O(1), batch caches the require once."
+  },
+  "notes": "Judged AC1-AC4 only per split scope; companion 00171-b manifest snapshot/docs out of scope. All 4 criteria verified against the diff and live test run."
+}

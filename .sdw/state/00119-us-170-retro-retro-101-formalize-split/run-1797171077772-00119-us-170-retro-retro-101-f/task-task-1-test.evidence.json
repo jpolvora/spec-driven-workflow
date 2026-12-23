@@ -1,0 +1,37 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": [
+    "AC1"
+  ],
+  "filesChanged": [
+    "tests/sdw_split_judge_truncated_diff.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "spec-memo bootstrap and search for split-judge traps",
+      "status": "passed",
+      "command": "~/.nvm/versions/node/v26.14.0/bin/memo bootstrap; ~/.nvm/versions/node/v26.14.0/bin/memo search \"split judge truncated diff Step 5\"",
+      "result": "exit 0; bootstrap brief returned, search found no matching records (memo CLI present via the global spec-memo bin, not on the Node 22 PATH)"
+    },
+    {
+      "name": "syntax check of the new test file",
+      "status": "passed",
+      "command": "node --check tests/sdw_split_judge_truncated_diff.test.cjs (Node v22.23.5 via nvm, NODE_TEST_CONTEXT unset)",
+      "result": "exit 0"
+    },
+    {
+      "name": "focused split-judge tests (TDD red)",
+      "status": "failed",
+      "command": "node --test tests/sdw_split_judge_truncated_diff.test.cjs",
+      "result": "exit 1; 9 tests: 1 pass (non-truncated guard), 8 fail as intended before implementation (Step 5 protocol lacks split-judge procedure, truncated judge prompt lacks split guidance, score_evaluator.mergeSplitVerdicts is not yet exported, sdw_run Step 5 prompt lacks split guidance)"
+    },
+    {
+      "name": "full suite before reporting",
+      "status": "failed",
+      "command": "npm test",
+      "result": "exit non-zero; 1265 tests: 1256 pass, 8 fail (exactly the 8 new TDD-red tests in tests/sdw_split_judge_truncated_diff.test.cjs), 1 skipped (pre-existing)"
+    }
+  ],
+  "summary": "Authored tests/sdw_split_judge_truncated_diff.test.cjs (9 tests) pinning Spec 00119 AC1: Step 5 protocol split-judge documentation, truncated-diff judge-prompt guidance, a mechanical mergeSplitVerdicts contract (disjoint subsets, each criterion once, derived score, split recorded in notes, data:null fallbacks on overlap/missing/unknown/malformed/re-judge), and an sdw_run consumer test over a real >120000-byte git diff ending in score submit. All 8 substantive tests fail red as intended; no production code modified."
+}

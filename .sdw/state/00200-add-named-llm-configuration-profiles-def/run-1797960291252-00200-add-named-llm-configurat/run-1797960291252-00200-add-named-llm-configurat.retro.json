@@ -1,0 +1,443 @@
+{
+  "runId": "run-1797960291252-00200-add-named-llm-configurat",
+  "specSlug": "00200-add-named-llm-configuration-profiles-def",
+  "status": "completed",
+  "statePath": ".sdw/state/run-1797960291252-00200-add-named-llm-configurat.state.json",
+  "artifactsDir": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat",
+  "generatedAt": "2026-12-22T19:02:18.486Z",
+  "transcriptMode": "host",
+  "inputs": [
+    ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/00200-add-named-llm-configuration-profiles-def-step-2.md",
+    ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/00200-add-named-llm-configuration-profiles-def-step-3.md",
+    ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/00200-add-named-llm-configuration-profiles-def-step-5.md",
+    ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-1-test.prompt.md",
+    ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-1-test.evidence.json",
+    ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-1-impl.prompt.md",
+    ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-1-impl.evidence.json",
+    ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-2-test.prompt.md",
+    ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-2-test.evidence.json",
+    ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-2-impl.prompt.md",
+    ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-2-impl.evidence.json",
+    ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-3-impl.prompt.md",
+    ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-3-impl.evidence.json",
+    ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/step-5-judge.prompt.md",
+    ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/step-5-judge.verdict.json",
+    "/home/jone/.gemini/antigravity/brain/3edcbe83-0bd5-4786-8ff2-d40e079a4498/.system_generated/logs/transcript.jsonl"
+  ],
+  "transcripts": [
+    {
+      "path": "/home/jone/.gemini/antigravity/brain/3edcbe83-0bd5-4786-8ff2-d40e079a4498/.system_generated/logs/transcript.jsonl",
+      "lines": 502,
+      "mode": "host"
+    }
+  ],
+  "excludedInputs": [],
+  "artifacts": [
+    {
+      "path": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/00200-add-named-llm-configuration-profiles-def-step-2.md",
+      "expectedBy": "steps.2.artifact",
+      "exists": true,
+      "bytes": 35331,
+      "lines": 326
+    },
+    {
+      "path": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/00200-add-named-llm-configuration-profiles-def-step-3.md",
+      "expectedBy": "steps.3.artifact",
+      "exists": true,
+      "bytes": 1765,
+      "lines": 49
+    },
+    {
+      "path": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/00200-add-named-llm-configuration-profiles-def-step-5.md",
+      "expectedBy": "steps.5.artifact",
+      "exists": true,
+      "bytes": 5570,
+      "lines": 70
+    },
+    {
+      "path": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-1-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-1-test.promptPath",
+      "exists": true,
+      "bytes": 15725,
+      "lines": 158
+    },
+    {
+      "path": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-1-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-1-test.evidencePath",
+      "exists": true,
+      "bytes": 842,
+      "lines": 20
+    },
+    {
+      "path": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-1-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-1-impl.promptPath",
+      "exists": true,
+      "bytes": 16410,
+      "lines": 167
+    },
+    {
+      "path": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-1-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-1-impl.evidencePath",
+      "exists": true,
+      "bytes": 1960,
+      "lines": 30
+    },
+    {
+      "path": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-2-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-2-test.promptPath",
+      "exists": true,
+      "bytes": 15995,
+      "lines": 162
+    },
+    {
+      "path": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-2-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-2-test.evidencePath",
+      "exists": true,
+      "bytes": 928,
+      "lines": 19
+    },
+    {
+      "path": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-2-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-2-impl.promptPath",
+      "exists": true,
+      "bytes": 15413,
+      "lines": 165
+    },
+    {
+      "path": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-2-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-2-impl.evidencePath",
+      "exists": true,
+      "bytes": 2205,
+      "lines": 33
+    },
+    {
+      "path": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-3-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-3-impl.promptPath",
+      "exists": true,
+      "bytes": 15949,
+      "lines": 171
+    },
+    {
+      "path": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-3-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-3-impl.evidencePath",
+      "exists": true,
+      "bytes": 2357,
+      "lines": 50
+    },
+    {
+      "path": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/step-5-judge.prompt.md",
+      "expectedBy": "steps.5.output.judgePromptPath",
+      "exists": true,
+      "bytes": 129013,
+      "lines": 1399
+    },
+    {
+      "path": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/step-5-judge.verdict.json",
+      "expectedBy": "steps.5.output.judgeVerdictPath",
+      "exists": true,
+      "bytes": 7559,
+      "lines": 87
+    }
+  ],
+  "inspection": {
+    "artifacts": [
+      {
+        "path": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/00200-add-named-llm-configuration-profiles-def-step-2.md",
+        "expectedBy": "steps.2.artifact",
+        "exists": true,
+        "bytes": 35331,
+        "lines": 326
+      },
+      {
+        "path": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/00200-add-named-llm-configuration-profiles-def-step-3.md",
+        "expectedBy": "steps.3.artifact",
+        "exists": true,
+        "bytes": 1765,
+        "lines": 49
+      },
+      {
+        "path": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/00200-add-named-llm-configuration-profiles-def-step-5.md",
+        "expectedBy": "steps.5.artifact",
+        "exists": true,
+        "bytes": 5570,
+        "lines": 70
+      },
+      {
+        "path": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-1-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-1-test.promptPath",
+        "exists": true,
+        "bytes": 15725,
+        "lines": 158
+      },
+      {
+        "path": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-1-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-1-test.evidencePath",
+        "exists": true,
+        "bytes": 842,
+        "lines": 20
+      },
+      {
+        "path": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-1-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-1-impl.promptPath",
+        "exists": true,
+        "bytes": 16410,
+        "lines": 167
+      },
+      {
+        "path": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-1-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-1-impl.evidencePath",
+        "exists": true,
+        "bytes": 1960,
+        "lines": 30
+      },
+      {
+        "path": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-2-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-2-test.promptPath",
+        "exists": true,
+        "bytes": 15995,
+        "lines": 162
+      },
+      {
+        "path": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-2-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-2-test.evidencePath",
+        "exists": true,
+        "bytes": 928,
+        "lines": 19
+      },
+      {
+        "path": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-2-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-2-impl.promptPath",
+        "exists": true,
+        "bytes": 15413,
+        "lines": 165
+      },
+      {
+        "path": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-2-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-2-impl.evidencePath",
+        "exists": true,
+        "bytes": 2205,
+        "lines": 33
+      },
+      {
+        "path": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-3-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-3-impl.promptPath",
+        "exists": true,
+        "bytes": 15949,
+        "lines": 171
+      },
+      {
+        "path": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-3-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-3-impl.evidencePath",
+        "exists": true,
+        "bytes": 2357,
+        "lines": 50
+      },
+      {
+        "path": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/step-5-judge.prompt.md",
+        "expectedBy": "steps.5.output.judgePromptPath",
+        "exists": true,
+        "bytes": 129013,
+        "lines": 1399
+      },
+      {
+        "path": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/step-5-judge.verdict.json",
+        "expectedBy": "steps.5.output.judgeVerdictPath",
+        "exists": true,
+        "bytes": 7559,
+        "lines": 87
+      }
+    ],
+    "missingArtifacts": [],
+    "excludedInputs": [],
+    "inputs": [
+      ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/00200-add-named-llm-configuration-profiles-def-step-2.md",
+      ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/00200-add-named-llm-configuration-profiles-def-step-3.md",
+      ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/00200-add-named-llm-configuration-profiles-def-step-5.md",
+      ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-1-test.prompt.md",
+      ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-1-test.evidence.json",
+      ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-1-impl.prompt.md",
+      ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-1-impl.evidence.json",
+      ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-2-test.prompt.md",
+      ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-2-test.evidence.json",
+      ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-2-impl.prompt.md",
+      ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-2-impl.evidence.json",
+      ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-3-impl.prompt.md",
+      ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-3-impl.evidence.json",
+      ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/step-5-judge.prompt.md",
+      ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/step-5-judge.verdict.json",
+      "/home/jone/.gemini/antigravity/brain/3edcbe83-0bd5-4786-8ff2-d40e079a4498/.system_generated/logs/transcript.jsonl"
+    ]
+  },
+  "signals": {
+    "runId": "run-1797960291252-00200-add-named-llm-configurat",
+    "timestamps": {
+      "createdAt": "2026-12-22T17:24:52.354Z",
+      "updatedAt": "2026-12-22T17:54:08.229Z",
+      "durationMs": 1755875,
+      "steps": [
+        {
+          "step": 1,
+          "name": "derivation",
+          "status": "skipped",
+          "startedAt": "2026-12-22T17:24:52.366Z",
+          "completedAt": "2026-12-22T17:24:52.369Z"
+        },
+        {
+          "step": 2,
+          "name": "refinement",
+          "status": "completed",
+          "startedAt": "2026-12-22T17:24:52.371Z",
+          "completedAt": "2026-12-22T17:25:04.269Z"
+        },
+        {
+          "step": 3,
+          "name": "dag_generation",
+          "status": "completed",
+          "startedAt": "2026-12-22T17:25:04.273Z",
+          "completedAt": null
+        },
+        {
+          "step": 4,
+          "name": "implementation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-22T17:36:05.193Z"
+        },
+        {
+          "step": 5,
+          "name": "scoring",
+          "status": "completed",
+          "startedAt": "2026-12-22T17:36:14.630Z",
+          "completedAt": "2026-12-22T17:38:08.486Z"
+        },
+        {
+          "step": 6,
+          "name": "delivery_commit",
+          "status": "completed",
+          "startedAt": "2026-12-22T17:38:09.031Z",
+          "completedAt": "2026-12-22T17:38:09.359Z"
+        },
+        {
+          "step": 7,
+          "name": "code_review",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": null
+        },
+        {
+          "step": 8,
+          "name": "pr_preparation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-22T17:54:07.993Z"
+        }
+      ]
+    },
+    "retries": {
+      "scoreIterations": 2,
+      "reviewIterations": 0,
+      "reviewRounds": 2,
+      "dispatchAbandonments": 0,
+      "total": 4
+    },
+    "abandonedDispatches": [],
+    "scoreIterations": {
+      "score": 10,
+      "minScore": 9,
+      "passed": true,
+      "judgeScore": 10,
+      "iteration": 2,
+      "ref": "#steps.5.output"
+    },
+    "gateRepairs": [],
+    "reviewFindings": {
+      "total": 4,
+      "open": 0,
+      "bySeverity": {
+        "info": 4
+      },
+      "blockingCount": 0,
+      "findings": [
+        {
+          "id": "CR-001",
+          "severity": "info",
+          "path": null,
+          "line": 2874,
+          "status": null,
+          "ref": "#steps.7.output.findings[0]"
+        },
+        {
+          "id": "CR-002",
+          "severity": "info",
+          "path": null,
+          "line": 6,
+          "status": null,
+          "ref": "#steps.7.output.findings[1]"
+        },
+        {
+          "id": "CR-003",
+          "severity": "info",
+          "path": null,
+          "line": 3375,
+          "status": null,
+          "ref": "#steps.7.output.findings[2]"
+        },
+        {
+          "id": "CR-004",
+          "severity": "info",
+          "path": null,
+          "line": 5,
+          "status": null,
+          "ref": "#steps.7.output.findings[3]"
+        }
+      ]
+    },
+    "unresolvedThreads": {
+      "available": true,
+      "active": 0,
+      "resolved": 0,
+      "pending": []
+    },
+    "missingArtifacts": [],
+    "leftover_run": [],
+    "repeated_run_invocation": [],
+    "transcript_unreadable": []
+  },
+  "candidates": [],
+  "candidateContract": {
+    "fields": [
+      "id",
+      "title",
+      "severity",
+      "category",
+      "evidence",
+      "proposedChange"
+    ],
+    "severity": [
+      "critical",
+      "high",
+      "medium",
+      "low"
+    ],
+    "category": [
+      "memory",
+      "harness-directive",
+      "reviewer-standard",
+      "automated-check",
+      "navigation-pointer",
+      "no-op-deletion"
+    ],
+    "targetScope": [
+      "upstream",
+      "consumer"
+    ]
+  },
+  "candidateMode": null,
+  "suggestedSpecifications": [],
+  "upstreamIssues": [],
+  "warnings": [],
+  "outputs": {
+    "markdown": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/run-1797960291252-00200-add-named-llm-configurat.retro.md",
+    "json": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/run-1797960291252-00200-add-named-llm-configurat.retro.json"
+  }
+}

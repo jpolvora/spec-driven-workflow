@@ -1,0 +1,52 @@
+{
+  "taskId": "task-2-impl",
+  "status": "success",
+  "acIds": [
+    "AC4",
+    "AC5"
+  ],
+  "filesChanged": [
+    "FEATURES.md",
+    "README.md",
+    "skills/sdw-batch/SKILL.md"
+  ],
+  "tests": [
+    {
+      "name": "Focused harness reload suite (pre-doc-edit confirmation)",
+      "status": "passed",
+      "command": "node --test tests/sdw_batch_harness_reload.test.cjs",
+      "result": "exit 0; 13 pass, 0 fail (AC4 unchanged/non-harness silence and AC5 harness-changing fake item sequence all pass on task-1 production code, no production change needed)"
+    },
+    {
+      "name": "sdw-rules doctor after doc edits",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0; 15 skills verified, 0 violations"
+    },
+    {
+      "name": "Full suite first run (before SKILL.md reword fix)",
+      "status": "failed",
+      "command": "npm test",
+      "result": "exit 1; 1129 tests, 1127 pass, 1 fail, 1 skipped; sole failure was sdw_rules root-harness-documents test because the new sdw-batch SKILL.md bullet named AGENTS.md literally; fixed by paraphrasing as root instructions file, no test modified"
+    },
+    {
+      "name": "Full suite second run (same pre-fix tree, failure capture)",
+      "status": "failed",
+      "command": "npm test > /tmp/opencode/npm-test-00113.log 2>&1",
+      "result": "exit 1; 1129 tests, 1127 pass, 1 fail, 1 skipped; only failure: Product skills do not reference repository-root harness documents (sdw-batch/SKILL.md)"
+    },
+    {
+      "name": "Focused sdw-rules plus harness reload after SKILL.md reword",
+      "status": "passed",
+      "command": "node --test tests/sdw_rules.test.cjs tests/sdw_batch_harness_reload.test.cjs",
+      "result": "exit 0; 27 pass, 0 fail"
+    },
+    {
+      "name": "Full suite final run on Node 22",
+      "status": "passed",
+      "command": "npm test",
+      "result": "exit 0; node v22.23.5; 1129 tests, 1128 pass, 0 fail, 1 skipped"
+    }
+  ],
+  "summary": "No production change needed: task-1 batch_queue/sdw-run/artifact_writer implementation already satisfies AC4 silence (no notice, no harnessReload property, stable digest) and the AC5 sequences. Filled three genuine documentation sync gaps for the feature: sdw-batch SKILL.md Behavior bullet, FEATURES.md section 16 Harness Reload Signal bullet, and README batch-flow paragraph, all describing harnessDigest/harnessReload, the exact notice, host-driven re-read obligation, unattended sufficiency, and unchanged-surface silence. Invariants considered: harnessDigest/harnessHead/harnessReload producers and consumers (batch_queue.cjs producer, sdw_run.cjs state carrier, artifact_writer.cjs Step 2 renderer, batch_protocol.md and orchestrator_protocol.md obligation text), unchanged-surface absence of the harnessReload property, immediate-next-item-only recording, resume-verbatim preservation, failed-predecessor silence, legacy no-baseline and non-git null digest fallbacks. Sibling writers checked: saveManifest in skills/sdw-batch/scripts/batch_queue.cjs is the sole manifest writer; no other writer of harnessDigest/harnessReload/harnessHead exists in skills/ (grep-verified). Product-skill invariant: skills/*/SKILL.md must not name root harness documents, honored by paraphrase in SKILL.md. Differential/corpus check not applicable (documentation-only change, no inference/mapping/parsing logic touched): diff count 0 production files."
+}

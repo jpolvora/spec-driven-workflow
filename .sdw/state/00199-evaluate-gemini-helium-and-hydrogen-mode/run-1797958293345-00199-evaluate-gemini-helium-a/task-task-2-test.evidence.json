@@ -1,0 +1,21 @@
+{
+  "taskId": "task-2-test",
+  "status": "success",
+  "acIds": ["AC6", "AC7", "AC8", "AC9", "AC10"],
+  "filesChanged": ["tests/sdw_harness_adapters.test.cjs"],
+  "exactFileWaivers": [
+    {
+      "path": "tests/sdw_config_models.test.cjs",
+      "reason": "AC6-AC10 exclusively test antigravity formatDispatch() behavior in skills/sdw-run/scripts/harness_adapters.cjs; no sdw-config model catalog behavior is assigned to task-2-test."
+    }
+  ],
+  "tests": [
+    {
+      "name": "00199 AC6-AC10 failing-first tests",
+      "status": "failed",
+      "command": "node --test --test-name-pattern=\"00199 AC(6|7|8|9|10)\" tests/sdw_harness_adapters.test.cjs",
+      "result": "exit 1: 5/5 new tests failed for intended missing antigravity formatDispatch() behaviors (AC6 suffixed model omits --effort, AC7 --disable-slash-commands, AC8 --mode plan for judge/reviewer, AC9 --mode accept-edits for implement/test/fixer, AC10 --print-timeout ceil(timeoutMs/1000)s)"
+    }
+  ],
+  "summary": "Added 5 failing-first unit tests for 00199 AC6-AC10 in tests/sdw_harness_adapters.test.cjs covering antigravity formatDispatch() suffixed model effort omission, --disable-slash-commands, role-based --mode mapping, and --print-timeout. No production code was modified."
+}

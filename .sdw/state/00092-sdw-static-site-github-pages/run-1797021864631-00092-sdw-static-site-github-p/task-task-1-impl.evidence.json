@@ -1,0 +1,47 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4", "AC5", "AC6", "AC7", "AC8"],
+  "filesChanged": [
+    "docs/index.html",
+    "docs/assets/css/style.css",
+    "docs/assets/js/site.js",
+    "docs/llms.txt",
+    "docs/.nojekyll",
+    "scripts/build-site.cjs",
+    ".github/workflows/deploy-site.yml"
+  ],
+  "tests": [
+    {
+      "name": "generator and site script syntax checks",
+      "command": "node --check scripts/build-site.cjs && node --check docs/assets/js/site.js",
+      "status": "passed",
+      "detail": "Both files parse under Node v22.23.5."
+    },
+    {
+      "name": "site generator run on the real tree",
+      "command": "node scripts/build-site.cjs",
+      "status": "passed",
+      "detail": "Generated 15 skill cards across 6 groups and stamped version 0.8.0 from package.json into the footer span; a second run produced a byte-identical docs/index.html (matching SHA-256)."
+    },
+    {
+      "name": "focused AC1-AC8 suite",
+      "command": "node --test tests/sdw_site.test.cjs",
+      "status": "passed",
+      "detail": "14 tests, 14 pass, 0 fail."
+    },
+    {
+      "name": "generator contract sanity checks (data island, determinism, negative fixtures)",
+      "command": "node /tmp/opencode/verify-site.cjs",
+      "status": "passed",
+      "detail": "Data island parses to 15 skill texts keyed by name with no </script breakout and no duplicate ids; generator is byte-identical across repeated runs; scratch fixtures with a missing description, a missing SKILL.md, and an ungrouped skill each exit 1 naming the offending skill. The deploy workflow YAML parses."
+    },
+    {
+      "name": "full suite",
+      "command": "npm test",
+      "status": "passed",
+      "detail": "798 tests, 798 pass, 0 fail."
+    }
+  ],
+  "summary": "Built the SDW static presentation site from docs/ (single-page index.html with hero terminal and metrics, FEATURES/README-traceable feature cards, the 8 sdw-run steps in README order with single-run/batch/second-pass/sandbox tabs, workflows, generated skills catalog, install, FAQ, and version-stamped footer), its dark/light token stylesheet with Plus Jakarta Sans and JetBrains Mono, and site.js with persisted theme, scope/how tabs, and copy buttons. Added the stdlib-only scripts/build-site.cjs generator (frontmatter parsing, spec group map, fail-naming-skill validation, deterministic catalog cards, embedded skills-data island, footer version stamping, --root support for fixture trees) and .github/workflows/deploy-site.yml (master push, v*.*.* tags, manual dispatch; pages concurrency without cancellation; least-privilege permissions; generate, verify footer version, upload docs/, deploy)."
+}

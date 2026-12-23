@@ -1,0 +1,31 @@
+{
+  "score": 10,
+  "verdicts": [
+    {
+      "id": "AC1",
+      "verdict": "verified",
+      "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:466-471,544-553,2638-2641; tests/sdw_ship_pr.test.cjs:2948-3027; tests/sdw_scm_provider.test.cjs:960-1005"
+    },
+    {
+      "id": "AC2",
+      "verdict": "verified",
+      "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:544-573,2098,2641; tests/sdw_ship_pr.test.cjs:3029-3056,3115-3120"
+    },
+    {
+      "id": "AC3",
+      "verdict": "verified",
+      "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:555-573,2098,2641; tests/sdw_ship_pr.test.cjs:3058-3113; tests/sdw_scm_provider.test.cjs:960-1005"
+    },
+    {
+      "id": "AC4",
+      "verdict": "verified",
+      "evidence": "tests/sdw_ship_pr.test.cjs:3115-3157; tests/sdw_scm_provider.test.cjs:960-1005"
+    }
+  ],
+  "qualitativeFindings": {
+    "quality": "Correct and well-tested attribution path across GitHub and Azure DevOps, including retry/failure behavior and exact unknown fallback. The workflow verbosity hunk is unrelated to attribution but non-blocking.",
+    "simplicity": "The resolver is small and uses the existing shared configuration API without new abstractions. Repeated pickConcrete calls are slightly redundant but do not violate YAGNI.",
+    "performance": "No vendor-CLI probing or provider-prefix parsing is introduced; resolution performs only local configuration lookup per posted comment."
+  },
+  "notes": "Verified under repo-pinned Node v22.23.5 with NODE_TEST_CONTEXT unset: focused 00125 tests 9/9 passed; full suite 1367 passed, 0 failed, 1 skipped; sdw-rules doctor passed with 0 violations. memo was available and bootstrap/search completed. Diff was not truncated."
+}

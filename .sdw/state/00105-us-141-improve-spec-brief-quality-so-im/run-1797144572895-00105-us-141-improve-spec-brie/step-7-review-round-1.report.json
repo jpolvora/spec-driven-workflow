@@ -1,0 +1,45 @@
+{
+  "passed": false,
+  "blockingCount": 1,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "unreachable-ac-feature",
+      "file": "skills/sdw-spec/scripts/sdw_spec.cjs",
+      "line": 20,
+      "evidence": "AC5 requires that retro `invariantsTouched`/`knownConsumers` hints are lifted by `sdw-spec import`. The lift exists only inside `importRemoteSpec` (skills/sdw-spec/scripts/spec_creator.cjs:480-503), fed by `options.candidate`, `options.invariantsTouched`, `options.knownConsumers`, or `item.invariantsTouched`/`item.knownConsumers` (spec_creator.cjs:487-488). None of those sources is reachable from the shipped command: `parseArgs` (sdw_spec.cjs:20-63) defines no `--candidate`, `--invariants-touched`, or `--known-consumers` option, and `cmdImport` (sdw_spec.cjs:255) forwards only the parsed provider/id/title/slug/root options. The normalized tracker item never carries hint fields either (skills/sdw-spec/references/scm_contract.md §2 lists id, title, description, acceptanceCriteria, source, repo, org, project, url, state, tags only), so GitHub and Azure DevOps imports can never populate them. The AC5 test (tests/sdw_fixer_reaudit_retro_hints.test.cjs, 'sdw-spec import lifts retro hints') passes `candidate`/`invariantsTouched`/`knownConsumers` directly to `importRemoteSpec`, bypassing the CLI, so the documented end-to-end behavior ('sdw-spec import lifts those retro hints verbatim', documented in skills/sdw-spec/SKILL.md:28 and skills/sdw-spec/references/spec_standard.md:63) cannot happen for any real invocation and retro evidence is still lost downstream.",
+      "suggestedFix": "skills/sdw-spec/scripts/sdw_spec.cjs (parseArgs + cmdImport):\n+    else if (arg === '--candidate') result.candidatePath = args[++i];\n+    else if (arg.startsWith('--candidate=')) result.candidatePath = arg.slice(12);\n...\n+  if (options.candidatePath) {\n+    options.candidate = JSON.parse(fs.readFileSync(options.candidatePath, 'utf8'));\n+  }\nand document the new import source in `skills/sdw-spec/SKILL.md` (`import` subcommand line and/or Step 2) so the retro candidate JSON can be handed to import.",
+      "otherLocations": [
+        "skills/sdw-spec/scripts/spec_creator.cjs:487",
+        "skills/sdw-spec/references/scm_contract.md:38",
+        "skills/sdw-spec/SKILL.md:28"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "validation-satisfied-by-boilerplate",
+      "file": "skills/sdw-spec/scripts/validate_spec.cjs",
+      "line": 308,
+      "evidence": "AC1's authoring gate is satisfied by the import scaffold itself. `sdw-spec import` writes the five template prompt lines ('Producers: name every known producer ...', etc.) from spec_creator.cjs:127-137, and `invariantsFindings` only checks non-emptiness, not the scaffold sentinel, then accepts the body because each INVARIANT_TOPICS regex matches the template wording. Consequently an imported spec that nobody edited passes authoring validation while containing zero invariant facts. That makes 'invariant-rich specs' nominal: the gate cannot distinguish a filled section from untouched prompts, and no test asserts that an untouched scaffold is rejected or flagged. This is informational because the spec itself says import scaffolds the section so imported specs can pass, but it is worth recording before follow-up quality work treats the gate as a real quality signal.",
+      "suggestedFix": "Detect the scaffold prompt lines in `sectionIsPlaceholder`/`invariantsFindings` (e.g. a sentinel comment on template lines) and require either filled topics or a leading `n/a because <reason>`; update the import-scaffold test expectation accordingly if the intent is content enforcement rather than presence-only.",
+      "otherLocations": [
+        "skills/sdw-spec/scripts/spec_creator.cjs:127"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "proposed-change-not-delivered",
+      "file": "skills/sdw-rules/scripts/sdw_rules.cjs",
+      "line": 356,
+      "evidence": "The specification's Proposed changes §1 states '`sdw-rules audit-spec` flags specs that touch persisted state, shared files, or cross-skill contracts without the section', but `audit-spec` was not touched by this delivery and still performs only scope/abstraction checks (sdw_rules.cjs:356-365), with no Invariants check. The acceptance criteria do not require this bullet, so the gap is a documented scope decision rather than an AC miss, but it leaves the spec's own proposal only half-delivered.",
+      "suggestedFix": "Either extend `audit-spec` with the same applicability signal and section check used by validate_spec.cjs, or record in the specification Notes that this bullet is deferred so future readers do not assume `audit-spec` enforces it.",
+      "otherLocations": [
+        ".sdw/specs/00105-us-141-improve-spec-brief-quality-so-im.md:51"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Blocking: 1 warning (CR-001, AC5 unreachable through the shipped CLI: no import flag passes retro candidate hints, so `sdw-spec import` cannot lift invariantsTouched/knownConsumers and retro evidence is still lost downstream). Non-blocking: CR-002 (AC1 gate passes on untouched import scaffold boilerplate) and CR-003 (sdw-rules audit-spec proposed change not delivered). Verified: focused AC suites and full `npm test` with Node 22 are green (1070 tests, 1069 pass, 1 skipped); authoring validation across every `.sdw/specs/*.md` (constitution and index excluded) exits 0; AC2/AC3/AC4 brief text and AC6 documentation are consistent across implementation_runner.cjs, review_evaluator.cjs, spec_standard.md, orchestrator_protocol.md, the affected SKILL.md files, FEATURES.md, and the regenerated docs/index.html island."
+}

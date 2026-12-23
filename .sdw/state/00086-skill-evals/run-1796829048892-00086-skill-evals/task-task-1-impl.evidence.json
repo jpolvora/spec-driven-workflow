@@ -1,0 +1,55 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4", "AC5", "AC6", "AC7"],
+  "filesChanged": [
+    "scripts/validate_evals.cjs",
+    "skills/sdw-batch/evals/evals.json",
+    "skills/sdw-changelog/evals/evals.json",
+    "skills/sdw-code-review/evals/evals.json",
+    "skills/sdw-config/evals/evals.json",
+    "skills/sdw-doctor/evals/evals.json",
+    "skills/sdw-fixer/evals/evals.json",
+    "skills/sdw-memory/evals/evals.json",
+    "skills/sdw-retro/evals/evals.json",
+    "skills/sdw-router/evals/evals.json",
+    "skills/sdw-rules/evals/evals.json",
+    "skills/sdw-run/evals/evals.json",
+    "skills/sdw-security-checks/evals/evals.json",
+    "skills/sdw-ship-pr/evals/evals.json",
+    "skills/sdw-spec/evals/evals.json"
+  ],
+  "tests": [
+    {
+      "name": "validator syntax check",
+      "command": "node --check scripts/validate_evals.cjs",
+      "status": "passed",
+      "detail": "exit 0"
+    },
+    {
+      "name": "validator CLI on live tree",
+      "command": "node scripts/validate_evals.cjs",
+      "status": "passed",
+      "detail": "exit 0: Validated 14 eval files across 14 skills"
+    },
+    {
+      "name": "focused eval contract suite",
+      "command": "node --test tests/sdw_evals.test.cjs",
+      "status": "passed",
+      "detail": "19/19 tests pass"
+    },
+    {
+      "name": "full test suite",
+      "command": "npm test",
+      "status": "passed",
+      "detail": "640/640 tests pass"
+    },
+    {
+      "name": "packaging verifier regression check",
+      "command": "node scripts/verify_skills.cjs verify",
+      "status": "passed",
+      "detail": "exit 0: three-tier architecture verified, zero external dependencies"
+    }
+  ],
+  "summary": "Added scripts/validate_evals.cjs, a zero-dependency validator that enforces the per-skill eval contract and prints the validated file count, and hand-authored evals/evals.json for all 14 product skills with two cases and at least three assertions each."
+}

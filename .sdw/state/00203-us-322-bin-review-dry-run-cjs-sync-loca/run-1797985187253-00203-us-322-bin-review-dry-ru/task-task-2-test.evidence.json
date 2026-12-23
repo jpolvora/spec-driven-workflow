@@ -1,0 +1,24 @@
+{
+  "taskId": "task-2-test",
+  "status": "success",
+  "acIds": ["AC4", "AC5", "AC6"],
+  "filesChanged": ["tests/sdw_review_dry_run_parity.test.cjs"],
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "Focused parity suite red run (AC4 version pin, AC5 AGENTS.md section 9 docs)",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node --test tests/sdw_review_dry_run_parity.test.cjs",
+      "result": "exit 1; 6 passed, 4 failed for intended reasons: AC4 pin constant and version-mismatch rejection still in bin/review-dry-run.cjs (2 failures), AC5 AGENTS.md section 9 still claims pinned @opencode/cli@2.5.1; pre-existing AC2 workflow 1200000 failure remains for task-2-impl; AC1/AC3 locks and AC6 parity lock passed"
+    },
+    {
+      "name": "memo search review:dry agentic-code-reviewers",
+      "status": "passed",
+      "command": "memo search \"review:dry agentic-code-reviewers\"",
+      "result": "exit 0; No matching records found."
+    }
+  ],
+  "summary": "Appended tests to tests/sdw_review_dry_run_parity.test.cjs covering AC4 (no 2.5.1 pin enforcement and v2 resolution accepting a non-2.5.1 installed @opencode/cli), AC5 (AGENTS.md section 9 latest-version parity, accepted skew risk, and local-only non-v2 run.sh patch docs), and AC6 (v2 engine/model/variant, patterns, score-min, stack, prompt asset, max rounds, and excludes parity between local dry-run and CI workflow). Existing assertions were left untouched; new AC4/AC5 tests fail for the intended unimplemented reasons and the AC6 lock passes."
+}

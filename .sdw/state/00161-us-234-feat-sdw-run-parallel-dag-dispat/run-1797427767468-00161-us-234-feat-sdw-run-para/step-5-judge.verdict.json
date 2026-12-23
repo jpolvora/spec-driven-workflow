@@ -1,0 +1,71 @@
+{
+  "score": 10,
+  "verdicts": [
+    {
+      "id": "AC1",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/dag_planner.cjs:558-562 (parallel branch gated on enableParallelDAG; execMode initialized 'sequential'); skills/sdw-run/scripts/sdw_run.cjs:4453-4493 (single ready task selected unless parallel is requested and worktrees are effective); tests/sdw_00161_parallel_dag_dispatch.test.cjs:206 (absent vs false produces byte-identical prompt, one envelope, primary tree, no worktree); tests/sdw_00161_parallel_dag_dispatch.test.cjs:265 (second dispatch refused one-at-a-time); full-suite prompt golden pins in tests/sdw_run_prompt_templates.test.cjs pass"
+    },
+    {
+      "id": "AC2",
+      "verdict": "verified",
+      "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1557-1561 (non-boolean enableParallelDAG pushes an error naming the key); tests/sdw_00161_parallel_dag_config.test.cjs:120 drives the real `sdw-config check` CLI for 'yes', 1, and an object, in plain and --json output, and accepts true/false"
+    },
+    {
+      "id": "AC3",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4494 (parallel wave admitted only when ready.parallelizable), :4509-4527 (wave built from pairwise-independent tasks, one worktree created per task), :4687 (worktree/fallback fields on each envelope); tests/sdw_00161_parallel_dag_dispatch.test.cjs:286 asserts one envelope per disjoint wave task, each bound to a distinct existing worktree directory"
+    },
+    {
+      "id": "AC4",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/dag_planner.cjs:575-600 (targetFiles overlap, shared coveredAcs, test/impl pair excluded; wave index derives from real dependencies); skills/sdw-run/scripts/sdw_run.cjs:4496-4508 (same fences at dispatch); tests/sdw_00161_parallel_dag_independence.test.cjs:134,159 (planner) and :216,229,241,256 (dispatcher: overlapping files, shared ACs, test/impl, dependency all collapse to one envelope)"
+    },
+    {
+      "id": "AC5",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4955-4966 (finish accepts any id in the active set and names the set on refusal), :5273-5296 (one cherry-pick integration per finish; conflict returns 1 without removing the worktree), :5337-5340 (finished id removed from the active set, tags keyed per task); tests/sdw_00161_parallel_dag_finish.test.cjs:150 (non-primary active accepted, non-active rejected, per-task checkpoint tags, retry rejected), :218 (legacy single activeTaskId), :245 (conflict halts, worktree preserved, no checkpoint)"
+    },
+    {
+      "id": "AC6",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4471 (turbo run forces the sequential fallback before parallel selection); tests/sdw_00161_parallel_dag_turbo.test.cjs:87 (turbo plan is one synthetic non-parallelizable task dispatched in the primary tree, no worktree, second dispatch refused) and :119 (adversarial worktrees-effective state still yields one primary-tree envelope)"
+    },
+    {
+      "id": "AC7",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4150-4157 (recorded enableParallelDAG snapshot wins over on-disk config), :5494-5510 (resume re-emits every in-flight wave envelope, read-only), :5668 (dag preview resolves execMode/waves/parallelizable and fallback reason); tests/sdw_00161_parallel_dag_resume.test.cjs:188 (preview --json execMode, levels, per-task parallelizable), :217 (whole active set re-emitted), :243 (recorded setting honored when config disables it)"
+    },
+    {
+      "id": "AC8",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4474-4477 (sandbox reason forces sequential'), :5668-5673 (preview marks sandbox sequential); tests/sdw_00161_parallel_dag_sandbox.test.cjs:150 (key-on sandbox dispatches the same single primary-tree envelope as key-off, no worktree), :200 (preview --json execMode sequential reason sandbox), :236 (task next names sandbox)"
+    },
+    {
+      "id": "AC9",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:2064-2072 (run creation records the worktree decision) and :4160-4176 (effective true with source 'parallel-dag' when nothing forbids worktrees), :4526-4560 (per-task worktree binding, workingDir inside the worktree); tests/sdw_00161_parallel_dag_worktrees.test.cjs:147 (run state records effective/parallel-dag) and :173 (each task dispatched in its own existing worktree, workingDir never '.', distinct paths)"
+    },
+    {
+      "id": "AC10",
+      "verdict": "verified",
+      "evidence": "Named reasons reach every surface: dispatch envelope skills/sdw-run/scripts/sdw_run.cjs:4687,4714; run/dry-run console :1484, :2362; dag preview text and --json :5668-5704; Step 3 artifact skills/sdw-run/scripts/artifact_writer.cjs:141-145; status text and --json skills/sdw-run/scripts/sdw_run.cjs:5783-5807. tests/sdw_00161_parallel_dag_fallback_surfaces.test.cjs:154 (no-worktrees, turbo, no-git, worktree-creation-failed, sandbox on the dispatch envelope), :232 (preview text/--json), :267 (status text/--json), :309 (dry-run console), :332 (Step 3 artifact and run state)"
+    },
+    {
+      "id": "AC11",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/dag_planner.cjs:567-573 (below resolved threshold: skip parallel calculation, fallbackReason small-work, every task parallelizable false), :282-286 (config-driven threshold, default 6); skills/sdw-run/scripts/sdw_run.cjs:4471-4473 and :5668 (small-work on dispatch and preview surfaces); tests/sdw_00161_parallel_dag_small_work.test.cjs:120 (below threshold), :132 (at threshold evaluates), :142 (threshold moves boundary, no code change), :157 (absent defaults to 6), :170,195 (preview/next/status announce it)"
+    },
+    {
+      "id": "AC12",
+      "verdict": "verified",
+      "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1564-1569 (non-integer or negative parallelDagMinAcs rejected naming the key); skills/sdw-run/scripts/dag_planner.cjs:282-286 (absent/invalid resolves to DEFAULT_PARALLEL_DAG_MIN_ACS = 6); .sdw/config.schema.json:296 and skills/sdw-config/references/config.schema.json:296 (integer, minimum 0, default 6, byte-identical copies); tests/sdw_00161_parallel_dag_min_acs_config.test.cjs:78 (-1, -0.5, 1.5, '3' rejected by the real CLI, plain and --json), :119 (absent resolves to exactly 6 at every read site)"
+    }
+  ],
+  "qualitativeFindings": {
+    "quality": "Solid and mostly surgical: the active-task set migrates a legacy single activeTaskId on read, every finish/abandon path updates the set, parallel envelopes are bound to real per-task worktrees, and each fallback cause is threaded to the reporting surfaces. Weak spots: the independence rules are duplicated between dag_planner.cjs:575 and sdw_run.cjs:4496 (drift risk); the comment at sdw_run.cjs:4955 still claims finish rules out out-of-order acceptance, which is no longer true for wave tasks; resolveStateParallelFallbackReason has an empty catch that silently drops errors; and the three fallback resolvers (resolveWorktreeFallbackReason/resolveRunParallelFallbackReason/resolveStateParallelFallbackReason) use different precedence, so when two causes overlap (e.g. sandbox plus small-work) dispatch/preview can report small-work while dry-run/run creation report sandbox.",
+    "simplicity": "Mostly YAGNI-clean: no new abstraction layers, one dispatch-record field and one planner threshold helper. The fallback plumbing is the over-built part: three near-parallel resolvers plus repeated reason waterfalls in dispatchNextTask could collapse into one resolver with an explicit precedence order. Duplicated independence predicates in planner and dispatcher should be shared.",
+    "performance": "Negligible overhead: wave pairing is O(n^2) over at most the five-unit cap, worktrees are created only for the selected wave, and config/spec reads are unchanged. No hot-path regressions observed."
+  },
+  "notes": "Prompt diff was truncated at 120000 bytes; verdicts were verified against the checked-out branch (git diff develop...HEAD, 20 files) and the actual tests, not task reports. Full suite: 2255 tests, 2254 pass, 0 fail, 1 skipped (pre-existing environment skip); all 38 new 00161 tests pass; sdw_rules doctor reports 15 skills, 0 violations; spec validates (12 ACs); both config.schema.json copies are byte-identical; prompt golden hashes are intact (tests/sdw_run_prompt_templates.test.cjs green). Caveats that do not fail an AC: (1) the spec's Ordered step 5 docs were not delivered: skills/sdw-run/SKILL.md, references/orchestrator_protocol.md (still documents a single activeTaskId dispatch record), GLOSSARY.md, README.md/FEATURES.md and docs/index.html are untouched; only config_spec.md was updated. (2) AC5 serialization is inherent to single-process finish calls, but integration order follows invocation order, not the planner's recorded wave order; the finish test deliberately accepts task-2 before task-1. (3) worktree-creation-failed can only appear on dispatch/status surfaces, not on pre-dispatch ones (dag preview, dry-run, Step 3 artifact), by chronology. (4) task-2-impl delivered no commit (no production change was needed because AC4-AC6 were already satisfied by task-1 code); its evidence is the passing AC4-AC6 tests, which I re-ran and confirmed. (5) The Step 3 planned targetFiles (e.g. tests/sdw_site.test.cjs, sandbox.cjs, SKILL.md) do not match the delivered files, though the actual 20-file delivery stays feature-scoped with no unrelated edits. (6) Run structure matches scope discipline: 4 units, 8 tasks (4 test + 4 impl)."
+}

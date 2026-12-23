@@ -1,0 +1,33 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3"],
+  "filesChanged": ["tests/sdw_site.test.cjs"],
+  "tests": [
+    {
+      "name": "syntax check of edited test file",
+      "status": "passed",
+      "command": "node --check tests/sdw_site.test.cjs",
+      "result": "exit 0"
+    },
+    {
+      "name": "focused site tests baseline before edits",
+      "status": "passed",
+      "command": "node --test tests/sdw_site.test.cjs",
+      "result": "exit 0; 14 pass, 0 fail"
+    },
+    {
+      "name": "focused site tests after adding 00114 tests (TDD red)",
+      "status": "failed",
+      "command": "node --test tests/sdw_site.test.cjs",
+      "result": "non-zero exit; 20 tests: 16 pass, 4 fail. The 4 failures are the new 00114 tests failing for the right reason (docs/constitution.html missing; generator does not yet create it in a scratch fixture). The new graceful-absence fallback (exit 0, page omitted) and unknown-option rejection (exit 1, exact message) guards already pass."
+    },
+    {
+      "name": "full suite once before reporting",
+      "status": "failed",
+      "command": "npm test",
+      "result": "non-zero exit; 1197 tests: 1192 pass, 4 fail (only the 4 new 00114 red tests), 1 skipped (pre-existing manual-post-deploy AC14 skip)"
+    }
+  ],
+  "summary": "Added six 00114 tests to tests/sdw_site.test.cjs asserting AC1-AC3: committed docs/constitution.html freshness against every .sdw/specs/constitution.md and area-*.md source line, reciprocal relative links between index and constitution pages that resolve on disk, scratch-fixture generation of the page from fixture constitution sources, a repeated-attempt regeneration sequence (source change supersedes old token, deleted page recreated), the exact graceful fallback when constitution sources are absent (exit 0, page omitted), and unknown-option input rejection (exit 1 with exact message). No production code was modified; the four generation/freshness/link tests fail red until the implementation task lands, with no collateral failures."
+}

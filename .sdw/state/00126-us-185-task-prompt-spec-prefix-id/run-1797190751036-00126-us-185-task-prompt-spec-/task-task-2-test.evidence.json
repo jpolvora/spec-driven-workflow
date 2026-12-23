@@ -1,0 +1,47 @@
+{
+  "taskId": "task-2-test",
+  "status": "success",
+  "acIds": ["AC4", "AC5", "AC6"],
+  "filesChanged": [
+    "tests/sdw_step_artifacts.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "baseline focused run before adding AC4/AC5/AC6 tests",
+      "status": "passed",
+      "command": "nvm use && unset NODE_TEST_CONTEXT && node --test tests/sdw_step_artifacts.test.cjs",
+      "result": "exit 0: tests 8, pass 8, fail 0 (Node v22.23.5)"
+    },
+    {
+      "name": "focused run after appending AC4/AC5/AC6 tests (first draft)",
+      "status": "failed",
+      "command": "nvm use && unset NODE_TEST_CONTEXT && node --test tests/sdw_step_artifacts.test.cjs",
+      "result": "exit 1: tests 14, pass 12, fail 2 — intended AC5 red (Step 3 Context Prompt heading bare) plus a defect in my own AC4 end-to-end assertion (evidenceValidator called without projectRoot)"
+    },
+    {
+      "name": "focused re-run to capture the AC4 end-to-end failure detail",
+      "status": "failed",
+      "command": "nvm use && unset NODE_TEST_CONTEXT && node --test tests/sdw_step_artifacts.test.cjs",
+      "result": "exit 1: tests 14, pass 12, fail 2 — failure 14 = 'File \"artifact-task.txt\" listed in \"filesChanged\" does not exist on disk' (my validator call missing projectRoot)"
+    },
+    {
+      "name": "focused run after fixing the AC4 end-to-end assertion (projectRoot passed)",
+      "status": "failed",
+      "command": "nvm use && unset NODE_TEST_CONTEXT && node --test tests/sdw_step_artifacts.test.cjs",
+      "result": "exit 1: tests 14, pass 13, fail 1 — only the intended AC5 red remains"
+    },
+    {
+      "name": "focused re-run to capture the AC5 red failure detail",
+      "status": "failed",
+      "command": "nvm use && unset NODE_TEST_CONTEXT && node --test tests/sdw_step_artifacts.test.cjs",
+      "result": "exit 1: tests 14, pass 13, fail 1 — 'Step 3 Context Prompt heading uses the dispatched prompt identifier \"00126-task-1-impl\"' at tests/sdw_step_artifacts.test.cjs:544; artifact_writer.cjs:164 still renders the bare t.id (owned by the AC5 implementation task)"
+    },
+    {
+      "name": "full suite before reporting",
+      "status": "failed",
+      "command": "nvm use && unset NODE_TEST_CONTEXT && npm test",
+      "result": "exit 1: tests 1391, pass 1389, fail 1, skip 1 — the single failure is the intended AC5 red above; the single skip is the pre-existing manual post-deploy test (AC14, # SKIP) unrelated to this change"
+    }
+  ],
+  "summary": "Added 6 tests to tests/sdw_step_artifacts.test.cjs pinning AC4 canonical identity surfaces (run state keys, --task CLI value, evidence taskId, SDW_TASK_ID, prompt/evidence filenames) for numeric and non-numeric slugs, AC5 Step 3 Context Prompt heading cross-checked against the dispatched prompt heading (numeric slug, intended red until artifact_writer.cjs renders the prefix), and AC6 coverage of both slug shapes plus the bare-id fallback."
+}

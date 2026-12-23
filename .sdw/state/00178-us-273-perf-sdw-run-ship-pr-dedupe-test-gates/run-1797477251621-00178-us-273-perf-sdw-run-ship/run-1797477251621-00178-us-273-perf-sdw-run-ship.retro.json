@@ -1,0 +1,216 @@
+{
+  "runId": "run-1797477251621-00178-us-273-perf-sdw-run-ship",
+  "specSlug": "00178-us-273-perf-sdw-run-ship-pr-dedupe-test-gates",
+  "status": "completed",
+  "statePath": ".sdw/state/run-1797477251621-00178-us-273-perf-sdw-run-ship.state.json",
+  "artifactsDir": ".sdw/state/00178-us-273-perf-sdw-run-ship-pr-dedupe-test-gates/run-1797477251621-00178-us-273-perf-sdw-run-ship",
+  "generatedAt": "2026-12-17T06:03:34.810Z",
+  "transcriptMode": "captured",
+  "inputs": [
+    ".sdw/state/00178-us-273-perf-sdw-run-ship-pr-dedupe-test-gates/run-1797477251621-00178-us-273-perf-sdw-run-ship/00178-us-273-perf-sdw-run-ship-pr-dedupe-test-gates-step-2.md",
+    ".sdw/state/00178-us-273-perf-sdw-run-ship-pr-dedupe-test-gates/run-1797477251621-00178-us-273-perf-sdw-run-ship/task-task-turbo.prompt.md",
+    ".sdw/state/00178-us-273-perf-sdw-run-ship-pr-dedupe-test-gates/run-1797477251621-00178-us-273-perf-sdw-run-ship/task-task-turbo.evidence.json",
+    ".sdw/state/retro-session-run-1797477251621-00178-us-273-perf-sdw-run-ship.md"
+  ],
+  "transcripts": [
+    {
+      "path": ".sdw/state/retro-session-run-1797477251621-00178-us-273-perf-sdw-run-ship.md",
+      "lines": 16,
+      "mode": "captured"
+    }
+  ],
+  "excludedInputs": [],
+  "artifacts": [
+    {
+      "path": ".sdw/state/00178-us-273-perf-sdw-run-ship-pr-dedupe-test-gates/run-1797477251621-00178-us-273-perf-sdw-run-ship/00178-us-273-perf-sdw-run-ship-pr-dedupe-test-gates-step-2.md",
+      "expectedBy": "steps.2.artifact",
+      "exists": true,
+      "bytes": 29384,
+      "lines": 214
+    },
+    {
+      "path": ".sdw/state/00178-us-273-perf-sdw-run-ship-pr-dedupe-test-gates/run-1797477251621-00178-us-273-perf-sdw-run-ship/task-task-turbo.prompt.md",
+      "expectedBy": "steps.4.tasks.task-turbo.promptPath",
+      "exists": true,
+      "bytes": 15990,
+      "lines": 158
+    },
+    {
+      "path": ".sdw/state/00178-us-273-perf-sdw-run-ship-pr-dedupe-test-gates/run-1797477251621-00178-us-273-perf-sdw-run-ship/task-task-turbo.evidence.json",
+      "expectedBy": "steps.4.tasks.task-turbo.evidencePath",
+      "exists": true,
+      "bytes": 4577,
+      "lines": 86
+    }
+  ],
+  "inspection": {
+    "artifacts": [
+      {
+        "path": ".sdw/state/00178-us-273-perf-sdw-run-ship-pr-dedupe-test-gates/run-1797477251621-00178-us-273-perf-sdw-run-ship/00178-us-273-perf-sdw-run-ship-pr-dedupe-test-gates-step-2.md",
+        "expectedBy": "steps.2.artifact",
+        "exists": true,
+        "bytes": 29384,
+        "lines": 214
+      },
+      {
+        "path": ".sdw/state/00178-us-273-perf-sdw-run-ship-pr-dedupe-test-gates/run-1797477251621-00178-us-273-perf-sdw-run-ship/task-task-turbo.prompt.md",
+        "expectedBy": "steps.4.tasks.task-turbo.promptPath",
+        "exists": true,
+        "bytes": 15990,
+        "lines": 158
+      },
+      {
+        "path": ".sdw/state/00178-us-273-perf-sdw-run-ship-pr-dedupe-test-gates/run-1797477251621-00178-us-273-perf-sdw-run-ship/task-task-turbo.evidence.json",
+        "expectedBy": "steps.4.tasks.task-turbo.evidencePath",
+        "exists": true,
+        "bytes": 4577,
+        "lines": 86
+      }
+    ],
+    "missingArtifacts": [],
+    "excludedInputs": [],
+    "inputs": [
+      ".sdw/state/00178-us-273-perf-sdw-run-ship-pr-dedupe-test-gates/run-1797477251621-00178-us-273-perf-sdw-run-ship/00178-us-273-perf-sdw-run-ship-pr-dedupe-test-gates-step-2.md",
+      ".sdw/state/00178-us-273-perf-sdw-run-ship-pr-dedupe-test-gates/run-1797477251621-00178-us-273-perf-sdw-run-ship/task-task-turbo.prompt.md",
+      ".sdw/state/00178-us-273-perf-sdw-run-ship-pr-dedupe-test-gates/run-1797477251621-00178-us-273-perf-sdw-run-ship/task-task-turbo.evidence.json",
+      ".sdw/state/retro-session-run-1797477251621-00178-us-273-perf-sdw-run-ship.md"
+    ]
+  },
+  "signals": {
+    "runId": "run-1797477251621-00178-us-273-perf-sdw-run-ship",
+    "timestamps": {
+      "createdAt": "2026-12-17T03:14:12.463Z",
+      "updatedAt": "2026-12-17T03:38:52.237Z",
+      "durationMs": 1479774,
+      "steps": [
+        {
+          "step": 1,
+          "name": "derivation",
+          "status": "skipped",
+          "startedAt": "2026-12-17T03:14:12.467Z",
+          "completedAt": "2026-12-17T03:14:12.469Z"
+        },
+        {
+          "step": 2,
+          "name": "refinement",
+          "status": "completed",
+          "startedAt": "2026-12-17T03:14:12.470Z",
+          "completedAt": "2026-12-17T03:14:21.710Z"
+        },
+        {
+          "step": 3,
+          "name": "dag_generation",
+          "status": "skipped",
+          "startedAt": null,
+          "completedAt": "2026-12-17T03:14:21.727Z"
+        },
+        {
+          "step": 4,
+          "name": "implementation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-17T03:31:07.572Z"
+        },
+        {
+          "step": 5,
+          "name": "scoring",
+          "status": "skipped",
+          "startedAt": null,
+          "completedAt": "2026-12-17T03:31:10.541Z"
+        },
+        {
+          "step": 6,
+          "name": "delivery_commit",
+          "status": "completed",
+          "startedAt": "2026-12-17T03:31:10.880Z",
+          "completedAt": "2026-12-17T03:31:11.027Z"
+        },
+        {
+          "step": 7,
+          "name": "code_review",
+          "status": "skipped",
+          "startedAt": null,
+          "completedAt": "2026-12-17T03:31:11.028Z"
+        },
+        {
+          "step": 8,
+          "name": "pr_preparation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-17T03:38:52.087Z"
+        }
+      ]
+    },
+    "retries": {
+      "scoreIterations": 0,
+      "reviewIterations": 0,
+      "reviewRounds": 2,
+      "dispatchAbandonments": 0,
+      "total": 2
+    },
+    "abandonedDispatches": [],
+    "scoreIterations": {
+      "score": null,
+      "minScore": null,
+      "passed": null,
+      "judgeScore": null,
+      "iteration": 0,
+      "ref": "#steps.5.output"
+    },
+    "gateRepairs": [],
+    "reviewFindings": {
+      "total": 0,
+      "open": 0,
+      "bySeverity": {},
+      "blockingCount": null,
+      "findings": []
+    },
+    "unresolvedThreads": {
+      "available": true,
+      "active": 0,
+      "resolved": 0,
+      "pending": []
+    },
+    "missingArtifacts": [],
+    "leftover_run": [],
+    "repeated_run_invocation": [],
+    "transcript_unreadable": []
+  },
+  "candidates": [],
+  "candidateContract": {
+    "fields": [
+      "id",
+      "title",
+      "severity",
+      "category",
+      "evidence",
+      "proposedChange"
+    ],
+    "severity": [
+      "critical",
+      "high",
+      "medium",
+      "low"
+    ],
+    "category": [
+      "memory",
+      "harness-directive",
+      "reviewer-standard",
+      "automated-check",
+      "navigation-pointer",
+      "no-op-deletion"
+    ],
+    "targetScope": [
+      "upstream",
+      "consumer"
+    ]
+  },
+  "candidateMode": null,
+  "suggestedSpecifications": [],
+  "upstreamIssues": [],
+  "warnings": [],
+  "outputs": {
+    "markdown": ".sdw/state/00178-us-273-perf-sdw-run-ship-pr-dedupe-test-gates/run-1797477251621-00178-us-273-perf-sdw-run-ship/run-1797477251621-00178-us-273-perf-sdw-run-ship.retro.md",
+    "json": ".sdw/state/00178-us-273-perf-sdw-run-ship-pr-dedupe-test-gates/run-1797477251621-00178-us-273-perf-sdw-run-ship/run-1797477251621-00178-us-273-perf-sdw-run-ship.retro.json"
+  }
+}

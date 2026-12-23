@@ -1,0 +1,29 @@
+{
+  "taskId": "task-3-impl",
+  "status": "success",
+  "acIds": ["AC11", "AC12", "AC13", "AC14", "AC15"],
+  "filesChanged": [],
+  "noChange": true,
+  "noChangeReason": "AC11-AC15 were already satisfied by the task-1-impl (0988ca5) and task-2-impl (48bceb7) production checkpoints in skills/sdw-batch/scripts/batch_queue.cjs: renderQueueTable renders only the in-memory manifest after existing saveManifest calls (AC11), formatStatus derives aligned #/Spec/Status/Mode/PR/Duration columns from existing item fields without mutating or persisting state (AC12), truncateSpec ellipsizes past the bounded 40-char Spec width while the sdw_batch.cjs --json path prints the raw manifest (AC13), missing PR/durationMs (and modeDecision) render exactly '-' (AC14), and the header sentence derives paused/in-progress/halted/completed/completed-with-errors wording from manifest status plus the first non-completed item (AC15). Independent verification this session: focused sdw_batch suite 44/44, custom boundary probes pass, full suite 1717 pass / 0 fail / 1 skipped. No production change was needed and none was made; the git tree is clean. AC17 docs sync is owned by task-4 and was deliberately not touched.",
+  "tests": [
+    {
+      "name": "focused sdw_batch suite (AC11-AC15 tests included)",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_batch.test.cjs",
+      "result": "exit 0; 44 tests, 44 pass / 0 fail / 0 skipped, including the five task-3 tests for AC11 (in-memory transition render, no manifest re-reads, exactly one batch manifest), AC12 (aligned columns, no mutation), AC13 (exact 39+ellipsis truncation, exact --json slug), AC14 (exact '-' PR/Duration/Mode cells), AC15 (exact header sentences for paused, in_progress, halted with and without error, completed, completed_with_errors)."
+    },
+    {
+      "name": "independent AC12-AC15 boundary probes",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node /tmp/opencode/probe-146.cjs",
+      "result": "exit 0; ALL PROBES PASS: 40-char slug retained verbatim, 41-char slug truncated to 39 chars + U+2026 and full slug absent from human output; legacy item missing all optional fields renders '-' in Mode/PR/Duration and 'unknown' status; frozen manifest input rendered without mutation (deep-equal before/after); already_implemented first item yields 'in progress: item 2/2' (first non-completed semantics); paused-with-all-completed degenerate case renders without crashing; static check confirms renderQueueTable and formatStatus contain no loadManifest/saveManifest/readFileSync/writeFileSync calls."
+    },
+    {
+      "name": "full test suite before reporting",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; npm test",
+      "result": "exit 0; 1718 tests, 1717 pass / 0 fail / 1 skipped (pre-existing skip), confirming AC1-AC10 and all unrelated suites are unregressed."
+    }
+  ],
+  "summary": "No production change: AC11-AC15 already implemented by task-1/2 checkpoints and independently re-verified (focused 44/44, boundary probes pass, full suite 1717/0/1). Invariants considered: producers remain only run/resume paths (createManifest, executeQueue, resumeBatch, finishFailure) via existing saveManifest calls, while status and transition renders stay read-only non-producers; ordering keys unchanged (newest batch-*.json by mtime in loadManifest, manifest item order/index/total, header keyed on first non-completed item with already_implemented treated as done, matching hasLaterOpenItem); legacy manifests missing modeDecision, PR fields, durationMs, or status render '-'/'unknown' placeholders with no migration and no new persisted fields; --json remains the byte-identical raw manifest. Sibling writers/consumers checked by repo grep: every saveManifest and loadManifest site (all inside skills/sdw-batch/scripts/batch_queue.cjs), every renderQueueTable/printSummary caller (runBatch init render, executeQueue transition renders, finishFailure continue-on-error render, terminal printSummary closing, already-finished resumeBatch), and the sole external formatStatus consumer (status case in skills/sdw-batch/scripts/sdw_batch.cjs:98); no other writer of the batch manifest exists. Differential/corpus check not applicable: no inference, mapping, parsing, or classification logic was changed (no code changed at all), diff count 0."
+}

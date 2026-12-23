@@ -1,0 +1,33 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": ["AC1", "AC2"],
+  "filesChanged": ["tests/sdw_harness_adapters.test.cjs"],
+  "tests": [
+    {
+      "name": "syntax check of the authored test file",
+      "status": "passed",
+      "command": "node --check tests/sdw_harness_adapters.test.cjs",
+      "result": "exit 0, no syntax errors (Node v22.23.5 via nvm use)"
+    },
+    {
+      "name": "focused red-phase run: 00133 AC1/AC2 tests plus reconciled 00091 AC3",
+      "status": "failed",
+      "command": "node --test tests/sdw_harness_adapters.test.cjs",
+      "result": "exit 1; 31 tests, 26 passed, 5 failed. Failures are the intended TDD red: 4 new 00133 tests (AC1 alias resolution, AC1 cursor-sdk consumer, AC2 env markers, AC2 fs markers) plus the reconciled 00091 AC3 test, each failing only because the registry does not exist yet (e.g. \"agy\" resolves to generic instead of antigravity, ~/.dsh/profiles resolves to generic instead of dsh). The pre-existing 26 tests still pass."
+    },
+    {
+      "name": "full suite before reporting",
+      "status": "failed",
+      "command": "npm test",
+      "result": "exit 1; 1448 tests, 1442 passed, 5 failed, 1 skipped. The only failures are the 5 intentional red tests in tests/sdw_harness_adapters.test.cjs; no collateral regression in any other suite."
+    },
+    {
+      "name": "sdw-rules doctor (regression guard for the remaining AC7)",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0; 15 skills verified with 0 violations"
+    }
+  ],
+  "summary": "Added red-phase tests for 00133 AC1 (all 17 canonical ids and aliases resolve to their documented canonical adapter, an alias dispatches with the canonical envelope, cursor-sdk resolves for the code-review workflow consumer, and unregistered names fall back to the exact generic envelope) and AC2 (per-adapter detection from only that adapter's env and filesystem markers for antigravity, dsh, claude-code, cursor-sdk, cursor, opencode and muse). Reconciled the 00091 AC3 assertions that spec 00133 supersedes (dsh is no longer env-only) and moved the superseded cursor-over-opencode collision assertions to 00133 AC3 ownership, so the impl task's suite is satisfiable."
+}

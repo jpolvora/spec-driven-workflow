@@ -1,0 +1,41 @@
+{
+  "batchId": "batch-1797184264145",
+  "createdAt": "2026-12-13T17:51:04.146Z",
+  "updatedAt": "2026-12-13T17:51:04.391Z",
+  "status": "halted",
+  "policy": {
+    "continueOnError": false,
+    "syncIndex": true,
+    "autoMerge": true
+  },
+  "total": 2,
+  "currentIndex": 0,
+  "queue": [
+    {
+      "index": 0,
+      "spec": ".sdw/specs/00125-us-182-ship-pr-resolution-llm-model-attribution.md",
+      "slug": "00125-us-182-ship-pr-resolution-llm-model-attribution",
+      "status": "failed",
+      "skipReason": null,
+      "runId": "run-1797184264190-00125-us-182-ship-pr-resolutio",
+      "deliveryCommit": null,
+      "branch": null,
+      "durationMs": 201,
+      "error": "sdw-run exited with code 1",
+      "harnessDigest": "bd4c39d2f28625c6d7d180a0641254262a957cbae7b32f83cd17cba0118f4373",
+      "harnessHead": "5da30b5b3b05e83b5bf468a98ccfa116319f9a33"
+    },
+    {
+      "index": 1,
+      "spec": ".sdw/specs/00124-us-179-llmconfig-xhigh-max-default-effort.md",
+      "slug": "00124-us-179-llmconfig-xhigh-max-default-effort",
+      "status": "pending",
+      "skipReason": null,
+      "runId": null,
+      "deliveryCommit": null,
+      "branch": null,
+      "durationMs": null,
+      "error": null
+    }
+  ]
+}

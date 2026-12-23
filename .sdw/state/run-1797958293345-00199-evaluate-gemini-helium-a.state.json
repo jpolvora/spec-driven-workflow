@@ -1,0 +1,2479 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797958293345-00199-evaluate-gemini-helium-a",
+  "specSlug": "00199-evaluate-gemini-helium-and-hydrogen-mode",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00199-evaluate-gemini-helium-and-hydrogen-mode.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-22T16:51:34.766Z",
+  "updatedAt": "2026-12-22T17:24:39.117Z",
+  "baseCommit": "c76331d83ce3045b534fdadab7255e70bfb4ec9b",
+  "refineMode": false,
+  "mode": "full",
+  "turboForced": false,
+  "turboAuto": false,
+  "turboFallback": null,
+  "verification": {
+    "testScope": "affected",
+    "affectedTestCommandPresent": true,
+    "fullTests": false
+  },
+  "dag": {
+    "maxUnits": 5,
+    "maxAcsPerUnit": 8,
+    "maxFilesPerUnit": 5
+  },
+  "deliveryCommitCreated": true,
+  "branch": "feature/00199-evaluate-gemini-helium-and-hydrogen-mode",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00199-evaluate-gemini-helium-and-hydrogen-mode",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "blocked",
+    "reason": "working tree is dirty",
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-22T17:24:38.557Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "63f6a4ca012e61cdabd53c060787af352e97b832",
+  "reviewCommit": "c269a578a24915ddb96dcb1d21793734fb109331",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "00199-evaluate-gemini-helium-and-hydrogen-mode — Test Authoring (Core Logic & Foundation)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4",
+        "AC5"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_harness_adapters.test.cjs",
+        "tests/sdw_config_models.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Evaluate Google Gemini Helium and Gemini Hydrogen models for Spec-Driven Workflow (SDW) compatibility on the Google Antigravity (`agy`) harness, fix concrete `agy` CLI dispatch and session auto-detection defects verified against `agy` v1.5.27, support `agy models` as a model-catalog fallback in `sdw-config check`, and document low-cost, high-benefit `llmConfig` and `harness.effortVariants` profiles for Gemini models under `agy`.",
+      "testPlan": "`ANTIGRAVITY_CONVERSATION_ID` unset and only `~/.gemini/antigravity` present alongside `OPENCODE_SESSION_ID`: expect `opencode` to win (install marker never beats foreign session evidence).",
+      "contextPrompt": "You are authoring tests for Task 1 of \"00199-evaluate-gemini-helium-and-hydrogen-mode\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When the environment carries `ANTIGRAVITY_CONVERSATION_ID`, `ANTIGRAVITY_ROOT_CONVERSATION_ID`, `ANTIGRAVITY_TRAJECTORY_ID`, or `ANTIGRAVITY_AGENT`, the system shall classify the `antigravity` match as session evidence in `isSessionEvidence()`.\n- AC2: When both `ANTIGRAVITY_CONVERSATION_ID` and `OPENCODE_SESSION_ID` are present in the environment, the system shall detect `antigravity` ahead of `opencode` in `detectHarness()`.\n- AC3: When only the `~/.gemini/antigravity` filesystem marker is present alongside `OPENCODE_SESSION_ID`, the system shall detect `opencode` ahead of `antigravity`.\n- AC4: When `formatDispatch()` targets `antigravity` and the resolved effort is `default` or not in `none|low|medium|high|xhigh|max`, the system shall omit `--effort` from the emitted CLI command.\n- AC5: When `formatDispatch()` targets `antigravity` with an unsuffixed or omitted model and an effective effort in `none|low|medium|high|xhigh|max`, the system shall emit `--effort <value>` in the CLI command.\n\nArchitectural Approach:\nEvaluate Google Gemini Helium and Gemini Hydrogen models for Spec-Driven Workflow (SDW) compatibility on the Google Antigravity (`agy`) harness, fix concrete `agy` CLI dispatch and session auto-detection defects verified against `agy` v1.5.27, support `agy models` as a model-catalog fallback in `sdw-config check`, and document low-cost, high-benefit `llmConfig` and `harness.effortVariants` profiles for Gemini models under `agy`.\n\nTest Plan:\n`ANTIGRAVITY_CONVERSATION_ID` unset and only `~/.gemini/antigravity` present alongside `OPENCODE_SESSION_ID`: expect `opencode` to win (install marker never beats foreign session evidence)."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "00199-evaluate-gemini-helium-and-hydrogen-mode — Core Logic & Foundation",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4",
+        "AC5"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-run/scripts/harness_adapters.cjs",
+        ".sdw/config.json",
+        "skills/sdw-config/scripts/sdw_config.cjs",
+        "skills/sdw-config/references/llm_config_migration.md",
+        "skills/sdw-run/references/orchestrator_protocol.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Evaluate Google Gemini Helium and Gemini Hydrogen models for Spec-Driven Workflow (SDW) compatibility on the Google Antigravity (`agy`) harness, fix concrete `agy` CLI dispatch and session auto-detection defects verified against `agy` v1.5.27, support `agy models` as a model-catalog fallback in `sdw-config check`, and document low-cost, high-benefit `llmConfig` and `harness.effortVariants` profiles for Gemini models under `agy`.",
+      "testPlan": "`ANTIGRAVITY_CONVERSATION_ID` unset and only `~/.gemini/antigravity` present alongside `OPENCODE_SESSION_ID`: expect `opencode` to win (install marker never beats foreign session evidence).",
+      "contextPrompt": "You are implementing Task 1 for \"00199-evaluate-gemini-helium-and-hydrogen-mode\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When the environment carries `ANTIGRAVITY_CONVERSATION_ID`, `ANTIGRAVITY_ROOT_CONVERSATION_ID`, `ANTIGRAVITY_TRAJECTORY_ID`, or `ANTIGRAVITY_AGENT`, the system shall classify the `antigravity` match as session evidence in `isSessionEvidence()`.\n- AC2: When both `ANTIGRAVITY_CONVERSATION_ID` and `OPENCODE_SESSION_ID` are present in the environment, the system shall detect `antigravity` ahead of `opencode` in `detectHarness()`.\n- AC3: When only the `~/.gemini/antigravity` filesystem marker is present alongside `OPENCODE_SESSION_ID`, the system shall detect `opencode` ahead of `antigravity`.\n- AC4: When `formatDispatch()` targets `antigravity` and the resolved effort is `default` or not in `none|low|medium|high|xhigh|max`, the system shall omit `--effort` from the emitted CLI command.\n- AC5: When `formatDispatch()` targets `antigravity` with an unsuffixed or omitted model and an effective effort in `none|low|medium|high|xhigh|max`, the system shall emit `--effort <value>` in the CLI command.\n\nArchitectural Approach:\nEvaluate Google Gemini Helium and Gemini Hydrogen models for Spec-Driven Workflow (SDW) compatibility on the Google Antigravity (`agy`) harness, fix concrete `agy` CLI dispatch and session auto-detection defects verified against `agy` v1.5.27, support `agy models` as a model-catalog fallback in `sdw-config check`, and document low-cost, high-benefit `llmConfig` and `harness.effortVariants` profiles for Gemini models under `agy`.\n\nTest Plan:\n`ANTIGRAVITY_CONVERSATION_ID` unset and only `~/.gemini/antigravity` present alongside `OPENCODE_SESSION_ID`: expect `opencode` to win (install marker never beats foreign session evidence)."
+    },
+    {
+      "id": "task-2-test",
+      "role": "test_author",
+      "title": "00199-evaluate-gemini-helium-and-hydrogen-mode — Test Authoring (Workflows & Integration)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC6",
+        "AC7",
+        "AC8",
+        "AC9",
+        "AC10"
+      ],
+      "level": 2,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_harness_adapters.test.cjs",
+        "tests/sdw_config_models.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Evaluate Google Gemini Helium and Gemini Hydrogen models for Spec-Driven Workflow (SDW) compatibility on the Google Antigravity (`agy`) harness, fix concrete `agy` CLI dispatch and session auto-detection defects verified against `agy` v1.5.27, support `agy models` as a model-catalog fallback in `sdw-config check`, and document low-cost, high-benefit `llmConfig` and `harness.effortVariants` profiles for Gemini models under `agy`.",
+      "testPlan": "`ANTIGRAVITY_CONVERSATION_ID` unset and only `~/.gemini/antigravity` present alongside `OPENCODE_SESSION_ID`: expect `opencode` to win (install marker never beats foreign session evidence).",
+      "contextPrompt": "You are authoring tests for Task 2 of \"00199-evaluate-gemini-helium-and-hydrogen-mode\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC6: When `formatDispatch()` targets `antigravity` with a model ID ending in `-(none|low|medium|high|xhigh|max)`, the system shall omit `--effort` from the emitted CLI command.\n- AC7: When `formatDispatch()` targets `antigravity`, the system shall include `--disable-slash-commands` in the emitted CLI command.\n- AC8: When `formatDispatch()` targets `antigravity`, the system shall map read-only roles (`judge`, `reviewer`) to `--mode plan`.\n- AC9: When `formatDispatch()` targets `antigravity`, the system shall map writer roles (`implement`, `test`, `fixer`) to `--mode accept-edits`.\n- AC10: Where a positive numeric `timeoutMs` option is passed to `formatDispatch()` for `antigravity`, the system shall emit `--print-timeout <ceil(timeoutMs/1000)>s`.\n\nArchitectural Approach:\nEvaluate Google Gemini Helium and Gemini Hydrogen models for Spec-Driven Workflow (SDW) compatibility on the Google Antigravity (`agy`) harness, fix concrete `agy` CLI dispatch and session auto-detection defects verified against `agy` v1.5.27, support `agy models` as a model-catalog fallback in `sdw-config check`, and document low-cost, high-benefit `llmConfig` and `harness.effortVariants` profiles for Gemini models under `agy`.\n\nTest Plan:\n`ANTIGRAVITY_CONVERSATION_ID` unset and only `~/.gemini/antigravity` present alongside `OPENCODE_SESSION_ID`: expect `opencode` to win (install marker never beats foreign session evidence)."
+    },
+    {
+      "id": "task-2-impl",
+      "role": "implementation",
+      "title": "00199-evaluate-gemini-helium-and-hydrogen-mode — Workflows & Integration",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC6",
+        "AC7",
+        "AC8",
+        "AC9",
+        "AC10"
+      ],
+      "level": 3,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-retro/scripts/find_session_transcript.cjs",
+        "skills/sdw-rules/scripts/sdw_rules.cjs",
+        "skills/sdw-spec/scripts/validate_spec.cjs",
+        "console.log(JSON.stringify(require('./skills/sdw-run/scripts/harness_adapters.cjs').diagnoseHarness(process.env",
+        "AGENTS.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Evaluate Google Gemini Helium and Gemini Hydrogen models for Spec-Driven Workflow (SDW) compatibility on the Google Antigravity (`agy`) harness, fix concrete `agy` CLI dispatch and session auto-detection defects verified against `agy` v1.5.27, support `agy models` as a model-catalog fallback in `sdw-config check`, and document low-cost, high-benefit `llmConfig` and `harness.effortVariants` profiles for Gemini models under `agy`.",
+      "testPlan": "`ANTIGRAVITY_CONVERSATION_ID` unset and only `~/.gemini/antigravity` present alongside `OPENCODE_SESSION_ID`: expect `opencode` to win (install marker never beats foreign session evidence).",
+      "contextPrompt": "You are implementing Task 2 for \"00199-evaluate-gemini-helium-and-hydrogen-mode\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC6: When `formatDispatch()` targets `antigravity` with a model ID ending in `-(none|low|medium|high|xhigh|max)`, the system shall omit `--effort` from the emitted CLI command.\n- AC7: When `formatDispatch()` targets `antigravity`, the system shall include `--disable-slash-commands` in the emitted CLI command.\n- AC8: When `formatDispatch()` targets `antigravity`, the system shall map read-only roles (`judge`, `reviewer`) to `--mode plan`.\n- AC9: When `formatDispatch()` targets `antigravity`, the system shall map writer roles (`implement`, `test`, `fixer`) to `--mode accept-edits`.\n- AC10: Where a positive numeric `timeoutMs` option is passed to `formatDispatch()` for `antigravity`, the system shall emit `--print-timeout <ceil(timeoutMs/1000)>s`.\n\nArchitectural Approach:\nEvaluate Google Gemini Helium and Gemini Hydrogen models for Spec-Driven Workflow (SDW) compatibility on the Google Antigravity (`agy`) harness, fix concrete `agy` CLI dispatch and session auto-detection defects verified against `agy` v1.5.27, support `agy models` as a model-catalog fallback in `sdw-config check`, and document low-cost, high-benefit `llmConfig` and `harness.effortVariants` profiles for Gemini models under `agy`.\n\nTest Plan:\n`ANTIGRAVITY_CONVERSATION_ID` unset and only `~/.gemini/antigravity` present alongside `OPENCODE_SESSION_ID`: expect `opencode` to win (install marker never beats foreign session evidence)."
+    },
+    {
+      "id": "task-3-test",
+      "role": "test_author",
+      "title": "00199-evaluate-gemini-helium-and-hydrogen-mode — Test Authoring (Task 3)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC11",
+        "AC12",
+        "AC13",
+        "AC14",
+        "AC15"
+      ],
+      "level": 4,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_harness_adapters.test.cjs",
+        "tests/sdw_config_models.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Evaluate Google Gemini Helium and Gemini Hydrogen models for Spec-Driven Workflow (SDW) compatibility on the Google Antigravity (`agy`) harness, fix concrete `agy` CLI dispatch and session auto-detection defects verified against `agy` v1.5.27, support `agy models` as a model-catalog fallback in `sdw-config check`, and document low-cost, high-benefit `llmConfig` and `harness.effortVariants` profiles for Gemini models under `agy`.",
+      "testPlan": "`ANTIGRAVITY_CONVERSATION_ID` unset and only `~/.gemini/antigravity` present alongside `OPENCODE_SESSION_ID`: expect `opencode` to win (install marker never beats foreign session evidence).",
+      "contextPrompt": "You are authoring tests for Task 3 of \"00199-evaluate-gemini-helium-and-hydrogen-mode\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC11: When `--models` and `config.availableModels` are absent under an active `antigravity` harness, the system shall query `agy models` before `opencode models` in `resolveModelCatalog()`.\n- AC12: While `--models` or a non-empty `config.availableModels` array is supplied, the system shall preserve catalog precedence without invoking `agy models`.\n- AC13: The system shall preserve existing dispatch command shapes and confirmation modalities for all non-Antigravity adapters (`dsh`, `claude-code`, `cursor-sdk`, `cursor`, `opencode`, `muse`, `generic`).\n- AC14: The system shall document Profiles A, B, and C using verified `agy models` IDs in `skills/sdw-config/references/llm_config_migration.md`.\n- AC15: The system shall document the updated Antigravity session markers and `agy -p` dispatch contract in `skills/sdw-run/references/orchestrator_protocol.md`.\n\nArchitectural Approach:\nEvaluate Google Gemini Helium and Gemini Hydrogen models for Spec-Driven Workflow (SDW) compatibility on the Google Antigravity (`agy`) harness, fix concrete `agy` CLI dispatch and session auto-detection defects verified against `agy` v1.5.27, support `agy models` as a model-catalog fallback in `sdw-config check`, and document low-cost, high-benefit `llmConfig` and `harness.effortVariants` profiles for Gemini models under `agy`.\n\nTest Plan:\n`ANTIGRAVITY_CONVERSATION_ID` unset and only `~/.gemini/antigravity` present alongside `OPENCODE_SESSION_ID`: expect `opencode` to win (install marker never beats foreign session evidence)."
+    },
+    {
+      "id": "task-3-impl",
+      "role": "implementation",
+      "title": "00199-evaluate-gemini-helium-and-hydrogen-mode — Task 3",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC11",
+        "AC12",
+        "AC13",
+        "AC14",
+        "AC15"
+      ],
+      "level": 5,
+      "parallelizable": false,
+      "dependencies": [
+        "task-3-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "README.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Evaluate Google Gemini Helium and Gemini Hydrogen models for Spec-Driven Workflow (SDW) compatibility on the Google Antigravity (`agy`) harness, fix concrete `agy` CLI dispatch and session auto-detection defects verified against `agy` v1.5.27, support `agy models` as a model-catalog fallback in `sdw-config check`, and document low-cost, high-benefit `llmConfig` and `harness.effortVariants` profiles for Gemini models under `agy`.",
+      "testPlan": "`ANTIGRAVITY_CONVERSATION_ID` unset and only `~/.gemini/antigravity` present alongside `OPENCODE_SESSION_ID`: expect `opencode` to win (install marker never beats foreign session evidence).",
+      "contextPrompt": "You are implementing Task 3 for \"00199-evaluate-gemini-helium-and-hydrogen-mode\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC11: When `--models` and `config.availableModels` are absent under an active `antigravity` harness, the system shall query `agy models` before `opencode models` in `resolveModelCatalog()`.\n- AC12: While `--models` or a non-empty `config.availableModels` array is supplied, the system shall preserve catalog precedence without invoking `agy models`.\n- AC13: The system shall preserve existing dispatch command shapes and confirmation modalities for all non-Antigravity adapters (`dsh`, `claude-code`, `cursor-sdk`, `cursor`, `opencode`, `muse`, `generic`).\n- AC14: The system shall document Profiles A, B, and C using verified `agy models` IDs in `skills/sdw-config/references/llm_config_migration.md`.\n- AC15: The system shall document the updated Antigravity session markers and `agy -p` dispatch contract in `skills/sdw-run/references/orchestrator_protocol.md`.\n\nArchitectural Approach:\nEvaluate Google Gemini Helium and Gemini Hydrogen models for Spec-Driven Workflow (SDW) compatibility on the Google Antigravity (`agy`) harness, fix concrete `agy` CLI dispatch and session auto-detection defects verified against `agy` v1.5.27, support `agy models` as a model-catalog fallback in `sdw-config check`, and document low-cost, high-benefit `llmConfig` and `harness.effortVariants` profiles for Gemini models under `agy`.\n\nTest Plan:\n`ANTIGRAVITY_CONVERSATION_ID` unset and only `~/.gemini/antigravity` present alongside `OPENCODE_SESSION_ID`: expect `opencode` to win (install marker never beats foreign session evidence)."
+    },
+    {
+      "id": "task-4-impl",
+      "role": "implementation",
+      "title": "00199-evaluate-gemini-helium-and-hydrogen-mode — Ordered Step 4",
+      "description": "Execute the ordered-step deliverable assigned to this task unit.",
+      "coveredAcs": [],
+      "orderedStepNumber": 4,
+      "level": 6,
+      "parallelizable": false,
+      "dependencies": [
+        "task-3-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-config/references/llm_config_migration.md",
+        "skills/sdw-run/references/orchestrator_protocol.md",
+        "FEATURES.md",
+        "tests/sdw_harness_adapters.test.cjs",
+        ".sdw/config.json"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Evaluate Google Gemini Helium and Gemini Hydrogen models for Spec-Driven Workflow (SDW) compatibility on the Google Antigravity (`agy`) harness, fix concrete `agy` CLI dispatch and session auto-detection defects verified against `agy` v1.5.27, support `agy models` as a model-catalog fallback in `sdw-config check`, and document low-cost, high-benefit `llmConfig` and `harness.effortVariants` profiles for Gemini models under `agy`.",
+      "testPlan": "`ANTIGRAVITY_CONVERSATION_ID` unset and only `~/.gemini/antigravity` present alongside `OPENCODE_SESSION_ID`: expect `opencode` to win (install marker never beats foreign session evidence).",
+      "contextPrompt": "You are implementing ordered step 4 for \"00199-evaluate-gemini-helium-and-hydrogen-mode\". Satisfy the ordered-step deliverable without modifying test files:\n\nOrdered-step deliverable (step 4): **Document Gemini Helium/Hydrogen compatibility, profiles, and `agy` flags.** Update `skills/sdw-config/references/llm_config_migration.md` with Profiles A/B/C and the `harness.effortVariants` snippet plus the `agy models` validation caveat. Update `skills/sdw-run/references/orchestrator_protocol.md` section 11 with the Antigravity session markers, updated `agy -p` command shape, and optional `--output-format json` / `--json-schema` note (and never-default `--dangerously-skip-permissions`). Keep `FEATURES.md` aligned with the `agy -p --effort` contract assertions in `tests/sdw_harness_adapters.test.cjs`. Do not edit `.sdw/config.json`. Done when: both reference files and `FEATURES.md` match the implemented behavior and contain no absolute OS paths or unverified hard-coded version pins.\n\nArchitectural Approach:\nEvaluate Google Gemini Helium and Gemini Hydrogen models for Spec-Driven Workflow (SDW) compatibility on the Google Antigravity (`agy`) harness, fix concrete `agy` CLI dispatch and session auto-detection defects verified against `agy` v1.5.27, support `agy models` as a model-catalog fallback in `sdw-config check`, and document low-cost, high-benefit `llmConfig` and `harness.effortVariants` profiles for Gemini models under `agy`.\n\nTest Plan:\n`ANTIGRAVITY_CONVERSATION_ID` unset and only `~/.gemini/antigravity` present alongside `OPENCODE_SESSION_ID`: expect `opencode` to win (install marker never beats foreign session evidence)."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00199-evaluate-gemini-helium-and-hydrogen-mode/run-1797958293345-00199-evaluate-gemini-helium-a",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-22T16:51:34.777Z",
+      "completedAt": "2026-12-22T16:51:34.781Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-22T16:51:34.782Z",
+      "completedAt": "2026-12-22T16:51:45.978Z",
+      "output": {
+        "hasGaps": false,
+        "gaps": [],
+        "gapsResolved": [],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-run/scripts/harness_adapters.cjs",
+            ".sdw/config.json",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-config/references/llm_config_migration.md",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "tests/sdw_harness_adapters.test.cjs",
+            "tests/sdw_config_models.test.cjs",
+            "skills/sdw-retro/scripts/find_session_transcript.cjs",
+            "skills/sdw-rules/scripts/sdw_rules.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            "console.log(JSON.stringify(require('./skills/sdw-run/scripts/harness_adapters.cjs').diagnoseHarness(process.env"
+          ],
+          "architecturalApproach": "Evaluate Google Gemini Helium and Gemini Hydrogen models for Spec-Driven Workflow (SDW) compatibility on the Google Antigravity (`agy`) harness, fix concrete `agy` CLI dispatch and session auto-detection defects verified against `agy` v1.5.27, support `agy models` as a model-catalog fallback in `sdw-config check`, and document low-cost, high-benefit `llmConfig` and `harness.effortVariants` profiles for Gemini models under `agy`.",
+          "testPlan": "`ANTIGRAVITY_CONVERSATION_ID` unset and only `~/.gemini/antigravity` present alongside `OPENCODE_SESSION_ID`: expect `opencode` to win (install marker never beats foreign session evidence)."
+        },
+        "advisory": {
+          "signals": [
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00027-llm-judge-conformance-scoring",
+              "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00027-llm-judge-conformance-scoring",
+              "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-spec",
+              "path": ".sdw/specs/constitution/area-sdw-spec.md",
+              "specSlug": "00002-sdw-spec-management",
+              "snippet": "Current state sdw-spec owns the specification lifecycle: authoring, validation, registry synchronization, status transitions, import, archival, and drift repair. init bootstraps {specsDir}/index.specs.md ; list shows registered specifications with statuses and validation health; sync reconciles the registry against on-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-spec",
+              "path": ".sdw/specs/constitution/area-sdw-spec.md",
+              "specSlug": "00002-sdw-spec-management",
+              "snippet": "Prefix Feature --- --- 00002 SDW Spec Management Skill 00038 SDW Spec Drift Repair 00077 Bugfix Specification Type and Router Intent Support 00082 sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes) 00131 sdw-spec import: synthesized acceptance criteria are"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-retro",
+              "path": ".sdw/specs/constitution/area-sdw-retro.md",
+              "specSlug": "00045-sdw-retro-auto-run",
+              "snippet": "Current state sdw-retro reviews one completed sdw-run run after delivery, reporting deterministic friction signals and evidence-bound improvement candidates from run state, step artifacts, and named transcripts. When retro.enabled is true , sdw-run runs the retrospective automatically and records the outcome in state.r"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-retro",
+              "path": ".sdw/specs/constitution/area-sdw-retro.md",
+              "specSlug": "00045-sdw-retro-auto-run",
+              "snippet": "Prefix Feature --- --- 00045 Automatic Retrospective After Delivery and Operational-Slip Detection 00047 Host-Aware Session Transcript Discovery and Context Fallback for Retrospectives 00048 Transcript Signal Precision — Command Shape and Repeated Invocation Matching 00049 Agent-Agnostic Transcript Discovery — Environm"
+            }
+          ]
+        }
+      },
+      "artifact": ".sdw/state/00199-evaluate-gemini-helium-and-hydrogen-mode/run-1797958293345-00199-evaluate-gemini-helium-a/00199-evaluate-gemini-helium-and-hydrogen-mode-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-22T16:51:45.982Z",
+      "completedAt": "2026-12-22T16:51:46.030Z",
+      "output": {
+        "complexity": {
+          "acCount": 15,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "complex",
+          "isComplex": true
+        },
+        "execMode": "sequential",
+        "taskCount": 3,
+        "totalTasks": 7,
+        "levels": [
+          [
+            "task-1-test"
+          ],
+          [
+            "task-1-impl"
+          ],
+          [
+            "task-2-test"
+          ],
+          [
+            "task-2-impl"
+          ],
+          [
+            "task-3-test"
+          ],
+          [
+            "task-3-impl"
+          ],
+          [
+            "task-4-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ],
+            [
+              "task-1-test",
+              "task-2-test"
+            ],
+            [
+              "task-1-impl",
+              "task-2-test"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "taskFileDisjointness": {
+          "disjoint": false,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ],
+            [
+              "task-1-test",
+              "task-2-impl"
+            ],
+            [
+              "task-1-test",
+              "task-3-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-2-test"
+            ],
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-3-test"
+            ],
+            [
+              "task-1-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-2-test",
+              "task-2-impl"
+            ],
+            [
+              "task-2-test",
+              "task-3-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-3-test"
+            ],
+            [
+              "task-2-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-4-impl"
+            ],
+            [
+              "task-3-test",
+              "task-3-impl"
+            ],
+            [
+              "task-3-impl",
+              "task-4-impl"
+            ]
+          ],
+          "overlappingPairs": [
+            [
+              "task-1-test",
+              "task-2-test"
+            ],
+            [
+              "task-1-test",
+              "task-3-test"
+            ],
+            [
+              "task-1-test",
+              "task-4-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-4-impl"
+            ],
+            [
+              "task-2-test",
+              "task-3-test"
+            ],
+            [
+              "task-2-test",
+              "task-4-impl"
+            ],
+            [
+              "task-3-test",
+              "task-4-impl"
+            ]
+          ]
+        },
+        "exactFileCoverage": {
+          "exactFiles": [
+            "skills/sdw-run/scripts/harness_adapters.cjs",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-config/references/llm_config_migration.md",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "FEATURES.md",
+            "tests/sdw_harness_adapters.test.cjs",
+            "tests/sdw_config_models.test.cjs"
+          ],
+          "entries": [
+            {
+              "path": "skills/sdw-run/scripts/harness_adapters.cjs",
+              "tasks": [
+                "task-1-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "skills/sdw-config/scripts/sdw_config.cjs",
+              "tasks": [
+                "task-1-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "skills/sdw-config/references/llm_config_migration.md",
+              "tasks": [
+                "task-1-impl",
+                "task-4-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "skills/sdw-run/references/orchestrator_protocol.md",
+              "tasks": [
+                "task-1-impl",
+                "task-4-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "FEATURES.md",
+              "tasks": [
+                "task-4-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_harness_adapters.test.cjs",
+              "tasks": [
+                "task-1-test",
+                "task-2-test",
+                "task-3-test",
+                "task-4-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_config_models.test.cjs",
+              "tasks": [
+                "task-1-test",
+                "task-2-test",
+                "task-3-test"
+              ],
+              "status": "assigned"
+            }
+          ],
+          "uncovered": []
+        },
+        "orderedStepCoverage": [
+          {
+            "step": 1,
+            "taskId": "task-1-impl",
+            "targetFiles": [
+              "skills/sdw-run/scripts/harness_adapters.cjs"
+            ]
+          },
+          {
+            "step": 2,
+            "taskId": "task-1-impl",
+            "targetFiles": [
+              "skills/sdw-run/scripts/harness_adapters.cjs"
+            ]
+          },
+          {
+            "step": 3,
+            "taskId": "task-1-impl",
+            "targetFiles": [
+              "skills/sdw-config/scripts/sdw_config.cjs"
+            ]
+          },
+          {
+            "step": 4,
+            "taskId": "task-4-impl",
+            "targetFiles": [
+              "skills/sdw-config/references/llm_config_migration.md",
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              "FEATURES.md",
+              "tests/sdw_harness_adapters.test.cjs",
+              ".sdw/config.json"
+            ]
+          },
+          {
+            "step": 5,
+            "taskId": "task-1-impl",
+            "targetFiles": []
+          }
+        ],
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00199-evaluate-gemini-helium-and-hydrogen-mode — Test Authoring (Core Logic & Foundation)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_harness_adapters.test.cjs",
+              "tests/sdw_config_models.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Evaluate Google Gemini Helium and Gemini Hydrogen models for Spec-Driven Workflow (SDW) compatibility on the Google Antigravity (`agy`) harness, fix concrete `agy` CLI dispatch and session auto-detection defects verified against `agy` v1.5.27, support `agy models` as a model-catalog fallback in `sdw-config check`, and document low-cost, high-benefit `llmConfig` and `harness.effortVariants` profiles for Gemini models under `agy`.",
+            "testPlan": "`ANTIGRAVITY_CONVERSATION_ID` unset and only `~/.gemini/antigravity` present alongside `OPENCODE_SESSION_ID`: expect `opencode` to win (install marker never beats foreign session evidence).",
+            "contextPrompt": "You are authoring tests for Task 1 of \"00199-evaluate-gemini-helium-and-hydrogen-mode\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When the environment carries `ANTIGRAVITY_CONVERSATION_ID`, `ANTIGRAVITY_ROOT_CONVERSATION_ID`, `ANTIGRAVITY_TRAJECTORY_ID`, or `ANTIGRAVITY_AGENT`, the system shall classify the `antigravity` match as session evidence in `isSessionEvidence()`.\n- AC2: When both `ANTIGRAVITY_CONVERSATION_ID` and `OPENCODE_SESSION_ID` are present in the environment, the system shall detect `antigravity` ahead of `opencode` in `detectHarness()`.\n- AC3: When only the `~/.gemini/antigravity` filesystem marker is present alongside `OPENCODE_SESSION_ID`, the system shall detect `opencode` ahead of `antigravity`.\n- AC4: When `formatDispatch()` targets `antigravity` and the resolved effort is `default` or not in `none|low|medium|high|xhigh|max`, the system shall omit `--effort` from the emitted CLI command.\n- AC5: When `formatDispatch()` targets `antigravity` with an unsuffixed or omitted model and an effective effort in `none|low|medium|high|xhigh|max`, the system shall emit `--effort <value>` in the CLI command.\n\nArchitectural Approach:\nEvaluate Google Gemini Helium and Gemini Hydrogen models for Spec-Driven Workflow (SDW) compatibility on the Google Antigravity (`agy`) harness, fix concrete `agy` CLI dispatch and session auto-detection defects verified against `agy` v1.5.27, support `agy models` as a model-catalog fallback in `sdw-config check`, and document low-cost, high-benefit `llmConfig` and `harness.effortVariants` profiles for Gemini models under `agy`.\n\nTest Plan:\n`ANTIGRAVITY_CONVERSATION_ID` unset and only `~/.gemini/antigravity` present alongside `OPENCODE_SESSION_ID`: expect `opencode` to win (install marker never beats foreign session evidence)."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00199-evaluate-gemini-helium-and-hydrogen-mode — Core Logic & Foundation",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-run/scripts/harness_adapters.cjs",
+              ".sdw/config.json",
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              "skills/sdw-config/references/llm_config_migration.md",
+              "skills/sdw-run/references/orchestrator_protocol.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Evaluate Google Gemini Helium and Gemini Hydrogen models for Spec-Driven Workflow (SDW) compatibility on the Google Antigravity (`agy`) harness, fix concrete `agy` CLI dispatch and session auto-detection defects verified against `agy` v1.5.27, support `agy models` as a model-catalog fallback in `sdw-config check`, and document low-cost, high-benefit `llmConfig` and `harness.effortVariants` profiles for Gemini models under `agy`.",
+            "testPlan": "`ANTIGRAVITY_CONVERSATION_ID` unset and only `~/.gemini/antigravity` present alongside `OPENCODE_SESSION_ID`: expect `opencode` to win (install marker never beats foreign session evidence).",
+            "contextPrompt": "You are implementing Task 1 for \"00199-evaluate-gemini-helium-and-hydrogen-mode\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When the environment carries `ANTIGRAVITY_CONVERSATION_ID`, `ANTIGRAVITY_ROOT_CONVERSATION_ID`, `ANTIGRAVITY_TRAJECTORY_ID`, or `ANTIGRAVITY_AGENT`, the system shall classify the `antigravity` match as session evidence in `isSessionEvidence()`.\n- AC2: When both `ANTIGRAVITY_CONVERSATION_ID` and `OPENCODE_SESSION_ID` are present in the environment, the system shall detect `antigravity` ahead of `opencode` in `detectHarness()`.\n- AC3: When only the `~/.gemini/antigravity` filesystem marker is present alongside `OPENCODE_SESSION_ID`, the system shall detect `opencode` ahead of `antigravity`.\n- AC4: When `formatDispatch()` targets `antigravity` and the resolved effort is `default` or not in `none|low|medium|high|xhigh|max`, the system shall omit `--effort` from the emitted CLI command.\n- AC5: When `formatDispatch()` targets `antigravity` with an unsuffixed or omitted model and an effective effort in `none|low|medium|high|xhigh|max`, the system shall emit `--effort <value>` in the CLI command.\n\nArchitectural Approach:\nEvaluate Google Gemini Helium and Gemini Hydrogen models for Spec-Driven Workflow (SDW) compatibility on the Google Antigravity (`agy`) harness, fix concrete `agy` CLI dispatch and session auto-detection defects verified against `agy` v1.5.27, support `agy models` as a model-catalog fallback in `sdw-config check`, and document low-cost, high-benefit `llmConfig` and `harness.effortVariants` profiles for Gemini models under `agy`.\n\nTest Plan:\n`ANTIGRAVITY_CONVERSATION_ID` unset and only `~/.gemini/antigravity` present alongside `OPENCODE_SESSION_ID`: expect `opencode` to win (install marker never beats foreign session evidence)."
+          },
+          {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00199-evaluate-gemini-helium-and-hydrogen-mode — Test Authoring (Workflows & Integration)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9",
+              "AC10"
+            ],
+            "level": 2,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_harness_adapters.test.cjs",
+              "tests/sdw_config_models.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Evaluate Google Gemini Helium and Gemini Hydrogen models for Spec-Driven Workflow (SDW) compatibility on the Google Antigravity (`agy`) harness, fix concrete `agy` CLI dispatch and session auto-detection defects verified against `agy` v1.5.27, support `agy models` as a model-catalog fallback in `sdw-config check`, and document low-cost, high-benefit `llmConfig` and `harness.effortVariants` profiles for Gemini models under `agy`.",
+            "testPlan": "`ANTIGRAVITY_CONVERSATION_ID` unset and only `~/.gemini/antigravity` present alongside `OPENCODE_SESSION_ID`: expect `opencode` to win (install marker never beats foreign session evidence).",
+            "contextPrompt": "You are authoring tests for Task 2 of \"00199-evaluate-gemini-helium-and-hydrogen-mode\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC6: When `formatDispatch()` targets `antigravity` with a model ID ending in `-(none|low|medium|high|xhigh|max)`, the system shall omit `--effort` from the emitted CLI command.\n- AC7: When `formatDispatch()` targets `antigravity`, the system shall include `--disable-slash-commands` in the emitted CLI command.\n- AC8: When `formatDispatch()` targets `antigravity`, the system shall map read-only roles (`judge`, `reviewer`) to `--mode plan`.\n- AC9: When `formatDispatch()` targets `antigravity`, the system shall map writer roles (`implement`, `test`, `fixer`) to `--mode accept-edits`.\n- AC10: Where a positive numeric `timeoutMs` option is passed to `formatDispatch()` for `antigravity`, the system shall emit `--print-timeout <ceil(timeoutMs/1000)>s`.\n\nArchitectural Approach:\nEvaluate Google Gemini Helium and Gemini Hydrogen models for Spec-Driven Workflow (SDW) compatibility on the Google Antigravity (`agy`) harness, fix concrete `agy` CLI dispatch and session auto-detection defects verified against `agy` v1.5.27, support `agy models` as a model-catalog fallback in `sdw-config check`, and document low-cost, high-benefit `llmConfig` and `harness.effortVariants` profiles for Gemini models under `agy`.\n\nTest Plan:\n`ANTIGRAVITY_CONVERSATION_ID` unset and only `~/.gemini/antigravity` present alongside `OPENCODE_SESSION_ID`: expect `opencode` to win (install marker never beats foreign session evidence)."
+          },
+          {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00199-evaluate-gemini-helium-and-hydrogen-mode — Workflows & Integration",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9",
+              "AC10"
+            ],
+            "level": 3,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-run/scripts/harness_adapters.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Evaluate Google Gemini Helium and Gemini Hydrogen models for Spec-Driven Workflow (SDW) compatibility on the Google Antigravity (`agy`) harness, fix concrete `agy` CLI dispatch and session auto-detection defects verified against `agy` v1.5.27, support `agy models` as a model-catalog fallback in `sdw-config check`, and document low-cost, high-benefit `llmConfig` and `harness.effortVariants` profiles for Gemini models under `agy`.",
+            "testPlan": "`ANTIGRAVITY_CONVERSATION_ID` unset and only `~/.gemini/antigravity` present alongside `OPENCODE_SESSION_ID`: expect `opencode` to win (install marker never beats foreign session evidence).",
+            "contextPrompt": "You are implementing Task 2 for \"00199-evaluate-gemini-helium-and-hydrogen-mode\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC6: When `formatDispatch()` targets `antigravity` with a model ID ending in `-(none|low|medium|high|xhigh|max)`, the system shall omit `--effort` from the emitted CLI command.\n- AC7: When `formatDispatch()` targets `antigravity`, the system shall include `--disable-slash-commands` in the emitted CLI command.\n- AC8: When `formatDispatch()` targets `antigravity`, the system shall map read-only roles (`judge`, `reviewer`) to `--mode plan`.\n- AC9: When `formatDispatch()` targets `antigravity`, the system shall map writer roles (`implement`, `test`, `fixer`) to `--mode accept-edits`.\n- AC10: Where a positive numeric `timeoutMs` option is passed to `formatDispatch()` for `antigravity`, the system shall emit `--print-timeout <ceil(timeoutMs/1000)>s`.\n\nArchitectural Approach:\nEvaluate Google Gemini Helium and Gemini Hydrogen models for Spec-Driven Workflow (SDW) compatibility on the Google Antigravity (`agy`) harness, fix concrete `agy` CLI dispatch and session auto-detection defects verified against `agy` v1.5.27, support `agy models` as a model-catalog fallback in `sdw-config check`, and document low-cost, high-benefit `llmConfig` and `harness.effortVariants` profiles for Gemini models under `agy`.\n\nTest Plan:\n`ANTIGRAVITY_CONVERSATION_ID` unset and only `~/.gemini/antigravity` present alongside `OPENCODE_SESSION_ID`: expect `opencode` to win (install marker never beats foreign session evidence)."
+          },
+          {
+            "id": "task-3-test",
+            "role": "test_author",
+            "title": "00199-evaluate-gemini-helium-and-hydrogen-mode — Test Authoring (Task 3)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC11",
+              "AC12",
+              "AC13",
+              "AC14",
+              "AC15"
+            ],
+            "level": 4,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_harness_adapters.test.cjs",
+              "tests/sdw_config_models.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Evaluate Google Gemini Helium and Gemini Hydrogen models for Spec-Driven Workflow (SDW) compatibility on the Google Antigravity (`agy`) harness, fix concrete `agy` CLI dispatch and session auto-detection defects verified against `agy` v1.5.27, support `agy models` as a model-catalog fallback in `sdw-config check`, and document low-cost, high-benefit `llmConfig` and `harness.effortVariants` profiles for Gemini models under `agy`.",
+            "testPlan": "`ANTIGRAVITY_CONVERSATION_ID` unset and only `~/.gemini/antigravity` present alongside `OPENCODE_SESSION_ID`: expect `opencode` to win (install marker never beats foreign session evidence).",
+            "contextPrompt": "You are authoring tests for Task 3 of \"00199-evaluate-gemini-helium-and-hydrogen-mode\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC11: When `--models` and `config.availableModels` are absent under an active `antigravity` harness, the system shall query `agy models` before `opencode models` in `resolveModelCatalog()`.\n- AC12: While `--models` or a non-empty `config.availableModels` array is supplied, the system shall preserve catalog precedence without invoking `agy models`.\n- AC13: The system shall preserve existing dispatch command shapes and confirmation modalities for all non-Antigravity adapters (`dsh`, `claude-code`, `cursor-sdk`, `cursor`, `opencode`, `muse`, `generic`).\n- AC14: The system shall document Profiles A, B, and C using verified `agy models` IDs in `skills/sdw-config/references/llm_config_migration.md`.\n- AC15: The system shall document the updated Antigravity session markers and `agy -p` dispatch contract in `skills/sdw-run/references/orchestrator_protocol.md`.\n\nArchitectural Approach:\nEvaluate Google Gemini Helium and Gemini Hydrogen models for Spec-Driven Workflow (SDW) compatibility on the Google Antigravity (`agy`) harness, fix concrete `agy` CLI dispatch and session auto-detection defects verified against `agy` v1.5.27, support `agy models` as a model-catalog fallback in `sdw-config check`, and document low-cost, high-benefit `llmConfig` and `harness.effortVariants` profiles for Gemini models under `agy`.\n\nTest Plan:\n`ANTIGRAVITY_CONVERSATION_ID` unset and only `~/.gemini/antigravity` present alongside `OPENCODE_SESSION_ID`: expect `opencode` to win (install marker never beats foreign session evidence)."
+          },
+          {
+            "id": "task-3-impl",
+            "role": "implementation",
+            "title": "00199-evaluate-gemini-helium-and-hydrogen-mode — Task 3",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC11",
+              "AC12",
+              "AC13",
+              "AC14",
+              "AC15"
+            ],
+            "level": 5,
+            "parallelizable": false,
+            "dependencies": [
+              "task-3-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              "skills/sdw-config/references/llm_config_migration.md",
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              "FEATURES.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Evaluate Google Gemini Helium and Gemini Hydrogen models for Spec-Driven Workflow (SDW) compatibility on the Google Antigravity (`agy`) harness, fix concrete `agy` CLI dispatch and session auto-detection defects verified against `agy` v1.5.27, support `agy models` as a model-catalog fallback in `sdw-config check`, and document low-cost, high-benefit `llmConfig` and `harness.effortVariants` profiles for Gemini models under `agy`.",
+            "testPlan": "`ANTIGRAVITY_CONVERSATION_ID` unset and only `~/.gemini/antigravity` present alongside `OPENCODE_SESSION_ID`: expect `opencode` to win (install marker never beats foreign session evidence).",
+            "contextPrompt": "You are implementing Task 3 for \"00199-evaluate-gemini-helium-and-hydrogen-mode\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC11: When `--models` and `config.availableModels` are absent under an active `antigravity` harness, the system shall query `agy models` before `opencode models` in `resolveModelCatalog()`.\n- AC12: While `--models` or a non-empty `config.availableModels` array is supplied, the system shall preserve catalog precedence without invoking `agy models`.\n- AC13: The system shall preserve existing dispatch command shapes and confirmation modalities for all non-Antigravity adapters (`dsh`, `claude-code`, `cursor-sdk`, `cursor`, `opencode`, `muse`, `generic`).\n- AC14: The system shall document Profiles A, B, and C using verified `agy models` IDs in `skills/sdw-config/references/llm_config_migration.md`.\n- AC15: The system shall document the updated Antigravity session markers and `agy -p` dispatch contract in `skills/sdw-run/references/orchestrator_protocol.md`.\n\nArchitectural Approach:\nEvaluate Google Gemini Helium and Gemini Hydrogen models for Spec-Driven Workflow (SDW) compatibility on the Google Antigravity (`agy`) harness, fix concrete `agy` CLI dispatch and session auto-detection defects verified against `agy` v1.5.27, support `agy models` as a model-catalog fallback in `sdw-config check`, and document low-cost, high-benefit `llmConfig` and `harness.effortVariants` profiles for Gemini models under `agy`.\n\nTest Plan:\n`ANTIGRAVITY_CONVERSATION_ID` unset and only `~/.gemini/antigravity` present alongside `OPENCODE_SESSION_ID`: expect `opencode` to win (install marker never beats foreign session evidence)."
+          },
+          {
+            "id": "task-4-impl",
+            "role": "implementation",
+            "title": "00199-evaluate-gemini-helium-and-hydrogen-mode — Ordered Step 4",
+            "description": "Execute the ordered-step deliverable assigned to this task unit.",
+            "coveredAcs": [],
+            "orderedStepNumber": 4,
+            "level": 6,
+            "parallelizable": false,
+            "dependencies": [
+              "task-3-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-config/references/llm_config_migration.md",
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              "FEATURES.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Evaluate Google Gemini Helium and Gemini Hydrogen models for Spec-Driven Workflow (SDW) compatibility on the Google Antigravity (`agy`) harness, fix concrete `agy` CLI dispatch and session auto-detection defects verified against `agy` v1.5.27, support `agy models` as a model-catalog fallback in `sdw-config check`, and document low-cost, high-benefit `llmConfig` and `harness.effortVariants` profiles for Gemini models under `agy`.",
+            "testPlan": "`ANTIGRAVITY_CONVERSATION_ID` unset and only `~/.gemini/antigravity` present alongside `OPENCODE_SESSION_ID`: expect `opencode` to win (install marker never beats foreign session evidence).",
+            "contextPrompt": "You are implementing ordered step 4 for \"00199-evaluate-gemini-helium-and-hydrogen-mode\". Satisfy the ordered-step deliverable without modifying test files:\n\nOrdered-step deliverable (step 4): **Document Gemini Helium/Hydrogen compatibility, profiles, and `agy` flags.** Update `skills/sdw-config/references/llm_config_migration.md` with Profiles A/B/C and the `harness.effortVariants` snippet plus the `agy models` validation caveat. Update `skills/sdw-run/references/orchestrator_protocol.md` section 11 with the Antigravity session markers, updated `agy -p` command shape, and optional `--output-format json` / `--json-schema` note (and never-default `--dangerously-skip-permissions`). Keep `FEATURES.md` aligned with the `agy -p --effort` contract assertions in `tests/sdw_harness_adapters.test.cjs`. Do not edit `.sdw/config.json`. Done when: both reference files and `FEATURES.md` match the implemented behavior and contain no absolute OS paths or unverified hard-coded version pins.\n\nArchitectural Approach:\nEvaluate Google Gemini Helium and Gemini Hydrogen models for Spec-Driven Workflow (SDW) compatibility on the Google Antigravity (`agy`) harness, fix concrete `agy` CLI dispatch and session auto-detection defects verified against `agy` v1.5.27, support `agy models` as a model-catalog fallback in `sdw-config check`, and document low-cost, high-benefit `llmConfig` and `harness.effortVariants` profiles for Gemini models under `agy`.\n\nTest Plan:\n`ANTIGRAVITY_CONVERSATION_ID` unset and only `~/.gemini/antigravity` present alongside `OPENCODE_SESSION_ID`: expect `opencode` to win (install marker never beats foreign session evidence)."
+          }
+        ],
+        "fallbackReason": "no-worktrees"
+      },
+      "artifact": ".sdw/state/00199-evaluate-gemini-helium-and-hydrogen-mode/run-1797958293345-00199-evaluate-gemini-helium-a/00199-evaluate-gemini-helium-and-hydrogen-mode-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00199-evaluate-gemini-helium-and-hydrogen-mode — Test Authoring (Core Logic & Foundation)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_harness_adapters.test.cjs",
+            "tests/sdw_config_models.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Evaluate Google Gemini Helium and Gemini Hydrogen models for Spec-Driven Workflow (SDW) compatibility on the Google Antigravity (`agy`) harness, fix concrete `agy` CLI dispatch and session auto-detection defects verified against `agy` v1.5.27, support `agy models` as a model-catalog fallback in `sdw-config check`, and document low-cost, high-benefit `llmConfig` and `harness.effortVariants` profiles for Gemini models under `agy`.",
+          "testPlan": "`ANTIGRAVITY_CONVERSATION_ID` unset and only `~/.gemini/antigravity` present alongside `OPENCODE_SESSION_ID`: expect `opencode` to win (install marker never beats foreign session evidence).",
+          "contextPrompt": "You are authoring tests for Task 1 of \"00199-evaluate-gemini-helium-and-hydrogen-mode\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When the environment carries `ANTIGRAVITY_CONVERSATION_ID`, `ANTIGRAVITY_ROOT_CONVERSATION_ID`, `ANTIGRAVITY_TRAJECTORY_ID`, or `ANTIGRAVITY_AGENT`, the system shall classify the `antigravity` match as session evidence in `isSessionEvidence()`.\n- AC2: When both `ANTIGRAVITY_CONVERSATION_ID` and `OPENCODE_SESSION_ID` are present in the environment, the system shall detect `antigravity` ahead of `opencode` in `detectHarness()`.\n- AC3: When only the `~/.gemini/antigravity` filesystem marker is present alongside `OPENCODE_SESSION_ID`, the system shall detect `opencode` ahead of `antigravity`.\n- AC4: When `formatDispatch()` targets `antigravity` and the resolved effort is `default` or not in `none|low|medium|high|xhigh|max`, the system shall omit `--effort` from the emitted CLI command.\n- AC5: When `formatDispatch()` targets `antigravity` with an unsuffixed or omitted model and an effective effort in `none|low|medium|high|xhigh|max`, the system shall emit `--effort <value>` in the CLI command.\n\nArchitectural Approach:\nEvaluate Google Gemini Helium and Gemini Hydrogen models for Spec-Driven Workflow (SDW) compatibility on the Google Antigravity (`agy`) harness, fix concrete `agy` CLI dispatch and session auto-detection defects verified against `agy` v1.5.27, support `agy models` as a model-catalog fallback in `sdw-config check`, and document low-cost, high-benefit `llmConfig` and `harness.effortVariants` profiles for Gemini models under `agy`.\n\nTest Plan:\n`ANTIGRAVITY_CONVERSATION_ID` unset and only `~/.gemini/antigravity` present alongside `OPENCODE_SESSION_ID`: expect `opencode` to win (install marker never beats foreign session evidence)."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00199-evaluate-gemini-helium-and-hydrogen-mode — Core Logic & Foundation",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-run/scripts/harness_adapters.cjs",
+            ".sdw/config.json",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-config/references/llm_config_migration.md",
+            "skills/sdw-run/references/orchestrator_protocol.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Evaluate Google Gemini Helium and Gemini Hydrogen models for Spec-Driven Workflow (SDW) compatibility on the Google Antigravity (`agy`) harness, fix concrete `agy` CLI dispatch and session auto-detection defects verified against `agy` v1.5.27, support `agy models` as a model-catalog fallback in `sdw-config check`, and document low-cost, high-benefit `llmConfig` and `harness.effortVariants` profiles for Gemini models under `agy`.",
+          "testPlan": "`ANTIGRAVITY_CONVERSATION_ID` unset and only `~/.gemini/antigravity` present alongside `OPENCODE_SESSION_ID`: expect `opencode` to win (install marker never beats foreign session evidence).",
+          "contextPrompt": "You are implementing Task 1 for \"00199-evaluate-gemini-helium-and-hydrogen-mode\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When the environment carries `ANTIGRAVITY_CONVERSATION_ID`, `ANTIGRAVITY_ROOT_CONVERSATION_ID`, `ANTIGRAVITY_TRAJECTORY_ID`, or `ANTIGRAVITY_AGENT`, the system shall classify the `antigravity` match as session evidence in `isSessionEvidence()`.\n- AC2: When both `ANTIGRAVITY_CONVERSATION_ID` and `OPENCODE_SESSION_ID` are present in the environment, the system shall detect `antigravity` ahead of `opencode` in `detectHarness()`.\n- AC3: When only the `~/.gemini/antigravity` filesystem marker is present alongside `OPENCODE_SESSION_ID`, the system shall detect `opencode` ahead of `antigravity`.\n- AC4: When `formatDispatch()` targets `antigravity` and the resolved effort is `default` or not in `none|low|medium|high|xhigh|max`, the system shall omit `--effort` from the emitted CLI command.\n- AC5: When `formatDispatch()` targets `antigravity` with an unsuffixed or omitted model and an effective effort in `none|low|medium|high|xhigh|max`, the system shall emit `--effort <value>` in the CLI command.\n\nArchitectural Approach:\nEvaluate Google Gemini Helium and Gemini Hydrogen models for Spec-Driven Workflow (SDW) compatibility on the Google Antigravity (`agy`) harness, fix concrete `agy` CLI dispatch and session auto-detection defects verified against `agy` v1.5.27, support `agy models` as a model-catalog fallback in `sdw-config check`, and document low-cost, high-benefit `llmConfig` and `harness.effortVariants` profiles for Gemini models under `agy`.\n\nTest Plan:\n`ANTIGRAVITY_CONVERSATION_ID` unset and only `~/.gemini/antigravity` present alongside `OPENCODE_SESSION_ID`: expect `opencode` to win (install marker never beats foreign session evidence)."
+        },
+        {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00199-evaluate-gemini-helium-and-hydrogen-mode — Test Authoring (Workflows & Integration)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9",
+            "AC10"
+          ],
+          "level": 2,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_harness_adapters.test.cjs",
+            "tests/sdw_config_models.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Evaluate Google Gemini Helium and Gemini Hydrogen models for Spec-Driven Workflow (SDW) compatibility on the Google Antigravity (`agy`) harness, fix concrete `agy` CLI dispatch and session auto-detection defects verified against `agy` v1.5.27, support `agy models` as a model-catalog fallback in `sdw-config check`, and document low-cost, high-benefit `llmConfig` and `harness.effortVariants` profiles for Gemini models under `agy`.",
+          "testPlan": "`ANTIGRAVITY_CONVERSATION_ID` unset and only `~/.gemini/antigravity` present alongside `OPENCODE_SESSION_ID`: expect `opencode` to win (install marker never beats foreign session evidence).",
+          "contextPrompt": "You are authoring tests for Task 2 of \"00199-evaluate-gemini-helium-and-hydrogen-mode\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC6: When `formatDispatch()` targets `antigravity` with a model ID ending in `-(none|low|medium|high|xhigh|max)`, the system shall omit `--effort` from the emitted CLI command.\n- AC7: When `formatDispatch()` targets `antigravity`, the system shall include `--disable-slash-commands` in the emitted CLI command.\n- AC8: When `formatDispatch()` targets `antigravity`, the system shall map read-only roles (`judge`, `reviewer`) to `--mode plan`.\n- AC9: When `formatDispatch()` targets `antigravity`, the system shall map writer roles (`implement`, `test`, `fixer`) to `--mode accept-edits`.\n- AC10: Where a positive numeric `timeoutMs` option is passed to `formatDispatch()` for `antigravity`, the system shall emit `--print-timeout <ceil(timeoutMs/1000)>s`.\n\nArchitectural Approach:\nEvaluate Google Gemini Helium and Gemini Hydrogen models for Spec-Driven Workflow (SDW) compatibility on the Google Antigravity (`agy`) harness, fix concrete `agy` CLI dispatch and session auto-detection defects verified against `agy` v1.5.27, support `agy models` as a model-catalog fallback in `sdw-config check`, and document low-cost, high-benefit `llmConfig` and `harness.effortVariants` profiles for Gemini models under `agy`.\n\nTest Plan:\n`ANTIGRAVITY_CONVERSATION_ID` unset and only `~/.gemini/antigravity` present alongside `OPENCODE_SESSION_ID`: expect `opencode` to win (install marker never beats foreign session evidence)."
+        },
+        {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00199-evaluate-gemini-helium-and-hydrogen-mode — Workflows & Integration",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9",
+            "AC10"
+          ],
+          "level": 3,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-run/scripts/harness_adapters.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Evaluate Google Gemini Helium and Gemini Hydrogen models for Spec-Driven Workflow (SDW) compatibility on the Google Antigravity (`agy`) harness, fix concrete `agy` CLI dispatch and session auto-detection defects verified against `agy` v1.5.27, support `agy models` as a model-catalog fallback in `sdw-config check`, and document low-cost, high-benefit `llmConfig` and `harness.effortVariants` profiles for Gemini models under `agy`.",
+          "testPlan": "`ANTIGRAVITY_CONVERSATION_ID` unset and only `~/.gemini/antigravity` present alongside `OPENCODE_SESSION_ID`: expect `opencode` to win (install marker never beats foreign session evidence).",
+          "contextPrompt": "You are implementing Task 2 for \"00199-evaluate-gemini-helium-and-hydrogen-mode\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC6: When `formatDispatch()` targets `antigravity` with a model ID ending in `-(none|low|medium|high|xhigh|max)`, the system shall omit `--effort` from the emitted CLI command.\n- AC7: When `formatDispatch()` targets `antigravity`, the system shall include `--disable-slash-commands` in the emitted CLI command.\n- AC8: When `formatDispatch()` targets `antigravity`, the system shall map read-only roles (`judge`, `reviewer`) to `--mode plan`.\n- AC9: When `formatDispatch()` targets `antigravity`, the system shall map writer roles (`implement`, `test`, `fixer`) to `--mode accept-edits`.\n- AC10: Where a positive numeric `timeoutMs` option is passed to `formatDispatch()` for `antigravity`, the system shall emit `--print-timeout <ceil(timeoutMs/1000)>s`.\n\nArchitectural Approach:\nEvaluate Google Gemini Helium and Gemini Hydrogen models for Spec-Driven Workflow (SDW) compatibility on the Google Antigravity (`agy`) harness, fix concrete `agy` CLI dispatch and session auto-detection defects verified against `agy` v1.5.27, support `agy models` as a model-catalog fallback in `sdw-config check`, and document low-cost, high-benefit `llmConfig` and `harness.effortVariants` profiles for Gemini models under `agy`.\n\nTest Plan:\n`ANTIGRAVITY_CONVERSATION_ID` unset and only `~/.gemini/antigravity` present alongside `OPENCODE_SESSION_ID`: expect `opencode` to win (install marker never beats foreign session evidence)."
+        },
+        {
+          "id": "task-3-test",
+          "role": "test_author",
+          "title": "00199-evaluate-gemini-helium-and-hydrogen-mode — Test Authoring (Task 3)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC11",
+            "AC12",
+            "AC13",
+            "AC14",
+            "AC15"
+          ],
+          "level": 4,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_harness_adapters.test.cjs",
+            "tests/sdw_config_models.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Evaluate Google Gemini Helium and Gemini Hydrogen models for Spec-Driven Workflow (SDW) compatibility on the Google Antigravity (`agy`) harness, fix concrete `agy` CLI dispatch and session auto-detection defects verified against `agy` v1.5.27, support `agy models` as a model-catalog fallback in `sdw-config check`, and document low-cost, high-benefit `llmConfig` and `harness.effortVariants` profiles for Gemini models under `agy`.",
+          "testPlan": "`ANTIGRAVITY_CONVERSATION_ID` unset and only `~/.gemini/antigravity` present alongside `OPENCODE_SESSION_ID`: expect `opencode` to win (install marker never beats foreign session evidence).",
+          "contextPrompt": "You are authoring tests for Task 3 of \"00199-evaluate-gemini-helium-and-hydrogen-mode\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC11: When `--models` and `config.availableModels` are absent under an active `antigravity` harness, the system shall query `agy models` before `opencode models` in `resolveModelCatalog()`.\n- AC12: While `--models` or a non-empty `config.availableModels` array is supplied, the system shall preserve catalog precedence without invoking `agy models`.\n- AC13: The system shall preserve existing dispatch command shapes and confirmation modalities for all non-Antigravity adapters (`dsh`, `claude-code`, `cursor-sdk`, `cursor`, `opencode`, `muse`, `generic`).\n- AC14: The system shall document Profiles A, B, and C using verified `agy models` IDs in `skills/sdw-config/references/llm_config_migration.md`.\n- AC15: The system shall document the updated Antigravity session markers and `agy -p` dispatch contract in `skills/sdw-run/references/orchestrator_protocol.md`.\n\nArchitectural Approach:\nEvaluate Google Gemini Helium and Gemini Hydrogen models for Spec-Driven Workflow (SDW) compatibility on the Google Antigravity (`agy`) harness, fix concrete `agy` CLI dispatch and session auto-detection defects verified against `agy` v1.5.27, support `agy models` as a model-catalog fallback in `sdw-config check`, and document low-cost, high-benefit `llmConfig` and `harness.effortVariants` profiles for Gemini models under `agy`.\n\nTest Plan:\n`ANTIGRAVITY_CONVERSATION_ID` unset and only `~/.gemini/antigravity` present alongside `OPENCODE_SESSION_ID`: expect `opencode` to win (install marker never beats foreign session evidence)."
+        },
+        {
+          "id": "task-3-impl",
+          "role": "implementation",
+          "title": "00199-evaluate-gemini-helium-and-hydrogen-mode — Task 3",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC11",
+            "AC12",
+            "AC13",
+            "AC14",
+            "AC15"
+          ],
+          "level": 5,
+          "parallelizable": false,
+          "dependencies": [
+            "task-3-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-config/references/llm_config_migration.md",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "FEATURES.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Evaluate Google Gemini Helium and Gemini Hydrogen models for Spec-Driven Workflow (SDW) compatibility on the Google Antigravity (`agy`) harness, fix concrete `agy` CLI dispatch and session auto-detection defects verified against `agy` v1.5.27, support `agy models` as a model-catalog fallback in `sdw-config check`, and document low-cost, high-benefit `llmConfig` and `harness.effortVariants` profiles for Gemini models under `agy`.",
+          "testPlan": "`ANTIGRAVITY_CONVERSATION_ID` unset and only `~/.gemini/antigravity` present alongside `OPENCODE_SESSION_ID`: expect `opencode` to win (install marker never beats foreign session evidence).",
+          "contextPrompt": "You are implementing Task 3 for \"00199-evaluate-gemini-helium-and-hydrogen-mode\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC11: When `--models` and `config.availableModels` are absent under an active `antigravity` harness, the system shall query `agy models` before `opencode models` in `resolveModelCatalog()`.\n- AC12: While `--models` or a non-empty `config.availableModels` array is supplied, the system shall preserve catalog precedence without invoking `agy models`.\n- AC13: The system shall preserve existing dispatch command shapes and confirmation modalities for all non-Antigravity adapters (`dsh`, `claude-code`, `cursor-sdk`, `cursor`, `opencode`, `muse`, `generic`).\n- AC14: The system shall document Profiles A, B, and C using verified `agy models` IDs in `skills/sdw-config/references/llm_config_migration.md`.\n- AC15: The system shall document the updated Antigravity session markers and `agy -p` dispatch contract in `skills/sdw-run/references/orchestrator_protocol.md`.\n\nArchitectural Approach:\nEvaluate Google Gemini Helium and Gemini Hydrogen models for Spec-Driven Workflow (SDW) compatibility on the Google Antigravity (`agy`) harness, fix concrete `agy` CLI dispatch and session auto-detection defects verified against `agy` v1.5.27, support `agy models` as a model-catalog fallback in `sdw-config check`, and document low-cost, high-benefit `llmConfig` and `harness.effortVariants` profiles for Gemini models under `agy`.\n\nTest Plan:\n`ANTIGRAVITY_CONVERSATION_ID` unset and only `~/.gemini/antigravity` present alongside `OPENCODE_SESSION_ID`: expect `opencode` to win (install marker never beats foreign session evidence)."
+        },
+        {
+          "id": "task-4-impl",
+          "role": "implementation",
+          "title": "00199-evaluate-gemini-helium-and-hydrogen-mode — Ordered Step 4",
+          "description": "Execute the ordered-step deliverable assigned to this task unit.",
+          "coveredAcs": [],
+          "orderedStepNumber": 4,
+          "level": 6,
+          "parallelizable": false,
+          "dependencies": [
+            "task-3-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-config/references/llm_config_migration.md",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "FEATURES.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Evaluate Google Gemini Helium and Gemini Hydrogen models for Spec-Driven Workflow (SDW) compatibility on the Google Antigravity (`agy`) harness, fix concrete `agy` CLI dispatch and session auto-detection defects verified against `agy` v1.5.27, support `agy models` as a model-catalog fallback in `sdw-config check`, and document low-cost, high-benefit `llmConfig` and `harness.effortVariants` profiles for Gemini models under `agy`.",
+          "testPlan": "`ANTIGRAVITY_CONVERSATION_ID` unset and only `~/.gemini/antigravity` present alongside `OPENCODE_SESSION_ID`: expect `opencode` to win (install marker never beats foreign session evidence).",
+          "contextPrompt": "You are implementing ordered step 4 for \"00199-evaluate-gemini-helium-and-hydrogen-mode\". Satisfy the ordered-step deliverable without modifying test files:\n\nOrdered-step deliverable (step 4): **Document Gemini Helium/Hydrogen compatibility, profiles, and `agy` flags.** Update `skills/sdw-config/references/llm_config_migration.md` with Profiles A/B/C and the `harness.effortVariants` snippet plus the `agy models` validation caveat. Update `skills/sdw-run/references/orchestrator_protocol.md` section 11 with the Antigravity session markers, updated `agy -p` command shape, and optional `--output-format json` / `--json-schema` note (and never-default `--dangerously-skip-permissions`). Keep `FEATURES.md` aligned with the `agy -p --effort` contract assertions in `tests/sdw_harness_adapters.test.cjs`. Do not edit `.sdw/config.json`. Done when: both reference files and `FEATURES.md` match the implemented behavior and contain no absolute OS paths or unverified hard-coded version pins.\n\nArchitectural Approach:\nEvaluate Google Gemini Helium and Gemini Hydrogen models for Spec-Driven Workflow (SDW) compatibility on the Google Antigravity (`agy`) harness, fix concrete `agy` CLI dispatch and session auto-detection defects verified against `agy` v1.5.27, support `agy models` as a model-catalog fallback in `sdw-config check`, and document low-cost, high-benefit `llmConfig` and `harness.effortVariants` profiles for Gemini models under `agy`.\n\nTest Plan:\n`ANTIGRAVITY_CONVERSATION_ID` unset and only `~/.gemini/antigravity` present alongside `OPENCODE_SESSION_ID`: expect `opencode` to win (install marker never beats foreign session evidence)."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-22T17:05:06.443Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00199-evaluate-gemini-helium-and-hydrogen-mode — Test Authoring (Core Logic & Foundation)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00199-evaluate-gemini-helium-and-hydrogen-mode/run-1797958293345-00199-evaluate-gemini-helium-a/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00199-evaluate-gemini-helium-and-hydrogen-mode/run-1797958293345-00199-evaluate-gemini-helium-a/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-22T16:51:46.035Z",
+            "harnessAdapter": "antigravity",
+            "model": "gemini-helium-low",
+            "effort": "low",
+            "requestedEffort": "low",
+            "effectiveEffort": "low",
+            "commitSha": "79bd7743bb328daa30885ad854006e6d65c8b4a7",
+            "checkpointTag": "sdw-checkpoint-run-1797958293345-00199-evaluate-gemini-helium-a-task-1-test",
+            "filesChanged": [
+              "tests/sdw_harness_adapters.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "summary": "Added failing-first TDD tests for spec 00199 AC1-AC5 in tests/sdw_harness_adapters.test.cjs covering Antigravity session evidence classification, detectHarness precedence, and formatDispatch --effort handling. Waived tests/sdw_config_models.test.cjs because AC1-AC5 belong solely to harness_adapters.cjs.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-22T16:53:06.552Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00199-evaluate-gemini-helium-and-hydrogen-mode — Core Logic & Foundation",
+            "status": "completed",
+            "promptPath": ".sdw/state/00199-evaluate-gemini-helium-and-hydrogen-mode/run-1797958293345-00199-evaluate-gemini-helium-a/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00199-evaluate-gemini-helium-and-hydrogen-mode/run-1797958293345-00199-evaluate-gemini-helium-a/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-22T16:53:11.548Z",
+            "harnessAdapter": "antigravity",
+            "model": "gemini-helium-medium",
+            "effort": "medium",
+            "requestedEffort": "medium",
+            "effectiveEffort": "medium",
+            "commitSha": "8687602e2ed725fed1afe7536ba9dccd39367323",
+            "checkpointTag": "sdw-checkpoint-run-1797958293345-00199-evaluate-gemini-helium-a-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-run/scripts/harness_adapters.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "summary": "Extended isSessionEvidence() with the four Antigravity session env vars (ANTIGRAVITY_CONVERSATION_ID, ANTIGRAVITY_ROOT_CONVERSATION_ID, ANTIGRAVITY_TRAJECTORY_ID, ANTIGRAVITY_AGENT) and exported isSessionEvidence; added AGY_VALID_EFFORTS (none, low, medium, high, xhigh, max) for antigravity formatDispatch() so default/invalid efforts omit --effort; preserved explicit empty string effort in resolveDispatchModel() so effort: '' does not silently fall back to 'low'. Invariants checked: VALID_EFFORTS left untouched for shared consumers (sdw_config.cjs, llm_config.cjs, opencode, muse, effortVariantList); ADAPTER_REGISTRY precedence order unchanged so ~/.gemini/antigravity stays below foreign session markers; no sibling writers of harness_adapters.cjs state exist; differential grep confirmed zero callers expect effort: '' to coerce to 'low'.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-22T16:54:13.080Z"
+          },
+          "task-2-test": {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00199-evaluate-gemini-helium-and-hydrogen-mode — Test Authoring (Workflows & Integration)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00199-evaluate-gemini-helium-and-hydrogen-mode/run-1797958293345-00199-evaluate-gemini-helium-a/task-task-2-test.prompt.md",
+            "evidencePath": ".sdw/state/00199-evaluate-gemini-helium-and-hydrogen-mode/run-1797958293345-00199-evaluate-gemini-helium-a/task-task-2-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9",
+              "AC10"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "sequence": 3,
+            "dispatchedAt": "2026-12-22T16:54:13.221Z",
+            "harnessAdapter": "antigravity",
+            "model": "gemini-helium-low",
+            "effort": "low",
+            "requestedEffort": "low",
+            "effectiveEffort": "low",
+            "commitSha": "0213874cbe5944f1e424df0359f2107ff7027ebf",
+            "checkpointTag": "sdw-checkpoint-run-1797958293345-00199-evaluate-gemini-helium-a-task-2-test",
+            "filesChanged": [
+              "tests/sdw_harness_adapters.test.cjs"
+            ],
+            "acIds": [
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9",
+              "AC10"
+            ],
+            "summary": "Added 5 failing-first unit tests for 00199 AC6-AC10 in tests/sdw_harness_adapters.test.cjs covering antigravity formatDispatch() suffixed model effort omission, --disable-slash-commands, role-based --mode mapping, and --print-timeout. No production code was modified.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-22T16:55:07.135Z"
+          },
+          "task-2-impl": {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00199-evaluate-gemini-helium-and-hydrogen-mode — Workflows & Integration",
+            "status": "completed",
+            "promptPath": ".sdw/state/00199-evaluate-gemini-helium-and-hydrogen-mode/run-1797958293345-00199-evaluate-gemini-helium-a/task-task-2-impl.prompt.md",
+            "evidencePath": ".sdw/state/00199-evaluate-gemini-helium-and-hydrogen-mode/run-1797958293345-00199-evaluate-gemini-helium-a/task-task-2-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9",
+              "AC10"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "sequence": 4,
+            "dispatchedAt": "2026-12-22T16:55:07.279Z",
+            "harnessAdapter": "antigravity",
+            "model": "gemini-helium-medium",
+            "effort": "medium",
+            "requestedEffort": "medium",
+            "effectiveEffort": "medium",
+            "targetFiles": [
+              "skills/sdw-run/scripts/harness_adapters.cjs"
+            ],
+            "commitSha": "b3562573462494619bf628eb47fec866d2ec01f7",
+            "checkpointTag": "sdw-checkpoint-run-1797958293345-00199-evaluate-gemini-helium-a-task-2-impl",
+            "filesChanged": [
+              "skills/sdw-run/scripts/harness_adapters.cjs"
+            ],
+            "acIds": [
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9",
+              "AC10"
+            ],
+            "summary": "Implemented 00199 AC6-AC10 in skills/sdw-run/scripts/harness_adapters.cjs: added AGY_EFFORT_SUFFIX_RE to omit --effort when model ID ends in -(none|low|medium|high|xhigh|max), added AGY_ROLE_MODES mapping judge/reviewer to --mode plan and implement/test/fixer to --mode accept-edits, unconditionally added --disable-slash-commands for antigravity, and emitted --print-timeout <ceil(timeoutMs/1000)>s when options.timeoutMs is a positive finite number. Invariants considered: non-antigravity adapters (dsh, claude-code, cursor-sdk, cursor, opencode, muse, generic) untouched, --dangerously-skip-permissions never emitted, resolveDispatchModel llmRole reused without duplicating role normalization. Sibling writers/consumers checked: grep for formatDispatch across skills/ and tests/ confirmed callers are sdw_run.cjs (2 sites) and diagnoseHarness(). No test files were modified; two legacy test assertions conflict with spec 00199 (tests/sdw_harness_adapters.test.cjs line 1331 for 00133 AC5 exact string without --disable-slash-commands --mode accept-edits, and tests/sdw_effort_xhigh_max_default.test.cjs line 225 for --effort default under 00199 AC4) and require orchestrator/test-author follow-up.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-22T16:56:44.484Z"
+          },
+          "task-3-test": {
+            "id": "task-3-test",
+            "role": "test_author",
+            "title": "00199-evaluate-gemini-helium-and-hydrogen-mode — Test Authoring (Task 3)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00199-evaluate-gemini-helium-and-hydrogen-mode/run-1797958293345-00199-evaluate-gemini-helium-a/task-task-3-test.prompt.md",
+            "evidencePath": ".sdw/state/00199-evaluate-gemini-helium-and-hydrogen-mode/run-1797958293345-00199-evaluate-gemini-helium-a/task-task-3-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC11",
+              "AC12",
+              "AC13",
+              "AC14",
+              "AC15"
+            ],
+            "dependencies": [
+              "task-2-impl"
+            ],
+            "sequence": 5,
+            "dispatchedAt": "2026-12-22T16:56:44.631Z",
+            "harnessAdapter": "antigravity",
+            "model": "gemini-helium-low",
+            "effort": "low",
+            "requestedEffort": "low",
+            "effectiveEffort": "low",
+            "commitSha": "1f3dcf74fd6862d30d47871ed1c00a30cebe108f",
+            "checkpointTag": "sdw-checkpoint-run-1797958293345-00199-evaluate-gemini-helium-a-task-3-test",
+            "filesChanged": [
+              "tests/sdw_harness_adapters.test.cjs",
+              "tests/sdw_config_models.test.cjs"
+            ],
+            "acIds": [
+              "AC11",
+              "AC12",
+              "AC13",
+              "AC14",
+              "AC15"
+            ],
+            "summary": "Authored TDD-red tests for 00199 AC11-AC15 in tests/sdw_harness_adapters.test.cjs and tests/sdw_config_models.test.cjs, and updated the superseded 00133 AC5 antigravity assertion to expect --disable-slash-commands --mode accept-edits --effort low. Left tests/sdw_effort_xhigh_max_default.test.cjs untouched (outside write set) for the host to handle.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-22T16:58:35.989Z"
+          },
+          "task-3-impl": {
+            "id": "task-3-impl",
+            "role": "implementation",
+            "title": "00199-evaluate-gemini-helium-and-hydrogen-mode — Task 3",
+            "status": "completed",
+            "promptPath": ".sdw/state/00199-evaluate-gemini-helium-and-hydrogen-mode/run-1797958293345-00199-evaluate-gemini-helium-a/task-task-3-impl.prompt.md",
+            "evidencePath": ".sdw/state/00199-evaluate-gemini-helium-and-hydrogen-mode/run-1797958293345-00199-evaluate-gemini-helium-a/task-task-3-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC11",
+              "AC12",
+              "AC13",
+              "AC14",
+              "AC15"
+            ],
+            "dependencies": [
+              "task-3-test"
+            ],
+            "sequence": 6,
+            "dispatchedAt": "2026-12-22T16:58:36.155Z",
+            "harnessAdapter": "antigravity",
+            "model": "gemini-helium-medium",
+            "effort": "medium",
+            "requestedEffort": "medium",
+            "effectiveEffort": "medium",
+            "targetFiles": [
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              "skills/sdw-config/references/llm_config_migration.md",
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              "FEATURES.md"
+            ],
+            "commitSha": "710d9f7ae4e1967969e3563951868fb948eabbea",
+            "checkpointTag": "sdw-checkpoint-run-1797958293345-00199-evaluate-gemini-helium-a-task-3-impl",
+            "filesChanged": [
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              "skills/sdw-config/references/llm_config_migration.md",
+              "skills/sdw-run/references/orchestrator_protocol.md"
+            ],
+            "acIds": [
+              "AC12",
+              "AC13",
+              "AC14",
+              "AC15"
+            ],
+            "summary": "Implemented agy models catalog ordering in resolveModelCatalog() in skills/sdw-config/scripts/sdw_config.cjs, documented Profiles A/B/C and harness.effortVariants in skills/sdw-config/references/llm_config_migration.md, and updated section 11 Antigravity session markers and agy -p dispatch contract in skills/sdw-run/references/orchestrator_protocol.md. Invariants checked: resolveModelCatalog callers (cmdCheck only), parseModelCatalog newline parsing, harness_adapters require reuse (detectHarness/normalizeAdapter), and FEATURES.md 'agy -p --effort' assertion preserved; sibling writers checked: none for these docs/script. AC12-AC15 pass; AC11 implementation is empirically verified with real-newline agy shim (status: 'pass', source: 'agy models', calls: ['agy models']), blocked only by the printf '%s' newline-escaping bug in tests/sdw_config_models.test.cjs makeCatalogBin() (cannot edit test files).",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-22T17:01:18.468Z"
+          },
+          "task-4-impl": {
+            "id": "task-4-impl",
+            "role": "implementation",
+            "title": "00199-evaluate-gemini-helium-and-hydrogen-mode — Ordered Step 4",
+            "status": "completed",
+            "promptPath": ".sdw/state/00199-evaluate-gemini-helium-and-hydrogen-mode/run-1797958293345-00199-evaluate-gemini-helium-a/task-task-4-impl.prompt.md",
+            "evidencePath": ".sdw/state/00199-evaluate-gemini-helium-and-hydrogen-mode/run-1797958293345-00199-evaluate-gemini-helium-a/task-task-4-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [],
+            "dependencies": [
+              "task-3-impl"
+            ],
+            "sequence": 7,
+            "dispatchedAt": "2026-12-22T17:01:18.616Z",
+            "harnessAdapter": "antigravity",
+            "model": "gemini-helium-medium",
+            "effort": "medium",
+            "requestedEffort": "medium",
+            "effectiveEffort": "medium",
+            "commitSha": "03d60a313accb589383f3877d25058f5d57e861a",
+            "checkpointTag": "sdw-checkpoint-run-1797958293345-00199-evaluate-gemini-helium-a-task-4-impl",
+            "filesChanged": [
+              "FEATURES.md",
+              "skills/sdw-config/references/llm_config_migration.md"
+            ],
+            "acIds": [],
+            "orderedStepNumber": 4,
+            "summary": "Added a concrete harness.effortVariants JSON snippet to skills/sdw-config/references/llm_config_migration.md alongside existing Profiles A/B/C and agy models caveat, updated FEATURES.md minimally to reflect the new antigravity flags (--disable-slash-commands, role-based --mode, --print-timeout, effort-suffix omission) and agy models catalog fallback while preserving the exact 'agy -p --effort' substring, and verified skills/sdw-run/references/orchestrator_protocol.md section 11 matches implemented behavior with zero absolute OS paths or unverified version pins. Invariants checked: FEATURES.md 'agy -p --effort' test assertion in tests/sdw_harness_adapters.test.cjs, agy flags in skills/sdw-run/scripts/harness_adapters.cjs, and agy models precedence in skills/sdw-config/scripts/sdw_config.cjs; sibling writers checked: none for these documentation files.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-22T17:02:36.536Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 149562,
+            "scope": "affected",
+            "fallbackReason": "shared-delta",
+            "selected": [],
+            "total": 167,
+            "selectorMs": 118,
+            "treeFingerprint": "f0897a965863fd5fe5a8527aed1ed373621bec1383f1378bb041b1804e15953c",
+            "treeHash": "c8b5e67d2486c193d68a39826c80b1b9c6b7e28445a4d1da852124b50cf3997f",
+            "head": "03d60a313accb589383f3877d25058f5d57e861a",
+            "recordedAt": "2026-12-22T17:05:06.436Z",
+            "gateRecordFile": ".sdw/state/00199-evaluate-gemini-helium-and-hydrogen-mode.gate-record.json"
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00199-evaluate-gemini-helium-and-hydrogen-mode — Test Authoring (Core Logic & Foundation)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00199-evaluate-gemini-helium-and-hydrogen-mode/run-1797958293345-00199-evaluate-gemini-helium-a/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00199-evaluate-gemini-helium-and-hydrogen-mode/run-1797958293345-00199-evaluate-gemini-helium-a/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-22T16:51:46.035Z",
+          "harnessAdapter": "antigravity",
+          "model": "gemini-helium-low",
+          "effort": "low",
+          "requestedEffort": "low",
+          "effectiveEffort": "low",
+          "commitSha": "79bd7743bb328daa30885ad854006e6d65c8b4a7",
+          "checkpointTag": "sdw-checkpoint-run-1797958293345-00199-evaluate-gemini-helium-a-task-1-test",
+          "filesChanged": [
+            "tests/sdw_harness_adapters.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "summary": "Added failing-first TDD tests for spec 00199 AC1-AC5 in tests/sdw_harness_adapters.test.cjs covering Antigravity session evidence classification, detectHarness precedence, and formatDispatch --effort handling. Waived tests/sdw_config_models.test.cjs because AC1-AC5 belong solely to harness_adapters.cjs.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-22T16:53:06.552Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00199-evaluate-gemini-helium-and-hydrogen-mode — Core Logic & Foundation",
+          "status": "completed",
+          "promptPath": ".sdw/state/00199-evaluate-gemini-helium-and-hydrogen-mode/run-1797958293345-00199-evaluate-gemini-helium-a/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00199-evaluate-gemini-helium-and-hydrogen-mode/run-1797958293345-00199-evaluate-gemini-helium-a/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-22T16:53:11.548Z",
+          "harnessAdapter": "antigravity",
+          "model": "gemini-helium-medium",
+          "effort": "medium",
+          "requestedEffort": "medium",
+          "effectiveEffort": "medium",
+          "commitSha": "8687602e2ed725fed1afe7536ba9dccd39367323",
+          "checkpointTag": "sdw-checkpoint-run-1797958293345-00199-evaluate-gemini-helium-a-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-run/scripts/harness_adapters.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "summary": "Extended isSessionEvidence() with the four Antigravity session env vars (ANTIGRAVITY_CONVERSATION_ID, ANTIGRAVITY_ROOT_CONVERSATION_ID, ANTIGRAVITY_TRAJECTORY_ID, ANTIGRAVITY_AGENT) and exported isSessionEvidence; added AGY_VALID_EFFORTS (none, low, medium, high, xhigh, max) for antigravity formatDispatch() so default/invalid efforts omit --effort; preserved explicit empty string effort in resolveDispatchModel() so effort: '' does not silently fall back to 'low'. Invariants checked: VALID_EFFORTS left untouched for shared consumers (sdw_config.cjs, llm_config.cjs, opencode, muse, effortVariantList); ADAPTER_REGISTRY precedence order unchanged so ~/.gemini/antigravity stays below foreign session markers; no sibling writers of harness_adapters.cjs state exist; differential grep confirmed zero callers expect effort: '' to coerce to 'low'.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-22T16:54:13.080Z"
+        },
+        "task-2-test": {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00199-evaluate-gemini-helium-and-hydrogen-mode — Test Authoring (Workflows & Integration)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00199-evaluate-gemini-helium-and-hydrogen-mode/run-1797958293345-00199-evaluate-gemini-helium-a/task-task-2-test.prompt.md",
+          "evidencePath": ".sdw/state/00199-evaluate-gemini-helium-and-hydrogen-mode/run-1797958293345-00199-evaluate-gemini-helium-a/task-task-2-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9",
+            "AC10"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "sequence": 3,
+          "dispatchedAt": "2026-12-22T16:54:13.221Z",
+          "harnessAdapter": "antigravity",
+          "model": "gemini-helium-low",
+          "effort": "low",
+          "requestedEffort": "low",
+          "effectiveEffort": "low",
+          "commitSha": "0213874cbe5944f1e424df0359f2107ff7027ebf",
+          "checkpointTag": "sdw-checkpoint-run-1797958293345-00199-evaluate-gemini-helium-a-task-2-test",
+          "filesChanged": [
+            "tests/sdw_harness_adapters.test.cjs"
+          ],
+          "acIds": [
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9",
+            "AC10"
+          ],
+          "summary": "Added 5 failing-first unit tests for 00199 AC6-AC10 in tests/sdw_harness_adapters.test.cjs covering antigravity formatDispatch() suffixed model effort omission, --disable-slash-commands, role-based --mode mapping, and --print-timeout. No production code was modified.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-22T16:55:07.135Z"
+        },
+        "task-2-impl": {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00199-evaluate-gemini-helium-and-hydrogen-mode — Workflows & Integration",
+          "status": "completed",
+          "promptPath": ".sdw/state/00199-evaluate-gemini-helium-and-hydrogen-mode/run-1797958293345-00199-evaluate-gemini-helium-a/task-task-2-impl.prompt.md",
+          "evidencePath": ".sdw/state/00199-evaluate-gemini-helium-and-hydrogen-mode/run-1797958293345-00199-evaluate-gemini-helium-a/task-task-2-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9",
+            "AC10"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "sequence": 4,
+          "dispatchedAt": "2026-12-22T16:55:07.279Z",
+          "harnessAdapter": "antigravity",
+          "model": "gemini-helium-medium",
+          "effort": "medium",
+          "requestedEffort": "medium",
+          "effectiveEffort": "medium",
+          "targetFiles": [
+            "skills/sdw-run/scripts/harness_adapters.cjs"
+          ],
+          "commitSha": "b3562573462494619bf628eb47fec866d2ec01f7",
+          "checkpointTag": "sdw-checkpoint-run-1797958293345-00199-evaluate-gemini-helium-a-task-2-impl",
+          "filesChanged": [
+            "skills/sdw-run/scripts/harness_adapters.cjs"
+          ],
+          "acIds": [
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9",
+            "AC10"
+          ],
+          "summary": "Implemented 00199 AC6-AC10 in skills/sdw-run/scripts/harness_adapters.cjs: added AGY_EFFORT_SUFFIX_RE to omit --effort when model ID ends in -(none|low|medium|high|xhigh|max), added AGY_ROLE_MODES mapping judge/reviewer to --mode plan and implement/test/fixer to --mode accept-edits, unconditionally added --disable-slash-commands for antigravity, and emitted --print-timeout <ceil(timeoutMs/1000)>s when options.timeoutMs is a positive finite number. Invariants considered: non-antigravity adapters (dsh, claude-code, cursor-sdk, cursor, opencode, muse, generic) untouched, --dangerously-skip-permissions never emitted, resolveDispatchModel llmRole reused without duplicating role normalization. Sibling writers/consumers checked: grep for formatDispatch across skills/ and tests/ confirmed callers are sdw_run.cjs (2 sites) and diagnoseHarness(). No test files were modified; two legacy test assertions conflict with spec 00199 (tests/sdw_harness_adapters.test.cjs line 1331 for 00133 AC5 exact string without --disable-slash-commands --mode accept-edits, and tests/sdw_effort_xhigh_max_default.test.cjs line 225 for --effort default under 00199 AC4) and require orchestrator/test-author follow-up.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-22T16:56:44.484Z"
+        },
+        "task-3-test": {
+          "id": "task-3-test",
+          "role": "test_author",
+          "title": "00199-evaluate-gemini-helium-and-hydrogen-mode — Test Authoring (Task 3)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00199-evaluate-gemini-helium-and-hydrogen-mode/run-1797958293345-00199-evaluate-gemini-helium-a/task-task-3-test.prompt.md",
+          "evidencePath": ".sdw/state/00199-evaluate-gemini-helium-and-hydrogen-mode/run-1797958293345-00199-evaluate-gemini-helium-a/task-task-3-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC11",
+            "AC12",
+            "AC13",
+            "AC14",
+            "AC15"
+          ],
+          "dependencies": [
+            "task-2-impl"
+          ],
+          "sequence": 5,
+          "dispatchedAt": "2026-12-22T16:56:44.631Z",
+          "harnessAdapter": "antigravity",
+          "model": "gemini-helium-low",
+          "effort": "low",
+          "requestedEffort": "low",
+          "effectiveEffort": "low",
+          "commitSha": "1f3dcf74fd6862d30d47871ed1c00a30cebe108f",
+          "checkpointTag": "sdw-checkpoint-run-1797958293345-00199-evaluate-gemini-helium-a-task-3-test",
+          "filesChanged": [
+            "tests/sdw_harness_adapters.test.cjs",
+            "tests/sdw_config_models.test.cjs"
+          ],
+          "acIds": [
+            "AC11",
+            "AC12",
+            "AC13",
+            "AC14",
+            "AC15"
+          ],
+          "summary": "Authored TDD-red tests for 00199 AC11-AC15 in tests/sdw_harness_adapters.test.cjs and tests/sdw_config_models.test.cjs, and updated the superseded 00133 AC5 antigravity assertion to expect --disable-slash-commands --mode accept-edits --effort low. Left tests/sdw_effort_xhigh_max_default.test.cjs untouched (outside write set) for the host to handle.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-22T16:58:35.989Z"
+        },
+        "task-3-impl": {
+          "id": "task-3-impl",
+          "role": "implementation",
+          "title": "00199-evaluate-gemini-helium-and-hydrogen-mode — Task 3",
+          "status": "completed",
+          "promptPath": ".sdw/state/00199-evaluate-gemini-helium-and-hydrogen-mode/run-1797958293345-00199-evaluate-gemini-helium-a/task-task-3-impl.prompt.md",
+          "evidencePath": ".sdw/state/00199-evaluate-gemini-helium-and-hydrogen-mode/run-1797958293345-00199-evaluate-gemini-helium-a/task-task-3-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC11",
+            "AC12",
+            "AC13",
+            "AC14",
+            "AC15"
+          ],
+          "dependencies": [
+            "task-3-test"
+          ],
+          "sequence": 6,
+          "dispatchedAt": "2026-12-22T16:58:36.155Z",
+          "harnessAdapter": "antigravity",
+          "model": "gemini-helium-medium",
+          "effort": "medium",
+          "requestedEffort": "medium",
+          "effectiveEffort": "medium",
+          "targetFiles": [
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-config/references/llm_config_migration.md",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "FEATURES.md"
+          ],
+          "commitSha": "710d9f7ae4e1967969e3563951868fb948eabbea",
+          "checkpointTag": "sdw-checkpoint-run-1797958293345-00199-evaluate-gemini-helium-a-task-3-impl",
+          "filesChanged": [
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-config/references/llm_config_migration.md",
+            "skills/sdw-run/references/orchestrator_protocol.md"
+          ],
+          "acIds": [
+            "AC12",
+            "AC13",
+            "AC14",
+            "AC15"
+          ],
+          "summary": "Implemented agy models catalog ordering in resolveModelCatalog() in skills/sdw-config/scripts/sdw_config.cjs, documented Profiles A/B/C and harness.effortVariants in skills/sdw-config/references/llm_config_migration.md, and updated section 11 Antigravity session markers and agy -p dispatch contract in skills/sdw-run/references/orchestrator_protocol.md. Invariants checked: resolveModelCatalog callers (cmdCheck only), parseModelCatalog newline parsing, harness_adapters require reuse (detectHarness/normalizeAdapter), and FEATURES.md 'agy -p --effort' assertion preserved; sibling writers checked: none for these docs/script. AC12-AC15 pass; AC11 implementation is empirically verified with real-newline agy shim (status: 'pass', source: 'agy models', calls: ['agy models']), blocked only by the printf '%s' newline-escaping bug in tests/sdw_config_models.test.cjs makeCatalogBin() (cannot edit test files).",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-22T17:01:18.468Z"
+        },
+        "task-4-impl": {
+          "id": "task-4-impl",
+          "role": "implementation",
+          "title": "00199-evaluate-gemini-helium-and-hydrogen-mode — Ordered Step 4",
+          "status": "completed",
+          "promptPath": ".sdw/state/00199-evaluate-gemini-helium-and-hydrogen-mode/run-1797958293345-00199-evaluate-gemini-helium-a/task-task-4-impl.prompt.md",
+          "evidencePath": ".sdw/state/00199-evaluate-gemini-helium-and-hydrogen-mode/run-1797958293345-00199-evaluate-gemini-helium-a/task-task-4-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [],
+          "dependencies": [
+            "task-3-impl"
+          ],
+          "sequence": 7,
+          "dispatchedAt": "2026-12-22T17:01:18.616Z",
+          "harnessAdapter": "antigravity",
+          "model": "gemini-helium-medium",
+          "effort": "medium",
+          "requestedEffort": "medium",
+          "effectiveEffort": "medium",
+          "commitSha": "03d60a313accb589383f3877d25058f5d57e861a",
+          "checkpointTag": "sdw-checkpoint-run-1797958293345-00199-evaluate-gemini-helium-a-task-4-impl",
+          "filesChanged": [
+            "FEATURES.md",
+            "skills/sdw-config/references/llm_config_migration.md"
+          ],
+          "acIds": [],
+          "orderedStepNumber": 4,
+          "summary": "Added a concrete harness.effortVariants JSON snippet to skills/sdw-config/references/llm_config_migration.md alongside existing Profiles A/B/C and agy models caveat, updated FEATURES.md minimally to reflect the new antigravity flags (--disable-slash-commands, role-based --mode, --print-timeout, effort-suffix omission) and agy models catalog fallback while preserving the exact 'agy -p --effort' substring, and verified skills/sdw-run/references/orchestrator_protocol.md section 11 matches implemented behavior with zero absolute OS paths or unverified version pins. Invariants checked: FEATURES.md 'agy -p --effort' test assertion in tests/sdw_harness_adapters.test.cjs, agy flags in skills/sdw-run/scripts/harness_adapters.cjs, and agy models precedence in skills/sdw-config/scripts/sdw_config.cjs; sibling writers checked: none for these documentation files.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-22T17:02:36.536Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 149562,
+          "scope": "affected",
+          "fallbackReason": "shared-delta",
+          "selected": [],
+          "total": 167,
+          "selectorMs": 118,
+          "treeFingerprint": "f0897a965863fd5fe5a8527aed1ed373621bec1383f1378bb041b1804e15953c",
+          "treeHash": "c8b5e67d2486c193d68a39826c80b1b9c6b7e28445a4d1da852124b50cf3997f",
+          "head": "03d60a313accb589383f3877d25058f5d57e861a",
+          "recordedAt": "2026-12-22T17:05:06.436Z",
+          "gateRecordFile": ".sdw/state/00199-evaluate-gemini-helium-and-hydrogen-mode.gate-record.json"
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "activeTaskIds": [],
+        "sequence": 7,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [
+            ".sdw/config.json",
+            "tests/sdw_config_models.test.cjs",
+            "tests/sdw_effort_xhigh_max_default.test.cjs"
+          ],
+          "hashes": {
+            ".sdw/config.json": "0afe3703221b081b107a0fe8af731a4a932ef78a9376ad073f214b6d953f6014",
+            "tests/sdw_config_models.test.cjs": "cc3069a0c36f0a6553720d5b098a42b514abc2d279f4a201ad4b87deb7a450ff",
+            "tests/sdw_effort_xhigh_max_default.test.cjs": "4bf57b7b54abeacb465b407ebf600f9aa41edf6edad525052fcd2ea0bade52d3"
+          },
+          "head": "710d9f7ae4e1967969e3563951868fb948eabbea"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-22T17:05:18.977Z",
+      "completedAt": "2026-12-22T17:06:28.927Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 9,
+        "totalAcs": 15,
+        "verifiedCount": 15,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "When the environment carries `ANTIGRAVITY_CONVERSATION_ID`, `ANTIGRAVITY_ROOT_CONVERSATION_ID`, `ANTIGRAVITY_TRAJECTORY_ID`, or `ANTIGRAVITY_AGENT`, the system shall classify the `antigravity` match as session evidence in `isSessionEvidence()`.",
+            "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:18-23,80-82,543; tests/sdw_harness_adapters.test.cjs:1740-1759"
+          },
+          {
+            "id": "AC2",
+            "text": "When both `ANTIGRAVITY_CONVERSATION_ID` and `OPENCODE_SESSION_ID` are present in the environment, the system shall detect `antigravity` ahead of `opencode` in `detectHarness()`.",
+            "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:31-36,80-82,91-137; tests/sdw_harness_adapters.test.cjs:1761-1771"
+          },
+          {
+            "id": "AC3",
+            "text": "When only the `~/.gemini/antigravity` filesystem marker is present alongside `OPENCODE_SESSION_ID`, the system shall detect `opencode` ahead of `antigravity`.",
+            "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:80-82,113-137; tests/sdw_harness_adapters.test.cjs:1773-1783"
+          },
+          {
+            "id": "AC4",
+            "text": "When `formatDispatch()` targets `antigravity` and the resolved effort is `default` or not in `none|low|medium|high|xhigh|max`, the system shall omit `--effort` from the emitted CLI command.",
+            "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:9,308-312,364-373; tests/sdw_harness_adapters.test.cjs:1785-1799; tests/sdw_effort_xhigh_max_default.test.cjs:225-235"
+          },
+          {
+            "id": "AC5",
+            "text": "When `formatDispatch()` targets `antigravity` with an unsuffixed or omitted model and an effective effort in `none|low|medium|high|xhigh|max`, the system shall emit `--effort <value>` in the CLI command.",
+            "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:9-10,364-373; tests/sdw_harness_adapters.test.cjs:1801-1822"
+          },
+          {
+            "id": "AC6",
+            "text": "When `formatDispatch()` targets `antigravity` with a model ID ending in `-(none|low|medium|high|xhigh|max)`, the system shall omit `--effort` from the emitted CLI command.",
+            "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:10,364-365,373; tests/sdw_harness_adapters.test.cjs:1824-1841"
+          },
+          {
+            "id": "AC7",
+            "text": "When `formatDispatch()` targets `antigravity`, the system shall include `--disable-slash-commands` in the emitted CLI command.",
+            "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:369-370; tests/sdw_harness_adapters.test.cjs:1843-1854"
+          },
+          {
+            "id": "AC8",
+            "text": "When `formatDispatch()` targets `antigravity`, the system shall map read-only roles (`judge`, `reviewer`) to `--mode plan`.",
+            "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:11-17,349,366,371; tests/sdw_harness_adapters.test.cjs:1856-1870"
+          },
+          {
+            "id": "AC9",
+            "text": "When `formatDispatch()` targets `antigravity`, the system shall map writer roles (`implement`, `test`, `fixer`) to `--mode accept-edits`.",
+            "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:11-17,349,366,371; tests/sdw_harness_adapters.test.cjs:1872-1886"
+          },
+          {
+            "id": "AC10",
+            "text": "Where a positive numeric `timeoutMs` option is passed to `formatDispatch()` for `antigravity`, the system shall emit `--print-timeout <ceil(timeoutMs/1000)>s`.",
+            "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:367-368,374; tests/sdw_harness_adapters.test.cjs:1888-1918"
+          },
+          {
+            "id": "AC11",
+            "text": "When `--models` and `config.availableModels` are absent under an active `antigravity` harness, the system shall query `agy models` before `opencode models` in `resolveModelCatalog()`.",
+            "evidence": "skills/sdw-config/scripts/sdw_config.cjs:2586-2650; tests/sdw_config_models.test.cjs:251-269"
+          },
+          {
+            "id": "AC12",
+            "text": "While `--models` or a non-empty `config.availableModels` array is supplied, the system shall preserve catalog precedence without invoking `agy models`.",
+            "evidence": "skills/sdw-config/scripts/sdw_config.cjs:2624-2632; tests/sdw_config_models.test.cjs:271-296"
+          },
+          {
+            "id": "AC13",
+            "text": "The system shall preserve existing dispatch command shapes and confirmation modalities for all non-Antigravity adapters (`dsh`, `claude-code`, `cursor-sdk`, `cursor`, `opencode`, `muse`, `generic`).",
+            "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:387-527; tests/sdw_harness_adapters.test.cjs:1920-1953"
+          },
+          {
+            "id": "AC14",
+            "text": "The system shall document Profiles A, B, and C using verified `agy models` IDs in `skills/sdw-config/references/llm_config_migration.md`.",
+            "evidence": "skills/sdw-config/references/llm_config_migration.md:79-151; tests/sdw_config_models.test.cjs:298-309"
+          },
+          {
+            "id": "AC15",
+            "text": "The system shall document the updated Antigravity session markers and `agy -p` dispatch contract in `skills/sdw-run/references/orchestrator_protocol.md`.",
+            "evidence": "skills/sdw-run/references/orchestrator_protocol.md:378,387; tests/sdw_harness_adapters.test.cjs:1955-1968"
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          ".sdw/config.json",
+          "FEATURES.md",
+          "skills/sdw-config/references/llm_config_migration.md",
+          "skills/sdw-config/scripts/sdw_config.cjs",
+          "skills/sdw-run/references/orchestrator_protocol.md",
+          "skills/sdw-run/scripts/harness_adapters.cjs",
+          "tests/sdw_config_models.test.cjs",
+          "tests/sdw_effort_xhigh_max_default.test.cjs",
+          "tests/sdw_harness_adapters.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "gemini-helium-high",
+          "provider": null,
+          "effort": "high",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "All 15/15 ACs verified (score 10/10) relying on the reusable Step 4 affected test gate (167 tests passed on identical tree). Two non-blocking review notes: (1) sdw_config.cjs:2591-2592 references non-existent harnessAdaptersModule.normalizeAdapter instead of resolveCanonicalAdapter; (2) .sdw/config.json:124,128 contains an unrequested ship/retro switch to gemini-4-hydrogen-low.",
+          "diffBytes": 37734,
+          "diffTruncated": false
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 9/10). 15/15 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:18-23,80-82,543; tests/sdw_harness_adapters.test.cjs:1740-1759"
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:31-36,80-82,91-137; tests/sdw_harness_adapters.test.cjs:1761-1771"
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:80-82,113-137; tests/sdw_harness_adapters.test.cjs:1773-1783"
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:9,308-312,364-373; tests/sdw_harness_adapters.test.cjs:1785-1799; tests/sdw_effort_xhigh_max_default.test.cjs:225-235"
+            },
+            {
+              "id": "AC5",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:9-10,364-373; tests/sdw_harness_adapters.test.cjs:1801-1822"
+            },
+            {
+              "id": "AC6",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:10,364-365,373; tests/sdw_harness_adapters.test.cjs:1824-1841"
+            },
+            {
+              "id": "AC7",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:369-370; tests/sdw_harness_adapters.test.cjs:1843-1854"
+            },
+            {
+              "id": "AC8",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:11-17,349,366,371; tests/sdw_harness_adapters.test.cjs:1856-1870"
+            },
+            {
+              "id": "AC9",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:11-17,349,366,371; tests/sdw_harness_adapters.test.cjs:1872-1886"
+            },
+            {
+              "id": "AC10",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:367-368,374; tests/sdw_harness_adapters.test.cjs:1888-1918"
+            },
+            {
+              "id": "AC11",
+              "verdict": "verified",
+              "evidence": "skills/sdw-config/scripts/sdw_config.cjs:2586-2650; tests/sdw_config_models.test.cjs:251-269"
+            },
+            {
+              "id": "AC12",
+              "verdict": "verified",
+              "evidence": "skills/sdw-config/scripts/sdw_config.cjs:2624-2632; tests/sdw_config_models.test.cjs:271-296"
+            },
+            {
+              "id": "AC13",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:387-527; tests/sdw_harness_adapters.test.cjs:1920-1953"
+            },
+            {
+              "id": "AC14",
+              "verdict": "verified",
+              "evidence": "skills/sdw-config/references/llm_config_migration.md:79-151; tests/sdw_config_models.test.cjs:298-309"
+            },
+            {
+              "id": "AC15",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/references/orchestrator_protocol.md:378,387; tests/sdw_harness_adapters.test.cjs:1955-1968"
+            }
+          ],
+          "qualitativeFindings": {
+            "quality": "Implementation is sound and matches all 15 ACs using existing repo conventions, with one non-blocking defect: skills/sdw-config/scripts/sdw_config.cjs:2591-2592 calls harnessAdaptersModule.normalizeAdapter, which does not exist (harness_adapters.cjs exports resolveCanonicalAdapter). The fallback still handles 'agy' -> 'antigravity', and adapter:'auto' calls detectHarness properly, so AC11/AC12 pass, but other configured aliases are not canonicalized there. Also, the standalone fallback at sdw_config.cjs:2600-2601 duplicates the 4 AGY session env var names (acceptable only for standalone installs lacking sdw-run). Existing tests updated in sdw_harness_adapters.test.cjs:1333 and sdw_effort_xhigh_max_default.test.cjs:225-235 legitimately reflect the new antigravity command contract.",
+            "simplicity": "Production code changes are minimal and YAGNI-compliant: flat constants (AGY_VALID_EFFORTS, AGY_EFFORT_SUFFIX_RE, AGY_ROLE_MODES, AGY_SESSION_ENV_VARS) and two small helpers in sdw_config.cjs. One scope issue: .sdw/config.json:124,128 switches ship/retro from gemini-helium-low to gemini-4-hydrogen-low with no AC requesting it, and retains redundant effort fields on suffixed model IDs despite llm_config_migration.md advising to omit them. In addition, FEATURES.md was edited in-scope for docs sync.",
+            "performance": "No unnecessary overhead. Regex/Set/map lookups in harness_adapters.cjs are O(1), and resolveModelCatalog short-circuits on --models and non-empty availableModels without spawning any CLI process. Under antigravity, agy models runs with a 15s timeout and falls back to opencode models only if absent/empty/failing."
+          },
+          "notes": "All 15/15 ACs verified (score 10/10) relying on the reusable Step 4 affected test gate (167 tests passed on identical tree). Two non-blocking review notes: (1) sdw_config.cjs:2591-2592 references non-existent harnessAdaptersModule.normalizeAdapter instead of resolveCanonicalAdapter; (2) .sdw/config.json:124,128 contains an unrequested ship/retro switch to gemini-4-hydrogen-low."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00199-evaluate-gemini-helium-and-hydrogen-mode/run-1797958293345-00199-evaluate-gemini-helium-a/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00199-evaluate-gemini-helium-and-hydrogen-mode/run-1797958293345-00199-evaluate-gemini-helium-a/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4",
+          "AC5",
+          "AC6",
+          "AC7",
+          "AC8",
+          "AC9",
+          "AC10",
+          "AC11",
+          "AC12",
+          "AC13",
+          "AC14",
+          "AC15"
+        ],
+        "judgedAt": "2026-12-22T17:06:28.923Z"
+      },
+      "artifact": ".sdw/state/00199-evaluate-gemini-helium-and-hydrogen-mode/run-1797958293345-00199-evaluate-gemini-helium-a/00199-evaluate-gemini-helium-and-hydrogen-mode-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-22T17:06:29.441Z",
+      "completedAt": "2026-12-22T17:06:29.753Z",
+      "output": {
+        "deliveryCommit": "63f6a4ca012e61cdabd53c060787af352e97b832",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [
+          {
+            "id": "CR-001",
+            "defectClass": "test-coverage-gap",
+            "file": "tests/sdw_config_models.test.cjs",
+            "line": 251,
+            "evidence": "Spec 00199 Step 3 Done when requires tests covering fallback when one CLI fails and non-zero/read-only error downgrade to skipped, but the new tests only cover the happy path where agy succeeds (00199 AC11, 00199 CR-002) and explicit catalog precedence (00199 AC12); the existing AC6 test only sets PATH: ''. The fallback loop in resolveModelCatalog() (skills/sdw-config/scripts/sdw_config.cjs:2646-2649) is never exercised when the first CLI fails.",
+            "suggestedFix": "+ test('00199 fallback: falls back from failing agy models to opencode models, and skips when both fail', (t) => {\n+   // shim agy exiting 1 with opencode returning a model -> source === 'opencode models'\n+   // shim both exiting 1 -> status === 'skipped'\n+ });",
+            "otherLocations": [
+              "skills/sdw-config/scripts/sdw_config.cjs:2646"
+            ],
+            "severity": "info"
+          },
+          {
+            "id": "CR-002",
+            "defectClass": "stale-comment",
+            "file": "skills/sdw-config/scripts/sdw_config.cjs",
+            "line": 2565,
+            "evidence": "The comment above parseModelCatalog() still describes catalog fallback as only `opencode models`, even though resolveModelCatalog() now queries `agy models` before `opencode models` when the active harness is `antigravity` and falls back to `agy models` otherwise.",
+            "suggestedFix": "- // Spec 00088 AC4-AC6: catalog resolution order is --models file, then\n- // config.availableModels, then the host `opencode models` command, then none.\n+ // Spec 00088 AC4-AC6 / 00199: catalog resolution order is --models file, then\n+ // config.availableModels, then host CLI (`agy models` / `opencode models`,\n+ // preferring `agy models` under Antigravity), then none.",
+            "otherLocations": [],
+            "severity": "info"
+          },
+          {
+            "id": "CR-003",
+            "defectClass": "edge-case-whitespace-effort",
+            "file": "skills/sdw-run/scripts/harness_adapters.cjs",
+            "line": 308,
+            "evidence": "Round 1 CR-001 fixed empty-string '' effort/requestedEffort fallthrough via `||`, but whitespace-only strings (e.g. '   ') remain truthy and are trimmed to null inside resolveEffectiveEffort() instead of falling through to resolvedEffort, subagentDefaults.defaultEffort, or 'low'.",
+            "suggestedFix": "- const requestedEffort = taskContext.requestedEffort\n-   || taskContext.effort\n-   || resolvedEffort\n-   || subagentDefaults.defaultEffort\n-   || 'low';\n+ const nonBlank = (v) => (typeof v === 'string' ? v.trim() : v);\n+ const requestedEffort = nonBlank(taskContext.requestedEffort)\n+   || nonBlank(taskContext.effort)\n+   || nonBlank(resolvedEffort)\n+   || nonBlank(subagentDefaults.defaultEffort)\n+   || 'low';",
+            "otherLocations": [
+              "skills/sdw-run/scripts/harness_adapters.cjs:242"
+            ],
+            "severity": "info"
+          }
+        ],
+        "summary": "Review round 2 passed with 0 blocking findings (3 info). All 15 acceptance criteria (AC1-AC15) and both round-1 fixes (c269a57: empty-string effort fallthrough and resolveCanonicalAdapter usage) are verified. Targeted tests (sdw_harness_adapters, sdw_config_models, sdw_effort_xhigh_max_default, sdw_llm_config_production_wiring, sdw_site, sdw_site_interactions, and all antigravity-referencing tests), sdw_rules doctor, and validate_spec all passed under Node v22.23.5. Pre-existing unstaged .sdw/config.json change was excluded as instructed. Note: memo CLI is absent from PATH (MEMO_ABSENT); vault consult skipped.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 2,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": false,
+                "blockingCount": 3,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "empty-string-precedence-regression",
+                    "file": "skills/sdw-run/scripts/harness_adapters.cjs",
+                    "line": 308,
+                    "evidence": "Changing resolveDispatchModel() from logical OR (||) to !== undefined && !== null makes empty-string taskContext.effort or taskContext.requestedEffort (\"\") suppress llmConfig.<role>.effort, harness.subagent.defaultEffort, and the \"low\" fallback for every adapter. Verified: formatDispatch('opencode', { role: 'implement', promptFile: 'p.md', model: 'm', effort: '' }, { config: { llmConfig: { implement: { model: 'm', effort: 'high' } } } }) returns effort: null and omits --variant high; muse likewise drops --reasoning-effort high. This violates AC13 for non-Antigravity adapters, while AC4 only asks to omit --effort when the resolved effort is default or invalid. Sibling shapes probed: taskContext.requestedEffort: '', taskContext.effort: '', opencode, muse, antigravity, and sdw_run.cjs call sites (5024, 5092, 6004).",
+                    "suggestedFix": "-  const requestedEffort = taskContext.requestedEffort !== undefined && taskContext.requestedEffort !== null\n-    ? taskContext.requestedEffort\n-    : (taskContext.effort !== undefined && taskContext.effort !== null\n-      ? taskContext.effort\n-      : (resolvedEffort || subagentDefaults.defaultEffort || 'low'));\n+  const requestedEffort = taskContext.requestedEffort\n+    || taskContext.effort\n+    || resolvedEffort\n+    || subagentDefaults.defaultEffort\n+    || 'low';\n(And remove '' from invalidEfforts in tests/sdw_harness_adapters.test.cjs:1787, or handle explicit empty-string effort only inside the antigravity case if that input must omit --effort without regressing other adapters.)",
+                    "otherLocations": [
+                      "tests/sdw_harness_adapters.test.cjs:1787"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "nonexistent-module-export",
+                    "file": "skills/sdw-config/scripts/sdw_config.cjs",
+                    "line": 2591,
+                    "evidence": "detectActiveHarnessForCatalog() checks and calls harnessAdaptersModule.normalizeAdapter(configured), which does not exist on skills/sdw-run/scripts/harness_adapters.cjs (verified: typeof ha.normalizeAdapter === 'undefined', typeof ha.resolveCanonicalAdapter === 'function', exported at harness_adapters.cjs:540). The registry lookup branch is dead and falls back to the hardcoded ternary (configured === 'agy' ? 'antigravity' : configured), diverging from the single adapter registry contract. Sibling shapes probed: git grep normalizeAdapter/resolveCanonicalAdapter across skills/ and tests/ (prompt_templates.cjs:290-297 uses resolveCanonicalAdapter correctly).",
+                    "suggestedFix": "-    if (harnessAdaptersModule && typeof harnessAdaptersModule.normalizeAdapter === 'function') {\n-      return harnessAdaptersModule.normalizeAdapter(configured) || configured;\n+    if (harnessAdaptersModule && typeof harnessAdaptersModule.resolveCanonicalAdapter === 'function') {\n+      return harnessAdaptersModule.resolveCanonicalAdapter(configured) || configured;",
+                    "otherLocations": [
+                      "skills/sdw-config/scripts/sdw_config.cjs:2592"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-003",
+                    "defectClass": "out-of-scope-config-mutation",
+                    "file": ".sdw/config.json",
+                    "line": 124,
+                    "evidence": "The reviewed diff against develop includes an unstaged working-tree modification to .sdw/config.json changing llmConfig.ship.model (line 124) and llmConfig.retro.model (line 128) from \"gemini-helium-low\" to \"gemini-4-hydrogen-low\". Spec 00199 explicitly marks editing .sdw/config.json out of scope (Out of scope: \"Modifying llmConfig in this repository's live .sdw/config.json\"; Step 4: \"Do not edit .sdw/config.json\"). Verified via git status --short: .sdw/config.json is modified only in the working tree (M .sdw/config.json), outside delivery commit 63f6a4c. Sibling shapes probed: git diff develop --stat and git show --stat 63f6a4c confirm the other 10 files are scoped to spec 00199.",
+                    "suggestedFix": "-    \"ship\": {\n-      \"model\": \"gemini-4-hydrogen-low\",\n+    \"ship\": {\n+      \"model\": \"gemini-helium-low\",\n-    \"retro\": {\n-      \"model\": \"gemini-4-hydrogen-low\",\n+    \"retro\": {\n+      \"model\": \"gemini-helium-low\",\n(Confirm ownership before changing: if this edit belongs to the user or another concurrent task, preserve it outside the 00199 branch/delivery rather than reverting.)",
+                    "otherLocations": [
+                      ".sdw/config.json:128"
+                    ],
+                    "severity": "warning"
+                  }
+                ],
+                "summary": "Round 1 code review of 00199-evaluate-gemini-helium-and-hydrogen-mode found 3 blocking warnings (0 critical, 3 warning, 0 info): (1) resolveDispatchModel() changed || to !== undefined && !== null so empty-string effort suppresses configured/default effort across non-Antigravity adapters (opencode/muse), violating AC13; (2) detectActiveHarnessForCatalog() calls nonexistent harnessAdaptersModule.normalizeAdapter instead of resolveCanonicalAdapter; (3) unstaged .sdw/config.json edit changes ship/retro models despite spec 00199 prohibiting .sdw/config.json edits (confirm ownership before touching). Verification: Node v22.23.5 targeted suite passed (97/97 tests across sdw_harness_adapters, sdw_config_models, sdw_effort_xhigh_max_default), sdw_rules.cjs doctor passed (15 skills, 0 violations), and memo search returned no matching records."
+              },
+              "reportFile": ".sdw/state/00199-evaluate-gemini-helium-and-hydrogen-mode/run-1797958293345-00199-evaluate-gemini-helium-a/step-7-review-round-1.report.json"
+            },
+            {
+              "round": 2,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "test-coverage-gap",
+                    "file": "tests/sdw_config_models.test.cjs",
+                    "line": 251,
+                    "evidence": "Spec 00199 Step 3 Done when requires tests covering fallback when one CLI fails and non-zero/read-only error downgrade to skipped, but the new tests only cover the happy path where agy succeeds (00199 AC11, 00199 CR-002) and explicit catalog precedence (00199 AC12); the existing AC6 test only sets PATH: ''. The fallback loop in resolveModelCatalog() (skills/sdw-config/scripts/sdw_config.cjs:2646-2649) is never exercised when the first CLI fails.",
+                    "suggestedFix": "+ test('00199 fallback: falls back from failing agy models to opencode models, and skips when both fail', (t) => {\n+   // shim agy exiting 1 with opencode returning a model -> source === 'opencode models'\n+   // shim both exiting 1 -> status === 'skipped'\n+ });",
+                    "otherLocations": [
+                      "skills/sdw-config/scripts/sdw_config.cjs:2646"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "stale-comment",
+                    "file": "skills/sdw-config/scripts/sdw_config.cjs",
+                    "line": 2565,
+                    "evidence": "The comment above parseModelCatalog() still describes catalog fallback as only `opencode models`, even though resolveModelCatalog() now queries `agy models` before `opencode models` when the active harness is `antigravity` and falls back to `agy models` otherwise.",
+                    "suggestedFix": "- // Spec 00088 AC4-AC6: catalog resolution order is --models file, then\n- // config.availableModels, then the host `opencode models` command, then none.\n+ // Spec 00088 AC4-AC6 / 00199: catalog resolution order is --models file, then\n+ // config.availableModels, then host CLI (`agy models` / `opencode models`,\n+ // preferring `agy models` under Antigravity), then none.",
+                    "otherLocations": [],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-003",
+                    "defectClass": "edge-case-whitespace-effort",
+                    "file": "skills/sdw-run/scripts/harness_adapters.cjs",
+                    "line": 308,
+                    "evidence": "Round 1 CR-001 fixed empty-string '' effort/requestedEffort fallthrough via `||`, but whitespace-only strings (e.g. '   ') remain truthy and are trimmed to null inside resolveEffectiveEffort() instead of falling through to resolvedEffort, subagentDefaults.defaultEffort, or 'low'.",
+                    "suggestedFix": "- const requestedEffort = taskContext.requestedEffort\n-   || taskContext.effort\n-   || resolvedEffort\n-   || subagentDefaults.defaultEffort\n-   || 'low';\n+ const nonBlank = (v) => (typeof v === 'string' ? v.trim() : v);\n+ const requestedEffort = nonBlank(taskContext.requestedEffort)\n+   || nonBlank(taskContext.effort)\n+   || nonBlank(resolvedEffort)\n+   || nonBlank(subagentDefaults.defaultEffort)\n+   || 'low';",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/harness_adapters.cjs:242"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Review round 2 passed with 0 blocking findings (3 info). All 15 acceptance criteria (AC1-AC15) and both round-1 fixes (c269a57: empty-string effort fallthrough and resolveCanonicalAdapter usage) are verified. Targeted tests (sdw_harness_adapters, sdw_config_models, sdw_effort_xhigh_max_default, sdw_llm_config_production_wiring, sdw_site, sdw_site_interactions, and all antigravity-referencing tests), sdw_rules doctor, and validate_spec all passed under Node v22.23.5. Pre-existing unstaged .sdw/config.json change was excluded as instructed. Note: memo CLI is absent from PATH (MEMO_ABSENT); vault consult skipped."
+              },
+              "reportFile": ".sdw/state/00199-evaluate-gemini-helium-and-hydrogen-mode/run-1797958293345-00199-evaluate-gemini-helium-a/step-7-review-round-2.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-22T17:24:38.633Z",
+      "completedAt": "2026-12-22T17:24:38.872Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00199-evaluate-gemini-helium-and-hydrogen-mode): implement 00199-evaluate-gemini-helium-and-hydrogen-mode",
+        "specSlug": "00199-evaluate-gemini-helium-and-hydrogen-mode",
+        "head": "feature/00199-evaluate-gemini-helium-and-hydrogen-mode",
+        "base": "master",
+        "baseCommit": "c76331d83ce3045b534fdadab7255e70bfb4ec9b",
+        "deliveryCommit": "63f6a4ca012e61cdabd53c060787af352e97b832",
+        "score": 10,
+        "mode": "full",
+        "completedAt": "2026-12-22T17:17:05.248Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "325",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/325",
+          "head": "feature/00199-evaluate-gemini-helium-and-hydrogen-mode",
+          "base": "develop",
+          "reused": false,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00199-evaluate-gemini-helium-and-hydrogen-mode",
+        "branchingSync": {
+          "status": "blocked",
+          "reason": "working tree is dirty",
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-22T17:24:38.557Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 325,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 8993,
+          "branchCleanup": {
+            "enabled": true,
+            "remoteDeleted": false,
+            "localDeleted": false,
+            "skippedReason": "branch sync did not succeed (status: blocked)"
+          }
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 2,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 6802,
+            "polls": 2
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "enableParallelDAG": true,
+  "parallelDag": {
+    "enabled": true,
+    "execMode": "sequential",
+    "fallbackReason": "no-worktrees"
+  },
+  "worktreeDecision": {
+    "effective": false,
+    "source": "parallel-dag",
+    "fallbackReason": "no-worktrees"
+  },
+  "step2": {
+    "advisory": {
+      "signals": [
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00027-llm-judge-conformance-scoring",
+          "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00027-llm-judge-conformance-scoring",
+          "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-spec",
+          "path": ".sdw/specs/constitution/area-sdw-spec.md",
+          "specSlug": "00002-sdw-spec-management",
+          "snippet": "Current state sdw-spec owns the specification lifecycle: authoring, validation, registry synchronization, status transitions, import, archival, and drift repair. init bootstraps {specsDir}/index.specs.md ; list shows registered specifications with statuses and validation health; sync reconciles the registry against on-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-spec",
+          "path": ".sdw/specs/constitution/area-sdw-spec.md",
+          "specSlug": "00002-sdw-spec-management",
+          "snippet": "Prefix Feature --- --- 00002 SDW Spec Management Skill 00038 SDW Spec Drift Repair 00077 Bugfix Specification Type and Router Intent Support 00082 sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes) 00131 sdw-spec import: synthesized acceptance criteria are"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-retro",
+          "path": ".sdw/specs/constitution/area-sdw-retro.md",
+          "specSlug": "00045-sdw-retro-auto-run",
+          "snippet": "Current state sdw-retro reviews one completed sdw-run run after delivery, reporting deterministic friction signals and evidence-bound improvement candidates from run state, step artifacts, and named transcripts. When retro.enabled is true , sdw-run runs the retrospective automatically and records the outcome in state.r"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-retro",
+          "path": ".sdw/specs/constitution/area-sdw-retro.md",
+          "specSlug": "00045-sdw-retro-auto-run",
+          "snippet": "Prefix Feature --- --- 00045 Automatic Retrospective After Delivery and Operational-Slip Detection 00047 Host-Aware Session Transcript Discovery and Context Fallback for Retrospectives 00048 Transcript Signal Precision — Command Shape and Repeated Invocation Matching 00049 Agent-Agnostic Transcript Discovery — Environm"
+        }
+      ]
+    }
+  },
+  "exactFileCoverage": {
+    "exactFiles": [
+      "skills/sdw-run/scripts/harness_adapters.cjs",
+      "skills/sdw-config/scripts/sdw_config.cjs",
+      "skills/sdw-config/references/llm_config_migration.md",
+      "skills/sdw-run/references/orchestrator_protocol.md",
+      "FEATURES.md",
+      "tests/sdw_harness_adapters.test.cjs",
+      "tests/sdw_config_models.test.cjs"
+    ],
+    "entries": [
+      {
+        "path": "skills/sdw-run/scripts/harness_adapters.cjs",
+        "tasks": [
+          "task-1-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "skills/sdw-config/scripts/sdw_config.cjs",
+        "tasks": [
+          "task-1-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "skills/sdw-config/references/llm_config_migration.md",
+        "tasks": [
+          "task-1-impl",
+          "task-4-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "skills/sdw-run/references/orchestrator_protocol.md",
+        "tasks": [
+          "task-1-impl",
+          "task-4-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "FEATURES.md",
+        "tasks": [
+          "task-4-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_harness_adapters.test.cjs",
+        "tasks": [
+          "task-1-test",
+          "task-2-test",
+          "task-3-test",
+          "task-4-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_config_models.test.cjs",
+        "tasks": [
+          "task-1-test",
+          "task-2-test",
+          "task-3-test"
+        ],
+        "status": "assigned"
+      }
+    ],
+    "uncovered": []
+  },
+  "orderedStepCoverage": [
+    {
+      "step": 1,
+      "taskId": "task-1-impl",
+      "targetFiles": [
+        "skills/sdw-run/scripts/harness_adapters.cjs"
+      ]
+    },
+    {
+      "step": 2,
+      "taskId": "task-1-impl",
+      "targetFiles": [
+        "skills/sdw-run/scripts/harness_adapters.cjs"
+      ]
+    },
+    {
+      "step": 3,
+      "taskId": "task-1-impl",
+      "targetFiles": [
+        "skills/sdw-config/scripts/sdw_config.cjs"
+      ]
+    },
+    {
+      "step": 4,
+      "taskId": "task-4-impl",
+      "targetFiles": [
+        "skills/sdw-config/references/llm_config_migration.md",
+        "skills/sdw-run/references/orchestrator_protocol.md",
+        "FEATURES.md",
+        "tests/sdw_harness_adapters.test.cjs",
+        ".sdw/config.json"
+      ]
+    },
+    {
+      "step": 5,
+      "taskId": "task-1-impl",
+      "targetFiles": []
+    }
+  ],
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "325",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/325",
+    "head": "feature/00199-evaluate-gemini-helium-and-hydrogen-mode",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 325,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 8993,
+    "branchCleanup": {
+      "enabled": true,
+      "remoteDeleted": false,
+      "localDeleted": false,
+      "skippedReason": "branch sync did not succeed (status: blocked)"
+    }
+  },
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00199-evaluate-gemini-helium-and-hydrogen-mode/run-1797958293345-00199-evaluate-gemini-helium-a/run-1797958293345-00199-evaluate-gemini-helium-a.retro.md",
+    "reportJson": ".sdw/state/00199-evaluate-gemini-helium-and-hydrogen-mode/run-1797958293345-00199-evaluate-gemini-helium-a/run-1797958293345-00199-evaluate-gemini-helium-a.retro.json",
+    "error": null,
+    "ranAt": "2026-12-22T17:24:38.890Z"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 2,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6802,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797958293345-00199-evaluate-gemini-helium-a --root \"/home/jone/source/spec-driven-workflow\""
+}

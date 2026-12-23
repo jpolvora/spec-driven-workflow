@@ -1,0 +1,46 @@
+{
+  "passed": false,
+  "blockingCount": 1,
+  "findings": [
+    {
+      "id": "CR-002",
+      "defectClass": "history secret redaction residual: composite array/object values under unquoted sensitive keys (and unbalanced composites) leak verbatim tails (round-5 pair-pass residual)",
+      "file": "skills/sdw-memory/scripts/sdw_memory.cjs",
+      "line": 641,
+      "evidence": "Families (a) and (b) from round 5 are FIXED by direct redactHistorySecrets probes (Node v22.23.5, NODE_TEST_CONTEXT unset; sole gate at parseHistoryRecord line 680, snippets built from its output at line 789). (a) \\uXXXX keys redact with key spelling preserved, idempotent and JSON-parseable: {\"\\u0070assword\":\"S\"}, pass\\u0077ord, api\\u005fkey, api\\u002dkey, \\u0050ASSWORD, secr\\u0065t, fully escaped key, spaced, nested object, array-of-objects, JSON-in-JSON and double-JSON-in-JSON, client\\u005fsecret, my_\\u0070assword, password\\u005fhash, bare \\u0070assword: S, \\u0070assword=S, single-quoted and bracketed \\u keys, and \\u keys with number/bool/null/object/array values. (b) Backslash runs >=8 redact: closing-delimiter runs 8,9,12,15,16,17,23,31,32,63,100 (double-quoted), runs 8,9,15,16,31 single-quoted/bracketed/opening/both, JSON-note and JSON-in-JSON forms of the same, odd/even value-quote runs 3,7,8,9,15,16,17,31,63, plus systematic inner-run sweeps 0..20 at JSON layers 1 and 2 for closing-key, value-quote, single-quote and value-tail positions; all idempotent, JSON outputs parseable. NEW sibling leak in the same defect class, concrete reproductions (sentinel in, sentinel present in output): 'password: [\"SEC6C1\"]' -> 'password: [redacted]\"SEC6C1\"]'; 'password: {\"v\":\"SEC6C2\"}' -> 'password: [redacted]\"v\":\"SEC6C2\"}'; 'api_key: [\"SEC6C13\"]' and 'client_secret: {\"v\":\"SEC6C14\"}' leak the same way, as do '=' forms, single-quoted and nested arrays, and the JSON-note forms JSON.stringify({note:'password: [\"SEC6C10\"]'}). Unbalanced composites under quoted keys also leak: '{\"password\":{\"v\":\"SEC6C17\"' -> '{\"password\":[redacted]\"v\":\"SEC6C17\"', likewise the \\u-key and truncated-note variants. Cause: the round-5 composite handling lives only in the JSON-string-token pair pass at lines 604-613, which requires a quoted key token and a balanced composite (scanJsonCompositeValue); unquoted-key assignments fall through to the fallback at line 641 whose value class [^\\s,;\"'\\]]+ stops at the first quote, so only the opening bracket is replaced. End-to-end confirmed: a .sdw/state fixture containing 'password: [\"INT6CSECRET1\"]' returns that secret verbatim in the history hint title/snippet from queryMemory. AC4 requires secrets redacted in history hints. JSON quoted-key composites ({\"password\":[\"S\"]}, {\"password\":{\"v\":\"S\"}}, scalar number/bool/null values) do redact correctly and are not part of this finding.",
+      "suggestedFix": "-  out = out.replace(new RegExp(String.raw`${HISTORY_KEY_PREFIX}(?!\\\\*[\"']?\\[redacted\\])(?:\\\\*[\"'])?[^\\s,;\"'\\]]+`, 'gi'), '$1[redacted]');\n+  // Before the char-class fallback, consume a balanced [...]/{...} value\n+  // (string-token aware, scanJsonCompositeValue semantics) following a\n+  // sensitive key, and redact to end-of-line when unbalanced, so bare\n+  // forms like password: [\"S\"] / password: {\"v\":\"S\"} leak no tail.\nApply the same balanced-or-to-eol composite consumption in the token pair pass when scanJsonCompositeValue returns -1. Add exact-output regression cases: bare password: [\"<secret>\"], bare password: {\"v\":\"<secret>\"}, api_key bare array, JSON-note bare array/object, and unclosed {\"password\":{\"v\":\"<secret>\"}, asserting exact output, idempotence and JSON.parse where well-formed.",
+      "otherLocations": [
+        "skills/sdw-memory/scripts/sdw_memory.cjs:604",
+        "skills/sdw-memory/scripts/sdw_memory.cjs:641",
+        "skills/sdw-memory/scripts/sdw_memory.cjs:680",
+        "tests/sdw_memory_history_workflows.test.cjs:498"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-004",
+      "defectClass": "history candidate cap ranked by path only, silent truncation on large state corpora (unchanged)",
+      "file": "skills/sdw-memory/scripts/sdw_memory.cjs",
+      "line": 375,
+      "evidence": "Carryover from rounds 1-5, info severity, unchanged in current code: HISTORY_MAX_FILES=600 at line 375; historyFileList at lines 652-675 ranks candidates purely by query keywords in the relative path before any content or filesChanged scoring, with no truncation marker in sources. Slug/task-id queries rank well; content/touched-file queries can still miss relevant records silently on corpora over 600 files. Not worsened by the redactor code under review.",
+      "suggestedFix": "+ When files.length > HISTORY_MAX_FILES, surface the truncation (for example a 'history:truncated' source entry from queryMemory/consultMemory) and rank candidates by basename/slug/task tokens before the alphabetical fallback.",
+      "otherLocations": [
+        "skills/sdw-memory/scripts/sdw_memory.cjs:652"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-007",
+      "defectClass": "history redaction output artifacts on malformed/bare bracket values, no secret present (info only)",
+      "file": "skills/sdw-memory/scripts/sdw_memory.cjs",
+      "line": 641,
+      "evidence": "No-leak artifacts verified by probe, info at most per blocking discipline: bare 'token: [SEC6C21]' -> 'token: [redacted]]' (trailing bracket remnant, secret gone, idempotent); '{\"password\":\"SECVALBS9\" + 9 backslashes + '\",\"user\":\"bob\"}' -> '{\"password\":\"[redacted]\"user\":\"bob\"}' (comma lost, output unparseable, secret gone); '{\"\\u0070assword\":[redacted]}' passes through unchanged and unparseable (input itself invalid JSON, no secret present). Well-formed JSON-encoded inputs in the same probes stay parseable, so this is confined to malformed fragments and bare bracketed scalars.",
+      "suggestedFix": "+ Optionally consume one trailing ']' remnant in the line-641 fallback when the redacted value immediately follows a sensitive key opening bracket, and preserve the separator after an odd-run value closer in quotedValueEnd (lines 425-432); no AC4 impact while no secret surfaces.",
+      "otherLocations": [
+        "skills/sdw-memory/scripts/sdw_memory.cjs:425"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Round 6 (raised ceiling 8) fresh-context review of spec 00136 round-5 fix a2280b2 plus llmConfig commit 6ddd57f: 1 blocking warning (CR-002 new sibling residual), 2 info. CR-002 families (a) \\uXXXX-escaped JSON keys and (b) backslash runs >=8 / odd value-quote runs are FIXED (independent layered probe matrix, ~170 direct shapes plus 0..20 inner-run sweeps at JSON layers 1-2, idempotence and JSON.parse checked; quoted-key scalar/object/array values redact parseably). The same matrix found a concrete remaining leak: composite array/object values under UNQUOTED sensitive keys (bare password: [\"S\"], password: {\"v\":\"S\"}, api_key/client_secret forms, JSON-note forms) and unbalanced composites leak their tails, confirmed end-to-end in a returned history hint snippet; AC4 still violated in that shape, hence CR-002 stays blocking as a narrowed sibling. CR-001 FIXED (round-robin interleave and returned-count sourcing at sdw_memory.cjs:879-905 intact). CR-003 FIXED (constitution/history boolean keys in both schema copies). CR-004 unchanged info (cap 600 at line 375, path-only ranking at lines 652-675, no truncation marker). CR-005 FIXED (source labels keyed off c.<backend>.skipped at lines 900-901). CR-006 FIXED (memory_protocol.md:44 lists ws-memo|traps|files|constitution|history|all). llmConfig commit 6ddd57f verified non-breaking: reviewer opencode-go/beam-contributor/default and fixer opencode-go/muse-spark-1.3-contributor/xhigh present in .sdw/config.json, sdw-config check passes llm_models_canonical, and focused suites (sdw_config, sdw_memory_history_workflows, sdw_memory_constitution_query, sdw_memory_degradation_and_judge_fencing) pass 60/60 under Node v22.23.5 with NODE_TEST_CONTEXT unset; memo present on PATH (no memo skip); read-only review, only this report written to the workspace."
+}

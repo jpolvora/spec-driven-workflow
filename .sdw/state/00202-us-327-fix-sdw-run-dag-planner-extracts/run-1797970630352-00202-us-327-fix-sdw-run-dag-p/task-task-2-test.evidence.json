@@ -1,0 +1,63 @@
+{
+  "taskId": "task-2-test",
+  "status": "success",
+  "acIds": ["AC4", "AC5", "AC6"],
+  "filesChanged": [
+    "tests/sdw_dag_exact_files_coverage.test.cjs"
+  ],
+  "exactFileWaivers": [
+    {
+      "path": "tests/sdw_dag_target_files.test.cjs",
+      "reason": "Existing regression suite kept green untouched as required by the test-author brief (existing tests remain untouched); new failing-first AC4-AC6 coverage lives in tests/sdw_dag_exact_files_coverage.test.cjs, which the specification's ordered step 3 permits as the new regression file."
+    },
+    {
+      "path": "tests/sdw_dag_spec_named_target_files.test.cjs",
+      "reason": "Existing regression suite kept green untouched as required by the test-author brief; no assertion change is needed because AC4-AC6 coverage is added to tests/sdw_dag_exact_files_coverage.test.cjs."
+    },
+    {
+      "path": "tests/sdw_dag_ordered_steps.test.cjs",
+      "reason": "Existing regression suite kept green untouched as required by the test-author brief; ordered-step declaration behavior for AC5 is pinned in tests/sdw_dag_exact_files_coverage.test.cjs without weakening this suite."
+    }
+  ],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "syntax check tests/sdw_dag_exact_files_coverage.test.cjs (Node 22)",
+      "status": "passed",
+      "command": "node --check tests/sdw_dag_exact_files_coverage.test.cjs",
+      "result": "exit 0; file parses cleanly"
+    },
+    {
+      "name": "TDD red: AC4-AC6 tests in tests/sdw_dag_exact_files_coverage.test.cjs",
+      "status": "failed",
+      "command": "node --test tests/sdw_dag_exact_files_coverage.test.cjs",
+      "result": "exit 1; 10 pass / 4 fail. AC4 (2 tests) and AC6 (2 tests) pass; the 4 AC5 tests fail for the intended reason because prose-only and validation-only path mentions (AGENTS.md, README.md, skills/sdw-retro/scripts/find_session_transcript.cjs, skills/sdw-rules/scripts/sdw_rules.cjs) still enter write sets before task-2-impl."
+    },
+    {
+      "name": "passing AC1-AC4/AC6 subset of tests/sdw_dag_exact_files_coverage.test.cjs",
+      "status": "passed",
+      "command": "node --test --test-name-pattern='^AC(1|2|3|4|6):' tests/sdw_dag_exact_files_coverage.test.cjs",
+      "result": "exit 0; 10 pass / 0 fail (AC5 red tests excluded by name pattern; AC4 refusal and AC6 defaults green)"
+    },
+    {
+      "name": "existing declared DAG regression suites unchanged",
+      "status": "passed",
+      "command": "node --test tests/sdw_dag_target_files.test.cjs tests/sdw_dag_spec_named_target_files.test.cjs tests/sdw_dag_ordered_steps.test.cjs",
+      "result": "exit 0; 39 pass / 0 fail"
+    },
+    {
+      "name": "00169 Exact-files coverage preservation suites",
+      "status": "passed",
+      "command": "node --test tests/sdw_00169_dag_config_fixture.test.cjs tests/sdw_00169_write_set_coverage.test.cjs tests/sdw_00169_task_write_set.test.cjs",
+      "result": "exit 0; 26 pass / 0 fail"
+    },
+    {
+      "name": "memo bootstrap step skipped (memo absent)",
+      "status": "skipped",
+      "command": "command -v memo",
+      "result": "memo not found on PATH (MEMO_ABSENT); memo step skipped and recorded per worker determinism rule"
+    }
+  ],
+  "summary": "Extended tests/sdw_dag_exact_files_coverage.test.cjs with failing-first regression tests for AC4 (exact-files-uncovered refusal naming unassignable inline-declared, own-spec, and .sdw/state paths while preserving the 00169 declaration and no-waiver posture), AC5 (prose-only and validation-only mentions excluded from direct planner, dag preview, Exact-files, and ordered-step write sets while declared AGENTS.md stays in its covering task), and AC6 (default caps pin maxUnits 5 / maxAcsPerUnit 5 / maxFilesPerUnit 3 and the 00200-shaped fixture plans at unmodified defaults). Existing DAG and 00169 suites remain untouched and green; 4 AC5 tests are intentionally red against current dag_planner.cjs pending task-2-impl."
+}

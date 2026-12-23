@@ -1,0 +1,27 @@
+{
+  "passed": false,
+  "blockingCount": 2,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "overflow-task-evidence-validation-gap",
+      "file": "skills/sdw-run/scripts/sdw_run.cjs",
+      "line": 2792,
+      "evidence": "The Step 4 post-dispatch evidence validation calls validateEvidenceFile without orderedStepNumber or overflow awareness, so an overflow task (coveredAcs []) that submits empty acIds fails this check even though cmdTaskFinish treats overflow tasks as ordered-step units (orderedStepNumber 0). The cmdTaskFinish path (line 5530) sets orderedStepNumber to 0 for overflow tasks, but the Step 4 path (line 2792) does not, creating an inconsistency that can mark a successfully finished overflow task as failed.",
+      "suggestedFix": "-        const evValidation = evidenceValidator.validateEvidenceFile(rendered.evidenceFileAbs, {\n-          expectedTaskId: task.id,\n-          specAcs,\n-          projectRoot: targetRoot,\n-          taskRole: ...\n+        const isOverflowTask = task.overflowUnit === true;\n+        const evValidation = evidenceValidator.validateEvidenceFile(rendered.evidenceFileAbs, {\n+          expectedTaskId: task.id,\n+          specAcs,\n+          projectRoot: targetRoot,\n+          orderedStepNumber: isOverflowTask ? 0 : undefined,\n+          taskRole: ...",
+      "otherLocations": ["skills/sdw-run/scripts/sdw_run.cjs:5518", "skills/sdw-run/scripts/sdw_run.cjs:5530"],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "open-pr-state-not-verified",
+      "file": "bin/review-dry-run.cjs",
+      "line": 64,
+      "evidence": "resolvePrBaseTargetBranch resolves the target from `gh pr view <branch> --json baseRefName` without checking that the pull request is still open. A branch that only has a closed/merged pull request would still adopt that PR's base branch, violating AC3 which scopes the default to an open pull request.",
+      "suggestedFix": "-      ['pr', 'view', headBranch, '--json', 'baseRefName', '--jq', '.baseRefName']\n+      ['pr', 'list', '--head', headBranch, '--state', 'open', '--json', 'baseRefName', '--jq', '.[0].baseRefName']",
+      "otherLocations": ["bin/review-dry-run.cjs:52"],
+      "severity": "warning"
+    }
+  ],
+  "summary": "Parity suite and full npm test pass (2595/2595) on Node 22. Two blocking inconsistencies found: Step 4 post-dispatch evidence validation does not recognize overflow tasks like cmdTaskFinish does, and local PR-base target resolution does not verify the PR is open."
+}

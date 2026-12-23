@@ -1,0 +1,33 @@
+{
+  "passed": false,
+  "blockingCount": 2,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "pending-delivery-false-positive-on-skipped-merge",
+      "file": "skills/sdw-run/scripts/sdw_run.cjs",
+      "line": 595,
+      "evidence": "hasPendingShipDelivery() treats `merge.requested === true && merge.ok !== true` as undelivered work. sdw-ship-pr records exactly that shape for merges that were requested but never applicable: report.merge is initialised to `{requested: true, attempted: false, ok: null, reason: ...}` (skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1109) and stays `ok: null` for 'review convergence disabled', 'no pull request', 'SCM provider disabled', and 'delivery did not reach merge step'. Verified empirically with the shipped function: hasPendingShipDelivery({shipStatus:'delivered', merge:{requested:true, attempted:false, ok:null, reason:'review convergence disabled'}}) returns true. Consequence: a fully delivered autonomous run (automation.autoShip + automation.autoMerge with scmCodeReviewEnabled false or scmProvider 'none') is re-driven on EVERY later `resume`: Step 8 re-executes, wantPush/wantPoll/wantMerge are forced true (sdw_run.cjs:3120-3124), the branch is pushed again, Step 8 completedAt advances, the spec index is rewritten, and the completed-run tail re-runs retro (sdw_run.cjs:3267-3278) and re-persists the same `ok: null` merge record, so the loop never self-clears. This contradicts the spec invariant that a settled delivery is a no-op and the deliverable's own comment ('a merge that was requested but never observed'). Sibling shape probed: batch_queue.cjs:811 uses the same predicate only to render a blocking reason, and never to re-run a run, so sdw-run is the only consumer that turns `ok: null` into execution.",
+      "suggestedFix": "-    return Boolean(merge && typeof merge === 'object' && merge.requested === true && merge.ok !== true);\n+    // ok === false means a merge was attempted/refused or observed unmerged\n+    // (awaiting_merge); ok === null with requested true is a merge that never\n+    // applied (review disabled, no PR) and must not re-drive Step 8.\n+    return Boolean(merge && typeof merge === 'object' && merge.ok === false);",
+      "otherLocations": [
+        "skills/sdw-run/scripts/sdw_run.cjs:584",
+        "tests/sdw_run_resume_review_pending.test.cjs:829"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "documentation-contract-drift",
+      "file": "skills/sdw-run/SKILL.md",
+      "line": 34,
+      "evidence": "The deliverable changes user-facing `resume` semantics (a completed run with pending delivery now re-executes Step 8 and forces push/poll/merge) but no documentation was updated. skills/sdw-run/SKILL.md:34 still states resume only 'Resumes an interrupted or paused run from its last recorded step', and FEATURES.md:260 still asserts 'an already-completed run is reconciled without re-execution', which is now false for the review_pending/awaiting_merge shape introduced here. skills/sdw-run/references/orchestrator_protocol.md:65 (Completion reconcile) also omits the Step 8 re-drive, so the authoritative protocol no longer describes the state machine it governs. Repository AGENTS.md section 7 requires documentation and references to be kept current after every task; the precedent commit for spec 00118 (586ddcf/0d88548) updated skills/sdw-run/SKILL.md and FEATURES.md for a comparable behavior change.",
+      "suggestedFix": "- `resume`: Resumes an interrupted or paused run from its last recorded step in `.sdw/state/{runId}.state.json`.\n+ `resume`: Resumes an interrupted or paused run from its last recorded step in `.sdw/state/{runId}.state.json`. A run whose steps all resolved but whose Step 8 delivery is still pending (`shipStatus: review_pending`/`awaiting_merge`, or a requested-but-unobserved merge) re-drives Step 8 (push, review convergence, merge) for the existing pull request; a delivered run with an observed merge stays a no-op.\n# and align FEATURES.md:260 + orchestrator_protocol.md:65 with the same rule; if the docs/skills-data island renders skill copy, regenerate with `node scripts/build-site.cjs` and run tests/sdw_site*.test.cjs",
+      "otherLocations": [
+        "FEATURES.md:260",
+        "skills/sdw-run/references/orchestrator_protocol.md:65"
+      ],
+      "severity": "warning"
+    }
+  ],
+  "summary": "Core fix is correct for the reported state shapes: a completed review_pending/awaiting_merge or refused-merge run now re-enters Step 8 and invokes sdw-ship-pr with --push --poll-pr --merge, while delivered+observed-merge and legacy marker-less runs stay exact no-ops (8/8 new tests and the full suite pass, 1250 pass / 1 skipped). Two blocking findings: (1) `merge.ok !== true` also matches merges that never applied (`ok: null`), so an autonomous run whose merge was skipped for 'review convergence disabled'/'no pull request' re-drives shipping on every resume forever; use `merge.ok === false` and add the missing negative test. (2) The resume contract changed without updating skills/sdw-run/SKILL.md:34, FEATURES.md:260, and orchestrator_protocol.md:65, leaving shipped docs contradicting the code. No scope creep or test-assertion tampering observed; the spec/index status edits match the delivered precedent."
+}

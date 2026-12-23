@@ -1,0 +1,39 @@
+{
+  "taskId": "task-2-test",
+  "status": "success",
+  "acIds": [
+    "AC11",
+    "AC12",
+    "AC13",
+    "AC14",
+    "AC15",
+    "AC16",
+    "AC17",
+    "AC18",
+    "AC19"
+  ],
+  "filesChanged": [
+    "tests/sdw_sandbox.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "syntax check of authored test file",
+      "status": "passed",
+      "command": "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH && node --check tests/sdw_sandbox.test.cjs && node --version",
+      "result": "passed (exit 0, node v22.23.5)"
+    },
+    {
+      "name": "focused sandbox suite (TDD red for 00093 AC11-AC19)",
+      "status": "failed",
+      "command": "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH && node --test tests/sdw_sandbox.test.cjs",
+      "result": "failed as intended (TDD red): 57 tests, 37 passed (20 pre-existing + 17 task-1 AC1-AC10), 20 failed (exactly the new AC11-AC19 tests, each on the missing mutating promote / missing fence wrapping / missing sandbox evidence rejection, no fixture errors)"
+    },
+    {
+      "name": "full suite before reporting",
+      "status": "failed",
+      "command": "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH && npm test",
+      "result": "failed as intended (TDD red): 850 tests, 829 passed, 20 failed (exactly the new AC11-AC19 tests), 1 skipped; no other regressions"
+    }
+  ],
+  "summary": "Added 20 black-box tests in tests/sdw_sandbox.test.cjs strictly asserting 00093 AC11-AC19: feature-branch creation from HEAD and from the configured work lane, merge into an existing feature branch, divergent sdw-sandbox branch halt, conflict abort with original-branch restore, post-merge gate/judge/review refusal states recorded pending-eval with the merge kept, ship-ready metadata and Promotion report with clone kept and sandbox clean proposed, ship-ready idempotency and pending-eval resume without re-merging, fence wrapping of task/judge/reviewer/fixer prompts and dispatch envelopes, and sandbox evidence rejection for traversal, absolute-outside, and node_modules-junction escapes at validation and at task finish with no checkpoint commit. Post-merge evaluation is driven through the existing Step 4/5/7 command-mode contracts with script fixtures; no production code changed and the new tests are intentionally red until the AC11-AC19 implementation lands."
+}

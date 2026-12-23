@@ -1,0 +1,36 @@
+{
+  "score": 10,
+  "verdicts": [
+    {
+      "id": "AC1",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4660-4686 selectOutOfFenceTestCandidates: basenames taken only from changed non-test files, candidates from tests/** excluding task fence and changed-since-base sets, deduplicated and lexicographically sorted; probe feeds committed `git diff base..HEAD` at :4688-4702 and :4724-4730; pinned by 5 AC1 tests in tests/sdw_run_implementation.test.cjs and the read-only fixture test in tests/sdw_step_artifacts.test.cjs (all pass on Node 22)"
+    },
+    {
+      "id": "AC2",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4734-4766 runs 1-10 candidates via spawnSync(process.execPath, ['--test', file]) with NODE_TEST_CONTEXT removed, records {file,status:'failed',failures:[TAP test names]} entries; attached to the envelope at :5128-5133 (task-next) and :6018-6023 (resume) without altering the ok result; pinned by tests/sdw_run_implementation.test.cjs 00192 AC2 test"
+    },
+    {
+      "id": "AC3",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4735-4737 returns every candidate as {file,status:'skipped-too-many',failures:[]} and never spawns a child when candidates.length > OUT_OF_FENCE_PROBE_CAP (10); dispatch proceeds unchanged; pinned by tests/sdw_run_implementation.test.cjs 00192 AC3 test (11 candidates, no marker file written)"
+    },
+    {
+      "id": "AC4",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4720-4733 returns [] for a missing base or a failing git step, and :4744-4759 records child spawn/timeout errors as non-blocking 'probe-error' warning entries; no code path raises a dispatch failure. Pinned by 6 AC4 tests in tests/sdw_run_implementation.test.cjs (no delta, missing base, unresolvable base, broken child binary, repeated dispatch)"
+    },
+    {
+      "id": "AC5",
+      "verdict": "verified",
+      "evidence": "Step 4 gate record: passed on the identical tree (164 tests, 229120 ms). Targeted rerun on Node 22 (v22.23.5) of tests/sdw_run_implementation.test.cjs + tests/sdw_step_artifacts.test.cjs: 54/54 pass, 0 fail; full npm test not rerun per the judge contract"
+    }
+  ],
+  "qualitativeFindings": {
+    "quality": "Correct and warning-only: the shared probe is wired into both envelope sites and no throw path escapes dispatch. TAP name extraction is heuristic (column-0 `not ok` lines only) but falls back to the exit code, so a failure is always recorded. Minor gap: a git-step failure is swallowed with no warning entry, so an un-runnable probe is only visible as an absent field; the spec's invariants tolerate a missing/unresolvable base as 'select no candidates'.",
+    "simplicity": "YAGNI-compliant: no new config keys, no new module, small pure helpers and two local constants. normalizeOutOfFenceRel and the committed-only git diff duplicate internals of test_selection.cjs, justified because testSelection.computeChangedFiles folds in working-tree dirt that the spec explicitly forbids.",
+    "performance": "Bounded by the 10-candidate cap and a 30s per-file timeout; probing is skipped entirely without a base commit or candidates. At most 10 sequential synchronous child runs per dispatched envelope, which the spec's cap decision explicitly accepts; the repo walk is one pass per dispatch."
+  },
+  "notes": "All five ACs verified, score 10. Verdict written to .sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/step-5-judge.verdict.json. Targeted affected suites on Node 22: 54/54 pass (13/13 new 00192 tests); full suite not rerun because the Step 4 gate passed on the identical tree."
+}

@@ -1,0 +1,5 @@
+- AC1: When the orchestrator dispatches a task, the system shall select candidate test files under `tests/` that reference by basename a non-test file changed since the run base commit, excluding files inside the dispatched task fence and files already changed since the base commit, sorted deterministically.
+- AC2: When between 1 and 10 candidates are selected, the orchestrator shall run them with `node --test` before dispatch and record failures in the envelope `outOfFenceTestReferences` field naming the file and failing test names, without blocking dispatch.
+- AC3: When more than 10 candidates are selected, the orchestrator shall record each candidate as skipped without running it at dispatch, and dispatch shall proceed.
+- AC4: When no candidates are selected or the probe cannot run, the orchestrator shall proceed with dispatch unchanged, with probe errors recorded as warnings and never raised as dispatch failures.
+- AC5: The full `npm test` suite shall pass on Node 22.

@@ -1,0 +1,6 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "findings": [],
+  "summary": "All acceptance criteria for spec 00207 are met: sticky-safe sidebar cascade, viewport-bounded internal scrolling, fixed rounded back-to-top control with accessible label, smooth-scroll top navigation honoring prefers-reduced-motion, documented always-visible choice, anchor/byte-for-byte freshness preserved, generator regeneration verified, and no new runtime dependencies. Site, config, LLM profile, and review-loop test suites pass (252 tests, 0 failures)."
+}

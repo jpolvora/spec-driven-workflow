@@ -1,0 +1,35 @@
+{
+  "passed": false,
+  "blockingCount": 2,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "reconciled-terminal-status-never-persisted",
+      "file": "skills/sdw-run/scripts/sdw_run.cjs",
+      "line": 4231,
+      "evidence": "The round-1 CR-002 fix removed persistence from cmdStatus entirely, so reconciliation now exists only in the displayed view and the run state named by the issue still says \"failed\". Reproduced on Node 22.23.5 with a fixture matching the issue evidence (status 'failed', deliveryCommit 8d3b33e..., all 8 steps completed, the superseded Step 8 gate error still pinned on the step and in state.errors): `sdw_run status --run-id` printed 'Status: completed', but re-reading `.sdw/state/<runId>.state.json` after the call still returned status 'failed' with the superseded error intact. The only code path that persists a reconcile is updateStepState -> reconcileCompletedState (state_manager.cjs:289), which a direct sdw-ship-pr delivery never reaches, so the on-disk state stays 'failed' forever. Consumers that require a completed run still skip it: findPriorDeliveryCommit (sdw_run.cjs:286 filters run.status === 'completed' && run.deliveryCommit, used as the --second-pass base at sdw_run.cjs:1281), and auto-retro never fires because runRetroForCompletedRun is called only from the cmdRun completion path (sdw_run.cjs:3227), leaving state.retro null - the issue's second observed symptom. The new test codifies the gap by asserting the on-disk status stays 'failed' (tests/sdw_run_status_reconcile.test.cjs:118), and the comment at sdw_run.cjs:4228 defers auto-retro to a 'redelivery completion path' that does not exist. Round-1 CR-002 was right that a display command must not bump mtime, but the conclusion dropped persistence instead of relocating it.",
+      "suggestedFix": "   if (stateManager.reconcileCompletedState) {\n-    if (stateManager.reconcileCompletedState(state) && !state.retroCommand) {\n+    const reconciled = stateManager.reconcileCompletedState(state);\n+    if (reconciled && !state.retroCommand) {\n       state.retroCommand = retroCommandFor(targetRoot, state.runId);\n     }\n+    // Persist the reconciled terminal state so the run state stops reporting\n+    // 'failed', then restore the previous mtime: findLatestRunState orders runs\n+    // by file mtime, and inspecting a run must not make it the resume target.\n+    if (reconciled) {\n+      const stateFile = stateManager.getStateFilePath(targetRoot, state.runId);\n+      const mtime = fs.statSync(stateFile).mtime;\n+      state = stateManager.saveRunState(targetRoot, state);\n+      fs.utimesSync(stateFile, mtime, mtime);\n+    }\n   }",
+      "otherLocations": [
+        "skills/sdw-run/scripts/state_manager.cjs:289",
+        "skills/sdw-run/scripts/sdw_run.cjs:286",
+        "skills/sdw-run/scripts/sdw_run.cjs:3227",
+        "tests/sdw_run_status_reconcile.test.cjs:118"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "non-superseded-error-record-masked-from-status",
+      "file": "skills/sdw-run/scripts/state_manager.cjs",
+      "line": 229,
+      "evidence": "Both new filters treat step status as proof that every non-warning error recorded for that step is superseded: reconcileCompletedState drops all entries whose step is completed/skipped (state_manager.cjs:229-233) and updateStepState drops all entries for the completed step (state_manager.cjs:287). Errors that are not superseded but happen to be attached to a completed step therefore disappear. Concrete producer: after Step 8 completes, a failed push records `{ step: 8, timestamp, error: 'git push failed: ...' }` with no warning flag (sdw_run.cjs:3210) and the run is then marked completed (sdw_run.cjs:3217). Reproduced: a state with status 'completed', all 8 steps completed, one such errors entry; `sdw_run status --run-id` printed 'Status: completed' with no 'Recorded Errors' section, `status --json` emitted `\"errors\": []`, while the file on disk still held the entry. `status` is the only surface that reports recorded errors (sdw_run.cjs:4300-4305), so a failed branch push is silently hidden behind a completed run - a real, unaddressed delivery defect that the pre-change code displayed.",
+      "suggestedFix": "   state.status = 'completed';\n   if (state.blockedGate !== undefined) delete state.blockedGate;\n+  const superseded = new Set();\n   for (let s = 1; s <= totalSteps; s++) {\n-    if (state.steps[s].error) delete state.steps[s].error;\n+    if (state.steps[s].error) {\n+      superseded.add(String(state.steps[s].error));\n+      delete state.steps[s].error;\n+    }\n   }\n   if (Array.isArray(state.errors)) {\n     state.errors = state.errors.filter((entry) => {\n       if (!entry || entry.warning) return true;\n       const stepObj = state.steps[entry.step];\n-      return !(stepObj && (stepObj.status === 'completed' || stepObj.status === 'skipped'));\n+      if (!stepObj || (stepObj.status !== 'completed' && stepObj.status !== 'skipped')) return true;\n+      return !superseded.has(String(entry.error));\n     });\n   }",
+      "otherLocations": [
+        "skills/sdw-run/scripts/state_manager.cjs:287",
+        "skills/sdw-run/scripts/sdw_run.cjs:3210"
+      ],
+      "severity": "warning"
+    }
+  ],
+  "summary": "Round-1 findings CR-001..CR-004 are mechanically addressed (blockedGate cleared, status is read-only, superseded step errors cleared, retro comment corrected) and the suite is green on Node 22.23.5 (992 tests, 991 pass, 1 skipped, 0 fail; 9/9 in the new test file). Two blocking gaps remain, both consequences of making reconciliation memory-only: (1) the run state the issue is about never reaches 'completed' - a direct-ship delivered run stays `\"status\": \"failed\"` on disk after `sdw_run status`, so findPriorDeliveryCommit skips it and auto-retro still never executes for exactly the reported scenario; (2) the new filters delete non-warning error entries by step status alone, so an unaddressed `git push failed` recorded at Step 8 on a completed run is now hidden from both the human and JSON status output. Scope is surgical (2 product files, spec/registry bookkeeping, 1 integration test file) and the core display fix works; the two findings are about relocating persistence and narrowing the error filter, not redesign."
+}

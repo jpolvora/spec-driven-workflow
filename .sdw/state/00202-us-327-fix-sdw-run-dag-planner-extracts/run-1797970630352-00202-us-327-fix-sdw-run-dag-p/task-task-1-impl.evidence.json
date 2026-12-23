@@ -1,0 +1,203 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": [
+    "AC1",
+    "AC2",
+    "AC3"
+  ],
+  "filesChanged": [
+    "skills/sdw-run/scripts/dag_planner.cjs"
+  ],
+  "exactFileWaivers": [
+    {
+      "path": "skills/sdw-run/scripts/harness_adapters.cjs",
+      "reason": "No change required for AC1-AC3; the adapter is a fixture target kept in its matching task by filtering candidates in dag_planner.cjs, so the file itself is intentionally untouched."
+    },
+    {
+      "path": "skills/sdw-run/scripts/sdw_run.cjs",
+      "reason": "Intentionally unchanged: dag preview and Step 3 consumers already handle the cap-exceeded split-required error string and the exact-files-uncovered reason, so no consumer edit is required."
+    },
+    {
+      "path": "skills/sdw-spec/scripts/validate_spec.cjs",
+      "reason": "No change required for AC1-AC3; specification validation behaviour is untouched by the planner extraction and assignment fix."
+    },
+    {
+      "path": "GLOSSARY.md",
+      "reason": "No vocabulary or documentation change required by AC1-AC3; the path is a regression-test fixture kept in its matching task write set by the planner fix."
+    },
+    {
+      "path": "README.md",
+      "reason": "No documentation change required by AC1-AC3; the path is a regression-test fixture kept in its matching task write set by the planner fix."
+    },
+    {
+      "path": "FEATURES.md",
+      "reason": "No documentation change required by AC1-AC3; the path is a regression-test fixture kept in its matching task write set by the planner fix."
+    },
+    {
+      "path": "AGENTS.md",
+      "reason": "No instruction change required by AC1-AC3; AGENTS.md appears in the pre-fix planner fence as an exclusion target for prose mentions, not as a file to edit."
+    }
+  ],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "tests/sdw_dag_exact_files_coverage.test.cjs pre-fix baseline (failing-first run by this worker before the fix)",
+      "status": "failed",
+      "command": "node --test tests/sdw_dag_exact_files_coverage.test.cjs",
+      "result": "pre-fix baseline: exit non-zero, 6 tests, 0 pass, 6 fail"
+    },
+    {
+      "name": "tests/sdw_dag_exact_files_coverage.test.cjs AC1-AC3 regression suite",
+      "status": "passed",
+      "command": "node --test tests/sdw_dag_exact_files_coverage.test.cjs",
+      "result": "exit 0; 6 pass, 0 fail on Node v22.23.5"
+    },
+    {
+      "name": "dag_planner.cjs syntax check",
+      "status": "passed",
+      "command": "node --check skills/sdw-run/scripts/dag_planner.cjs",
+      "result": "exit 0"
+    },
+    {
+      "name": "tests/sdw_dag_target_files.test.cjs",
+      "status": "passed",
+      "command": "node --test tests/sdw_dag_target_files.test.cjs",
+      "result": "exit 0; 6 pass, 0 fail"
+    },
+    {
+      "name": "tests/sdw_dag_spec_named_target_files.test.cjs",
+      "status": "passed",
+      "command": "node --test tests/sdw_dag_spec_named_target_files.test.cjs",
+      "result": "exit 0; 19 pass, 0 fail"
+    },
+    {
+      "name": "tests/sdw_dag_ordered_steps.test.cjs",
+      "status": "passed",
+      "command": "node --test tests/sdw_dag_ordered_steps.test.cjs",
+      "result": "exit 0; 14 pass, 0 fail"
+    },
+    {
+      "name": "tests/sdw_dag_workflows.test.cjs",
+      "status": "passed",
+      "command": "node --test tests/sdw_dag_workflows.test.cjs",
+      "result": "exit 0; 15 pass, 0 fail"
+    },
+    {
+      "name": "tests/sdw_dag_micro.test.cjs",
+      "status": "passed",
+      "command": "node --test tests/sdw_dag_micro.test.cjs",
+      "result": "exit 0; 13 pass, 0 fail"
+    },
+    {
+      "name": "tests/sdw_00169_dag_config_fixture.test.cjs",
+      "status": "passed",
+      "command": "node --test tests/sdw_00169_dag_config_fixture.test.cjs",
+      "result": "exit 0; 10 pass, 0 fail (inline-label exact-files-uncovered refusal preserved)"
+    },
+    {
+      "name": "tests/sdw_00169_write_set_coverage.test.cjs",
+      "status": "passed",
+      "command": "node --test tests/sdw_00169_write_set_coverage.test.cjs",
+      "result": "exit 0; 9 pass, 0 fail"
+    },
+    {
+      "name": "tests/sdw_00169_task_write_set.test.cjs",
+      "status": "passed",
+      "command": "node --test tests/sdw_00169_task_write_set.test.cjs",
+      "result": "exit 0; 7 pass, 0 fail"
+    },
+    {
+      "name": "tests/sdw_00162_dag_chunk_and_config_check.test.cjs",
+      "status": "passed",
+      "command": "node --test tests/sdw_00162_dag_chunk_and_config_check.test.cjs",
+      "result": "exit 0; 10 pass, 0 fail"
+    },
+    {
+      "name": "tests/sdw_00162_dag_max_units.test.cjs",
+      "status": "passed",
+      "command": "node --test tests/sdw_00162_dag_max_units.test.cjs",
+      "result": "exit 0; 7 pass, 0 fail"
+    },
+    {
+      "name": "tests/sdw_00162_dag_state_snapshot.test.cjs",
+      "status": "passed",
+      "command": "node --test tests/sdw_00162_dag_state_snapshot.test.cjs",
+      "result": "exit 0; 8 pass, 0 fail"
+    },
+    {
+      "name": "tests/sdw_00162_dag_turbo_skip.test.cjs",
+      "status": "passed",
+      "command": "node --test tests/sdw_00162_dag_turbo_skip.test.cjs",
+      "result": "exit 0; 7 pass, 0 fail"
+    },
+    {
+      "name": "tests/sdw_00161_parallel_dag_independence.test.cjs",
+      "status": "passed",
+      "command": "node --test tests/sdw_00161_parallel_dag_independence.test.cjs",
+      "result": "exit 0; 7 pass, 0 fail"
+    },
+    {
+      "name": "tests/sdw_00161_parallel_dag_small_work.test.cjs",
+      "status": "passed",
+      "command": "node --test tests/sdw_00161_parallel_dag_small_work.test.cjs",
+      "result": "exit 0; 6 pass, 0 fail"
+    },
+    {
+      "name": "tests/sdw_00161_parallel_dag_dispatch.test.cjs",
+      "status": "passed",
+      "command": "node --test tests/sdw_00161_parallel_dag_dispatch.test.cjs",
+      "result": "exit 0; 3 pass, 0 fail"
+    },
+    {
+      "name": "tests/sdw_00161_parallel_dag_fallback_surfaces.test.cjs",
+      "status": "passed",
+      "command": "node --test tests/sdw_00161_parallel_dag_fallback_surfaces.test.cjs",
+      "result": "exit 0; 5 pass, 0 fail"
+    },
+    {
+      "name": "tests/sdw_00161_parallel_dag_resume.test.cjs",
+      "status": "passed",
+      "command": "node --test tests/sdw_00161_parallel_dag_resume.test.cjs",
+      "result": "exit 0; 4 pass, 0 fail"
+    },
+    {
+      "name": "tests/sdw_00161_parallel_dag_sandbox.test.cjs",
+      "status": "passed",
+      "command": "node --test tests/sdw_00161_parallel_dag_sandbox.test.cjs",
+      "result": "exit 0; 3 pass, 0 fail"
+    },
+    {
+      "name": "tests/sdw_00161_parallel_dag_worktrees.test.cjs",
+      "status": "passed",
+      "command": "node --test tests/sdw_00161_parallel_dag_worktrees.test.cjs",
+      "result": "exit 0; 2 pass, 0 fail"
+    },
+    {
+      "name": "tests/sdw_00161_parallel_dag_turbo.test.cjs",
+      "status": "passed",
+      "command": "node --test tests/sdw_00161_parallel_dag_turbo.test.cjs",
+      "result": "exit 0; 2 pass, 0 fail"
+    },
+    {
+      "name": "tests/sdw_run_evidence_schema.test.cjs",
+      "status": "passed",
+      "command": "node --test tests/sdw_run_evidence_schema.test.cjs",
+      "result": "exit 0; 13 pass, 0 fail"
+    },
+    {
+      "name": "differential corpus over in-repo specs (194 specs, generateDagPlan before/after)",
+      "status": "passed",
+      "command": "node /tmp/opencode/corpus.cjs /tmp/opencode/corpus-after.json (baseline captured pre-fix to /tmp/opencode/corpus-before.json)",
+      "result": "exit 0; 25 of 194 specs differ (23 formerly exact-files-uncovered now plan via matching/overflow/test-task assignment, 00144 uncovered shrinks to its own spec path only, real 00199 write sets cleaned with same task count); 0 write-set tokens with whitespace, parentheses, quotes or backticks after the fix"
+    },
+    {
+      "name": "memo bootstrap",
+      "status": "skipped",
+      "command": "memo bootstrap",
+      "result": "skipped: memo not found on PATH in this worker environment (command not found); recorded as a skip per the dispatch prompt, no local memory file written"
+    }
+  ],
+  "summary": "Tightened dag_planner.cjs candidate extraction with a strict valid-path filter (no whitespace, parentheses, quotes or backticks) at every dag_planner boundary (AC-named, spec-referenced, ordered-step, blueprint/fallback and declared-new candidates), and added Exact-files assignment completeness for dedicated-section declarations: matching ordered-step or AC-named task first (complex moves preserve disjointness), otherwise one dedicated overflow task within dag.maxUnits, otherwise a split-required cap-exceeded refusal. Invariants considered: spec 00169 inline-label exact-files-uncovered refusal preserved (section-only assignment), own-spec and .sdw/state paths stay genuinely unassignable, segregated test files stay with test-author tasks, ordered-step coverage and unit disjointness records, and legacy recorded plans (resume trusts recorded dagTasks, extraction not re-run). Sibling writers/consumers checked: sdw_run.cjs Step 3 refusal handling, cmdDagPreview blueprint derivation, cmdTaskFinish write-set/waiver checks and declaredRegressionTestFiles (contracts unchanged, no sdw_run.cjs edit needed), and spec_grilling.cjs extractTargetFiles/looksLikeProjectPath (left untouched outside the fence, filtered at the dag_planner boundary). Differential over 194 in-repo specs: 25 differ before/after as recorded in tests. memo bootstrap was unavailable on PATH and is recorded as skipped in tests."
+}

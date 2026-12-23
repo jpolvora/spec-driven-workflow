@@ -1,0 +1,37 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4", "AC5", "AC6", "AC7", "AC8"],
+  "filesChanged": [
+    "skills/sdw-spec/scripts/validate_spec.cjs",
+    "skills/sdw-spec/scripts/spec_creator.cjs",
+    "skills/sdw-run/scripts/sdw_run.cjs"
+  ],
+  "tests": [
+    {
+      "name": "00166 validator and scaffold focused tests",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_00166_*.test.cjs",
+      "result": "exit 0: 17 tests passed, 0 failed"
+    },
+    {
+      "name": "existing sdw-spec suites (pre-change format fixtures)",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_spec.test.cjs tests/sdw_spec_prepare_authoring_split.test.cjs tests/sdw_spec_import_no_duplicate_ac.test.cjs tests/sdw_spec_priority.test.cjs tests/sdw_spec_bugfix_type_and_router_intent.test.cjs",
+      "result": "exit 1: 52 passed, 12 failed; failures assert pre-change single-layer/old-dual-layer validation PASS and fail closed under AC4/AC5 canonical validation"
+    },
+    {
+      "name": "existing dual-layer workflow suite (pre-change format fixtures)",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_spec_dual_layer_workflows.test.cjs",
+      "result": "exit 1: 3 passed, 26 failed; failures assert retired Part 1/Part 2 headings, single-layer fallback, and --to-dual-layer migration behavior removed by the canonical format"
+    },
+    {
+      "name": "in-repo specification corpus validation check",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node -e 'const fs=require(\"fs\"),path=require(\"path\"),{validate}=require(\"./skills/sdw-spec/scripts/validate_spec.cjs\");const d=\".sdw/specs\",files=fs.readdirSync(d).filter(f=>/^\\d{5}-.*\\.md$/.test(f));let pass=0,fail=0;const reasons={};for(const f of files){const r=validate(fs.readFileSync(path.join(d,f),\"utf8\"),{mode:\"authoring\"});if(r.ok)pass++;else{fail++;for(const e of r.errors)reasons[e.code]=(reasons[e.code]||0)+1;}}console.log(JSON.stringify({total:files.length,pass,fail,reasons}));'",
+      "result": "exit 0 script: 170 total specs, 0 pass, 170 fail (expected pre-change corpus: title-mismatch 170, plan-missing 135, area-legacy-heading 68, area-malformed 1, prior-work 89, invariants-heading 6)"
+    }
+  ],
+  "summary": "Replaced dual-layer format detection in validate_spec.cjs with one fence-aware canonical parser (H1 full-title match, exact ## Implementation Plan, fail-closed title-missing/title-not-first/title-mismatch/plan-missing/area-legacy-heading/area-malformed), made synthesizeCanonicalSpec emit the title-led canonical scaffold with untruncated titles and updated area replacements/import detection, and made sdw-run's validation failure name the rewrite instruction. Invariants considered: producers/consumers of the spec format (synthesizeCanonicalSpec for new/import, validator as single authority, sdw-run authoring validation), fence and ordering keys (first H1 after frontmatter, first exact plan heading outside fences), legacy data (all pre-change specs fail closed), and sibling writers checked by grep (spec_grilling.cjs and sdw_project.cjs retain legacy constants but are outside this task's write set and owned by other criteria); differential corpus check over .sdw/specs: 170/170 pre-change specs now fail authoring validation with canonical findings, 0 pass (expected intentional diff)."
+}

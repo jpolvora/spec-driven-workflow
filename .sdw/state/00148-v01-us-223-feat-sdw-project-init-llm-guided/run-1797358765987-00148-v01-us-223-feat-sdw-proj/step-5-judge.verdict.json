@@ -1,0 +1,86 @@
+{
+  "score": 9,
+  "verdicts": [
+    {
+      "id": "AC1",
+      "verdict": "verified",
+      "evidence": "skills/sdw-project/scripts/sdw_project.cjs:2232-2363; tests/sdw_project_constitution_core.test.cjs:1031"
+    },
+    {
+      "id": "AC2",
+      "verdict": "verified",
+      "evidence": "skills/sdw-project/scripts/sdw_project.cjs:2270-2305 (sdw-config init via spawnSync, only constitution.enabled flipped to true)"
+    },
+    {
+      "id": "AC3",
+      "verdict": "verified",
+      "evidence": "skills/sdw-project/SKILL.md:69 (one decision at a time, recommended default, all six areas, sdw-spec discipline)"
+    },
+    {
+      "id": "AC4",
+      "verdict": "verified",
+      "evidence": "skills/sdw-project/scripts/sdw_project.cjs:5-10,2270-2287 (builtins only, no network/LLM surface); tests/sdw_project_constitution_core.test.cjs:1134-1163"
+    },
+    {
+      "id": "AC5",
+      "verdict": "verified",
+      "evidence": "skills/sdw-project/scripts/sdw_project.cjs:2181-2230 (renderInitPrd with goal, users, scope, capability areas, stack replaceable/binding split, constraints, open questions); skills/sdw-project/SKILL.md:69"
+    },
+    {
+      "id": "AC6",
+      "verdict": "verified",
+      "evidence": "skills/sdw-project/SKILL.md:69 (present PRD for review; break down only approved PRD content); skills/sdw-project/scripts/sdw_project.cjs:2184 (review gate in PRD stub)"
+    },
+    {
+      "id": "AC7",
+      "verdict": "verified",
+      "evidence": "skills/sdw-project/SKILL.md:69 (present only drafts passing validate_spec.cjs --mode=authoring and traced/named to a PRD section)"
+    },
+    {
+      "id": "AC8",
+      "verdict": "verified",
+      "evidence": "skills/sdw-project/SKILL.md:69 (no spec or application code; first specs stay drafts awaiting separate explicit sdw-run order); skills/sdw-project/scripts/sdw_project.cjs:2328-2363"
+    },
+    {
+      "id": "AC9",
+      "verdict": "failed",
+      "evidence": "skills/sdw-project/scripts/sdw_project.cjs:2253-2260 only refuses when .sdw/config.json exists AND constitution.enabled !== true; an existing SDW project with constitution.enabled true runs init without --force with exit 0 and writes PROJECT.PRD.md, AGENTS.md, .agents/skills and .sdw/config.json instead of refusing non-destructively and naming doctor/check"
+    },
+    {
+      "id": "AC10",
+      "verdict": "verified",
+      "evidence": "skills/sdw-project/scripts/sdw_project.cjs:2288,2298-2303,2351,2359,2391-2399 (overwritten paths in JSON and plain overwritten: lines)"
+    },
+    {
+      "id": "AC11",
+      "verdict": "verified",
+      "evidence": "skills/sdw-project/scripts/sdw_project.cjs:2355-2360 skips existing AGENTS.md/PROJECT.PRD.md when !force; tests/sdw_project_constitution_core.test.cjs:1522-1558"
+    },
+    {
+      "id": "AC12",
+      "verdict": "verified",
+      "evidence": "skills/sdw-project/scripts/sdw_project.cjs:204-210,1246-1255,2309,2316-2324,2346,2358-2359 (containment, atomic temp+rename, stdlib only, no network); tests/sdw_project_constitution_core.test.cjs:1582-1639"
+    },
+    {
+      "id": "AC13",
+      "verdict": "verified",
+      "evidence": "skills/sdw-project/scripts/sdw_project.cjs:2147-2155,2328-2335 (empty registry); tests/sdw_project_constitution_core.test.cjs:1696-1733 (check clean and bootstrap empty ledger)"
+    },
+    {
+      "id": "AC14",
+      "verdict": "verified",
+      "evidence": "skills/sdw-rules/scripts/sdw_rules.cjs:86-93 (.agents/skills fallback); tests/sdw_project_constitution_core.test.cjs:1735-1755"
+    },
+    {
+      "id": "AC15",
+      "verdict": "verified",
+      "evidence": "skills/sdw-router/scripts/sdw_router.cjs:240-255,379-391; skills/sdw-router/SKILL.md:36; skills/sdw-router/references/routing_table.md:120-135"
+    }
+  ],
+  "qualitativeFindings": {
+    "quality": "All 61 tests in tests/sdw_project_constitution_core.test.cjs pass, but the suite misses two real defects. (1) Every fresh init creates a bogus literal directory '<root>/{fileDir}/constitution' and reports it in --json created/written: skills/sdw-project/scripts/sdw_project.cjs:2313-2324 only strips {projectRoot} from raw constitution.areasDir ('{fileDir}/constitution') before path.join. Repro: node skills/sdw-project/scripts/sdw_project.cjs init \"stock dashboard idea\" --root <empty> --json lists \"{fileDir}/constitution\" and find <empty> shows <empty>/{fileDir}/constitution. (2) AC9 refusal guard is keyed on constitution.enabled !== true, so an existing SDW project with constitution.enabled true is not refused and is mutated without --force; in that same run .sdw/config.json is reported in both skipped and overwritten because sdw-config init skips it while the later enabled-flip write reports it overwritten. Also a no-force re-run overwrites user-edited files under .agents/skills via cpSync({force:true}) and the .sdw/config.json diff includes unrelated llmConfig churn outside the specification scope.",
+    "simplicity": "cmdInitProject is a long single function mixing guard logic, config reuse, extra directory seeding, registry writing, skill copying, and reporting. The rawAreas fallback is a single-use special case that is also wrong for tokenized defaults. Using constitution.enabled as an implicit 'scaffolded by init' marker conflates reruns with arbitrary existing SDW projects instead of checking scaffold evidence. renderConsumerAgentsMd silently falls back to a reduced duplicate autoload block when the template is unreadable.",
+    "performance": "No material excess; spawning sdw-config init is intentional reuse. fs.cpSync copies all canonical skills on every re-run even when unchanged, which is avoidable overhead and also bypasses atomic-write semantics for vendored skills. Targeted test file ran in about 10.8s."
+  },
+  "notes": "Score 9 equals round(14/15*10) and meets scoreMin 9. Prompt diff text was capped at 120000 bytes; criteria were verified against the touched files in the repository and step-5-judge-uncapped.diff.txt. AC9 failed with an exact reproduction: create a project with .sdw/config.json containing specsDir and constitution.enabled true, then run node skills/sdw-project/scripts/sdw_project.cjs init \"idea\" --root <root> --json (no --force); it exits 0 and writes AGENTS.md, PROJECT.PRD.md, .agents/skills, .sdw/specs/index.specs.md and rewrites .sdw/config.json instead of refusing non-destructively and naming the check/doctor path."
+}

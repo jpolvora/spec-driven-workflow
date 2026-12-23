@@ -1,0 +1,704 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797493155518-00179-us-279-fix-sdw-ship-pr-s",
+  "specSlug": "00179-us-279-fix-sdw-ship-pr-stop-truncating",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00179-us-279-fix-sdw-ship-pr-stop-truncating.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-17T07:39:16.407Z",
+  "updatedAt": "2026-12-17T08:47:00.591Z",
+  "baseCommit": "0146fc7fff8481d2c8a03cf41a425643dd0f3e98",
+  "refineMode": false,
+  "mode": "turbo",
+  "turboForced": false,
+  "turboAuto": true,
+  "turboFallback": null,
+  "verification": {
+    "testScope": "affected",
+    "affectedTestCommandPresent": true,
+    "fullTests": false
+  },
+  "dag": {
+    "maxUnits": 5,
+    "maxAcsPerUnit": 8,
+    "maxFilesPerUnit": 5
+  },
+  "deliveryCommitCreated": true,
+  "branch": "feature/00179-us-279-fix-sdw-ship-pr-stop-truncating",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00179-us-279-fix-sdw-ship-pr-stop-truncating",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "blocked",
+    "reason": "working tree is dirty",
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-17T08:46:57.147Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": {
+    "useWorktrees": false,
+    "useFeatureBranches": true,
+    "worktreesSource": "turbo-default",
+    "featureBranchSource": "config"
+  },
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "93b4b1dc6d4a7b0336b88d36c2f7b063549a00e4",
+  "reviewCommit": null,
+  "score": null,
+  "scoreIteration": 0,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-turbo",
+      "title": "Turbo: 00179-us-279-fix-sdw-ship-pr-stop-truncating",
+      "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "dependencies": [],
+      "status": "pending",
+      "level": 0,
+      "parallelizable": false,
+      "turbo": true,
+      "targetFiles": [],
+      "contextPrompt": "You are implementing the feature \"00179-us-279-fix-sdw-ship-pr-stop-truncating\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: When a delivery summary exceeds the current bound, the system shall not truncate it mid-sentence in the generated PR body.\n- AC2: When `sdw-ship-pr` reuses an existing pull request after later pushes, the system shall regenerate or amend the PR body so it reflects the current head.\n- AC3: The system shall keep the existing `## Summary`/`## Delivery summary` sections and closing keywords in generated PR bodies."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00179-us-279-fix-sdw-ship-pr-stop-truncating/run-1797493155518-00179-us-279-fix-sdw-ship-pr-s",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-17T07:39:16.411Z",
+      "completedAt": "2026-12-17T07:39:16.414Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-17T07:39:16.416Z",
+      "completedAt": "2026-12-17T07:39:26.702Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+            "skills/sdw-ship-pr/references/ship_protocol.md",
+            "tests/sdw_ship_pr_delivery_summary.test.cjs",
+            "tests/sdw_ship_pr_delivery_summary_integration.test.cjs",
+            "tests/sdw_ship_pr.test.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs"
+          ],
+          "architecturalApproach": "The generated pull request body shall carry a complete delivery summary that reflects the final pushed head, so reviewers merging a pull request see what actually shipped instead of a mid-sentence fragment frozen at creation time.",
+          "testPlan": "Resume ship after merge with no new commits: expect no failing create call and no body rewrite loop."
+        },
+        "advisory": {
+          "signals": [
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00040-sdw-branching-strategy",
+              "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00040-sdw-branching-strategy",
+              "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "scm",
+              "path": ".sdw/specs/constitution/area-scm.md",
+              "specSlug": "00051-issue-linkage-imported-scm-issues-close-",
+              "snippet": "Current state scm is the explicit source-control surface: one configured provider drives GitHub or Azure DevOps operations, repository automation runs through GitHub Actions, and imported tracker items close through the delivering pull request. scmProvider in .sdw/config.json selects the active provider ( github or azu"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "scm",
+              "path": ".sdw/specs/constitution/area-scm.md",
+              "specSlug": "00051-issue-linkage-imported-scm-issues-close-",
+              "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-batch",
+              "path": ".sdw/specs/constitution/area-sdw-batch.md",
+              "specSlug": "00039-sdw-batch-skill",
+              "snippet": "Current state sdw-batch coordinates a queue of specifications by delegating each item to sdw-run as an independent single-specification run; the batch only queues, waits, and records outcomes. run <specPath...> validates every specification path before creating anything, then writes the queue manifest at .sdw/state/bat"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-batch",
+              "path": ".sdw/specs/constitution/area-sdw-batch.md",
+              "specSlug": "00039-sdw-batch-skill",
+              "snippet": "Prefix Feature --- --- 00039 SDW Batch Skill — Multi-Spec Queue Delegating to Single sdw-orch Runs 00046 Unattended Batch Retro Follow-Up — Queued Specs From Retrospective Candidates 00095 fix: sdw-batch shall await pull-request convergence and merge before starting the next queued spec 00107 Retro RETRO-001: sdw-batch"
+            }
+          ]
+        }
+      },
+      "artifact": ".sdw/state/00179-us-279-fix-sdw-ship-pr-stop-truncating/run-1797493155518-00179-us-279-fix-sdw-ship-pr-s/00179-us-279-fix-sdw-ship-pr-stop-truncating-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-17T07:39:26.716Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo",
+        "acCount": 3,
+        "targetFileCount": 0,
+        "acLimit": 20,
+        "targetFileLimit": 12,
+        "targetFiles": [],
+        "guardrail": "pass",
+        "tasks": [
+          {
+            "id": "task-turbo",
+            "title": "Turbo: 00179-us-279-fix-sdw-ship-pr-stop-truncating",
+            "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [],
+            "status": "pending",
+            "level": 0,
+            "parallelizable": false,
+            "turbo": true,
+            "targetFiles": [],
+            "contextPrompt": "You are implementing the feature \"00179-us-279-fix-sdw-ship-pr-stop-truncating\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: When a delivery summary exceeds the current bound, the system shall not truncate it mid-sentence in the generated PR body.\n- AC2: When `sdw-ship-pr` reuses an existing pull request after later pushes, the system shall regenerate or amend the PR body so it reflects the current head.\n- AC3: The system shall keep the existing `## Summary`/`## Delivery summary` sections and closing keywords in generated PR bodies."
+          }
+        ],
+        "totalTasks": 1
+      },
+      "artifact": null,
+      "tasks": [
+        {
+          "id": "task-turbo",
+          "title": "Turbo: 00179-us-279-fix-sdw-ship-pr-stop-truncating",
+          "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [],
+          "status": "pending",
+          "level": 0,
+          "parallelizable": false,
+          "turbo": true,
+          "targetFiles": [],
+          "contextPrompt": "You are implementing the feature \"00179-us-279-fix-sdw-ship-pr-stop-truncating\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: When a delivery summary exceeds the current bound, the system shall not truncate it mid-sentence in the generated PR body.\n- AC2: When `sdw-ship-pr` reuses an existing pull request after later pushes, the system shall regenerate or amend the PR body so it reflects the current head.\n- AC3: The system shall keep the existing `## Summary`/`## Delivery summary` sections and closing keywords in generated PR bodies."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-17T07:56:35.778Z",
+      "output": {
+        "tasks": {
+          "task-turbo": {
+            "id": "task-turbo",
+            "title": "Turbo: 00179-us-279-fix-sdw-ship-pr-stop-truncating",
+            "status": "completed",
+            "promptPath": ".sdw/state/00179-us-279-fix-sdw-ship-pr-stop-truncating/run-1797493155518-00179-us-279-fix-sdw-ship-pr-s/task-task-turbo.prompt.md",
+            "evidencePath": ".sdw/state/00179-us-279-fix-sdw-ship-pr-stop-truncating/run-1797493155518-00179-us-279-fix-sdw-ship-pr-s/task-task-turbo.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-17T07:39:26.720Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/hy4-flash",
+            "effort": "default",
+            "requestedEffort": "default",
+            "effectiveEffort": "default",
+            "commitSha": "f9d6dc410263dea673ae3e1002fc65f6b17bbc68",
+            "checkpointTag": "sdw-checkpoint-run-1797493155518-00179-us-279-fix-sdw-ship-pr-s-task-turbo",
+            "filesChanged": [
+              "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "acEvidence": {
+              "AC1": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs::truncateDeliveryLine/boundDeliverySummaryLines (sentence-boundary cut, no mid-sentence ellipsis)",
+              "AC2": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs::runShipPr PR reuse path (regenerates the body from current head commits and rewrites when it differs)",
+              "AC3": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs::buildPrBody (keeps ## Summary/## Delivery summary sections and the closing keyword exactly once)"
+            },
+            "summary": "Made delivery-summary bounding sentence-aware (cut at the last complete sentence inside the 800-char budget, omit an unbreakable line rather than truncate mid-sentence) and changed the PR reuse path to regenerate the body from the current head commits and rewrite it when it differs, preserving ## Summary/## Delivery summary and a single closing keyword.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-17T07:52:07.987Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 267629,
+            "scope": "affected",
+            "fallbackReason": "shared-delta",
+            "selected": [],
+            "total": 163,
+            "selectorMs": 151,
+            "treeFingerprint": null,
+            "treeHash": "e375726d025542e48b67ab483d03581f81aef8864b7008e88dfde9c2dfc9411b",
+            "head": "f9d6dc410263dea673ae3e1002fc65f6b17bbc68",
+            "recordedAt": "2026-12-17T07:56:35.771Z",
+            "gateRecordFile": ".sdw/state/00179-us-279-fix-sdw-ship-pr-stop-truncating.gate-record.json"
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-turbo": {
+          "id": "task-turbo",
+          "title": "Turbo: 00179-us-279-fix-sdw-ship-pr-stop-truncating",
+          "status": "completed",
+          "promptPath": ".sdw/state/00179-us-279-fix-sdw-ship-pr-stop-truncating/run-1797493155518-00179-us-279-fix-sdw-ship-pr-s/task-task-turbo.prompt.md",
+          "evidencePath": ".sdw/state/00179-us-279-fix-sdw-ship-pr-stop-truncating/run-1797493155518-00179-us-279-fix-sdw-ship-pr-s/task-task-turbo.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-17T07:39:26.720Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/hy4-flash",
+          "effort": "default",
+          "requestedEffort": "default",
+          "effectiveEffort": "default",
+          "commitSha": "f9d6dc410263dea673ae3e1002fc65f6b17bbc68",
+          "checkpointTag": "sdw-checkpoint-run-1797493155518-00179-us-279-fix-sdw-ship-pr-s-task-turbo",
+          "filesChanged": [
+            "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "acEvidence": {
+            "AC1": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs::truncateDeliveryLine/boundDeliverySummaryLines (sentence-boundary cut, no mid-sentence ellipsis)",
+            "AC2": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs::runShipPr PR reuse path (regenerates the body from current head commits and rewrites when it differs)",
+            "AC3": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs::buildPrBody (keeps ## Summary/## Delivery summary sections and the closing keyword exactly once)"
+          },
+          "summary": "Made delivery-summary bounding sentence-aware (cut at the last complete sentence inside the 800-char budget, omit an unbreakable line rather than truncate mid-sentence) and changed the PR reuse path to regenerate the body from the current head commits and rewrite it when it differs, preserving ## Summary/## Delivery summary and a single closing keyword.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-17T07:52:07.987Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 267629,
+          "scope": "affected",
+          "fallbackReason": "shared-delta",
+          "selected": [],
+          "total": 163,
+          "selectorMs": 151,
+          "treeFingerprint": null,
+          "treeHash": "e375726d025542e48b67ab483d03581f81aef8864b7008e88dfde9c2dfc9411b",
+          "head": "f9d6dc410263dea673ae3e1002fc65f6b17bbc68",
+          "recordedAt": "2026-12-17T07:56:35.771Z",
+          "gateRecordFile": ".sdw/state/00179-us-279-fix-sdw-ship-pr-stop-truncating.gate-record.json"
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "activeTaskIds": [],
+        "sequence": 1,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [
+            ".sdw/specs/00147-us-222-feat-check-analyze-and-adapt-pro.md",
+            ".sdw/specs/00150-us-226-chore-scripts-spike-checkjs-typi.md"
+          ],
+          "hashes": {
+            ".sdw/specs/00147-us-222-feat-check-analyze-and-adapt-pro.md": null,
+            ".sdw/specs/00150-us-226-chore-scripts-spike-checkjs-typi.md": null
+          },
+          "head": "0146fc7fff8481d2c8a03cf41a425643dd0f3e98"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-17T07:56:38.444Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo"
+      },
+      "artifact": null
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-17T07:56:38.809Z",
+      "completedAt": "2026-12-17T07:56:39.056Z",
+      "output": {
+        "deliveryCommit": "93b4b1dc6d4a7b0336b88d36c2f7b063549a00e4",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-17T08:41:53.137Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo"
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-17T08:47:00.310Z",
+      "completedAt": "2026-12-17T08:47:00.419Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00179-us-279-fix-sdw-ship-pr-stop-truncating): implement 00179-us-279-fix-sdw-ship-pr-stop-truncating",
+        "specSlug": "00179-us-279-fix-sdw-ship-pr-stop-truncating",
+        "head": "feature/00179-us-279-fix-sdw-ship-pr-stop-truncating",
+        "base": "master",
+        "baseCommit": "0146fc7fff8481d2c8a03cf41a425643dd0f3e98",
+        "deliveryCommit": "93b4b1dc6d4a7b0336b88d36c2f7b063549a00e4",
+        "score": null,
+        "mode": "turbo",
+        "turboDisclosure": "Turbo delivery: judge scoring (Step 5) and local code review (Step 7) were skipped by explicit user choice; review is delegated to CI. A Step 8 loop converging with zero review threads is not a passed review.",
+        "completedAt": "2026-12-17T08:41:53.143Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "286",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/286",
+          "head": "feature/00179-us-279-fix-sdw-ship-pr-stop-truncating",
+          "base": "develop",
+          "reused": true,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00179-us-279-fix-sdw-ship-pr-stop-truncating",
+        "branchingSync": {
+          "status": "blocked",
+          "reason": "working tree is dirty",
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-17T08:46:57.147Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 286,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 6866,
+          "branchCleanup": {
+            "enabled": true,
+            "remoteDeleted": false,
+            "localDeleted": false,
+            "skippedReason": "branch sync did not succeed (status: blocked)"
+          }
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 1,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 784,
+            "polls": 1
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "enableParallelDAG": true,
+  "parallelDag": {
+    "enabled": true,
+    "execMode": "sequential",
+    "fallbackReason": "small-work"
+  },
+  "worktreeDecision": {
+    "effective": false,
+    "source": "parallel-dag",
+    "fallbackReason": "turbo"
+  },
+  "harnessReload": {
+    "previousSlug": "00180-us-280-fix-sdw-ship-pr-observe-existing",
+    "changedFiles": [
+      "skills/sdw-ship-pr/references/ship_protocol.md",
+      "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+      "skills/sdw-spec/scripts/providers/ado.cjs",
+      "skills/sdw-spec/scripts/providers/base.cjs",
+      "skills/sdw-spec/scripts/providers/github.cjs"
+    ],
+    "atHead": "0146fc7fff8481d2c8a03cf41a425643dd0f3e98"
+  },
+  "step2": {
+    "advisory": {
+      "signals": [
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00040-sdw-branching-strategy",
+          "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00040-sdw-branching-strategy",
+          "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "scm",
+          "path": ".sdw/specs/constitution/area-scm.md",
+          "specSlug": "00051-issue-linkage-imported-scm-issues-close-",
+          "snippet": "Current state scm is the explicit source-control surface: one configured provider drives GitHub or Azure DevOps operations, repository automation runs through GitHub Actions, and imported tracker items close through the delivering pull request. scmProvider in .sdw/config.json selects the active provider ( github or azu"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "scm",
+          "path": ".sdw/specs/constitution/area-scm.md",
+          "specSlug": "00051-issue-linkage-imported-scm-issues-close-",
+          "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-batch",
+          "path": ".sdw/specs/constitution/area-sdw-batch.md",
+          "specSlug": "00039-sdw-batch-skill",
+          "snippet": "Current state sdw-batch coordinates a queue of specifications by delegating each item to sdw-run as an independent single-specification run; the batch only queues, waits, and records outcomes. run <specPath...> validates every specification path before creating anything, then writes the queue manifest at .sdw/state/bat"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-batch",
+          "path": ".sdw/specs/constitution/area-sdw-batch.md",
+          "specSlug": "00039-sdw-batch-skill",
+          "snippet": "Prefix Feature --- --- 00039 SDW Batch Skill — Multi-Spec Queue Delegating to Single sdw-orch Runs 00046 Unattended Batch Retro Follow-Up — Queued Specs From Retrospective Candidates 00095 fix: sdw-batch shall await pull-request convergence and merge before starting the next queued spec 00107 Retro RETRO-001: sdw-batch"
+        }
+      ]
+    }
+  },
+  "pullRequest": {
+    "number": "286",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/286",
+    "head": "feature/00179-us-279-fix-sdw-ship-pr-stop-truncating",
+    "base": "develop",
+    "reused": true,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 286,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 6866,
+    "branchCleanup": {
+      "enabled": true,
+      "remoteDeleted": false,
+      "localDeleted": false,
+      "skippedReason": "branch sync did not succeed (status: blocked)"
+    }
+  },
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00179-us-279-fix-sdw-ship-pr-stop-truncating/run-1797493155518-00179-us-279-fix-sdw-ship-pr-s/run-1797493155518-00179-us-279-fix-sdw-ship-pr-s.retro.md",
+    "reportJson": ".sdw/state/00179-us-279-fix-sdw-ship-pr-stop-truncating/run-1797493155518-00179-us-279-fix-sdw-ship-pr-s/run-1797493155518-00179-us-279-fix-sdw-ship-pr-s.retro.json",
+    "error": null,
+    "ranAt": "2026-12-17T08:47:00.429Z"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 1,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 784,
+      "polls": 1
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797493155518-00179-us-279-fix-sdw-ship-pr-s --root \"/home/jone/source/spec-driven-workflow\""
+}

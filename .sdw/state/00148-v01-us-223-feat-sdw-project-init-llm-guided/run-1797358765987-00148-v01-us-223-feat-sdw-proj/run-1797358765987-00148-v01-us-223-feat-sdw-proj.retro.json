@@ -1,0 +1,571 @@
+{
+  "runId": "run-1797358765987-00148-v01-us-223-feat-sdw-proj",
+  "specSlug": "00148-v01-us-223-feat-sdw-project-init-llm-guided",
+  "status": "completed",
+  "statePath": ".sdw/state/run-1797358765987-00148-v01-us-223-feat-sdw-proj.state.json",
+  "artifactsDir": ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj",
+  "generatedAt": "2026-12-15T20:11:24.001Z",
+  "transcriptMode": "host",
+  "inputs": [
+    ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/00148-v01-us-223-feat-sdw-project-init-llm-guided-step-2.md",
+    ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/00148-v01-us-223-feat-sdw-project-init-llm-guided-step-3.md",
+    ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/00148-v01-us-223-feat-sdw-project-init-llm-guided-step-5.md",
+    ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-1-test.prompt.md",
+    ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-1-test.evidence.json",
+    ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-1-impl.prompt.md",
+    ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-1-impl.evidence.json",
+    ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-2-test.prompt.md",
+    ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-2-test.evidence.json",
+    ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-2-impl.prompt.md",
+    ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-2-impl.evidence.json",
+    ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-3-test.prompt.md",
+    ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-3-test.evidence.json",
+    ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-3-impl.prompt.md",
+    ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-3-impl.evidence.json",
+    ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-4-test.prompt.md",
+    ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-4-test.evidence.json",
+    ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-4-impl.prompt.md",
+    ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-4-impl.evidence.json",
+    ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-5-test.prompt.md",
+    ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-5-test.evidence.json",
+    ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-5-impl.prompt.md",
+    ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-5-impl.evidence.json",
+    ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/step-5-judge.prompt.md",
+    ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/step-5-judge.verdict.json"
+  ],
+  "transcripts": [],
+  "excludedInputs": [],
+  "artifacts": [
+    {
+      "path": ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/00148-v01-us-223-feat-sdw-project-init-llm-guided-step-2.md",
+      "expectedBy": "steps.2.artifact",
+      "exists": true,
+      "bytes": 24551,
+      "lines": 202
+    },
+    {
+      "path": ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/00148-v01-us-223-feat-sdw-project-init-llm-guided-step-3.md",
+      "expectedBy": "steps.3.artifact",
+      "exists": true,
+      "bytes": 19648,
+      "lines": 182
+    },
+    {
+      "path": ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/00148-v01-us-223-feat-sdw-project-init-llm-guided-step-5.md",
+      "expectedBy": "steps.5.artifact",
+      "exists": true,
+      "bytes": 5460,
+      "lines": 70
+    },
+    {
+      "path": ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-1-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-1-test.promptPath",
+      "exists": true,
+      "bytes": 13056,
+      "lines": 138
+    },
+    {
+      "path": ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-1-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-1-test.evidencePath",
+      "exists": true,
+      "bytes": 1153,
+      "lines": 1
+    },
+    {
+      "path": ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-1-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-1-impl.promptPath",
+      "exists": true,
+      "bytes": 13757,
+      "lines": 146
+    },
+    {
+      "path": ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-1-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-1-impl.evidencePath",
+      "exists": true,
+      "bytes": 5737,
+      "lines": 84
+    },
+    {
+      "path": ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-2-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-2-test.promptPath",
+      "exists": true,
+      "bytes": 15077,
+      "lines": 142
+    },
+    {
+      "path": ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-2-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-2-test.evidencePath",
+      "exists": true,
+      "bytes": 1424,
+      "lines": 1
+    },
+    {
+      "path": ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-2-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-2-impl.promptPath",
+      "exists": true,
+      "bytes": 13626,
+      "lines": 146
+    },
+    {
+      "path": ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-2-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-2-impl.evidencePath",
+      "exists": true,
+      "bytes": 3399,
+      "lines": 53
+    },
+    {
+      "path": ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-3-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-3-test.promptPath",
+      "exists": true,
+      "bytes": 13847,
+      "lines": 142
+    },
+    {
+      "path": ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-3-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-3-test.evidencePath",
+      "exists": true,
+      "bytes": 3570,
+      "lines": 46
+    },
+    {
+      "path": ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-3-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-3-impl.promptPath",
+      "exists": true,
+      "bytes": 13623,
+      "lines": 146
+    },
+    {
+      "path": ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-3-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-3-impl.evidencePath",
+      "exists": true,
+      "bytes": 4704,
+      "lines": 54
+    },
+    {
+      "path": ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-4-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-4-test.promptPath",
+      "exists": true,
+      "bytes": 14773,
+      "lines": 142
+    },
+    {
+      "path": ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-4-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-4-test.evidencePath",
+      "exists": true,
+      "bytes": 2883,
+      "lines": 28
+    },
+    {
+      "path": ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-4-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-4-impl.promptPath",
+      "exists": true,
+      "bytes": 13706,
+      "lines": 146
+    },
+    {
+      "path": ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-4-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-4-impl.evidencePath",
+      "exists": true,
+      "bytes": 4951,
+      "lines": 52
+    },
+    {
+      "path": ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-5-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-5-test.promptPath",
+      "exists": true,
+      "bytes": 14808,
+      "lines": 142
+    },
+    {
+      "path": ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-5-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-5-test.evidencePath",
+      "exists": true,
+      "bytes": 3024,
+      "lines": 58
+    },
+    {
+      "path": ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-5-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-5-impl.promptPath",
+      "exists": true,
+      "bytes": 13120,
+      "lines": 145
+    },
+    {
+      "path": ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-5-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-5-impl.evidencePath",
+      "exists": true,
+      "bytes": 5087,
+      "lines": 74
+    },
+    {
+      "path": ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/step-5-judge.prompt.md",
+      "expectedBy": "steps.5.output.judgePromptPath",
+      "exists": true,
+      "bytes": 126961,
+      "lines": 792
+    },
+    {
+      "path": ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/step-5-judge.verdict.json",
+      "expectedBy": "steps.5.output.judgeVerdictPath",
+      "exists": true,
+      "bytes": 6394,
+      "lines": 87
+    }
+  ],
+  "inspection": {
+    "artifacts": [
+      {
+        "path": ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/00148-v01-us-223-feat-sdw-project-init-llm-guided-step-2.md",
+        "expectedBy": "steps.2.artifact",
+        "exists": true,
+        "bytes": 24551,
+        "lines": 202
+      },
+      {
+        "path": ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/00148-v01-us-223-feat-sdw-project-init-llm-guided-step-3.md",
+        "expectedBy": "steps.3.artifact",
+        "exists": true,
+        "bytes": 19648,
+        "lines": 182
+      },
+      {
+        "path": ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/00148-v01-us-223-feat-sdw-project-init-llm-guided-step-5.md",
+        "expectedBy": "steps.5.artifact",
+        "exists": true,
+        "bytes": 5460,
+        "lines": 70
+      },
+      {
+        "path": ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-1-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-1-test.promptPath",
+        "exists": true,
+        "bytes": 13056,
+        "lines": 138
+      },
+      {
+        "path": ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-1-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-1-test.evidencePath",
+        "exists": true,
+        "bytes": 1153,
+        "lines": 1
+      },
+      {
+        "path": ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-1-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-1-impl.promptPath",
+        "exists": true,
+        "bytes": 13757,
+        "lines": 146
+      },
+      {
+        "path": ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-1-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-1-impl.evidencePath",
+        "exists": true,
+        "bytes": 5737,
+        "lines": 84
+      },
+      {
+        "path": ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-2-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-2-test.promptPath",
+        "exists": true,
+        "bytes": 15077,
+        "lines": 142
+      },
+      {
+        "path": ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-2-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-2-test.evidencePath",
+        "exists": true,
+        "bytes": 1424,
+        "lines": 1
+      },
+      {
+        "path": ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-2-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-2-impl.promptPath",
+        "exists": true,
+        "bytes": 13626,
+        "lines": 146
+      },
+      {
+        "path": ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-2-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-2-impl.evidencePath",
+        "exists": true,
+        "bytes": 3399,
+        "lines": 53
+      },
+      {
+        "path": ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-3-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-3-test.promptPath",
+        "exists": true,
+        "bytes": 13847,
+        "lines": 142
+      },
+      {
+        "path": ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-3-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-3-test.evidencePath",
+        "exists": true,
+        "bytes": 3570,
+        "lines": 46
+      },
+      {
+        "path": ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-3-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-3-impl.promptPath",
+        "exists": true,
+        "bytes": 13623,
+        "lines": 146
+      },
+      {
+        "path": ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-3-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-3-impl.evidencePath",
+        "exists": true,
+        "bytes": 4704,
+        "lines": 54
+      },
+      {
+        "path": ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-4-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-4-test.promptPath",
+        "exists": true,
+        "bytes": 14773,
+        "lines": 142
+      },
+      {
+        "path": ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-4-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-4-test.evidencePath",
+        "exists": true,
+        "bytes": 2883,
+        "lines": 28
+      },
+      {
+        "path": ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-4-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-4-impl.promptPath",
+        "exists": true,
+        "bytes": 13706,
+        "lines": 146
+      },
+      {
+        "path": ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-4-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-4-impl.evidencePath",
+        "exists": true,
+        "bytes": 4951,
+        "lines": 52
+      },
+      {
+        "path": ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-5-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-5-test.promptPath",
+        "exists": true,
+        "bytes": 14808,
+        "lines": 142
+      },
+      {
+        "path": ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-5-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-5-test.evidencePath",
+        "exists": true,
+        "bytes": 3024,
+        "lines": 58
+      },
+      {
+        "path": ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-5-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-5-impl.promptPath",
+        "exists": true,
+        "bytes": 13120,
+        "lines": 145
+      },
+      {
+        "path": ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-5-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-5-impl.evidencePath",
+        "exists": true,
+        "bytes": 5087,
+        "lines": 74
+      },
+      {
+        "path": ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/step-5-judge.prompt.md",
+        "expectedBy": "steps.5.output.judgePromptPath",
+        "exists": true,
+        "bytes": 126961,
+        "lines": 792
+      },
+      {
+        "path": ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/step-5-judge.verdict.json",
+        "expectedBy": "steps.5.output.judgeVerdictPath",
+        "exists": true,
+        "bytes": 6394,
+        "lines": 87
+      }
+    ],
+    "missingArtifacts": [],
+    "excludedInputs": [],
+    "inputs": [
+      ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/00148-v01-us-223-feat-sdw-project-init-llm-guided-step-2.md",
+      ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/00148-v01-us-223-feat-sdw-project-init-llm-guided-step-3.md",
+      ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/00148-v01-us-223-feat-sdw-project-init-llm-guided-step-5.md",
+      ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-1-test.prompt.md",
+      ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-1-test.evidence.json",
+      ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-1-impl.prompt.md",
+      ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-1-impl.evidence.json",
+      ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-2-test.prompt.md",
+      ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-2-test.evidence.json",
+      ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-2-impl.prompt.md",
+      ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-2-impl.evidence.json",
+      ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-3-test.prompt.md",
+      ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-3-test.evidence.json",
+      ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-3-impl.prompt.md",
+      ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-3-impl.evidence.json",
+      ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-4-test.prompt.md",
+      ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-4-test.evidence.json",
+      ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-4-impl.prompt.md",
+      ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-4-impl.evidence.json",
+      ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-5-test.prompt.md",
+      ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-5-test.evidence.json",
+      ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-5-impl.prompt.md",
+      ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/task-task-5-impl.evidence.json",
+      ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/step-5-judge.prompt.md",
+      ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/step-5-judge.verdict.json"
+    ]
+  },
+  "signals": {
+    "runId": "run-1797358765987-00148-v01-us-223-feat-sdw-proj",
+    "timestamps": {
+      "createdAt": "2026-12-15T18:19:26.862Z",
+      "updatedAt": "2026-12-15T20:11:23.836Z",
+      "durationMs": 6716974,
+      "steps": [
+        {
+          "step": 1,
+          "name": "derivation",
+          "status": "skipped",
+          "startedAt": "2026-12-15T18:19:26.867Z",
+          "completedAt": "2026-12-15T18:19:26.872Z"
+        },
+        {
+          "step": 2,
+          "name": "refinement",
+          "status": "completed",
+          "startedAt": "2026-12-15T18:19:26.875Z",
+          "completedAt": "2026-12-15T18:19:26.890Z"
+        },
+        {
+          "step": 3,
+          "name": "dag_generation",
+          "status": "completed",
+          "startedAt": "2026-12-15T18:19:26.892Z",
+          "completedAt": "2026-12-15T18:19:26.909Z"
+        },
+        {
+          "step": 4,
+          "name": "implementation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-15T19:21:27.234Z"
+        },
+        {
+          "step": 5,
+          "name": "scoring",
+          "status": "completed",
+          "startedAt": "2026-12-15T19:21:30.614Z",
+          "completedAt": "2026-12-15T19:25:54.579Z"
+        },
+        {
+          "step": 6,
+          "name": "delivery_commit",
+          "status": "completed",
+          "startedAt": "2026-12-15T19:25:55.018Z",
+          "completedAt": "2026-12-15T19:25:55.358Z"
+        },
+        {
+          "step": 7,
+          "name": "code_review",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": null
+        },
+        {
+          "step": 8,
+          "name": "pr_preparation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-15T20:11:23.820Z"
+        }
+      ]
+    },
+    "retries": {
+      "scoreIterations": 2,
+      "reviewIterations": 0,
+      "reviewRounds": 1,
+      "dispatchAbandonments": 0,
+      "total": 3
+    },
+    "abandonedDispatches": [],
+    "scoreIterations": {
+      "score": 9,
+      "minScore": 9,
+      "passed": true,
+      "judgeScore": 9,
+      "iteration": 2,
+      "ref": "#steps.5.output"
+    },
+    "gateRepairs": [],
+    "reviewFindings": {
+      "total": 1,
+      "open": 0,
+      "bySeverity": {
+        "info": 1
+      },
+      "blockingCount": 0,
+      "findings": [
+        {
+          "id": "CR-005-carry",
+          "severity": "info",
+          "path": null,
+          "line": 374,
+          "status": null,
+          "ref": "#steps.7.output.findings[0]"
+        }
+      ]
+    },
+    "unresolvedThreads": {
+      "available": true,
+      "active": 0,
+      "resolved": 0,
+      "pending": []
+    },
+    "missingArtifacts": [],
+    "leftover_run": [],
+    "repeated_run_invocation": [],
+    "transcript_unreadable": []
+  },
+  "candidates": [],
+  "candidateContract": {
+    "fields": [
+      "id",
+      "title",
+      "severity",
+      "category",
+      "evidence",
+      "proposedChange"
+    ],
+    "severity": [
+      "critical",
+      "high",
+      "medium",
+      "low"
+    ],
+    "category": [
+      "memory",
+      "harness-directive",
+      "reviewer-standard",
+      "automated-check",
+      "navigation-pointer",
+      "no-op-deletion"
+    ],
+    "targetScope": [
+      "upstream",
+      "consumer"
+    ]
+  },
+  "candidateMode": null,
+  "suggestedSpecifications": [],
+  "upstreamIssues": [],
+  "warnings": [],
+  "outputs": {
+    "markdown": ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/run-1797358765987-00148-v01-us-223-feat-sdw-proj.retro.md",
+    "json": ".sdw/state/00148-v01-us-223-feat-sdw-project-init-llm-guided/run-1797358765987-00148-v01-us-223-feat-sdw-proj/run-1797358765987-00148-v01-us-223-feat-sdw-proj.retro.json"
+  }
+}

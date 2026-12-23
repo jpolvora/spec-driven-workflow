@@ -1,0 +1,747 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797168556400-00120-us-171-retro-retro-102-s",
+  "specSlug": "00120-us-171-retro-retro-102-sdw-run-resume-m",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00120-us-171-retro-retro-102-sdw-run-resume-m.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-13T13:29:17.168Z",
+  "updatedAt": "2026-12-13T14:11:06.089Z",
+  "baseCommit": "b81fab8fd6f6be0f22ac39f65b5ce9947e7ac6c2",
+  "refineMode": false,
+  "deliveryCommitCreated": true,
+  "branch": "feature/00120-us-171-retro-retro-102-sdw-run-resume-m",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00120-us-171-retro-retro-102-sdw-run-resume-m",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "synced",
+    "reason": null,
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-13T14:11:02.152Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "58ef241fd9509571afb33df8cd4187413ce410f5",
+  "reviewCommit": "fe0c7c60beeb57a82693a43ba4f5a3a25aab61bc",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "Author Tests for 00120-us-171-retro-retro-102-sdw-run-resume-m",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "contextPrompt": "You are authoring tests for the feature \"00120-us-171-retro-retro-102-sdw-run-resume-m\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall deliver requirements for remote work item #171: Retro RETRO-102: sdw-run resume must re-drive ship convergence/merge for review_pending runs"
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "Implement 00120-us-171-retro-retro-102-sdw-run-resume-m",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-run/scripts/sdw_run.cjs",
+        "skills/sdw-run/scripts/state_manager.cjs",
+        "skills/sdw-run/scripts/spec_derivation.cjs",
+        "skills/sdw-run/scripts/spec_grilling.cjs",
+        "skills/sdw-run/scripts/dag_planner.cjs",
+        "skills/sdw-run/scripts/score_evaluator.cjs",
+        "skills/sdw-code-review/scripts/sdw_code_review.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "contextPrompt": "You are implementing the feature \"00120-us-171-retro-retro-102-sdw-run-resume-m\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: The system shall deliver requirements for remote work item #171: Retro RETRO-102: sdw-run resume must re-drive ship convergence/merge for review_pending runs"
+    }
+  ],
+  "artifactsDir": ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-13T13:29:17.171Z",
+      "completedAt": "2026-12-13T13:29:17.174Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-13T13:29:17.175Z",
+      "completedAt": "2026-12-13T13:29:17.182Z",
+      "output": {
+        "hasGaps": false,
+        "gaps": [],
+        "gapsResolved": [],
+        "blueprint": {
+          "targetFiles": [],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-102: sdw-run resume must re-drive ship convergence/merge for review_pending runs.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      },
+      "artifact": ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s/00120-us-171-retro-retro-102-sdw-run-resume-m-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-13T13:29:17.183Z",
+      "completedAt": "2026-12-13T13:29:17.192Z",
+      "output": {
+        "complexity": {
+          "acCount": 1,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "low",
+          "isComplex": false
+        },
+        "execMode": "sequential",
+        "taskCount": 1,
+        "totalTasks": 2,
+        "levels": [
+          [
+            "task-1-test",
+            "task-1-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [],
+          "overlappingPairs": []
+        },
+        "taskFileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00120-us-171-retro-retro-102-sdw-run-resume-m",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "contextPrompt": "You are authoring tests for the feature \"00120-us-171-retro-retro-102-sdw-run-resume-m\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall deliver requirements for remote work item #171: Retro RETRO-102: sdw-run resume must re-drive ship convergence/merge for review_pending runs"
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00120-us-171-retro-retro-102-sdw-run-resume-m",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-run/scripts/state_manager.cjs",
+              "skills/sdw-run/scripts/spec_derivation.cjs",
+              "skills/sdw-run/scripts/spec_grilling.cjs",
+              "skills/sdw-run/scripts/dag_planner.cjs",
+              "skills/sdw-run/scripts/score_evaluator.cjs",
+              "skills/sdw-code-review/scripts/sdw_code_review.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "contextPrompt": "You are implementing the feature \"00120-us-171-retro-retro-102-sdw-run-resume-m\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: The system shall deliver requirements for remote work item #171: Retro RETRO-102: sdw-run resume must re-drive ship convergence/merge for review_pending runs"
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s/00120-us-171-retro-retro-102-sdw-run-resume-m-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00120-us-171-retro-retro-102-sdw-run-resume-m",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "contextPrompt": "You are authoring tests for the feature \"00120-us-171-retro-retro-102-sdw-run-resume-m\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall deliver requirements for remote work item #171: Retro RETRO-102: sdw-run resume must re-drive ship convergence/merge for review_pending runs"
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00120-us-171-retro-retro-102-sdw-run-resume-m",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/scripts/state_manager.cjs",
+            "skills/sdw-run/scripts/spec_derivation.cjs",
+            "skills/sdw-run/scripts/spec_grilling.cjs",
+            "skills/sdw-run/scripts/dag_planner.cjs",
+            "skills/sdw-run/scripts/score_evaluator.cjs",
+            "skills/sdw-code-review/scripts/sdw_code_review.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "contextPrompt": "You are implementing the feature \"00120-us-171-retro-retro-102-sdw-run-resume-m\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: The system shall deliver requirements for remote work item #171: Retro RETRO-102: sdw-run resume must re-drive ship convergence/merge for review_pending runs"
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-13T13:39:57.204Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00120-us-171-retro-retro-102-sdw-run-resume-m",
+            "status": "completed",
+            "promptPath": ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-13T13:29:17.197Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "low",
+            "commitSha": "98ad81b7286b4a7a56f17024d9929c666f7e876d",
+            "checkpointTag": "sdw-checkpoint-run-1797168556400-00120-us-171-retro-retro-102-s-task-1-test",
+            "filesChanged": [
+              "tests/sdw_run_resume_review_pending.test.cjs"
+            ],
+            "acIds": [
+              "AC1"
+            ],
+            "summary": "Added tests/sdw_run_resume_review_pending.test.cjs asserting AC1 for issue #171: resume on a completed run with shipStatus review_pending/awaiting_merge or a requested-but-unobserved merge must re-invoke sdw-ship-pr (convergence/merge) instead of declaring completion, while delivered+observed-merge and legacy no-marker runs remain exact no-ops. No production code modified; the 5 re-drive tests are red against current code by design.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T13:34:47.541Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00120-us-171-retro-retro-102-sdw-run-resume-m",
+            "status": "completed",
+            "promptPath": ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-13T13:34:47.674Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "high",
+            "commitSha": "1454f19f6ea232acc7434503519fdee37d193a8e",
+            "checkpointTag": "sdw-checkpoint-run-1797168556400-00120-us-171-retro-retro-102-s-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-run/scripts/sdw_run.cjs"
+            ],
+            "acIds": [
+              "AC1"
+            ],
+            "summary": "Added hasPendingShipDelivery(state) in skills/sdw-run/scripts/sdw_run.cjs, reading shipStatus/merge from both top level and steps[8].output (review_pending, awaiting_merge, or merge.requested with merge.ok !== true); Step 8 now re-executes on resume when Step 8 is completed/skipped but delivery is pending, forcing --push --poll-pr --merge regardless of autonomous config, while delivered+observed-merge and legacy no-marker runs remain exact no-ops. Invariants considered: terminal completed vs shipStatus, steps[8] merge observation, steps 1-7 read-only timestamps, spec file read-only, post-completion tagged step-failures superseded by updateStepState on successful re-drive, and the refine nothing-to-ship plus --skip-pr guards; sibling writers/consumers checked: sdw-run Step 8 prPayload top-level re-apply, sdw-ship-pr report persistence writing both top level and steps[8].output with merge records always requested:true, sdw-batch awaiting-merge reconciliation reading state.merge.ok, and state_manager reconcileCompletedState/getResumptionStep plus cmdStatus mtime/updatedAt ordering (intentionally unchanged so status/read paths keep completed semantics and a still-pending re-drive keeps Step 8 completed). Differential check: the focused corpus flipped exactly the 5 intended red tests (3 pass/5 fail before, 8/8 after) with related resume/status/dispatch/batch suites unchanged at 63/63.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T13:38:38.652Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 78542
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00120-us-171-retro-retro-102-sdw-run-resume-m",
+          "status": "completed",
+          "promptPath": ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-13T13:29:17.197Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "low",
+          "commitSha": "98ad81b7286b4a7a56f17024d9929c666f7e876d",
+          "checkpointTag": "sdw-checkpoint-run-1797168556400-00120-us-171-retro-retro-102-s-task-1-test",
+          "filesChanged": [
+            "tests/sdw_run_resume_review_pending.test.cjs"
+          ],
+          "acIds": [
+            "AC1"
+          ],
+          "summary": "Added tests/sdw_run_resume_review_pending.test.cjs asserting AC1 for issue #171: resume on a completed run with shipStatus review_pending/awaiting_merge or a requested-but-unobserved merge must re-invoke sdw-ship-pr (convergence/merge) instead of declaring completion, while delivered+observed-merge and legacy no-marker runs remain exact no-ops. No production code modified; the 5 re-drive tests are red against current code by design.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T13:34:47.541Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00120-us-171-retro-retro-102-sdw-run-resume-m",
+          "status": "completed",
+          "promptPath": ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-13T13:34:47.674Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "high",
+          "commitSha": "1454f19f6ea232acc7434503519fdee37d193a8e",
+          "checkpointTag": "sdw-checkpoint-run-1797168556400-00120-us-171-retro-retro-102-s-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-run/scripts/sdw_run.cjs"
+          ],
+          "acIds": [
+            "AC1"
+          ],
+          "summary": "Added hasPendingShipDelivery(state) in skills/sdw-run/scripts/sdw_run.cjs, reading shipStatus/merge from both top level and steps[8].output (review_pending, awaiting_merge, or merge.requested with merge.ok !== true); Step 8 now re-executes on resume when Step 8 is completed/skipped but delivery is pending, forcing --push --poll-pr --merge regardless of autonomous config, while delivered+observed-merge and legacy no-marker runs remain exact no-ops. Invariants considered: terminal completed vs shipStatus, steps[8] merge observation, steps 1-7 read-only timestamps, spec file read-only, post-completion tagged step-failures superseded by updateStepState on successful re-drive, and the refine nothing-to-ship plus --skip-pr guards; sibling writers/consumers checked: sdw-run Step 8 prPayload top-level re-apply, sdw-ship-pr report persistence writing both top level and steps[8].output with merge records always requested:true, sdw-batch awaiting-merge reconciliation reading state.merge.ok, and state_manager reconcileCompletedState/getResumptionStep plus cmdStatus mtime/updatedAt ordering (intentionally unchanged so status/read paths keep completed semantics and a still-pending re-drive keeps Step 8 completed). Differential check: the focused corpus flipped exactly the 5 intended red tests (3 pass/5 fail before, 8/8 after) with related resume/status/dispatch/batch suites unchanged at 63/63.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T13:38:38.652Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 78542
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 2,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {}
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-13T13:39:57.371Z",
+      "completedAt": "2026-12-13T13:40:37.230Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 9,
+        "totalAcs": 1,
+        "verifiedCount": 1,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "The system shall deliver requirements for remote work item #171: Retro RETRO-102: sdw-run resume must re-drive ship convergence/merge for review_pending runs",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:hasPendingShipDelivery + redriveStep8 branch + wantPush/wantPoll/wantMerge forcing; tests/sdw_run_resume_review_pending.test.cjs: positive and negative resume cases"
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          "skills/sdw-run/scripts/sdw_run.cjs",
+          "tests/sdw_run_resume_review_pending.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/muse-spark-1.3-contributor",
+          "provider": null,
+          "effort": "high",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "Diff is complete (2 files, no truncation markers; test file ends cleanly). cmdResume delegates to cmdRun with startStep=getResumptionStep=8 for completed runs, so the cmdRun redrive branch applies on resume.",
+          "diffBytes": 23465,
+          "diffTruncated": false
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 9/10). 1/1 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:hasPendingShipDelivery + redriveStep8 branch + wantPush/wantPoll/wantMerge forcing; tests/sdw_run_resume_review_pending.test.cjs: positive and negative resume cases"
+            }
+          ],
+          "qualitativeFindings": {
+            "performance": "O(1) state reads (two sources) plus one conditional branch; ship-pr subprocess invoked only when pending markers exist. No added loops, retries, or overhead on the delivered/legacy no-op path.",
+            "quality": "Sound and surgical: predicate reads both producer locations (top-level state and steps[8].output), covers review_pending, awaiting_merge, and requested-but-unobserved merge (merge.requested===true && merge.ok!==true); legacy no-marker records stay exact no-op; refineSkipShip guard preserved; push/poll/merge forced on re-drive matching the manual ship workaround.",
+            "simplicity": "YAGNI-compliant: one small predicate (hasPendingShipDelivery) plus minimal branching in cmdRun, no new config keys, no abstractions or unrelated refactors."
+          },
+          "notes": "Diff is complete (2 files, no truncation markers; test file ends cleanly). cmdResume delegates to cmdRun with startStep=getResumptionStep=8 for completed runs, so the cmdRun redrive branch applies on resume."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1"
+        ],
+        "judgedAt": "2026-12-13T13:40:37.229Z"
+      },
+      "artifact": ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s/00120-us-171-retro-retro-102-sdw-run-resume-m-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-13T13:40:37.532Z",
+      "completedAt": "2026-12-13T13:40:37.708Z",
+      "output": {
+        "deliveryCommit": "58ef241fd9509571afb33df8cd4187413ce410f5",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [
+          {
+            "id": "CR-001",
+            "defectClass": "documentation-contract-ambiguity",
+            "file": "FEATURES.md",
+            "line": 260,
+            "evidence": "The round-1 CR-002 fix added the pending-delivery clause to the sdw-batch feature bullet: '... an already-completed run is reconciled without re-execution unless its Step 8 delivery is still pending (...), in which case `sdw-run resume` re-drives Step 8'. That conditional is not reachable from `sdw-batch resume`: batch_queue.cjs:1104 skips an item whose status is `completed`, and only `awaiting_merge` items enter reconcileAwaitingMerge (batch_queue.cjs:1110-1116); a completed item whose run state carries `shipStatus: review_pending` is never delegated to `sdw-run resume`. The clause is accurate for `sdw-run resume` (the actor it names) but reads as a batch-resume guarantee in a paragraph whose subject is `sdw-batch resume`. Non-blocking: the issue #171 scope is `sdw-run resume`, the bullet names `sdw-run resume` as the actor, and the 'Awaiting Merge' bullet already documents the real batch path.",
+            "suggestedFix": "- ... an already-completed run is reconciled without re-execution unless its Step 8 delivery is still pending (`shipStatus: review_pending`/`awaiting_merge`, or a merge recorded `ok: false`), in which case `sdw-run resume` re-drives Step 8 (push, review convergence, merge) for the existing pull request; ...\n+ ... an already-completed run is reconciled without re-execution; when that run's Step 8 delivery is still pending (`shipStatus: review_pending`/`awaiting_merge`, or a merge recorded `ok: false`), a direct `sdw-run resume --run-id` re-drives Step 8 (push, review convergence, merge) for the existing pull request (batch items in `completed` state are not re-drive candidates); ...",
+            "otherLocations": [
+              "skills/sdw-batch/scripts/batch_queue.cjs:1104",
+              "skills/sdw-batch/scripts/batch_queue.cjs:1244"
+            ],
+            "severity": "info"
+          }
+        ],
+        "summary": "Round-1 blockers verified fixed. CR-001: hasPendingShipDelivery (skills/sdw-run/scripts/sdw_run.cjs:593-601) now keys the merge cell on `merge.ok === false`, so a delivered run whose requested merge never applied (`ok: null` for review disabled / no PR / SCM disabled / dry-run) is an exact no-op on resume, while `review_pending`/`awaiting_merge` and refused/unobserved merges still re-drive Step 8; the new CR-001 e2e test and the full shipStatus x merge.ok x mirror truth table cover every producer shape I re-read in sdw_ship_pr.cjs (merge init ok:null at :1109, merge-step reset at :2040, ok:false at :2102/:2126/:2135, shipStatus persistence at :2236-2264, failure downgrade at :2320), and the `failed`-alone no-op matches producers downgrading steps[8] itself. CR-002: resume semantics documented in skills/sdw-run/SKILL.md:34, FEATURES.md:260, and orchestrator_protocol.md completion-reconcile, and docs/index.html was regenerated (fe0c7c6) so the site freshness tests pass. Verified on Node v22.23.5: tests/sdw_run_resume_review_pending.test.cjs 10/10 pass; site + batch awaiting-merge/resume suites 77 pass / 1 skipped; full `npm test` 1252 pass / 0 fail / 1 skipped; sdw_rules doctor 15 skills 0 violations; spec validates PASS. Surgical scope (8 files), no test-assertion tampering, no unowned work staged. Only residual is one info-level wording ambiguity in the batch feature bullet; nothing blocking.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 2,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": false,
+                "blockingCount": 2,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "pending-delivery-false-positive-on-skipped-merge",
+                    "file": "skills/sdw-run/scripts/sdw_run.cjs",
+                    "line": 595,
+                    "evidence": "hasPendingShipDelivery() treats `merge.requested === true && merge.ok !== true` as undelivered work. sdw-ship-pr records exactly that shape for merges that were requested but never applicable: report.merge is initialised to `{requested: true, attempted: false, ok: null, reason: ...}` (skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1109) and stays `ok: null` for 'review convergence disabled', 'no pull request', 'SCM provider disabled', and 'delivery did not reach merge step'. Verified empirically with the shipped function: hasPendingShipDelivery({shipStatus:'delivered', merge:{requested:true, attempted:false, ok:null, reason:'review convergence disabled'}}) returns true. Consequence: a fully delivered autonomous run (automation.autoShip + automation.autoMerge with scmCodeReviewEnabled false or scmProvider 'none') is re-driven on EVERY later `resume`: Step 8 re-executes, wantPush/wantPoll/wantMerge are forced true (sdw_run.cjs:3120-3124), the branch is pushed again, Step 8 completedAt advances, the spec index is rewritten, and the completed-run tail re-runs retro (sdw_run.cjs:3267-3278) and re-persists the same `ok: null` merge record, so the loop never self-clears. This contradicts the spec invariant that a settled delivery is a no-op and the deliverable's own comment ('a merge that was requested but never observed'). Sibling shape probed: batch_queue.cjs:811 uses the same predicate only to render a blocking reason, and never to re-run a run, so sdw-run is the only consumer that turns `ok: null` into execution.",
+                    "suggestedFix": "-    return Boolean(merge && typeof merge === 'object' && merge.requested === true && merge.ok !== true);\n+    // ok === false means a merge was attempted/refused or observed unmerged\n+    // (awaiting_merge); ok === null with requested true is a merge that never\n+    // applied (review disabled, no PR) and must not re-drive Step 8.\n+    return Boolean(merge && typeof merge === 'object' && merge.ok === false);",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/sdw_run.cjs:584",
+                      "tests/sdw_run_resume_review_pending.test.cjs:829"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "documentation-contract-drift",
+                    "file": "skills/sdw-run/SKILL.md",
+                    "line": 34,
+                    "evidence": "The deliverable changes user-facing `resume` semantics (a completed run with pending delivery now re-executes Step 8 and forces push/poll/merge) but no documentation was updated. skills/sdw-run/SKILL.md:34 still states resume only 'Resumes an interrupted or paused run from its last recorded step', and FEATURES.md:260 still asserts 'an already-completed run is reconciled without re-execution', which is now false for the review_pending/awaiting_merge shape introduced here. skills/sdw-run/references/orchestrator_protocol.md:65 (Completion reconcile) also omits the Step 8 re-drive, so the authoritative protocol no longer describes the state machine it governs. Repository AGENTS.md section 7 requires documentation and references to be kept current after every task; the precedent commit for spec 00118 (586ddcf/0d88548) updated skills/sdw-run/SKILL.md and FEATURES.md for a comparable behavior change.",
+                    "suggestedFix": "- `resume`: Resumes an interrupted or paused run from its last recorded step in `.sdw/state/{runId}.state.json`.\n+ `resume`: Resumes an interrupted or paused run from its last recorded step in `.sdw/state/{runId}.state.json`. A run whose steps all resolved but whose Step 8 delivery is still pending (`shipStatus: review_pending`/`awaiting_merge`, or a requested-but-unobserved merge) re-drives Step 8 (push, review convergence, merge) for the existing pull request; a delivered run with an observed merge stays a no-op.\n# and align FEATURES.md:260 + orchestrator_protocol.md:65 with the same rule; if the docs/skills-data island renders skill copy, regenerate with `node scripts/build-site.cjs` and run tests/sdw_site*.test.cjs",
+                    "otherLocations": [
+                      "FEATURES.md:260",
+                      "skills/sdw-run/references/orchestrator_protocol.md:65"
+                    ],
+                    "severity": "warning"
+                  }
+                ],
+                "summary": "Core fix is correct for the reported state shapes: a completed review_pending/awaiting_merge or refused-merge run now re-enters Step 8 and invokes sdw-ship-pr with --push --poll-pr --merge, while delivered+observed-merge and legacy marker-less runs stay exact no-ops (8/8 new tests and the full suite pass, 1250 pass / 1 skipped). Two blocking findings: (1) `merge.ok !== true` also matches merges that never applied (`ok: null`), so an autonomous run whose merge was skipped for 'review convergence disabled'/'no pull request' re-drives shipping on every resume forever; use `merge.ok === false` and add the missing negative test. (2) The resume contract changed without updating skills/sdw-run/SKILL.md:34, FEATURES.md:260, and orchestrator_protocol.md:65, leaving shipped docs contradicting the code. No scope creep or test-assertion tampering observed; the spec/index status edits match the delivered precedent."
+              },
+              "reportFile": ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s/step-7-review-round-1.report.json"
+            },
+            {
+              "round": 2,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "documentation-contract-ambiguity",
+                    "file": "FEATURES.md",
+                    "line": 260,
+                    "evidence": "The round-1 CR-002 fix added the pending-delivery clause to the sdw-batch feature bullet: '... an already-completed run is reconciled without re-execution unless its Step 8 delivery is still pending (...), in which case `sdw-run resume` re-drives Step 8'. That conditional is not reachable from `sdw-batch resume`: batch_queue.cjs:1104 skips an item whose status is `completed`, and only `awaiting_merge` items enter reconcileAwaitingMerge (batch_queue.cjs:1110-1116); a completed item whose run state carries `shipStatus: review_pending` is never delegated to `sdw-run resume`. The clause is accurate for `sdw-run resume` (the actor it names) but reads as a batch-resume guarantee in a paragraph whose subject is `sdw-batch resume`. Non-blocking: the issue #171 scope is `sdw-run resume`, the bullet names `sdw-run resume` as the actor, and the 'Awaiting Merge' bullet already documents the real batch path.",
+                    "suggestedFix": "- ... an already-completed run is reconciled without re-execution unless its Step 8 delivery is still pending (`shipStatus: review_pending`/`awaiting_merge`, or a merge recorded `ok: false`), in which case `sdw-run resume` re-drives Step 8 (push, review convergence, merge) for the existing pull request; ...\n+ ... an already-completed run is reconciled without re-execution; when that run's Step 8 delivery is still pending (`shipStatus: review_pending`/`awaiting_merge`, or a merge recorded `ok: false`), a direct `sdw-run resume --run-id` re-drives Step 8 (push, review convergence, merge) for the existing pull request (batch items in `completed` state are not re-drive candidates); ...",
+                    "otherLocations": [
+                      "skills/sdw-batch/scripts/batch_queue.cjs:1104",
+                      "skills/sdw-batch/scripts/batch_queue.cjs:1244"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Round-1 blockers verified fixed. CR-001: hasPendingShipDelivery (skills/sdw-run/scripts/sdw_run.cjs:593-601) now keys the merge cell on `merge.ok === false`, so a delivered run whose requested merge never applied (`ok: null` for review disabled / no PR / SCM disabled / dry-run) is an exact no-op on resume, while `review_pending`/`awaiting_merge` and refused/unobserved merges still re-drive Step 8; the new CR-001 e2e test and the full shipStatus x merge.ok x mirror truth table cover every producer shape I re-read in sdw_ship_pr.cjs (merge init ok:null at :1109, merge-step reset at :2040, ok:false at :2102/:2126/:2135, shipStatus persistence at :2236-2264, failure downgrade at :2320), and the `failed`-alone no-op matches producers downgrading steps[8] itself. CR-002: resume semantics documented in skills/sdw-run/SKILL.md:34, FEATURES.md:260, and orchestrator_protocol.md completion-reconcile, and docs/index.html was regenerated (fe0c7c6) so the site freshness tests pass. Verified on Node v22.23.5: tests/sdw_run_resume_review_pending.test.cjs 10/10 pass; site + batch awaiting-merge/resume suites 77 pass / 1 skipped; full `npm test` 1252 pass / 0 fail / 1 skipped; sdw_rules doctor 15 skills 0 violations; spec validates PASS. Surgical scope (8 files), no test-assertion tampering, no unowned work staged. Only residual is one info-level wording ambiguity in the batch feature bullet; nothing blocking."
+              },
+              "reportFile": ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s/step-7-review-round-2.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-13T14:11:05.874Z",
+      "completedAt": "2026-12-13T14:11:05.943Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00120-us-171-retro-retro-102-sdw-run-resume-m): implement 00120-us-171-retro-retro-102-sdw-run-resume-m",
+        "specSlug": "00120-us-171-retro-retro-102-sdw-run-resume-m",
+        "head": "feature/00120-us-171-retro-retro-102-sdw-run-resume-m",
+        "base": "master",
+        "baseCommit": "b81fab8fd6f6be0f22ac39f65b5ce9947e7ac6c2",
+        "deliveryCommit": "58ef241fd9509571afb33df8cd4187413ce410f5",
+        "score": 10,
+        "completedAt": "2026-12-13T14:09:09.612Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "177",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/177",
+          "head": "feature/00120-us-171-retro-retro-102-sdw-run-resume-m",
+          "base": "develop",
+          "reused": true,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00120-us-171-retro-retro-102-sdw-run-resume-m",
+        "branchingSync": {
+          "status": "synced",
+          "reason": null,
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-13T14:11:02.152Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 177,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 4649
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 1,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 670,
+            "polls": 1
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "harnessReload": {
+    "previousSlug": "00118-us-162-review-loop-proactive-same-class",
+    "changedFiles": [
+      "skills/sdw-run/SKILL.md",
+      "skills/sdw-run/references/orchestrator_protocol.md",
+      "skills/sdw-run/scripts/review_evaluator.cjs",
+      "skills/sdw-ship-pr/SKILL.md",
+      "skills/sdw-ship-pr/references/ship_protocol.md"
+    ],
+    "atHead": "b81fab8fd6f6be0f22ac39f65b5ce9947e7ac6c2"
+  },
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "177",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/177",
+    "head": "feature/00120-us-171-retro-retro-102-sdw-run-resume-m",
+    "base": "develop",
+    "reused": true,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 177,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 4649
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 1,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 670,
+      "polls": 1
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797168556400-00120-us-171-retro-retro-102-s --root \"/home/jone/source/spec-driven-workflow\"",
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s/run-1797168556400-00120-us-171-retro-retro-102-s.retro.md",
+    "reportJson": ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s/run-1797168556400-00120-us-171-retro-retro-102-s.retro.json",
+    "error": null,
+    "ranAt": "2026-12-13T14:11:05.953Z"
+  }
+}

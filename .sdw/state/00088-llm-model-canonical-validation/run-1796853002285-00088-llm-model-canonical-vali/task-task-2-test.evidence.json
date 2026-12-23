@@ -1,0 +1,36 @@
+{
+  "taskId": "task-2-test",
+  "status": "success",
+  "acIds": ["AC7", "AC8", "AC9", "AC10", "AC11", "AC12"],
+  "filesChanged": [
+    "tests/sdw_config_models.test.cjs",
+    "tests/sdw_config_defaults.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "syntax check for both touched test files",
+      "command": "node --check tests/sdw_config_models.test.cjs && node --check tests/sdw_config_defaults.test.cjs",
+      "status": "passed",
+      "detail": "Both files parse; SYNTAX_OK printed."
+    },
+    {
+      "name": "focused defaults suite (AC9-AC12)",
+      "command": "node --test tests/sdw_config_defaults.test.cjs",
+      "status": "failed",
+      "detail": "5 tests, 0 pass, 5 fail as designed: init omits 9 defaulted llmConfig roles (AC9), sync subcommand is absent (AC10, AC12 derivation), check emits no config_defaults warning (AC11), config_defaults.cjs is missing (AC12)."
+    },
+    {
+      "name": "focused models suite (AC1-AC8)",
+      "command": "node --test tests/sdw_config_models.test.cjs",
+      "status": "failed",
+      "detail": "12 tests, 10 pass (existing AC1-AC6 cases untouched and green), 2 fail as designed: AC7 docs missing --models/availableModels/opencode models/current in skills/sdw-config/SKILL.md; AC8 no sdw-config model-validation directive in skills/sdw-rules/SKILL.md."
+    },
+    {
+      "name": "full suite",
+      "command": "npm test",
+      "status": "failed",
+      "detail": "701 tests, 694 pass, 7 fail. The 7 failures are exactly the new AC7-AC12 cases (not ok 114-118, 128-129); no pre-existing test regressed."
+    }
+  ],
+  "summary": "Appended AC7/AC8 documentation tests to tests/sdw_config_models.test.cjs and created tests/sdw_config_defaults.test.cjs covering AC9-AC12 (recursive init default filling, add-only idempotent sync, read-only check warning, and schema-derived collectDefaults/fillDefaults including sync of an unknown schema key). All seven new cases fail against current production code by design while AC1-AC6 remain green; no production code was modified."
+}

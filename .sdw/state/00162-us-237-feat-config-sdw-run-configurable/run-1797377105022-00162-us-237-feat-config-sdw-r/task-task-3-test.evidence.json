@@ -1,0 +1,27 @@
+{
+  "taskId": "task-3-test",
+  "status": "success",
+  "acIds": ["AC5"],
+  "filesChanged": ["tests/sdw_00162_dag_state_snapshot.test.cjs"],
+  "tests": [
+    {
+      "name": "syntax check of AC5 test file",
+      "status": "passed",
+      "command": "node --check tests/sdw_00162_dag_state_snapshot.test.cjs",
+      "result": "exit 0: SYNTAX_OK"
+    },
+    {
+      "name": "focused AC5 test file (TDD red)",
+      "status": "failed",
+      "command": "node --test tests/sdw_00162_dag_state_snapshot.test.cjs",
+      "result": "exit 1: 8 tests, 1 passed, 7 failed. Seven intentional TDD reds for the missing run-state dag snapshot; the legacy read-only regression pin passed."
+    },
+    {
+      "name": "per-test red/green accounting with spec reporter",
+      "status": "failed",
+      "command": "node --test --test-reporter=spec tests/sdw_00162_dag_state_snapshot.test.cjs",
+      "result": "exit 1: 8 tests, 1 passed, 7 failed. Failed: exact snapshot + round-trip, absent dag 5/5/3 defaults, partial sibling defaults, repeated attempts/failure-after-success, snapshot survives config edits, producer wiring, consumer resume wiring. Passed: legacy record resumes read-only. A repeat run with a failure-reason grep confirmed both wiring assertions fail for the intended missing-dag reason."
+    }
+  ],
+  "summary": "Added tests/sdw_00162_dag_state_snapshot.test.cjs with 8 focused AC5 tests covering creation snapshot exact shape and round-trip, exact 5/5/3 fallbacks for legacy configs and states, partial-object sibling defaults, adversarial sequences, named sdw-run producer/consumer wiring, and a legacy read-only regression pin. Seven tests are honest TDD reds against the not-yet-implemented snapshot plumbing; the config-level default pins and legacy read-only pin pass. No production code was modified."
+}

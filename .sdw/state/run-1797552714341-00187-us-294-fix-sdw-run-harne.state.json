@@ -1,0 +1,1088 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797552714341-00187-us-294-fix-sdw-run-harne",
+  "specSlug": "00187-us-294-fix-sdw-run-harness-detection-pr",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00187-us-294-fix-sdw-run-harness-detection-pr.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-18T00:11:54.343Z",
+  "updatedAt": "2026-12-18T00:32:51.698Z",
+  "baseCommit": "2b3b94e75796b854ad8f80b8e988ce17cfb89071",
+  "refineMode": false,
+  "mode": "full",
+  "turboForced": false,
+  "turboAuto": false,
+  "turboFallback": null,
+  "verification": {
+    "testScope": "affected",
+    "affectedTestCommandPresent": true,
+    "fullTests": false
+  },
+  "dag": {
+    "maxUnits": 5,
+    "maxAcsPerUnit": 8,
+    "maxFilesPerUnit": 5
+  },
+  "deliveryCommitCreated": true,
+  "branch": "feature/00187-us-294-fix-sdw-run-harness-detection-pr",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00187-us-294-fix-sdw-run-harness-detection-pr",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "blocked",
+    "reason": "working tree is dirty",
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-18T00:32:48.836Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "ba05d618a6e9878b0a545ac2f42868047f4df093",
+  "reviewCommit": "ba05d618a6e9878b0a545ac2f42868047f4df093",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "Author Tests for 00187-us-294-fix-sdw-run-harness-detection-pr",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_harness_adapters.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Automatic harness detection shall identify the harness that is actually running the current session, and every subagent dispatch shall inherit that harness in its envelope identity and command.",
+      "testPlan": "Environment carries only `OPENCODE_API_KEY` in a non-OpenCode shell: expect detection to follow the documented marker set for `opencode` rather than inventing new session requirements in this change.",
+      "contextPrompt": "You are authoring tests for the feature \"00187-us-294-fix-sdw-run-harness-detection-pr\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When the environment carries OpenCode session markers and the homedir also carries another harness install marker, the system shall detect `opencode` as the active harness.\n- AC2: When `harness.adapter` is `auto` in an OpenCode session, the system shall dispatch subagents with harness `opencode` in the envelope identity and command.\n- AC3: When no session or install markers match, the system shall keep the existing `generic` fallback unchanged.\n- AC4: When `harness.adapter` names an explicit adapter, the system shall keep honoring that configuration over detection exactly as today.\n\nArchitectural Approach:\nAutomatic harness detection shall identify the harness that is actually running the current session, and every subagent dispatch shall inherit that harness in its envelope identity and command.\n\nTest Plan:\nEnvironment carries only `OPENCODE_API_KEY` in a non-OpenCode shell: expect detection to follow the documented marker set for `opencode` rather than inventing new session requirements in this change."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "Implement 00187-us-294-fix-sdw-run-harness-detection-pr",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-run/scripts/harness_adapters.cjs",
+        ".sdw/config.json",
+        "skills/sdw-spec/scripts/validate_spec.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Automatic harness detection shall identify the harness that is actually running the current session, and every subagent dispatch shall inherit that harness in its envelope identity and command.",
+      "testPlan": "Environment carries only `OPENCODE_API_KEY` in a non-OpenCode shell: expect detection to follow the documented marker set for `opencode` rather than inventing new session requirements in this change.",
+      "contextPrompt": "You are implementing the feature \"00187-us-294-fix-sdw-run-harness-detection-pr\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: When the environment carries OpenCode session markers and the homedir also carries another harness install marker, the system shall detect `opencode` as the active harness.\n- AC2: When `harness.adapter` is `auto` in an OpenCode session, the system shall dispatch subagents with harness `opencode` in the envelope identity and command.\n- AC3: When no session or install markers match, the system shall keep the existing `generic` fallback unchanged.\n- AC4: When `harness.adapter` names an explicit adapter, the system shall keep honoring that configuration over detection exactly as today.\n\nArchitectural Approach:\nAutomatic harness detection shall identify the harness that is actually running the current session, and every subagent dispatch shall inherit that harness in its envelope identity and command.\n\nTest Plan:\nEnvironment carries only `OPENCODE_API_KEY` in a non-OpenCode shell: expect detection to follow the documented marker set for `opencode` rather than inventing new session requirements in this change."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00187-us-294-fix-sdw-run-harness-detection-pr/run-1797552714341-00187-us-294-fix-sdw-run-harne",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-18T00:11:54.355Z",
+      "completedAt": "2026-12-18T00:11:54.360Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-18T00:11:54.362Z",
+      "completedAt": "2026-12-18T00:12:07.251Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-run/scripts/harness_adapters.cjs",
+            "tests/sdw_harness_adapters.test.cjs",
+            ".sdw/config.json",
+            "skills/sdw-spec/scripts/validate_spec.cjs"
+          ],
+          "architecturalApproach": "Automatic harness detection shall identify the harness that is actually running the current session, and every subagent dispatch shall inherit that harness in its envelope identity and command.",
+          "testPlan": "Environment carries only `OPENCODE_API_KEY` in a non-OpenCode shell: expect detection to follow the documented marker set for `opencode` rather than inventing new session requirements in this change."
+        },
+        "advisory": {
+          "signals": [
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00040-sdw-branching-strategy",
+              "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00040-sdw-branching-strategy",
+              "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "scm",
+              "path": ".sdw/specs/constitution/area-scm.md",
+              "specSlug": "00012-scm-provider-selection",
+              "snippet": "Current state scm is the explicit source-control surface: one configured provider drives GitHub or Azure DevOps operations, repository automation runs through GitHub Actions, and imported tracker items close through the delivering pull request. scmProvider in .sdw/config.json selects the active provider ( github or azu"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "scm",
+              "path": ".sdw/specs/constitution/area-scm.md",
+              "specSlug": "00012-scm-provider-selection",
+              "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-retro",
+              "path": ".sdw/specs/constitution/area-sdw-retro.md",
+              "specSlug": "00045-sdw-retro-auto-run",
+              "snippet": "Current state sdw-retro reviews one completed sdw-run run after delivery, reporting deterministic friction signals and evidence-bound improvement candidates from run state, step artifacts, and named transcripts. When retro.enabled is true , sdw-run runs the retrospective automatically and records the outcome in state.r"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-retro",
+              "path": ".sdw/specs/constitution/area-sdw-retro.md",
+              "specSlug": "00045-sdw-retro-auto-run",
+              "snippet": "Prefix Feature --- --- 00045 Automatic Retrospective After Delivery and Operational-Slip Detection 00047 Host-Aware Session Transcript Discovery and Context Fallback for Retrospectives 00048 Transcript Signal Precision — Command Shape and Repeated Invocation Matching 00049 Agent-Agnostic Transcript Discovery — Environm"
+            }
+          ]
+        }
+      },
+      "artifact": ".sdw/state/00187-us-294-fix-sdw-run-harness-detection-pr/run-1797552714341-00187-us-294-fix-sdw-run-harne/00187-us-294-fix-sdw-run-harness-detection-pr-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-18T00:12:07.255Z",
+      "completedAt": "2026-12-18T00:12:07.275Z",
+      "output": {
+        "complexity": {
+          "acCount": 4,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "low",
+          "isComplex": false
+        },
+        "execMode": "sequential",
+        "fallbackReason": "no-worktrees",
+        "taskCount": 1,
+        "totalTasks": 2,
+        "levels": [
+          [
+            "task-1-test",
+            "task-1-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [],
+          "overlappingPairs": []
+        },
+        "taskFileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "exactFileCoverage": {
+          "exactFiles": [
+            "skills/sdw-run/scripts/harness_adapters.cjs",
+            "tests/sdw_harness_adapters.test.cjs"
+          ],
+          "entries": [
+            {
+              "path": "skills/sdw-run/scripts/harness_adapters.cjs",
+              "tasks": [
+                "task-1-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_harness_adapters.test.cjs",
+              "tasks": [
+                "task-1-test"
+              ],
+              "status": "assigned"
+            }
+          ],
+          "uncovered": []
+        },
+        "orderedStepCoverage": [
+          {
+            "step": 1,
+            "taskId": "task-1-impl",
+            "targetFiles": []
+          },
+          {
+            "step": 2,
+            "taskId": "task-1-impl",
+            "targetFiles": []
+          }
+        ],
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00187-us-294-fix-sdw-run-harness-detection-pr",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_harness_adapters.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Automatic harness detection shall identify the harness that is actually running the current session, and every subagent dispatch shall inherit that harness in its envelope identity and command.",
+            "testPlan": "Environment carries only `OPENCODE_API_KEY` in a non-OpenCode shell: expect detection to follow the documented marker set for `opencode` rather than inventing new session requirements in this change.",
+            "contextPrompt": "You are authoring tests for the feature \"00187-us-294-fix-sdw-run-harness-detection-pr\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When the environment carries OpenCode session markers and the homedir also carries another harness install marker, the system shall detect `opencode` as the active harness.\n- AC2: When `harness.adapter` is `auto` in an OpenCode session, the system shall dispatch subagents with harness `opencode` in the envelope identity and command.\n- AC3: When no session or install markers match, the system shall keep the existing `generic` fallback unchanged.\n- AC4: When `harness.adapter` names an explicit adapter, the system shall keep honoring that configuration over detection exactly as today.\n\nArchitectural Approach:\nAutomatic harness detection shall identify the harness that is actually running the current session, and every subagent dispatch shall inherit that harness in its envelope identity and command.\n\nTest Plan:\nEnvironment carries only `OPENCODE_API_KEY` in a non-OpenCode shell: expect detection to follow the documented marker set for `opencode` rather than inventing new session requirements in this change."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00187-us-294-fix-sdw-run-harness-detection-pr",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-run/scripts/harness_adapters.cjs",
+              ".sdw/config.json",
+              "skills/sdw-spec/scripts/validate_spec.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Automatic harness detection shall identify the harness that is actually running the current session, and every subagent dispatch shall inherit that harness in its envelope identity and command.",
+            "testPlan": "Environment carries only `OPENCODE_API_KEY` in a non-OpenCode shell: expect detection to follow the documented marker set for `opencode` rather than inventing new session requirements in this change.",
+            "contextPrompt": "You are implementing the feature \"00187-us-294-fix-sdw-run-harness-detection-pr\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: When the environment carries OpenCode session markers and the homedir also carries another harness install marker, the system shall detect `opencode` as the active harness.\n- AC2: When `harness.adapter` is `auto` in an OpenCode session, the system shall dispatch subagents with harness `opencode` in the envelope identity and command.\n- AC3: When no session or install markers match, the system shall keep the existing `generic` fallback unchanged.\n- AC4: When `harness.adapter` names an explicit adapter, the system shall keep honoring that configuration over detection exactly as today.\n\nArchitectural Approach:\nAutomatic harness detection shall identify the harness that is actually running the current session, and every subagent dispatch shall inherit that harness in its envelope identity and command.\n\nTest Plan:\nEnvironment carries only `OPENCODE_API_KEY` in a non-OpenCode shell: expect detection to follow the documented marker set for `opencode` rather than inventing new session requirements in this change."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00187-us-294-fix-sdw-run-harness-detection-pr/run-1797552714341-00187-us-294-fix-sdw-run-harne/00187-us-294-fix-sdw-run-harness-detection-pr-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00187-us-294-fix-sdw-run-harness-detection-pr",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_harness_adapters.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Automatic harness detection shall identify the harness that is actually running the current session, and every subagent dispatch shall inherit that harness in its envelope identity and command.",
+          "testPlan": "Environment carries only `OPENCODE_API_KEY` in a non-OpenCode shell: expect detection to follow the documented marker set for `opencode` rather than inventing new session requirements in this change.",
+          "contextPrompt": "You are authoring tests for the feature \"00187-us-294-fix-sdw-run-harness-detection-pr\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When the environment carries OpenCode session markers and the homedir also carries another harness install marker, the system shall detect `opencode` as the active harness.\n- AC2: When `harness.adapter` is `auto` in an OpenCode session, the system shall dispatch subagents with harness `opencode` in the envelope identity and command.\n- AC3: When no session or install markers match, the system shall keep the existing `generic` fallback unchanged.\n- AC4: When `harness.adapter` names an explicit adapter, the system shall keep honoring that configuration over detection exactly as today.\n\nArchitectural Approach:\nAutomatic harness detection shall identify the harness that is actually running the current session, and every subagent dispatch shall inherit that harness in its envelope identity and command.\n\nTest Plan:\nEnvironment carries only `OPENCODE_API_KEY` in a non-OpenCode shell: expect detection to follow the documented marker set for `opencode` rather than inventing new session requirements in this change."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00187-us-294-fix-sdw-run-harness-detection-pr",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-run/scripts/harness_adapters.cjs",
+            ".sdw/config.json",
+            "skills/sdw-spec/scripts/validate_spec.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Automatic harness detection shall identify the harness that is actually running the current session, and every subagent dispatch shall inherit that harness in its envelope identity and command.",
+          "testPlan": "Environment carries only `OPENCODE_API_KEY` in a non-OpenCode shell: expect detection to follow the documented marker set for `opencode` rather than inventing new session requirements in this change.",
+          "contextPrompt": "You are implementing the feature \"00187-us-294-fix-sdw-run-harness-detection-pr\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: When the environment carries OpenCode session markers and the homedir also carries another harness install marker, the system shall detect `opencode` as the active harness.\n- AC2: When `harness.adapter` is `auto` in an OpenCode session, the system shall dispatch subagents with harness `opencode` in the envelope identity and command.\n- AC3: When no session or install markers match, the system shall keep the existing `generic` fallback unchanged.\n- AC4: When `harness.adapter` names an explicit adapter, the system shall keep honoring that configuration over detection exactly as today.\n\nArchitectural Approach:\nAutomatic harness detection shall identify the harness that is actually running the current session, and every subagent dispatch shall inherit that harness in its envelope identity and command.\n\nTest Plan:\nEnvironment carries only `OPENCODE_API_KEY` in a non-OpenCode shell: expect detection to follow the documented marker set for `opencode` rather than inventing new session requirements in this change."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-18T00:20:46.011Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00187-us-294-fix-sdw-run-harness-detection-pr",
+            "status": "completed",
+            "promptPath": ".sdw/state/00187-us-294-fix-sdw-run-harness-detection-pr/run-1797552714341-00187-us-294-fix-sdw-run-harne/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00187-us-294-fix-sdw-run-harness-detection-pr/run-1797552714341-00187-us-294-fix-sdw-run-harne/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-18T00:12:07.281Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/hy4-flash",
+            "effort": "default",
+            "requestedEffort": "default",
+            "effectiveEffort": "default",
+            "commitSha": "5bcb94ae3a606a73de48213097860404725641a9",
+            "checkpointTag": "sdw-checkpoint-run-1797552714341-00187-us-294-fix-sdw-run-harne-task-1-test",
+            "filesChanged": [
+              "tests/sdw_harness_adapters.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "summary": "Appended 9 injected-env/homedir fixture tests to tests/sdw_harness_adapters.test.cjs covering AC1 session-evidence-over-install-marker detection, AC2 opencode inheritance in auto dispatch (direct and sdw-run consumer) plus re-dispatch stability, AC3 exact generic fallback, and AC4 explicit-adapter override. No production code touched; 5 tests are honest TDD reds against the current dsh-wins behavior, and existing assertions are unchanged.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-18T00:14:41.496Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00187-us-294-fix-sdw-run-harness-detection-pr",
+            "status": "completed",
+            "promptPath": ".sdw/state/00187-us-294-fix-sdw-run-harness-detection-pr/run-1797552714341-00187-us-294-fix-sdw-run-harne/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00187-us-294-fix-sdw-run-harness-detection-pr/run-1797552714341-00187-us-294-fix-sdw-run-harne/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-18T00:14:43.451Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/hy4-flash",
+            "effort": "default",
+            "requestedEffort": "default",
+            "effectiveEffort": "default",
+            "commitSha": "3b879718abc0b834b24c71c52042d48d6452c859",
+            "checkpointTag": "sdw-checkpoint-run-1797552714341-00187-us-294-fix-sdw-run-harne-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-run/scripts/harness_adapters.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "summary": "Ranked session-identifier env markers (*_SESSION_ID, e.g. OPENCODE_SESSION_ID, AGY_SESSION_ID) above install markers in collectHarnessMatches; registry order still breaks ties within a class and the exact {adapter, markers} match shape is unchanged. Invariants considered: all matches[0] consumers (diagnoseHarness, detectHarness, formatDispatch, formatConfirmation, prompt_templates resolveDispatchIdentity, both sdw_run dispatch sites) inherit the reordering with no consumer edits; empty matches keeps the generic fallback; formatDispatch bypasses detection for explicit adapters; detection stays pure over injected env/homedir and does not mutate env; diagnostics marker remains the winner's first marker. Sibling writers checked: no other file writes matches or the detection ordering; .sdw/config.json and tests were left untouched as instructed. Differential diff count: 2/10 fixture outcomes changed, exactly the two intended 00187 AC1 session-vs-install cases.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-18T00:17:35.503Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 190208,
+            "scope": "affected",
+            "fallbackReason": "shared-delta",
+            "selected": [],
+            "total": 164,
+            "selectorMs": 123,
+            "treeFingerprint": "b6da3370a39c8a9042c850b2404b1ba5e040f7cd8b6882d55371b4b5afbefb8d",
+            "treeHash": "5c43220400e821a4315f6192e6945fe3d0ba82ccc140286a521509ffe039ea01",
+            "head": "3b879718abc0b834b24c71c52042d48d6452c859",
+            "recordedAt": "2026-12-18T00:20:46.006Z",
+            "gateRecordFile": ".sdw/state/00187-us-294-fix-sdw-run-harness-detection-pr.gate-record.json"
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00187-us-294-fix-sdw-run-harness-detection-pr",
+          "status": "completed",
+          "promptPath": ".sdw/state/00187-us-294-fix-sdw-run-harness-detection-pr/run-1797552714341-00187-us-294-fix-sdw-run-harne/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00187-us-294-fix-sdw-run-harness-detection-pr/run-1797552714341-00187-us-294-fix-sdw-run-harne/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-18T00:12:07.281Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/hy4-flash",
+          "effort": "default",
+          "requestedEffort": "default",
+          "effectiveEffort": "default",
+          "commitSha": "5bcb94ae3a606a73de48213097860404725641a9",
+          "checkpointTag": "sdw-checkpoint-run-1797552714341-00187-us-294-fix-sdw-run-harne-task-1-test",
+          "filesChanged": [
+            "tests/sdw_harness_adapters.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "summary": "Appended 9 injected-env/homedir fixture tests to tests/sdw_harness_adapters.test.cjs covering AC1 session-evidence-over-install-marker detection, AC2 opencode inheritance in auto dispatch (direct and sdw-run consumer) plus re-dispatch stability, AC3 exact generic fallback, and AC4 explicit-adapter override. No production code touched; 5 tests are honest TDD reds against the current dsh-wins behavior, and existing assertions are unchanged.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-18T00:14:41.496Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00187-us-294-fix-sdw-run-harness-detection-pr",
+          "status": "completed",
+          "promptPath": ".sdw/state/00187-us-294-fix-sdw-run-harness-detection-pr/run-1797552714341-00187-us-294-fix-sdw-run-harne/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00187-us-294-fix-sdw-run-harness-detection-pr/run-1797552714341-00187-us-294-fix-sdw-run-harne/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-18T00:14:43.451Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/hy4-flash",
+          "effort": "default",
+          "requestedEffort": "default",
+          "effectiveEffort": "default",
+          "commitSha": "3b879718abc0b834b24c71c52042d48d6452c859",
+          "checkpointTag": "sdw-checkpoint-run-1797552714341-00187-us-294-fix-sdw-run-harne-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-run/scripts/harness_adapters.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "summary": "Ranked session-identifier env markers (*_SESSION_ID, e.g. OPENCODE_SESSION_ID, AGY_SESSION_ID) above install markers in collectHarnessMatches; registry order still breaks ties within a class and the exact {adapter, markers} match shape is unchanged. Invariants considered: all matches[0] consumers (diagnoseHarness, detectHarness, formatDispatch, formatConfirmation, prompt_templates resolveDispatchIdentity, both sdw_run dispatch sites) inherit the reordering with no consumer edits; empty matches keeps the generic fallback; formatDispatch bypasses detection for explicit adapters; detection stays pure over injected env/homedir and does not mutate env; diagnostics marker remains the winner's first marker. Sibling writers checked: no other file writes matches or the detection ordering; .sdw/config.json and tests were left untouched as instructed. Differential diff count: 2/10 fixture outcomes changed, exactly the two intended 00187 AC1 session-vs-install cases.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-18T00:17:35.503Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 190208,
+          "scope": "affected",
+          "fallbackReason": "shared-delta",
+          "selected": [],
+          "total": 164,
+          "selectorMs": 123,
+          "treeFingerprint": "b6da3370a39c8a9042c850b2404b1ba5e040f7cd8b6882d55371b4b5afbefb8d",
+          "treeHash": "5c43220400e821a4315f6192e6945fe3d0ba82ccc140286a521509ffe039ea01",
+          "head": "3b879718abc0b834b24c71c52042d48d6452c859",
+          "recordedAt": "2026-12-18T00:20:46.006Z",
+          "gateRecordFile": ".sdw/state/00187-us-294-fix-sdw-run-harness-detection-pr.gate-record.json"
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "activeTaskIds": [],
+        "sequence": 2,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [
+            ".sdw/config.json"
+          ],
+          "hashes": {
+            ".sdw/config.json": "2497b1d627a43993389bb83944caf30f589948c2666b73c158b80f1f5cc6e1cb"
+          },
+          "head": "5bcb94ae3a606a73de48213097860404725641a9"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-18T00:20:51.900Z",
+      "completedAt": "2026-12-18T00:22:15.011Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 9,
+        "totalAcs": 4,
+        "verifiedCount": 4,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "When the environment carries OpenCode session markers and the homedir also carries another harness install marker, the system shall detect `opencode` as the active harness.",
+            "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:65-67,77-78,118-123: session markers matching /^[A-Z][A-Z0-9_]*SESSION_ID$/ are collected into sessionMatches and concatenated before otherMatches, so OPENCODE_SESSION_ID outranks a ~/.dsh/profiles install marker; covered by tests/sdw_harness_adapters.test.cjs:151-191 (passing)."
+          },
+          {
+            "id": "AC2",
+            "text": "When `harness.adapter` is `auto` in an OpenCode session, the system shall dispatch subagents with harness `opencode` in the envelope identity and command.",
+            "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:316-320: formatDispatch('auto') resolves through detectHarness(options.env); skills/sdw-run/scripts/sdw_run.cjs:4860-4864 passes env into dispatchOptions and :4952-4962 puts the payload in envelope.harness; tests/sdw_harness_adapters.test.cjs:193-261 assert harness 'opencode', mode 'cli', and an 'opencode run' command (passing)."
+          },
+          {
+            "id": "AC3",
+            "text": "When no session or install markers match, the system shall keep the existing `generic` fallback unchanged.",
+            "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:72-75,118-123: with no matching markers collectHarnessMatches returns [] and diagnoseHarness keeps adapter 'generic' with marker null; the generic instruction-mode envelope is unchanged; tests/sdw_harness_adapters.test.cjs:263-285 assert the exact fallback instruction (passing)."
+          },
+          {
+            "id": "AC4",
+            "text": "When `harness.adapter` names an explicit adapter, the system shall keep honoring that configuration over detection exactly as today.",
+            "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:316-328: an explicit adapterName (not 'auto') skips detection entirely and resolves through resolveCanonicalAdapter, so configuration keeps winning over session detection; tests/sdw_harness_adapters.test.cjs:287-303 assert explicit dsh emits 'dsh headless' and explicit opencode emits 'opencode run' even in an OpenCode session (passing)."
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          ".sdw/config.json",
+          "skills/sdw-run/scripts/harness_adapters.cjs",
+          "tests/sdw_harness_adapters.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/subq-savant-1.4-free",
+          "provider": null,
+          "effort": "high",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "All four acceptance criteria are satisfied by the visible diff. The .sdw/config.json harness.adapter change in the bundle is an uncommitted host working-tree change (git status shows ' M .sdw/config.json'; the task commit touches only harness_adapters.cjs) and was excluded from judging per host instruction. Step 4 gate was reused for the identical tree; only the targeted 00187 tests were rerun.",
+          "diffBytes": 12119,
+          "diffTruncated": false
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 9/10). 4/4 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:65-67,77-78,118-123: session markers matching /^[A-Z][A-Z0-9_]*SESSION_ID$/ are collected into sessionMatches and concatenated before otherMatches, so OPENCODE_SESSION_ID outranks a ~/.dsh/profiles install marker; covered by tests/sdw_harness_adapters.test.cjs:151-191 (passing)."
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:316-320: formatDispatch('auto') resolves through detectHarness(options.env); skills/sdw-run/scripts/sdw_run.cjs:4860-4864 passes env into dispatchOptions and :4952-4962 puts the payload in envelope.harness; tests/sdw_harness_adapters.test.cjs:193-261 assert harness 'opencode', mode 'cli', and an 'opencode run' command (passing)."
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:72-75,118-123: with no matching markers collectHarnessMatches returns [] and diagnoseHarness keeps adapter 'generic' with marker null; the generic instruction-mode envelope is unchanged; tests/sdw_harness_adapters.test.cjs:263-285 assert the exact fallback instruction (passing)."
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:316-328: an explicit adapterName (not 'auto') skips detection entirely and resolves through resolveCanonicalAdapter, so configuration keeps winning over session detection; tests/sdw_harness_adapters.test.cjs:287-303 assert explicit dsh emits 'dsh headless' and explicit opencode emits 'opencode run' even in an OpenCode session (passing)."
+            }
+          ],
+          "qualitativeFindings": {
+            "quality": "Correct and focused. Evidence-strength ordering (session identifiers before ambient env and filesystem markers) is a sound model, pure with respect to the injected env/homedir, and diagnoseHarness and detectHarness share the same match list so the winner cannot diverge. Targeted 00187 tests (9) pass on Node 22.",
+            "simplicity": "YAGNI compliant. The change is a small partition-and-concat in one existing function plus one helper; no new abstractions, modules, or configuration. The tests reuse existing isolatedHome/neutralEnv/setupWorkspace helpers and inject env objects instead of touching host markers.",
+            "performance": "Negligible. One additional markers.some() check per matching adapter and two array pushes; still O(adapters x markers) with no extra filesystem access or repeated calls."
+          },
+          "notes": "All four acceptance criteria are satisfied by the visible diff. The .sdw/config.json harness.adapter change in the bundle is an uncommitted host working-tree change (git status shows ' M .sdw/config.json'; the task commit touches only harness_adapters.cjs) and was excluded from judging per host instruction. Step 4 gate was reused for the identical tree; only the targeted 00187 tests were rerun."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00187-us-294-fix-sdw-run-harness-detection-pr/run-1797552714341-00187-us-294-fix-sdw-run-harne/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00187-us-294-fix-sdw-run-harness-detection-pr/run-1797552714341-00187-us-294-fix-sdw-run-harne/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4"
+        ],
+        "judgedAt": "2026-12-18T00:22:15.010Z"
+      },
+      "artifact": ".sdw/state/00187-us-294-fix-sdw-run-harness-detection-pr/run-1797552714341-00187-us-294-fix-sdw-run-harne/00187-us-294-fix-sdw-run-harness-detection-pr-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-18T00:22:15.509Z",
+      "completedAt": "2026-12-18T00:22:15.842Z",
+      "output": {
+        "deliveryCommit": "ba05d618a6e9878b0a545ac2f42868047f4df093",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [],
+        "summary": "Reviewed harness_adapters.cjs session-evidence ranking and authored 00187 tests. All 56 adapter tests pass under Node 22, spec validation passes, and sdw-rules doctor passes. No correctness, safety, or maintainability defects found in the reviewed change.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 1,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [],
+                "summary": "Reviewed harness_adapters.cjs session-evidence ranking and authored 00187 tests. All 56 adapter tests pass under Node 22, spec validation passes, and sdw-rules doctor passes. No correctness, safety, or maintainability defects found in the reviewed change."
+              },
+              "reportFile": ".sdw/state/00187-us-294-fix-sdw-run-harness-detection-pr/run-1797552714341-00187-us-294-fix-sdw-run-harne/step-7-review-round-1.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-18T00:32:51.306Z",
+      "completedAt": "2026-12-18T00:32:51.458Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00187-us-294-fix-sdw-run-harness-detection-pr): implement 00187-us-294-fix-sdw-run-harness-detection-pr",
+        "specSlug": "00187-us-294-fix-sdw-run-harness-detection-pr",
+        "head": "feature/00187-us-294-fix-sdw-run-harness-detection-pr",
+        "base": "master",
+        "baseCommit": "2b3b94e75796b854ad8f80b8e988ce17cfb89071",
+        "deliveryCommit": "ba05d618a6e9878b0a545ac2f42868047f4df093",
+        "score": 10,
+        "mode": "full",
+        "completedAt": "2026-12-18T00:26:03.726Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "296",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/296",
+          "head": "feature/00187-us-294-fix-sdw-run-harness-detection-pr",
+          "base": "develop",
+          "reused": false,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00187-us-294-fix-sdw-run-harness-detection-pr",
+        "branchingSync": {
+          "status": "blocked",
+          "reason": "working tree is dirty",
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-18T00:32:48.836Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 296,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 7351,
+          "branchCleanup": {
+            "enabled": true,
+            "remoteDeleted": false,
+            "localDeleted": false,
+            "skippedReason": "branch sync did not succeed (status: blocked)"
+          }
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 2,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 6369,
+            "polls": 2
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "enableParallelDAG": true,
+  "parallelDag": {
+    "enabled": true,
+    "execMode": "sequential",
+    "fallbackReason": "no-worktrees"
+  },
+  "worktreeDecision": {
+    "effective": false,
+    "source": "parallel-dag",
+    "fallbackReason": "no-worktrees"
+  },
+  "step2": {
+    "advisory": {
+      "signals": [
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00040-sdw-branching-strategy",
+          "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00040-sdw-branching-strategy",
+          "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "scm",
+          "path": ".sdw/specs/constitution/area-scm.md",
+          "specSlug": "00012-scm-provider-selection",
+          "snippet": "Current state scm is the explicit source-control surface: one configured provider drives GitHub or Azure DevOps operations, repository automation runs through GitHub Actions, and imported tracker items close through the delivering pull request. scmProvider in .sdw/config.json selects the active provider ( github or azu"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "scm",
+          "path": ".sdw/specs/constitution/area-scm.md",
+          "specSlug": "00012-scm-provider-selection",
+          "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-retro",
+          "path": ".sdw/specs/constitution/area-sdw-retro.md",
+          "specSlug": "00045-sdw-retro-auto-run",
+          "snippet": "Current state sdw-retro reviews one completed sdw-run run after delivery, reporting deterministic friction signals and evidence-bound improvement candidates from run state, step artifacts, and named transcripts. When retro.enabled is true , sdw-run runs the retrospective automatically and records the outcome in state.r"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-retro",
+          "path": ".sdw/specs/constitution/area-sdw-retro.md",
+          "specSlug": "00045-sdw-retro-auto-run",
+          "snippet": "Prefix Feature --- --- 00045 Automatic Retrospective After Delivery and Operational-Slip Detection 00047 Host-Aware Session Transcript Discovery and Context Fallback for Retrospectives 00048 Transcript Signal Precision — Command Shape and Repeated Invocation Matching 00049 Agent-Agnostic Transcript Discovery — Environm"
+        }
+      ]
+    }
+  },
+  "exactFileCoverage": {
+    "exactFiles": [
+      "skills/sdw-run/scripts/harness_adapters.cjs",
+      "tests/sdw_harness_adapters.test.cjs"
+    ],
+    "entries": [
+      {
+        "path": "skills/sdw-run/scripts/harness_adapters.cjs",
+        "tasks": [
+          "task-1-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_harness_adapters.test.cjs",
+        "tasks": [
+          "task-1-test"
+        ],
+        "status": "assigned"
+      }
+    ],
+    "uncovered": []
+  },
+  "orderedStepCoverage": [
+    {
+      "step": 1,
+      "taskId": "task-1-impl",
+      "targetFiles": []
+    },
+    {
+      "step": 2,
+      "taskId": "task-1-impl",
+      "targetFiles": []
+    }
+  ],
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "296",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/296",
+    "head": "feature/00187-us-294-fix-sdw-run-harness-detection-pr",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 296,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 7351,
+    "branchCleanup": {
+      "enabled": true,
+      "remoteDeleted": false,
+      "localDeleted": false,
+      "skippedReason": "branch sync did not succeed (status: blocked)"
+    }
+  },
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00187-us-294-fix-sdw-run-harness-detection-pr/run-1797552714341-00187-us-294-fix-sdw-run-harne/run-1797552714341-00187-us-294-fix-sdw-run-harne.retro.md",
+    "reportJson": ".sdw/state/00187-us-294-fix-sdw-run-harness-detection-pr/run-1797552714341-00187-us-294-fix-sdw-run-harne/run-1797552714341-00187-us-294-fix-sdw-run-harne.retro.json",
+    "error": null,
+    "ranAt": "2026-12-18T00:32:51.472Z"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 2,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6369,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797552714341-00187-us-294-fix-sdw-run-harne --root \"/home/jone/source/spec-driven-workflow\""
+}

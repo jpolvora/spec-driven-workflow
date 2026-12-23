@@ -1,0 +1,31 @@
+{
+  "score": 10,
+  "verdicts": [
+    {
+      "id": "AC1",
+      "verdict": "verified",
+      "evidence": "tests/sdw_router_issue_default.test.cjs:1917 pins inactive routing: spec wording stays local sdw-spec, issue wording gets no remote issue route, no notice, no issue URL, no auth/login invocation, git tree byte-identical and no local spec written; skills/sdw-router/references/routing_table.md:171 documents the unchanged inactive path (and skills/sdw-router/SKILL.md:43). Consistent with the pre-existing 00172 pin in the base test file (inactive authoring stays on the local sdw-spec path)."
+    },
+    {
+      "id": "AC2",
+      "verdict": "verified",
+      "evidence": "tests/sdw_router_issue_default.test.cjs:1952 (scmProvider none: exact notice 'SCM provider is disabled (none); falling back to local sdw-spec.', no remote/auth call, no registry row), :1995 (fake gh failing auth status: notice names 'not authenticated', no auth login, no issue create), :2018 (gh missing from PATH: reason names the missing CLI). Re-ran the suite on Node 22: 49/49 pass, so the fallback and its failure paths are green with no interactive authentication flow."
+    },
+    {
+      "id": "AC3",
+      "verdict": "verified",
+      "evidence": "tests/sdw_router_issue_default.test.cjs:2040 pins all three branches together (active+configured+authenticated -> remote issue with URL; active+unconfigured -> local spec with the exact disabled notice; inactive -> local spec, no notice), backed by the dedicated cases at :1917, :1952, :1995, :2018. The active-authenticated case from companion 00172-a lives in the same file and stays green (49/49)."
+    },
+    {
+      "id": "AC4",
+      "verdict": "verified",
+      "evidence": "All six docs updated in the same commit 20e07bf: skills/sdw-router/SKILL.md:43, skills/sdw-router/references/routing_table.md:171, skills/sdw-spec/SKILL.md:35, skills/sdw-spec/references/scm_contract.md:87, FEATURES.md:34, docs/index.html:214. The skills-data island is regenerated, not hand-edited: the freshness test (tests/sdw_site.test.cjs:447) compares committed docs/index.html against a fresh generator run and passes. New AC4 doc/island tests at tests/sdw_site.test.cjs:1345 and tests/sdw_site_interactions.test.cjs:575; re-ran both site suites on Node 22: 65 pass, 1 skipped, 0 fail."
+    }
+  ],
+  "qualitativeFindings": {
+    "quality": "Sound. The tests assert exact notice strings, absence of remote/auth/login invocations via a logging fake gh, byte-identical git and registry snapshots, and a tri-state pin joining the three branches. Doc wording matches the shipped router contract, and sdw-rules doctor passes (15 skills, 0 violations), so skill purity and line budgets hold (sdw-router SKILL.md 74 lines, sdw-spec 95).",
+    "simplicity": "YAGNI-compliant. Scope is exactly the declared 9 files (6 docs + 3 tests) with no product-code change and no new abstraction; helpers setProvider and withUnauthenticatedGh are small fixture utilities reused by several cases.",
+    "performance": "No runtime impact; the added tests are local, hermetic (no network), and the router suite finishes in ~18s."
+  },
+  "notes": "All 4/4 criteria verified, score round(4/4*10)=10. Deviations: none in the delivered commits (git diff 58e4d63..HEAD is exactly the 9 declared files). The prompt diff was truncated at 120000 bytes, so this judgment used the uncapped diff artifact step-5-judge-uncapped.diff.txt (133538 bytes) plus the working tree; all 4 criteria were supplied in this single prompt (not a split-judge subset). One caveat for delivery: the working tree carries an uncommitted, unowned .sdw/config.json llmConfig.orch.effort change (default -> max) outside both commits; it must not be swept into the delivery commit."
+}

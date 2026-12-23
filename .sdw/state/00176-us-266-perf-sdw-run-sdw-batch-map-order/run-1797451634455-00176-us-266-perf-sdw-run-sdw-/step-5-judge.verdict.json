@@ -1,0 +1,51 @@
+{
+  "score": 10,
+  "verdicts": [
+    {
+      "id": "AC1",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/dag_planner.cjs:619 judges ordered-step coverage against acDerivedTargetFiles (specNamedFiles + extractExactFiles), not defaultTargetFiles, and lines 647-660 / 875-903 create an ordered-step task unit carrying every step file and the whole step text in contextPrompt. Reproduced independently: spec with ACs naming only src/widget.cjs, ordered step 2 'Update docs/index.html to describe the widget reference page', real specGrilling.generateRefinementBlueprint (targetFiles ['src/widget.cjs','docs/index.html']): plan refused=false, tasks task-1 (AC unit) and task-2 (orderedStepNumber 2, targetFiles ['docs/index.html'], contextPrompt contains 'widget reference page'), coverage {step:2,taskId:'task-2'}. cmdRun on a canonical temp repo exited 4, Step 3 completed, state.dagTasks contained that ordered unit and state.orderedStepCoverage mapped step 2 to task-2. tests/sdw_dag_ordered_steps.test.cjs:134 pins this regression."
+    },
+    {
+      "id": "AC2",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/dag_planner.cjs:316 isUnassignableOrderedStep no longer exempts run/execute/verify/validate/check-led steps: it refuses output verbs leading the step or following a purpose clause ('to regenerate/update/create/...'), and generateDagPlan returns refused:true reason 'unmapped-ordered-step' with stepNumber, deliverable, error text and tasks:[]; skills/sdw-run/scripts/sdw_run.cjs:1504-1526 maps that refusal into the DAG plan refused message. Reproduced independently: ordered step 'Run `node scripts/build-site.cjs` to regenerate the skills-data island for the operator.' yielded planner plan refused=true, reason='unmapped-ordered-step', stepNumber=2, error naming 'ordered step 2' and 'skills-data island', tasks=[]; cmdRun on temp canonical repo exited 1 with '[Step 3: DAG Generation] DAG plan refused (unmapped-ordered-step): ordered step 2 deliverable cannot be assigned to a DAG task unit: Run `node scripts/build-site.cjs` to regenerate the skills-data island...', state.steps[3].status='failed', dagTasks=[]. tests/sdw_dag_ordered_steps.test.cjs:399 pins it."
+    },
+    {
+      "id": "AC3",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/dag_planner.cjs:333 orderedCoverageFromTasks prefers the task with matching orderedStepNumber, then a single owner of all wanted files, then a collective owner across tasks whose union covers wanted files, else returns reason 'unmapped-ordered-step' with deliverable; no task-1/targetFiles:[] fallback for file-bearing steps (only pathless/validation steps map to the first impl unit). Plan surfaces expose orderedStepCoverage at dag_planner.cjs:974/1002 and refusal path at 636; state carries it at sdw_run.cjs:2426 and 1546-1547; artifact_writer.cjs:189 renders the Ordered-step Coverage table. Reproduced: normal AC1 plan recorded [{step:1,taskId:'task-1'},{step:2,taskId:'task-2'}]; refused AC2 plan recorded step 1 -> task-1 and step 2 -> {reason:'unmapped-ordered-step',deliverable:...}; cmdRun state orderedStepCoverage matched both."
+    },
+    {
+      "id": "AC4",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/dag_planner.cjs:182 resolveDeclaredTargetFiles unions extractSpecNamedTargetFiles (acceptance criteria), extractExactFiles (exact-file declarations), extractOrderedStepFiles (ordered-step deliverables), readDeclaredNewFiles (declared new files, no existence check), and explicit opts.targetFiles; skills/sdw-batch/scripts/batch_queue.cjs:153 delegates countNamedExistingTargetFiles to it. tests/sdw_batch_turbo.test.cjs:742-805 and tests/sdw_run_turbo.test.cjs:1686-1759 pass (declared count four, zero without declarations, declared new file counted before existence)."
+    },
+    {
+      "id": "AC5",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/spec_grilling.cjs:92 extractTargetFiles skips command-like spans by default (isCommandLikeSpan) and skips .sdw/specs/*.md via isSpecFilePath, while declared-target consumers use the default; planning surfaces pass includeCommandSpans:true (spec_grilling.cjs:230 blueprint, dag_planner.cjs:553 fallback, sdw_run.cjs:5767 preview). tests/sdw_batch_turbo.test.cjs:856-907 and tests/sdw_run_turbo.test.cjs:1768-1790 pass: command arguments, scripts/build-site.cjs and spec path named in ACs count zero unless declared, and declare-then-count yields exactly the declared subset. Independent 00175 check: declared set excluded validation paths and counted only declared targets (3 for the real 00175 spec, turbo)."
+    },
+    {
+      "id": "AC6",
+      "verdict": "verified",
+      "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:153-159 and skills/sdw-run/scripts/sdw_run.cjs Step 3 turbo guardrail both use dag_planner.resolveDeclaredTargetFiles. tests/sdw_run_turbo.test.cjs:1849-1910 pass, asserting batch preflight targetFileCount equals Step 3 output.targetFileCount (2), mode stays turbo, turboFallback absent, and the spec file is unchanged."
+    },
+    {
+      "id": "AC7",
+      "verdict": "verified",
+      "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:181-196 computes maxTargetFileCount via shared resolver and returns mode 'full' when targetFileCount exceeds targetFileLimit; skills/sdw-run/scripts/sdw_run.cjs Step 3 auto guardrail falls back to full with turboFallback basis auto-fallback. tests/sdw_batch_turbo.test.cjs:953-1010 and tests/sdw_run_turbo.test.cjs:1919-1959 pass: 7 declared files over default limit 6 keep mode full (6 at boundary stays turbo), raised limit admits under auto, forced path bypasses."
+    },
+    {
+      "id": "AC8",
+      "verdict": "verified",
+      "evidence": "tests/sdw_dag_ordered_steps.test.cjs:585 pins the six-criterion spec 00175 shape (real .sdw/specs/00175-us-265-feat-sdw-ship-pr-include-a-spec.md) mapping all five ordered steps to covering tasks and step 5 owning skills/sdw-ship-pr/references/ship_protocol.md, FEATURES.md and docs/index.html; tests/sdw_batch_turbo.test.cjs:1161 pins the one-script-plus-one-test six-AC shape with validation commands naming tests/sdw_site.test.cjs, tests/sdw_site_interactions.test.cjs and scripts/build-site.cjs: targetFileCount 2, mode turbo under default guardrail. Both pass; independent planner run on 00175 gave coverage steps 1-4 -> task-1 and step 5 -> task-3 owning the three docs files."
+    }
+  ],
+  "qualitativeFindings": {
+    "quality": "Remediation closes all three prior gaps and reproduces cleanly through both planner and cmdRun surfaces: AC-derived coverage forces a dedicated ordered unit with the full step brief even when the Step 2 blueprint already swept the file in, command-led output deliverables are refused fail-closed with step number and deliverable text, and coverage reports either a truthful owner or the refusal notice. Regression pins were added to tests/sdw_dag_ordered_steps.test.cjs. Remaining minor quality tension: ordered-step units assign the step's full targetFiles slice, which overlaps the AC unit's fence (task-1 and task-2 both own docs/index.html in the AC1 repro) and the SITE_ISLAND_ASSET insertion remains a heuristic.",
+    "simplicity": "The remediation is focused and removes the previous Run-led exemption rather than layering more exceptions. Some heuristic duplication persists across extractOrderedStepFiles and isUnassignableOrderedStep (parallel verb lists and path classification) plus separate predictedOrderedCoverage/orderedCoverageFromTasks implementations; acceptable at this scale but a simplification candidate later.",
+    "performance": "No material overhead: ordered steps parsed once per plan, declared targets resolved in one pass, and batch/Step 3 share the same resolver. Fine for specification-sized inputs."
+  },
+  "notes": "Judge inspected the CURRENT tree including the uncommitted remediation (skills/sdw-run/scripts/dag_planner.cjs, sdw_run.cjs, spec_grilling.cjs, tests/sdw_dag_ordered_steps.test.cjs) plus the already-committed 00176 delivery files. Targeted suites (sdw_dag_ordered_steps, sdw_batch_turbo, sdw_run_turbo, sdw_dag_target_files, sdw_dag_spec_named_target_files): 105 tests, 105 pass, 0 fail. Full npm test on Node 22.23.5 with NODE_TEST_CONTEXT unset: 2335 tests, 2334 pass, 0 fail, 1 skip (matches engineer report/baseline). Reproduced all three judge shapes independently: AC1 dedicated ordered task-2 owning docs/index.html with 'widget reference page' brief and coverage step2->task-2; AC2 planner refusal and cmdRun exit 1 at Step 3 with unmapped-ordered-step naming step 2 and 'skills-data island'; AC3 coverage records truthful task ids on normal/refused plans and in Step 3 state. Verified 8/8, score round(8/8*10)=10. Judge modified no production code and did not commit."
+}

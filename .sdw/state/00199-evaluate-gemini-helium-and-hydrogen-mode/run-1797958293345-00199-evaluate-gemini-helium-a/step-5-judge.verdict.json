@@ -1,0 +1,86 @@
+{
+  "score": 10,
+  "verdicts": [
+    {
+      "id": "AC1",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:18-23,80-82,543; tests/sdw_harness_adapters.test.cjs:1740-1759"
+    },
+    {
+      "id": "AC2",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:31-36,80-82,91-137; tests/sdw_harness_adapters.test.cjs:1761-1771"
+    },
+    {
+      "id": "AC3",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:80-82,113-137; tests/sdw_harness_adapters.test.cjs:1773-1783"
+    },
+    {
+      "id": "AC4",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:9,308-312,364-373; tests/sdw_harness_adapters.test.cjs:1785-1799; tests/sdw_effort_xhigh_max_default.test.cjs:225-235"
+    },
+    {
+      "id": "AC5",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:9-10,364-373; tests/sdw_harness_adapters.test.cjs:1801-1822"
+    },
+    {
+      "id": "AC6",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:10,364-365,373; tests/sdw_harness_adapters.test.cjs:1824-1841"
+    },
+    {
+      "id": "AC7",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:369-370; tests/sdw_harness_adapters.test.cjs:1843-1854"
+    },
+    {
+      "id": "AC8",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:11-17,349,366,371; tests/sdw_harness_adapters.test.cjs:1856-1870"
+    },
+    {
+      "id": "AC9",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:11-17,349,366,371; tests/sdw_harness_adapters.test.cjs:1872-1886"
+    },
+    {
+      "id": "AC10",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:367-368,374; tests/sdw_harness_adapters.test.cjs:1888-1918"
+    },
+    {
+      "id": "AC11",
+      "verdict": "verified",
+      "evidence": "skills/sdw-config/scripts/sdw_config.cjs:2586-2650; tests/sdw_config_models.test.cjs:251-269"
+    },
+    {
+      "id": "AC12",
+      "verdict": "verified",
+      "evidence": "skills/sdw-config/scripts/sdw_config.cjs:2624-2632; tests/sdw_config_models.test.cjs:271-296"
+    },
+    {
+      "id": "AC13",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:387-527; tests/sdw_harness_adapters.test.cjs:1920-1953"
+    },
+    {
+      "id": "AC14",
+      "verdict": "verified",
+      "evidence": "skills/sdw-config/references/llm_config_migration.md:79-151; tests/sdw_config_models.test.cjs:298-309"
+    },
+    {
+      "id": "AC15",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/references/orchestrator_protocol.md:378,387; tests/sdw_harness_adapters.test.cjs:1955-1968"
+    }
+  ],
+  "qualitativeFindings": {
+    "quality": "Implementation is sound and matches all 15 ACs using existing repo conventions, with one non-blocking defect: skills/sdw-config/scripts/sdw_config.cjs:2591-2592 calls harnessAdaptersModule.normalizeAdapter, which does not exist (harness_adapters.cjs exports resolveCanonicalAdapter). The fallback still handles 'agy' -> 'antigravity', and adapter:'auto' calls detectHarness properly, so AC11/AC12 pass, but other configured aliases are not canonicalized there. Also, the standalone fallback at sdw_config.cjs:2600-2601 duplicates the 4 AGY session env var names (acceptable only for standalone installs lacking sdw-run). Existing tests updated in sdw_harness_adapters.test.cjs:1333 and sdw_effort_xhigh_max_default.test.cjs:225-235 legitimately reflect the new antigravity command contract.",
+    "simplicity": "Production code changes are minimal and YAGNI-compliant: flat constants (AGY_VALID_EFFORTS, AGY_EFFORT_SUFFIX_RE, AGY_ROLE_MODES, AGY_SESSION_ENV_VARS) and two small helpers in sdw_config.cjs. One scope issue: .sdw/config.json:124,128 switches ship/retro from gemini-helium-low to gemini-4-hydrogen-low with no AC requesting it, and retains redundant effort fields on suffixed model IDs despite llm_config_migration.md advising to omit them. In addition, FEATURES.md was edited in-scope for docs sync.",
+    "performance": "No unnecessary overhead. Regex/Set/map lookups in harness_adapters.cjs are O(1), and resolveModelCatalog short-circuits on --models and non-empty availableModels without spawning any CLI process. Under antigravity, agy models runs with a 15s timeout and falls back to opencode models only if absent/empty/failing."
+  },
+  "notes": "All 15/15 ACs verified (score 10/10) relying on the reusable Step 4 affected test gate (167 tests passed on identical tree). Two non-blocking review notes: (1) sdw_config.cjs:2591-2592 references non-existent harnessAdaptersModule.normalizeAdapter instead of resolveCanonicalAdapter; (2) .sdw/config.json:124,128 contains an unrequested ship/retro switch to gemini-4-hydrogen-low."
+}

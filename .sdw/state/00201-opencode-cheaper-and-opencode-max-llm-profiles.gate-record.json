@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "gate": "test",
+  "status": "passed",
+  "runId": "run-1797987916841-00201-opencode-cheaper-and-ope",
+  "specSlug": "00201-opencode-cheaper-and-opencode-max-llm-profiles",
+  "treeHash": "ab1d67c7b9ff8420907f8574adebad61a1d4c1d45804458684a596cc4ba60357",
+  "head": "163ca96edb38eb9778ba058cb342b318fc762f45",
+  "generatedAt": "2026-12-23T01:30:21.412Z",
+  "evidence": {
+    "scope": "affected",
+    "fallbackReason": "shared-delta",
+    "selected": [],
+    "total": 181,
+    "durationMs": 161859,
+    "selectorMs": 115
+  }
+}

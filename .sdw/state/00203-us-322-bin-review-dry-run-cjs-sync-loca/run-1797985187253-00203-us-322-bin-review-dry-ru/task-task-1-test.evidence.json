@@ -1,0 +1,24 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3"],
+  "filesChanged": ["tests/sdw_review_dry_run_parity.test.cjs"],
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "Focused parity suite red run (AC2 workflow timeout, AC3 PR-base target)",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node --test tests/sdw_review_dry_run_parity.test.cjs",
+      "result": "exit 1; 4 passed, 2 failed for intended reasons: workflow still contains 1200000 override; dry-run target defaults to refs/heads/master instead of open PR base refs/heads/develop"
+    },
+    {
+      "name": "memo search review:dry agentic-code-reviewers",
+      "status": "skipped",
+      "command": "memo search \"review:dry agentic-code-reviewers\"",
+      "result": "skipped: memo CLI not found on PATH (NO_MEMO); no local memory file written"
+    }
+  ],
+  "summary": "Added tests/sdw_review_dry_run_parity.test.cjs covering explicit source-branch override precedence on detached HEAD (AC1), CI/local timeout resolution from the repo var with 180000 default and no 1200000 workflow override (AC2), and PR-base target-branch default with explicit override and refs/heads/master fallback (AC3). Red run passes the already-closed locks and fails only on the two unimplemented behaviors."
+}

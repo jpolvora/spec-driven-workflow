@@ -1,0 +1,315 @@
+{
+  "runId": "run-1797125452789-00103-us-133-fixer-brief-omits",
+  "specSlug": "00103-us-133-fixer-brief-omits-verification-p",
+  "status": "completed",
+  "statePath": ".sdw/state/run-1797125452789-00103-us-133-fixer-brief-omits.state.json",
+  "artifactsDir": ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits",
+  "generatedAt": "2026-12-13T01:48:03.041Z",
+  "transcriptMode": "host",
+  "inputs": [
+    ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits/00103-us-133-fixer-brief-omits-verification-p-step-2.md",
+    ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits/00103-us-133-fixer-brief-omits-verification-p-step-3.md",
+    ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits/00103-us-133-fixer-brief-omits-verification-p-step-5.md",
+    ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits/task-task-1-test.prompt.md",
+    ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits/task-task-1-test.evidence.json",
+    ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits/task-task-1-impl.prompt.md",
+    ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits/task-task-1-impl.evidence.json",
+    ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits/step-5-judge.prompt.md",
+    ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits/step-5-judge.verdict.json"
+  ],
+  "transcripts": [],
+  "excludedInputs": [],
+  "artifacts": [
+    {
+      "path": ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits/00103-us-133-fixer-brief-omits-verification-p-step-2.md",
+      "expectedBy": "steps.2.artifact",
+      "exists": true,
+      "bytes": 4742,
+      "lines": 108
+    },
+    {
+      "path": ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits/00103-us-133-fixer-brief-omits-verification-p-step-3.md",
+      "expectedBy": "steps.3.artifact",
+      "exists": true,
+      "bytes": 1642,
+      "lines": 38
+    },
+    {
+      "path": ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits/00103-us-133-fixer-brief-omits-verification-p-step-5.md",
+      "expectedBy": "steps.5.artifact",
+      "exists": true,
+      "bytes": 1312,
+      "lines": 40
+    },
+    {
+      "path": ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits/task-task-1-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-1-test.promptPath",
+      "exists": true,
+      "bytes": 5778,
+      "lines": 93
+    },
+    {
+      "path": ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits/task-task-1-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-1-test.evidencePath",
+      "exists": true,
+      "bytes": 1893,
+      "lines": 32
+    },
+    {
+      "path": ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits/task-task-1-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-1-impl.promptPath",
+      "exists": true,
+      "bytes": 6474,
+      "lines": 97
+    },
+    {
+      "path": ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits/task-task-1-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-1-impl.evidencePath",
+      "exists": true,
+      "bytes": 1458,
+      "lines": 38
+    },
+    {
+      "path": ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits/step-5-judge.prompt.md",
+      "expectedBy": "steps.5.output.judgePromptPath",
+      "exists": true,
+      "bytes": 8781,
+      "lines": 202
+    },
+    {
+      "path": ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits/step-5-judge.verdict.json",
+      "expectedBy": "steps.5.output.judgeVerdictPath",
+      "exists": true,
+      "bytes": 976,
+      "lines": 1
+    }
+  ],
+  "inspection": {
+    "artifacts": [
+      {
+        "path": ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits/00103-us-133-fixer-brief-omits-verification-p-step-2.md",
+        "expectedBy": "steps.2.artifact",
+        "exists": true,
+        "bytes": 4742,
+        "lines": 108
+      },
+      {
+        "path": ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits/00103-us-133-fixer-brief-omits-verification-p-step-3.md",
+        "expectedBy": "steps.3.artifact",
+        "exists": true,
+        "bytes": 1642,
+        "lines": 38
+      },
+      {
+        "path": ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits/00103-us-133-fixer-brief-omits-verification-p-step-5.md",
+        "expectedBy": "steps.5.artifact",
+        "exists": true,
+        "bytes": 1312,
+        "lines": 40
+      },
+      {
+        "path": ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits/task-task-1-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-1-test.promptPath",
+        "exists": true,
+        "bytes": 5778,
+        "lines": 93
+      },
+      {
+        "path": ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits/task-task-1-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-1-test.evidencePath",
+        "exists": true,
+        "bytes": 1893,
+        "lines": 32
+      },
+      {
+        "path": ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits/task-task-1-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-1-impl.promptPath",
+        "exists": true,
+        "bytes": 6474,
+        "lines": 97
+      },
+      {
+        "path": ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits/task-task-1-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-1-impl.evidencePath",
+        "exists": true,
+        "bytes": 1458,
+        "lines": 38
+      },
+      {
+        "path": ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits/step-5-judge.prompt.md",
+        "expectedBy": "steps.5.output.judgePromptPath",
+        "exists": true,
+        "bytes": 8781,
+        "lines": 202
+      },
+      {
+        "path": ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits/step-5-judge.verdict.json",
+        "expectedBy": "steps.5.output.judgeVerdictPath",
+        "exists": true,
+        "bytes": 976,
+        "lines": 1
+      }
+    ],
+    "missingArtifacts": [],
+    "excludedInputs": [],
+    "inputs": [
+      ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits/00103-us-133-fixer-brief-omits-verification-p-step-2.md",
+      ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits/00103-us-133-fixer-brief-omits-verification-p-step-3.md",
+      ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits/00103-us-133-fixer-brief-omits-verification-p-step-5.md",
+      ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits/task-task-1-test.prompt.md",
+      ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits/task-task-1-test.evidence.json",
+      ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits/task-task-1-impl.prompt.md",
+      ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits/task-task-1-impl.evidence.json",
+      ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits/step-5-judge.prompt.md",
+      ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits/step-5-judge.verdict.json"
+    ]
+  },
+  "signals": {
+    "runId": "run-1797125452789-00103-us-133-fixer-brief-omits",
+    "timestamps": {
+      "createdAt": "2026-12-13T01:30:53.446Z",
+      "updatedAt": "2026-12-13T01:48:02.964Z",
+      "durationMs": 1029518,
+      "steps": [
+        {
+          "step": 1,
+          "name": "derivation",
+          "status": "skipped",
+          "startedAt": "2026-12-13T01:30:53.448Z",
+          "completedAt": "2026-12-13T01:30:53.450Z"
+        },
+        {
+          "step": 2,
+          "name": "refinement",
+          "status": "completed",
+          "startedAt": "2026-12-13T01:30:53.451Z",
+          "completedAt": "2026-12-13T01:30:53.457Z"
+        },
+        {
+          "step": 3,
+          "name": "dag_generation",
+          "status": "completed",
+          "startedAt": "2026-12-13T01:30:53.458Z",
+          "completedAt": "2026-12-13T01:30:53.464Z"
+        },
+        {
+          "step": 4,
+          "name": "implementation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-13T01:39:44.348Z"
+        },
+        {
+          "step": 5,
+          "name": "scoring",
+          "status": "completed",
+          "startedAt": "2026-12-13T01:39:44.562Z",
+          "completedAt": "2026-12-13T01:40:08.027Z"
+        },
+        {
+          "step": 6,
+          "name": "delivery_commit",
+          "status": "completed",
+          "startedAt": "2026-12-13T01:40:08.246Z",
+          "completedAt": "2026-12-13T01:40:08.383Z"
+        },
+        {
+          "step": 7,
+          "name": "code_review",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": null
+        },
+        {
+          "step": 8,
+          "name": "pr_preparation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-13T01:48:02.957Z"
+        }
+      ]
+    },
+    "retries": {
+      "scoreIterations": 2,
+      "reviewIterations": 0,
+      "reviewRounds": 3,
+      "dispatchAbandonments": 0,
+      "total": 5
+    },
+    "abandonedDispatches": [],
+    "scoreIterations": {
+      "score": 10,
+      "minScore": 8,
+      "passed": true,
+      "judgeScore": 10,
+      "iteration": 2,
+      "ref": "#steps.5.output"
+    },
+    "gateRepairs": [],
+    "reviewFindings": {
+      "total": 1,
+      "open": 0,
+      "bySeverity": {
+        "info": 1
+      },
+      "blockingCount": 0,
+      "findings": [
+        {
+          "id": "CR-001",
+          "severity": "info",
+          "path": null,
+          "line": 560,
+          "status": null,
+          "ref": "#steps.7.output.findings[0]"
+        }
+      ]
+    },
+    "unresolvedThreads": {
+      "available": true,
+      "active": 0,
+      "resolved": 0,
+      "pending": []
+    },
+    "missingArtifacts": [],
+    "leftover_run": [],
+    "repeated_run_invocation": [],
+    "transcript_unreadable": []
+  },
+  "candidates": [],
+  "candidateContract": {
+    "fields": [
+      "id",
+      "title",
+      "severity",
+      "category",
+      "evidence",
+      "proposedChange"
+    ],
+    "severity": [
+      "critical",
+      "high",
+      "medium",
+      "low"
+    ],
+    "category": [
+      "memory",
+      "harness-directive",
+      "reviewer-standard",
+      "automated-check",
+      "navigation-pointer",
+      "no-op-deletion"
+    ],
+    "targetScope": [
+      "upstream",
+      "consumer"
+    ]
+  },
+  "candidateMode": null,
+  "suggestedSpecifications": [],
+  "upstreamIssues": [],
+  "warnings": [],
+  "outputs": {
+    "markdown": ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits/run-1797125452789-00103-us-133-fixer-brief-omits.retro.md",
+    "json": ".sdw/state/00103-us-133-fixer-brief-omits-verification-p/run-1797125452789-00103-us-133-fixer-brief-omits/run-1797125452789-00103-us-133-fixer-brief-omits.retro.json"
+  }
+}

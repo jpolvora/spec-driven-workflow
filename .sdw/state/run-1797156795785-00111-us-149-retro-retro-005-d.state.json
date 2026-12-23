@@ -1,0 +1,701 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797156795785-00111-us-149-retro-retro-005-d",
+  "specSlug": "00111-us-149-retro-retro-005-document-review",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00111-us-149-retro-retro-005-document-review.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-13T10:13:16.561Z",
+  "updatedAt": "2026-12-13T10:28:36.419Z",
+  "baseCommit": "a9f2029e480ad4c10f633898d04362a0dd06e682",
+  "refineMode": false,
+  "deliveryCommitCreated": true,
+  "branch": "feature/00111-us-149-retro-retro-005-document-review",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00111-us-149-retro-retro-005-document-review",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "synced",
+    "reason": null,
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-13T10:31:25.366Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "1a48d7434a20450eaa935e23be8769302db2d5f1",
+  "reviewCommit": "1a48d7434a20450eaa935e23be8769302db2d5f1",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "Author Tests for 00111-us-149-retro-retro-005-document-review",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-005: document review-loop exhaustion recovery (--review-max-iterations resume) in run/batch protocols.",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are authoring tests for the feature \"00111-us-149-retro-retro-005-document-review\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall deliver requirements for remote work item #149: Retro RETRO-005: document review-loop exhaustion recovery (--review-max-iterations resume) in run/batch protocols\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-005: document review-loop exhaustion recovery (--review-max-iterations resume) in run/batch protocols.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "Implement 00111-us-149-retro-retro-005-document-review",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        ".sdw/specs/00109-document-review-loop-exhaustion-recovery.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-005: document review-loop exhaustion recovery (--review-max-iterations resume) in run/batch protocols.",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are implementing the feature \"00111-us-149-retro-retro-005-document-review\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: The system shall deliver requirements for remote work item #149: Retro RETRO-005: document review-loop exhaustion recovery (--review-max-iterations resume) in run/batch protocols\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-005: document review-loop exhaustion recovery (--review-max-iterations resume) in run/batch protocols.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00111-us-149-retro-retro-005-document-review/run-1797156795785-00111-us-149-retro-retro-005-d",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-13T10:13:16.564Z",
+      "completedAt": "2026-12-13T10:13:16.566Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-13T10:13:16.568Z",
+      "completedAt": "2026-12-13T10:13:16.574Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "concurrency_and_ordering",
+            "question": "How should task execution ordering be scheduled?",
+            "options": [
+              "(Recommended) Execute sequentially by default, parallelizing only independent DAG tasks",
+              "Execute all tasks sequentially without parallelization",
+              "Execute all tasks concurrently with independent workers"
+            ],
+            "defaultChoice": "(Recommended) Execute sequentially by default, parallelizing only independent DAG tasks"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "concurrency_and_ordering",
+            "question": "How should task execution ordering be scheduled?",
+            "chosenOption": "(Recommended) Execute sequentially by default, parallelizing only independent DAG tasks"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            ".sdw/specs/00109-document-review-loop-exhaustion-recovery.md"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-005: document review-loop exhaustion recovery (--review-max-iterations resume) in run/batch protocols.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      },
+      "artifact": ".sdw/state/00111-us-149-retro-retro-005-document-review/run-1797156795785-00111-us-149-retro-retro-005-d/00111-us-149-retro-retro-005-document-review-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-13T10:13:16.575Z",
+      "completedAt": "2026-12-13T10:13:16.583Z",
+      "output": {
+        "complexity": {
+          "acCount": 1,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "low",
+          "isComplex": false
+        },
+        "execMode": "sequential",
+        "taskCount": 1,
+        "totalTasks": 2,
+        "levels": [
+          [
+            "task-1-test",
+            "task-1-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [],
+          "overlappingPairs": []
+        },
+        "taskFileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00111-us-149-retro-retro-005-document-review",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-005: document review-loop exhaustion recovery (--review-max-iterations resume) in run/batch protocols.",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are authoring tests for the feature \"00111-us-149-retro-retro-005-document-review\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall deliver requirements for remote work item #149: Retro RETRO-005: document review-loop exhaustion recovery (--review-max-iterations resume) in run/batch protocols\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-005: document review-loop exhaustion recovery (--review-max-iterations resume) in run/batch protocols.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00111-us-149-retro-retro-005-document-review",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              ".sdw/specs/00109-document-review-loop-exhaustion-recovery.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-005: document review-loop exhaustion recovery (--review-max-iterations resume) in run/batch protocols.",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are implementing the feature \"00111-us-149-retro-retro-005-document-review\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: The system shall deliver requirements for remote work item #149: Retro RETRO-005: document review-loop exhaustion recovery (--review-max-iterations resume) in run/batch protocols\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-005: document review-loop exhaustion recovery (--review-max-iterations resume) in run/batch protocols.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00111-us-149-retro-retro-005-document-review/run-1797156795785-00111-us-149-retro-retro-005-d/00111-us-149-retro-retro-005-document-review-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00111-us-149-retro-retro-005-document-review",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-005: document review-loop exhaustion recovery (--review-max-iterations resume) in run/batch protocols.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are authoring tests for the feature \"00111-us-149-retro-retro-005-document-review\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall deliver requirements for remote work item #149: Retro RETRO-005: document review-loop exhaustion recovery (--review-max-iterations resume) in run/batch protocols\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-005: document review-loop exhaustion recovery (--review-max-iterations resume) in run/batch protocols.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00111-us-149-retro-retro-005-document-review",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            ".sdw/specs/00109-document-review-loop-exhaustion-recovery.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-005: document review-loop exhaustion recovery (--review-max-iterations resume) in run/batch protocols.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are implementing the feature \"00111-us-149-retro-retro-005-document-review\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: The system shall deliver requirements for remote work item #149: Retro RETRO-005: document review-loop exhaustion recovery (--review-max-iterations resume) in run/batch protocols\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-005: document review-loop exhaustion recovery (--review-max-iterations resume) in run/batch protocols.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-13T10:21:42.957Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00111-us-149-retro-retro-005-document-review",
+            "status": "completed",
+            "promptPath": ".sdw/state/00111-us-149-retro-retro-005-document-review/run-1797156795785-00111-us-149-retro-retro-005-d/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00111-us-149-retro-retro-005-document-review/run-1797156795785-00111-us-149-retro-retro-005-d/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-13T10:13:16.588Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "low",
+            "commitSha": "c9c720eed11c63d1a21043131e849dad645cd9cd",
+            "checkpointTag": "sdw-checkpoint-run-1797156795785-00111-us-149-retro-retro-005-d-task-1-test",
+            "filesChanged": [
+              "tests/sdw_review_loop_exhaustion_recovery.test.cjs"
+            ],
+            "acIds": [
+              "AC1"
+            ],
+            "summary": "Authored failing tests for AC1: four documentation tests requiring the submit -> review_failed -> resume --review-max-iterations <higher> -> fresh reviewer at the same round -> fixer loop resumes sequence (including raise-vs-waiver guidance) in orchestrator_protocol.md Step 7, the batch failure/pause policy, and a sdw-run SKILL.md Step 7 pointer; plus three behavioral anchors pinning the existing resume ceiling overwrite, two-exhaustion sequence, and exact fallback 5 for invalid ceilings.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T10:15:50.714Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00111-us-149-retro-retro-005-document-review",
+            "status": "completed",
+            "promptPath": ".sdw/state/00111-us-149-retro-retro-005-document-review/run-1797156795785-00111-us-149-retro-retro-005-d/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00111-us-149-retro-retro-005-document-review/run-1797156795785-00111-us-149-retro-retro-005-d/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-13T10:15:50.843Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "high",
+            "commitSha": "715241d1c3966770b3451e4e7a9329c0c0915c27",
+            "checkpointTag": "sdw-checkpoint-run-1797156795785-00111-us-149-retro-retro-005-d-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              "skills/sdw-batch/references/batch_protocol.md",
+              "skills/sdw-run/SKILL.md",
+              "docs/index.html"
+            ],
+            "acIds": [
+              "AC1"
+            ],
+            "summary": "Docs-only: added review-loop exhaustion recovery sequence (submit at ceiling records review_failed, resume with --review-max-iterations <higher> overwrites recorded maxIterations and re-dispatches a fresh-context reviewer at the same round, fixer loop resumes) plus raise-vs-maintainer-waiver guidance to orchestrator_protocol.md Step 7 (§8), the same recovery for a halted queue item to batch_protocol.md §5 Failure Policy, a pointer line in sdw-run SKILL.md Step 7, and regenerated the docs/index.html skills-data island via scripts/build-site.cjs so the embedded sdw-run SKILL.md matches verbatim. Invariants considered: producer sdw_run.cjs parseArgs --review-max-iterations (space and = forms); resolver review_evaluator.cjs resolveReviewConfig (valid raised CLI value overwrites configured/recorded ceiling, invalid values fall back to exactly 5, inputs not mutated) and isMaxIterationsReached (default ceiling 5 for legacy records); config default codeReview.maxIterations=5 in .sdw/config.json; no behavior change. Sibling writers/consumers checked by grep for review-max-iterations/reviewMaxIterations/maxIterations/review_failed: sdw_run.cjs Step 7 dispatch (overwrites codeReviewState.maxIterations at line 2706) and review submit (writes review_failed at ceiling, lines 4602-4605), review_evaluator.cjs (resolver, untouched), sandbox.cjs (resolveReviewConfig consumer, untouched), sdw_code_review.cjs (separate legacy CLI maxIterations capped 1-10, untouched), batch_protocol.md and sdw-run SKILL.md (updated consumers), docs/index.html island (regenerated sibling consumer). Differential diff count: 0; no inference, mapping, parsing, or classification logic changed, so no differential/corpus check applies.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T10:20:35.082Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 67865
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00111-us-149-retro-retro-005-document-review",
+          "status": "completed",
+          "promptPath": ".sdw/state/00111-us-149-retro-retro-005-document-review/run-1797156795785-00111-us-149-retro-retro-005-d/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00111-us-149-retro-retro-005-document-review/run-1797156795785-00111-us-149-retro-retro-005-d/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-13T10:13:16.588Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "low",
+          "commitSha": "c9c720eed11c63d1a21043131e849dad645cd9cd",
+          "checkpointTag": "sdw-checkpoint-run-1797156795785-00111-us-149-retro-retro-005-d-task-1-test",
+          "filesChanged": [
+            "tests/sdw_review_loop_exhaustion_recovery.test.cjs"
+          ],
+          "acIds": [
+            "AC1"
+          ],
+          "summary": "Authored failing tests for AC1: four documentation tests requiring the submit -> review_failed -> resume --review-max-iterations <higher> -> fresh reviewer at the same round -> fixer loop resumes sequence (including raise-vs-waiver guidance) in orchestrator_protocol.md Step 7, the batch failure/pause policy, and a sdw-run SKILL.md Step 7 pointer; plus three behavioral anchors pinning the existing resume ceiling overwrite, two-exhaustion sequence, and exact fallback 5 for invalid ceilings.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T10:15:50.714Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00111-us-149-retro-retro-005-document-review",
+          "status": "completed",
+          "promptPath": ".sdw/state/00111-us-149-retro-retro-005-document-review/run-1797156795785-00111-us-149-retro-retro-005-d/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00111-us-149-retro-retro-005-document-review/run-1797156795785-00111-us-149-retro-retro-005-d/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-13T10:15:50.843Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "high",
+          "commitSha": "715241d1c3966770b3451e4e7a9329c0c0915c27",
+          "checkpointTag": "sdw-checkpoint-run-1797156795785-00111-us-149-retro-retro-005-d-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "skills/sdw-batch/references/batch_protocol.md",
+            "skills/sdw-run/SKILL.md",
+            "docs/index.html"
+          ],
+          "acIds": [
+            "AC1"
+          ],
+          "summary": "Docs-only: added review-loop exhaustion recovery sequence (submit at ceiling records review_failed, resume with --review-max-iterations <higher> overwrites recorded maxIterations and re-dispatches a fresh-context reviewer at the same round, fixer loop resumes) plus raise-vs-maintainer-waiver guidance to orchestrator_protocol.md Step 7 (§8), the same recovery for a halted queue item to batch_protocol.md §5 Failure Policy, a pointer line in sdw-run SKILL.md Step 7, and regenerated the docs/index.html skills-data island via scripts/build-site.cjs so the embedded sdw-run SKILL.md matches verbatim. Invariants considered: producer sdw_run.cjs parseArgs --review-max-iterations (space and = forms); resolver review_evaluator.cjs resolveReviewConfig (valid raised CLI value overwrites configured/recorded ceiling, invalid values fall back to exactly 5, inputs not mutated) and isMaxIterationsReached (default ceiling 5 for legacy records); config default codeReview.maxIterations=5 in .sdw/config.json; no behavior change. Sibling writers/consumers checked by grep for review-max-iterations/reviewMaxIterations/maxIterations/review_failed: sdw_run.cjs Step 7 dispatch (overwrites codeReviewState.maxIterations at line 2706) and review submit (writes review_failed at ceiling, lines 4602-4605), review_evaluator.cjs (resolver, untouched), sandbox.cjs (resolveReviewConfig consumer, untouched), sdw_code_review.cjs (separate legacy CLI maxIterations capped 1-10, untouched), batch_protocol.md and sdw-run SKILL.md (updated consumers), docs/index.html island (regenerated sibling consumer). Differential diff count: 0; no inference, mapping, parsing, or classification logic changed, so no differential/corpus check applies.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T10:20:35.082Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 67865
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 2,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {}
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-13T10:21:43.140Z",
+      "completedAt": "2026-12-13T10:22:17.796Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 8,
+        "totalAcs": 1,
+        "verifiedCount": 1,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "The system shall deliver requirements for remote work item #149: Retro RETRO-005: document review-loop exhaustion recovery (--review-max-iterations resume) in run/batch protocols",
+            "evidence": "skills/sdw-run/references/orchestrator_protocol.md: Review-loop exhaustion recovery section (submit capped report records review_failed; resume --run-id <id> --review-max-iterations <higher>; fresh-context reviewer same round; fixer loop resumes; raise-vs-waiver guidance); skills/sdw-batch/references/batch_protocol.md: Review-loop exhaustion line (review_failed halt, same-round resume, batch resume); skills/sdw-run/SKILL.md Step 7 exhaustion-recovery pointer; tests/sdw_review_loop_exhaustion_recovery.test.cjs new coverage"
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          "docs/index.html",
+          "skills/sdw-batch/references/batch_protocol.md",
+          "skills/sdw-run/SKILL.md",
+          "skills/sdw-run/references/orchestrator_protocol.md",
+          "tests/sdw_review_loop_exhaustion_recovery.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/muse-spark-1.3-contributor",
+          "provider": null,
+          "effort": "high",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "Single-criterion doc requirement judged against full 89705-byte diff (5 files, not truncated). AC1 verified: run protocol (orchestrator Step 7 full sequence plus SKILL.md Step 7 pointer) and batch protocol (failure/pause policy line) both document --review-max-iterations resume recovery including review_failed failure path, same-round fresh reviewer re-dispatch, and raise-vs-waiver guidance.",
+          "diffBytes": 89705,
+          "diffTruncated": false
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 8/10). 1/1 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/references/orchestrator_protocol.md: Review-loop exhaustion recovery section (submit capped report records review_failed; resume --run-id <id> --review-max-iterations <higher>; fresh-context reviewer same round; fixer loop resumes; raise-vs-waiver guidance); skills/sdw-batch/references/batch_protocol.md: Review-loop exhaustion line (review_failed halt, same-round resume, batch resume); skills/sdw-run/SKILL.md Step 7 exhaustion-recovery pointer; tests/sdw_review_loop_exhaustion_recovery.test.cjs new coverage"
+            }
+          ],
+          "qualitativeFindings": {
+            "performance": "Docs plus focused regression tests; no runtime path changed.",
+            "quality": "Documentation additions are precise and cross-linked across run/batch protocols with behavioral test anchors.",
+            "simplicity": "Surgical doc-only scope with one new test file; no overengineering observed in diff."
+          },
+          "notes": "Single-criterion doc requirement judged against full 89705-byte diff (5 files, not truncated). AC1 verified: run protocol (orchestrator Step 7 full sequence plus SKILL.md Step 7 pointer) and batch protocol (failure/pause policy line) both document --review-max-iterations resume recovery including review_failed failure path, same-round fresh reviewer re-dispatch, and raise-vs-waiver guidance."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00111-us-149-retro-retro-005-document-review/run-1797156795785-00111-us-149-retro-retro-005-d/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00111-us-149-retro-retro-005-document-review/run-1797156795785-00111-us-149-retro-retro-005-d/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1"
+        ],
+        "judgedAt": "2026-12-13T10:22:17.794Z"
+      },
+      "artifact": ".sdw/state/00111-us-149-retro-retro-005-document-review/run-1797156795785-00111-us-149-retro-retro-005-d/00111-us-149-retro-retro-005-document-review-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-13T10:22:18.078Z",
+      "completedAt": "2026-12-13T10:22:18.256Z",
+      "output": {
+        "deliveryCommit": "1a48d7434a20450eaa935e23be8769302db2d5f1",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [],
+        "summary": "Clean review. Docs-only spec 00111 adds the review-loop exhaustion recovery sequence to skills/sdw-run/references/orchestrator_protocol.md Step 7 (submit at ceiling records review_failed, resume with --review-max-iterations, fresh reviewer at the same round, fixer loop resumes) plus raise-vs-waiver guidance, a matching failure/pause-policy bullet in skills/sdw-batch/references/batch_protocol.md, and a pointer line in skills/sdw-run/SKILL.md Step 7. Every documented claim was verified against the implementation: review submit checks isMaxIterationsReached before any fixer envelope (skills/sdw-run/scripts/sdw_run.cjs:4602), a review_failed step re-enters Step 7 on resume (state_manager.cjs getResumptionStep), the fresh-dispatch fallthrough re-dispatches at the unchanged codeReviewState.round and overwrites maxIterations from the raised CLI value (sdw_run.cjs:2706), parseArgs parses both --review-max-iterations forms (sdw_run.cjs:190-191), and resolveReviewConfig falls back to the exact default 5 on invalid input. Batch claim 'then resume the batch with sdw-batch resume' matches the sdw-batch resume contract, and a failed/review_failed item is delegated again with its runId. docs/index.html was regenerated correctly: the sdw-run island is byte-identical to the updated skills/sdw-run/SKILL.md and all 15 islands match their SKILL.md sources. Spec header (implemented) and index.specs.md row (completed) are written by Step 6 as designed. Tests: new tests/sdw_review_loop_exhaustion_recovery.test.cjs passes 7/7 under Node 22; full suite passes 1168 with 1 skipped and 0 failures; sdw-rules doctor passes (15 skills, 0 violations); spec authoring validation PASS. No scope creep, no unrelated files touched, no speculative abstractions.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 1,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [],
+                "summary": "Clean review. Docs-only spec 00111 adds the review-loop exhaustion recovery sequence to skills/sdw-run/references/orchestrator_protocol.md Step 7 (submit at ceiling records review_failed, resume with --review-max-iterations, fresh reviewer at the same round, fixer loop resumes) plus raise-vs-waiver guidance, a matching failure/pause-policy bullet in skills/sdw-batch/references/batch_protocol.md, and a pointer line in skills/sdw-run/SKILL.md Step 7. Every documented claim was verified against the implementation: review submit checks isMaxIterationsReached before any fixer envelope (skills/sdw-run/scripts/sdw_run.cjs:4602), a review_failed step re-enters Step 7 on resume (state_manager.cjs getResumptionStep), the fresh-dispatch fallthrough re-dispatches at the unchanged codeReviewState.round and overwrites maxIterations from the raised CLI value (sdw_run.cjs:2706), parseArgs parses both --review-max-iterations forms (sdw_run.cjs:190-191), and resolveReviewConfig falls back to the exact default 5 on invalid input. Batch claim 'then resume the batch with sdw-batch resume' matches the sdw-batch resume contract, and a failed/review_failed item is delegated again with its runId. docs/index.html was regenerated correctly: the sdw-run island is byte-identical to the updated skills/sdw-run/SKILL.md and all 15 islands match their SKILL.md sources. Spec header (implemented) and index.specs.md row (completed) are written by Step 6 as designed. Tests: new tests/sdw_review_loop_exhaustion_recovery.test.cjs passes 7/7 under Node 22; full suite passes 1168 with 1 skipped and 0 failures; sdw-rules doctor passes (15 skills, 0 violations); spec authoring validation PASS. No scope creep, no unrelated files touched, no speculative abstractions."
+              },
+              "reportFile": ".sdw/state/00111-us-149-retro-retro-005-document-review/run-1797156795785-00111-us-149-retro-retro-005-d/step-7-review-round-1.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-13T10:31:28.718Z",
+      "completedAt": "2026-12-13T10:31:28.718Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00111-us-149-retro-retro-005-document-review): implement 00111-us-149-retro-retro-005-document-review",
+        "specSlug": "00111-us-149-retro-retro-005-document-review",
+        "head": "feature/00111-us-149-retro-retro-005-document-review",
+        "base": "master",
+        "baseCommit": "a9f2029e480ad4c10f633898d04362a0dd06e682",
+        "deliveryCommit": "1a48d7434a20450eaa935e23be8769302db2d5f1",
+        "score": 10,
+        "completedAt": "2026-12-13T10:26:29.860Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "165",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/165",
+          "head": "feature/00111-us-149-retro-retro-005-document-review",
+          "base": "develop",
+          "reused": true,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00111-us-149-retro-retro-005-document-review",
+        "branchingSync": {
+          "status": "synced",
+          "reason": null,
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-13T10:31:25.366Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 165,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 4306
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 1,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 565,
+            "polls": 1
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        },
+        "nonBlocking": false,
+        "adaptedActivePr": false,
+        "issueClosure": {
+          "status": "closed",
+          "issueId": "149",
+          "provider": "github",
+          "prNumber": 165,
+          "reason": null
+        }
+      }
+    }
+  },
+  "errors": [],
+  "harnessReload": {
+    "previousSlug": "00109-us-147-retro-retro-003-close-verified-d",
+    "changedFiles": [
+      "skills/sdw-batch/scripts/batch_queue.cjs",
+      "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+      "skills/sdw-spec/scripts/providers/ado.cjs",
+      "skills/sdw-spec/scripts/providers/base.cjs",
+      "skills/sdw-spec/scripts/providers/github.cjs"
+    ],
+    "atHead": "a9f2029e480ad4c10f633898d04362a0dd06e682"
+  },
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "165",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/165",
+    "head": "feature/00111-us-149-retro-retro-005-document-review",
+    "base": "develop",
+    "reused": true,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": false,
+    "ok": null,
+    "reason": "review did not converge"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": false,
+    "rounds": 3,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6163,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797156795785-00111-us-149-retro-retro-005-d --root \"/home/jone/source/spec-driven-workflow\"",
+  "retro": {
+    "status": "completed",
+    "reportJson": ".sdw/state/00111-us-149-retro-retro-005-document-review/run-1797156795785-00111-us-149-retro-retro-005-d/run-1797156795785-00111-us-149-retro-retro-005-d.retro.json",
+    "reportMd": ".sdw/state/00111-us-149-retro-retro-005-document-review/run-1797156795785-00111-us-149-retro-retro-005-d/run-1797156795785-00111-us-149-retro-retro-005-d.retro.md"
+  }
+}

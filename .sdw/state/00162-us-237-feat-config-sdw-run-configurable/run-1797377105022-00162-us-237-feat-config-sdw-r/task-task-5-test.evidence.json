@@ -1,0 +1,48 @@
+{
+  "taskId": "task-5-test",
+  "status": "success",
+  "acIds": ["AC7"],
+  "filesChanged": [
+    "tests/sdw_site.test.cjs",
+    "tests/sdw_site_interactions.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "baseline pre-edit tests/sdw_site.test.cjs (clean tree)",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_site.test.cjs",
+      "result": "exit 0: 35 pass, 0 fail, 0 skipped"
+    },
+    {
+      "name": "baseline pre-edit tests/sdw_site_interactions.test.cjs (clean tree)",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_site_interactions.test.cjs",
+      "result": "exit 0: 16 pass, 0 fail, 1 skipped (AC14 manual post-deploy)"
+    },
+    {
+      "name": "syntax check of both edited test files",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --check tests/sdw_site.test.cjs && node --check tests/sdw_site_interactions.test.cjs",
+      "result": "exit 0: SYNTAX_OK"
+    },
+    {
+      "name": "00162 AC7 TDD red: tests/sdw_site.test.cjs (2 new tests)",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_site.test.cjs",
+      "result": "exit 1: 37 tests, 35 pass, 2 fail (new: '00162 AC7: every document describing the five-unit cap names the dag keys, their 5/5/3 defaults, and snapshot semantics'; '00162 AC7: committed site island embeds the sdw-run DAG cap contract with keys, defaults, and snapshot semantics'). Both fail honestly on missing dag.maxUnits default 5 in docs/index.html; all pre-existing tests still pass."
+    },
+    {
+      "name": "00162 AC7 TDD red: tests/sdw_site_interactions.test.cjs (1 new test)",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_site_interactions.test.cjs",
+      "result": "exit 1: 18 tests, 16 pass, 1 fail (new: '00162 AC7: generator embeds the updated sdw-run DAG cap contract and the committed site copy carries it'), 1 skipped. Fails honestly on the committed island lacking dag.maxUnits default 5; the regeneration fixture half passes and all pre-existing tests still pass."
+    },
+    {
+      "name": "in-memory satisfiability check of the new assertion helpers (no production edits)",
+      "status": "passed",
+      "command": "node inline script: vm-run the helper definitions from both test files against a synthetic correct DAG contract",
+      "result": "exit 0: SATISFIABLE_OK; helpers accept a doc naming dag.maxUnits/5, dag.maxAcsPerUnit/5, dag.maxFilesPerUnit/3, defaults, snapshot, resume/next run, and legacy fallback"
+    }
+  ],
+  "summary": "Added three AC7 tests (two in tests/sdw_site.test.cjs, one in tests/sdw_site_interactions.test.cjs) that require every five-unit-cap document, including the regenerated skills-data island, to name the three dag keys, their 5/5/3 defaults, and the run-state snapshot semantics. Tests are honest TDD reds against current docs; no production code was modified and no task finish or git command was run."
+}

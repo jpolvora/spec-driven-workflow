@@ -1,0 +1,1127 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797181883146-00117-us-160-config-option-aut",
+  "specSlug": "00117-us-160-config-option-autocleanupfeature",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00117-us-160-config-option-autocleanupfeature.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "failed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-13T17:11:23.974Z",
+  "updatedAt": "2026-12-13T17:45:11.002Z",
+  "baseCommit": "0974c133c9c29ddd3f05b5a0d76175fad747bba4",
+  "refineMode": false,
+  "deliveryCommitCreated": true,
+  "branch": "feature/00117-us-160-config-option-autocleanupfeature",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00117-us-160-config-option-autocleanupfeature",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "synced",
+    "reason": null,
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-13T17:44:56.346Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "b9bbf1eeeb2f72f21a9752bafbe6a1f3d3d0afd3",
+  "reviewCommit": "7eb934a1b7f6018cbeae048abef6386f0e56fb3d",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "00117-us-160-config-option-autocleanupfeature — Test Authoring (Core Logic & Foundation)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Config option autoCleanUpFeatureBranchesAfterMergedPR: delete feature branches after merged PR + sync, never protected branches.",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are authoring tests for Task 1 of \"00117-us-160-config-option-autocleanupfeature\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall seed and schema-validate `autoCleanUpFeatureBranchesAfterMergedPR` defaulting to `false` in `sdw-config` defaults, `.sdw/config.json`, and `.sdw/config.schema.json`, with doctor/config sync checks passing.\n- AC2: The system shall keep post-merge behavior byte-identical to today with no branch deletion attempted when the option is `false` or absent.\n- AC3: The system shall delete the remote and local PR head feature branches and record the outcome when the option is `true`, after observed `MERGED` plus successful branch sync.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Config option autoCleanUpFeatureBranchesAfterMergedPR: delete feature branches after merged PR + sync, never protected branches.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "00117-us-160-config-option-autocleanupfeature — Core Logic & Foundation",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-spec/scripts/providers/github.cjs",
+        ".sdw/config.json",
+        ".sdw/config.schema.json",
+        "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+        "skills/sdw-batch/scripts/batch_queue.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Config option autoCleanUpFeatureBranchesAfterMergedPR: delete feature branches after merged PR + sync, never protected branches.",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are implementing Task 1 for \"00117-us-160-config-option-autocleanupfeature\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The system shall seed and schema-validate `autoCleanUpFeatureBranchesAfterMergedPR` defaulting to `false` in `sdw-config` defaults, `.sdw/config.json`, and `.sdw/config.schema.json`, with doctor/config sync checks passing.\n- AC2: The system shall keep post-merge behavior byte-identical to today with no branch deletion attempted when the option is `false` or absent.\n- AC3: The system shall delete the remote and local PR head feature branches and record the outcome when the option is `true`, after observed `MERGED` plus successful branch sync.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Config option autoCleanUpFeatureBranchesAfterMergedPR: delete feature branches after merged PR + sync, never protected branches.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    },
+    {
+      "id": "task-2-test",
+      "role": "test_author",
+      "title": "00117-us-160-config-option-autocleanupfeature — Test Authoring (Workflows & Integration)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC4",
+        "AC5",
+        "AC6"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Config option autoCleanUpFeatureBranchesAfterMergedPR: delete feature branches after merged PR + sync, never protected branches.",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are authoring tests for Task 2 of \"00117-us-160-config-option-autocleanupfeature\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: The system shall never delete protected refs (`develop`, `main`, `master`, `staging`, configured work/integration branches, default branch, `release/*`, `hotfix/*`) under any configuration, proven by tests per protected name.\n- AC5: The system shall not run cleanup when the PR is open, closed-unmerged, still `awaiting_merge`, or branch sync failed/blocked, and shall warn without failing delivery when cleanup after merge fails.\n- AC6: The system shall delete nothing in dry-run and report intended deletions, and shall pass the full test suite (`npm test` on Node 22).\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Config option autoCleanUpFeatureBranchesAfterMergedPR: delete feature branches after merged PR + sync, never protected branches.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    },
+    {
+      "id": "task-2-impl",
+      "role": "implementation",
+      "title": "00117-us-160-config-option-autocleanupfeature — Workflows & Integration",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC4",
+        "AC5",
+        "AC6"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-spec/scripts/providers/github.cjs",
+        ".sdw/config.json",
+        ".sdw/config.schema.json",
+        "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+        "skills/sdw-batch/scripts/batch_queue.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Config option autoCleanUpFeatureBranchesAfterMergedPR: delete feature branches after merged PR + sync, never protected branches.",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are implementing Task 2 for \"00117-us-160-config-option-autocleanupfeature\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: The system shall never delete protected refs (`develop`, `main`, `master`, `staging`, configured work/integration branches, default branch, `release/*`, `hotfix/*`) under any configuration, proven by tests per protected name.\n- AC5: The system shall not run cleanup when the PR is open, closed-unmerged, still `awaiting_merge`, or branch sync failed/blocked, and shall warn without failing delivery when cleanup after merge fails.\n- AC6: The system shall delete nothing in dry-run and report intended deletions, and shall pass the full test suite (`npm test` on Node 22).\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Config option autoCleanUpFeatureBranchesAfterMergedPR: delete feature branches after merged PR + sync, never protected branches.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00117-us-160-config-option-autocleanupfeature/run-1797181883146-00117-us-160-config-option-aut",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-13T17:11:23.978Z",
+      "completedAt": "2026-12-13T17:11:23.981Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-13T17:11:23.982Z",
+      "completedAt": "2026-12-13T17:11:23.991Z",
+      "output": {
+        "hasGaps": false,
+        "gaps": [],
+        "gapsResolved": [],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-spec/scripts/providers/github.cjs",
+            ".sdw/config.json",
+            ".sdw/config.schema.json",
+            "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+            "skills/sdw-batch/scripts/batch_queue.cjs"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Config option autoCleanUpFeatureBranchesAfterMergedPR: delete feature branches after merged PR + sync, never protected branches.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      },
+      "artifact": ".sdw/state/00117-us-160-config-option-autocleanupfeature/run-1797181883146-00117-us-160-config-option-aut/00117-us-160-config-option-autocleanupfeature-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-13T17:11:23.993Z",
+      "completedAt": "2026-12-13T17:11:24.010Z",
+      "output": {
+        "complexity": {
+          "acCount": 6,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "standard",
+          "isComplex": false
+        },
+        "execMode": "sequential",
+        "taskCount": 2,
+        "totalTasks": 4,
+        "levels": [
+          [
+            "task-1-test",
+            "task-1-impl"
+          ],
+          [
+            "task-2-test",
+            "task-2-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": false,
+          "disjointPairs": [],
+          "overlappingPairs": [
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ]
+          ]
+        },
+        "taskFileDisjointness": {
+          "disjoint": false,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ],
+            [
+              "task-1-test",
+              "task-2-test"
+            ],
+            [
+              "task-1-test",
+              "task-2-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-2-test"
+            ],
+            [
+              "task-2-test",
+              "task-2-impl"
+            ]
+          ],
+          "overlappingPairs": [
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ]
+          ]
+        },
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00117-us-160-config-option-autocleanupfeature — Test Authoring (Core Logic & Foundation)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Config option autoCleanUpFeatureBranchesAfterMergedPR: delete feature branches after merged PR + sync, never protected branches.",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are authoring tests for Task 1 of \"00117-us-160-config-option-autocleanupfeature\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall seed and schema-validate `autoCleanUpFeatureBranchesAfterMergedPR` defaulting to `false` in `sdw-config` defaults, `.sdw/config.json`, and `.sdw/config.schema.json`, with doctor/config sync checks passing.\n- AC2: The system shall keep post-merge behavior byte-identical to today with no branch deletion attempted when the option is `false` or absent.\n- AC3: The system shall delete the remote and local PR head feature branches and record the outcome when the option is `true`, after observed `MERGED` plus successful branch sync.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Config option autoCleanUpFeatureBranchesAfterMergedPR: delete feature branches after merged PR + sync, never protected branches.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00117-us-160-config-option-autocleanupfeature — Core Logic & Foundation",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-spec/scripts/providers/github.cjs",
+              ".sdw/config.json",
+              ".sdw/config.schema.json",
+              "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+              "skills/sdw-batch/scripts/batch_queue.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Config option autoCleanUpFeatureBranchesAfterMergedPR: delete feature branches after merged PR + sync, never protected branches.",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are implementing Task 1 for \"00117-us-160-config-option-autocleanupfeature\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The system shall seed and schema-validate `autoCleanUpFeatureBranchesAfterMergedPR` defaulting to `false` in `sdw-config` defaults, `.sdw/config.json`, and `.sdw/config.schema.json`, with doctor/config sync checks passing.\n- AC2: The system shall keep post-merge behavior byte-identical to today with no branch deletion attempted when the option is `false` or absent.\n- AC3: The system shall delete the remote and local PR head feature branches and record the outcome when the option is `true`, after observed `MERGED` plus successful branch sync.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Config option autoCleanUpFeatureBranchesAfterMergedPR: delete feature branches after merged PR + sync, never protected branches.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          },
+          {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00117-us-160-config-option-autocleanupfeature — Test Authoring (Workflows & Integration)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Config option autoCleanUpFeatureBranchesAfterMergedPR: delete feature branches after merged PR + sync, never protected branches.",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are authoring tests for Task 2 of \"00117-us-160-config-option-autocleanupfeature\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: The system shall never delete protected refs (`develop`, `main`, `master`, `staging`, configured work/integration branches, default branch, `release/*`, `hotfix/*`) under any configuration, proven by tests per protected name.\n- AC5: The system shall not run cleanup when the PR is open, closed-unmerged, still `awaiting_merge`, or branch sync failed/blocked, and shall warn without failing delivery when cleanup after merge fails.\n- AC6: The system shall delete nothing in dry-run and report intended deletions, and shall pass the full test suite (`npm test` on Node 22).\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Config option autoCleanUpFeatureBranchesAfterMergedPR: delete feature branches after merged PR + sync, never protected branches.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          },
+          {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00117-us-160-config-option-autocleanupfeature — Workflows & Integration",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-spec/scripts/providers/github.cjs",
+              ".sdw/config.json",
+              ".sdw/config.schema.json",
+              "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+              "skills/sdw-batch/scripts/batch_queue.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Config option autoCleanUpFeatureBranchesAfterMergedPR: delete feature branches after merged PR + sync, never protected branches.",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are implementing Task 2 for \"00117-us-160-config-option-autocleanupfeature\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: The system shall never delete protected refs (`develop`, `main`, `master`, `staging`, configured work/integration branches, default branch, `release/*`, `hotfix/*`) under any configuration, proven by tests per protected name.\n- AC5: The system shall not run cleanup when the PR is open, closed-unmerged, still `awaiting_merge`, or branch sync failed/blocked, and shall warn without failing delivery when cleanup after merge fails.\n- AC6: The system shall delete nothing in dry-run and report intended deletions, and shall pass the full test suite (`npm test` on Node 22).\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Config option autoCleanUpFeatureBranchesAfterMergedPR: delete feature branches after merged PR + sync, never protected branches.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00117-us-160-config-option-autocleanupfeature/run-1797181883146-00117-us-160-config-option-aut/00117-us-160-config-option-autocleanupfeature-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00117-us-160-config-option-autocleanupfeature — Test Authoring (Core Logic & Foundation)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Config option autoCleanUpFeatureBranchesAfterMergedPR: delete feature branches after merged PR + sync, never protected branches.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are authoring tests for Task 1 of \"00117-us-160-config-option-autocleanupfeature\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall seed and schema-validate `autoCleanUpFeatureBranchesAfterMergedPR` defaulting to `false` in `sdw-config` defaults, `.sdw/config.json`, and `.sdw/config.schema.json`, with doctor/config sync checks passing.\n- AC2: The system shall keep post-merge behavior byte-identical to today with no branch deletion attempted when the option is `false` or absent.\n- AC3: The system shall delete the remote and local PR head feature branches and record the outcome when the option is `true`, after observed `MERGED` plus successful branch sync.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Config option autoCleanUpFeatureBranchesAfterMergedPR: delete feature branches after merged PR + sync, never protected branches.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00117-us-160-config-option-autocleanupfeature — Core Logic & Foundation",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-spec/scripts/providers/github.cjs",
+            ".sdw/config.json",
+            ".sdw/config.schema.json",
+            "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+            "skills/sdw-batch/scripts/batch_queue.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Config option autoCleanUpFeatureBranchesAfterMergedPR: delete feature branches after merged PR + sync, never protected branches.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are implementing Task 1 for \"00117-us-160-config-option-autocleanupfeature\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The system shall seed and schema-validate `autoCleanUpFeatureBranchesAfterMergedPR` defaulting to `false` in `sdw-config` defaults, `.sdw/config.json`, and `.sdw/config.schema.json`, with doctor/config sync checks passing.\n- AC2: The system shall keep post-merge behavior byte-identical to today with no branch deletion attempted when the option is `false` or absent.\n- AC3: The system shall delete the remote and local PR head feature branches and record the outcome when the option is `true`, after observed `MERGED` plus successful branch sync.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Config option autoCleanUpFeatureBranchesAfterMergedPR: delete feature branches after merged PR + sync, never protected branches.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        },
+        {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00117-us-160-config-option-autocleanupfeature — Test Authoring (Workflows & Integration)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Config option autoCleanUpFeatureBranchesAfterMergedPR: delete feature branches after merged PR + sync, never protected branches.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are authoring tests for Task 2 of \"00117-us-160-config-option-autocleanupfeature\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: The system shall never delete protected refs (`develop`, `main`, `master`, `staging`, configured work/integration branches, default branch, `release/*`, `hotfix/*`) under any configuration, proven by tests per protected name.\n- AC5: The system shall not run cleanup when the PR is open, closed-unmerged, still `awaiting_merge`, or branch sync failed/blocked, and shall warn without failing delivery when cleanup after merge fails.\n- AC6: The system shall delete nothing in dry-run and report intended deletions, and shall pass the full test suite (`npm test` on Node 22).\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Config option autoCleanUpFeatureBranchesAfterMergedPR: delete feature branches after merged PR + sync, never protected branches.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        },
+        {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00117-us-160-config-option-autocleanupfeature — Workflows & Integration",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-spec/scripts/providers/github.cjs",
+            ".sdw/config.json",
+            ".sdw/config.schema.json",
+            "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+            "skills/sdw-batch/scripts/batch_queue.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Config option autoCleanUpFeatureBranchesAfterMergedPR: delete feature branches after merged PR + sync, never protected branches.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are implementing Task 2 for \"00117-us-160-config-option-autocleanupfeature\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: The system shall never delete protected refs (`develop`, `main`, `master`, `staging`, configured work/integration branches, default branch, `release/*`, `hotfix/*`) under any configuration, proven by tests per protected name.\n- AC5: The system shall not run cleanup when the PR is open, closed-unmerged, still `awaiting_merge`, or branch sync failed/blocked, and shall warn without failing delivery when cleanup after merge fails.\n- AC6: The system shall delete nothing in dry-run and report intended deletions, and shall pass the full test suite (`npm test` on Node 22).\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Config option autoCleanUpFeatureBranchesAfterMergedPR: delete feature branches after merged PR + sync, never protected branches.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-13T17:31:14.699Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00117-us-160-config-option-autocleanupfeature — Test Authoring (Core Logic & Foundation)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00117-us-160-config-option-autocleanupfeature/run-1797181883146-00117-us-160-config-option-aut/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00117-us-160-config-option-autocleanupfeature/run-1797181883146-00117-us-160-config-option-aut/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-13T17:11:24.020Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/glm-5.3-flash",
+            "effort": "low",
+            "commitSha": "e14128a1eacaf849b1b2c46050d17e4ce283d3fa",
+            "checkpointTag": "sdw-checkpoint-run-1797181883146-00117-us-160-config-option-aut-task-1-test",
+            "filesChanged": [
+              "tests/sdw_auto_cleanup_feature_branches.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "Authored tests/sdw_auto_cleanup_feature_branches.test.cjs pinning AC1 (config seed + schema default false, init/sync/check, non-boolean rejection), AC2 (false/absent keep post-merge behavior byte-identical, both passing today), and AC3 (true deletes remote+local head branches after observed MERGED plus sync and records branchCleanup). Production code was not touched per the scope fence; AC1 and AC3 are intentionally TDD red awaiting the implementation task. Full suite run confirms the only failures are the new red tests.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T17:16:49.954Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00117-us-160-config-option-autocleanupfeature — Core Logic & Foundation",
+            "status": "completed",
+            "promptPath": ".sdw/state/00117-us-160-config-option-autocleanupfeature/run-1797181883146-00117-us-160-config-option-aut/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00117-us-160-config-option-autocleanupfeature/run-1797181883146-00117-us-160-config-option-aut/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-13T17:16:50.085Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1-free",
+            "effort": "high",
+            "commitSha": "668ad7fdf56b535804761c598c751516ccc0af4f",
+            "checkpointTag": "sdw-checkpoint-run-1797181883146-00117-us-160-config-option-aut-task-1-impl",
+            "filesChanged": [
+              ".sdw/config.json",
+              ".sdw/config.schema.json",
+              "skills/sdw-config/references/config.schema.json",
+              "skills/sdw-config/references/config_spec.md",
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+              "skills/sdw-spec/scripts/providers/ado.cjs",
+              "skills/sdw-spec/scripts/providers/github.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "Seeded autoCleanUpFeatureBranchesAfterMergedPR=false in .sdw/config.json, both byte-identical config.schema.json copies, sdw-config DEFAULT_CONFIG/DEFAULT_SCHEMA/validation and config_spec.md; rejected non-boolean values by name in sdw-config validation, ship-pr, and the GitHub/ADO merge providers; in sdw-ship-pr, when the option is true the merge carries the provider delete flag (never for protected refs: develop/main/master/staging, configured lanes, release/*, hotfix/* plus base) and, after observed MERGED plus successful branch sync (own git fetch origin when syncWorkBranchAfterMerge is disabled), the local head branch is deleted with git branch -D (switching off the head first if checked out) and branchCleanup {enabled, remoteDeleted, localDeleted, skippedReason} is recorded on the merge outcome without ever failing delivery; false/absent adds no flag, no deletion, and no branchCleanup field (AC2 byte-identical). Invariants considered: producers/consumers grepped repo-wide for autoCleanUpFeatureBranchesAfterMergedPR (none existed), deleteBranch/deleteSourceBranch (github/ado providers, sole product caller ship-pr), and mergePullRequest/syncWorkBranchAfterMerge/branchingSync; ordering keys are the observed-MERGED provider read and the sync fetch, which gate local deletion (remote deletion credited to the merge flag only after observedMerged); legacy configs without the key resolve to false via loadConfig defaults and direct-option configs. Sibling writers checked: sdw-batch batch_queue.cjs awaiting_merge reconciliation with its own syncWorkBranchAfterMerge (left untouched here; it reads state.merge, which now carries branchCleanup via the existing stateData.merge mirror, and batch-path cleanup gating belongs to the later AC5 task), sdw-run Step 8 state persistence (merge mirror unchanged), and the three schema surfaces (DEFAULT_SCHEMA, .sdw copy, references copy verified byte-identical). Differential/corpus check n/a because no inference, mapping, parsing, or classification logic changed; the full npm test suite is the corpus (0 failures).",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T17:22:58.073Z"
+          },
+          "task-2-test": {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00117-us-160-config-option-autocleanupfeature — Test Authoring (Workflows & Integration)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00117-us-160-config-option-autocleanupfeature/run-1797181883146-00117-us-160-config-option-aut/task-task-2-test.prompt.md",
+            "evidencePath": ".sdw/state/00117-us-160-config-option-autocleanupfeature/run-1797181883146-00117-us-160-config-option-aut/task-task-2-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "sequence": 3,
+            "dispatchedAt": "2026-12-13T17:22:58.223Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/glm-5.3-flash",
+            "effort": "low",
+            "commitSha": "94726566d1e0049556f0c60999dccd4db2fbb05a",
+            "checkpointTag": "sdw-checkpoint-run-1797181883146-00117-us-160-config-option-aut-task-2-test",
+            "filesChanged": [
+              "tests/sdw_auto_cleanup_gating_protection.test.cjs"
+            ],
+            "acIds": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "summary": "Authored tests/sdw_auto_cleanup_gating_protection.test.cjs asserting AC4 (protected refs develop/main/master/staging/release-*/hotfix-*, configured lanes, base and empty heads never deleted, per protected name, unit and ship level), AC5 (no cleanup for open, closed-unmerged, unobserved-merge/awaiting_merge, or blocked/failed sync; cleanup failure records a warning reason without failing delivery), and AC6 (dry-run executes no deletion or merge and records branchCleanup skipped with exact reason 'dry-run'). No production code modified; full npm test suite passes on Node 22.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T17:26:46.120Z"
+          },
+          "task-2-impl": {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00117-us-160-config-option-autocleanupfeature — Workflows & Integration",
+            "status": "completed",
+            "promptPath": ".sdw/state/00117-us-160-config-option-autocleanupfeature/run-1797181883146-00117-us-160-config-option-aut/task-task-2-impl.prompt.md",
+            "evidencePath": ".sdw/state/00117-us-160-config-option-autocleanupfeature/run-1797181883146-00117-us-160-config-option-aut/task-task-2-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "sequence": 4,
+            "dispatchedAt": "2026-12-13T17:26:46.256Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1-free",
+            "effort": "high",
+            "commitSha": "94726566d1e0049556f0c60999dccd4db2fbb05a",
+            "checkpointTag": null,
+            "filesChanged": [],
+            "acIds": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "summary": "No production change was required: task-1-impl already implements AC4-AC6 (isProtectedBranchRef covers develop/main/master/staging/release-*/hotfix-*, configured work/integration/base lanes and empty heads; ship Step 4.65 gates cleanup on observed MERGED plus synced status, records branchCleanup warnings without failing delivery, and dry-run records skippedReason 'dry-run' with no deletion), and both the focused suite (21/21) and full suite pass. Invariants considered: producer is sdw-ship-pr resolveAutoCleanUpFeatureBranches/isProtectedBranchRef/cleanupFeatureBranchAfterMerge plus github/ado provider delete flags, consumers are ship report.merge.branchCleanup/report.branchCleanup and the auto-cleanup tests; sibling writers checked are sdw-ship-pr syncWorkBranchAfterMerge (report.branchingSync) and sdw-batch syncWorkBranchAfterMerge/reconcileAwaitingMerge (item.workBranchSync/manifest), neither writes branchCleanup nor deletes branches; ordering is merge observed MERGED before sync before cleanup with legacy absent/false config keeping branches; no classification logic was changed in this task so the differential diff count is 0 (not applicable).",
+            "evidenceStatus": "success",
+            "noChange": true,
+            "noChangeReason": "Production code from task-1-impl already satisfies AC4-AC6 (protected-ref guard, observed-MERGED plus synced gating, warn-without-failing cleanup failures, and dry-run skippedReason 'dry-run'), verified by the 21 gating/protection tests in tests/sdw_auto_cleanup_gating_protection.test.cjs passing and the full npm test suite passing on Node 22; no production change was required for this task.",
+            "completedAt": "2026-12-13T17:29:40.156Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 94528
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00117-us-160-config-option-autocleanupfeature — Test Authoring (Core Logic & Foundation)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00117-us-160-config-option-autocleanupfeature/run-1797181883146-00117-us-160-config-option-aut/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00117-us-160-config-option-autocleanupfeature/run-1797181883146-00117-us-160-config-option-aut/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-13T17:11:24.020Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/glm-5.3-flash",
+          "effort": "low",
+          "commitSha": "e14128a1eacaf849b1b2c46050d17e4ce283d3fa",
+          "checkpointTag": "sdw-checkpoint-run-1797181883146-00117-us-160-config-option-aut-task-1-test",
+          "filesChanged": [
+            "tests/sdw_auto_cleanup_feature_branches.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "Authored tests/sdw_auto_cleanup_feature_branches.test.cjs pinning AC1 (config seed + schema default false, init/sync/check, non-boolean rejection), AC2 (false/absent keep post-merge behavior byte-identical, both passing today), and AC3 (true deletes remote+local head branches after observed MERGED plus sync and records branchCleanup). Production code was not touched per the scope fence; AC1 and AC3 are intentionally TDD red awaiting the implementation task. Full suite run confirms the only failures are the new red tests.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T17:16:49.954Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00117-us-160-config-option-autocleanupfeature — Core Logic & Foundation",
+          "status": "completed",
+          "promptPath": ".sdw/state/00117-us-160-config-option-autocleanupfeature/run-1797181883146-00117-us-160-config-option-aut/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00117-us-160-config-option-autocleanupfeature/run-1797181883146-00117-us-160-config-option-aut/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-13T17:16:50.085Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1-free",
+          "effort": "high",
+          "commitSha": "668ad7fdf56b535804761c598c751516ccc0af4f",
+          "checkpointTag": "sdw-checkpoint-run-1797181883146-00117-us-160-config-option-aut-task-1-impl",
+          "filesChanged": [
+            ".sdw/config.json",
+            ".sdw/config.schema.json",
+            "skills/sdw-config/references/config.schema.json",
+            "skills/sdw-config/references/config_spec.md",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+            "skills/sdw-spec/scripts/providers/ado.cjs",
+            "skills/sdw-spec/scripts/providers/github.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "Seeded autoCleanUpFeatureBranchesAfterMergedPR=false in .sdw/config.json, both byte-identical config.schema.json copies, sdw-config DEFAULT_CONFIG/DEFAULT_SCHEMA/validation and config_spec.md; rejected non-boolean values by name in sdw-config validation, ship-pr, and the GitHub/ADO merge providers; in sdw-ship-pr, when the option is true the merge carries the provider delete flag (never for protected refs: develop/main/master/staging, configured lanes, release/*, hotfix/* plus base) and, after observed MERGED plus successful branch sync (own git fetch origin when syncWorkBranchAfterMerge is disabled), the local head branch is deleted with git branch -D (switching off the head first if checked out) and branchCleanup {enabled, remoteDeleted, localDeleted, skippedReason} is recorded on the merge outcome without ever failing delivery; false/absent adds no flag, no deletion, and no branchCleanup field (AC2 byte-identical). Invariants considered: producers/consumers grepped repo-wide for autoCleanUpFeatureBranchesAfterMergedPR (none existed), deleteBranch/deleteSourceBranch (github/ado providers, sole product caller ship-pr), and mergePullRequest/syncWorkBranchAfterMerge/branchingSync; ordering keys are the observed-MERGED provider read and the sync fetch, which gate local deletion (remote deletion credited to the merge flag only after observedMerged); legacy configs without the key resolve to false via loadConfig defaults and direct-option configs. Sibling writers checked: sdw-batch batch_queue.cjs awaiting_merge reconciliation with its own syncWorkBranchAfterMerge (left untouched here; it reads state.merge, which now carries branchCleanup via the existing stateData.merge mirror, and batch-path cleanup gating belongs to the later AC5 task), sdw-run Step 8 state persistence (merge mirror unchanged), and the three schema surfaces (DEFAULT_SCHEMA, .sdw copy, references copy verified byte-identical). Differential/corpus check n/a because no inference, mapping, parsing, or classification logic changed; the full npm test suite is the corpus (0 failures).",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T17:22:58.073Z"
+        },
+        "task-2-test": {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00117-us-160-config-option-autocleanupfeature — Test Authoring (Workflows & Integration)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00117-us-160-config-option-autocleanupfeature/run-1797181883146-00117-us-160-config-option-aut/task-task-2-test.prompt.md",
+          "evidencePath": ".sdw/state/00117-us-160-config-option-autocleanupfeature/run-1797181883146-00117-us-160-config-option-aut/task-task-2-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "sequence": 3,
+          "dispatchedAt": "2026-12-13T17:22:58.223Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/glm-5.3-flash",
+          "effort": "low",
+          "commitSha": "94726566d1e0049556f0c60999dccd4db2fbb05a",
+          "checkpointTag": "sdw-checkpoint-run-1797181883146-00117-us-160-config-option-aut-task-2-test",
+          "filesChanged": [
+            "tests/sdw_auto_cleanup_gating_protection.test.cjs"
+          ],
+          "acIds": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "summary": "Authored tests/sdw_auto_cleanup_gating_protection.test.cjs asserting AC4 (protected refs develop/main/master/staging/release-*/hotfix-*, configured lanes, base and empty heads never deleted, per protected name, unit and ship level), AC5 (no cleanup for open, closed-unmerged, unobserved-merge/awaiting_merge, or blocked/failed sync; cleanup failure records a warning reason without failing delivery), and AC6 (dry-run executes no deletion or merge and records branchCleanup skipped with exact reason 'dry-run'). No production code modified; full npm test suite passes on Node 22.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T17:26:46.120Z"
+        },
+        "task-2-impl": {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00117-us-160-config-option-autocleanupfeature — Workflows & Integration",
+          "status": "completed",
+          "promptPath": ".sdw/state/00117-us-160-config-option-autocleanupfeature/run-1797181883146-00117-us-160-config-option-aut/task-task-2-impl.prompt.md",
+          "evidencePath": ".sdw/state/00117-us-160-config-option-autocleanupfeature/run-1797181883146-00117-us-160-config-option-aut/task-task-2-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "sequence": 4,
+          "dispatchedAt": "2026-12-13T17:26:46.256Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1-free",
+          "effort": "high",
+          "commitSha": "94726566d1e0049556f0c60999dccd4db2fbb05a",
+          "checkpointTag": null,
+          "filesChanged": [],
+          "acIds": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "summary": "No production change was required: task-1-impl already implements AC4-AC6 (isProtectedBranchRef covers develop/main/master/staging/release-*/hotfix-*, configured work/integration/base lanes and empty heads; ship Step 4.65 gates cleanup on observed MERGED plus synced status, records branchCleanup warnings without failing delivery, and dry-run records skippedReason 'dry-run' with no deletion), and both the focused suite (21/21) and full suite pass. Invariants considered: producer is sdw-ship-pr resolveAutoCleanUpFeatureBranches/isProtectedBranchRef/cleanupFeatureBranchAfterMerge plus github/ado provider delete flags, consumers are ship report.merge.branchCleanup/report.branchCleanup and the auto-cleanup tests; sibling writers checked are sdw-ship-pr syncWorkBranchAfterMerge (report.branchingSync) and sdw-batch syncWorkBranchAfterMerge/reconcileAwaitingMerge (item.workBranchSync/manifest), neither writes branchCleanup nor deletes branches; ordering is merge observed MERGED before sync before cleanup with legacy absent/false config keeping branches; no classification logic was changed in this task so the differential diff count is 0 (not applicable).",
+          "evidenceStatus": "success",
+          "noChange": true,
+          "noChangeReason": "Production code from task-1-impl already satisfies AC4-AC6 (protected-ref guard, observed-MERGED plus synced gating, warn-without-failing cleanup failures, and dry-run skippedReason 'dry-run'), verified by the 21 gating/protection tests in tests/sdw_auto_cleanup_gating_protection.test.cjs passing and the full npm test suite passing on Node 22; no production change was required for this task.",
+          "completedAt": "2026-12-13T17:29:40.156Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 94528
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 4,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {},
+          "head": "94726566d1e0049556f0c60999dccd4db2fbb05a"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-13T17:31:18.024Z",
+      "completedAt": "2026-12-13T17:33:34.978Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 9,
+        "totalAcs": 6,
+        "verifiedCount": 6,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "The system shall seed and schema-validate `autoCleanUpFeatureBranchesAfterMergedPR` defaulting to `false` in `sdw-config` defaults, `.sdw/config.json`, and `.sdw/config.schema.json`, with doctor/config sync checks passing.",
+            "evidence": "skills/sdw-config/scripts/sdw_config.cjs:399-408, .sdw/config.json, .sdw/config.schema.json"
+          },
+          {
+            "id": "AC2",
+            "text": "The system shall keep post-merge behavior byte-identical to today with no branch deletion attempted when the option is `false` or absent.",
+            "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:294-321 (cleanup gated on autoCleanUpEnabled), merge flag false path"
+          },
+          {
+            "id": "AC3",
+            "text": "The system shall delete the remote and local PR head feature branches and record the outcome when the option is `true`, after observed `MERGED` plus successful branch sync.",
+            "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:174-236 cleanupFeatureBranchAfterMerge + :263-280 merge delete flag"
+          },
+          {
+            "id": "AC4",
+            "text": "The system shall never delete protected refs (`develop`, `main`, `master`, `staging`, configured work/integration branches, default branch, `release/*`, `hotfix/*`) under any configuration, proven by tests per protected name.",
+            "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:151-158 isProtectedBranchRef + tests per protected name"
+          },
+          {
+            "id": "AC5",
+            "text": "The system shall not run cleanup when the PR is open, closed-unmerged, still `awaiting_merge`, or branch sync failed/blocked, and shall warn without failing delivery when cleanup after merge fails.",
+            "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:195-207 sync gating + :308-315 not-MERGED skip + :316-318 warn path"
+          },
+          {
+            "id": "AC6",
+            "text": "The system shall delete nothing in dry-run and report intended deletions, and shall pass the full test suite (`npm test` on Node 22).",
+            "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:180-183 dry-run early return; npm test 1358 pass / 0 fail on Node 22"
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          ".sdw/config.json",
+          ".sdw/config.schema.json",
+          "skills/sdw-config/references/config.schema.json",
+          "skills/sdw-config/references/config_spec.md",
+          "skills/sdw-config/scripts/sdw_config.cjs",
+          "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+          "skills/sdw-spec/scripts/providers/ado.cjs",
+          "skills/sdw-spec/scripts/providers/github.cjs",
+          "tests/sdw_auto_cleanup_feature_branches.test.cjs",
+          "tests/sdw_auto_cleanup_gating_protection.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/muse-spark-1.3-contributor",
+          "provider": null,
+          "effort": "low",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": null,
+          "diffBytes": 47503,
+          "diffTruncated": false
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 9/10). 6/6 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-config/scripts/sdw_config.cjs:399-408, .sdw/config.json, .sdw/config.schema.json"
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:294-321 (cleanup gated on autoCleanUpEnabled), merge flag false path"
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:174-236 cleanupFeatureBranchAfterMerge + :263-280 merge delete flag"
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:151-158 isProtectedBranchRef + tests per protected name"
+            },
+            {
+              "id": "AC5",
+              "verdict": "verified",
+              "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:195-207 sync gating + :308-315 not-MERGED skip + :316-318 warn path"
+            },
+            {
+              "id": "AC6",
+              "verdict": "verified",
+              "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:180-183 dry-run early return; npm test 1358 pass / 0 fail on Node 22"
+            }
+          ],
+          "qualitativeFindings": {
+            "performance": "No hot paths; cleanup runs post-merge only with a few git commands. No overhead when disabled (single boolean check).",
+            "quality": "Implementation sound: boolean validation at config and provider layers, protected-ref guard with named skip reasons, cleanup failures recorded as warnings without failing delivery. 27 new tests pass; full suite 1358 pass / 0 fail on Node 22.",
+            "simplicity": "YAGNI-compliant: three small helpers plus one gated call site, no new abstractions; config plumbing mirrors existing boolean options."
+          },
+          "notes": null
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00117-us-160-config-option-autocleanupfeature/run-1797181883146-00117-us-160-config-option-aut/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00117-us-160-config-option-autocleanupfeature/run-1797181883146-00117-us-160-config-option-aut/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4",
+          "AC5",
+          "AC6"
+        ],
+        "judgedAt": "2026-12-13T17:33:34.976Z"
+      },
+      "artifact": ".sdw/state/00117-us-160-config-option-autocleanupfeature/run-1797181883146-00117-us-160-config-option-aut/00117-us-160-config-option-autocleanupfeature-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-13T17:33:35.344Z",
+      "completedAt": "2026-12-13T17:33:35.527Z",
+      "output": {
+        "deliveryCommit": "b9bbf1eeeb2f72f21a9752bafbe6a1f3d3d0afd3",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [
+          {
+            "id": "CR-001",
+            "defectClass": "surgical-scope-hygiene",
+            "file": ".sdw/config.json",
+            "line": 88,
+            "evidence": "The branch diff vs develop carries an unrelated llmConfig rebalancing hunk in .sdw/config.json:88-96 (orch/test/fixer/judge/ship/retro model+effort changes; spec touches only the autoCleanUpFeatureBranchesAfterMergedPR seed at line 25). Mid-review, `node skills/sdw-config/scripts/sdw_config.cjs check --skills-root skills` on Node v22.23.5 returned exit 1 with [FAIL] llm_models_canonical: models \"opencode-go/mimo-2.6-flash\" (test, ship) not in the availableModels catalog (catalog lists \"opencode-go/mimo-v2.6-flash\"). Host commit 7eb934a (\"chore: rebalance llmConfig model allocation\") corrected the names; check now passes with exit 0. The spec implementation itself was never implicated: focused cleanup tests passed before and after, and the invalid names existed only in the runtime-allocation hunk, not in any file owned by tasks task-1-impl/task-2-test.",
+            "suggestedFix": "-    \"test\": { \"model\": \"opencode-go/mimo-2.6-flash\", \"effort\": \"high\" },\n+    \"test\": { \"model\": \"opencode-go/glm-5.3-flash\", \"effort\": \"low\" },\n # Or, preferably: keep runtime llmConfig allocation churn out of spec delivery diffs entirely (separate chore commit off the spec branch) so spec gates never depend on unrelated edits.",
+            "otherLocations": [],
+            "severity": "info"
+          }
+        ],
+        "summary": "Round 1 PASS with no blocking findings. All six acceptance criteria are implemented and proven: AC1 config seed/schema/validation (DEFAULT_CONFIG, DEFAULT_SCHEMA, validateConfigSchema, both schema templates, .sdw/config.json default false; non-boolean rejected by name in resolveAutoCleanUpFeatureBranches and both providers); AC2 byte-identical merge command with option false/absent (no --delete-branch, no deletion commands, no branchCleanup recorded); AC3 provider delete flag at merge plus post-sync remote+local deletion recorded on report.merge.branchCleanup; AC4 per-name protection (develop/main/master/staging/release/*/hotfix/*, lanes, base, empty head) with no delete flag for protected heads; AC5 gating on observed MERGED and synced status with failures recorded as warnings and delivery still delivered; AC6 dry-run deletes nothing with skippedReason dry-run. Verification on pinned Node v22.23.5: focused files 27/27 pass; full npm test 1358 pass, 0 fail, 1 skipped; sdw-config check PASS (exit 0); sdw-rules doctor 15 skills, 0 violations. One non-blocking info note (CR-001) records unrelated llmConfig churn that transiently broke check mid-review and was corrected by host commit 7eb934a.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 1,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "surgical-scope-hygiene",
+                    "file": ".sdw/config.json",
+                    "line": 88,
+                    "evidence": "The branch diff vs develop carries an unrelated llmConfig rebalancing hunk in .sdw/config.json:88-96 (orch/test/fixer/judge/ship/retro model+effort changes; spec touches only the autoCleanUpFeatureBranchesAfterMergedPR seed at line 25). Mid-review, `node skills/sdw-config/scripts/sdw_config.cjs check --skills-root skills` on Node v22.23.5 returned exit 1 with [FAIL] llm_models_canonical: models \"opencode-go/mimo-2.6-flash\" (test, ship) not in the availableModels catalog (catalog lists \"opencode-go/mimo-v2.6-flash\"). Host commit 7eb934a (\"chore: rebalance llmConfig model allocation\") corrected the names; check now passes with exit 0. The spec implementation itself was never implicated: focused cleanup tests passed before and after, and the invalid names existed only in the runtime-allocation hunk, not in any file owned by tasks task-1-impl/task-2-test.",
+                    "suggestedFix": "-    \"test\": { \"model\": \"opencode-go/mimo-2.6-flash\", \"effort\": \"high\" },\n+    \"test\": { \"model\": \"opencode-go/glm-5.3-flash\", \"effort\": \"low\" },\n # Or, preferably: keep runtime llmConfig allocation churn out of spec delivery diffs entirely (separate chore commit off the spec branch) so spec gates never depend on unrelated edits.",
+                    "otherLocations": [],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Round 1 PASS with no blocking findings. All six acceptance criteria are implemented and proven: AC1 config seed/schema/validation (DEFAULT_CONFIG, DEFAULT_SCHEMA, validateConfigSchema, both schema templates, .sdw/config.json default false; non-boolean rejected by name in resolveAutoCleanUpFeatureBranches and both providers); AC2 byte-identical merge command with option false/absent (no --delete-branch, no deletion commands, no branchCleanup recorded); AC3 provider delete flag at merge plus post-sync remote+local deletion recorded on report.merge.branchCleanup; AC4 per-name protection (develop/main/master/staging/release/*/hotfix/*, lanes, base, empty head) with no delete flag for protected heads; AC5 gating on observed MERGED and synced status with failures recorded as warnings and delivery still delivered; AC6 dry-run deletes nothing with skippedReason dry-run. Verification on pinned Node v22.23.5: focused files 27/27 pass; full npm test 1358 pass, 0 fail, 1 skipped; sdw-config check PASS (exit 0); sdw-rules doctor 15 skills, 0 violations. One non-blocking info note (CR-001) records unrelated llmConfig churn that transiently broke check mid-review and was corrected by host commit 7eb934a."
+              },
+              "reportFile": ".sdw/state/00117-us-160-config-option-autocleanupfeature/run-1797181883146-00117-us-160-config-option-aut/step-7-review-round-1.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "failed",
+      "timestamp": "2026-12-13T17:44:59.669Z",
+      "completedAt": "2026-12-13T17:44:59.751Z",
+      "artifact": null,
+      "output": {
+        "error": "GitHub SCM Provider failed to create PR: pull request create failed: GraphQL: No commits between develop and feature/00117-us-160-config-option-autocleanupfeature (createPullRequest)"
+      },
+      "error": "GitHub SCM Provider failed to create PR: pull request create failed: GraphQL: No commits between develop and feature/00117-us-160-config-option-autocleanupfeature (createPullRequest)"
+    }
+  },
+  "errors": [
+    {
+      "step": 8,
+      "timestamp": "2026-12-13T17:45:10.979Z",
+      "error": "GitHub SCM Provider failed to create PR: pull request create failed: GraphQL: No commits between develop and feature/00117-us-160-config-option-autocleanupfeature (createPullRequest)",
+      "stepFailure": true
+    },
+    {
+      "step": 8,
+      "timestamp": "2026-12-13T17:45:10.999Z",
+      "error": "GitHub SCM Provider failed to create PR: pull request create failed: GraphQL: No commits between develop and feature/00117-us-160-config-option-autocleanupfeature (createPullRequest)",
+      "stepFailure": true
+    }
+  ],
+  "harnessReload": {
+    "previousSlug": "00123-us-174-retro-retro-105-allow-no-change",
+    "changedFiles": [
+      "skills/sdw-run/SKILL.md",
+      "skills/sdw-run/references/orchestrator_protocol.md",
+      "skills/sdw-run/scripts/evidence_validator.cjs",
+      "skills/sdw-run/scripts/implementation_runner.cjs",
+      "skills/sdw-run/scripts/sdw_run.cjs"
+    ],
+    "atHead": "0974c133c9c29ddd3f05b5a0d76175fad747bba4"
+  },
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "183",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/183",
+    "head": "feature/00117-us-160-config-option-autocleanupfeature",
+    "base": "develop",
+    "reused": true,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 183,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 5060
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 1,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 702,
+      "polls": 1
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797181883146-00117-us-160-config-option-aut --root \"/home/jone/source/spec-driven-workflow\"",
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00117-us-160-config-option-autocleanupfeature/run-1797181883146-00117-us-160-config-option-aut/run-1797181883146-00117-us-160-config-option-aut.retro.md",
+    "reportJson": ".sdw/state/00117-us-160-config-option-autocleanupfeature/run-1797181883146-00117-us-160-config-option-aut/run-1797181883146-00117-us-160-config-option-aut.retro.json",
+    "error": null,
+    "ranAt": "2026-12-13T17:44:59.764Z"
+  },
+  "blockedGate": {
+    "gate": "convergence",
+    "step": 8,
+    "detail": "GitHub SCM Provider failed to create PR: pull request create failed: GraphQL: No commits between develop and feature/00117-us-160-config-option-autocleanupfeature (createPullRequest)",
+    "at": "2026-12-13T17:45:11.002Z"
+  }
+}

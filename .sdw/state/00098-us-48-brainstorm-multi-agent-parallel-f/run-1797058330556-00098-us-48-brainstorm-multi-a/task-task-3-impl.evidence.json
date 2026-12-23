@@ -1,0 +1,58 @@
+{
+  "taskId": "task-3-impl",
+  "status": "success",
+  "acIds": [
+    "AC6",
+    "AC7"
+  ],
+  "filesChanged": [
+    "skills/sdw-run/SKILL.md",
+    "skills/sdw-run/references/orchestrator_protocol.md",
+    "docs/index.html"
+  ],
+  "tests": [
+    {
+      "name": "00098 AC6 red before documentation",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && node --test --test-name-pattern \"00098 AC6\" tests/sdw_sandbox.test.cjs",
+      "result": "exit 1; 0 pass, 1 fail (docs describe parallel/separate sandbox sessions) before the documentation change"
+    },
+    {
+      "name": "00098 AC6-AC7 targeted",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && node --test --test-name-pattern \"00098 AC[67]\" tests/sdw_sandbox.test.cjs",
+      "result": "exit 0; 5 pass, 0 fail (4 AC7 + 1 AC6)"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0; 15 skills verified with 0 violations (sdw-run SKILL.md 105 lines, within 120-line budget)"
+    },
+    {
+      "name": "docs site island before regeneration",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && node --test --test-name-pattern \"AC9\" tests/sdw_site_interactions.test.cjs",
+      "result": "exit 1; 3 pass, 1 fail (committed docs/index.html island stale vs updated skills/sdw-run/SKILL.md); regenerated with node scripts/build-site.cjs"
+    },
+    {
+      "name": "docs site tests after regeneration",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && node --test tests/sdw_site_interactions.test.cjs tests/sdw_site.test.cjs",
+      "result": "exit 0; 28 pass, 1 skipped, 0 fail"
+    },
+    {
+      "name": "sdw_sandbox.test.cjs full file",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && node --test tests/sdw_sandbox.test.cjs",
+      "result": "exit 0; 80 pass, 0 fail"
+    },
+    {
+      "name": "npm test full suite",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && npm test",
+      "result": "exit 0; 953 tests, 952 pass, 1 skipped, 0 fail"
+    }
+  ],
+  "summary": "Documented the coordinator workflow in sdw-run skill documentation: extended the SKILL.md sandbox-promote subcommand line (repeated --run-id / --run-ids multi-promote, sequential given order, stop-on-first-failure with earlier promotions kept and later runs not attempted, non-zero exit, ship via sdw-ship-pr only after ship-ready) and added a coordinator bullet under Dry Run vs Sandbox (parallel separate sandbox sessions, sandbox list/report discovery, multi-promote, then ship). Added protocol detail in orchestrator_protocol.md section 10 (coordinator polling discovery, multi-promote reuse of single-sandbox promotion, sequential order including mixed-flag argv order, stop semantics with refused/pending-eval and not-attempted outcome lines, resume path, duplicate and --dry-run characterization). Regenerated docs/index.html via scripts/build-site.cjs for the verbatim SKILL.md island. No test files modified; AC7 coverage from task-3-test verified green unchanged."
+}

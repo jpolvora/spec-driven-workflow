@@ -1,0 +1,973 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797369860402-00164-us-242-fix-sdw-run-test-",
+  "specSlug": "00164-us-242-fix-sdw-run-test-selection-dynam",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00164-us-242-fix-sdw-run-test-selection-dynam.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-15T21:24:21.323Z",
+  "updatedAt": "2026-12-15T21:48:58.525Z",
+  "baseCommit": "6e2f4fd319273b6dca0552baf3a9b4d805ecacaf",
+  "refineMode": false,
+  "mode": "full",
+  "turboForced": false,
+  "turboAuto": false,
+  "turboFallback": null,
+  "verification": {
+    "testScope": "affected",
+    "affectedTestCommandPresent": true,
+    "fullTests": false
+  },
+  "deliveryCommitCreated": true,
+  "branch": "feature/00164-us-242-fix-sdw-run-test-selection-dynam",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00164-us-242-fix-sdw-run-test-selection-dynam",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "synced",
+    "reason": null,
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-15T21:48:55.229Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "dda28cff7dd99d5dd0976134e325eb37bc50c17c",
+  "reviewCommit": "dda28cff7dd99d5dd0976134e325eb37bc50c17c",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "Author Tests for 00164-us-242-fix-sdw-run-test-selection-dynam",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_config.test.cjs",
+        "tests/sdw_refinement_gates.test.cjs",
+        "tests/sdw_00152_review_fix_round1.test.cjs",
+        "tests/sdw_00152_review_fix_round2.test.cjs",
+        "tests/sdw_00152_step8_thread_fix.test.cjs",
+        "tests/sdw_00153_review_fix_round1.test.cjs",
+        "tests/sdw_00153_review_fix_round2.test.cjs",
+        "tests/sdw_run.test.cjs",
+        "tests/sdw_enable_testing_features.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Make affected test selection usable for test-only changes: a changed test file that merely embeds `require('...')` inside a string literal or comment must select itself instead of widening to the full suite.",
+      "testPlan": "A fixture file with `require(variable)` in code: expect `mode: \"full\"` and `fallbackReason: \"shared-delta\"`, not affected selection.",
+      "contextPrompt": "You are authoring tests for the feature \"00164-us-242-fix-sdw-run-test-selection-dynam\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When a changed test file contains `require(` only inside string literals (including escaped-quote forms such as `require(\\'fs\\')`), the system shall select that test file with `mode: \"affected\"`, `fallbackReason: null`, and the file present in `selected`.\n- AC2: When a fixture contains a genuine dynamic specifier in code (`require(variable)` or dynamic `import(variable)`), the system shall widen to the full suite with `fallbackReason: \"shared-delta\"`.\n- AC3: While the existing affected-selection fixtures (direct, transitive, shared-delta, empty-selection, selection-too-broad, selector-error) are exercised, the system shall keep their recorded `fallbackReason` values.\n- AC4: When the targeted 00152/00153 test files and the full `npm test` suite run on Node 22, the system shall report no test failures.\n\nArchitectural Approach:\nMake affected test selection usable for test-only changes: a changed test file that merely embeds `require('...')` inside a string literal or comment must select itself instead of widening to the full suite.\n\nTest Plan:\nA fixture file with `require(variable)` in code: expect `mode: \"full\"` and `fallbackReason: \"shared-delta\"`, not affected selection."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "Implement 00164-us-242-fix-sdw-run-test-selection-dynam",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-run/scripts/test_selection.cjs",
+        "skills/sdw-config/scripts/sdw_config.cjs",
+        ".sdw/config.json",
+        "src/alpha.cjs",
+        "src/beta.cjs",
+        "src/gamma.cjs",
+        "src/lonely.cjs",
+        "skills/sdw-run/scripts/sdw_run.cjs",
+        "skills/sdw-spec/scripts/validate_spec.cjs",
+        ".sdw/specs/00164-us-242-fix-sdw-run-test-selection-dynam.md",
+        "s=require('./skills/sdw-run/scripts/test_selection.cjs",
+        "skills/sdw-memory/scripts/sdw_memory.cjs",
+        ".sdw/specs/constitution/area-general.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Make affected test selection usable for test-only changes: a changed test file that merely embeds `require('...')` inside a string literal or comment must select itself instead of widening to the full suite.",
+      "testPlan": "A fixture file with `require(variable)` in code: expect `mode: \"full\"` and `fallbackReason: \"shared-delta\"`, not affected selection.",
+      "contextPrompt": "You are implementing the feature \"00164-us-242-fix-sdw-run-test-selection-dynam\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: When a changed test file contains `require(` only inside string literals (including escaped-quote forms such as `require(\\'fs\\')`), the system shall select that test file with `mode: \"affected\"`, `fallbackReason: null`, and the file present in `selected`.\n- AC2: When a fixture contains a genuine dynamic specifier in code (`require(variable)` or dynamic `import(variable)`), the system shall widen to the full suite with `fallbackReason: \"shared-delta\"`.\n- AC3: While the existing affected-selection fixtures (direct, transitive, shared-delta, empty-selection, selection-too-broad, selector-error) are exercised, the system shall keep their recorded `fallbackReason` values.\n- AC4: When the targeted 00152/00153 test files and the full `npm test` suite run on Node 22, the system shall report no test failures.\n\nArchitectural Approach:\nMake affected test selection usable for test-only changes: a changed test file that merely embeds `require('...')` inside a string literal or comment must select itself instead of widening to the full suite.\n\nTest Plan:\nA fixture file with `require(variable)` in code: expect `mode: \"full\"` and `fallbackReason: \"shared-delta\"`, not affected selection."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00164-us-242-fix-sdw-run-test-selection-dynam/run-1797369860402-00164-us-242-fix-sdw-run-test-",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-15T21:24:21.326Z",
+      "completedAt": "2026-12-15T21:24:21.330Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-15T21:24:21.333Z",
+      "completedAt": "2026-12-15T21:24:21.343Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            "tests/sdw_config.test.cjs",
+            "skills/sdw-run/scripts/test_selection.cjs",
+            "tests/sdw_refinement_gates.test.cjs",
+            "tests/sdw_00152_review_fix_round1.test.cjs",
+            "tests/sdw_00152_review_fix_round2.test.cjs",
+            "tests/sdw_00152_step8_thread_fix.test.cjs",
+            "tests/sdw_00153_review_fix_round1.test.cjs",
+            "tests/sdw_00153_review_fix_round2.test.cjs",
+            "tests/sdw_run.test.cjs",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            ".sdw/config.json",
+            "src/alpha.cjs",
+            "src/beta.cjs",
+            "src/gamma.cjs",
+            "src/lonely.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            ".sdw/specs/00164-us-242-fix-sdw-run-test-selection-dynam.md",
+            "tests/sdw_enable_testing_features.test.cjs",
+            "s=require('./skills/sdw-run/scripts/test_selection.cjs",
+            "skills/sdw-memory/scripts/sdw_memory.cjs",
+            ".sdw/specs/constitution/area-general.md"
+          ],
+          "architecturalApproach": "Make affected test selection usable for test-only changes: a changed test file that merely embeds `require('...')` inside a string literal or comment must select itself instead of widening to the full suite.",
+          "testPlan": "A fixture file with `require(variable)` in code: expect `mode: \"full\"` and `fallbackReason: \"shared-delta\"`, not affected selection."
+        }
+      },
+      "artifact": ".sdw/state/00164-us-242-fix-sdw-run-test-selection-dynam/run-1797369860402-00164-us-242-fix-sdw-run-test-/00164-us-242-fix-sdw-run-test-selection-dynam-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-15T21:24:21.345Z",
+      "completedAt": "2026-12-15T21:24:21.360Z",
+      "output": {
+        "complexity": {
+          "acCount": 4,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "low",
+          "isComplex": false
+        },
+        "execMode": "sequential",
+        "taskCount": 1,
+        "totalTasks": 2,
+        "levels": [
+          [
+            "task-1-test",
+            "task-1-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [],
+          "overlappingPairs": []
+        },
+        "taskFileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00164-us-242-fix-sdw-run-test-selection-dynam",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_config.test.cjs",
+              "tests/sdw_refinement_gates.test.cjs",
+              "tests/sdw_00152_review_fix_round1.test.cjs",
+              "tests/sdw_00152_review_fix_round2.test.cjs",
+              "tests/sdw_00152_step8_thread_fix.test.cjs",
+              "tests/sdw_00153_review_fix_round1.test.cjs",
+              "tests/sdw_00153_review_fix_round2.test.cjs",
+              "tests/sdw_run.test.cjs",
+              "tests/sdw_enable_testing_features.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Make affected test selection usable for test-only changes: a changed test file that merely embeds `require('...')` inside a string literal or comment must select itself instead of widening to the full suite.",
+            "testPlan": "A fixture file with `require(variable)` in code: expect `mode: \"full\"` and `fallbackReason: \"shared-delta\"`, not affected selection.",
+            "contextPrompt": "You are authoring tests for the feature \"00164-us-242-fix-sdw-run-test-selection-dynam\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When a changed test file contains `require(` only inside string literals (including escaped-quote forms such as `require(\\'fs\\')`), the system shall select that test file with `mode: \"affected\"`, `fallbackReason: null`, and the file present in `selected`.\n- AC2: When a fixture contains a genuine dynamic specifier in code (`require(variable)` or dynamic `import(variable)`), the system shall widen to the full suite with `fallbackReason: \"shared-delta\"`.\n- AC3: While the existing affected-selection fixtures (direct, transitive, shared-delta, empty-selection, selection-too-broad, selector-error) are exercised, the system shall keep their recorded `fallbackReason` values.\n- AC4: When the targeted 00152/00153 test files and the full `npm test` suite run on Node 22, the system shall report no test failures.\n\nArchitectural Approach:\nMake affected test selection usable for test-only changes: a changed test file that merely embeds `require('...')` inside a string literal or comment must select itself instead of widening to the full suite.\n\nTest Plan:\nA fixture file with `require(variable)` in code: expect `mode: \"full\"` and `fallbackReason: \"shared-delta\"`, not affected selection."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00164-us-242-fix-sdw-run-test-selection-dynam",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-run/scripts/test_selection.cjs",
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              ".sdw/config.json",
+              "src/alpha.cjs",
+              "src/beta.cjs",
+              "src/gamma.cjs",
+              "src/lonely.cjs",
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-spec/scripts/validate_spec.cjs",
+              ".sdw/specs/00164-us-242-fix-sdw-run-test-selection-dynam.md",
+              "s=require('./skills/sdw-run/scripts/test_selection.cjs",
+              "skills/sdw-memory/scripts/sdw_memory.cjs",
+              ".sdw/specs/constitution/area-general.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Make affected test selection usable for test-only changes: a changed test file that merely embeds `require('...')` inside a string literal or comment must select itself instead of widening to the full suite.",
+            "testPlan": "A fixture file with `require(variable)` in code: expect `mode: \"full\"` and `fallbackReason: \"shared-delta\"`, not affected selection.",
+            "contextPrompt": "You are implementing the feature \"00164-us-242-fix-sdw-run-test-selection-dynam\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: When a changed test file contains `require(` only inside string literals (including escaped-quote forms such as `require(\\'fs\\')`), the system shall select that test file with `mode: \"affected\"`, `fallbackReason: null`, and the file present in `selected`.\n- AC2: When a fixture contains a genuine dynamic specifier in code (`require(variable)` or dynamic `import(variable)`), the system shall widen to the full suite with `fallbackReason: \"shared-delta\"`.\n- AC3: While the existing affected-selection fixtures (direct, transitive, shared-delta, empty-selection, selection-too-broad, selector-error) are exercised, the system shall keep their recorded `fallbackReason` values.\n- AC4: When the targeted 00152/00153 test files and the full `npm test` suite run on Node 22, the system shall report no test failures.\n\nArchitectural Approach:\nMake affected test selection usable for test-only changes: a changed test file that merely embeds `require('...')` inside a string literal or comment must select itself instead of widening to the full suite.\n\nTest Plan:\nA fixture file with `require(variable)` in code: expect `mode: \"full\"` and `fallbackReason: \"shared-delta\"`, not affected selection."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00164-us-242-fix-sdw-run-test-selection-dynam/run-1797369860402-00164-us-242-fix-sdw-run-test-/00164-us-242-fix-sdw-run-test-selection-dynam-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00164-us-242-fix-sdw-run-test-selection-dynam",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_config.test.cjs",
+            "tests/sdw_refinement_gates.test.cjs",
+            "tests/sdw_00152_review_fix_round1.test.cjs",
+            "tests/sdw_00152_review_fix_round2.test.cjs",
+            "tests/sdw_00152_step8_thread_fix.test.cjs",
+            "tests/sdw_00153_review_fix_round1.test.cjs",
+            "tests/sdw_00153_review_fix_round2.test.cjs",
+            "tests/sdw_run.test.cjs",
+            "tests/sdw_enable_testing_features.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Make affected test selection usable for test-only changes: a changed test file that merely embeds `require('...')` inside a string literal or comment must select itself instead of widening to the full suite.",
+          "testPlan": "A fixture file with `require(variable)` in code: expect `mode: \"full\"` and `fallbackReason: \"shared-delta\"`, not affected selection.",
+          "contextPrompt": "You are authoring tests for the feature \"00164-us-242-fix-sdw-run-test-selection-dynam\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When a changed test file contains `require(` only inside string literals (including escaped-quote forms such as `require(\\'fs\\')`), the system shall select that test file with `mode: \"affected\"`, `fallbackReason: null`, and the file present in `selected`.\n- AC2: When a fixture contains a genuine dynamic specifier in code (`require(variable)` or dynamic `import(variable)`), the system shall widen to the full suite with `fallbackReason: \"shared-delta\"`.\n- AC3: While the existing affected-selection fixtures (direct, transitive, shared-delta, empty-selection, selection-too-broad, selector-error) are exercised, the system shall keep their recorded `fallbackReason` values.\n- AC4: When the targeted 00152/00153 test files and the full `npm test` suite run on Node 22, the system shall report no test failures.\n\nArchitectural Approach:\nMake affected test selection usable for test-only changes: a changed test file that merely embeds `require('...')` inside a string literal or comment must select itself instead of widening to the full suite.\n\nTest Plan:\nA fixture file with `require(variable)` in code: expect `mode: \"full\"` and `fallbackReason: \"shared-delta\"`, not affected selection."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00164-us-242-fix-sdw-run-test-selection-dynam",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-run/scripts/test_selection.cjs",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            ".sdw/config.json",
+            "src/alpha.cjs",
+            "src/beta.cjs",
+            "src/gamma.cjs",
+            "src/lonely.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            ".sdw/specs/00164-us-242-fix-sdw-run-test-selection-dynam.md",
+            "s=require('./skills/sdw-run/scripts/test_selection.cjs",
+            "skills/sdw-memory/scripts/sdw_memory.cjs",
+            ".sdw/specs/constitution/area-general.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Make affected test selection usable for test-only changes: a changed test file that merely embeds `require('...')` inside a string literal or comment must select itself instead of widening to the full suite.",
+          "testPlan": "A fixture file with `require(variable)` in code: expect `mode: \"full\"` and `fallbackReason: \"shared-delta\"`, not affected selection.",
+          "contextPrompt": "You are implementing the feature \"00164-us-242-fix-sdw-run-test-selection-dynam\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: When a changed test file contains `require(` only inside string literals (including escaped-quote forms such as `require(\\'fs\\')`), the system shall select that test file with `mode: \"affected\"`, `fallbackReason: null`, and the file present in `selected`.\n- AC2: When a fixture contains a genuine dynamic specifier in code (`require(variable)` or dynamic `import(variable)`), the system shall widen to the full suite with `fallbackReason: \"shared-delta\"`.\n- AC3: While the existing affected-selection fixtures (direct, transitive, shared-delta, empty-selection, selection-too-broad, selector-error) are exercised, the system shall keep their recorded `fallbackReason` values.\n- AC4: When the targeted 00152/00153 test files and the full `npm test` suite run on Node 22, the system shall report no test failures.\n\nArchitectural Approach:\nMake affected test selection usable for test-only changes: a changed test file that merely embeds `require('...')` inside a string literal or comment must select itself instead of widening to the full suite.\n\nTest Plan:\nA fixture file with `require(variable)` in code: expect `mode: \"full\"` and `fallbackReason: \"shared-delta\"`, not affected selection."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-15T21:37:08.560Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00164-us-242-fix-sdw-run-test-selection-dynam",
+            "status": "completed",
+            "promptPath": ".sdw/state/00164-us-242-fix-sdw-run-test-selection-dynam/run-1797369860402-00164-us-242-fix-sdw-run-test-/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00164-us-242-fix-sdw-run-test-selection-dynam/run-1797369860402-00164-us-242-fix-sdw-run-test-/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-15T21:24:33.877Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/hy4-flash",
+            "effort": "default",
+            "commitSha": "0a546cad79847a8e81ec4ac0db238459ff570379",
+            "checkpointTag": "sdw-checkpoint-run-1797369860402-00164-us-242-fix-sdw-run-test-task-1-test",
+            "filesChanged": [
+              "tests/sdw_refinement_gates.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "summary": "Added eight regression tests to tests/sdw_refinement_gates.test.cjs beside the existing 00152 selector fixtures. AC1: a changed test file whose require() occurrences are only string-embedded (escaped quotes) or commented selects itself via affected/null, both at selectAffectedTests level and through the runVerificationGates consumer. AC2: genuine require(variable), dynamic import(variable), a mixed string-plus-real dynamic require, a template-literal interpolation, and an unterminated string all widen to full with exact fallbackReason shared-delta. AC3: one consolidated test pins every existing fixture's exact fallbackReason (null, shared-delta, empty-selection, selection-too-broad, selector-error) including transitive closure. AC4: targeted 00152/00153 command and npm test were run on Node 22; the only 2 failures are the deliberate AC1 reds, which turn green under the reference fix (verified in a temp copy). Production code was not edited; full-suite green is deferred to the implementation task.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T21:31:28.377Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00164-us-242-fix-sdw-run-test-selection-dynam",
+            "status": "completed",
+            "promptPath": ".sdw/state/00164-us-242-fix-sdw-run-test-selection-dynam/run-1797369860402-00164-us-242-fix-sdw-run-test-/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00164-us-242-fix-sdw-run-test-selection-dynam/run-1797369860402-00164-us-242-fix-sdw-run-test-/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-15T21:31:38.922Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/muse-ember-1.1-free",
+            "effort": "max",
+            "commitSha": "e741060ac421989c3fa78a2a8e04ce1c4167609a",
+            "checkpointTag": "sdw-checkpoint-run-1797369860402-00164-us-242-fix-sdw-run-test-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-run/scripts/test_selection.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "summary": "Added private stripStringsAndComments (strings with escapes keeping quote placeholders, line/block comments, template-literal text with ${} code retained under brace nesting, regex-literal awareness via prev-token heuristic with abort-and-rescan, newlines preserved, unterminated constructs fail closed by returning stripped prefix plus raw remainder) and made hasDynamicSpecifier test DYNAMIC_RE against stripped content, so string/comment-embedded require() no longer widens test-only deltas while genuine require(variable)/import(variable) still returns shared-delta. Invariants/sibling writers checked by grep: hasDynamicSpecifier is the sole producer and stripStringsAndComments has no other caller; selectAffectedTests consumers runVerificationGates (sdw_run.cjs), sdw-ship-pr, and sandbox.cjs keep the unchanged {selected,total,mode,fallbackReason} shape and reason values; SPECIFIER_RE/parseSpecifiers untouched; no on-disk format, run-state, or config change (legacy shared-delta manifests remain readable); selection stays a pure function of changed set and contents with no ordering keys; unreadable-file behavior unchanged (catch returns false); differential corpus over 176 in-repo source files: diffs=18, all narrowed true->false, widened=0.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T21:36:55.829Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 12717,
+            "scope": "affected",
+            "fallbackReason": null,
+            "selected": [
+              {
+                "file": "tests/sdw_00152_review_fix_round1.test.cjs",
+                "reason": "direct-import: skills/sdw-run/scripts/test_selection.cjs"
+              },
+              {
+                "file": "tests/sdw_00153_review_fix_round1.test.cjs",
+                "reason": "direct-import: skills/sdw-run/scripts/test_selection.cjs"
+              },
+              {
+                "file": "tests/sdw_00153_review_fix_round2.test.cjs",
+                "reason": "direct-import: skills/sdw-run/scripts/test_selection.cjs"
+              },
+              {
+                "file": "tests/sdw_enable_testing_features.test.cjs",
+                "reason": "direct-import: skills/sdw-run/scripts/test_selection.cjs"
+              },
+              {
+                "file": "tests/sdw_refinement_gates.test.cjs",
+                "reason": "changed-test-file"
+              }
+            ],
+            "total": 120,
+            "selectorMs": 210
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00164-us-242-fix-sdw-run-test-selection-dynam",
+          "status": "completed",
+          "promptPath": ".sdw/state/00164-us-242-fix-sdw-run-test-selection-dynam/run-1797369860402-00164-us-242-fix-sdw-run-test-/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00164-us-242-fix-sdw-run-test-selection-dynam/run-1797369860402-00164-us-242-fix-sdw-run-test-/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-15T21:24:33.877Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/hy4-flash",
+          "effort": "default",
+          "commitSha": "0a546cad79847a8e81ec4ac0db238459ff570379",
+          "checkpointTag": "sdw-checkpoint-run-1797369860402-00164-us-242-fix-sdw-run-test-task-1-test",
+          "filesChanged": [
+            "tests/sdw_refinement_gates.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "summary": "Added eight regression tests to tests/sdw_refinement_gates.test.cjs beside the existing 00152 selector fixtures. AC1: a changed test file whose require() occurrences are only string-embedded (escaped quotes) or commented selects itself via affected/null, both at selectAffectedTests level and through the runVerificationGates consumer. AC2: genuine require(variable), dynamic import(variable), a mixed string-plus-real dynamic require, a template-literal interpolation, and an unterminated string all widen to full with exact fallbackReason shared-delta. AC3: one consolidated test pins every existing fixture's exact fallbackReason (null, shared-delta, empty-selection, selection-too-broad, selector-error) including transitive closure. AC4: targeted 00152/00153 command and npm test were run on Node 22; the only 2 failures are the deliberate AC1 reds, which turn green under the reference fix (verified in a temp copy). Production code was not edited; full-suite green is deferred to the implementation task.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T21:31:28.377Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00164-us-242-fix-sdw-run-test-selection-dynam",
+          "status": "completed",
+          "promptPath": ".sdw/state/00164-us-242-fix-sdw-run-test-selection-dynam/run-1797369860402-00164-us-242-fix-sdw-run-test-/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00164-us-242-fix-sdw-run-test-selection-dynam/run-1797369860402-00164-us-242-fix-sdw-run-test-/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-15T21:31:38.922Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/muse-ember-1.1-free",
+          "effort": "max",
+          "commitSha": "e741060ac421989c3fa78a2a8e04ce1c4167609a",
+          "checkpointTag": "sdw-checkpoint-run-1797369860402-00164-us-242-fix-sdw-run-test-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-run/scripts/test_selection.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "summary": "Added private stripStringsAndComments (strings with escapes keeping quote placeholders, line/block comments, template-literal text with ${} code retained under brace nesting, regex-literal awareness via prev-token heuristic with abort-and-rescan, newlines preserved, unterminated constructs fail closed by returning stripped prefix plus raw remainder) and made hasDynamicSpecifier test DYNAMIC_RE against stripped content, so string/comment-embedded require() no longer widens test-only deltas while genuine require(variable)/import(variable) still returns shared-delta. Invariants/sibling writers checked by grep: hasDynamicSpecifier is the sole producer and stripStringsAndComments has no other caller; selectAffectedTests consumers runVerificationGates (sdw_run.cjs), sdw-ship-pr, and sandbox.cjs keep the unchanged {selected,total,mode,fallbackReason} shape and reason values; SPECIFIER_RE/parseSpecifiers untouched; no on-disk format, run-state, or config change (legacy shared-delta manifests remain readable); selection stays a pure function of changed set and contents with no ordering keys; unreadable-file behavior unchanged (catch returns false); differential corpus over 176 in-repo source files: diffs=18, all narrowed true->false, widened=0.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T21:36:55.829Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 12717,
+          "scope": "affected",
+          "fallbackReason": null,
+          "selected": [
+            {
+              "file": "tests/sdw_00152_review_fix_round1.test.cjs",
+              "reason": "direct-import: skills/sdw-run/scripts/test_selection.cjs"
+            },
+            {
+              "file": "tests/sdw_00153_review_fix_round1.test.cjs",
+              "reason": "direct-import: skills/sdw-run/scripts/test_selection.cjs"
+            },
+            {
+              "file": "tests/sdw_00153_review_fix_round2.test.cjs",
+              "reason": "direct-import: skills/sdw-run/scripts/test_selection.cjs"
+            },
+            {
+              "file": "tests/sdw_enable_testing_features.test.cjs",
+              "reason": "direct-import: skills/sdw-run/scripts/test_selection.cjs"
+            },
+            {
+              "file": "tests/sdw_refinement_gates.test.cjs",
+              "reason": "changed-test-file"
+            }
+          ],
+          "total": 120,
+          "selectorMs": 210
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 2,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {},
+          "head": "0a546cad79847a8e81ec4ac0db238459ff570379"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-15T21:37:10.693Z",
+      "completedAt": "2026-12-15T21:41:06.062Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 9,
+        "totalAcs": 4,
+        "verifiedCount": 4,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "When a changed test file contains `require(` only inside string literals (including escaped-quote forms such as `require(\\'fs\\')`), the system shall select that test file with `mode: \"affected\"`, `fallbackReason: null`, and the file present in `selected`.",
+            "evidence": "skills/sdw-run/scripts/test_selection.cjs:38-225,227-241; tests/sdw_refinement_gates.test.cjs:258-322 (focused 00164 tests pass 8/8; live probe on tests/sdw_config.test.cjs prints 'affected null 1/120 true')"
+          },
+          {
+            "id": "AC2",
+            "text": "When a fixture contains a genuine dynamic specifier in code (`require(variable)` or dynamic `import(variable)`), the system shall widen to the full suite with `fallbackReason: \"shared-delta\"`.",
+            "evidence": "skills/sdw-run/scripts/test_selection.cjs:227-241; tests/sdw_refinement_gates.test.cjs:324-399 (genuine require(variable) and dynamic import(variable) widen to full with fallbackReason shared-delta)"
+          },
+          {
+            "id": "AC3",
+            "text": "While the existing affected-selection fixtures (direct, transitive, shared-delta, empty-selection, selection-too-broad, selector-error) are exercised, the system shall keep their recorded `fallbackReason` values.",
+            "evidence": "tests/sdw_refinement_gates.test.cjs:401-426,823-828 (existing direct/transitive/shared-delta/empty-selection/selection-too-broad/selector-error fixtures retain recorded fallbackReason values; targeted 73/73 pass)"
+          },
+          {
+            "id": "AC4",
+            "text": "When the targeted 00152/00153 test files and the full `npm test` suite run on Node 22, the system shall report no test failures.",
+            "evidence": "tests/sdw_refinement_gates.test.cjs:235-430 (targeted 00152/00153 suites 73/73 pass; full npm test on Node v22.23.5 exits 0 with 1902 tests, 1901 pass, 0 fail, 1 skipped)"
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          "skills/sdw-run/scripts/test_selection.cjs",
+          "tests/sdw_refinement_gates.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/deepseek-v4.1-flash",
+          "provider": null,
+          "effort": "default",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "Independently ran focused 00164 tests (8/8), targeted 00152/00153 suites (73/73), full npm test on Node 22 (1901 pass, 0 fail, 1 skipped), and the live selector probe. All four acceptance criteria verified against the diff.",
+          "diffBytes": 15866,
+          "diffTruncated": false
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 9/10). 4/4 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/test_selection.cjs:38-225,227-241; tests/sdw_refinement_gates.test.cjs:258-322 (focused 00164 tests pass 8/8; live probe on tests/sdw_config.test.cjs prints 'affected null 1/120 true')"
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/test_selection.cjs:227-241; tests/sdw_refinement_gates.test.cjs:324-399 (genuine require(variable) and dynamic import(variable) widen to full with fallbackReason shared-delta)"
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "tests/sdw_refinement_gates.test.cjs:401-426,823-828 (existing direct/transitive/shared-delta/empty-selection/selection-too-broad/selector-error fixtures retain recorded fallbackReason values; targeted 73/73 pass)"
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": "tests/sdw_refinement_gates.test.cjs:235-430 (targeted 00152/00153 suites 73/73 pass; full npm test on Node v22.23.5 exits 0 with 1902 tests, 1901 pass, 0 fail, 1 skipped)"
+            }
+          ],
+          "qualitativeFindings": {
+            "quality": "Code is correct and defensive: string/comment stripping handles escaped quotes, template interpolation with brace nesting, unterminated constructs fail closed by returning the unstripped remainder, and hasDynamicSpecifier preserves its extension guard and read-error catch. The change is surgical, with the result shape and reason values unchanged.",
+            "simplicity": "The helper is substantially larger (~190 lines) than the spec's 'small string/comment stripper' because it adds regex-literal detection and frame-based bailout. That complexity is justified by the fail-closed requirement and template-interpolation requirement, but the prev-token regex/division heuristic is an approximation and is the main maintenance risk; tests cover it through the public selector.",
+            "performance": "Single linear scan per changed source file, only called from hasDynamicSpecifier on changed files; no added dependencies, I/O, or repeated function calls. Acceptable."
+          },
+          "notes": "Independently ran focused 00164 tests (8/8), targeted 00152/00153 suites (73/73), full npm test on Node 22 (1901 pass, 0 fail, 1 skipped), and the live selector probe. All four acceptance criteria verified against the diff."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00164-us-242-fix-sdw-run-test-selection-dynam/run-1797369860402-00164-us-242-fix-sdw-run-test-/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00164-us-242-fix-sdw-run-test-selection-dynam/run-1797369860402-00164-us-242-fix-sdw-run-test-/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4"
+        ],
+        "judgedAt": "2026-12-15T21:41:06.060Z"
+      },
+      "artifact": ".sdw/state/00164-us-242-fix-sdw-run-test-selection-dynam/run-1797369860402-00164-us-242-fix-sdw-run-test-/00164-us-242-fix-sdw-run-test-selection-dynam-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-15T21:41:06.538Z",
+      "completedAt": "2026-12-15T21:41:06.846Z",
+      "output": {
+        "deliveryCommit": "dda28cff7dd99d5dd0976134e325eb37bc50c17c",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [
+          {
+            "id": "CR-001",
+            "defectClass": "regression-test-isolation-weakness",
+            "file": "tests/sdw_refinement_gates.test.cjs",
+            "line": 740,
+            "evidence": "The 'unterminated string around require() stays fail-closed' test fixture contains BOTH a string-embedded require and a genuine require(dep) in code. It therefore passes even if the bailFrom fail-closed path is broken, because the genuine dynamic specifier alone forces shared-delta. Sibling shapes probed: unclosed block comment fail-closed path has no dedicated test either; both bail paths exist in code (lines 322, 403, 510) but only the conflated case is exercised.",
+            "suggestedFix": "- writeAffectedFixture(repoRoot, 'src/unterminated.cjs',\n-   \"const s = 'unterminated require(\\\\'fs\\\\') here\\nconst dep = process.env.DEP;\\nmodule.exports = require(dep);\\n\");\n+ writeAffectedFixture(repoRoot, 'src/unterminated.cjs',\n+   \"const s = 'unterminated require(\\\\'fs\\\\') here\\nmodule.exports = 1;\\n\");\n  // no genuine dynamic specifier: shared-delta here proves fail-closed bail, not signal detection",
+            "otherLocations": [
+              "skills/sdw-run/scripts/test_selection.cjs:322",
+              "skills/sdw-run/scripts/test_selection.cjs:510"
+            ],
+            "severity": "info"
+          },
+          {
+            "id": "CR-002",
+            "defectClass": "regex-versus-division-heuristic-gap",
+            "file": "skills/sdw-run/scripts/test_selection.cjs",
+            "line": 241,
+            "evidence": "REGEX_ALLOWED_KEYWORDS omits statement-position keywords (if, while, for, switch, with, catch, function), so a '/' after them (e.g. if (/re/.test(x))) classifies as division and the regex body stays as code. Consequence is fail-CLOSED (a require( inside such a regex would extra-widen to full), never silent narrowing, so AC safety is preserved. Sibling shapes probed: '}' is also absent from the punctuation allow-set with the same safe-direction consequence; division-after-identifier and division-after-')' classify correctly (verified: 'const q = 10 / 2' followed by genuine require(dep) still yields shared-delta); regex containing require( correctly ignored (yields empty-selection, not shared-delta).",
+            "suggestedFix": "- const REGEX_ALLOWED_KEYWORDS = new Set([\n-   'return', 'typeof', 'instanceof', 'in', 'of', 'case', 'delete', 'void', 'new', 'yield', 'await', 'do', 'else'\n- ]);\n+ const REGEX_ALLOWED_KEYWORDS = new Set([\n+   'return', 'typeof', 'instanceof', 'in', 'of', 'case', 'delete', 'void', 'new', 'yield', 'await', 'do', 'else',\n+   'if', 'while', 'for', 'switch', 'with', 'catch', 'function'\n+ ]);\n  // optional hardening only; current behavior is fail-closed and safe",
+            "otherLocations": [
+              "skills/sdw-run/scripts/test_selection.cjs:267"
+            ],
+            "severity": "info"
+          }
+        ],
+        "summary": "Approve. stripStringsAndComments + hasDynamicSpecifier change satisfies AC1-AC4: live probe changed [tests/sdw_config.test.cjs] now returns affected/null with the file selected (was full/shared-delta, 0/120); genuine require(variable)/import(variable) still widen to shared-delta; 30/30 tests pass in sdw_refinement_gates.test.cjs (8 new 00164 tests) and 43/43 pass across the 00152/00153/enable-testing-features targeted files on Node 22. Diff is surgical (1 source file + tests + spec bookkeeping). Two non-blocking info notes: the unterminated-string test conflates fail-closed with genuine-signal detection, and the regex/division allowlist omits a few statement keywords with fail-closed (safe-direction) consequences only.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 1,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "regression-test-isolation-weakness",
+                    "file": "tests/sdw_refinement_gates.test.cjs",
+                    "line": 740,
+                    "evidence": "The 'unterminated string around require() stays fail-closed' test fixture contains BOTH a string-embedded require and a genuine require(dep) in code. It therefore passes even if the bailFrom fail-closed path is broken, because the genuine dynamic specifier alone forces shared-delta. Sibling shapes probed: unclosed block comment fail-closed path has no dedicated test either; both bail paths exist in code (lines 322, 403, 510) but only the conflated case is exercised.",
+                    "suggestedFix": "- writeAffectedFixture(repoRoot, 'src/unterminated.cjs',\n-   \"const s = 'unterminated require(\\\\'fs\\\\') here\\nconst dep = process.env.DEP;\\nmodule.exports = require(dep);\\n\");\n+ writeAffectedFixture(repoRoot, 'src/unterminated.cjs',\n+   \"const s = 'unterminated require(\\\\'fs\\\\') here\\nmodule.exports = 1;\\n\");\n  // no genuine dynamic specifier: shared-delta here proves fail-closed bail, not signal detection",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/test_selection.cjs:322",
+                      "skills/sdw-run/scripts/test_selection.cjs:510"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "regex-versus-division-heuristic-gap",
+                    "file": "skills/sdw-run/scripts/test_selection.cjs",
+                    "line": 241,
+                    "evidence": "REGEX_ALLOWED_KEYWORDS omits statement-position keywords (if, while, for, switch, with, catch, function), so a '/' after them (e.g. if (/re/.test(x))) classifies as division and the regex body stays as code. Consequence is fail-CLOSED (a require( inside such a regex would extra-widen to full), never silent narrowing, so AC safety is preserved. Sibling shapes probed: '}' is also absent from the punctuation allow-set with the same safe-direction consequence; division-after-identifier and division-after-')' classify correctly (verified: 'const q = 10 / 2' followed by genuine require(dep) still yields shared-delta); regex containing require( correctly ignored (yields empty-selection, not shared-delta).",
+                    "suggestedFix": "- const REGEX_ALLOWED_KEYWORDS = new Set([\n-   'return', 'typeof', 'instanceof', 'in', 'of', 'case', 'delete', 'void', 'new', 'yield', 'await', 'do', 'else'\n- ]);\n+ const REGEX_ALLOWED_KEYWORDS = new Set([\n+   'return', 'typeof', 'instanceof', 'in', 'of', 'case', 'delete', 'void', 'new', 'yield', 'await', 'do', 'else',\n+   'if', 'while', 'for', 'switch', 'with', 'catch', 'function'\n+ ]);\n  // optional hardening only; current behavior is fail-closed and safe",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/test_selection.cjs:267"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Approve. stripStringsAndComments + hasDynamicSpecifier change satisfies AC1-AC4: live probe changed [tests/sdw_config.test.cjs] now returns affected/null with the file selected (was full/shared-delta, 0/120); genuine require(variable)/import(variable) still widen to shared-delta; 30/30 tests pass in sdw_refinement_gates.test.cjs (8 new 00164 tests) and 43/43 pass across the 00152/00153/enable-testing-features targeted files on Node 22. Diff is surgical (1 source file + tests + spec bookkeeping). Two non-blocking info notes: the unterminated-string test conflates fail-closed with genuine-signal detection, and the regex/division allowlist omits a few statement keywords with fail-closed (safe-direction) consequences only."
+              },
+              "reportFile": ".sdw/state/00164-us-242-fix-sdw-run-test-selection-dynam/run-1797369860402-00164-us-242-fix-sdw-run-test-/step-7-review-round-1.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-15T21:48:58.221Z",
+      "completedAt": "2026-12-15T21:48:58.335Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00164-us-242-fix-sdw-run-test-selection-dynam): implement 00164-us-242-fix-sdw-run-test-selection-dynam",
+        "specSlug": "00164-us-242-fix-sdw-run-test-selection-dynam",
+        "head": "feature/00164-us-242-fix-sdw-run-test-selection-dynam",
+        "base": "master",
+        "baseCommit": "6e2f4fd319273b6dca0552baf3a9b4d805ecacaf",
+        "deliveryCommit": "dda28cff7dd99d5dd0976134e325eb37bc50c17c",
+        "score": 10,
+        "mode": "full",
+        "completedAt": "2026-12-15T21:42:54.813Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "250",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/250",
+          "head": "feature/00164-us-242-fix-sdw-run-test-selection-dynam",
+          "base": "develop",
+          "reused": false,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00164-us-242-fix-sdw-run-test-selection-dynam",
+        "branchingSync": {
+          "status": "synced",
+          "reason": null,
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-15T21:48:55.229Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 250,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 7195,
+          "branchCleanup": {
+            "enabled": true,
+            "remoteDeleted": true,
+            "localDeleted": false,
+            "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00164-us-242-fix-sdw-run-test-selection-dynam\nerror: branch 'feature/00164-us-242-fix-sdw-run-test-selection-dynam' not found\n"
+          }
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 2,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 6335,
+            "polls": 2
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "250",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/250",
+    "head": "feature/00164-us-242-fix-sdw-run-test-selection-dynam",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 250,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 7195,
+    "branchCleanup": {
+      "enabled": true,
+      "remoteDeleted": true,
+      "localDeleted": false,
+      "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00164-us-242-fix-sdw-run-test-selection-dynam\nerror: branch 'feature/00164-us-242-fix-sdw-run-test-selection-dynam' not found\n"
+    }
+  },
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00164-us-242-fix-sdw-run-test-selection-dynam/run-1797369860402-00164-us-242-fix-sdw-run-test-/run-1797369860402-00164-us-242-fix-sdw-run-test-.retro.md",
+    "reportJson": ".sdw/state/00164-us-242-fix-sdw-run-test-selection-dynam/run-1797369860402-00164-us-242-fix-sdw-run-test-/run-1797369860402-00164-us-242-fix-sdw-run-test-.retro.json",
+    "error": null,
+    "ranAt": "2026-12-15T21:48:58.349Z"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 2,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6335,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797369860402-00164-us-242-fix-sdw-run-test- --root \"/home/jone/source/spec-driven-workflow\""
+}

@@ -1,0 +1,1319 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797356177251-00155-harness-autoload-refusal",
+  "specSlug": "00155-harness-autoload-refusals-doctor-warning",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00155-harness-autoload-refusals-doctor-warning.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-15T17:36:18.178Z",
+  "updatedAt": "2026-12-15T18:19:20.621Z",
+  "baseCommit": "ade194c2eef78d1e17d38f7e16fa9c5855eea8cc",
+  "refineMode": false,
+  "mode": "full",
+  "turboForced": false,
+  "turboAuto": false,
+  "turboFallback": null,
+  "verification": {
+    "testScope": "affected",
+    "affectedTestCommandPresent": true,
+    "fullTests": false
+  },
+  "deliveryCommitCreated": true,
+  "branch": "feature/00155-harness-autoload-refusals-doctor-warning",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00155-harness-autoload-refusals-doctor-warning",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "synced",
+    "reason": null,
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-15T18:19:19.461Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "39a3278e17af031d3fc70f432299aaef4cc68a23",
+  "reviewCommit": "1d2bacc53974a249eeedf7adf4998e523bd1bcb1",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "00155-harness-autoload-refusals-doctor-warning — Test Authoring (Core Logic & Foundation)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_config.test.cjs",
+        "tests/sdw_site.test.cjs",
+        "tests/sdw_site_interactions.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: Complete the consumer-facing safety, visibility, and documentation half of the optional harness autoload flow from parent spec 00145 (source issue 215), split 00145-b: make `autoload-apply` refusal paths explicit, surface the missing autoload hint in `sdw-config check`, keep the canonical snippet in one place, document the optional step in the install surfaces, and define the new vocabulary.",
+      "testPlan": "Semantic-only target on `autoload-apply`: expect non-zero exit naming the reason and the target file unchanged (content and mtime snapshot).",
+      "contextPrompt": "You are authoring tests for Task 1 of \"00155-harness-autoload-refusals-doctor-warning\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: If `autoload-apply` targets a file with a semantic reference but no marker or a path escaping the project root, then the system shall refuse with a non-zero exit naming the reason and shall write nothing.\n- AC2: When `sdw-config check` runs in a consumer project with no router reference in any candidate file, the system shall warn `autoload-not-configured` with the optional remediation and shall keep its exit code and all other findings unchanged.\n- AC3: The canonical snippet text shall exist in exactly one place under `skills/sdw-config/`, `consumer_agents_setup.md` shall link to it instead of carrying a second copy, and the routing-protocol summary duplicated there shall be removed or reduced to a link to the router.\n\nArchitectural Approach:\nGoal: Complete the consumer-facing safety, visibility, and documentation half of the optional harness autoload flow from parent spec 00145 (source issue 215), split 00145-b: make `autoload-apply` refusal paths explicit, surface the missing autoload hint in `sdw-config check`, keep the canonical snippet in one place, document the optional step in the install surfaces, and define the new vocabulary.\n\nTest Plan:\nSemantic-only target on `autoload-apply`: expect non-zero exit naming the reason and the target file unchanged (content and mtime snapshot)."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "00155-harness-autoload-refusals-doctor-warning — Core Logic & Foundation",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "scripts/build-site.cjs",
+        "skills/sdw-config/scripts/sdw_config.cjs",
+        "skills/sdw-router/references/consumer_agents_setup.md",
+        "docs/index.html",
+        "skills/sdw-config/SKILL.md",
+        "skills/sdw-rules/scripts/sdw_rules.cjs",
+        "templates/autoload-block.md",
+        "skills/sdw-doctor/references/checks.md",
+        "sdw-router/references/consumer_agents_setup.md",
+        "skills/sdw-spec/scripts/validate_spec.cjs",
+        ".sdw/specs/00155-harness-autoload-refusals-doctor-warning.md",
+        "skills/sdw-config/templates/autoload-block.md",
+        ".sdw/directory-structure.md",
+        ".cursor/rules/x.mdc",
+        "FEATURES.md",
+        "GLOSSARY.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: Complete the consumer-facing safety, visibility, and documentation half of the optional harness autoload flow from parent spec 00145 (source issue 215), split 00145-b: make `autoload-apply` refusal paths explicit, surface the missing autoload hint in `sdw-config check`, keep the canonical snippet in one place, document the optional step in the install surfaces, and define the new vocabulary.",
+      "testPlan": "Semantic-only target on `autoload-apply`: expect non-zero exit naming the reason and the target file unchanged (content and mtime snapshot).",
+      "contextPrompt": "You are implementing Task 1 for \"00155-harness-autoload-refusals-doctor-warning\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: If `autoload-apply` targets a file with a semantic reference but no marker or a path escaping the project root, then the system shall refuse with a non-zero exit naming the reason and shall write nothing.\n- AC2: When `sdw-config check` runs in a consumer project with no router reference in any candidate file, the system shall warn `autoload-not-configured` with the optional remediation and shall keep its exit code and all other findings unchanged.\n- AC3: The canonical snippet text shall exist in exactly one place under `skills/sdw-config/`, `consumer_agents_setup.md` shall link to it instead of carrying a second copy, and the routing-protocol summary duplicated there shall be removed or reduced to a link to the router.\n\nArchitectural Approach:\nGoal: Complete the consumer-facing safety, visibility, and documentation half of the optional harness autoload flow from parent spec 00145 (source issue 215), split 00145-b: make `autoload-apply` refusal paths explicit, surface the missing autoload hint in `sdw-config check`, keep the canonical snippet in one place, document the optional step in the install surfaces, and define the new vocabulary.\n\nTest Plan:\nSemantic-only target on `autoload-apply`: expect non-zero exit naming the reason and the target file unchanged (content and mtime snapshot)."
+    },
+    {
+      "id": "task-2-test",
+      "role": "test_author",
+      "title": "00155-harness-autoload-refusals-doctor-warning — Test Authoring (Workflows & Integration)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC4",
+        "AC5",
+        "AC6"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_config.test.cjs",
+        "tests/sdw_site.test.cjs",
+        "tests/sdw_site_interactions.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: Complete the consumer-facing safety, visibility, and documentation half of the optional harness autoload flow from parent spec 00145 (source issue 215), split 00145-b: make `autoload-apply` refusal paths explicit, surface the missing autoload hint in `sdw-config check`, keep the canonical snippet in one place, document the optional step in the install surfaces, and define the new vocabulary.",
+      "testPlan": "Semantic-only target on `autoload-apply`: expect non-zero exit naming the reason and the target file unchanged (content and mtime snapshot).",
+      "contextPrompt": "You are authoring tests for Task 2 of \"00155-harness-autoload-refusals-doctor-warning\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: The implementation shall update install documentation so the optional autoload step appears after `sdw-config init` and before `sdw-doctor check` in README Quickstart and section 5 `sdw-config` usage, the website install section, and the `FEATURES.md` `sdw-config` entry, and each mention shall state that skipping is supported.\n- AC5: The system shall add the terms \"harness instruction file\" and \"autoload block\" to `GLOSSARY.md` and shall keep `sdw-config` Tier 1 within its 120-line budget and zero runtime dependencies (Node 22 standard library only).\n- AC6: If skill descriptions change, then the system shall regenerate the website skills-data island with `node scripts/build-site.cjs` (never hand-edit it) and shall run `tests/sdw_site.test.cjs` and `tests/sdw_site_interactions.test.cjs` before delivery.\n\nArchitectural Approach:\nGoal: Complete the consumer-facing safety, visibility, and documentation half of the optional harness autoload flow from parent spec 00145 (source issue 215), split 00145-b: make `autoload-apply` refusal paths explicit, surface the missing autoload hint in `sdw-config check`, keep the canonical snippet in one place, document the optional step in the install surfaces, and define the new vocabulary.\n\nTest Plan:\nSemantic-only target on `autoload-apply`: expect non-zero exit naming the reason and the target file unchanged (content and mtime snapshot)."
+    },
+    {
+      "id": "task-2-impl",
+      "role": "implementation",
+      "title": "00155-harness-autoload-refusals-doctor-warning — Workflows & Integration",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC4",
+        "AC5",
+        "AC6"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "scripts/build-site.cjs",
+        "skills/sdw-config/scripts/sdw_config.cjs",
+        "skills/sdw-router/references/consumer_agents_setup.md",
+        "docs/index.html",
+        "skills/sdw-config/SKILL.md",
+        "skills/sdw-rules/scripts/sdw_rules.cjs",
+        "templates/autoload-block.md",
+        "skills/sdw-doctor/references/checks.md",
+        "sdw-router/references/consumer_agents_setup.md",
+        "skills/sdw-spec/scripts/validate_spec.cjs",
+        ".sdw/specs/00155-harness-autoload-refusals-doctor-warning.md",
+        "skills/sdw-config/templates/autoload-block.md",
+        ".sdw/directory-structure.md",
+        ".cursor/rules/x.mdc",
+        "FEATURES.md",
+        "GLOSSARY.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: Complete the consumer-facing safety, visibility, and documentation half of the optional harness autoload flow from parent spec 00145 (source issue 215), split 00145-b: make `autoload-apply` refusal paths explicit, surface the missing autoload hint in `sdw-config check`, keep the canonical snippet in one place, document the optional step in the install surfaces, and define the new vocabulary.",
+      "testPlan": "Semantic-only target on `autoload-apply`: expect non-zero exit naming the reason and the target file unchanged (content and mtime snapshot).",
+      "contextPrompt": "You are implementing Task 2 for \"00155-harness-autoload-refusals-doctor-warning\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: The implementation shall update install documentation so the optional autoload step appears after `sdw-config init` and before `sdw-doctor check` in README Quickstart and section 5 `sdw-config` usage, the website install section, and the `FEATURES.md` `sdw-config` entry, and each mention shall state that skipping is supported.\n- AC5: The system shall add the terms \"harness instruction file\" and \"autoload block\" to `GLOSSARY.md` and shall keep `sdw-config` Tier 1 within its 120-line budget and zero runtime dependencies (Node 22 standard library only).\n- AC6: If skill descriptions change, then the system shall regenerate the website skills-data island with `node scripts/build-site.cjs` (never hand-edit it) and shall run `tests/sdw_site.test.cjs` and `tests/sdw_site_interactions.test.cjs` before delivery.\n\nArchitectural Approach:\nGoal: Complete the consumer-facing safety, visibility, and documentation half of the optional harness autoload flow from parent spec 00145 (source issue 215), split 00145-b: make `autoload-apply` refusal paths explicit, surface the missing autoload hint in `sdw-config check`, keep the canonical snippet in one place, document the optional step in the install surfaces, and define the new vocabulary.\n\nTest Plan:\nSemantic-only target on `autoload-apply`: expect non-zero exit naming the reason and the target file unchanged (content and mtime snapshot)."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-15T17:36:18.181Z",
+      "completedAt": "2026-12-15T17:36:18.185Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-15T17:36:18.186Z",
+      "completedAt": "2026-12-15T17:36:18.198Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            "scripts/build-site.cjs",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "tests/sdw_config.test.cjs",
+            "skills/sdw-router/references/consumer_agents_setup.md",
+            "docs/index.html",
+            "skills/sdw-config/SKILL.md",
+            "skills/sdw-rules/scripts/sdw_rules.cjs",
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs",
+            "templates/autoload-block.md",
+            "skills/sdw-doctor/references/checks.md",
+            "sdw-router/references/consumer_agents_setup.md",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            ".sdw/specs/00155-harness-autoload-refusals-doctor-warning.md",
+            "skills/sdw-config/templates/autoload-block.md",
+            ".sdw/directory-structure.md",
+            ".cursor/rules/x.mdc"
+          ],
+          "architecturalApproach": "Goal: Complete the consumer-facing safety, visibility, and documentation half of the optional harness autoload flow from parent spec 00145 (source issue 215), split 00145-b: make `autoload-apply` refusal paths explicit, surface the missing autoload hint in `sdw-config check`, keep the canonical snippet in one place, document the optional step in the install surfaces, and define the new vocabulary.",
+          "testPlan": "Semantic-only target on `autoload-apply`: expect non-zero exit naming the reason and the target file unchanged (content and mtime snapshot)."
+        }
+      },
+      "artifact": ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/00155-harness-autoload-refusals-doctor-warning-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-15T17:36:18.200Z",
+      "completedAt": "2026-12-15T17:36:18.216Z",
+      "output": {
+        "complexity": {
+          "acCount": 6,
+          "touchpoints": [
+            "cli",
+            "state",
+            "pr",
+            "ui"
+          ],
+          "level": "standard",
+          "isComplex": false
+        },
+        "execMode": "sequential",
+        "taskCount": 2,
+        "totalTasks": 4,
+        "levels": [
+          [
+            "task-1-test",
+            "task-1-impl"
+          ],
+          [
+            "task-2-test",
+            "task-2-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": false,
+          "disjointPairs": [],
+          "overlappingPairs": [
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ]
+          ]
+        },
+        "taskFileDisjointness": {
+          "disjoint": false,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ],
+            [
+              "task-1-test",
+              "task-2-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-2-test"
+            ],
+            [
+              "task-2-test",
+              "task-2-impl"
+            ]
+          ],
+          "overlappingPairs": [
+            [
+              "task-1-test",
+              "task-2-test"
+            ],
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ]
+          ]
+        },
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00155-harness-autoload-refusals-doctor-warning — Test Authoring (Core Logic & Foundation)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_config.test.cjs",
+              "tests/sdw_site.test.cjs",
+              "tests/sdw_site_interactions.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: Complete the consumer-facing safety, visibility, and documentation half of the optional harness autoload flow from parent spec 00145 (source issue 215), split 00145-b: make `autoload-apply` refusal paths explicit, surface the missing autoload hint in `sdw-config check`, keep the canonical snippet in one place, document the optional step in the install surfaces, and define the new vocabulary.",
+            "testPlan": "Semantic-only target on `autoload-apply`: expect non-zero exit naming the reason and the target file unchanged (content and mtime snapshot).",
+            "contextPrompt": "You are authoring tests for Task 1 of \"00155-harness-autoload-refusals-doctor-warning\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: If `autoload-apply` targets a file with a semantic reference but no marker or a path escaping the project root, then the system shall refuse with a non-zero exit naming the reason and shall write nothing.\n- AC2: When `sdw-config check` runs in a consumer project with no router reference in any candidate file, the system shall warn `autoload-not-configured` with the optional remediation and shall keep its exit code and all other findings unchanged.\n- AC3: The canonical snippet text shall exist in exactly one place under `skills/sdw-config/`, `consumer_agents_setup.md` shall link to it instead of carrying a second copy, and the routing-protocol summary duplicated there shall be removed or reduced to a link to the router.\n\nArchitectural Approach:\nGoal: Complete the consumer-facing safety, visibility, and documentation half of the optional harness autoload flow from parent spec 00145 (source issue 215), split 00145-b: make `autoload-apply` refusal paths explicit, surface the missing autoload hint in `sdw-config check`, keep the canonical snippet in one place, document the optional step in the install surfaces, and define the new vocabulary.\n\nTest Plan:\nSemantic-only target on `autoload-apply`: expect non-zero exit naming the reason and the target file unchanged (content and mtime snapshot)."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00155-harness-autoload-refusals-doctor-warning — Core Logic & Foundation",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "scripts/build-site.cjs",
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              "skills/sdw-router/references/consumer_agents_setup.md",
+              "docs/index.html",
+              "skills/sdw-config/SKILL.md",
+              "skills/sdw-rules/scripts/sdw_rules.cjs",
+              "templates/autoload-block.md",
+              "skills/sdw-doctor/references/checks.md",
+              "sdw-router/references/consumer_agents_setup.md",
+              "skills/sdw-spec/scripts/validate_spec.cjs",
+              ".sdw/specs/00155-harness-autoload-refusals-doctor-warning.md",
+              "skills/sdw-config/templates/autoload-block.md",
+              ".sdw/directory-structure.md",
+              ".cursor/rules/x.mdc",
+              "FEATURES.md",
+              "GLOSSARY.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: Complete the consumer-facing safety, visibility, and documentation half of the optional harness autoload flow from parent spec 00145 (source issue 215), split 00145-b: make `autoload-apply` refusal paths explicit, surface the missing autoload hint in `sdw-config check`, keep the canonical snippet in one place, document the optional step in the install surfaces, and define the new vocabulary.",
+            "testPlan": "Semantic-only target on `autoload-apply`: expect non-zero exit naming the reason and the target file unchanged (content and mtime snapshot).",
+            "contextPrompt": "You are implementing Task 1 for \"00155-harness-autoload-refusals-doctor-warning\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: If `autoload-apply` targets a file with a semantic reference but no marker or a path escaping the project root, then the system shall refuse with a non-zero exit naming the reason and shall write nothing.\n- AC2: When `sdw-config check` runs in a consumer project with no router reference in any candidate file, the system shall warn `autoload-not-configured` with the optional remediation and shall keep its exit code and all other findings unchanged.\n- AC3: The canonical snippet text shall exist in exactly one place under `skills/sdw-config/`, `consumer_agents_setup.md` shall link to it instead of carrying a second copy, and the routing-protocol summary duplicated there shall be removed or reduced to a link to the router.\n\nArchitectural Approach:\nGoal: Complete the consumer-facing safety, visibility, and documentation half of the optional harness autoload flow from parent spec 00145 (source issue 215), split 00145-b: make `autoload-apply` refusal paths explicit, surface the missing autoload hint in `sdw-config check`, keep the canonical snippet in one place, document the optional step in the install surfaces, and define the new vocabulary.\n\nTest Plan:\nSemantic-only target on `autoload-apply`: expect non-zero exit naming the reason and the target file unchanged (content and mtime snapshot)."
+          },
+          {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00155-harness-autoload-refusals-doctor-warning — Test Authoring (Workflows & Integration)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_config.test.cjs",
+              "tests/sdw_site.test.cjs",
+              "tests/sdw_site_interactions.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: Complete the consumer-facing safety, visibility, and documentation half of the optional harness autoload flow from parent spec 00145 (source issue 215), split 00145-b: make `autoload-apply` refusal paths explicit, surface the missing autoload hint in `sdw-config check`, keep the canonical snippet in one place, document the optional step in the install surfaces, and define the new vocabulary.",
+            "testPlan": "Semantic-only target on `autoload-apply`: expect non-zero exit naming the reason and the target file unchanged (content and mtime snapshot).",
+            "contextPrompt": "You are authoring tests for Task 2 of \"00155-harness-autoload-refusals-doctor-warning\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: The implementation shall update install documentation so the optional autoload step appears after `sdw-config init` and before `sdw-doctor check` in README Quickstart and section 5 `sdw-config` usage, the website install section, and the `FEATURES.md` `sdw-config` entry, and each mention shall state that skipping is supported.\n- AC5: The system shall add the terms \"harness instruction file\" and \"autoload block\" to `GLOSSARY.md` and shall keep `sdw-config` Tier 1 within its 120-line budget and zero runtime dependencies (Node 22 standard library only).\n- AC6: If skill descriptions change, then the system shall regenerate the website skills-data island with `node scripts/build-site.cjs` (never hand-edit it) and shall run `tests/sdw_site.test.cjs` and `tests/sdw_site_interactions.test.cjs` before delivery.\n\nArchitectural Approach:\nGoal: Complete the consumer-facing safety, visibility, and documentation half of the optional harness autoload flow from parent spec 00145 (source issue 215), split 00145-b: make `autoload-apply` refusal paths explicit, surface the missing autoload hint in `sdw-config check`, keep the canonical snippet in one place, document the optional step in the install surfaces, and define the new vocabulary.\n\nTest Plan:\nSemantic-only target on `autoload-apply`: expect non-zero exit naming the reason and the target file unchanged (content and mtime snapshot)."
+          },
+          {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00155-harness-autoload-refusals-doctor-warning — Workflows & Integration",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "scripts/build-site.cjs",
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              "skills/sdw-router/references/consumer_agents_setup.md",
+              "docs/index.html",
+              "skills/sdw-config/SKILL.md",
+              "skills/sdw-rules/scripts/sdw_rules.cjs",
+              "templates/autoload-block.md",
+              "skills/sdw-doctor/references/checks.md",
+              "sdw-router/references/consumer_agents_setup.md",
+              "skills/sdw-spec/scripts/validate_spec.cjs",
+              ".sdw/specs/00155-harness-autoload-refusals-doctor-warning.md",
+              "skills/sdw-config/templates/autoload-block.md",
+              ".sdw/directory-structure.md",
+              ".cursor/rules/x.mdc",
+              "FEATURES.md",
+              "GLOSSARY.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: Complete the consumer-facing safety, visibility, and documentation half of the optional harness autoload flow from parent spec 00145 (source issue 215), split 00145-b: make `autoload-apply` refusal paths explicit, surface the missing autoload hint in `sdw-config check`, keep the canonical snippet in one place, document the optional step in the install surfaces, and define the new vocabulary.",
+            "testPlan": "Semantic-only target on `autoload-apply`: expect non-zero exit naming the reason and the target file unchanged (content and mtime snapshot).",
+            "contextPrompt": "You are implementing Task 2 for \"00155-harness-autoload-refusals-doctor-warning\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: The implementation shall update install documentation so the optional autoload step appears after `sdw-config init` and before `sdw-doctor check` in README Quickstart and section 5 `sdw-config` usage, the website install section, and the `FEATURES.md` `sdw-config` entry, and each mention shall state that skipping is supported.\n- AC5: The system shall add the terms \"harness instruction file\" and \"autoload block\" to `GLOSSARY.md` and shall keep `sdw-config` Tier 1 within its 120-line budget and zero runtime dependencies (Node 22 standard library only).\n- AC6: If skill descriptions change, then the system shall regenerate the website skills-data island with `node scripts/build-site.cjs` (never hand-edit it) and shall run `tests/sdw_site.test.cjs` and `tests/sdw_site_interactions.test.cjs` before delivery.\n\nArchitectural Approach:\nGoal: Complete the consumer-facing safety, visibility, and documentation half of the optional harness autoload flow from parent spec 00145 (source issue 215), split 00145-b: make `autoload-apply` refusal paths explicit, surface the missing autoload hint in `sdw-config check`, keep the canonical snippet in one place, document the optional step in the install surfaces, and define the new vocabulary.\n\nTest Plan:\nSemantic-only target on `autoload-apply`: expect non-zero exit naming the reason and the target file unchanged (content and mtime snapshot)."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/00155-harness-autoload-refusals-doctor-warning-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00155-harness-autoload-refusals-doctor-warning — Test Authoring (Core Logic & Foundation)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_config.test.cjs",
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: Complete the consumer-facing safety, visibility, and documentation half of the optional harness autoload flow from parent spec 00145 (source issue 215), split 00145-b: make `autoload-apply` refusal paths explicit, surface the missing autoload hint in `sdw-config check`, keep the canonical snippet in one place, document the optional step in the install surfaces, and define the new vocabulary.",
+          "testPlan": "Semantic-only target on `autoload-apply`: expect non-zero exit naming the reason and the target file unchanged (content and mtime snapshot).",
+          "contextPrompt": "You are authoring tests for Task 1 of \"00155-harness-autoload-refusals-doctor-warning\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: If `autoload-apply` targets a file with a semantic reference but no marker or a path escaping the project root, then the system shall refuse with a non-zero exit naming the reason and shall write nothing.\n- AC2: When `sdw-config check` runs in a consumer project with no router reference in any candidate file, the system shall warn `autoload-not-configured` with the optional remediation and shall keep its exit code and all other findings unchanged.\n- AC3: The canonical snippet text shall exist in exactly one place under `skills/sdw-config/`, `consumer_agents_setup.md` shall link to it instead of carrying a second copy, and the routing-protocol summary duplicated there shall be removed or reduced to a link to the router.\n\nArchitectural Approach:\nGoal: Complete the consumer-facing safety, visibility, and documentation half of the optional harness autoload flow from parent spec 00145 (source issue 215), split 00145-b: make `autoload-apply` refusal paths explicit, surface the missing autoload hint in `sdw-config check`, keep the canonical snippet in one place, document the optional step in the install surfaces, and define the new vocabulary.\n\nTest Plan:\nSemantic-only target on `autoload-apply`: expect non-zero exit naming the reason and the target file unchanged (content and mtime snapshot)."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00155-harness-autoload-refusals-doctor-warning — Core Logic & Foundation",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "scripts/build-site.cjs",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-router/references/consumer_agents_setup.md",
+            "docs/index.html",
+            "skills/sdw-config/SKILL.md",
+            "skills/sdw-rules/scripts/sdw_rules.cjs",
+            "templates/autoload-block.md",
+            "skills/sdw-doctor/references/checks.md",
+            "sdw-router/references/consumer_agents_setup.md",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            ".sdw/specs/00155-harness-autoload-refusals-doctor-warning.md",
+            "skills/sdw-config/templates/autoload-block.md",
+            ".sdw/directory-structure.md",
+            ".cursor/rules/x.mdc",
+            "FEATURES.md",
+            "GLOSSARY.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: Complete the consumer-facing safety, visibility, and documentation half of the optional harness autoload flow from parent spec 00145 (source issue 215), split 00145-b: make `autoload-apply` refusal paths explicit, surface the missing autoload hint in `sdw-config check`, keep the canonical snippet in one place, document the optional step in the install surfaces, and define the new vocabulary.",
+          "testPlan": "Semantic-only target on `autoload-apply`: expect non-zero exit naming the reason and the target file unchanged (content and mtime snapshot).",
+          "contextPrompt": "You are implementing Task 1 for \"00155-harness-autoload-refusals-doctor-warning\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: If `autoload-apply` targets a file with a semantic reference but no marker or a path escaping the project root, then the system shall refuse with a non-zero exit naming the reason and shall write nothing.\n- AC2: When `sdw-config check` runs in a consumer project with no router reference in any candidate file, the system shall warn `autoload-not-configured` with the optional remediation and shall keep its exit code and all other findings unchanged.\n- AC3: The canonical snippet text shall exist in exactly one place under `skills/sdw-config/`, `consumer_agents_setup.md` shall link to it instead of carrying a second copy, and the routing-protocol summary duplicated there shall be removed or reduced to a link to the router.\n\nArchitectural Approach:\nGoal: Complete the consumer-facing safety, visibility, and documentation half of the optional harness autoload flow from parent spec 00145 (source issue 215), split 00145-b: make `autoload-apply` refusal paths explicit, surface the missing autoload hint in `sdw-config check`, keep the canonical snippet in one place, document the optional step in the install surfaces, and define the new vocabulary.\n\nTest Plan:\nSemantic-only target on `autoload-apply`: expect non-zero exit naming the reason and the target file unchanged (content and mtime snapshot)."
+        },
+        {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00155-harness-autoload-refusals-doctor-warning — Test Authoring (Workflows & Integration)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_config.test.cjs",
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: Complete the consumer-facing safety, visibility, and documentation half of the optional harness autoload flow from parent spec 00145 (source issue 215), split 00145-b: make `autoload-apply` refusal paths explicit, surface the missing autoload hint in `sdw-config check`, keep the canonical snippet in one place, document the optional step in the install surfaces, and define the new vocabulary.",
+          "testPlan": "Semantic-only target on `autoload-apply`: expect non-zero exit naming the reason and the target file unchanged (content and mtime snapshot).",
+          "contextPrompt": "You are authoring tests for Task 2 of \"00155-harness-autoload-refusals-doctor-warning\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: The implementation shall update install documentation so the optional autoload step appears after `sdw-config init` and before `sdw-doctor check` in README Quickstart and section 5 `sdw-config` usage, the website install section, and the `FEATURES.md` `sdw-config` entry, and each mention shall state that skipping is supported.\n- AC5: The system shall add the terms \"harness instruction file\" and \"autoload block\" to `GLOSSARY.md` and shall keep `sdw-config` Tier 1 within its 120-line budget and zero runtime dependencies (Node 22 standard library only).\n- AC6: If skill descriptions change, then the system shall regenerate the website skills-data island with `node scripts/build-site.cjs` (never hand-edit it) and shall run `tests/sdw_site.test.cjs` and `tests/sdw_site_interactions.test.cjs` before delivery.\n\nArchitectural Approach:\nGoal: Complete the consumer-facing safety, visibility, and documentation half of the optional harness autoload flow from parent spec 00145 (source issue 215), split 00145-b: make `autoload-apply` refusal paths explicit, surface the missing autoload hint in `sdw-config check`, keep the canonical snippet in one place, document the optional step in the install surfaces, and define the new vocabulary.\n\nTest Plan:\nSemantic-only target on `autoload-apply`: expect non-zero exit naming the reason and the target file unchanged (content and mtime snapshot)."
+        },
+        {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00155-harness-autoload-refusals-doctor-warning — Workflows & Integration",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "scripts/build-site.cjs",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-router/references/consumer_agents_setup.md",
+            "docs/index.html",
+            "skills/sdw-config/SKILL.md",
+            "skills/sdw-rules/scripts/sdw_rules.cjs",
+            "templates/autoload-block.md",
+            "skills/sdw-doctor/references/checks.md",
+            "sdw-router/references/consumer_agents_setup.md",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            ".sdw/specs/00155-harness-autoload-refusals-doctor-warning.md",
+            "skills/sdw-config/templates/autoload-block.md",
+            ".sdw/directory-structure.md",
+            ".cursor/rules/x.mdc",
+            "FEATURES.md",
+            "GLOSSARY.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: Complete the consumer-facing safety, visibility, and documentation half of the optional harness autoload flow from parent spec 00145 (source issue 215), split 00145-b: make `autoload-apply` refusal paths explicit, surface the missing autoload hint in `sdw-config check`, keep the canonical snippet in one place, document the optional step in the install surfaces, and define the new vocabulary.",
+          "testPlan": "Semantic-only target on `autoload-apply`: expect non-zero exit naming the reason and the target file unchanged (content and mtime snapshot).",
+          "contextPrompt": "You are implementing Task 2 for \"00155-harness-autoload-refusals-doctor-warning\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: The implementation shall update install documentation so the optional autoload step appears after `sdw-config init` and before `sdw-doctor check` in README Quickstart and section 5 `sdw-config` usage, the website install section, and the `FEATURES.md` `sdw-config` entry, and each mention shall state that skipping is supported.\n- AC5: The system shall add the terms \"harness instruction file\" and \"autoload block\" to `GLOSSARY.md` and shall keep `sdw-config` Tier 1 within its 120-line budget and zero runtime dependencies (Node 22 standard library only).\n- AC6: If skill descriptions change, then the system shall regenerate the website skills-data island with `node scripts/build-site.cjs` (never hand-edit it) and shall run `tests/sdw_site.test.cjs` and `tests/sdw_site_interactions.test.cjs` before delivery.\n\nArchitectural Approach:\nGoal: Complete the consumer-facing safety, visibility, and documentation half of the optional harness autoload flow from parent spec 00145 (source issue 215), split 00145-b: make `autoload-apply` refusal paths explicit, surface the missing autoload hint in `sdw-config check`, keep the canonical snippet in one place, document the optional step in the install surfaces, and define the new vocabulary.\n\nTest Plan:\nSemantic-only target on `autoload-apply`: expect non-zero exit naming the reason and the target file unchanged (content and mtime snapshot)."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-15T18:02:53.498Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00155-harness-autoload-refusals-doctor-warning — Test Authoring (Core Logic & Foundation)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-15T17:36:27.829Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/muse-spark-1.3-contributor",
+            "effort": "xhigh",
+            "commitSha": "9fca4de36e8337f32118a93d42a8c1a994b031cd",
+            "checkpointTag": "sdw-checkpoint-run-1797356177251-00155-harness-autoload-refusal-task-1-test",
+            "filesChanged": [
+              "tests/sdw_config.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "Appended 10 test-only 00155 assertions to tests/sdw_config.test.cjs (+332 lines, no production changes): AC1 semantic/escape/absolute/unknown-flag/unresolved-skills refusals with reason naming and zero-write snapshots plus adversarial sequence and harness-named-consumer tests; AC2 autoload-not-configured warning with exact remediation and unchanged exit/findings plus upstream silence; AC3 single canonical snippet store and guide link/dedup. TDD-red holds: 7 fail as expected (unimplemented), 3 already satisfied (escape containment, upstream silence, store count).",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T17:42:08.120Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00155-harness-autoload-refusals-doctor-warning — Core Logic & Foundation",
+            "status": "completed",
+            "promptPath": ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-15T17:42:20.496Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/muse-ember-1.1-free",
+            "effort": "max",
+            "commitSha": "6af2a7f8c334fd5b48b3f5bb950a926cd035fbb7",
+            "checkpointTag": "sdw-checkpoint-run-1797356177251-00155-harness-autoload-refusal-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              "skills/sdw-router/references/consumer_agents_setup.md"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "AC1: cmdAutoloadApply now refuses semantic-only targets via the existing scanAutoloadCandidate (paired-marker precedence preserved for marker updates/idempotence), refuses unknown CLI flags collected by parseArgs (echoing the flag), and refuses unresolved skills roots (resolveSkillsRoot null or exists:false, fail-closed); every refusal prints 'refused:' naming file and cause, exits 1, and writes nothing, with the pre-existing outside-root/symlink containment check still running first. AC2: cmdCheck adds the warning-only 'autoload-not-configured: sdw-config autoload-plan (optional)' via the existing candidateReferencesRouter scan (same helper as the cmdInit hint), leaving valid, errors, checks, and exit code unchanged in pass and fail cases and staying silent upstream where semantic references exist. AC3: consumer_agents_setup.md links to the single canonical store skills/sdw-config/templates/autoload-block.md and to sdw-router/SKILL.md, dropping the copy-paste autoload block and duplicated routing-protocol summary while preserving the topology section ({skillsRoot}, Hybrid Mode) consumed by sdw_hybrid_mode tests. Invariants considered: paired-marker replacement and byte-identical rerun, lone-marker fallthrough to none, clean-file insert and missing-file creation, symlink/dangling containment precedence over semantic scan, failure-after-success byte identity, read-only untouched inputs, check exit/findings stability, and upstream silence. Sibling writers/consumers checked: cmdAutoloadPlan (read-only, untouched), cmdInit hint via candidateReferencesRouter, renderAutoloadSnippet single store, all 00157 cmdAutoloadApply CLI callers (local-skills fixtures), sdw_config_defaults check-warning consumer, and sdw_router/sdw_hybrid_mode guide consumers. Differential count: 00155 focused flipped 7 tests from fail to pass and 0 from pass to fail (3 pass/7 fail before, 10 pass/0 fail after); tests/sdw_config.test.cjs 76/76 and full suite 1842 pass/0 fail/1 skipped.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T17:47:32.841Z"
+          },
+          "task-2-test": {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00155-harness-autoload-refusals-doctor-warning — Test Authoring (Workflows & Integration)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/task-task-2-test.prompt.md",
+            "evidencePath": ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/task-task-2-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "sequence": 3,
+            "dispatchedAt": "2026-12-15T17:47:44.933Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/muse-spark-1.3-contributor",
+            "effort": "xhigh",
+            "commitSha": "11387fadf6bc221a442ed8a87e718462f43ef617",
+            "checkpointTag": "sdw-checkpoint-run-1797356177251-00155-harness-autoload-refusal-task-2-test",
+            "filesChanged": [
+              "tests/sdw_config.test.cjs",
+              "tests/sdw_site.test.cjs",
+              "tests/sdw_site_interactions.test.cjs"
+            ],
+            "acIds": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "summary": "Task-2 test authoring complete: 10 new tests asserting AC4 (install-docs order init -> optional autoload -> sdw-doctor check with skip support on all four surfaces), AC5 (glossary terms, Tier 1 120-line budget, zero runtime deps), AC6 (island regen via build-site.cjs, never hand-edited). TDD-red honest: 6 new order/glossary assertions fail until the implementation lands; 4 budget/deps/island guards pass now. Full suite 1853 tests: 1846 pass, 6 fail (all 6 are the new red tests), 1 skipped (AC14 manual).",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T17:55:13.401Z"
+          },
+          "task-2-impl": {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00155-harness-autoload-refusals-doctor-warning — Workflows & Integration",
+            "status": "completed",
+            "promptPath": ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/task-task-2-impl.prompt.md",
+            "evidencePath": ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/task-task-2-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "sequence": 4,
+            "dispatchedAt": "2026-12-15T17:55:25.471Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/muse-ember-1.1-free",
+            "effort": "max",
+            "commitSha": "8ce1314f1bcacf76acc84f6102d17e19056dabbd",
+            "checkpointTag": "sdw-checkpoint-run-1797356177251-00155-harness-autoload-refusal-task-2-impl",
+            "filesChanged": [
+              "README.md",
+              "FEATURES.md",
+              "GLOSSARY.md",
+              "docs/index.html"
+            ],
+            "acIds": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "summary": "AC4: added the optional autoload-plan step (read-only, apply only after confirmation, skipping supported) between sdw-config init and sdw-doctor check in README Quickstart and section 5 sdw-config usage (section 5 names sdw-doctor check as the next step inside the sdw-config section, which the test slice requires), in the FEATURES.md sdw-config entry (new Optional Session-Start Routing bullet after init), and as an install-command row in the docs/index.html install section. AC5: added Glossary rows for harness instruction file and autoload block in section 4 (Packaging & Environments), grounded in the existing sdw-config autoload-plan/apply contract; sdw-config Tier 1 (113 lines) and zero runtime deps left unchanged and verified. AC6: no skill description changed, so node scripts/build-site.cjs regenerated the island with no generated-region diff (never hand-edited) and both site test files pass in the focused and full runs. Invariants considered: install order init < autoload < sdw-doctor check with explicit skip wording on all four surfaces (test regexes match lowercase autoload-plan and sdw_doctor.cjs check forms), exact glossary term spelling, Tier 1 120-line budget, zero-dependency guard, and island-verbatim guard. Sibling writers/producers checked: sdw_config.cjs autoload-plan/autoload-apply (existing read-only plan producer, docs add no second snippet copy and invoke no apply), scripts/build-site.cjs (rewrites only generated catalog/island/version markers, preserving the hand-authored install section), README section 4 After-install block (left untouched, outside the AC4 named surfaces), FEATURES.md section 5 boundary, and docs/index.html FAQ/install neighbours. Docs-only change: no inference, mapping, parsing, or classification logic altered, so no differential/corpus check applies (diff count n/a). All runs used Node v22.23.5 with NODE_TEST_CONTEXT unset.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T18:00:15.326Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 158158,
+            "scope": "affected",
+            "fallbackReason": "shared-delta",
+            "selected": [],
+            "total": 120,
+            "selectorMs": 124
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00155-harness-autoload-refusals-doctor-warning — Test Authoring (Core Logic & Foundation)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-15T17:36:27.829Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/muse-spark-1.3-contributor",
+          "effort": "xhigh",
+          "commitSha": "9fca4de36e8337f32118a93d42a8c1a994b031cd",
+          "checkpointTag": "sdw-checkpoint-run-1797356177251-00155-harness-autoload-refusal-task-1-test",
+          "filesChanged": [
+            "tests/sdw_config.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "Appended 10 test-only 00155 assertions to tests/sdw_config.test.cjs (+332 lines, no production changes): AC1 semantic/escape/absolute/unknown-flag/unresolved-skills refusals with reason naming and zero-write snapshots plus adversarial sequence and harness-named-consumer tests; AC2 autoload-not-configured warning with exact remediation and unchanged exit/findings plus upstream silence; AC3 single canonical snippet store and guide link/dedup. TDD-red holds: 7 fail as expected (unimplemented), 3 already satisfied (escape containment, upstream silence, store count).",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T17:42:08.120Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00155-harness-autoload-refusals-doctor-warning — Core Logic & Foundation",
+          "status": "completed",
+          "promptPath": ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-15T17:42:20.496Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/muse-ember-1.1-free",
+          "effort": "max",
+          "commitSha": "6af2a7f8c334fd5b48b3f5bb950a926cd035fbb7",
+          "checkpointTag": "sdw-checkpoint-run-1797356177251-00155-harness-autoload-refusal-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-router/references/consumer_agents_setup.md"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "AC1: cmdAutoloadApply now refuses semantic-only targets via the existing scanAutoloadCandidate (paired-marker precedence preserved for marker updates/idempotence), refuses unknown CLI flags collected by parseArgs (echoing the flag), and refuses unresolved skills roots (resolveSkillsRoot null or exists:false, fail-closed); every refusal prints 'refused:' naming file and cause, exits 1, and writes nothing, with the pre-existing outside-root/symlink containment check still running first. AC2: cmdCheck adds the warning-only 'autoload-not-configured: sdw-config autoload-plan (optional)' via the existing candidateReferencesRouter scan (same helper as the cmdInit hint), leaving valid, errors, checks, and exit code unchanged in pass and fail cases and staying silent upstream where semantic references exist. AC3: consumer_agents_setup.md links to the single canonical store skills/sdw-config/templates/autoload-block.md and to sdw-router/SKILL.md, dropping the copy-paste autoload block and duplicated routing-protocol summary while preserving the topology section ({skillsRoot}, Hybrid Mode) consumed by sdw_hybrid_mode tests. Invariants considered: paired-marker replacement and byte-identical rerun, lone-marker fallthrough to none, clean-file insert and missing-file creation, symlink/dangling containment precedence over semantic scan, failure-after-success byte identity, read-only untouched inputs, check exit/findings stability, and upstream silence. Sibling writers/consumers checked: cmdAutoloadPlan (read-only, untouched), cmdInit hint via candidateReferencesRouter, renderAutoloadSnippet single store, all 00157 cmdAutoloadApply CLI callers (local-skills fixtures), sdw_config_defaults check-warning consumer, and sdw_router/sdw_hybrid_mode guide consumers. Differential count: 00155 focused flipped 7 tests from fail to pass and 0 from pass to fail (3 pass/7 fail before, 10 pass/0 fail after); tests/sdw_config.test.cjs 76/76 and full suite 1842 pass/0 fail/1 skipped.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T17:47:32.841Z"
+        },
+        "task-2-test": {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00155-harness-autoload-refusals-doctor-warning — Test Authoring (Workflows & Integration)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/task-task-2-test.prompt.md",
+          "evidencePath": ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/task-task-2-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "sequence": 3,
+          "dispatchedAt": "2026-12-15T17:47:44.933Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/muse-spark-1.3-contributor",
+          "effort": "xhigh",
+          "commitSha": "11387fadf6bc221a442ed8a87e718462f43ef617",
+          "checkpointTag": "sdw-checkpoint-run-1797356177251-00155-harness-autoload-refusal-task-2-test",
+          "filesChanged": [
+            "tests/sdw_config.test.cjs",
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs"
+          ],
+          "acIds": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "summary": "Task-2 test authoring complete: 10 new tests asserting AC4 (install-docs order init -> optional autoload -> sdw-doctor check with skip support on all four surfaces), AC5 (glossary terms, Tier 1 120-line budget, zero runtime deps), AC6 (island regen via build-site.cjs, never hand-edited). TDD-red honest: 6 new order/glossary assertions fail until the implementation lands; 4 budget/deps/island guards pass now. Full suite 1853 tests: 1846 pass, 6 fail (all 6 are the new red tests), 1 skipped (AC14 manual).",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T17:55:13.401Z"
+        },
+        "task-2-impl": {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00155-harness-autoload-refusals-doctor-warning — Workflows & Integration",
+          "status": "completed",
+          "promptPath": ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/task-task-2-impl.prompt.md",
+          "evidencePath": ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/task-task-2-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "sequence": 4,
+          "dispatchedAt": "2026-12-15T17:55:25.471Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/muse-ember-1.1-free",
+          "effort": "max",
+          "commitSha": "8ce1314f1bcacf76acc84f6102d17e19056dabbd",
+          "checkpointTag": "sdw-checkpoint-run-1797356177251-00155-harness-autoload-refusal-task-2-impl",
+          "filesChanged": [
+            "README.md",
+            "FEATURES.md",
+            "GLOSSARY.md",
+            "docs/index.html"
+          ],
+          "acIds": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "summary": "AC4: added the optional autoload-plan step (read-only, apply only after confirmation, skipping supported) between sdw-config init and sdw-doctor check in README Quickstart and section 5 sdw-config usage (section 5 names sdw-doctor check as the next step inside the sdw-config section, which the test slice requires), in the FEATURES.md sdw-config entry (new Optional Session-Start Routing bullet after init), and as an install-command row in the docs/index.html install section. AC5: added Glossary rows for harness instruction file and autoload block in section 4 (Packaging & Environments), grounded in the existing sdw-config autoload-plan/apply contract; sdw-config Tier 1 (113 lines) and zero runtime deps left unchanged and verified. AC6: no skill description changed, so node scripts/build-site.cjs regenerated the island with no generated-region diff (never hand-edited) and both site test files pass in the focused and full runs. Invariants considered: install order init < autoload < sdw-doctor check with explicit skip wording on all four surfaces (test regexes match lowercase autoload-plan and sdw_doctor.cjs check forms), exact glossary term spelling, Tier 1 120-line budget, zero-dependency guard, and island-verbatim guard. Sibling writers/producers checked: sdw_config.cjs autoload-plan/autoload-apply (existing read-only plan producer, docs add no second snippet copy and invoke no apply), scripts/build-site.cjs (rewrites only generated catalog/island/version markers, preserving the hand-authored install section), README section 4 After-install block (left untouched, outside the AC4 named surfaces), FEATURES.md section 5 boundary, and docs/index.html FAQ/install neighbours. Docs-only change: no inference, mapping, parsing, or classification logic altered, so no differential/corpus check applies (diff count n/a). All runs used Node v22.23.5 with NODE_TEST_CONTEXT unset.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T18:00:15.326Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 158158,
+          "scope": "affected",
+          "fallbackReason": "shared-delta",
+          "selected": [],
+          "total": 120,
+          "selectorMs": 124
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 4,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {},
+          "head": "11387fadf6bc221a442ed8a87e718462f43ef617"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-15T18:02:56.230Z",
+      "completedAt": "2026-12-15T18:03:44.400Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 9,
+        "totalAcs": 6,
+        "verifiedCount": 6,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "If `autoload-apply` targets a file with a semantic reference but no marker or a path escaping the project root, then the system shall refuse with a non-zero exit naming the reason and shall write nothing.",
+            "evidence": "skills/sdw-config/scripts/sdw_config.cjs:cmdAutoloadApply semantic/escape refusals"
+          },
+          {
+            "id": "AC2",
+            "text": "When `sdw-config check` runs in a consumer project with no router reference in any candidate file, the system shall warn `autoload-not-configured` with the optional remediation and shall keep its exit code and all other findings unchanged.",
+            "evidence": "skills/sdw-config/scripts/sdw_config.cjs:cmdCheck autoload-not-configured warning"
+          },
+          {
+            "id": "AC3",
+            "text": "The canonical snippet text shall exist in exactly one place under `skills/sdw-config/`, `consumer_agents_setup.md` shall link to it instead of carrying a second copy, and the routing-protocol summary duplicated there shall be removed or reduced to a link to the router.",
+            "evidence": "skills/sdw-router/references/consumer_agents_setup.md:22 links to skills/sdw-config/templates/autoload-block.md"
+          },
+          {
+            "id": "AC4",
+            "text": "The implementation shall update install documentation so the optional autoload step appears after `sdw-config init` and before `sdw-doctor check` in README Quickstart and section 5 `sdw-config` usage, the website install section, and the `FEATURES.md` `sdw-config` entry, and each mention shall state that skipping is supported.",
+            "evidence": "README.md Quickstart; README.md section 5; FEATURES.md sdw-config entry; docs/index.html install section"
+          },
+          {
+            "id": "AC5",
+            "text": "The system shall add the terms \"harness instruction file\" and \"autoload block\" to `GLOSSARY.md` and shall keep `sdw-config` Tier 1 within its 120-line budget and zero runtime dependencies (Node 22 standard library only).",
+            "evidence": "GLOSSARY.md harness instruction file/autoload block rows; skills/sdw-config/SKILL.md (113 lines)"
+          },
+          {
+            "id": "AC6",
+            "text": "If skill descriptions change, then the system shall regenerate the website skills-data island with `node scripts/build-site.cjs` (never hand-edit it) and shall run `tests/sdw_site.test.cjs` and `tests/sdw_site_interactions.test.cjs` before delivery.",
+            "evidence": "docs/index.html skills-data island verbatim sdw-config SKILL.md"
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          "FEATURES.md",
+          "GLOSSARY.md",
+          "README.md",
+          "docs/index.html",
+          "skills/sdw-config/scripts/sdw_config.cjs",
+          "skills/sdw-router/references/consumer_agents_setup.md",
+          "tests/sdw_config.test.cjs",
+          "tests/sdw_site.test.cjs",
+          "tests/sdw_site_interactions.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/muse-spark-1.3-contributor",
+          "provider": null,
+          "effort": "xhigh",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "All 6 ACs verified against diff and working tree on Node 22. sdw_config.test.cjs 83/83 pass; site suites 51 pass 1 skip; island verbatim match confirmed.",
+          "diffBytes": 44569,
+          "diffTruncated": false
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 9/10). 6/6 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-config/scripts/sdw_config.cjs:cmdAutoloadApply semantic/escape refusals"
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "skills/sdw-config/scripts/sdw_config.cjs:cmdCheck autoload-not-configured warning"
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "skills/sdw-router/references/consumer_agents_setup.md:22 links to skills/sdw-config/templates/autoload-block.md"
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": "README.md Quickstart; README.md section 5; FEATURES.md sdw-config entry; docs/index.html install section"
+            },
+            {
+              "id": "AC5",
+              "verdict": "verified",
+              "evidence": "GLOSSARY.md harness instruction file/autoload block rows; skills/sdw-config/SKILL.md (113 lines)"
+            },
+            {
+              "id": "AC6",
+              "verdict": "verified",
+              "evidence": "docs/index.html skills-data island verbatim sdw-config SKILL.md"
+            }
+          ],
+          "qualitativeFindings": {
+            "performance": "No hot paths touched; added scan/warning are single-pass conditionals on existing flows. No overhead concern.",
+            "quality": "Surgical, idiomatic additions: unknownFlags parse, skills-root resolution before scan, semantic refusal with file+line detail, check warning appended without touching validity. Tests pin exact refusal/warning contracts including mtime snapshots.",
+            "simplicity": "YAGNI-compliant; no new abstractions or modules, reuses scanAutoloadCandidate/candidateReferencesRouter and existing warning plumbing. No overengineering flags."
+          },
+          "notes": "All 6 ACs verified against diff and working tree on Node 22. sdw_config.test.cjs 83/83 pass; site suites 51 pass 1 skip; island verbatim match confirmed."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4",
+          "AC5",
+          "AC6"
+        ],
+        "judgedAt": "2026-12-15T18:03:44.398Z"
+      },
+      "artifact": ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/00155-harness-autoload-refusals-doctor-warning-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-15T18:03:44.828Z",
+      "completedAt": "2026-12-15T18:03:45.170Z",
+      "output": {
+        "deliveryCommit": "39a3278e17af031d3fc70f432299aaef4cc68a23",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [],
+        "summary": "Round 2 approves the updated diff. Independent probes on Node 22 confirmed: absolute --file inside --root exits 1 naming the absolute-path reason with zero writes (content, mtime, and tree snapshot unchanged); absolute --file outside --root exits 1 and creates nothing; relative --file AGENTS.md exits 0 and inserts the marker block; relative ../ escape, dangling symlink target, and symlinked directory parent all exit 1 naming outside root with nothing written outside or inside; rules-only and router-only semantic files both exit 1 with the paired sdw-router/sdw-rules wording and matched line numbers; paired marker block updates successfully. CR-001 accepted fixed (1d2bacc unconditional path.isAbsolute refusal plus test); CR-002 accepted fixed (diagnostic wording paired; rules-only test passes); CR-003 accepted fixed (README After install places optional autoload-plan between init and check with skip support). Targeted 00155 tests across sdw_config, sdw_site, and sdw_site_interactions passed 22/22; no regressions found.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 2,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": false,
+                "blockingCount": 1,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "absolute-path-accepted-despite-apply-refusal-contract",
+                    "file": "skills/sdw-config/scripts/sdw_config.cjs",
+                    "line": 2119,
+                    "evidence": "cmdAutoloadApply only checks isPathInside/isRealPathInside after path.resolve(targetRoot, fileArg), so an absolute --file that resolves inside --root passes. Reproduced on a fixture root with .agents/skills/{sdw-router,sdw-rules}: `node skills/sdw-config/scripts/sdw_config.cjs autoload-apply --file \"$root/AGENTS.md\" --root \"$root\"` exited 0 and printed `[sdw-config autoload-apply] /tmp/.../AGENTS.md: inserted (snippet: ... -> /tmp/.../.agents/skills/sdw-router/SKILL.md)`, modifying AGENTS.md with the marker block. Spec 00155 Step 2 and the parent apply contract require every absolute --file path to be refused with a non-zero exit naming the reason and zero writes; the added test only covers an absolute path outside --root.",
+                    "suggestedFix": "- const relPosix = normalizePath(fileArg.trim());\n- const targetAbs = path.resolve(targetRoot, fileArg.trim());\n+ const rawFile = fileArg.trim();\n+ if (path.isAbsolute(rawFile)) {\n+   console.error(`[sdw-config autoload-apply] refused: ${normalizePath(rawFile)} is an absolute path; --file requires a project-relative path`);\n+   return 1;\n+ }\n+ const relPosix = normalizePath(rawFile);\n+ const targetAbs = path.resolve(targetRoot, rawFile);",
+                    "otherLocations": [
+                      "tests/sdw_config.test.cjs:696"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "semantic-refusal-diagnostic-misnames-matched-skill",
+                    "file": "skills/sdw-config/scripts/sdw_config.cjs",
+                    "line": 2145,
+                    "evidence": "A fixture containing only `Load @.agents/skills/sdw-rules/SKILL.md` is refused with `[sdw-config autoload-apply] refused: AGENTS.md has a semantic sdw-router reference without an sdw-autoload marker (lines 3)`. scanAutoloadCandidate matched sdw-rules/SKILL.md via /sdw-(router|rules)\\/SKILL\\.md/ but the message hardcodes `sdw-router`, so the named reason misidentifies the referenced skill.",
+                    "suggestedFix": "-   console.error(`[sdw-config autoload-apply] refused: ${relPosix} has a semantic sdw-router reference without an sdw-autoload marker${lines}; refusing to edit hand-written guidance`);\n+   console.error(`[sdw-config autoload-apply] refused: ${relPosix} has a semantic sdw-router/sdw-rules reference without an sdw-autoload marker${lines}; refusing to edit hand-written guidance`);",
+                    "otherLocations": [],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-003",
+                    "defectClass": "install-doc-sync-missing-after-install-autoload-step",
+                    "file": "README.md",
+                    "line": 331,
+                    "evidence": "Spec 00155 Notes line 94 lists the README `After install` section in the implementation docs-sync checklist, but that section still shows only `init` followed by `sdw-config check`, `sdw-router scan`, and `sdw-doctor check` (lines 331-341) with no optional autoload step and no skip statement. Only Quickstart and section 5 were updated; AC4's four named surfaces do pass.",
+                    "suggestedFix": "- # Verify installation and workspace health\n+ # Optional session-start autoload: read-only plan (skipping is supported)\n+ node .agents/skills/sdw-config/scripts/sdw_config.cjs autoload-plan\n+ # Verify installation and workspace health",
+                    "otherLocations": [],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Independent review found one blocking apply-refusal gap: absolute --file paths resolving inside --root are accepted and written instead of refused, violating the spec 00155 Step 2 and parent apply contract (exact reproduction recorded). All other probed refusal cases (semantic-only with mtime/content snapshot, ../ escape, absolute outside root, five unknown-flag forms, unresolved skills root) exited non-zero with zero writes; check warning exit/finding invariance, JSON validity, and upstream silence passed; snippet single-source, glossary, Tier 1 budget (114 lines), zero deps, docs order in the four AC4 surfaces, island verbatim match, and both site/config suites passed. Two non-blocking infos note the sdw-rules diagnostic wording and the un-updated README After install checklist section."
+              },
+              "reportFile": ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/step-7-review-round-1.report.json"
+            },
+            {
+              "round": 2,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [],
+                "summary": "Round 2 approves the updated diff. Independent probes on Node 22 confirmed: absolute --file inside --root exits 1 naming the absolute-path reason with zero writes (content, mtime, and tree snapshot unchanged); absolute --file outside --root exits 1 and creates nothing; relative --file AGENTS.md exits 0 and inserts the marker block; relative ../ escape, dangling symlink target, and symlinked directory parent all exit 1 naming outside root with nothing written outside or inside; rules-only and router-only semantic files both exit 1 with the paired sdw-router/sdw-rules wording and matched line numbers; paired marker block updates successfully. CR-001 accepted fixed (1d2bacc unconditional path.isAbsolute refusal plus test); CR-002 accepted fixed (diagnostic wording paired; rules-only test passes); CR-003 accepted fixed (README After install places optional autoload-plan between init and check with skip support). Targeted 00155 tests across sdw_config, sdw_site, and sdw_site_interactions passed 22/22; no regressions found."
+              },
+              "reportFile": ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/step-7-review-round-2.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-15T18:19:20.345Z",
+      "completedAt": "2026-12-15T18:19:20.446Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00155-harness-autoload-refusals-doctor-warning): implement 00155-harness-autoload-refusals-doctor-warning",
+        "specSlug": "00155-harness-autoload-refusals-doctor-warning",
+        "head": "feature/00155-harness-autoload-refusals-doctor-warning",
+        "base": "master",
+        "baseCommit": "ade194c2eef78d1e17d38f7e16fa9c5855eea8cc",
+        "deliveryCommit": "39a3278e17af031d3fc70f432299aaef4cc68a23",
+        "score": 10,
+        "mode": "full",
+        "completedAt": "2026-12-15T18:13:08.923Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "245",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/245",
+          "head": "feature/00155-harness-autoload-refusals-doctor-warning",
+          "base": "develop",
+          "reused": false,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00155-harness-autoload-refusals-doctor-warning",
+        "branchingSync": {
+          "status": "synced",
+          "reason": null,
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-15T18:19:19.461Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 245,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 4681
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 2,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 6232,
+            "polls": 2
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "harnessReload": {
+    "previousSlug": "00157-autoload-apply-insertion-idempotence-and",
+    "changedFiles": [
+      "skills/sdw-config/SKILL.md",
+      "skills/sdw-config/scripts/sdw_config.cjs"
+    ],
+    "atHead": "ade194c2eef78d1e17d38f7e16fa9c5855eea8cc"
+  },
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "245",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/245",
+    "head": "feature/00155-harness-autoload-refusals-doctor-warning",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 245,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 4681
+  },
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/run-1797356177251-00155-harness-autoload-refusal.retro.md",
+    "reportJson": ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/run-1797356177251-00155-harness-autoload-refusal.retro.json",
+    "error": null,
+    "ranAt": "2026-12-15T18:19:20.460Z"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 2,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6232,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797356177251-00155-harness-autoload-refusal --root \"/home/jone/source/spec-driven-workflow\""
+}

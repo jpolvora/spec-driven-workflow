@@ -1,0 +1,24 @@
+{
+  "taskId": "task-2-test",
+  "status": "success",
+  "acIds": ["AC6", "AC7", "AC8", "AC9", "AC10", "AC11", "AC12"],
+  "filesChanged": ["tests/sdw_harness_adapters.test.cjs"],
+  "tests": [
+    {
+      "name": "node --check tests/sdw_harness_adapters.test.cjs: syntax check passed",
+      "status": "passed",
+      "command": "node --check tests/sdw_harness_adapters.test.cjs"
+    },
+    {
+      "name": "node --test tests/sdw_harness_adapters.test.cjs: 26 tests, 17 pass, 9 fail as expected pre-implementation (updated AC3/AC4/AC5/AC7 plus 00091 AC7, AC9, AC10, AC11, AC12 fail against the retired dispatch shapes and missing dsh modality/listings; 00091 AC6 detection-invariance and AC8 default guards pass)",
+      "status": "failed",
+      "command": "node --test tests/sdw_harness_adapters.test.cjs"
+    },
+    {
+      "name": "npm test: 784 tests, 775 pass, 9 fail (the same 9 designed harness failures; no other failures observed in this run)",
+      "status": "failed",
+      "command": "npm test"
+    }
+  ],
+  "summary": "Added failing 00091 AC6-AC12 tests (detection-only precedence invariance with dsh after antigravity, dsh readline confirmation modality, absent-harness auto default with scaffolded-config validation, FEATURES.md dsh/marker/refreshed-shape listings, opencode --variant and antigravity agy -p --effort refresh, claude -p and cursor agent -p --trust --force refresh, and shared prompt instruction embedding with shell-escaped quotes for every cli adapter) and updated the pre-existing antigravity, opencode, and claude-code dispatch tests to the refreshed contracts. No production code was modified and .sdw/config.json was not touched."
+}

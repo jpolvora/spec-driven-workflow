@@ -1,0 +1,33 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "silent-sync-failure-on-final-item",
+      "file": "skills/sdw-batch/scripts/batch_queue.cjs",
+      "line": 945,
+      "evidence": "Both merged paths only pause on a failed work-branch sync when a later queue item exists (`sync.status === 'failed' && hasNextItem`, resume line 945, completion line 1072), so when the awaited item is the last entry the item is marked `completed`, the manifest ends `completed`, and the batch exits 0 although `workBranchSync.status` is `failed`. Reproduced through the real CLI with a scratch repo (PR merged, `branching.workBranch: develop`, `integrationBranch: main`, an unowned dirty `base.txt`): resume printed only \"cleared awaiting_merge without re-executing its run\" (no sync-failure message), exited 0, and `queue[0].workBranchSync.reason` was \"working tree is dirty; refusing to switch branches\" while `develop` stayed at the pre-merge tip. This does not violate AC3 literally (no next feature branch is created in this batch), but spec Notes line 53 expects a non-fast-forwardable work branch to halt naming the branch, and the only trace of the failure is the manifest JSON.",
+      "suggestedFix": "Surface the failed sync even when no next item remains, e.g.:\n-      if (sync.status === 'failed' && hasNextItem) {\n+      if (sync.status === 'failed') {\n         item.status = 'awaiting_merge';\n...\n       }\nand let the operator resume after cleaning the tree, or at minimum emit a `say(...)` warning naming `sync.reason` and exit non-zero when the sync failed on the final item.",
+      "otherLocations": [
+        "skills/sdw-batch/scripts/batch_queue.cjs:1072"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "duplicated-sync-drops-push-key",
+      "file": "skills/sdw-batch/scripts/batch_queue.cjs",
+      "line": 768,
+      "evidence": "`syncWorkBranchAfterMerge` duplicates the post-merge sync that `sdw-ship-pr` already owns, but the copy omits the supported `branching.pushSyncedWorkBranch` option (schema default false; `sdw-ship-pr` pushes at skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:907). In a distinct-lane gitflow (`workBranch: develop`, `integrationBranch: main`) the batch fast-forwards local `develop` to the `origin/main` tip by `update-ref` (line 768) and never pushes, so local `develop` is ahead of `origin/develop`. The next delegated `sdw-run` activation runs `git fetch origin develop:develop` (skills/sdw-run/scripts/sdw_run.cjs:1368) because the checkout is left on the previous feature branch; the fetch is refused as non-fast-forward (reproduced in a scratch repo: `! [rejected] develop -> develop (non-fast-forward)`), activation returns 1, and the next item fails/halts. This repo's same-lane config (`workBranch == integrationBranch == develop`) is unaffected, and the same activation fetch can already fail on a locally-ahead work branch without this spec, so it is not introduced by AC3 for the configured lane; it is a fidelity gap against the sibling implementation and a surprise for consumers using distinct lanes with `pushSyncedWorkBranch`.",
+      "suggestedFix": "Reuse the ship-pr helper (export `syncWorkBranchAfterMerge` from skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs and call it here), or at least honor the option after the ref-only fast-forward:\n+  if (syncResult.ok && branching.pushSyncedWorkBranch) {\n+    const push = runGit(config, ['push', 'origin', workBranch]);\n+    if (!push.ok) return { status: 'failed', workBranch, integrationBranch, target: targetSha, reason: `fast-forward applied but push failed: ${push.stderr || push.stdout}` };\n+  }",
+      "otherLocations": [
+        "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:907",
+        "skills/sdw-run/scripts/sdw_run.cjs:1368",
+        ".sdw/config.schema.json:315"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Fresh-context round 4: no blocking findings. Round-3 CR-001 is fixed and verified end-to-end: the retro follow-up stage now runs before the `hasNextItem` decision on both merged paths, and a reproduction (dirty tree, queued high-severity retro candidate, gh reporting MERGED) leaves the item `awaiting_merge`, keeps the follow-up `pending`, and exits 1 naming the sync failure. Round-3 CR-002 (dead `state.reviewConvergence`) is removed. Production CLI reproductions with a stubbed `gh` confirm AC1/AC2/AC3/AC4/AC7: MERGED clears the item without re-execution and fast-forwards the work branch so the next base contains the merge; OPEN with recorded failing checks/threads/refused merge pauses with the PR number and each reason; autoMerge-disabled completion records `prNumber`/`prState`. AC6 is recorded at run-state top level (`pullRequest`, `merge` with requested/attempted/ok/reason, `reviewConvergence`, `branchingSync`) after `updateStepState` reload. Tests: `sdw_batch_awaiting_merge.test.cjs` 21/21 pass; full `npm test` 905 tests, 904 pass, 0 fail, 1 skipped. Spec authoring validation PASS (8 ACs); `sdw-rules doctor` PASS; registry/FEATURES counts match (65 completed, 15 archived). Remaining non-blocking notes: a failed work-branch sync on the final item completes silently (manifest-only evidence), and the batch's duplicated sync helper ignores `pushSyncedWorkBranch`, which can strand the next delegation in a distinct-lane gitflow."
+}

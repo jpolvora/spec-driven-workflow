@@ -1,0 +1,32 @@
+{
+  "taskId": "task-4-impl",
+  "status": "success",
+  "acIds": [
+    "AC8",
+    "AC9"
+  ],
+  "filesChanged": [],
+  "tests": [
+    {
+      "name": "sdw_00177 focused judge/review slim suite",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && unset NODE_TEST_CONTEXT && node --version && node --test tests/sdw_00177_judge_review_slim.test.cjs 2>&1 | tail -45",
+      "result": "exit 0; Node v22.23.5; 20 tests, 20 pass, 0 fail, 0 skipped (includes AC8 x3 fingerprint stability/tracked-edit/field-preservation and AC9 producer-to-consumer handoff)"
+    },
+    {
+      "name": "sdw_run.cjs syntax and clean-worktree check",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && unset NODE_TEST_CONTEXT && node --check skills/sdw-run/scripts/sdw_run.cjs && echo \"SYNTAX_OK\" && git status --short && echo \"GIT_CLEAN_CHECK_DONE\"",
+      "result": "exit 0; SYNTAX_OK; GIT_CLEAN_CHECK_DONE; git status --short empty (no edits by this task)"
+    },
+    {
+      "name": "full repository test suite (neighbor regression check)",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && unset NODE_TEST_CONTEXT && npm test 2>&1 | tail -25",
+      "result": "exit 0; 2357 tests, 2356 pass, 0 fail, 1 skipped (pre-existing skip, unrelated to this deliverable)"
+    }
+  ],
+  "summary": "Ordered-step deliverable was already satisfied before this task: task-3-impl (commit 10e14eb) added the read-only computeTreeFingerprint(targetRoot) helper in skills/sdw-run/scripts/sdw_run.cjs, recorded treeFingerprint on all three gates.test write paths in runVerificationGates (pass at line 1191, test failure at 1201, secret-leak failure at 1226), returned null on git/read failure or empty tracked set, and exported the helper. Verified against the producer contract: deterministic sha256 over sorted git ls-files -z tracked rel paths + NUL + working-tree bytes + NUL, no tree mutation; AC8 stability, tracked-edit change, field preservation, and AC9 real-fingerprint handoff all pass. No production edit was needed this task, so filesChanged is empty and no churn was invented. acIds is empty because no criteria are assigned to this task and AC1-AC9 are owned by other tasks; this task only verifies and does not claim them. Invariants considered: fingerprint producers/consumers (computeTreeFingerprint and gates.test records in sdw_run.cjs, gateReuse envelope in score_evaluator.cjs which spreads the gate object and stays fail-closed on absent or mismatched fingerprint, AC8/AC9 assertions in tests/sdw_00177_judge_review_slim.test.cjs); state writers at state.steps[4].gates (sdw_run.cjs lines 2834/2840/5542/5746 and state_manager.cjs recordGate); downstream readers of steps.4.gates (retro.cjs:728, retro_protocol.md:126, sandbox.cjs:422); ordering/selection metadata preserved unchanged (scope, fallbackReason, selected, total, selectorMs) with gate selection and AC7 turbo behavior untouched; legacy-data handling is additive-only with null as absent fingerprint, so no persisted-format migration. Sibling writers checked and left unmodified: score_evaluator.cjs (task-1-impl), review_evaluator.cjs and sdw_run.cjs (task-2-impl), sdw_run.cjs fingerprint producer (task-3-impl), sandbox.cjs gate records, and tests/sdw_00177_judge_review_slim.test.cjs (task-3-test). Differential diff count: N/A, no code change by this task; the earlier producer change was additive only with existing gate fields and selection/scoring behavior unchanged. No templates, rules, validator, test, or state files were edited by this task; task finish was not run per host instruction.",
+  "noChange": true,
+  "noChangeReason": "Ordered Step 1 deliverable (Step 4 tree-fingerprint producer recorded in gates.test) already satisfied by task-3-impl checkpoint 10e14eb; verified by tests/sdw_00177_judge_review_slim.test.cjs 20/20 and full npm test 2356 pass / 0 fail. coveredAcs expanded host-side to [AC8, AC9] because the planner assigns [] to ordered units, which deadlocks evidence validation (acIds must be non-empty yet within assigned set)."
+}

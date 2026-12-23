@@ -1,0 +1,19 @@
+{
+  "runId": "run-1797381848090-00170-turbo-guardrail-resoluti",
+  "iteration": 1,
+  "modifiedFiles": [
+    "tests/sdw_batch_turbo.test.cjs",
+    "tests/sdw_run_turbo.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_batch_turbo.test.cjs tests/sdw_run_turbo.test.cjs tests/sdw_config.test.cjs tests/sdw_config_defaults.test.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test --test-name-pattern=\"00170 zero limit\" tests/sdw_batch_turbo.test.cjs tests/sdw_run_turbo.test.cjs"
+    ]
+  },
+  "summary": "Added tests-only pins for the zero-limit policy (batch auto falls back to full for a 1-AC item at limit 0; unforced single-run --turbo refuses with 'limit 0' and the verdict reports acLimit 0 without clamping), verified green against current production behavior; re-audited neighboring writers/consumers resolveTurboGuardrailLimits in sdw_config.cjs, loadConfig/resolveBatchTurboDecision in batch_queue.cjs, and turboGuardrailLimitsOf/turboGuardrailVerdict/Step 3 refusal in sdw_run.cjs, and considered same-class shapes: explicit 0 for each limit key, clamp-to-1 regression, and positive-AC item at 0 AC limit (no out-of-fence gaps found)."
+}

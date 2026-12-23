@@ -1,0 +1,20 @@
+{
+  "modifiedFiles": [
+    "README.md",
+    "FEATURES.md",
+    "tests/sdw_batch_resume_reconcile.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001",
+    "CR-002"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --version && node --test tests/sdw_batch_resume_reconcile.test.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --test tests/sdw_batch.test.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; npm test"
+    ]
+  },
+  "summary": "CR-001: rewrote the README sdw-batch registry-skip sentence (and synced FEATURES.md Pause/Resume Continuity) to state the skip applies only with no open run, with paused/in_progress/completed runs resumed or reconciled and failed runs re-delegated; CR-002: added the already_implemented-plus-paused-run incident-shape regression test asserting resume:true delegation, completed status, and cleared skipReason, with no production code change needed."
+}

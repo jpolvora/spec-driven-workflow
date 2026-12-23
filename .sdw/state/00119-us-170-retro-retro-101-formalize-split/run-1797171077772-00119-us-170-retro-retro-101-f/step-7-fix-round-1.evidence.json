@@ -1,0 +1,21 @@
+{
+  "modifiedFiles": [
+    "skills/sdw-run/scripts/score_evaluator.cjs",
+    "skills/sdw-run/references/orchestrator_protocol.md",
+    "tests/sdw_split_judge_truncated_diff.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001",
+    "CR-002",
+    "CR-003"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; unset NODE_TEST_CONTEXT; node --test tests/sdw_split_judge_truncated_diff.test.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; unset NODE_TEST_CONTEXT; node --test tests/sdw_fresh_context_judge.test.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; unset NODE_TEST_CONTEXT; npm test"
+    ]
+  },
+  "summary": "CR-001: mergeSplitVerdicts now merges qualitativeFindings per dimension (union of trimmed dimension names in part order; differing non-empty strings join with ' | ', exact duplicates collapse, empty/null/missing dimensions contribute nothing, unknown dimensions preserved, no non-empty findings yields null, non-string values and empty dimension names fail closed with data null) instead of always discarding them as null. CR-002: the truncated-diff judge prompt no longer instructs the judge to perform host merge/dispatch work; it tells a supplementary fresh-context judge to judge only its supplied subset criteria/diff, state the split in notes, and explicitly not merge (merging attributed to the host), while keeping all pre-existing prompt assertions green. CR-003: orchestrator_protocol Step 5 now states the subset-diff file convention (step-5-judge-subset-<label>.criteria.txt/.diff.txt/.verdict.json beside the judge prompt) and a deterministic CLI anchor (node skills/sdw-run/scripts/score_evaluator.cjs merge --spec <specFile> --parts <a.json>,<b.json> --out <merged-verdict.json>; exit 0 written / 1 rejected no output / 2 usage-IO-JSON), proven by a spawned-process regression test. Post-fix re-audit re-checked neighboring producers/consumers: buildJudgePrompt (prompt producer), validateVerdict and both sdw_run.cjs consumers (command-judge path and score submit, which store validation.data incl. qualitativeFindings in state output.verdict), applyVerdict (score derivation, ignores findings), the sdw_run Step 5 prompt-file/test consumer, and the fresh-context judge test file; no other qualitativeFindings consumer exists in the repo. Shapes considered in the same-class sweep: both parts same dimension differing values (joined, order pinned both directions); identical duplicate values (collapsed); one part qualitativeFindings null, missing, or {}; dimension missing in one part; dimension present in only one part incl. unknown dimension (preserved); empty-string and whitespace-only dimension values alone (omitted) and beside a non-empty value in another part (carried); whitespace-padded dimension names/values (trimmed); no findings anywhere (null); malformed whole field as array/string (fail closed, pre-existing); numeric and array dimension values (fail closed, new); empty dimension name (fail closed, new); notes multiple/whitespace-only/null/missing (trimmed join after split marker, empties dropped); part scores divergent (0, 'bogus', 10) and legacy-missing (ignored, score derived round(verified/total*10)); verdict evidence/verdict whitespace and case (trimmed/normalized, criterion order); extra unknown top-level part fields and verdict-entry fields (dropped); overlap/missing/unknown/malformed entries and re-merge of an already merged verdict (fail closed, pre-existing); truncated vs non-truncated judge prompts; CLI valid merge, overlap exit 1 with no output, and usage exit 2. Memo step skipped explicitly: memo CLI absent from PATH on this host. Tests under Node v22.23.5: focused split-judge file 13/13 pass, fresh-context judge neighbor 14/14 pass, full suite npm test 1268 pass / 1 skipped / 0 fail (1269 tests)."
+}

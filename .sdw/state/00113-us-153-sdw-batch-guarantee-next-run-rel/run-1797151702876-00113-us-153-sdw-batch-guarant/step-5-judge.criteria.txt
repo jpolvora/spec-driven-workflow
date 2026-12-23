@@ -1,0 +1,5 @@
+- AC1: The system shall record a harness digest per batch delegation in the manifest.
+- AC2: The system shall detect harness-surface changes between a completed item and the next delegation and print a notice naming the previous slug and changed files.
+- AC3: The system shall record `harnessReload` on the next item and in its run state/Step 2 artifact; the batch and orchestrator protocols shall state the host reload obligation in host-driven mode.
+- AC4: The system shall emit no notice when the harness surface is unchanged between items.
+- AC5: The system shall pass the full test suite (`npm test` on Node 22), with tests covering changed-harness notice/record, unchanged silence, and a harness-changing fake item followed by a normal item.

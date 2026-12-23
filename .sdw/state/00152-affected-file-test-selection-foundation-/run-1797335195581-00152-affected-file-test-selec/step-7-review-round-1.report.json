@@ -1,0 +1,66 @@
+{
+  "passed": false,
+  "blockingCount": 4,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "step4-selector-missing-committed-delta",
+      "file": "skills/sdw-run/scripts/test_selection.cjs",
+      "line": 161,
+      "evidence": "computeChangedFiles() only reads uncommitted `git status --porcelain -z -uall` plus `git diff --name-only HEAD` (lines 142-168); it never accepts a base commit. Step 4 already commits task deltas via checkpointTask() in task finish (sdw_run.cjs:4412, before runVerificationGates at :4665) and in command mode for test_author checkpoints (sdw_run.cjs:2255, before gates at :2293). Repro probe: temp git repo with src/alpha.cjs + tests/alpha.test.cjs, baseline commit, then modify src/alpha.cjs and commit (simulating a task checkpoint), call sdwRun.runVerificationGates(tmp, config{testScope:'affected', affectedTestCommand:'node rec.cjs {files}', testCommand:'node full.cjs'}, {runAllTests:true}). Result: selector changed=[] and selectAffectedTests returns {mode:'affected', selected:[], total:2, fallbackReason:null}; Step 4 passes {files}='' to the affected command, records gates.test={status:'passed', scope:'affected', fallbackReason:null, selected:[], total:2}, runs no tests, and never runs full.cjs. This violates AC1 (selected tests from the changed delta) and AC2 / negative scenario (empty selection while production files changed must run full suite with a named fallback reason, never pass on empty selection).",
+      "suggestedFix": "- computeChangedFiles(root) uses git status + `git diff --name-only HEAD`\n+ computeChangedFiles(root, { baseCommit } = {}) includes `git diff --name-only ${baseCommit}..HEAD` when baseCommit is supplied, and selectAffectedTests treats a non-empty committed delta with an empty selection as empty-selection/full fallback\n- runVerificationGates(targetRoot, config, options) at sdw_run.cjs:883 passes no base\n+ pass state.baseCommit from cmdRun/task finish/resume call sites into runVerificationGates/selectAffectedTests so committed run deltas are visible to Step 4 selection",
+      "otherLocations": [
+        "skills/sdw-run/scripts/sdw_run.cjs:883",
+        "skills/sdw-run/scripts/sdw_run.cjs:886",
+        "skills/sdw-run/scripts/sdw_run.cjs:4412",
+        "skills/sdw-run/scripts/sdw_run.cjs:4665",
+        "skills/sdw-run/scripts/sdw_run.cjs:2293"
+      ],
+      "severity": "critical"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "review-fix-selection-failure-fail-open",
+      "file": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+      "line": 2163,
+      "evidence": "In resolveReviewFixTestCommand(), selector load failure (catch at line 2161) returns affectedCommand with raw changed files substituted into {files} (line 2163) instead of running the full testCommand with fallbackReason selector-error. Repro probe: same runShipPr fixture as the 00152-AC1 test (config scmProvider github, runAllTests true, testScope affected, affectedTestCommand 'node affected_check.cjs {files}', fake executor reports ` M src/alpha.cjs` after reviewFixCommand), with Module._load forced to throw for sdw-run/scripts/test_selection.cjs. Executed commands included `npm test`, `node fix_script.cjs`, and `node affected_check.cjs src/alpha.cjs` (raw production file path, not tests, and not full npm test). Sibling shape: listChangedPaths() errors are swallowed at lines 2156-2159, yielding changed=[] and an affected command with empty {files}. AC2 requires selector failure and empty-while-changed to run the full suite and record the named fallback reason.",
+      "suggestedFix": "- if (!selector || typeof selector.selectAffectedTests !== 'function') return affectedCommand.replace(/\\{files\\}/g, changed.map(file => shellQuote(file)).join(' '));\n+ if (!selector || typeof selector.selectAffectedTests !== 'function') { recordFallback('selector-error'); return testCommand; }\n- catch (e) {}\n+ catch (e) { recordFallback('selector-error'); return testCommand; }",
+      "otherLocations": [
+        "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:2156",
+        "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:2165",
+        "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:2323",
+        "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:2401"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "review-fix-manifest-not-recorded",
+      "file": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+      "line": 2171,
+      "evidence": "resolveReviewFixTestCommand() computes selection but returns only a command string; the selection manifest (per-test reasons, selected/total counts, selector duration, execution duration, fallback reason) is discarded. Repro probe: runShipPr fixture with 3 tests and fix delta ` M src/alpha.cjs`; executed command was `node affected_check.cjs tests/alpha.test.cjs` (affected path), and the returned report JSON contained none of `selected`, `total`, `selectorMs`, `fallbackReason`, or `scope`; only a log line exists on fallback. AC1 explicitly requires recording the selection manifest at every during-run gate wired by this foundation, including review-fix verification. Step 4 records it in gates.test and sandbox records it in facts.gates.test; this producer has no equivalent record.",
+      "suggestedFix": "- const reviewTestCommand = resolveReviewFixTestCommand(beforeReviewFix);\n+ const reviewTestSelection = resolveReviewFixTestCommand(beforeReviewFix);\n+ recordSelectionManifest(report.reviewConvergence, reviewTestSelection);\n- return affectedCommand.replace(...)\n+ return { command: affectedCommand.replace(...), manifest: { scope: 'affected', fallbackReason: null, selected: selection.selected, total: selection.total, selectorMs, durationMs } };\nReturn full testCommand with manifest { scope, fallbackReason, selected: [], total, selectorMs: 0 } on every fallback path.",
+      "otherLocations": [
+        "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:2147",
+        "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:2323",
+        "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:2401"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-004",
+      "defectClass": "sandbox-promote-full-tests-override-unwired",
+      "file": "skills/sdw-run/scripts/sandbox.cjs",
+      "line": 717,
+      "evidence": "resolvePromoteTestSelection() checks `ctx.fullTests === true || (ctx.state && ctx.state.verification && ctx.state.verification.fullTests === true)`, but evaluatePromotedResult's only caller finishEvaluation() constructs evalCtx without `state` or `fullTests` at both call sites (sandbox.cjs:1394-1397 and :1475-1478), and promoteSandbox's readRunState() state (line 1108) is never passed in. Repro probe: temp git repo with 3 tests, sandbox branch modifies only src/alpha.cjs, clone run state has `verification: { fullTests: true }`, config testScope 'affected' with distinct affectedTestCommand and testCommand. sandbox.promoteSandbox() returned ship-ready and ran affected `tests/alpha.test.cjs` (facts.gates.test fallbackReason null) instead of the full test command. Spec step 4 requires a recorded full-tests override in run state to be treated as full selection.",
+      "suggestedFix": "- finishEvaluation({ sourceRoot, cloneRoot, runId, slug, config, threshold, featureBranch, prePromoteTip, promotedCommit, sandboxTip })\n+ finishEvaluation({ sourceRoot, cloneRoot, runId, slug, config, threshold, featureBranch, prePromoteTip, promotedCommit, sandboxTip, state })\n(pass `state` at both finishEvaluation call sites so `ctx.state.verification.fullTests === true` is reachable)",
+      "otherLocations": [
+        "skills/sdw-run/scripts/sandbox.cjs:1303",
+        "skills/sdw-run/scripts/sandbox.cjs:1394",
+        "skills/sdw-run/scripts/sandbox.cjs:1475"
+      ],
+      "severity": "warning"
+    }
+  ],
+  "summary": "Blocked: 4 blocking findings (1 critical, 3 warning). Step 4 misses committed run deltas (task checkpoints) and passes an empty {files} affected command without full fallback; ship-pr review-fix fails open when the selector module or changed-path read fails and never records the AC1 selection manifest; sandbox promote's run-state full-tests override is unreachable because evalCtx omits state. Probes: 4 reproduction probes (all reproduced), targeted tests 45/45 pass under Node 22, sdw-config check pass, sdw-rules doctor pass, spec validator pass."
+}

@@ -1,0 +1,1398 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797616247916-00192-us-308-fix-sdw-run-stale",
+  "specSlug": "00192-us-308-fix-sdw-run-stale-prompt-contrac",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00192-us-308-fix-sdw-run-stale-prompt-contrac.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-18T17:50:48.880Z",
+  "updatedAt": "2026-12-18T19:12:09.122Z",
+  "baseCommit": "b6b4b58d7bd6ce949b0c309b14e31c5d0037e634",
+  "refineMode": false,
+  "mode": "full",
+  "turboForced": false,
+  "turboAuto": false,
+  "turboFallback": null,
+  "verification": {
+    "testScope": "affected",
+    "affectedTestCommandPresent": true,
+    "fullTests": false
+  },
+  "dag": {
+    "maxUnits": 5,
+    "maxAcsPerUnit": 8,
+    "maxFilesPerUnit": 5
+  },
+  "deliveryCommitCreated": true,
+  "branch": "feature/00192-us-308-fix-sdw-run-stale-prompt-contrac",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00192-us-308-fix-sdw-run-stale-prompt-contrac",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "synced",
+    "reason": null,
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-18T19:12:05.359Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "386d360f832b367f3da472ca0cef09d9763b42df",
+  "reviewCommit": "9f76f1d8f3d796197982f6faef34cc990c788f83",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "00192-us-308-fix-sdw-run-stale-prompt-contrac — Test Authoring (Core Logic & Foundation)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_step_artifacts.test.cjs",
+        "tests/sdw_run_implementation.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Before a task is dispatched, the orchestrator surfaces test files outside the task fence that already fail against earlier checkpoints on the branch, so stale assertions are reconciled by the host before a worker burns a round-trip discovering them.",
+      "testPlan": "Probe child process crashes or times out: recorded as `probe-error` warning (AC4); dispatch proceeds and the worker still owns its in-fence verification.",
+      "contextPrompt": "You are authoring tests for Task 1 of \"00192-us-308-fix-sdw-run-stale-prompt-contrac\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When the orchestrator dispatches a task, the system shall select candidate test files under `tests/` that reference by basename a non-test file changed since the run base commit, excluding files inside the dispatched task fence and files already changed since the base commit, sorted deterministically.\n- AC2: When between 1 and 10 candidates are selected, the orchestrator shall run them with `node --test` before dispatch and record failures in the envelope `outOfFenceTestReferences` field naming the file and failing test names, without blocking dispatch.\n- AC3: When more than 10 candidates are selected, the orchestrator shall record each candidate as skipped without running it at dispatch, and dispatch shall proceed.\n\nArchitectural Approach:\nBefore a task is dispatched, the orchestrator surfaces test files outside the task fence that already fail against earlier checkpoints on the branch, so stale assertions are reconciled by the host before a worker burns a round-trip discovering them.\n\nTest Plan:\nProbe child process crashes or times out: recorded as `probe-error` warning (AC4); dispatch proceeds and the worker still owns its in-fence verification."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "00192-us-308-fix-sdw-run-stale-prompt-contrac — Core Logic & Foundation",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-run/scripts/implementation_runner.cjs",
+        "skills/sdw-run/scripts/sdw_run.cjs",
+        "skills/sdw-spec/scripts/validate_spec.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Before a task is dispatched, the orchestrator surfaces test files outside the task fence that already fail against earlier checkpoints on the branch, so stale assertions are reconciled by the host before a worker burns a round-trip discovering them.",
+      "testPlan": "Probe child process crashes or times out: recorded as `probe-error` warning (AC4); dispatch proceeds and the worker still owns its in-fence verification.",
+      "contextPrompt": "You are implementing Task 1 for \"00192-us-308-fix-sdw-run-stale-prompt-contrac\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When the orchestrator dispatches a task, the system shall select candidate test files under `tests/` that reference by basename a non-test file changed since the run base commit, excluding files inside the dispatched task fence and files already changed since the base commit, sorted deterministically.\n- AC2: When between 1 and 10 candidates are selected, the orchestrator shall run them with `node --test` before dispatch and record failures in the envelope `outOfFenceTestReferences` field naming the file and failing test names, without blocking dispatch.\n- AC3: When more than 10 candidates are selected, the orchestrator shall record each candidate as skipped without running it at dispatch, and dispatch shall proceed.\n\nArchitectural Approach:\nBefore a task is dispatched, the orchestrator surfaces test files outside the task fence that already fail against earlier checkpoints on the branch, so stale assertions are reconciled by the host before a worker burns a round-trip discovering them.\n\nTest Plan:\nProbe child process crashes or times out: recorded as `probe-error` warning (AC4); dispatch proceeds and the worker still owns its in-fence verification."
+    },
+    {
+      "id": "task-2-test",
+      "role": "test_author",
+      "title": "00192-us-308-fix-sdw-run-stale-prompt-contrac — Test Authoring (Workflows & Integration)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC4",
+        "AC5"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_step_artifacts.test.cjs",
+        "tests/sdw_run_implementation.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Before a task is dispatched, the orchestrator surfaces test files outside the task fence that already fail against earlier checkpoints on the branch, so stale assertions are reconciled by the host before a worker burns a round-trip discovering them.",
+      "testPlan": "Probe child process crashes or times out: recorded as `probe-error` warning (AC4); dispatch proceeds and the worker still owns its in-fence verification.",
+      "contextPrompt": "You are authoring tests for Task 2 of \"00192-us-308-fix-sdw-run-stale-prompt-contrac\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: When no candidates are selected or the probe cannot run, the orchestrator shall proceed with dispatch unchanged, with probe errors recorded as warnings and never raised as dispatch failures.\n- AC5: The full `npm test` suite shall pass on Node 22.\n\nArchitectural Approach:\nBefore a task is dispatched, the orchestrator surfaces test files outside the task fence that already fail against earlier checkpoints on the branch, so stale assertions are reconciled by the host before a worker burns a round-trip discovering them.\n\nTest Plan:\nProbe child process crashes or times out: recorded as `probe-error` warning (AC4); dispatch proceeds and the worker still owns its in-fence verification."
+    },
+    {
+      "id": "task-2-impl",
+      "role": "implementation",
+      "title": "00192-us-308-fix-sdw-run-stale-prompt-contrac — Workflows & Integration",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC4",
+        "AC5"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-run/scripts/implementation_runner.cjs",
+        "skills/sdw-run/scripts/sdw_run.cjs",
+        "skills/sdw-spec/scripts/validate_spec.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Before a task is dispatched, the orchestrator surfaces test files outside the task fence that already fail against earlier checkpoints on the branch, so stale assertions are reconciled by the host before a worker burns a round-trip discovering them.",
+      "testPlan": "Probe child process crashes or times out: recorded as `probe-error` warning (AC4); dispatch proceeds and the worker still owns its in-fence verification.",
+      "contextPrompt": "You are implementing Task 2 for \"00192-us-308-fix-sdw-run-stale-prompt-contrac\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: When no candidates are selected or the probe cannot run, the orchestrator shall proceed with dispatch unchanged, with probe errors recorded as warnings and never raised as dispatch failures.\n- AC5: The full `npm test` suite shall pass on Node 22.\n\nArchitectural Approach:\nBefore a task is dispatched, the orchestrator surfaces test files outside the task fence that already fail against earlier checkpoints on the branch, so stale assertions are reconciled by the host before a worker burns a round-trip discovering them.\n\nTest Plan:\nProbe child process crashes or times out: recorded as `probe-error` warning (AC4); dispatch proceeds and the worker still owns its in-fence verification."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-18T17:50:48.889Z",
+      "completedAt": "2026-12-18T17:50:48.892Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-18T17:50:48.893Z",
+      "completedAt": "2026-12-18T17:50:56.357Z",
+      "output": {
+        "hasGaps": false,
+        "gaps": [],
+        "gapsResolved": [],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-run/scripts/implementation_runner.cjs",
+            "tests/sdw_step_artifacts.test.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "tests/sdw_run_implementation.test.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs"
+          ],
+          "architecturalApproach": "Before a task is dispatched, the orchestrator surfaces test files outside the task fence that already fail against earlier checkpoints on the branch, so stale assertions are reconciled by the host before a worker burns a round-trip discovering them.",
+          "testPlan": "Probe child process crashes or times out: recorded as `probe-error` warning (AC4); dispatch proceeds and the worker still owns its in-fence verification."
+        },
+        "advisory": {
+          "signals": [
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00040-sdw-branching-strategy",
+              "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00040-sdw-branching-strategy",
+              "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-batch",
+              "path": ".sdw/specs/constitution/area-sdw-batch.md",
+              "specSlug": "00039-sdw-batch-skill",
+              "snippet": "Current state sdw-batch coordinates a queue of specifications by delegating each item to sdw-run as an independent single-specification run; the batch only queues, waits, and records outcomes. run <specPath...> validates every specification path before creating anything, then writes the queue manifest at .sdw/state/bat"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-batch",
+              "path": ".sdw/specs/constitution/area-sdw-batch.md",
+              "specSlug": "00039-sdw-batch-skill",
+              "snippet": "Prefix Feature --- --- 00039 SDW Batch Skill — Multi-Spec Queue Delegating to Single sdw-orch Runs 00046 Unattended Batch Retro Follow-Up — Queued Specs From Retrospective Candidates 00095 fix: sdw-batch shall await pull-request convergence and merge before starting the next queued spec 00107 Retro RETRO-001: sdw-batch"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "scm",
+              "path": ".sdw/specs/constitution/area-scm.md",
+              "specSlug": "00012-scm-provider-selection",
+              "snippet": "Current state scm is the explicit source-control surface: one configured provider drives GitHub or Azure DevOps operations, repository automation runs through GitHub Actions, and imported tracker items close through the delivering pull request. scmProvider in .sdw/config.json selects the active provider ( github or azu"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "scm",
+              "path": ".sdw/specs/constitution/area-scm.md",
+              "specSlug": "00012-scm-provider-selection",
+              "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-spec",
+              "path": ".sdw/specs/constitution/area-sdw-spec.md",
+              "specSlug": "00002-sdw-spec-management",
+              "snippet": "Current state sdw-spec owns the specification lifecycle: authoring, validation, registry synchronization, status transitions, import, archival, and drift repair. init bootstraps {specsDir}/index.specs.md ; list shows registered specifications with statuses and validation health; sync reconciles the registry against on-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-spec",
+              "path": ".sdw/specs/constitution/area-sdw-spec.md",
+              "specSlug": "00002-sdw-spec-management",
+              "snippet": "Prefix Feature --- --- 00002 SDW Spec Management Skill 00038 SDW Spec Drift Repair 00077 Bugfix Specification Type and Router Intent Support 00082 sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes) 00131 sdw-spec import: synthesized acceptance criteria are"
+            }
+          ]
+        }
+      },
+      "artifact": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/00192-us-308-fix-sdw-run-stale-prompt-contrac-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-18T17:50:56.365Z",
+      "completedAt": "2026-12-18T17:50:56.379Z",
+      "output": {
+        "complexity": {
+          "acCount": 5,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "standard",
+          "isComplex": false
+        },
+        "execMode": "sequential",
+        "fallbackReason": "no-worktrees",
+        "taskCount": 2,
+        "totalTasks": 4,
+        "levels": [
+          [
+            "task-1-test",
+            "task-1-impl"
+          ],
+          [
+            "task-2-test",
+            "task-2-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": false,
+          "disjointPairs": [],
+          "overlappingPairs": [
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ]
+          ]
+        },
+        "taskFileDisjointness": {
+          "disjoint": false,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ],
+            [
+              "task-1-test",
+              "task-2-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-2-test"
+            ],
+            [
+              "task-2-test",
+              "task-2-impl"
+            ]
+          ],
+          "overlappingPairs": [
+            [
+              "task-1-test",
+              "task-2-test"
+            ],
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ]
+          ]
+        },
+        "exactFileCoverage": {
+          "exactFiles": [],
+          "entries": [],
+          "uncovered": [],
+          "note": "n/a: no Exact files declared"
+        },
+        "orderedStepCoverage": [],
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00192-us-308-fix-sdw-run-stale-prompt-contrac — Test Authoring (Core Logic & Foundation)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_step_artifacts.test.cjs",
+              "tests/sdw_run_implementation.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Before a task is dispatched, the orchestrator surfaces test files outside the task fence that already fail against earlier checkpoints on the branch, so stale assertions are reconciled by the host before a worker burns a round-trip discovering them.",
+            "testPlan": "Probe child process crashes or times out: recorded as `probe-error` warning (AC4); dispatch proceeds and the worker still owns its in-fence verification.",
+            "contextPrompt": "You are authoring tests for Task 1 of \"00192-us-308-fix-sdw-run-stale-prompt-contrac\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When the orchestrator dispatches a task, the system shall select candidate test files under `tests/` that reference by basename a non-test file changed since the run base commit, excluding files inside the dispatched task fence and files already changed since the base commit, sorted deterministically.\n- AC2: When between 1 and 10 candidates are selected, the orchestrator shall run them with `node --test` before dispatch and record failures in the envelope `outOfFenceTestReferences` field naming the file and failing test names, without blocking dispatch.\n- AC3: When more than 10 candidates are selected, the orchestrator shall record each candidate as skipped without running it at dispatch, and dispatch shall proceed.\n\nArchitectural Approach:\nBefore a task is dispatched, the orchestrator surfaces test files outside the task fence that already fail against earlier checkpoints on the branch, so stale assertions are reconciled by the host before a worker burns a round-trip discovering them.\n\nTest Plan:\nProbe child process crashes or times out: recorded as `probe-error` warning (AC4); dispatch proceeds and the worker still owns its in-fence verification."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00192-us-308-fix-sdw-run-stale-prompt-contrac — Core Logic & Foundation",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-run/scripts/implementation_runner.cjs",
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-spec/scripts/validate_spec.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Before a task is dispatched, the orchestrator surfaces test files outside the task fence that already fail against earlier checkpoints on the branch, so stale assertions are reconciled by the host before a worker burns a round-trip discovering them.",
+            "testPlan": "Probe child process crashes or times out: recorded as `probe-error` warning (AC4); dispatch proceeds and the worker still owns its in-fence verification.",
+            "contextPrompt": "You are implementing Task 1 for \"00192-us-308-fix-sdw-run-stale-prompt-contrac\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When the orchestrator dispatches a task, the system shall select candidate test files under `tests/` that reference by basename a non-test file changed since the run base commit, excluding files inside the dispatched task fence and files already changed since the base commit, sorted deterministically.\n- AC2: When between 1 and 10 candidates are selected, the orchestrator shall run them with `node --test` before dispatch and record failures in the envelope `outOfFenceTestReferences` field naming the file and failing test names, without blocking dispatch.\n- AC3: When more than 10 candidates are selected, the orchestrator shall record each candidate as skipped without running it at dispatch, and dispatch shall proceed.\n\nArchitectural Approach:\nBefore a task is dispatched, the orchestrator surfaces test files outside the task fence that already fail against earlier checkpoints on the branch, so stale assertions are reconciled by the host before a worker burns a round-trip discovering them.\n\nTest Plan:\nProbe child process crashes or times out: recorded as `probe-error` warning (AC4); dispatch proceeds and the worker still owns its in-fence verification."
+          },
+          {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00192-us-308-fix-sdw-run-stale-prompt-contrac — Test Authoring (Workflows & Integration)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC4",
+              "AC5"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_step_artifacts.test.cjs",
+              "tests/sdw_run_implementation.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Before a task is dispatched, the orchestrator surfaces test files outside the task fence that already fail against earlier checkpoints on the branch, so stale assertions are reconciled by the host before a worker burns a round-trip discovering them.",
+            "testPlan": "Probe child process crashes or times out: recorded as `probe-error` warning (AC4); dispatch proceeds and the worker still owns its in-fence verification.",
+            "contextPrompt": "You are authoring tests for Task 2 of \"00192-us-308-fix-sdw-run-stale-prompt-contrac\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: When no candidates are selected or the probe cannot run, the orchestrator shall proceed with dispatch unchanged, with probe errors recorded as warnings and never raised as dispatch failures.\n- AC5: The full `npm test` suite shall pass on Node 22.\n\nArchitectural Approach:\nBefore a task is dispatched, the orchestrator surfaces test files outside the task fence that already fail against earlier checkpoints on the branch, so stale assertions are reconciled by the host before a worker burns a round-trip discovering them.\n\nTest Plan:\nProbe child process crashes or times out: recorded as `probe-error` warning (AC4); dispatch proceeds and the worker still owns its in-fence verification."
+          },
+          {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00192-us-308-fix-sdw-run-stale-prompt-contrac — Workflows & Integration",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC4",
+              "AC5"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-run/scripts/implementation_runner.cjs",
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-spec/scripts/validate_spec.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Before a task is dispatched, the orchestrator surfaces test files outside the task fence that already fail against earlier checkpoints on the branch, so stale assertions are reconciled by the host before a worker burns a round-trip discovering them.",
+            "testPlan": "Probe child process crashes or times out: recorded as `probe-error` warning (AC4); dispatch proceeds and the worker still owns its in-fence verification.",
+            "contextPrompt": "You are implementing Task 2 for \"00192-us-308-fix-sdw-run-stale-prompt-contrac\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: When no candidates are selected or the probe cannot run, the orchestrator shall proceed with dispatch unchanged, with probe errors recorded as warnings and never raised as dispatch failures.\n- AC5: The full `npm test` suite shall pass on Node 22.\n\nArchitectural Approach:\nBefore a task is dispatched, the orchestrator surfaces test files outside the task fence that already fail against earlier checkpoints on the branch, so stale assertions are reconciled by the host before a worker burns a round-trip discovering them.\n\nTest Plan:\nProbe child process crashes or times out: recorded as `probe-error` warning (AC4); dispatch proceeds and the worker still owns its in-fence verification."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/00192-us-308-fix-sdw-run-stale-prompt-contrac-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00192-us-308-fix-sdw-run-stale-prompt-contrac — Test Authoring (Core Logic & Foundation)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_step_artifacts.test.cjs",
+            "tests/sdw_run_implementation.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Before a task is dispatched, the orchestrator surfaces test files outside the task fence that already fail against earlier checkpoints on the branch, so stale assertions are reconciled by the host before a worker burns a round-trip discovering them.",
+          "testPlan": "Probe child process crashes or times out: recorded as `probe-error` warning (AC4); dispatch proceeds and the worker still owns its in-fence verification.",
+          "contextPrompt": "You are authoring tests for Task 1 of \"00192-us-308-fix-sdw-run-stale-prompt-contrac\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When the orchestrator dispatches a task, the system shall select candidate test files under `tests/` that reference by basename a non-test file changed since the run base commit, excluding files inside the dispatched task fence and files already changed since the base commit, sorted deterministically.\n- AC2: When between 1 and 10 candidates are selected, the orchestrator shall run them with `node --test` before dispatch and record failures in the envelope `outOfFenceTestReferences` field naming the file and failing test names, without blocking dispatch.\n- AC3: When more than 10 candidates are selected, the orchestrator shall record each candidate as skipped without running it at dispatch, and dispatch shall proceed.\n\nArchitectural Approach:\nBefore a task is dispatched, the orchestrator surfaces test files outside the task fence that already fail against earlier checkpoints on the branch, so stale assertions are reconciled by the host before a worker burns a round-trip discovering them.\n\nTest Plan:\nProbe child process crashes or times out: recorded as `probe-error` warning (AC4); dispatch proceeds and the worker still owns its in-fence verification."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00192-us-308-fix-sdw-run-stale-prompt-contrac — Core Logic & Foundation",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-run/scripts/implementation_runner.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Before a task is dispatched, the orchestrator surfaces test files outside the task fence that already fail against earlier checkpoints on the branch, so stale assertions are reconciled by the host before a worker burns a round-trip discovering them.",
+          "testPlan": "Probe child process crashes or times out: recorded as `probe-error` warning (AC4); dispatch proceeds and the worker still owns its in-fence verification.",
+          "contextPrompt": "You are implementing Task 1 for \"00192-us-308-fix-sdw-run-stale-prompt-contrac\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When the orchestrator dispatches a task, the system shall select candidate test files under `tests/` that reference by basename a non-test file changed since the run base commit, excluding files inside the dispatched task fence and files already changed since the base commit, sorted deterministically.\n- AC2: When between 1 and 10 candidates are selected, the orchestrator shall run them with `node --test` before dispatch and record failures in the envelope `outOfFenceTestReferences` field naming the file and failing test names, without blocking dispatch.\n- AC3: When more than 10 candidates are selected, the orchestrator shall record each candidate as skipped without running it at dispatch, and dispatch shall proceed.\n\nArchitectural Approach:\nBefore a task is dispatched, the orchestrator surfaces test files outside the task fence that already fail against earlier checkpoints on the branch, so stale assertions are reconciled by the host before a worker burns a round-trip discovering them.\n\nTest Plan:\nProbe child process crashes or times out: recorded as `probe-error` warning (AC4); dispatch proceeds and the worker still owns its in-fence verification."
+        },
+        {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00192-us-308-fix-sdw-run-stale-prompt-contrac — Test Authoring (Workflows & Integration)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC4",
+            "AC5"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_step_artifacts.test.cjs",
+            "tests/sdw_run_implementation.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Before a task is dispatched, the orchestrator surfaces test files outside the task fence that already fail against earlier checkpoints on the branch, so stale assertions are reconciled by the host before a worker burns a round-trip discovering them.",
+          "testPlan": "Probe child process crashes or times out: recorded as `probe-error` warning (AC4); dispatch proceeds and the worker still owns its in-fence verification.",
+          "contextPrompt": "You are authoring tests for Task 2 of \"00192-us-308-fix-sdw-run-stale-prompt-contrac\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: When no candidates are selected or the probe cannot run, the orchestrator shall proceed with dispatch unchanged, with probe errors recorded as warnings and never raised as dispatch failures.\n- AC5: The full `npm test` suite shall pass on Node 22.\n\nArchitectural Approach:\nBefore a task is dispatched, the orchestrator surfaces test files outside the task fence that already fail against earlier checkpoints on the branch, so stale assertions are reconciled by the host before a worker burns a round-trip discovering them.\n\nTest Plan:\nProbe child process crashes or times out: recorded as `probe-error` warning (AC4); dispatch proceeds and the worker still owns its in-fence verification."
+        },
+        {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00192-us-308-fix-sdw-run-stale-prompt-contrac — Workflows & Integration",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC4",
+            "AC5"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-run/scripts/implementation_runner.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Before a task is dispatched, the orchestrator surfaces test files outside the task fence that already fail against earlier checkpoints on the branch, so stale assertions are reconciled by the host before a worker burns a round-trip discovering them.",
+          "testPlan": "Probe child process crashes or times out: recorded as `probe-error` warning (AC4); dispatch proceeds and the worker still owns its in-fence verification.",
+          "contextPrompt": "You are implementing Task 2 for \"00192-us-308-fix-sdw-run-stale-prompt-contrac\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: When no candidates are selected or the probe cannot run, the orchestrator shall proceed with dispatch unchanged, with probe errors recorded as warnings and never raised as dispatch failures.\n- AC5: The full `npm test` suite shall pass on Node 22.\n\nArchitectural Approach:\nBefore a task is dispatched, the orchestrator surfaces test files outside the task fence that already fail against earlier checkpoints on the branch, so stale assertions are reconciled by the host before a worker burns a round-trip discovering them.\n\nTest Plan:\nProbe child process crashes or times out: recorded as `probe-error` warning (AC4); dispatch proceeds and the worker still owns its in-fence verification."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-18T18:19:34.380Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00192-us-308-fix-sdw-run-stale-prompt-contrac — Test Authoring (Core Logic & Foundation)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-18T17:50:56.384Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/hy4-flash",
+            "effort": "default",
+            "requestedEffort": "default",
+            "effectiveEffort": "default",
+            "commitSha": "f45cad205bfd4ecbdac1c0c4fd82c7538050384f",
+            "checkpointTag": "sdw-checkpoint-run-1797616247916-00192-us-308-fix-sdw-run-stale-task-1-test",
+            "filesChanged": [
+              "tests/sdw_run_implementation.test.cjs",
+              "tests/sdw_step_artifacts.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "Authored 8 failing-first tests pinning AC1 (pure selectOutOfFenceTestCandidates selector: basename match, fence exclusion, already-changed exclusion, non-test-only basename sources, sorted/deduped output) and AC2/AC3 (dispatch envelope outOfFenceTestReferences: failed candidate records file + failing test name without blocking; >10 candidates recorded skipped-too-many and not run). Only the two in-fence test files were changed; both exact-file paths are modified, so no waivers and no no-change completion apply. All new tests are red for the intended reason (helper/field not implemented yet); the implementer must turn them green via production code.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-18T17:55:06.926Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00192-us-308-fix-sdw-run-stale-prompt-contrac — Core Logic & Foundation",
+            "status": "completed",
+            "promptPath": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-18T17:55:07.052Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/hy4-flash",
+            "effort": "default",
+            "requestedEffort": "default",
+            "effectiveEffort": "default",
+            "commitSha": "dbab3487ebe6af237e1a09e7c53c2f763abdbba9",
+            "checkpointTag": "sdw-checkpoint-run-1797616247916-00192-us-308-fix-sdw-run-stale-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-run/scripts/sdw_run.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "Added exported pure selectOutOfFenceTestCandidates plus a shared probeOutOfFenceTests in skills/sdw-run/scripts/sdw_run.cjs; the probe reads committed baseCommit..HEAD changes, caps at 10 candidates (>10 recorded skipped-too-many without running), runs 1-10 candidates with node --test using a child env stripped of NODE_TEST_CONTEXT and NODE_TEST_NAME_PATTERN, records only failed/probe-error entries with failing test names, and attaches outOfFenceTestReferences at both the dispatchNextTask envelope loop and the cmdResume re-dispatch site without blocking dispatch. Invariants considered: pure selector; one shared producer for both envelope sites; lexicographic sort and dedupe; committed checkpoint delta only (no working-tree dirt); missing base tolerates to no candidates; passing candidates omitted; warnings never fail dispatch. Sibling writers/consumers checked by grep: state_manager.cjs (baseCommit), implementation_runner.cjs (envelope/prompt producer), test_selection.cjs (isTestFile, discoverTestFiles, computeChangedFiles), evidence_validator.cjs and dag_planner.cjs (testPatterns/targetFiles); none writes outOfFenceTestReferences. Differential corpus check over four in-repo production-basename cases against an independent AC1 transcription produced a diff count of 0.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-18T18:02:26.049Z"
+          },
+          "task-2-test": {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00192-us-308-fix-sdw-run-stale-prompt-contrac — Test Authoring (Workflows & Integration)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/task-task-2-test.prompt.md",
+            "evidencePath": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/task-task-2-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "sequence": 3,
+            "dispatchedAt": "2026-12-18T18:02:26.177Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/hy4-flash",
+            "effort": "default",
+            "requestedEffort": "default",
+            "effectiveEffort": "default",
+            "commitSha": "3f3000c70f51bd03034305efe04c62a517f08e91",
+            "checkpointTag": "sdw-checkpoint-run-1797616247916-00192-us-308-fix-sdw-run-stale-task-2-test",
+            "filesChanged": [
+              "tests/sdw_run_implementation.test.cjs"
+            ],
+            "acIds": [
+              "AC4",
+              "AC5"
+            ],
+            "summary": "Added five AC4 tests to tests/sdw_run_implementation.test.cjs pinning the non-blocking probe paths: no checkpoint delta, missing base, unresolvable base, probe spawn failure recorded as a probe-error warning, and repeated dispatch re-probing without blocking. Tests green against the delivered implementation and red under a require-time mutation that removes the warning field; full npm test suite passes on Node 22 for AC5.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-18T18:09:55.692Z"
+          },
+          "task-2-impl": {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00192-us-308-fix-sdw-run-stale-prompt-contrac — Workflows & Integration",
+            "status": "completed",
+            "promptPath": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/task-task-2-impl.prompt.md",
+            "evidencePath": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/task-task-2-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "sequence": 4,
+            "dispatchedAt": "2026-12-18T18:09:55.831Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/hy4-flash",
+            "effort": "default",
+            "requestedEffort": "default",
+            "effectiveEffort": "default",
+            "commitSha": "3f3000c70f51bd03034305efe04c62a517f08e91",
+            "checkpointTag": null,
+            "filesChanged": [],
+            "acIds": [
+              "AC4",
+              "AC5"
+            ],
+            "summary": "No production change was required: AC4 (non-blocking out-of-fence probe fallbacks, probe-error warnings, no dispatch failures) was already implemented in baseline by task-1-impl, and AC5 (full npm test on Node 22) passes. Invariants considered: one shared probe producer feeds both dispatch envelope sites (task-next ~5128, resume ~6018); selectOutOfFenceTestCandidates is the sole selector and is exported; outOfFenceTestReferences is consumed only by tests and is attached only when non-empty so no-candidate dispatch stays unchanged; candidate ordering is lexicographic and checkpoint delta uses git diff baseCommit..HEAD; child env strips NODE_TEST_CONTEXT/NODE_TEST_NAME_PATTERN; legacy runs with missing/unresolvable base select nothing. Sibling dispatch-envelope writers checked: only the two probe call sites, printDispatchEnvelope merely prints. No mapping/parsing/classification logic changed, so the differential diff count is 0 (not applicable).",
+            "evidenceStatus": "success",
+            "noChange": true,
+            "noChangeReason": "AC4 and AC5 are already satisfied by the baseline: task-1-impl (dbab348) added the shared probe and all non-blocking fallbacks, and task-2-test (3f3000c) added AC4/AC5 tests that pass against it. Focused suite 39/39 green and full npm test 2447 pass / 1 skipped / 0 fail on Node 22. No production change required.",
+            "completedAt": "2026-12-18T18:15:45.013Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 229120,
+            "scope": "affected",
+            "fallbackReason": "shared-delta",
+            "selected": [],
+            "total": 164,
+            "selectorMs": 263,
+            "treeFingerprint": "389240e0cc030a7c57002e1d31214e123610b1b411440d5739b6c754233f5c55",
+            "treeHash": "8ed13ff5c35cf3420c3af520bc3fc9e22320d9e9c7e7127208cce19c880c7d7d",
+            "head": "3f3000c70f51bd03034305efe04c62a517f08e91",
+            "recordedAt": "2026-12-18T18:19:34.371Z",
+            "gateRecordFile": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac.gate-record.json"
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00192-us-308-fix-sdw-run-stale-prompt-contrac — Test Authoring (Core Logic & Foundation)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-18T17:50:56.384Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/hy4-flash",
+          "effort": "default",
+          "requestedEffort": "default",
+          "effectiveEffort": "default",
+          "commitSha": "f45cad205bfd4ecbdac1c0c4fd82c7538050384f",
+          "checkpointTag": "sdw-checkpoint-run-1797616247916-00192-us-308-fix-sdw-run-stale-task-1-test",
+          "filesChanged": [
+            "tests/sdw_run_implementation.test.cjs",
+            "tests/sdw_step_artifacts.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "Authored 8 failing-first tests pinning AC1 (pure selectOutOfFenceTestCandidates selector: basename match, fence exclusion, already-changed exclusion, non-test-only basename sources, sorted/deduped output) and AC2/AC3 (dispatch envelope outOfFenceTestReferences: failed candidate records file + failing test name without blocking; >10 candidates recorded skipped-too-many and not run). Only the two in-fence test files were changed; both exact-file paths are modified, so no waivers and no no-change completion apply. All new tests are red for the intended reason (helper/field not implemented yet); the implementer must turn them green via production code.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-18T17:55:06.926Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00192-us-308-fix-sdw-run-stale-prompt-contrac — Core Logic & Foundation",
+          "status": "completed",
+          "promptPath": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-18T17:55:07.052Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/hy4-flash",
+          "effort": "default",
+          "requestedEffort": "default",
+          "effectiveEffort": "default",
+          "commitSha": "dbab3487ebe6af237e1a09e7c53c2f763abdbba9",
+          "checkpointTag": "sdw-checkpoint-run-1797616247916-00192-us-308-fix-sdw-run-stale-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-run/scripts/sdw_run.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "Added exported pure selectOutOfFenceTestCandidates plus a shared probeOutOfFenceTests in skills/sdw-run/scripts/sdw_run.cjs; the probe reads committed baseCommit..HEAD changes, caps at 10 candidates (>10 recorded skipped-too-many without running), runs 1-10 candidates with node --test using a child env stripped of NODE_TEST_CONTEXT and NODE_TEST_NAME_PATTERN, records only failed/probe-error entries with failing test names, and attaches outOfFenceTestReferences at both the dispatchNextTask envelope loop and the cmdResume re-dispatch site without blocking dispatch. Invariants considered: pure selector; one shared producer for both envelope sites; lexicographic sort and dedupe; committed checkpoint delta only (no working-tree dirt); missing base tolerates to no candidates; passing candidates omitted; warnings never fail dispatch. Sibling writers/consumers checked by grep: state_manager.cjs (baseCommit), implementation_runner.cjs (envelope/prompt producer), test_selection.cjs (isTestFile, discoverTestFiles, computeChangedFiles), evidence_validator.cjs and dag_planner.cjs (testPatterns/targetFiles); none writes outOfFenceTestReferences. Differential corpus check over four in-repo production-basename cases against an independent AC1 transcription produced a diff count of 0.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-18T18:02:26.049Z"
+        },
+        "task-2-test": {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00192-us-308-fix-sdw-run-stale-prompt-contrac — Test Authoring (Workflows & Integration)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/task-task-2-test.prompt.md",
+          "evidencePath": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/task-task-2-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "sequence": 3,
+          "dispatchedAt": "2026-12-18T18:02:26.177Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/hy4-flash",
+          "effort": "default",
+          "requestedEffort": "default",
+          "effectiveEffort": "default",
+          "commitSha": "3f3000c70f51bd03034305efe04c62a517f08e91",
+          "checkpointTag": "sdw-checkpoint-run-1797616247916-00192-us-308-fix-sdw-run-stale-task-2-test",
+          "filesChanged": [
+            "tests/sdw_run_implementation.test.cjs"
+          ],
+          "acIds": [
+            "AC4",
+            "AC5"
+          ],
+          "summary": "Added five AC4 tests to tests/sdw_run_implementation.test.cjs pinning the non-blocking probe paths: no checkpoint delta, missing base, unresolvable base, probe spawn failure recorded as a probe-error warning, and repeated dispatch re-probing without blocking. Tests green against the delivered implementation and red under a require-time mutation that removes the warning field; full npm test suite passes on Node 22 for AC5.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-18T18:09:55.692Z"
+        },
+        "task-2-impl": {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00192-us-308-fix-sdw-run-stale-prompt-contrac — Workflows & Integration",
+          "status": "completed",
+          "promptPath": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/task-task-2-impl.prompt.md",
+          "evidencePath": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/task-task-2-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "sequence": 4,
+          "dispatchedAt": "2026-12-18T18:09:55.831Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/hy4-flash",
+          "effort": "default",
+          "requestedEffort": "default",
+          "effectiveEffort": "default",
+          "commitSha": "3f3000c70f51bd03034305efe04c62a517f08e91",
+          "checkpointTag": null,
+          "filesChanged": [],
+          "acIds": [
+            "AC4",
+            "AC5"
+          ],
+          "summary": "No production change was required: AC4 (non-blocking out-of-fence probe fallbacks, probe-error warnings, no dispatch failures) was already implemented in baseline by task-1-impl, and AC5 (full npm test on Node 22) passes. Invariants considered: one shared probe producer feeds both dispatch envelope sites (task-next ~5128, resume ~6018); selectOutOfFenceTestCandidates is the sole selector and is exported; outOfFenceTestReferences is consumed only by tests and is attached only when non-empty so no-candidate dispatch stays unchanged; candidate ordering is lexicographic and checkpoint delta uses git diff baseCommit..HEAD; child env strips NODE_TEST_CONTEXT/NODE_TEST_NAME_PATTERN; legacy runs with missing/unresolvable base select nothing. Sibling dispatch-envelope writers checked: only the two probe call sites, printDispatchEnvelope merely prints. No mapping/parsing/classification logic changed, so the differential diff count is 0 (not applicable).",
+          "evidenceStatus": "success",
+          "noChange": true,
+          "noChangeReason": "AC4 and AC5 are already satisfied by the baseline: task-1-impl (dbab348) added the shared probe and all non-blocking fallbacks, and task-2-test (3f3000c) added AC4/AC5 tests that pass against it. Focused suite 39/39 green and full npm test 2447 pass / 1 skipped / 0 fail on Node 22. No production change required.",
+          "completedAt": "2026-12-18T18:15:45.013Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 229120,
+          "scope": "affected",
+          "fallbackReason": "shared-delta",
+          "selected": [],
+          "total": 164,
+          "selectorMs": 263,
+          "treeFingerprint": "389240e0cc030a7c57002e1d31214e123610b1b411440d5739b6c754233f5c55",
+          "treeHash": "8ed13ff5c35cf3420c3af520bc3fc9e22320d9e9c7e7127208cce19c880c7d7d",
+          "head": "3f3000c70f51bd03034305efe04c62a517f08e91",
+          "recordedAt": "2026-12-18T18:19:34.371Z",
+          "gateRecordFile": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac.gate-record.json"
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "activeTaskIds": [],
+        "sequence": 4,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [
+            ".sdw/specs/index.specs.md"
+          ],
+          "hashes": {
+            ".sdw/specs/index.specs.md": "f6fa6494e7a2c484b360fb9c09e6cb946ab8114a2b5b792d27bc6f76a21f1571"
+          },
+          "head": "3f3000c70f51bd03034305efe04c62a517f08e91"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-18T18:19:38.935Z",
+      "completedAt": "2026-12-18T18:24:18.355Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 9,
+        "totalAcs": 5,
+        "verifiedCount": 5,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "When the orchestrator dispatches a task, the system shall select candidate test files under `tests/` that reference by basename a non-test file changed since the run base commit, excluding files inside the dispatched task fence and files already changed since the base commit, sorted deterministically.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4660-4686 selectOutOfFenceTestCandidates: basenames taken only from changed non-test files, candidates from tests/** excluding task fence and changed-since-base sets, deduplicated and lexicographically sorted; probe feeds committed `git diff base..HEAD` at :4688-4702 and :4724-4730; pinned by 5 AC1 tests in tests/sdw_run_implementation.test.cjs and the read-only fixture test in tests/sdw_step_artifacts.test.cjs (all pass on Node 22)"
+          },
+          {
+            "id": "AC2",
+            "text": "When between 1 and 10 candidates are selected, the orchestrator shall run them with `node --test` before dispatch and record failures in the envelope `outOfFenceTestReferences` field naming the file and failing test names, without blocking dispatch.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4734-4766 runs 1-10 candidates via spawnSync(process.execPath, ['--test', file]) with NODE_TEST_CONTEXT removed, records {file,status:'failed',failures:[TAP test names]} entries; attached to the envelope at :5128-5133 (task-next) and :6018-6023 (resume) without altering the ok result; pinned by tests/sdw_run_implementation.test.cjs 00192 AC2 test"
+          },
+          {
+            "id": "AC3",
+            "text": "When more than 10 candidates are selected, the orchestrator shall record each candidate as skipped without running it at dispatch, and dispatch shall proceed.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4735-4737 returns every candidate as {file,status:'skipped-too-many',failures:[]} and never spawns a child when candidates.length > OUT_OF_FENCE_PROBE_CAP (10); dispatch proceeds unchanged; pinned by tests/sdw_run_implementation.test.cjs 00192 AC3 test (11 candidates, no marker file written)"
+          },
+          {
+            "id": "AC4",
+            "text": "When no candidates are selected or the probe cannot run, the orchestrator shall proceed with dispatch unchanged, with probe errors recorded as warnings and never raised as dispatch failures.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4720-4733 returns [] for a missing base or a failing git step, and :4744-4759 records child spawn/timeout errors as non-blocking 'probe-error' warning entries; no code path raises a dispatch failure. Pinned by 6 AC4 tests in tests/sdw_run_implementation.test.cjs (no delta, missing base, unresolvable base, broken child binary, repeated dispatch)"
+          },
+          {
+            "id": "AC5",
+            "text": "The full `npm test` suite shall pass on Node 22.",
+            "evidence": "Step 4 gate record: passed on the identical tree (164 tests, 229120 ms). Targeted rerun on Node 22 (v22.23.5) of tests/sdw_run_implementation.test.cjs + tests/sdw_step_artifacts.test.cjs: 54/54 pass, 0 fail; full npm test not rerun per the judge contract"
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          ".sdw/specs/index.specs.md",
+          "skills/sdw-run/scripts/sdw_run.cjs",
+          "tests/sdw_run_implementation.test.cjs",
+          "tests/sdw_step_artifacts.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/subq-savant-1.4-free",
+          "provider": null,
+          "effort": "high",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "All five ACs verified, score 10. Verdict written to .sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/step-5-judge.verdict.json. Targeted affected suites on Node 22: 54/54 pass (13/13 new 00192 tests); full suite not rerun because the Step 4 gate passed on the identical tree.",
+          "diffBytes": 29246,
+          "diffTruncated": false
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 9/10). 5/5 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4660-4686 selectOutOfFenceTestCandidates: basenames taken only from changed non-test files, candidates from tests/** excluding task fence and changed-since-base sets, deduplicated and lexicographically sorted; probe feeds committed `git diff base..HEAD` at :4688-4702 and :4724-4730; pinned by 5 AC1 tests in tests/sdw_run_implementation.test.cjs and the read-only fixture test in tests/sdw_step_artifacts.test.cjs (all pass on Node 22)"
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4734-4766 runs 1-10 candidates via spawnSync(process.execPath, ['--test', file]) with NODE_TEST_CONTEXT removed, records {file,status:'failed',failures:[TAP test names]} entries; attached to the envelope at :5128-5133 (task-next) and :6018-6023 (resume) without altering the ok result; pinned by tests/sdw_run_implementation.test.cjs 00192 AC2 test"
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4735-4737 returns every candidate as {file,status:'skipped-too-many',failures:[]} and never spawns a child when candidates.length > OUT_OF_FENCE_PROBE_CAP (10); dispatch proceeds unchanged; pinned by tests/sdw_run_implementation.test.cjs 00192 AC3 test (11 candidates, no marker file written)"
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4720-4733 returns [] for a missing base or a failing git step, and :4744-4759 records child spawn/timeout errors as non-blocking 'probe-error' warning entries; no code path raises a dispatch failure. Pinned by 6 AC4 tests in tests/sdw_run_implementation.test.cjs (no delta, missing base, unresolvable base, broken child binary, repeated dispatch)"
+            },
+            {
+              "id": "AC5",
+              "verdict": "verified",
+              "evidence": "Step 4 gate record: passed on the identical tree (164 tests, 229120 ms). Targeted rerun on Node 22 (v22.23.5) of tests/sdw_run_implementation.test.cjs + tests/sdw_step_artifacts.test.cjs: 54/54 pass, 0 fail; full npm test not rerun per the judge contract"
+            }
+          ],
+          "qualitativeFindings": {
+            "quality": "Correct and warning-only: the shared probe is wired into both envelope sites and no throw path escapes dispatch. TAP name extraction is heuristic (column-0 `not ok` lines only) but falls back to the exit code, so a failure is always recorded. Minor gap: a git-step failure is swallowed with no warning entry, so an un-runnable probe is only visible as an absent field; the spec's invariants tolerate a missing/unresolvable base as 'select no candidates'.",
+            "simplicity": "YAGNI-compliant: no new config keys, no new module, small pure helpers and two local constants. normalizeOutOfFenceRel and the committed-only git diff duplicate internals of test_selection.cjs, justified because testSelection.computeChangedFiles folds in working-tree dirt that the spec explicitly forbids.",
+            "performance": "Bounded by the 10-candidate cap and a 30s per-file timeout; probing is skipped entirely without a base commit or candidates. At most 10 sequential synchronous child runs per dispatched envelope, which the spec's cap decision explicitly accepts; the repo walk is one pass per dispatch."
+          },
+          "notes": "All five ACs verified, score 10. Verdict written to .sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/step-5-judge.verdict.json. Targeted affected suites on Node 22: 54/54 pass (13/13 new 00192 tests); full suite not rerun because the Step 4 gate passed on the identical tree."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4",
+          "AC5"
+        ],
+        "judgedAt": "2026-12-18T18:24:18.353Z"
+      },
+      "artifact": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/00192-us-308-fix-sdw-run-stale-prompt-contrac-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-18T18:24:18.752Z",
+      "completedAt": "2026-12-18T18:24:19.034Z",
+      "output": {
+        "deliveryCommit": "386d360f832b367f3da472ca0cef09d9763b42df",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [],
+        "summary": "Round 2 re-review of fix commit 9f76f1d: CR-001 (signal-terminated probe classified as probe-error) and CR-002 (indented nested TAP names captured) are both addressed. Pure selector, shared probe wiring at both dispatch sites, cap/skip behavior, missing-base tolerance, and spawn-error warnings all match spec AC1-AC4 and invariants. Full npm test passes on Node 22 (2449 pass, 0 fail, 1 skip); spec validator passes (5 ACs). No new defects found.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 2,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": false,
+                "blockingCount": 2,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "probe-crash-misclassified-as-test-failure",
+                    "file": "skills/sdw-run/scripts/sdw_run.cjs",
+                    "line": 4760,
+                    "evidence": "In probeOutOfFenceTests, after the proc.error check the code only tests proc.status === 0. A child terminated by a signal (e.g. process.abort()/SIGSEGV) yields status null with error undefined and a non-null signal, so it falls through and is recorded as status 'failed' with 'test process exited with code null' instead of 'probe-error'. This contradicts the spec negative scenario (probe child crash -> probe-error warning) and misreports a crash as an assertion failure.",
+                    "suggestedFix": "-    if (proc.status === 0) continue;\n+    if (proc.signal) {\n+      references.push({ file, status: 'probe-error', failures: [`child terminated by signal ${proc.signal}`] });\n+      continue;\n+    }\n+    if (proc.status === 0) continue;",
+                    "otherLocations": [],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "tap-nested-failure-names-not-captured",
+                    "file": "skills/sdw-run/scripts/sdw_run.cjs",
+                    "line": 4706,
+                    "evidence": "failedTestNames uses /^not ok \\d+\\s+-\\s+(.+)$/gm, which only matches lines starting at column 0. Node's TAP output indents nested (subtest) failures (e.g. '    not ok 1 - inner fail'), so those failing test names are never extracted and the entry's failures list omits them (falling back to the generic exit-code message when no top-level failure exists).",
+                    "suggestedFix": "-  const re = /^not ok \\d+\\s+-\\s+(.+)$/gm;\n+  const re = /^\\s*not ok \\d+\\s+-\\s+(.+)$/gm;",
+                    "otherLocations": [],
+                    "severity": "warning"
+                  }
+                ],
+                "summary": "Two warning-level defects in the pre-dispatch probe: signal-terminated (crashed) child processes are recorded as 'failed' instead of 'probe-error', and the TAP parser misses indented nested failing test names. Selection, cap, and dispatch wiring match the spec."
+              },
+              "reportFile": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/step-7-review-round-1.report.json"
+            },
+            {
+              "round": 2,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [],
+                "summary": "Round 2 re-review of fix commit 9f76f1d: CR-001 (signal-terminated probe classified as probe-error) and CR-002 (indented nested TAP names captured) are both addressed. Pure selector, shared probe wiring at both dispatch sites, cap/skip behavior, missing-base tolerance, and spawn-error warnings all match spec AC1-AC4 and invariants. Full npm test passes on Node 22 (2449 pass, 0 fail, 1 skip); spec validator passes (5 ACs). No new defects found."
+              },
+              "reportFile": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/step-7-review-round-2.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-18T19:12:08.813Z",
+      "completedAt": "2026-12-18T19:12:08.927Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00192-us-308-fix-sdw-run-stale-prompt-contrac): implement 00192-us-308-fix-sdw-run-stale-prompt-contrac",
+        "specSlug": "00192-us-308-fix-sdw-run-stale-prompt-contrac",
+        "head": "feature/00192-us-308-fix-sdw-run-stale-prompt-contrac",
+        "base": "master",
+        "baseCommit": "b6b4b58d7bd6ce949b0c309b14e31c5d0037e634",
+        "deliveryCommit": "386d360f832b367f3da472ca0cef09d9763b42df",
+        "score": 10,
+        "mode": "full",
+        "completedAt": "2026-12-18T19:07:29.231Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "310",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/310",
+          "head": "feature/00192-us-308-fix-sdw-run-stale-prompt-contrac",
+          "base": "develop",
+          "reused": true,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00192-us-308-fix-sdw-run-stale-prompt-contrac",
+        "branchingSync": {
+          "status": "synced",
+          "reason": null,
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-18T19:12:05.359Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 310,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 6807,
+          "branchCleanup": {
+            "enabled": true,
+            "remoteDeleted": true,
+            "localDeleted": false,
+            "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00192-us-308-fix-sdw-run-stale-prompt-contrac\nerror: branch 'feature/00192-us-308-fix-sdw-run-stale-prompt-contrac' not found\n"
+          }
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 1,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 665,
+            "polls": 1
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "enableParallelDAG": true,
+  "parallelDag": {
+    "enabled": true,
+    "execMode": "sequential",
+    "fallbackReason": "no-worktrees"
+  },
+  "worktreeDecision": {
+    "effective": false,
+    "source": "parallel-dag",
+    "fallbackReason": "no-worktrees"
+  },
+  "harnessReload": {
+    "previousSlug": "00191-us-307-fix-sdw-run-command-mode-prompt",
+    "changedFiles": [
+      "skills/sdw-run/scripts/implementation_runner.cjs"
+    ],
+    "atHead": "b6b4b58d7bd6ce949b0c309b14e31c5d0037e634"
+  },
+  "step2": {
+    "advisory": {
+      "signals": [
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00040-sdw-branching-strategy",
+          "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00040-sdw-branching-strategy",
+          "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-batch",
+          "path": ".sdw/specs/constitution/area-sdw-batch.md",
+          "specSlug": "00039-sdw-batch-skill",
+          "snippet": "Current state sdw-batch coordinates a queue of specifications by delegating each item to sdw-run as an independent single-specification run; the batch only queues, waits, and records outcomes. run <specPath...> validates every specification path before creating anything, then writes the queue manifest at .sdw/state/bat"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-batch",
+          "path": ".sdw/specs/constitution/area-sdw-batch.md",
+          "specSlug": "00039-sdw-batch-skill",
+          "snippet": "Prefix Feature --- --- 00039 SDW Batch Skill — Multi-Spec Queue Delegating to Single sdw-orch Runs 00046 Unattended Batch Retro Follow-Up — Queued Specs From Retrospective Candidates 00095 fix: sdw-batch shall await pull-request convergence and merge before starting the next queued spec 00107 Retro RETRO-001: sdw-batch"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "scm",
+          "path": ".sdw/specs/constitution/area-scm.md",
+          "specSlug": "00012-scm-provider-selection",
+          "snippet": "Current state scm is the explicit source-control surface: one configured provider drives GitHub or Azure DevOps operations, repository automation runs through GitHub Actions, and imported tracker items close through the delivering pull request. scmProvider in .sdw/config.json selects the active provider ( github or azu"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "scm",
+          "path": ".sdw/specs/constitution/area-scm.md",
+          "specSlug": "00012-scm-provider-selection",
+          "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-spec",
+          "path": ".sdw/specs/constitution/area-sdw-spec.md",
+          "specSlug": "00002-sdw-spec-management",
+          "snippet": "Current state sdw-spec owns the specification lifecycle: authoring, validation, registry synchronization, status transitions, import, archival, and drift repair. init bootstraps {specsDir}/index.specs.md ; list shows registered specifications with statuses and validation health; sync reconciles the registry against on-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-spec",
+          "path": ".sdw/specs/constitution/area-sdw-spec.md",
+          "specSlug": "00002-sdw-spec-management",
+          "snippet": "Prefix Feature --- --- 00002 SDW Spec Management Skill 00038 SDW Spec Drift Repair 00077 Bugfix Specification Type and Router Intent Support 00082 sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes) 00131 sdw-spec import: synthesized acceptance criteria are"
+        }
+      ]
+    }
+  },
+  "exactFileCoverage": {
+    "exactFiles": [],
+    "entries": [],
+    "uncovered": [],
+    "note": "n/a: no Exact files declared"
+  },
+  "orderedStepCoverage": [],
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "310",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/310",
+    "head": "feature/00192-us-308-fix-sdw-run-stale-prompt-contrac",
+    "base": "develop",
+    "reused": true,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 310,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 6807,
+    "branchCleanup": {
+      "enabled": true,
+      "remoteDeleted": true,
+      "localDeleted": false,
+      "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00192-us-308-fix-sdw-run-stale-prompt-contrac\nerror: branch 'feature/00192-us-308-fix-sdw-run-stale-prompt-contrac' not found\n"
+    }
+  },
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/run-1797616247916-00192-us-308-fix-sdw-run-stale.retro.md",
+    "reportJson": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/run-1797616247916-00192-us-308-fix-sdw-run-stale.retro.json",
+    "error": null,
+    "ranAt": "2026-12-18T19:12:08.940Z"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 1,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 665,
+      "polls": 1
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797616247916-00192-us-308-fix-sdw-run-stale --root \"/home/jone/source/spec-driven-workflow\""
+}

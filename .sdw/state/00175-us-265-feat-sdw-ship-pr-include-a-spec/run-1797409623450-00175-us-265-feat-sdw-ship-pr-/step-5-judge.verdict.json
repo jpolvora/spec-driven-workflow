@@ -1,0 +1,41 @@
+{
+  "score": 10,
+  "verdicts": [
+    {
+      "id": "AC1",
+      "verdict": "verified",
+      "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:485-491 inserts '## Delivery summary' after the '## Summary' block and before '## Commits'; tests/sdw_ship_pr_delivery_summary.test.cjs:359-490 pins dry-run and GitHub-create ordering. Independent dry run on the real 00175 spec confirmed Summary -> Delivery summary -> Commits."
+    },
+    {
+      "id": "AC2",
+      "verdict": "verified",
+      "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:125-181 (firstTwoSentences, bullet slice(0,5), formatAcceptanceCriteria, tracker id) and :221-236. Real-spec probe rendered goal, 4 bullets, 'Acceptance criteria: 6 (AC1-AC6)', 'Tracker item: 265'; a 7-bullet/AC1,2,4,7 spec rendered 5 bullets and '4 (AC1, AC2, AC4, AC7)'."
+    },
+    {
+      "id": "AC3",
+      "verdict": "verified",
+      "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:153,165-167 parses parent specification and AC range; :231 renders '- Parent: <spec> (delivered parent ACx-ACy)'. Independent probes on real split specs: 00172 -> parent 00160 AC1-AC5, 00173 -> parent 00160 AC6-AC9."
+    },
+    {
+      "id": "AC4",
+      "verdict": "verified",
+      "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:132-172 returns null/empty when the spec is missing or unreadable (try/catch), :221-236 omits empty blocks, :486 only pushes the heading when delivery lines exist. tests/sdw_ship_pr_delivery_summary_integration.test.cjs:628-740 pins an exact unchanged body for a missing spec, plus legacy, goal-only, unreadable (directory) and GitHub paths. Independent probes: missing/unreadable/frontmatter-only/empty-section specs all degraded without a heading."
+    },
+    {
+      "id": "AC5",
+      "verdict": "verified",
+      "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:183-219 enforces 12 lines and 800 characters (slice to 12, char-trim longest line, final single-line truncation). Independent probes: huge goal -> 10 lines/791 chars, 5000-char single word -> 800 chars, five 300-char bullets -> 800 chars. tests/sdw_ship_pr_delivery_summary_integration.test.cjs:742-775 covers an oversized spec."
+    },
+    {
+      "id": "AC6",
+      "verdict": "verified",
+      "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:460-467 keeps the explicit-body early return unchanged (only turbo disclosure and appendClosingKeyword, :395-399 append once). tests/sdw_ship_pr_delivery_summary_integration.test.cjs:777-823 asserts byte-identical explicit bodies in dry-run and GitHub paths and keyword/turbo as the only additions."
+    }
+  ],
+  "qualitativeFindings": {
+    "quality": "Sound and deterministic: pure text reads with a guarded try/catch, single production call site updated (:1486), only one production caller exists, and the explicit-body contract is untouched. Two cosmetic defects: firstTwoSentences leaves a double space between sentences ('here.  Two', visible in the real 00175 body), and the AC5 truncation cuts the goal mid-sentence on the real spec ('Commit hashes stay…') instead of dropping a whole sentence. The no-commits/no-files fallback (:468-472) returns before the delivery summary, so that degenerate body never gets one. The bound applies to the summary content, not the heading: the rendered section is 811-812 chars when content is exactly 800. Delivery is incomplete against the spec's ordered step 5: ship_protocol.md, FEATURES.md and the site island were not updated although they are target files of these tasks. .sdw/config.json also carries an unrelated llmConfig chore commit (2b968fa).",
+    "simplicity": "YAGNI-compliant overall: small focused helpers, no new abstraction layer, no configuration knobs. boundDeliverySummaryLines is the most elaborate piece (~35 lines, line cap then longest-line char trim); a join-and-slice would be shorter, but the chosen approach preserves more content and terminates cleanly. Minor redundancy: the same spec file is read three times per ship (getSpecTitle, resolveIssueLink, readSpecDeliverySummary), a pre-existing pattern this change extends by one read.",
+    "performance": "Negligible overhead: one extra synchronous spec read and O(n) regex/string work per ship, no network, timers, or repeated scans of large inputs. Bounding is linear in the summary size."
+  },
+  "notes": "Verified against the working tree, not task reports: all 6 ACs hold. Ran with Node 22.23.5: new suites 14/14 pass, tests/sdw_ship_pr*.test.cjs 141/141, full npm test 2150 tests with 2149 pass + 1 skip + 0 fail, sdw_rules doctor 0 violations, spec validates with 6 ACs. Test-quality caveats: the AC5 test would still pass if the summary were emptied (it asserts only upper bounds and section existence, no minimum content or ellipsis), and the AC2 bullet assertion accepts as few as one bullet (the 6th/7th doesNotMatch assertions carry the real weight). The double space and mid-sentence truncation are quality issues, not AC failures. The missing documentation step and the unrelated config chore do not map to any AC, so they do not change the AC-based score."
+}

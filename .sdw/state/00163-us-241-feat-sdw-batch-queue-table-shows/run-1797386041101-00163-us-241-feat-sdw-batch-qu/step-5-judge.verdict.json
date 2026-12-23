@@ -1,0 +1,46 @@
+{
+  "score": 10,
+  "verdicts": [
+    {
+      "id": "AC1",
+      "verdict": "verified",
+      "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:1412-1419 stamps item.startedAt at first delegation; skills/sdw-batch/scripts/batch_queue.cjs:1737 computes render-time now from injected options.now; skills/sdw-batch/scripts/batch_queue.cjs:1776-1789 renders the UTC start stamp, 'running', and formatDurationMs(now - startMs); skills/sdw-batch/scripts/sdw_batch.cjs:113 renders via formatStatus."
+    },
+    {
+      "id": "AC2",
+      "verdict": "verified",
+      "evidence": "Producer stamps item.endedAt at every terminal item transition: completion branch skills/sdw-batch/scripts/batch_queue.cjs:1558-1561, finishFailure skills/sdw-batch/scripts/batch_queue.cjs:1211-1215, awaiting_merge advance/merge-clear skills/sdw-batch/scripts/batch_queue.cjs:1254-1258 and 1338-1341, already_implemented skip skills/sdw-batch/scripts/batch_queue.cjs:1361-1370 via stampItemEndedAt at skills/sdw-batch/scripts/batch_queue.cjs:1203-1205. Renderer uses start/end and end-start elapsed at skills/sdw-batch/scripts/batch_queue.cjs:1776-1795; pending unstamped items fall through legacyTimingOf (skills/sdw-batch/scripts/batch_queue.cjs:1700-1708) to '-' in all three columns. Producer-path tests pass (tests/sdw_batch.test.cjs, 81/81)."
+    },
+    {
+      "id": "AC3",
+      "verdict": "verified",
+      "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:1592-1597 stamps manifest.endedAt via stampManifestEndedAt (skills/sdw-batch/scripts/batch_queue.cjs:1207-1209) only at the terminal completed/completed_with_errors transition; paused and halted paths (skills/sdw-batch/scripts/batch_queue.cjs:1216-1218, 1277-1297, 1501-1506, 1576-1584) do not stamp manifest.endedAt. Header renderer at skills/sdw-batch/scripts/batch_queue.cjs:1817-1833 shows Started plus Ended/Elapsed for terminal queues and Started/Elapsed/(queue running|paused|halted) for non-terminal queues."
+    },
+    {
+      "id": "AC4",
+      "verdict": "verified",
+      "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:1691-1698 renders Ns under 60s, NmNNs under 1h (zero-padded seconds), and NhNNm at/above 1h, floored with negative clamped to 0s; shared by item elapsed (line 1785/1788) and queue header elapsed (lines 1825/1829)."
+    },
+    {
+      "id": "AC5",
+      "verdict": "verified",
+      "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:1700-1708 legacyTimingOf returns '-' start/end and elapsed from durationMs (or '-'); skills/sdw-batch/scripts/batch_queue.cjs:1776-1795 applies it when startedAt is absent; legacy terminal header falls back to createdAt start and '-' end/elapsed at skills/sdw-batch/scripts/batch_queue.cjs:1817-1827; formatStatus never mutates or saves the manifest."
+    },
+    {
+      "id": "AC6",
+      "verdict": "verified",
+      "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:1412-1419 stamps item.startedAt once when absent, preserves it on resumed/retried items, clears endedAt on re-delegation, and persists through saveManifest; failure and pause paths leave startedAt intact; formatStatus (skills/sdw-batch/scripts/batch_queue.cjs:1724-1880) is pure and sdw_batch.cjs status never calls saveManifest."
+    },
+    {
+      "id": "AC7",
+      "verdict": "verified",
+      "evidence": "skills/sdw-batch/scripts/sdw_batch.cjs:88-101 uses loadManifestRaw (skills/sdw-batch/scripts/batch_queue.cjs:308-311, finding the same file via findManifestFile at 291-306) and prints the stored file bytes unchanged after JSON validation; no human table leaks and persisted startedAt/endedAt fields surface verbatim (tests assert byte equality)."
+    }
+  ],
+  "qualitativeFindings": {
+    "quality": "Remediation closes the prior producer gaps cleanly: item.endedAt is stamped via one guarded helper at every terminal item transition (completion, failure, already_implemented, awaiting_merge clear), manifest.endedAt via one guarded helper only at the terminal queue transition, and existing ends are retained unless re-delegation clears them. awaiting_merge, paused, and halted do not stamp item or manifest ends. Legacy fallback and raw --json paths remain intact. Node 22 sdw_batch test file passes 81/81.",
+    "simplicity": "Minimal, idiomatic changes: two small guarded stamp helpers and five producer-path tests reusing existing fixtures and assertions. Minor duplication of pad2 across formatDurationMs/formatTimestampMs is cosmetic; no new abstractions or dependencies.",
+    "performance": "No concerns; stamping is O(1) per transition and rendering remains O(items)."
+  },
+  "notes": "7 of 7 ACs verified (score 10). Re-judge of remediation confirms producer stamping and non-stamping boundaries in code, plus 81/81 passing tests on Node 22.23.5. Non-blocking observation outside AC1-AC7: spec ordered step 4 docs sync (skills/sdw-batch/SKILL.md, batch_protocol.md, FEATURES.md, generated site island) is still absent from the touched files."
+}

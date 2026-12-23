@@ -1,0 +1,21 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3"],
+  "filesChanged": ["tests/sdw_batch_harness_reload.test.cjs"],
+  "tests": [
+    {
+      "name": "Focused harness-reload tests (TDD red)",
+      "status": "failed",
+      "command": "node --test tests/sdw_batch_harness_reload.test.cjs",
+      "result": "exit non-zero; 10 fail / 0 pass. Every failure is a missing-feature assertion (harnessDigest/harnessReload/notice line/protocol text undefined or absent), no fixture or harness errors; the sdw-run cmdRun case reaches state assertions (run exits 0) and fails only on the absent harnessReload record."
+    },
+    {
+      "name": "Full suite npm test on Node 22 (v22.23.5)",
+      "status": "failed",
+      "command": "npm test",
+      "result": "1126 tests: 1115 pass, 10 fail (exactly the new red harness-reload cases), 1 skipped. No pre-existing test regressed."
+    }
+  ],
+  "summary": "Added tests/sdw_batch_harness_reload.test.cjs with 10 red-phase tests asserting AC1-AC3: per-delegation harnessDigest in the manifest (git workspace, hex, changes with the surface, exact null fallback non-git, legacy-manifest baseline), the exact '[sdw-batch] Harness changed by <slug>: reload before next delegation: <files>' notice (harness surface only), harnessReload {previousSlug, changedFiles, atHead} recorded exactly on the next manifest item and its delegation handoff, pause/resume and failure sequence adversarials, sdw-run run-state/Step 2 artifact carrying, and the host-driven reload obligation in both protocols. No production code touched."
+}

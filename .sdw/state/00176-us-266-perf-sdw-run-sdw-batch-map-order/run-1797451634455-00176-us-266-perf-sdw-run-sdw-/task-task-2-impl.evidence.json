@@ -1,0 +1,86 @@
+{
+  "taskId": "task-2-impl",
+  "status": "success",
+  "acIds": ["AC3", "AC4"],
+  "filesChanged": [
+    "skills/sdw-run/scripts/dag_planner.cjs",
+    "skills/sdw-run/scripts/sdw_run.cjs",
+    "skills/sdw-run/scripts/artifact_writer.cjs",
+    "skills/sdw-batch/scripts/batch_queue.cjs"
+  ],
+  "tests": [
+    {
+      "name": "initial TDD red run (3 assigned suites)",
+      "status": "failed",
+      "command": "node --test tests/sdw_dag_ordered_steps.test.cjs tests/sdw_batch_turbo.test.cjs tests/sdw_run_turbo.test.cjs",
+      "result": "exit 1; 56 pass / 11 fail (4 AC3 coverage, 4 batch AC4, 3 run AC4), matching task-2-test red"
+    },
+    {
+      "name": "syntax check of touched production files",
+      "status": "passed",
+      "command": "node --check skills/sdw-run/scripts/dag_planner.cjs && node --check skills/sdw-run/scripts/sdw_run.cjs && node --check skills/sdw-batch/scripts/batch_queue.cjs && node --check skills/sdw-run/scripts/artifact_writer.cjs",
+      "result": "exit 0"
+    },
+    {
+      "name": "sdw_dag_ordered_steps suite",
+      "status": "passed",
+      "command": "node --test tests/sdw_dag_ordered_steps.test.cjs",
+      "result": "exit 0; 9 pass / 0 fail (AC1, AC2, AC3 plan, AC3 refusal plan, AC3 Step 3 state, AC3 refusal print)"
+    },
+    {
+      "name": "sdw_batch_turbo + sdw_run_turbo suites",
+      "status": "failed",
+      "command": "node --test tests/sdw_batch_turbo.test.cjs tests/sdw_run_turbo.test.cjs",
+      "result": "exit 1; 57 pass / 1 fail. Sole failure at tests/sdw_batch_turbo.test.cjs:906 fixture-sanity substring check (see summary); all AC4 count/mode assertions pass (batch count 4/mode turbo, negative 0, declared-new 1, spec 00175 <=6; Step 3 count 4 with exact declared set, negative 0, declared-new 1)"
+    },
+    {
+      "name": "fixture substring diagnostic (blocker verification)",
+      "status": "passed",
+      "command": "node -e eval-extract writeDeclaredTargetSpec from tests/sdw_batch_turbo.test.cjs, generate fixture in temp root, check content.includes('`scripts/build-site.cjs`')",
+      "result": "exit 0; bare substring present: false; node-prefixed substring present: true. The fixture spec text never contains the bare substring the assertion at line 906 expects, and specifications are read-only inputs, so no production change can satisfy that assertion"
+    },
+    {
+      "name": "DAG named/target suites",
+      "status": "passed",
+      "command": "node --test tests/sdw_dag_spec_named_target_files.test.cjs tests/sdw_dag_target_files.test.cjs",
+      "result": "exit 0; 25 pass / 0 fail"
+    },
+    {
+      "name": "turbo skip/reentry suites",
+      "status": "passed",
+      "command": "node --test tests/sdw_00162_dag_turbo_skip.test.cjs tests/sdw_00161_parallel_dag_turbo.test.cjs tests/sdw_turbo_reentry_217.test.cjs",
+      "result": "exit 0; 13 pass / 0 fail"
+    },
+    {
+      "name": "sdw_batch suite",
+      "status": "passed",
+      "command": "node --test tests/sdw_batch.test.cjs",
+      "result": "exit 0; 82 pass / 0 fail"
+    },
+    {
+      "name": "Step 3 artifact suites",
+      "status": "passed",
+      "command": "node --test tests/sdw_step_artifacts.test.cjs tests/sdw_00169_dag_config_fixture.test.cjs tests/sdw_00161_parallel_dag_fallback_surfaces.test.cjs",
+      "result": "exit 0; 29 pass / 0 fail"
+    },
+    {
+      "name": "differential declared-count sweep over in-repo specs",
+      "status": "passed",
+      "command": "node -e comparing whole-spec extractTargetFiles+declaredNew count vs resolveDeclaredTargetFiles count for every .sdw/specs/*.md",
+      "result": "exit 0; 175 specs scanned, 158 differ under declared-only semantics (expected narrowing); spec 00175: old 8 vs new declared 3 [ship_protocol.md, FEATURES.md, docs/index.html]"
+    },
+    {
+      "name": "host fixture fix noted at tests/sdw_batch_turbo.test.cjs:906",
+      "status": "passed",
+      "command": "host-side: node --test tests/sdw_batch_turbo.test.cjs (run by host after host corrected the expected substring to '`node scripts/build-site.cjs`')",
+      "result": "host reported exit 0; 26 pass / 0 fail. Recorded as reported by host, not executed by this worker at that time"
+    },
+    {
+      "name": "sdw_batch_turbo suite rerun after host fixture fix (worker)",
+      "status": "passed",
+      "command": "node --test tests/sdw_batch_turbo.test.cjs",
+      "result": "exit 0; 26 pass / 0 fail; line 906 now asserts content.includes('`node scripts/build-site.cjs`')"
+    }
+  ],
+  "summary": "AC3: generateDagPlan now records orderedStepCoverage (one {step, taskId} or {step, reason:'unmapped-ordered-step'} entry per ordered step) on success, exact-files refusal, and the predicted-coverage unmapped-ordered-step refusal; refuseDagPlan prints 'DAG plan refused (unmapped-ordered-step): ordered step N deliverable ... <deliverable>' and writes the Step 3 artifact; artifact_writer renders an Ordered-step Coverage section; Step 3 state output/top-level carries the record. AC4: resolveDeclaredTargetFiles counts only AC-named, exact-file, ordered-step deliverable, and declared-new files (plus explicit caller targets; Step 2 whole-spec blueprint no longer seeds the count), and batch_queue.countNamedExistingTargetFiles delegates to the same shared resolver so batch preflight and Step 3 agree. Invariants considered: orderedStepCoverage is additive (legacy states/plans without it stay readable; missing-target and cap refusals unchanged; specs without ordered steps get an empty array); specification files remain read-only; turbo snapshot limits and modeDecision fields untouched; declared new files count without existence checks. Sibling writers/producers checked by grep: resolveDeclaredTargetFiles has one production caller (sdw_run Step 3 turbo slot); countNamedExistingTargetFiles is consumed only by resolveBatchTurboDecision and one direct test; spec_grilling blueprint generation intentionally untouched (outside fence) and now ignored by the declared resolver; generateDagPlan full-path fallback scan intentionally untouched (fence behavior for full path unchanged). Differential diff count: 158 of 175 in-repo specs differ between whole-spec scan and declared-only counts. RESOLVED host-side (not production): tests/sdw_batch_turbo.test.cjs:906 originally asserted the generated fixture spec content includes the bare substring '`scripts/build-site.cjs`', but every fixture mention is '`node scripts/build-site.cjs`' (verified by extracting and running the fixture builder: bare false, node-prefixed true); the host corrected the expected substring host-side with intent unchanged, host reran the suite at 26 pass / 0 fail, and this worker reran it at 26 pass / 0 fail. Docs files in the write set were not edited (docs/site-island task owns them; editing SKILL text here would break site-island tests since docs/index.html is outside this fence)."
+}

@@ -1,0 +1,31 @@
+{
+  "passed": false,
+  "blockingCount": 1,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "stale-product-documentation",
+      "file": "README.md",
+      "line": 456,
+      "evidence": "The shipped resume rule changed, but the user-facing product README still states it unconditionally: 'Specifications already recorded as `completed` or `archived` in `index.specs.md` are skipped, so a queue never re-implements delivered work.' That sentence is now false for the exact case this delivery fixes. batch_queue.cjs:984-1001 computes `hasOpenRun` first and skips the registry check when the item records a run in state `paused`, `in_progress`, `completed`, or `failed` (or a manifest status of `in_progress`/`awaiting_implementation`/`awaiting_judgment`), so a registry row that reads `completed` after Step 6 no longer causes a skip; the run is resumed or reconciled. The round-1 fix updated skills/sdw-batch/SKILL.md:29 and batch_protocol.md:88/:119 for this same defect class but left README.md untouched, and AGENTS.md section 7 requires README.md/FEATURES.md to stay in sync when behavior changes.",
+      "suggestedFix": "-Queue state lives in `.sdw/state/batch-{batchId}.json`. Dispatch (`4`) and judgment (`5`) pauses stop the loop; the host agent drives the paused run and then resumes the queue. Specifications already recorded as `completed` or `archived` in `index.specs.md` are skipped, so a queue never re-implements delivered work.\n+Queue state lives in `.sdw/state/batch-{batchId}.json`. Dispatch (`4`) and judgment (`5`) pauses stop the loop; the host agent drives the paused run and then resumes the queue. Specifications recorded as `completed` or `archived` in `index.specs.md` are skipped only when the item records no open run; an item whose recorded run is `paused`, `in_progress`, or `completed` is resumed or reconciled first (a `failed` run is delegated again), so a queue never skips past delivery or masks a failure as implemented.",
+      "otherLocations": [
+        "FEATURES.md:258"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "missing-regression-test-for-incident-manifest-shape",
+      "file": "tests/sdw_batch_resume_reconcile.test.cjs",
+      "line": 89,
+      "evidence": "The bug evidence in the specification (`.sdw/state/batch-1797124825481.json`, item 1 `already_implemented` with a paused `runId`) is the manifest shape the fix must handle, but no test builds it. Every new test exercises a non-`already_implemented` item status (`awaiting_judgment`, `in_progress`, `failed`, `pending`), so the un-skip branch at batch_queue.cjs:995-1001 (`if (item.status === 'already_implemented') { ... item.skipReason = null; }`) is never executed by the suite. An ad-hoc simulation (registry `completed`, item status `already_implemented`, `runId` with state `paused`) confirms the code resumes with `resume: true` and clears `skipReason`, but nothing in the suite locks that regression, so a future refactor can silently restore the reported bug for the exact recorded-manifest state.",
+      "suggestedFix": "+test('resume: an already_implemented item with a paused recorded run is resumed, not skipped again', () => {\n+  const { root, specs } = setup();\n+  try {\n+    const config = queue.loadConfig(root);\n+    const manifest = queue.createManifest({ specs, options: { batchId: 'batch-incident' }, config });\n+    manifest.status = 'paused';\n+    manifest.queue[0].status = 'already_implemented';\n+    manifest.queue[0].runId = 'run-incident';\n+    manifest.queue[0].skipReason = 'already implemented (index.specs.md status: completed)';\n+    queue.saveManifest(config, manifest);\n+    writeState(root, 'run-incident', 'paused');\n+    writeRegistry(root, [{ prefix: '00001', slug: '00001-alpha', status: 'completed' }, { prefix: '00002', slug: '00002-beta', status: 'pending' }]);\n+    const calls = [];\n+    const { result } = captureLogs(() => queue.resumeBatch('batch-incident', {\n+      root, noSync: true,\n+      _invoke: ({ runId, resume }) => { calls.push({ runId, resume }); writeState(root, runId, 'completed', { deliveryCommit: 'incident-done' }); return 0; }\n+    }));\n+    assert.equal(result, 0);\n+    assert.deepEqual(calls[0], { runId: 'run-incident', resume: true });\n+    const updated = queue.loadManifest(config, 'batch-incident');\n+    assert.equal(updated.queue[0].status, 'completed');\n+    assert.equal(updated.queue[0].skipReason, null);\n+  } finally {\n+    fs.rmSync(root, { recursive: true, force: true });\n+  }\n+});",
+      "otherLocations": [
+        "skills/sdw-batch/scripts/batch_queue.cjs:995"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Core fix is sound. batch_queue.cjs:977-1001 computes `hasOpenRun` from the recorded run state before applying the already-implemented registry skip, so a run paused at Step 7 (registry already `completed` from Step 6) is resumed or reconciled instead of being skipped past delivery; the CR-002 follow-up correctly extends this to `failed` runs. Verified on Node 22.23.5: node --test tests/*.test.cjs -> 1030 pass, 1 skipped, 0 fail; sdw-rules doctor passes (15 skills, 0 violations); validate_spec.cjs authoring passes; an ad-hoc simulation of the incident manifest shape (item `already_implemented`, paused `runId`, registry `completed`) resumes with `resume: true` and completes. Blocking: README.md:456 still states the unconditional registry skip that this change removes (same defect class as round-1 CR-001, which patched SKILL.md and batch_protocol.md only). Non-blocking: no suite test covers the recorded manifest shape from the incident, leaving the un-skip branch at batch_queue.cjs:995-1001 untested."
+}

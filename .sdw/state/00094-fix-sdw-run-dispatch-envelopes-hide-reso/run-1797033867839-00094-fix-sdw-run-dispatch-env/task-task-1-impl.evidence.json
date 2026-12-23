@@ -1,0 +1,30 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4"],
+  "filesChanged": [
+    "skills/sdw-run/scripts/sdw_run.cjs",
+    "skills/sdw-run/scripts/harness_adapters.cjs"
+  ],
+  "tests": [
+    {
+      "name": "dispatch envelope visibility suite (AC1-AC4)",
+      "status": "passed",
+      "command": "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH && node --test tests/sdw_run_dispatch_envelope_visibility.test.cjs",
+      "result": "8 pass, 0 fail"
+    },
+    {
+      "name": "related harness and llmConfig suites",
+      "status": "passed",
+      "command": "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH && node --test tests/sdw_harness_adapters.test.cjs tests/sdw_llm_config_production_wiring.test.cjs tests/sdw_llm_config_workflows.test.cjs tests/sdw_llm_config.test.cjs",
+      "result": "58 pass, 0 fail"
+    },
+    {
+      "name": "full test suite",
+      "status": "passed",
+      "command": "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH && npm test",
+      "result": "820 pass, 1 skipped, 0 fail (821 tests)"
+    }
+  ],
+  "summary": "Printed dispatch envelopes now show harness adapter, resolved model, resolved effort, and harness command/instruction; dispatchNextTask and resume redispatch persist/report harnessAdapter, model, and effort in run state and subagentBrief (with current-host inheritance), and printed judge/reviewer/fixer spawn instructions state the resolved model/effort. Missing-role generated DAG tasks now infer the implementation role so llmConfig resolves, and merged scaffold legacy defaults no longer masquerade as a resolved model when the raw user config set none."
+}

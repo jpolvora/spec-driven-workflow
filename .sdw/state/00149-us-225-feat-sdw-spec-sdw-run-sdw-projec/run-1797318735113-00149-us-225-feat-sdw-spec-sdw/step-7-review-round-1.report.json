@@ -1,0 +1,21 @@
+{
+  "passed": false,
+  "blockingCount": 1,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "near-miss-area-marker-not-fail-closed",
+      "file": "skills/sdw-spec/scripts/validate_spec.cjs",
+      "line": 21,
+      "evidence": "nearMissAreaMarker() catches separator/case deviations only when at least one whitespace follows the separator. A heading written with no whitespace around the separator (e.g. '## Part 1—For humans' or '## Part 2—For the implementing agent') is not matched by AREA1_NEAR_MISS_RE/AREA2_NEAR_MISS_RE, so it falls through to single-layer validation and a fully valid legacy spec carrying such a marker passes as 'single-layer' (verified: validate() returned format='single-layer', ok=true). This silently misreads a malformed area marker instead of failing closed, violating AC6. Reproduction: append '\\n## Part 1—For humans\\n\\nMalformed marker body.\\n' to a complete legacy spec; validate(text,{mode:'authoring'}) => {format:'single-layer', ok:true}. Sibling probes that ARE caught: '## Part 1 - For humans', '## Part 1 – For humans', '## Part 1: For humans', '## Part 1  —  For humans', '## part 1 — for humans', '## Part 1 For humans' (all return format='dual-layer', ok=false). Siblings that also silently pass (same root cause, optional): leading indentation and trailing-word typos are consistent with codebase heading convention and are not reported here.",
+      "suggestedFix": "- const AREA1_NEAR_MISS_RE = /^##\\s+Part\\s+1\\s*(?:[-–—]{1,2}|:)?\\s+For\\s+humans\\b.*$/i;\n- const AREA2_NEAR_MISS_RE = /^##\\s+Part\\s+2\\s*(?:[-–—]{1,2}|:)?\\s+For\\s+the\\s+implementing\\s+agent\\b.*$/i;\n+ const AREA1_NEAR_MISS_RE = /^##\\s+Part\\s+1\\s*(?:[-–—]{1,2}|:)?\\s*For\\s+humans\\b.*$/i;\n+ const AREA2_NEAR_MISS_RE = /^##\\s+Part\\s+2\\s*(?:[-–—]{1,2}|:)?\\s*For\\s+the\\s+implementing\\s+agent\\b.*$/i;\n(allow zero whitespace after the separator so '## Part 1—For humans' is treated as a malformed marker and fails closed; the trailing phrase guard keeps unrelated headings single-layer)",
+      "otherLocations": [
+        "skills/sdw-run/scripts/spec_derivation.cjs (dualLayerArea2 uses exact equality only; conservative fallback, no change needed)",
+        "skills/sdw-run/scripts/spec_grilling.cjs (dualLayerAreas uses exact equality only; conservative fallback, no change needed)",
+        "skills/sdw-project/scripts/sdw_project.cjs (dualLayerBounds uses exact equality only; conservative fallback, no change needed)"
+      ],
+      "severity": "warning"
+    }
+  ],
+  "summary": "Independent fresh-context review of 00149 (run-1797318735113-00149-us-225-feat-sdw-spec-sdw). Probes: exact-pin heading detection (headingLineIndex regex ^heading\\s*$, m flag; exact-trim trailing whitespace accepted; leading whitespace not a heading per codebase convention), near-miss fail-closed (7 caught variants, 1 spacing variant silently passes as single-layer - CR-001), legacy unchanged (full legacy spec validates authoring+compat, format='single-layer', read-only inputs verified byte-identical), scaffold/update contracts (createNewSpec/import/createSpecRevision/migrateLegacyToDualLayer/replaceArea*Body exercised by 47 new tests, all pass), fold double-counting/supersession (Area 1 businessRules/features extracted once with continue; area1CurrentState kept out of summary; newest implemented wins Current state; repeated folds byte-identical), Delivered-features slug index (split mode only, one slug-first row per spec), fencing (judge/reviewer/dag_planner/score_evaluator/review_evaluator untouched, no new pipeline step, orchestrator_protocol unchanged). Full suite: 1660 pass / 0 fail / 1 skipped (1661 tests). sdw-rules doctor: 15 skills, 0 violations. Corpus differential: legacy specs unchanged. Blocking findings: 1 (CR-001, warning). Non-blocking observations: none."
+}

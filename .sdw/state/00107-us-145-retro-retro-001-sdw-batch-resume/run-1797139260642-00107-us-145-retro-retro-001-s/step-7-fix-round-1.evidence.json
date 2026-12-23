@@ -1,0 +1,21 @@
+{
+  "modifiedFiles": [
+    "skills/sdw-batch/SKILL.md",
+    "skills/sdw-batch/references/batch_protocol.md",
+    "skills/sdw-batch/scripts/batch_queue.cjs",
+    "tests/sdw_batch_resume_reconcile.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001",
+    "CR-002"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --test tests/sdw_batch_resume_reconcile.test.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --test tests/sdw_batch.test.cjs tests/sdw_batch_awaiting_merge.test.cjs tests/sdw_batch_retro.test.cjs tests/sdw_batch_resume_reconcile.test.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node skills/sdw-rules/scripts/sdw_rules.cjs doctor"
+    ]
+  },
+  "summary": "Updated sdw-batch contract docs to state the open-run registry-skip exception including failed runs, and added failed to openRunStatuses so a post-Step-6 failure is re-delegated with its recorded runId instead of masked as already_implemented, with a regression test covering fail-again and then-complete resumes."
+}

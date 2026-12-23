@@ -1,0 +1,64 @@
+{
+  "threadId": "PRRT_kwDOVPKGU87DAiob",
+  "status": "fixed",
+  "defectClass": "malformed-or-non-object-config-silently-coerced-to-empty-config",
+  "filesChanged": [
+    "skills/sdw-project/scripts/sdw_project.cjs",
+    "tests/sdw_project_constitution_workflows.test.cjs"
+  ],
+  "summary": "readRawConfig no longer coerces a present-but-unusable .sdw/config.json to {}: a JSON.parse/read failure returns an internal Symbol-marked invalid result ('.sdw/config.json is not valid JSON: <parse error>') and a valid-JSON non-object (top-level string/array/null/number/boolean) returns '.sdw/config.json must be a JSON object.'. resolveConstitutionConfig seeds errors from that marker and sets configFileInvalid, and main fails with exit 1 naming .sdw/config.json before the disabled short-circuit for every subcommand (check, update, bootstrap), satisfying spec 00089 AC12/AC3. A missing config file still returns {} and a valid disabled/absent config still exits 0 as skipped: disabled (AC2 preserved). Sibling sweep in the same resolver: a direct caller handing resolveConstitutionConfig a non-object raw config (null/array/string/number/boolean, none of which JSON.parse-into-config can legitimately produce as an object) is now likewise flagged configFileInvalid with the same named error instead of being coerced to {}; undefined alone keeps the legacy absent-config defaults. The constitution-section and specsDir/file/areasDir/enabled/splitLines coercions already pushed named errors and were left unchanged. Regression tests added (additions only) in tests/sdw_project_constitution_workflows.test.cjs: malformed trailing-comma JSON fails check/update/bootstrap exit 1 naming the config error and writes nothing, while valid disabled and missing-file check still exit 0; top-level string/array/null/number JSON fails check exit 1 naming .sdw/config.json, and the resolver directly rejects non-object raw config while keeping a valid disabled object unflagged.",
+  "comment": "<!-- resolution-reply -->\nResolved review issue: fixed malformed-or-non-object-config-silently-coerced-to-empty-config at skills/sdw-project/scripts/sdw_project.cjs:82 (readRawConfig). A present .sdw/config.json that is not valid JSON or is not a JSON object is no longer coerced to {}, so sdw-project no longer reports skipped: disabled exit 0 on a broken config: the parse/non-object failure propagates through resolveConstitutionConfig (configFileInvalid) and main exits 1 naming .sdw/config.json before the disabled short-circuit for check, update and bootstrap (AC12/AC3), while a missing file and a valid disabled/absent config still exit 0 (AC2). The sibling resolver coercion of a non-object raw config to {} is flagged the same way. Regression tests added in tests/sdw_project_constitution_workflows.test.cjs (malformed JSON exits 1, non-object string/array/null/number exits 1, valid disabled and missing file still exit 0). Fixed in commit {commitSha}.",
+  "threads": [
+    {
+      "threadId": "PRRT_kwDOVPKGU87DAiob",
+      "status": "fixed",
+      "defectClass": "malformed-or-non-object-config-silently-coerced-to-empty-config",
+      "filesChanged": [
+        "skills/sdw-project/scripts/sdw_project.cjs",
+        "tests/sdw_project_constitution_workflows.test.cjs"
+      ],
+      "summary": "readRawConfig no longer coerces a present-but-unusable .sdw/config.json to {}: parse failure and non-object JSON propagate as a named config error through resolveConstitutionConfig (configFileInvalid) and main exits 1 before the disabled short-circuit for every subcommand; missing file and valid disabled/absent config still exit 0 (AC2). Sibling sweep: resolver flags a direct non-object raw config the same way. Regression tests added in tests/sdw_project_constitution_workflows.test.cjs.",
+      "comment": "<!-- resolution-reply -->\nResolved review issue: fixed malformed-or-non-object-config-silently-coerced-to-empty-config at skills/sdw-project/scripts/sdw_project.cjs:82 (readRawConfig). A present .sdw/config.json that is not valid JSON or is not a JSON object is no longer coerced to {}, so sdw-project no longer reports skipped: disabled exit 0 on a broken config: the parse/non-object failure propagates through resolveConstitutionConfig (configFileInvalid) and main exits 1 naming .sdw/config.json before the disabled short-circuit for check, update and bootstrap (AC12/AC3), while a missing file and a valid disabled/absent config still exit 0 (AC2). The sibling resolver coercion of a non-object raw config to {} is flagged the same way. Regression tests added in tests/sdw_project_constitution_workflows.test.cjs (malformed JSON exits 1, non-object string/array/null/number exits 1, valid disabled and missing file still exit 0). Fixed in commit {commitSha}."
+    }
+  ],
+  "comments": [
+    {
+      "threadId": "PRRT_kwDOVPKGU87DAiob",
+      "comment": "<!-- resolution-reply -->\nResolved review issue: fixed malformed-or-non-object-config-silently-coerced-to-empty-config at skills/sdw-project/scripts/sdw_project.cjs:82 (readRawConfig). A present .sdw/config.json that is not valid JSON or is not a JSON object is no longer coerced to {}, so sdw-project no longer reports skipped: disabled exit 0 on a broken config: the parse/non-object failure propagates through resolveConstitutionConfig (configFileInvalid) and main exits 1 naming .sdw/config.json before the disabled short-circuit for check, update and bootstrap (AC12/AC3), while a missing file and a valid disabled/absent config still exit 0 (AC2). The sibling resolver coercion of a non-object raw config to {} is flagged the same way. Regression tests added in tests/sdw_project_constitution_workflows.test.cjs (malformed JSON exits 1, non-object string/array/null/number exits 1, valid disabled and missing file still exit 0). Fixed in commit {commitSha}."
+    }
+  ],
+  "tests": [
+    {
+      "command": "nvm use (repo .nvmrc pin 22) && node --version && node --check skills/sdw-project/scripts/sdw_project.cjs && node --check tests/sdw_project_constitution_workflows.test.cjs",
+      "outcome": "pass: node v22.23.5, node --check OK for script and test file"
+    },
+    {
+      "command": "manual temp-project check with malformed JSON, top-level string, and top-level array .sdw/config.json (before fix)",
+      "outcome": "fail as expected (red): all three printed 'skipped: disabled' and exited 0"
+    },
+    {
+      "command": "manual temp-project check/update/bootstrap with malformed JSON, string/array/null configs, valid disabled config, and missing config file (after fix)",
+      "outcome": "pass: malformed JSON exits 1 naming '.sdw/config.json is not valid JSON' on check/update/bootstrap; string/array/null exit 1 naming '.sdw/config.json must be a JSON object.'; valid disabled and missing file exit 0 'skipped: disabled'"
+    },
+    {
+      "command": "node --test tests/sdw_project_constitution_core.test.cjs tests/sdw_project_constitution_workflows.test.cjs",
+      "outcome": "pass: 42 tests, 42 pass, 0 fail (20 core + 22 workflows, including the 2 new PRRT_kwDOVPKGU87DAiob regression tests)"
+    }
+  ],
+  "verification": {
+    "status": "passed",
+    "exitCode": 0,
+    "nodeVersion": "v22.23.5 (nvm use, repo .nvmrc pin 22)",
+    "tests": [
+      { "command": "node --check skills/sdw-project/scripts/sdw_project.cjs", "outcome": "pass (node v22.23.5)" },
+      { "command": "manual malformed/non-object config check (before fix)", "outcome": "fail as expected (red): skipped: disabled exit 0" },
+      { "command": "manual malformed/non-object/valid-disabled/missing config scenarios (after fix)", "outcome": "pass: malformed and non-object exit 1 naming .sdw/config.json; valid disabled and missing exit 0" },
+      { "command": "node --test tests/sdw_project_constitution_core.test.cjs tests/sdw_project_constitution_workflows.test.cjs", "outcome": "pass: 42 tests, 42 pass, 0 fail" }
+    ]
+  },
+  "notes": [
+    "No existing test assertions were modified: test diff is additions only (tests/sdw_project_constitution_workflows.test.cjs +60/-0); script diff confined to readRawConfig/resolveConstitutionConfig/main gating in skills/sdw-project/scripts/sdw_project.cjs.",
+    "Missing config file behavior preserved: readRawConfig still returns {} when .sdw/config.json does not exist, which resolves disabled and exits 0; only a present-but-malformed or present-but-non-object file fails.",
+    "No git commit/push/branch/checkout/worktree/tag was performed; working tree changes are left for the orchestrator. The {commitSha} placeholder in the comment is intentional and must be substituted by the orchestrator once the commit exists."
+  ]
+}

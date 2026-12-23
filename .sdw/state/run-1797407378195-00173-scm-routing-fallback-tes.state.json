@@ -1,0 +1,945 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797407378195-00173-scm-routing-fallback-tes",
+  "specSlug": "00173-scm-routing-fallback-tests-docs-split-00160-b",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00173-scm-routing-fallback-tests-docs-split-00160-b.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-16T07:49:39.085Z",
+  "updatedAt": "2026-12-16T08:18:18.332Z",
+  "baseCommit": "58e4d63cb2050f02e9f2a75a3dde2ca7223e21c4",
+  "refineMode": false,
+  "mode": "full",
+  "turboForced": false,
+  "turboAuto": false,
+  "turboFallback": null,
+  "verification": {
+    "testScope": "affected",
+    "affectedTestCommandPresent": true,
+    "fullTests": false
+  },
+  "dag": {
+    "maxUnits": 5,
+    "maxAcsPerUnit": 5,
+    "maxFilesPerUnit": 3
+  },
+  "deliveryCommitCreated": true,
+  "branch": "feature/00173-scm-routing-fallback-tests-docs-split-00160-b",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00173-scm-routing-fallback-tests-docs-split-00160-b",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "synced",
+    "reason": null,
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-16T08:18:17.333Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "3b12b6a334fd65f84818101f7eff579a4b701add",
+  "reviewCommit": "64e8038fe8e867ffb6ff23f8156d33de916d4af3",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "Author Tests for 00173-scm-routing-fallback-tests-docs-split-00160-b",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_router_issue_default.test.cjs",
+        "tests/sdw_spec_bugfix_type_and_router_intent.test.cjs",
+        "tests/sdw_scm_provider.test.cjs",
+        "tests/sdw_spec_dual_layer_areas.test.cjs",
+        "tests/sdw_spec_dual_layer_workflows.test.cjs",
+        "tests/sdw_site.test.cjs",
+        "tests/sdw_site_interactions.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Pin and document the routing behaviour around the new SCM issue creation path: while no run or batch is active, routing stays exactly as today (issue wording to SCM in two-layer format, spec wording to a local specification); while a run or batch is active but SCM is unconfigured or unauthenticated, authoring falls back to a local specification with a one-line notice naming the reason and no interactive login; and the router, spec, contract, feature, and site documentation describe that contract. This split (00160-b) delivers parent 00160 AC6-AC9, renumbered locally AC1-AC4; companion 00172-a delivers parent AC1-AC5 (provider create, remote-only authoring, active-run detection, router wiring, import round-trip).",
+      "testPlan": "`scmProvider: \"none\"` during an active run: expect a local specification and the notice `SCM provider is disabled (none)`, with no remote call.",
+      "contextPrompt": "You are authoring tests for the feature \"00173-scm-routing-fallback-tests-docs-split-00160-b\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: While no run or batch is active, the system shall keep today's routing, sending issue wording to SCM in two-layer format and spec wording to a local specification.\n- AC2: If SCM is unconfigured or unauthenticated during an active run or batch, then the system shall fall back to a local specification with a notice naming the reason and shall start no interactive authentication flow.\n- AC3: The system shall provide router tests covering active with configured and authenticated SCM routing to an issue, active with unconfigured SCM routing to a local spec with a notice, and inactive routing unchanged.\n- AC4: The system shall update `skills/sdw-router/SKILL.md` and its routing table, `skills/sdw-spec/SKILL.md` and `scm_contract.md`, `FEATURES.md`, and `docs/index.html` in the same change, regenerating the skills-data island and running the site tests.\n\nArchitectural Approach:\nPin and document the routing behaviour around the new SCM issue creation path: while no run or batch is active, routing stays exactly as today (issue wording to SCM in two-layer format, spec wording to a local specification); while a run or batch is active but SCM is unconfigured or unauthenticated, authoring falls back to a local specification with a one-line notice naming the reason and no interactive login; and the router, spec, contract, feature, and site documentation describe that contract. This split (00160-b) delivers parent 00160 AC6-AC9, renumbered locally AC1-AC4; companion 00172-a delivers parent AC1-AC5 (provider create, remote-only authoring, active-run detection, router wiring, import round-trip).\n\nTest Plan:\n`scmProvider: \"none\"` during an active run: expect a local specification and the notice `SCM provider is disabled (none)`, with no remote call."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "Implement 00173-scm-routing-fallback-tests-docs-split-00160-b",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-router/SKILL.md",
+        "skills/sdw-spec/SKILL.md",
+        "docs/index.html",
+        "skills/sdw-router/references/routing_table.md",
+        "skills/sdw-spec/references/scm_contract.md",
+        "scripts/build-site.cjs",
+        "skills/sdw-spec/scripts/providers/base.cjs",
+        "skills/sdw-router/scripts/sdw_router.cjs",
+        "references/routing_table.md",
+        "skills/sdw-spec/scripts/scm_provider_contract.cjs",
+        "skills/sdw-config/scripts/sdw_config.cjs",
+        ".sdw/config.json",
+        "skills/sdw-run/scripts/sdw_run.cjs",
+        "skills/sdw-batch/scripts/batch_queue.cjs",
+        "skills/sdw-spec/scripts/validate_spec.cjs",
+        ".sdw/specs/00173-scm-routing-fallback-tests-docs-split-00160-b.md",
+        "skills/sdw-rules/scripts/sdw_rules.cjs",
+        "skills/sdw-memory/scripts/sdw_memory.cjs",
+        "FEATURES.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Pin and document the routing behaviour around the new SCM issue creation path: while no run or batch is active, routing stays exactly as today (issue wording to SCM in two-layer format, spec wording to a local specification); while a run or batch is active but SCM is unconfigured or unauthenticated, authoring falls back to a local specification with a one-line notice naming the reason and no interactive login; and the router, spec, contract, feature, and site documentation describe that contract. This split (00160-b) delivers parent 00160 AC6-AC9, renumbered locally AC1-AC4; companion 00172-a delivers parent AC1-AC5 (provider create, remote-only authoring, active-run detection, router wiring, import round-trip).",
+      "testPlan": "`scmProvider: \"none\"` during an active run: expect a local specification and the notice `SCM provider is disabled (none)`, with no remote call.",
+      "contextPrompt": "You are implementing the feature \"00173-scm-routing-fallback-tests-docs-split-00160-b\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: While no run or batch is active, the system shall keep today's routing, sending issue wording to SCM in two-layer format and spec wording to a local specification.\n- AC2: If SCM is unconfigured or unauthenticated during an active run or batch, then the system shall fall back to a local specification with a notice naming the reason and shall start no interactive authentication flow.\n- AC3: The system shall provide router tests covering active with configured and authenticated SCM routing to an issue, active with unconfigured SCM routing to a local spec with a notice, and inactive routing unchanged.\n- AC4: The system shall update `skills/sdw-router/SKILL.md` and its routing table, `skills/sdw-spec/SKILL.md` and `scm_contract.md`, `FEATURES.md`, and `docs/index.html` in the same change, regenerating the skills-data island and running the site tests.\n\nArchitectural Approach:\nPin and document the routing behaviour around the new SCM issue creation path: while no run or batch is active, routing stays exactly as today (issue wording to SCM in two-layer format, spec wording to a local specification); while a run or batch is active but SCM is unconfigured or unauthenticated, authoring falls back to a local specification with a one-line notice naming the reason and no interactive login; and the router, spec, contract, feature, and site documentation describe that contract. This split (00160-b) delivers parent 00160 AC6-AC9, renumbered locally AC1-AC4; companion 00172-a delivers parent AC1-AC5 (provider create, remote-only authoring, active-run detection, router wiring, import round-trip).\n\nTest Plan:\n`scmProvider: \"none\"` during an active run: expect a local specification and the notice `SCM provider is disabled (none)`, with no remote call."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00173-scm-routing-fallback-tests-docs-split-00160-b/run-1797407378195-00173-scm-routing-fallback-tes",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-16T07:49:39.089Z",
+      "completedAt": "2026-12-16T07:49:39.092Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-16T07:49:39.094Z",
+      "completedAt": "2026-12-16T07:49:39.103Z",
+      "output": {
+        "hasGaps": false,
+        "gaps": [],
+        "gapsResolved": [],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-router/SKILL.md",
+            "skills/sdw-spec/SKILL.md",
+            "docs/index.html",
+            "tests/sdw_router_issue_default.test.cjs",
+            "skills/sdw-router/references/routing_table.md",
+            "skills/sdw-spec/references/scm_contract.md",
+            "scripts/build-site.cjs",
+            "skills/sdw-spec/scripts/providers/base.cjs",
+            "skills/sdw-router/scripts/sdw_router.cjs",
+            "references/routing_table.md",
+            "skills/sdw-spec/scripts/scm_provider_contract.cjs",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            ".sdw/config.json",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-batch/scripts/batch_queue.cjs",
+            "tests/sdw_spec_bugfix_type_and_router_intent.test.cjs",
+            "tests/sdw_scm_provider.test.cjs",
+            "tests/sdw_spec_dual_layer_areas.test.cjs",
+            "tests/sdw_spec_dual_layer_workflows.test.cjs",
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            ".sdw/specs/00173-scm-routing-fallback-tests-docs-split-00160-b.md",
+            "skills/sdw-rules/scripts/sdw_rules.cjs",
+            "skills/sdw-memory/scripts/sdw_memory.cjs"
+          ],
+          "architecturalApproach": "Pin and document the routing behaviour around the new SCM issue creation path: while no run or batch is active, routing stays exactly as today (issue wording to SCM in two-layer format, spec wording to a local specification); while a run or batch is active but SCM is unconfigured or unauthenticated, authoring falls back to a local specification with a one-line notice naming the reason and no interactive login; and the router, spec, contract, feature, and site documentation describe that contract. This split (00160-b) delivers parent 00160 AC6-AC9, renumbered locally AC1-AC4; companion 00172-a delivers parent AC1-AC5 (provider create, remote-only authoring, active-run detection, router wiring, import round-trip).",
+          "testPlan": "`scmProvider: \"none\"` during an active run: expect a local specification and the notice `SCM provider is disabled (none)`, with no remote call."
+        }
+      },
+      "artifact": ".sdw/state/00173-scm-routing-fallback-tests-docs-split-00160-b/run-1797407378195-00173-scm-routing-fallback-tes/00173-scm-routing-fallback-tests-docs-split-00160-b-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-16T07:49:39.105Z",
+      "completedAt": "2026-12-16T07:49:39.120Z",
+      "output": {
+        "complexity": {
+          "acCount": 4,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "low",
+          "isComplex": false
+        },
+        "execMode": "sequential",
+        "taskCount": 1,
+        "totalTasks": 2,
+        "levels": [
+          [
+            "task-1-test",
+            "task-1-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [],
+          "overlappingPairs": []
+        },
+        "taskFileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00173-scm-routing-fallback-tests-docs-split-00160-b",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_router_issue_default.test.cjs",
+              "tests/sdw_spec_bugfix_type_and_router_intent.test.cjs",
+              "tests/sdw_scm_provider.test.cjs",
+              "tests/sdw_spec_dual_layer_areas.test.cjs",
+              "tests/sdw_spec_dual_layer_workflows.test.cjs",
+              "tests/sdw_site.test.cjs",
+              "tests/sdw_site_interactions.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Pin and document the routing behaviour around the new SCM issue creation path: while no run or batch is active, routing stays exactly as today (issue wording to SCM in two-layer format, spec wording to a local specification); while a run or batch is active but SCM is unconfigured or unauthenticated, authoring falls back to a local specification with a one-line notice naming the reason and no interactive login; and the router, spec, contract, feature, and site documentation describe that contract. This split (00160-b) delivers parent 00160 AC6-AC9, renumbered locally AC1-AC4; companion 00172-a delivers parent AC1-AC5 (provider create, remote-only authoring, active-run detection, router wiring, import round-trip).",
+            "testPlan": "`scmProvider: \"none\"` during an active run: expect a local specification and the notice `SCM provider is disabled (none)`, with no remote call.",
+            "contextPrompt": "You are authoring tests for the feature \"00173-scm-routing-fallback-tests-docs-split-00160-b\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: While no run or batch is active, the system shall keep today's routing, sending issue wording to SCM in two-layer format and spec wording to a local specification.\n- AC2: If SCM is unconfigured or unauthenticated during an active run or batch, then the system shall fall back to a local specification with a notice naming the reason and shall start no interactive authentication flow.\n- AC3: The system shall provide router tests covering active with configured and authenticated SCM routing to an issue, active with unconfigured SCM routing to a local spec with a notice, and inactive routing unchanged.\n- AC4: The system shall update `skills/sdw-router/SKILL.md` and its routing table, `skills/sdw-spec/SKILL.md` and `scm_contract.md`, `FEATURES.md`, and `docs/index.html` in the same change, regenerating the skills-data island and running the site tests.\n\nArchitectural Approach:\nPin and document the routing behaviour around the new SCM issue creation path: while no run or batch is active, routing stays exactly as today (issue wording to SCM in two-layer format, spec wording to a local specification); while a run or batch is active but SCM is unconfigured or unauthenticated, authoring falls back to a local specification with a one-line notice naming the reason and no interactive login; and the router, spec, contract, feature, and site documentation describe that contract. This split (00160-b) delivers parent 00160 AC6-AC9, renumbered locally AC1-AC4; companion 00172-a delivers parent AC1-AC5 (provider create, remote-only authoring, active-run detection, router wiring, import round-trip).\n\nTest Plan:\n`scmProvider: \"none\"` during an active run: expect a local specification and the notice `SCM provider is disabled (none)`, with no remote call."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00173-scm-routing-fallback-tests-docs-split-00160-b",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-router/SKILL.md",
+              "skills/sdw-spec/SKILL.md",
+              "docs/index.html",
+              "skills/sdw-router/references/routing_table.md",
+              "skills/sdw-spec/references/scm_contract.md",
+              "scripts/build-site.cjs",
+              "skills/sdw-spec/scripts/providers/base.cjs",
+              "skills/sdw-router/scripts/sdw_router.cjs",
+              "references/routing_table.md",
+              "skills/sdw-spec/scripts/scm_provider_contract.cjs",
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              ".sdw/config.json",
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-batch/scripts/batch_queue.cjs",
+              "skills/sdw-spec/scripts/validate_spec.cjs",
+              ".sdw/specs/00173-scm-routing-fallback-tests-docs-split-00160-b.md",
+              "skills/sdw-rules/scripts/sdw_rules.cjs",
+              "skills/sdw-memory/scripts/sdw_memory.cjs",
+              "FEATURES.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Pin and document the routing behaviour around the new SCM issue creation path: while no run or batch is active, routing stays exactly as today (issue wording to SCM in two-layer format, spec wording to a local specification); while a run or batch is active but SCM is unconfigured or unauthenticated, authoring falls back to a local specification with a one-line notice naming the reason and no interactive login; and the router, spec, contract, feature, and site documentation describe that contract. This split (00160-b) delivers parent 00160 AC6-AC9, renumbered locally AC1-AC4; companion 00172-a delivers parent AC1-AC5 (provider create, remote-only authoring, active-run detection, router wiring, import round-trip).",
+            "testPlan": "`scmProvider: \"none\"` during an active run: expect a local specification and the notice `SCM provider is disabled (none)`, with no remote call.",
+            "contextPrompt": "You are implementing the feature \"00173-scm-routing-fallback-tests-docs-split-00160-b\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: While no run or batch is active, the system shall keep today's routing, sending issue wording to SCM in two-layer format and spec wording to a local specification.\n- AC2: If SCM is unconfigured or unauthenticated during an active run or batch, then the system shall fall back to a local specification with a notice naming the reason and shall start no interactive authentication flow.\n- AC3: The system shall provide router tests covering active with configured and authenticated SCM routing to an issue, active with unconfigured SCM routing to a local spec with a notice, and inactive routing unchanged.\n- AC4: The system shall update `skills/sdw-router/SKILL.md` and its routing table, `skills/sdw-spec/SKILL.md` and `scm_contract.md`, `FEATURES.md`, and `docs/index.html` in the same change, regenerating the skills-data island and running the site tests.\n\nArchitectural Approach:\nPin and document the routing behaviour around the new SCM issue creation path: while no run or batch is active, routing stays exactly as today (issue wording to SCM in two-layer format, spec wording to a local specification); while a run or batch is active but SCM is unconfigured or unauthenticated, authoring falls back to a local specification with a one-line notice naming the reason and no interactive login; and the router, spec, contract, feature, and site documentation describe that contract. This split (00160-b) delivers parent 00160 AC6-AC9, renumbered locally AC1-AC4; companion 00172-a delivers parent AC1-AC5 (provider create, remote-only authoring, active-run detection, router wiring, import round-trip).\n\nTest Plan:\n`scmProvider: \"none\"` during an active run: expect a local specification and the notice `SCM provider is disabled (none)`, with no remote call."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00173-scm-routing-fallback-tests-docs-split-00160-b/run-1797407378195-00173-scm-routing-fallback-tes/00173-scm-routing-fallback-tests-docs-split-00160-b-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00173-scm-routing-fallback-tests-docs-split-00160-b",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_router_issue_default.test.cjs",
+            "tests/sdw_spec_bugfix_type_and_router_intent.test.cjs",
+            "tests/sdw_scm_provider.test.cjs",
+            "tests/sdw_spec_dual_layer_areas.test.cjs",
+            "tests/sdw_spec_dual_layer_workflows.test.cjs",
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Pin and document the routing behaviour around the new SCM issue creation path: while no run or batch is active, routing stays exactly as today (issue wording to SCM in two-layer format, spec wording to a local specification); while a run or batch is active but SCM is unconfigured or unauthenticated, authoring falls back to a local specification with a one-line notice naming the reason and no interactive login; and the router, spec, contract, feature, and site documentation describe that contract. This split (00160-b) delivers parent 00160 AC6-AC9, renumbered locally AC1-AC4; companion 00172-a delivers parent AC1-AC5 (provider create, remote-only authoring, active-run detection, router wiring, import round-trip).",
+          "testPlan": "`scmProvider: \"none\"` during an active run: expect a local specification and the notice `SCM provider is disabled (none)`, with no remote call.",
+          "contextPrompt": "You are authoring tests for the feature \"00173-scm-routing-fallback-tests-docs-split-00160-b\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: While no run or batch is active, the system shall keep today's routing, sending issue wording to SCM in two-layer format and spec wording to a local specification.\n- AC2: If SCM is unconfigured or unauthenticated during an active run or batch, then the system shall fall back to a local specification with a notice naming the reason and shall start no interactive authentication flow.\n- AC3: The system shall provide router tests covering active with configured and authenticated SCM routing to an issue, active with unconfigured SCM routing to a local spec with a notice, and inactive routing unchanged.\n- AC4: The system shall update `skills/sdw-router/SKILL.md` and its routing table, `skills/sdw-spec/SKILL.md` and `scm_contract.md`, `FEATURES.md`, and `docs/index.html` in the same change, regenerating the skills-data island and running the site tests.\n\nArchitectural Approach:\nPin and document the routing behaviour around the new SCM issue creation path: while no run or batch is active, routing stays exactly as today (issue wording to SCM in two-layer format, spec wording to a local specification); while a run or batch is active but SCM is unconfigured or unauthenticated, authoring falls back to a local specification with a one-line notice naming the reason and no interactive login; and the router, spec, contract, feature, and site documentation describe that contract. This split (00160-b) delivers parent 00160 AC6-AC9, renumbered locally AC1-AC4; companion 00172-a delivers parent AC1-AC5 (provider create, remote-only authoring, active-run detection, router wiring, import round-trip).\n\nTest Plan:\n`scmProvider: \"none\"` during an active run: expect a local specification and the notice `SCM provider is disabled (none)`, with no remote call."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00173-scm-routing-fallback-tests-docs-split-00160-b",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-router/SKILL.md",
+            "skills/sdw-spec/SKILL.md",
+            "docs/index.html",
+            "skills/sdw-router/references/routing_table.md",
+            "skills/sdw-spec/references/scm_contract.md",
+            "scripts/build-site.cjs",
+            "skills/sdw-spec/scripts/providers/base.cjs",
+            "skills/sdw-router/scripts/sdw_router.cjs",
+            "references/routing_table.md",
+            "skills/sdw-spec/scripts/scm_provider_contract.cjs",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            ".sdw/config.json",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-batch/scripts/batch_queue.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            ".sdw/specs/00173-scm-routing-fallback-tests-docs-split-00160-b.md",
+            "skills/sdw-rules/scripts/sdw_rules.cjs",
+            "skills/sdw-memory/scripts/sdw_memory.cjs",
+            "FEATURES.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Pin and document the routing behaviour around the new SCM issue creation path: while no run or batch is active, routing stays exactly as today (issue wording to SCM in two-layer format, spec wording to a local specification); while a run or batch is active but SCM is unconfigured or unauthenticated, authoring falls back to a local specification with a one-line notice naming the reason and no interactive login; and the router, spec, contract, feature, and site documentation describe that contract. This split (00160-b) delivers parent 00160 AC6-AC9, renumbered locally AC1-AC4; companion 00172-a delivers parent AC1-AC5 (provider create, remote-only authoring, active-run detection, router wiring, import round-trip).",
+          "testPlan": "`scmProvider: \"none\"` during an active run: expect a local specification and the notice `SCM provider is disabled (none)`, with no remote call.",
+          "contextPrompt": "You are implementing the feature \"00173-scm-routing-fallback-tests-docs-split-00160-b\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: While no run or batch is active, the system shall keep today's routing, sending issue wording to SCM in two-layer format and spec wording to a local specification.\n- AC2: If SCM is unconfigured or unauthenticated during an active run or batch, then the system shall fall back to a local specification with a notice naming the reason and shall start no interactive authentication flow.\n- AC3: The system shall provide router tests covering active with configured and authenticated SCM routing to an issue, active with unconfigured SCM routing to a local spec with a notice, and inactive routing unchanged.\n- AC4: The system shall update `skills/sdw-router/SKILL.md` and its routing table, `skills/sdw-spec/SKILL.md` and `scm_contract.md`, `FEATURES.md`, and `docs/index.html` in the same change, regenerating the skills-data island and running the site tests.\n\nArchitectural Approach:\nPin and document the routing behaviour around the new SCM issue creation path: while no run or batch is active, routing stays exactly as today (issue wording to SCM in two-layer format, spec wording to a local specification); while a run or batch is active but SCM is unconfigured or unauthenticated, authoring falls back to a local specification with a one-line notice naming the reason and no interactive login; and the router, spec, contract, feature, and site documentation describe that contract. This split (00160-b) delivers parent 00160 AC6-AC9, renumbered locally AC1-AC4; companion 00172-a delivers parent AC1-AC5 (provider create, remote-only authoring, active-run detection, router wiring, import round-trip).\n\nTest Plan:\n`scmProvider: \"none\"` during an active run: expect a local specification and the notice `SCM provider is disabled (none)`, with no remote call."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-16T08:01:23.352Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00173-scm-routing-fallback-tests-docs-split-00160-b",
+            "status": "completed",
+            "promptPath": ".sdw/state/00173-scm-routing-fallback-tests-docs-split-00160-b/run-1797407378195-00173-scm-routing-fallback-tes/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00173-scm-routing-fallback-tests-docs-split-00160-b/run-1797407378195-00173-scm-routing-fallback-tes/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-16T07:49:49.914Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/hy4-flash",
+            "effort": "high",
+            "commitSha": "e0efd0b4f4b7fe1305f1efda236f4c67b909a4b4",
+            "checkpointTag": "sdw-checkpoint-run-1797407378195-00173-scm-routing-fallback-tes-task-1-test",
+            "filesChanged": [
+              "tests/sdw_router_issue_default.test.cjs",
+              "tests/sdw_site.test.cjs",
+              "tests/sdw_site_interactions.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "summary": "Authored 10 tests across three test files for all four ACs. AC1/AC2/AC3 are regression pins for the inactive, unconfigured/none, unauthenticated, missing-CLI, and tri-state router branches delivered by companion 00172-a and are green (the spec's step-1 Done-when explicitly requires them green); they assert exact fallback values and assert no interactive auth flow. AC4 has four TDD-red doc/island assertions pinning the active-run default, two-layer body, inactive routing, named fallback notice, tree-clean guarantee, and regenerated skills-data island, plus one green generator-regeneration pin. No production or non-test file was modified.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-16T07:56:53.165Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00173-scm-routing-fallback-tests-docs-split-00160-b",
+            "status": "completed",
+            "promptPath": ".sdw/state/00173-scm-routing-fallback-tests-docs-split-00160-b/run-1797407378195-00173-scm-routing-fallback-tes/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00173-scm-routing-fallback-tests-docs-split-00160-b/run-1797407378195-00173-scm-routing-fallback-tes/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-16T07:57:26.227Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/deepseek-v4.1-flash",
+            "effort": "xhigh",
+            "commitSha": "20e07bf53a7b2cef00b94230fd632ea1af527af4",
+            "checkpointTag": "sdw-checkpoint-run-1797407378195-00173-scm-routing-fallback-tes-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-router/SKILL.md",
+              "skills/sdw-router/references/routing_table.md",
+              "skills/sdw-spec/SKILL.md",
+              "skills/sdw-spec/references/scm_contract.md",
+              "FEATURES.md",
+              "docs/index.html"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "summary": "Documented the shipped SCM routing contract (inactive routing unchanged, active-run default to a two-layer remote issue, unavailable-SCM local-spec fallback with named notice and no interactive login) in sdw-router SKILL/routing table, sdw-spec SKILL/scm_contract, FEATURES.md, and docs/index.html, then regenerated the skills-data island with scripts/build-site.cjs; no production code or tests changed. Invariants considered: exact fallback notice/reason strings and active-run gate unchanged in sdw_router.cjs/spec_creator.cjs, skill line budgets (router 74, spec 95, rules 79 of 120/80), product-skill purity, and doc/island consistency; sibling writers checked: scripts/build-site.cjs owns the skills-data island (run, not edited), sdw_router.cjs and providers/spec_creator.cjs remain the sole producers (read-only), and .sdw/specs + test files untouched; differential/corpus diff count: n/a (no inference, mapping, parsing, or classification logic changed).",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-16T08:01:05.057Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 18278,
+            "scope": "affected",
+            "fallbackReason": null,
+            "selected": [
+              {
+                "file": "tests/sdw_router_issue_default.test.cjs",
+                "reason": "changed-test-file"
+              },
+              {
+                "file": "tests/sdw_site_interactions.test.cjs",
+                "reason": "changed-test-file"
+              },
+              {
+                "file": "tests/sdw_site.test.cjs",
+                "reason": "changed-test-file"
+              }
+            ],
+            "total": 126,
+            "selectorMs": 281
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00173-scm-routing-fallback-tests-docs-split-00160-b",
+          "status": "completed",
+          "promptPath": ".sdw/state/00173-scm-routing-fallback-tests-docs-split-00160-b/run-1797407378195-00173-scm-routing-fallback-tes/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00173-scm-routing-fallback-tests-docs-split-00160-b/run-1797407378195-00173-scm-routing-fallback-tes/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-16T07:49:49.914Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/hy4-flash",
+          "effort": "high",
+          "commitSha": "e0efd0b4f4b7fe1305f1efda236f4c67b909a4b4",
+          "checkpointTag": "sdw-checkpoint-run-1797407378195-00173-scm-routing-fallback-tes-task-1-test",
+          "filesChanged": [
+            "tests/sdw_router_issue_default.test.cjs",
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "summary": "Authored 10 tests across three test files for all four ACs. AC1/AC2/AC3 are regression pins for the inactive, unconfigured/none, unauthenticated, missing-CLI, and tri-state router branches delivered by companion 00172-a and are green (the spec's step-1 Done-when explicitly requires them green); they assert exact fallback values and assert no interactive auth flow. AC4 has four TDD-red doc/island assertions pinning the active-run default, two-layer body, inactive routing, named fallback notice, tree-clean guarantee, and regenerated skills-data island, plus one green generator-regeneration pin. No production or non-test file was modified.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-16T07:56:53.165Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00173-scm-routing-fallback-tests-docs-split-00160-b",
+          "status": "completed",
+          "promptPath": ".sdw/state/00173-scm-routing-fallback-tests-docs-split-00160-b/run-1797407378195-00173-scm-routing-fallback-tes/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00173-scm-routing-fallback-tests-docs-split-00160-b/run-1797407378195-00173-scm-routing-fallback-tes/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-16T07:57:26.227Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/deepseek-v4.1-flash",
+          "effort": "xhigh",
+          "commitSha": "20e07bf53a7b2cef00b94230fd632ea1af527af4",
+          "checkpointTag": "sdw-checkpoint-run-1797407378195-00173-scm-routing-fallback-tes-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-router/SKILL.md",
+            "skills/sdw-router/references/routing_table.md",
+            "skills/sdw-spec/SKILL.md",
+            "skills/sdw-spec/references/scm_contract.md",
+            "FEATURES.md",
+            "docs/index.html"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "summary": "Documented the shipped SCM routing contract (inactive routing unchanged, active-run default to a two-layer remote issue, unavailable-SCM local-spec fallback with named notice and no interactive login) in sdw-router SKILL/routing table, sdw-spec SKILL/scm_contract, FEATURES.md, and docs/index.html, then regenerated the skills-data island with scripts/build-site.cjs; no production code or tests changed. Invariants considered: exact fallback notice/reason strings and active-run gate unchanged in sdw_router.cjs/spec_creator.cjs, skill line budgets (router 74, spec 95, rules 79 of 120/80), product-skill purity, and doc/island consistency; sibling writers checked: scripts/build-site.cjs owns the skills-data island (run, not edited), sdw_router.cjs and providers/spec_creator.cjs remain the sole producers (read-only), and .sdw/specs + test files untouched; differential/corpus diff count: n/a (no inference, mapping, parsing, or classification logic changed).",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-16T08:01:05.057Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 18278,
+          "scope": "affected",
+          "fallbackReason": null,
+          "selected": [
+            {
+              "file": "tests/sdw_router_issue_default.test.cjs",
+              "reason": "changed-test-file"
+            },
+            {
+              "file": "tests/sdw_site_interactions.test.cjs",
+              "reason": "changed-test-file"
+            },
+            {
+              "file": "tests/sdw_site.test.cjs",
+              "reason": "changed-test-file"
+            }
+          ],
+          "total": 126,
+          "selectorMs": 281
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 2,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {},
+          "head": "e0efd0b4f4b7fe1305f1efda236f4c67b909a4b4"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-16T08:01:32.478Z",
+      "completedAt": "2026-12-16T08:06:01.179Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 9,
+        "totalAcs": 4,
+        "verifiedCount": 4,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "While no run or batch is active, the system shall keep today's routing, sending issue wording to SCM in two-layer format and spec wording to a local specification.",
+            "evidence": "tests/sdw_router_issue_default.test.cjs:1917 pins inactive routing: spec wording stays local sdw-spec, issue wording gets no remote issue route, no notice, no issue URL, no auth/login invocation, git tree byte-identical and no local spec written; skills/sdw-router/references/routing_table.md:171 documents the unchanged inactive path (and skills/sdw-router/SKILL.md:43). Consistent with the pre-existing 00172 pin in the base test file (inactive authoring stays on the local sdw-spec path)."
+          },
+          {
+            "id": "AC2",
+            "text": "If SCM is unconfigured or unauthenticated during an active run or batch, then the system shall fall back to a local specification with a notice naming the reason and shall start no interactive authentication flow.",
+            "evidence": "tests/sdw_router_issue_default.test.cjs:1952 (scmProvider none: exact notice 'SCM provider is disabled (none); falling back to local sdw-spec.', no remote/auth call, no registry row), :1995 (fake gh failing auth status: notice names 'not authenticated', no auth login, no issue create), :2018 (gh missing from PATH: reason names the missing CLI). Re-ran the suite on Node 22: 49/49 pass, so the fallback and its failure paths are green with no interactive authentication flow."
+          },
+          {
+            "id": "AC3",
+            "text": "The system shall provide router tests covering active with configured and authenticated SCM routing to an issue, active with unconfigured SCM routing to a local spec with a notice, and inactive routing unchanged.",
+            "evidence": "tests/sdw_router_issue_default.test.cjs:2040 pins all three branches together (active+configured+authenticated -> remote issue with URL; active+unconfigured -> local spec with the exact disabled notice; inactive -> local spec, no notice), backed by the dedicated cases at :1917, :1952, :1995, :2018. The active-authenticated case from companion 00172-a lives in the same file and stays green (49/49)."
+          },
+          {
+            "id": "AC4",
+            "text": "The system shall update `skills/sdw-router/SKILL.md` and its routing table, `skills/sdw-spec/SKILL.md` and `scm_contract.md`, `FEATURES.md`, and `docs/index.html` in the same change, regenerating the skills-data island and running the site tests.",
+            "evidence": "All six docs updated in the same commit 20e07bf: skills/sdw-router/SKILL.md:43, skills/sdw-router/references/routing_table.md:171, skills/sdw-spec/SKILL.md:35, skills/sdw-spec/references/scm_contract.md:87, FEATURES.md:34, docs/index.html:214. The skills-data island is regenerated, not hand-edited: the freshness test (tests/sdw_site.test.cjs:447) compares committed docs/index.html against a fresh generator run and passes. New AC4 doc/island tests at tests/sdw_site.test.cjs:1345 and tests/sdw_site_interactions.test.cjs:575; re-ran both site suites on Node 22: 65 pass, 1 skipped, 0 fail."
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          "FEATURES.md",
+          "docs/index.html",
+          "skills/sdw-router/SKILL.md",
+          "skills/sdw-router/references/routing_table.md",
+          "skills/sdw-spec/SKILL.md",
+          "skills/sdw-spec/references/scm_contract.md",
+          "tests/sdw_router_issue_default.test.cjs",
+          "tests/sdw_site.test.cjs",
+          "tests/sdw_site_interactions.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/subq-savant-1.4-free",
+          "provider": null,
+          "effort": "default",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "All 4/4 criteria verified, score round(4/4*10)=10. Deviations: none in the delivered commits (git diff 58e4d63..HEAD is exactly the 9 declared files). The prompt diff was truncated at 120000 bytes, so this judgment used the uncapped diff artifact step-5-judge-uncapped.diff.txt (133538 bytes) plus the working tree; all 4 criteria were supplied in this single prompt (not a split-judge subset). One caveat for delivery: the working tree carries an uncommitted, unowned .sdw/config.json llmConfig.orch.effort change (default -> max) outside both commits; it must not be swept into the delivery commit.",
+          "diffBytes": 133538,
+          "diffTruncated": true
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 9/10). 4/4 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "tests/sdw_router_issue_default.test.cjs:1917 pins inactive routing: spec wording stays local sdw-spec, issue wording gets no remote issue route, no notice, no issue URL, no auth/login invocation, git tree byte-identical and no local spec written; skills/sdw-router/references/routing_table.md:171 documents the unchanged inactive path (and skills/sdw-router/SKILL.md:43). Consistent with the pre-existing 00172 pin in the base test file (inactive authoring stays on the local sdw-spec path)."
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "tests/sdw_router_issue_default.test.cjs:1952 (scmProvider none: exact notice 'SCM provider is disabled (none); falling back to local sdw-spec.', no remote/auth call, no registry row), :1995 (fake gh failing auth status: notice names 'not authenticated', no auth login, no issue create), :2018 (gh missing from PATH: reason names the missing CLI). Re-ran the suite on Node 22: 49/49 pass, so the fallback and its failure paths are green with no interactive authentication flow."
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "tests/sdw_router_issue_default.test.cjs:2040 pins all three branches together (active+configured+authenticated -> remote issue with URL; active+unconfigured -> local spec with the exact disabled notice; inactive -> local spec, no notice), backed by the dedicated cases at :1917, :1952, :1995, :2018. The active-authenticated case from companion 00172-a lives in the same file and stays green (49/49)."
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": "All six docs updated in the same commit 20e07bf: skills/sdw-router/SKILL.md:43, skills/sdw-router/references/routing_table.md:171, skills/sdw-spec/SKILL.md:35, skills/sdw-spec/references/scm_contract.md:87, FEATURES.md:34, docs/index.html:214. The skills-data island is regenerated, not hand-edited: the freshness test (tests/sdw_site.test.cjs:447) compares committed docs/index.html against a fresh generator run and passes. New AC4 doc/island tests at tests/sdw_site.test.cjs:1345 and tests/sdw_site_interactions.test.cjs:575; re-ran both site suites on Node 22: 65 pass, 1 skipped, 0 fail."
+            }
+          ],
+          "qualitativeFindings": {
+            "quality": "Sound. The tests assert exact notice strings, absence of remote/auth/login invocations via a logging fake gh, byte-identical git and registry snapshots, and a tri-state pin joining the three branches. Doc wording matches the shipped router contract, and sdw-rules doctor passes (15 skills, 0 violations), so skill purity and line budgets hold (sdw-router SKILL.md 74 lines, sdw-spec 95).",
+            "simplicity": "YAGNI-compliant. Scope is exactly the declared 9 files (6 docs + 3 tests) with no product-code change and no new abstraction; helpers setProvider and withUnauthenticatedGh are small fixture utilities reused by several cases.",
+            "performance": "No runtime impact; the added tests are local, hermetic (no network), and the router suite finishes in ~18s."
+          },
+          "notes": "All 4/4 criteria verified, score round(4/4*10)=10. Deviations: none in the delivered commits (git diff 58e4d63..HEAD is exactly the 9 declared files). The prompt diff was truncated at 120000 bytes, so this judgment used the uncapped diff artifact step-5-judge-uncapped.diff.txt (133538 bytes) plus the working tree; all 4 criteria were supplied in this single prompt (not a split-judge subset). One caveat for delivery: the working tree carries an uncommitted, unowned .sdw/config.json llmConfig.orch.effort change (default -> max) outside both commits; it must not be swept into the delivery commit."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00173-scm-routing-fallback-tests-docs-split-00160-b/run-1797407378195-00173-scm-routing-fallback-tes/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00173-scm-routing-fallback-tests-docs-split-00160-b/run-1797407378195-00173-scm-routing-fallback-tes/step-5-judge.verdict.json",
+        "judgeUncappedDiffPath": ".sdw/state/00173-scm-routing-fallback-tests-docs-split-00160-b/run-1797407378195-00173-scm-routing-fallback-tes/step-5-judge-uncapped.diff.txt",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4"
+        ],
+        "judgedAt": "2026-12-16T08:06:01.174Z"
+      },
+      "artifact": ".sdw/state/00173-scm-routing-fallback-tests-docs-split-00160-b/run-1797407378195-00173-scm-routing-fallback-tes/00173-scm-routing-fallback-tests-docs-split-00160-b-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-16T08:06:01.726Z",
+      "completedAt": "2026-12-16T08:06:02.104Z",
+      "output": {
+        "deliveryCommit": "3b12b6a334fd65f84818101f7eff579a4b701add",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [],
+        "summary": "Clean review of delivery 3b12b6a against e0efd0b (tests) and 20e07bf (docs). Test strength: the five new 00173 cases in tests/sdw_router_issue_default.test.cjs exercise the pinned-workspace path via callRoute(root/skills) and assert no remote issue, no auth probe, no interactive login, byte-identical git state and no local spec/registry row; the unconfigured case pins the exact notice 'SCM provider is disabled (none); falling back to local sdw-spec.' and scmFallbackReason. Doc accuracy: the active default, three unavailable-SCM branches, remote-create-failure branch, and fallback notice text in sdw-router/SKILL.md, routing_table.md 4a, sdw-spec/SKILL.md, scm_contract.md 2.0 and FEATURES.md match shipped sdw_router.cjs (lines 1524-1582) and the shipped issue create/createWorkItem surfaces. Island freshness: docs/index.html regenerated by node scripts/build-site.cjs is byte-identical to the committed file; site tests pass (00173 AC4 island tests green). Skill purity: sdw-rules doctor passes with 15 skills, 0 violations, no root harness doc tokens. Scope: each commit is surgical (e0efd0b tests, 20e07bf docs, 3b12b6a spec+index) with no drift. No duplicated SCM routing section exists in routing_table.md; section 4a was rewritten, not duplicated. Verification: router tests 49/49, site tests 65 pass + 1 pre-existing manual-post-deploy skip, full npm test 2135 pass / 0 fail / 1 skip, spec authoring validation PASS, sdw-rules doctor PASS.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 1,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [],
+                "summary": "Clean review of delivery 3b12b6a against e0efd0b (tests) and 20e07bf (docs). Test strength: the five new 00173 cases in tests/sdw_router_issue_default.test.cjs exercise the pinned-workspace path via callRoute(root/skills) and assert no remote issue, no auth probe, no interactive login, byte-identical git state and no local spec/registry row; the unconfigured case pins the exact notice 'SCM provider is disabled (none); falling back to local sdw-spec.' and scmFallbackReason. Doc accuracy: the active default, three unavailable-SCM branches, remote-create-failure branch, and fallback notice text in sdw-router/SKILL.md, routing_table.md 4a, sdw-spec/SKILL.md, scm_contract.md 2.0 and FEATURES.md match shipped sdw_router.cjs (lines 1524-1582) and the shipped issue create/createWorkItem surfaces. Island freshness: docs/index.html regenerated by node scripts/build-site.cjs is byte-identical to the committed file; site tests pass (00173 AC4 island tests green). Skill purity: sdw-rules doctor passes with 15 skills, 0 violations, no root harness doc tokens. Scope: each commit is surgical (e0efd0b tests, 20e07bf docs, 3b12b6a spec+index) with no drift. No duplicated SCM routing section exists in routing_table.md; section 4a was rewritten, not duplicated. Verification: router tests 49/49, site tests 65 pass + 1 pre-existing manual-post-deploy skip, full npm test 2135 pass / 0 fail / 1 skip, spec authoring validation PASS, sdw-rules doctor PASS."
+              },
+              "reportFile": ".sdw/state/00173-scm-routing-fallback-tests-docs-split-00160-b/run-1797407378195-00173-scm-routing-fallback-tes/step-7-review-round-1.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-16T08:18:17.961Z",
+      "completedAt": "2026-12-16T08:18:18.123Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00173-scm-routing-fallback-tests-docs-split-00160-b): implement 00173-scm-routing-fallback-tests-docs-split-00160-b",
+        "specSlug": "00173-scm-routing-fallback-tests-docs-split-00160-b",
+        "head": "feature/00173-scm-routing-fallback-tests-docs-split-00160-b",
+        "base": "master",
+        "baseCommit": "58e4d63cb2050f02e9f2a75a3dde2ca7223e21c4",
+        "deliveryCommit": "3b12b6a334fd65f84818101f7eff579a4b701add",
+        "score": 10,
+        "mode": "full",
+        "completedAt": "2026-12-16T08:11:48.268Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "264",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/264",
+          "head": "feature/00173-scm-routing-fallback-tests-docs-split-00160-b",
+          "base": "develop",
+          "reused": false,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00173-scm-routing-fallback-tests-docs-split-00160-b",
+        "branchingSync": {
+          "status": "synced",
+          "reason": null,
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-16T08:18:17.333Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 264,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 6305,
+          "branchCleanup": {
+            "enabled": true,
+            "remoteDeleted": true,
+            "localDeleted": false,
+            "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00173-scm-routing-fallback-tests-docs-split-00160-b\nerror: branch 'feature/00173-scm-routing-fallback-tests-docs-split-00160-b' not found\n"
+          }
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 2,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 6411,
+            "polls": 2
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "harnessReload": {
+    "previousSlug": "00172-scm-issue-create-two-layer-active-routing-split-00160-a",
+    "changedFiles": [
+      "skills/sdw-router/references/routing_table.md",
+      "skills/sdw-router/scripts/sdw_router.cjs",
+      "skills/sdw-spec/scripts/providers/ado.cjs",
+      "skills/sdw-spec/scripts/providers/base.cjs",
+      "skills/sdw-spec/scripts/providers/github.cjs",
+      "skills/sdw-spec/scripts/scm_provider_contract.cjs",
+      "skills/sdw-spec/scripts/sdw_spec.cjs",
+      "skills/sdw-spec/scripts/spec_creator.cjs",
+      "skills/sdw-spec/scripts/validate_spec.cjs"
+    ],
+    "atHead": "58e4d63cb2050f02e9f2a75a3dde2ca7223e21c4"
+  },
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "264",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/264",
+    "head": "feature/00173-scm-routing-fallback-tests-docs-split-00160-b",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 264,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 6305,
+    "branchCleanup": {
+      "enabled": true,
+      "remoteDeleted": true,
+      "localDeleted": false,
+      "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00173-scm-routing-fallback-tests-docs-split-00160-b\nerror: branch 'feature/00173-scm-routing-fallback-tests-docs-split-00160-b' not found\n"
+    }
+  },
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00173-scm-routing-fallback-tests-docs-split-00160-b/run-1797407378195-00173-scm-routing-fallback-tes/run-1797407378195-00173-scm-routing-fallback-tes.retro.md",
+    "reportJson": ".sdw/state/00173-scm-routing-fallback-tests-docs-split-00160-b/run-1797407378195-00173-scm-routing-fallback-tes/run-1797407378195-00173-scm-routing-fallback-tes.retro.json",
+    "error": null,
+    "ranAt": "2026-12-16T08:18:18.139Z"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 2,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6411,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797407378195-00173-scm-routing-fallback-tes --root \"/home/jone/source/spec-driven-workflow\""
+}

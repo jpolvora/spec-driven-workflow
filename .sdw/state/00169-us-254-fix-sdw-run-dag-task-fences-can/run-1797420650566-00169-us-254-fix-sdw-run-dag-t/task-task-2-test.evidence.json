@@ -1,0 +1,43 @@
+{
+  "taskId": "task-2-test",
+  "status": "success",
+  "acIds": ["AC4", "AC5"],
+  "filesChanged": ["tests/sdw_00169_dag_config_fixture.test.cjs"],
+  "exactFileWaivers": [
+    {
+      "path": "tests/sdw_00169_write_set_coverage.test.cjs",
+      "reason": "Authored and turned green in task-1-test/task-1-impl (AC2 surface, 12/12 pass unchanged); task-2-test owns AC4/AC5 in a separate fixture file, so no change to this path is required."
+    },
+    {
+      "path": "tests/sdw_00169_task_write_set.test.cjs",
+      "reason": "Authored and turned green in task-1-test/task-1-impl (AC1/AC3 surface, 12/12 pass unchanged); task-2-test owns AC4/AC5 in a separate fixture file, so no change to this path is required."
+    }
+  ],
+  "tests": [
+    {
+      "name": "AC4 fixture test - initial authoring run (fixture write set omitted the reference schema)",
+      "status": "failed",
+      "command": "node --test tests/sdw_00169_dag_config_fixture.test.cjs",
+      "result": "exit 1; 6 pass / 2 fail: happy-path plan refused for uncovered skills/sdw-config/references/config.schema.json; corrected by adding that Exact path to the happy-path write set"
+    },
+    {
+      "name": "AC4 fixture test - final green run",
+      "status": "passed",
+      "command": "node --test tests/sdw_00169_dag_config_fixture.test.cjs",
+      "result": "exit 0; 8 tests, 8 pass, 0 fail, 0 skipped"
+    },
+    {
+      "name": "focused DAG/task-finish and 00169 surfaces (existing expectations unchanged)",
+      "status": "passed",
+      "command": "node --test tests/sdw_00169_dag_config_fixture.test.cjs tests/sdw_00169_write_set_coverage.test.cjs tests/sdw_00169_task_write_set.test.cjs tests/sdw_dag_target_files.test.cjs tests/sdw_dag_spec_named_target_files.test.cjs tests/sdw_dag_micro.test.cjs tests/sdw_00162_dag_chunk_and_config_check.test.cjs tests/sdw_review_fix_fence_regression_tests.test.cjs tests/sdw_run_evidence_schema.test.cjs tests/sdw_task2_gates.test.cjs",
+      "result": "exit 0; 102 tests, 102 pass, 0 fail, 0 skipped"
+    },
+    {
+      "name": "full npm test suite on Node 22 (AC5)",
+      "status": "passed",
+      "command": "npm test",
+      "result": "exit 0; 2204 tests, 2203 pass, 0 fail, 1 skipped (pre-existing skip), 0 todo"
+    }
+  ],
+  "summary": "Added tests/sdw_00169_dag_config_fixture.test.cjs with 8 AC4 tests: a fixture mirroring 00162 whose DAG write sets cover .sdw/config.json, complete-coverage happy path, byte-stable/deduplicated coverage table, Step 3 artifact coverage row, n/a fallback for a spec with no Exact files, uncovered-path refusal boundary, and the 00116 AC8 config/schema sync invariant. AC5 verified by unchanged existing DAG/task-finish expectations (102/102 focused) and a green full npm test on Node 22 (2203 pass, 1 pre-existing skip)."
+}

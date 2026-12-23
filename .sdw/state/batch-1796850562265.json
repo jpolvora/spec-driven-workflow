@@ -1,0 +1,38 @@
+{
+  "batchId": "batch-1796850562265",
+  "createdAt": "2026-12-09T21:09:22.265Z",
+  "updatedAt": "2026-12-09T22:45:31.703Z",
+  "status": "completed",
+  "policy": {
+    "continueOnError": false,
+    "syncIndex": true
+  },
+  "total": 2,
+  "currentIndex": 1,
+  "queue": [
+    {
+      "index": 0,
+      "spec": ".sdw/specs/00087-repair-skill-eval-gate.md",
+      "slug": "00087-repair-skill-eval-gate",
+      "status": "already_implemented",
+      "skipReason": "already implemented (index.specs.md status: completed)",
+      "runId": "run-1796850562291-00087-repair-skill-eval-gate",
+      "deliveryCommit": null,
+      "branch": "feature/00087-repair-skill-eval-gate",
+      "durationMs": 745,
+      "error": null
+    },
+    {
+      "index": 1,
+      "spec": ".sdw/specs/00088-llm-model-canonical-validation.md",
+      "slug": "00088-llm-model-canonical-validation",
+      "status": "already_implemented",
+      "skipReason": "already implemented (index.specs.md status: completed)",
+      "runId": "run-1796853002285-00088-llm-model-canonical-vali",
+      "deliveryCommit": null,
+      "branch": "feature/00088-llm-model-canonical-validation",
+      "durationMs": 828,
+      "error": null
+    }
+  ]
+}

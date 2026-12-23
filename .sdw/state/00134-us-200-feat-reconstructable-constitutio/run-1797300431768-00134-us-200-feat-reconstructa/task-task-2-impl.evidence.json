@@ -1,0 +1,74 @@
+{
+  "taskId": "task-2-impl",
+  "status": "success",
+  "acIds": ["AC4", "AC5"],
+  "filesChanged": [
+    "skills/sdw-project/scripts/sdw_project.cjs",
+    "skills/sdw-project/references/constitution_format.md",
+    "skills/sdw-project/SKILL.md",
+    "docs/index.html"
+  ],
+  "tests": [
+    {
+      "name": "baseline red run (task-2 workflows file, pre-edit)",
+      "status": "failed",
+      "command": "node --test tests/sdw_project_constitution_reconstructive_workflows.test.cjs",
+      "result": "exit 1: 2 pass, 7 fail (missing reconstructive sections, no check warnings, no project architecture)"
+    },
+    {
+      "name": "task-2 workflows suite after implementation",
+      "status": "passed",
+      "command": "node --test tests/sdw_project_constitution_reconstructive_workflows.test.cjs",
+      "result": "exit 0: 9 pass, 0 fail"
+    },
+    {
+      "name": "constitution sibling suites first combined run",
+      "status": "failed",
+      "command": "node --test tests/sdw_project_constitution_core.test.cjs tests/sdw_project_constitution_workflows.test.cjs tests/sdw_project_constitution_area_inference.test.cjs tests/sdw_project_constitution_reconstructive_core.test.cjs",
+      "result": "exit 1: 82 pass, 1 fail (workflows AC12 expected passed|clean in drift-free check output; warnings had suppressed the passed line) — fixed by printing passed when code 0 and no drift"
+    },
+    {
+      "name": "all constitution suites after fixes",
+      "status": "passed",
+      "command": "node --test tests/sdw_project_constitution_core.test.cjs tests/sdw_project_constitution_workflows.test.cjs tests/sdw_project_constitution_area_inference.test.cjs tests/sdw_project_constitution_reconstructive_core.test.cjs tests/sdw_project_constitution_reconstructive_workflows.test.cjs",
+      "result": "exit 0: 92 pass, 0 fail"
+    },
+    {
+      "name": "differential corpus check old vs new extractSpecDetail over repo specs",
+      "status": "passed",
+      "command": "node /tmp/opencode/diffcheck-00134.cjs",
+      "result": "exit 0: 129 spec files scanned, 1 changed file, net +6 features bullets (Behavior requirements criteria in 00106), 0 losses in pre-existing buckets"
+    },
+    {
+      "name": "manual --strict sanity on minimal temp project",
+      "status": "passed",
+      "command": "node /tmp/opencode/strictcheck.cjs",
+      "result": "exit 0: bootstrap 0, default check 0 with missing-section warnings plus passed line, check --strict exit 1"
+    },
+    {
+      "name": "site suites after regenerating docs/index.html",
+      "status": "passed",
+      "command": "node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "exit 0: 45 pass, 1 skipped, 0 fail"
+    },
+    {
+      "name": "full suite first run (before site regeneration)",
+      "status": "failed",
+      "command": "npm test",
+      "result": "exit 1: 1526 pass, 1 fail (sdw_site AC8/AC9 freshness: SKILL.md edits staled docs/index.html island), 1 skipped — fixed by node scripts/build-site.cjs"
+    },
+    {
+      "name": "full suite final run",
+      "status": "passed",
+      "command": "npm test",
+      "result": "exit 0: 1527 pass, 0 fail, 1 skipped"
+    },
+    {
+      "name": "memo bootstrap memory-first check",
+      "status": "passed",
+      "command": "memo bootstrap",
+      "result": "exit 0: bootstrap brief returned (memo present on PATH, so no skip); no active traps shown requiring action for this task"
+    }
+  ],
+  "summary": "AC4/AC5: sdw-project now folds architecture/stack, business rules, features/behavior, data/state, constraints, and vocabulary bullets (structured bullets only, supersession-merged in registry order) into split and inline area content, emits a router Project architecture section merging those bullets across areas, preserves verbatim any folded binding-vs-replaceable distinction and supplies it only when missing (AC5), and check reads the bundle on disk warning per missing/placeholder-only reconstructive section for each area and project architecture (default non-failing, --strict fails as an AC6-owned seam, not claimed). Invariants considered: registry-order folding and newest-wins supersession unchanged, code evidence still only confirms config/interface/target surfaces and never originates the new text buckets, agent-state blocks preserved verbatim, legacy constitutions warn instead of failing, inline router sections take precedence over stale subfiles mirroring readAgentBlocks, atomic writes and constitution.enabled gating untouched; sibling writers checked by grep: sdw_project.cjs is the sole writer of router/area files, sdw-ship-pr only invokes update --spec and resolves unchanged file/areasDir paths, and sdw-spec scanning still ignores constitution material (consumer test green); differential corpus check over 129 repo spec files: 1 changed file, +6 additive features bullets, 0 losses in pre-existing buckets."
+}

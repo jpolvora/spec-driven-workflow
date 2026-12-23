@@ -1,0 +1,23 @@
+{
+  "runId": "run-1797381848090-00170-turbo-guardrail-resoluti",
+  "iteration": 2,
+  "modifiedFiles": [
+    "skills/sdw-config/scripts/sdw_config.cjs",
+    "skills/sdw-batch/scripts/batch_queue.cjs",
+    "skills/sdw-run/scripts/sdw_run.cjs",
+    "tests/sdw_config.test.cjs",
+    "tests/sdw_batch_turbo.test.cjs",
+    "tests/sdw_run_turbo.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-002"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --check skills/sdw-config/scripts/sdw_config.cjs && node --check skills/sdw-batch/scripts/batch_queue.cjs && node --check skills/sdw-run/scripts/sdw_run.cjs && node --check tests/sdw_config.test.cjs && node --check tests/sdw_batch_turbo.test.cjs && node --check tests/sdw_run_turbo.test.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_config.test.cjs tests/sdw_config_defaults.test.cjs tests/sdw_batch_turbo.test.cjs tests/sdw_run_turbo.test.cjs"
+    ]
+  },
+  "summary": "Removed the speculative alias surface for turbo guardrail resolution (CR-002): resolveTurboGuardrailLimits now reads only canonical flat turboGuardrailMaxAcs/turboGuardrailMaxTargetFiles with null/absent default 15/6 and zero-accepting validation intact; batch_queue loadConfig no longer exports a nested turboGuardrailLimits object; sdw_run turboGuardrailVerdict consumes its resolved {acLimit, targetFileLimit} parameter directly and the Step 3 caller resolves config once. Updated tests/sdw_run_turbo.test.cjs assertions that relied on the old verdict no-arg/config alias shape to pass canonical resolved limits, and added canonical-only regression tests in tests/sdw_config.test.cjs and tests/sdw_batch_turbo.test.cjs. Re-audited neighboring writers/consumers: sdw_config DEFAULT_CONFIG/schema/loadConfig/validateConfigSchema and exported resolver, batch_queue loadConfig/resolveBatchTurboDecision/manifest and runBatch paths, sdw_run loadProjectConfig/degraded-branch mirror/dry-run turboPlan/Step 3 refusal+bypass+bypassedWarning/exported turboGuardrailVerdict. Shapes considered in the same-class sweep: nested turboGuardrailLimits.{acLimit,targetFileLimit}, nested turboGuardrailLimits.{turboGuardrailMaxAcs,turboGuardrailMaxTargetFiles}, bare top-level acLimit/targetFileLimit aliases, and config-shaped object passed to turboGuardrailVerdict; all removed or pinned ignored, with no out-of-fence variants found."
+}

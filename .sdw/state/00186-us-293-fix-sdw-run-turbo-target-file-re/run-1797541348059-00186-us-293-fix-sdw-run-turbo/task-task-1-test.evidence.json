@@ -1,0 +1,71 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": [
+    "AC1",
+    "AC2",
+    "AC3",
+    "AC4"
+  ],
+  "filesChanged": [
+    "tests/sdw_run_turbo.test.cjs",
+    "tests/sdw_run_runtime.test.cjs"
+  ],
+  "acEvidence": {
+    "AC1": "tests/sdw_run_turbo.test.cjs::AC1",
+    "AC2": "tests/sdw_run_turbo.test.cjs::AC2",
+    "AC3": "tests/sdw_run_turbo.test.cjs::AC3",
+    "AC4": "tests/sdw_run_runtime.test.cjs::AC4"
+  },
+  "tests": [
+    {
+      "name": "syntax check: both touched test files",
+      "status": "passed",
+      "command": "node --check tests/sdw_run_turbo.test.cjs && echo TURBO_SYNTAX_OK; node --check tests/sdw_run_runtime.test.cjs && echo RUNTIME_SYNTAX_OK",
+      "result": "exit 0: TURBO_SYNTAX_OK and RUNTIME_SYNTAX_OK under Node v22.23.5 with NODE_TEST_CONTEXT unset"
+    },
+    {
+      "name": "00186 AC1: canonical Exact-files declarations enter the turbo synthetic task targetFiles write set",
+      "status": "failed",
+      "command": "node --test tests/sdw_run_turbo.test.cjs",
+      "result": "exit 1 (TDD red): 44 tests, 42 pass, 2 fail. RED reason: the synthetic task targetFiles is only ['src/app.cjs'] instead of the five declared files; dagPlanner.extractExactFiles returns [] for the canonical '### Exact files and symbols' heading + paragraph, so docs/index.html, skills/sdw-run/scripts/dag_planner.cjs, src/helper.cjs, and tests/turbo_exact.test.cjs are absent from the write set and prompt."
+    },
+    {
+      "name": "00186 AC2: turbo finish accepts evidence changing only the corrected declared write set",
+      "status": "failed",
+      "command": "node --test tests/sdw_run_turbo.test.cjs",
+      "result": "exit 1 (TDD red): task finish returns 1 with 'modified files outside its task write set: src/helper.cjs, skills/sdw-run/scripts/dag_planner.cjs, docs/index.html', exactly the host-correction episode the specification describes. No checkpoint tag is saved and the task stays dispatched."
+    },
+    {
+      "name": "00186 AC2 sequence: an undeclared production file is still rejected after a rejected finish",
+      "status": "passed",
+      "command": "node --test tests/sdw_run_turbo.test.cjs",
+      "result": "exit 0 (regression pin): src/rogue.cjs is named in the write-set rejection and recorded in writeSetViolations; the task stays dispatched. The existing write-set gate behavior is unchanged."
+    },
+    {
+      "name": "00186 AC3: a turbo spec with no Exact-files declaration resolves and finishes exactly as today",
+      "status": "passed",
+      "command": "node --test tests/sdw_run_turbo.test.cjs",
+      "result": "exit 0 (regression pin): extractExactFiles is [], resolveDeclaredTargetFiles is ['src/app.cjs'], Step 3 counts 1 target, no declaredTestFiles field is synthesized, and evidence changing only src/app.cjs finishes cleanly."
+    },
+    {
+      "name": "00186 AC1 resolver: a canonical Exact-files heading yields every declared file",
+      "status": "failed",
+      "command": "node --test tests/sdw_run_runtime.test.cjs",
+      "result": "exit 1 (TDD red): 6 tests, 4 pass, 2 fail. RED reason: dagPlanner.extractExactFiles returns [] (expected the five declared files) and resolveDeclaredTargetFiles returns only ['src/app.cjs'] for the canonical heading fixture."
+    },
+    {
+      "name": "00186 AC4: batch preflight and Step 3 both report the canonical Exact-files count",
+      "status": "failed",
+      "command": "node --test tests/sdw_run_runtime.test.cjs",
+      "result": "exit 1 (TDD red): batch preflight modeDecision.targetFileCount is 1 instead of 5; Step 3 likewise records 1 target file instead of 5. The two counts agree with each other but both undercount the declared Exact files."
+    },
+    {
+      "name": "focused combined run of both touched test files",
+      "status": "failed",
+      "command": "node --test tests/sdw_run_turbo.test.cjs tests/sdw_run_runtime.test.cjs",
+      "result": "exit 1 (TDD red): 50 tests, 46 pass, 4 fail. The only failures are the four intended 00186 red assertions (AC1 write set, AC2 finish, AC1 resolver, AC4 batch count); all pre-existing tests and the new regression pins pass."
+    }
+  ],
+  "summary": "Authored four TDD-red assertions plus regression pins across the two declared test files. AC1/AC2/AC4 fail for the intended reason: canonical '### Exact files and symbols' heading declarations are invisible to dagPlanner.extractExactFiles, so turbo targetFiles, task-finish evidence, and the batch/Step 3 count all see only the single AC-prose path. AC3 and the undeclared-file write-set rejection stay green. No production or non-test file was modified."
+}

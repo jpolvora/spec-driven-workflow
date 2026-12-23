@@ -1,0 +1,50 @@
+{
+  "taskId": "task-3-impl",
+  "status": "success",
+  "acIds": [
+    "AC5"
+  ],
+  "filesChanged": [
+    "skills/sdw-run/scripts/sdw_run.cjs",
+    "skills/sdw-run/scripts/state_manager.cjs"
+  ],
+  "tests": [
+    {
+      "name": "tests/sdw_00162_dag_state_snapshot.test.cjs (baseline TDD red, before implementation)",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_00162_dag_state_snapshot.test.cjs",
+      "result": "exit non-zero; 8 tests: 1 pass, 7 fail (deliberate AC5 reds)"
+    },
+    {
+      "name": "node --check skills/sdw-run/scripts/sdw_run.cjs and skills/sdw-run/scripts/state_manager.cjs",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --check skills/sdw-run/scripts/sdw_run.cjs && node --check skills/sdw-run/scripts/state_manager.cjs",
+      "result": "exit 0"
+    },
+    {
+      "name": "tests/sdw_00162_dag_state_snapshot.test.cjs (AC5 targeted, after implementation)",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_00162_dag_state_snapshot.test.cjs",
+      "result": "exit 0; 8 tests: 8 pass, 0 fail"
+    },
+    {
+      "name": "tests/sdw_00162_dag_max_units.test.cjs + tests/sdw_00162_dag_chunk_and_config_check.test.cjs (regression)",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_00162_dag_max_units.test.cjs tests/sdw_00162_dag_chunk_and_config_check.test.cjs",
+      "result": "exit 0; 17 tests: 17 pass, 0 fail"
+    },
+    {
+      "name": "tests/sdw_run.test.cjs (regression for touched sdw_run.cjs paths)",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_run.test.cjs",
+      "result": "exit 0; 25 tests: 25 pass, 0 fail"
+    },
+    {
+      "name": "memo search for 00162 dag snapshot traps (memo present on PATH, not skipped)",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; memo search \"00162 dag thresholds run state snapshot\"",
+      "result": "exit 0; no matching records found"
+    }
+  ],
+  "summary": "AC5: state_manager.createRunState now snapshots a resolved dag object (per-key positive-integer values, exact 5/5/3 sibling defaults for partial/absent input, input never mutated) into persisted run state; sdw_run.cjs forwards dagPlanner.resolveDagThresholds({config}) at creation, adds the same nested 5/5/3 fallback in loadProjectConfig, and passes recordedDagOf(state) (state.dag through the planner resolver, so legacy states read 5/5/3 read-only) into both Step 3 generateDagPlan calls so resume reuses the creation snapshot over live config. Invariants considered: sibling writers checked by grep for createRunState across the repo (only production producer is sdw_run.cjs creation; all other hits are tests; sdw-batch has no createRunState/saveRunState usage), saveRunState/loadRunState JSON round-trip preserves state.dag, existing-state-lock precedent mirrors state.mode/state.verification, turbo Step 3 skip path unchanged and never reaches the new generateDagPlan dag argument, and partial-object sibling defaults. Differential check: not applicable (no inference/mapping/parsing/classification change), diff count 0. Note: state_manager.cjs is an existing production file outside the prompt target list but required by AC5 tests, which pin state-manager ownership of the persisted field."
+}

@@ -1,0 +1,26 @@
+{
+  "score": 10,
+  "verdicts": [
+    {
+      "id": "AC1",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/implementation_runner.cjs:21-41,731-735; tests/sdw_run_prompt_templates.test.cjs:61-108,160-181,296-305. The shared normalizer strips normalized checkout-root prefixes, defaults to the renderer's repository root, is exported, rejects malformed inputs, and all four prompt pins hash through it. The implementation-pin test confirms the absolute finish-command script path becomes the relative skills/sdw-run/scripts/sdw_run.cjs path before hashing."
+    },
+    {
+      "id": "AC2",
+      "verdict": "verified",
+      "evidence": "tests/sdw_run_prompt_templates.test.cjs:184-270. The test renders the same fixture against checkout-a and checkout-b, verifies judge/reviewer/fixer raw prompts actually differ, normalizes each prompt with its corresponding checkout root, and asserts identical hashes for implementation, judge, reviewer, and fixer. Independently ran this test file from two archived f355151 checkouts with different root path lengths; both passed."
+    },
+    {
+      "id": "AC3",
+      "verdict": "verified",
+      "evidence": "tests/sdw_run_prompt_templates.test.cjs:70,81,93,108,272-294. The audit scans suite files containing the four prompt producers and rejects direct SHA-256 pins without normalizePromptPaths. All four existing implementation, judge, reviewer, and fixer pins now use the same normalizer; the audit passes."
+    }
+  ],
+  "qualitativeFindings": {
+    "quality": "Correct and consistent with the existing CommonJS/Node-standard-library style. The helper centralizes the convention, preserves prompt content outside checkout-root prefixes, handles slash normalization and trailing separators, and has descriptive failure paths. Targeted tests and the rules doctor pass.",
+    "simplicity": "Minimal implementation: one exported helper plus focused tests. The optional checkoutRoot directly supports the required two-root fixture. No unrelated refactoring or new configuration.",
+    "performance": "Efficient for test prompts: at most two linear split/join passes and a small root set. The audit scans test sources once. No material overhead."
+  },
+  "notes": "Verified against commits 4419b92 and f355151 and the complete two-file diff from 2c2741d. Node v22.23.5 was selected via .nvmrc with NODE_TEST_CONTEXT unset. The prompt-template test file passes 11/11 locally and from two separate archived checkout roots. The full npm test run was terminated by the 120-second command timeout after 1242 passing subtests with no observed failure; it did not complete. Non-blocking limitation: the AC3 audit intentionally recognizes the current direct sha256(...) literal-pin style rather than arbitrary future hash idioms."
+}

@@ -1,0 +1,148 @@
+{
+  "taskId": "task-2-impl",
+  "status": "success",
+  "acIds": [
+    "AC4",
+    "AC5",
+    "AC6"
+  ],
+  "filesChanged": [
+    ".github/workflows/ci.yml",
+    "docs/index.html",
+    "skills/sdw-code-review/scripts/sdw_code_review.cjs",
+    "skills/sdw-run/scripts/node_version_check.cjs",
+    "skills/sdw-security-checks/SKILL.md"
+  ],
+  "exactFileWaivers": [
+    {
+      "path": "docs/constitution.html",
+      "reason": "Regenerated with node scripts/build-site.cjs after the task-2 edits; output stayed byte-identical because the constitution sources (.sdw/specs/constitution.md and area-*.md) are owned by task-4-impl and still state the retired <23 range. It must be regenerated again after task-4-impl updates those sources."
+    },
+    {
+      "path": "scripts/build-site.cjs",
+      "reason": "Ran the generator as-is; it already embeds skills/*/SKILL.md text in the skills-data island and stamps the footer, so no generator change is needed for AC4-AC6."
+    },
+    {
+      "path": "skills/sdw-run/templates/worker-environment.md",
+      "reason": "Already widened to a supported Node (>=22.20.0) with .nvmrc/nvm use as the recommended developer default by task-1-impl; verified no stale claim remains, so no further change is needed for AC4-AC6."
+    },
+    {
+      "path": "skills/sdw-rules/SKILL.md",
+      "reason": "Directive 7 already states Node.js 22.20+ standard library via task-1-impl; verified no stale Node-22-only claim remains and the skills-data island carries the widened wording."
+    },
+    {
+      "path": "skills/sdw-rules/references/product_guarantees.md",
+      "reason": "Node.js guarantee rows already state Node.js 22.20+ via task-1-impl; verified the AC6 guarantees assertions and the stale-claim sweep pass without further change."
+    },
+    {
+      "path": "skills/sdw-run/references/orchestrator_protocol.md",
+      "reason": "Worker-environment paragraph already names a supported Node (>=22.20.0) with .nvmrc/nvm use as the recommended developer default via task-1-impl; the 00147 prompt-wiring test passes without further change."
+    },
+    {
+      "path": "skills/sdw-memory/scripts/sdw_memory.cjs",
+      "reason": "Inspected for AC6: no stale Node-22-only claim, uses Node standard library/relative modules only, does not read process.version, and requires no version-specific branching or configuration change."
+    },
+    {
+      "path": "skills/sdw-run/scripts/sdw_run.cjs",
+      "reason": "Existing assertNodeVersion() call sites at the CLI entry and runVerificationGates already consume the shared node_version_check.cjs helper; no stale claim or version-specific change is needed."
+    },
+    {
+      "path": "skills/sdw-retro/scripts/retro.cjs",
+      "reason": "Spec 00147 leaves zstdFrameOffsets/decodeZstdFrames unchanged because Node 26 compatibility was a test-assumption fix; no stale claim or version branching exists in this script."
+    },
+    {
+      "path": "skills/sdw-config/scripts/sdw_config.cjs",
+      "reason": "Inspected for AC6: standard-library-only .cjs script with deterministic CLI anchors, no stale Node-22-only claim, no host version read, and no version-specific configuration."
+    },
+    {
+      "path": "skills/sdw-rules/scripts/sdw_rules.cjs",
+      "reason": "Inspected for AC6: standard-library-only .cjs validator, no stale Node-22-only claim, no host version read, and `sdw-rules doctor` passes with 0 violations."
+    },
+    {
+      "path": "skills/sdw-spec/scripts/sdw_spec.cjs",
+      "reason": "Inspected for AC6: standard-library-only .cjs script, no stale Node-22-only claim, no host version read, and no version-specific configuration needed."
+    },
+    {
+      "path": "skills/sdw-spec/scripts/validate_spec.cjs",
+      "reason": "Inspected for AC6: standard-library-only .cjs validator, no stale Node-22-only claim, no host version read, and no version-specific configuration needed."
+    },
+    {
+      "path": ".github/workflows/release.yml",
+      "reason": "Operational release workflow intentionally keeps the supported recommended default Node 22 per the specification's Human-owned decisions; the 00147 operational-workflow test asserts node-version: 22 without a matrix and passes."
+    },
+    {
+      "path": ".github/workflows/deploy-site.yml",
+      "reason": "Operational site-deploy workflow intentionally keeps the supported recommended default Node 22 per the specification's Human-owned decisions; the 00147 operational-workflow test passes without change."
+    },
+    {
+      "path": ".github/workflows/agentic-code-review.yml",
+      "reason": "Operational code-review workflow intentionally keeps the supported recommended default Node 22 per the specification's Human-owned decisions; the 00147 operational-workflow test passes without change."
+    }
+  ],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "noChangeReason": "",
+  "tests": [
+    {
+      "name": "syntax check edited .cjs files and site generator",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; node --check skills/sdw-code-review/scripts/sdw_code_review.cjs && node --check skills/sdw-run/scripts/node_version_check.cjs && node --check scripts/build-site.cjs && echo SYNTAX_OK",
+      "result": "exit 0; SYNTAX_OK for both edited scripts and scripts/build-site.cjs"
+    },
+    {
+      "name": "tests/sdw_github_actions.test.cjs (AC4 matrix and operational defaults)",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node --test tests/sdw_github_actions.test.cjs",
+      "result": "exit 0; 7 tests: 7 pass, 0 fail (CI test job declares strategy.matrix.node-version [22, 24, 26] and setup-node consumes matrix.node-version; release/deploy-site/agentic-code-review keep node-version: 22)"
+    },
+    {
+      "name": "tests/sdw_site_interactions.test.cjs (AC5 committed site/island and generator propagation)",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node --test tests/sdw_site_interactions.test.cjs",
+      "result": "exit 0; 27 tests: 26 pass, 1 skipped, 0 fail (00147 AC5 site page/island and generator regeneration tests pass after updating docs/index.html and sdw-security-checks/SKILL.md and regenerating with node scripts/build-site.cjs)"
+    },
+    {
+      "name": "tests/sdw_site.test.cjs (AC5 widened-range sweep and constitution stack claims; AC6 zero-deps/stdlib/version-agnostic)",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node --test tests/sdw_site.test.cjs",
+      "result": "exit 1; 67 tests: 65 pass, 2 fail, 0 skipped. All three 00147 AC6 tests pass; the two 00147 AC5 failures are outside the task-2 write fence: (1) tests/sdw_site.test.cjs:62 fails on FEATURES.md missing the widened 22.20 wording (also awaiting README.md and AGENTS.md updates owned by task-3-impl); (2) tests/sdw_site.test.cjs:64 fails because .sdw/specs/constitution.md and area-*.md still state Node.js >=22.20.0 <23 (constitution sources owned by task-4-impl)."
+    },
+    {
+      "name": "tests/sdw_code_review.test.cjs (no regression from prescription wording update)",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node --test tests/sdw_code_review.test.cjs",
+      "result": "exit 0; 16 tests: 16 pass, 0 fail"
+    },
+    {
+      "name": "tests/sdw_node_version_check.test.cjs focused fallback range case",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node --test --test-name-pattern=\"fallback range\" tests/sdw_node_version_check.test.cjs",
+      "result": "exit 0; 1 test: 1 pass, 0 fail (comment-only edit kept FALLBACK_RANGE === '>=22.20.0')"
+    },
+    {
+      "name": "regenerate docs/index.html and docs/constitution.html with build-site",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; node scripts/build-site.cjs",
+      "result": "exit 0; generated 15 skill cards across 6 groups, stamped version 0.16.9 in docs/index.html; docs/constitution.html regenerated byte-identical because constitution sources are still unchanged (task-4-impl pending)"
+    },
+    {
+      "name": "task-2 stale-claim sweep on in-fence surfaces and island",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; node -e \"...sweep docs/index.html, workflows/*.yml, skills task-2 files and skills-data island against the 00147 stale Node-22/<23 patterns...\"",
+      "result": "exit 0; NO_STALE_CLAIMS_IN_TASK2_SURFACES; ISLAND_CLEAN; sdw-rules 22.20: true; sdw-security-checks 22.20: true"
+    },
+    {
+      "name": "sdw-rules doctor (skill line budgets and references)",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0; sdw-rules doctor passed: 15 skills verified with 0 violations"
+    },
+    {
+      "name": "memo step skipped (memo absent)",
+      "status": "skipped",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; command -v memo || echo MEMO_ABSENT",
+      "result": "exit 0; printed MEMO_ABSENT; memo step recorded as skipped because memo is not on PATH under Node 22"
+    }
+  ],
+  "summary": "Implemented the task-2 workflows/integration slice for AC4-AC6: .github/workflows/ci.yml test job now declares strategy.matrix.node-version [22, 24, 26] with actions/setup-node consuming ${{ matrix.node-version }} while release/deploy-site/agentic-code-review workflows keep recommended default Node 22; widened live copy in skills/sdw-security-checks/SKILL.md, skills/sdw-code-review/scripts/sdw_code_review.cjs, and docs/index.html static copy; removed the stale >=22.20.0 <23 comment example from node_version_check.cjs; regenerated docs/index.html via node scripts/build-site.cjs so the skills-data island carries the widened wording. Invariants considered: package.json engines.node remains the single range producer (task-4 pending), node_version_check findDeclaredRange/satisfiesRange/assertNodeVersion consumers in sdw_run.cjs CLI entry and runVerificationGates stay unchanged, .nvmrc stays 22, operational workflows carry no matrix and stay Node 22, zero runtime dependencies and .cjs standard-library-only/deterministic CLI anchors/version-agnostic tests/no per-major branching or config preserved (AC6 site tests pass), docs/constitution.html stays generated-only from unchanged task-4 sources; sibling writers checked: scripts/build-site.cjs is sole writer of docs/index.html catalog/island/footer and docs/constitution.html, skill docs feed only the generator island, task-3 owns README/FEATURES/AGENTS and task-4 owns package.json/package-lock/constitution sources; differential diff count n/a (no inference, mapping, parsing, or classification logic changed). Remaining blockers outside this task's write set: task-3 README.md/FEATURES.md/AGENTS.md and task-4 package.json plus constitution sources still carry stale Node-22/<23 claims, and docs/constitution.html must be regenerated after task-4 updates constitution sources; docs/tutorial.html also has an out-of-fence 'Node 22 standard library only' phrase not covered by the task-2 fence or tests."
+}

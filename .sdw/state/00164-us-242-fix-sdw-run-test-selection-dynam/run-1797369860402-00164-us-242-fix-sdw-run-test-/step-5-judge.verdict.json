@@ -1,0 +1,15 @@
+{
+  "score": 10,
+  "verdicts": [
+    { "id": "AC1", "verdict": "verified", "evidence": "skills/sdw-run/scripts/test_selection.cjs:38-225,227-241; tests/sdw_refinement_gates.test.cjs:258-322 (focused 00164 tests pass 8/8; live probe on tests/sdw_config.test.cjs prints 'affected null 1/120 true')" },
+    { "id": "AC2", "verdict": "verified", "evidence": "skills/sdw-run/scripts/test_selection.cjs:227-241; tests/sdw_refinement_gates.test.cjs:324-399 (genuine require(variable) and dynamic import(variable) widen to full with fallbackReason shared-delta)" },
+    { "id": "AC3", "verdict": "verified", "evidence": "tests/sdw_refinement_gates.test.cjs:401-426,823-828 (existing direct/transitive/shared-delta/empty-selection/selection-too-broad/selector-error fixtures retain recorded fallbackReason values; targeted 73/73 pass)" },
+    { "id": "AC4", "verdict": "verified", "evidence": "tests/sdw_refinement_gates.test.cjs:235-430 (targeted 00152/00153 suites 73/73 pass; full npm test on Node v22.23.5 exits 0 with 1902 tests, 1901 pass, 0 fail, 1 skipped)" }
+  ],
+  "qualitativeFindings": {
+    "quality": "Code is correct and defensive: string/comment stripping handles escaped quotes, template interpolation with brace nesting, unterminated constructs fail closed by returning the unstripped remainder, and hasDynamicSpecifier preserves its extension guard and read-error catch. The change is surgical, with the result shape and reason values unchanged.",
+    "simplicity": "The helper is substantially larger (~190 lines) than the spec's 'small string/comment stripper' because it adds regex-literal detection and frame-based bailout. That complexity is justified by the fail-closed requirement and template-interpolation requirement, but the prev-token regex/division heuristic is an approximation and is the main maintenance risk; tests cover it through the public selector.",
+    "performance": "Single linear scan per changed source file, only called from hasDynamicSpecifier on changed files; no added dependencies, I/O, or repeated function calls. Acceptable."
+  },
+  "notes": "Independently ran focused 00164 tests (8/8), targeted 00152/00153 suites (73/73), full npm test on Node 22 (1901 pass, 0 fail, 1 skipped), and the live selector probe. All four acceptance criteria verified against the diff."
+}

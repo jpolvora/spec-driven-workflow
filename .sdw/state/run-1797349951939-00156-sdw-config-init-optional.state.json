@@ -1,0 +1,963 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797349951939-00156-sdw-config-init-optional",
+  "specSlug": "00156-sdw-config-init-optional-autoload-hint-p",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00156-sdw-config-init-optional-autoload-hint-p.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-15T15:52:32.868Z",
+  "updatedAt": "2026-12-15T16:29:30.359Z",
+  "baseCommit": "18e361da21d24bbf2af4fdae379bf771cd0be5e1",
+  "refineMode": false,
+  "mode": "full",
+  "turboForced": false,
+  "turboAuto": false,
+  "turboFallback": null,
+  "verification": {
+    "testScope": "affected",
+    "affectedTestCommandPresent": true,
+    "fullTests": false
+  },
+  "deliveryCommitCreated": true,
+  "branch": "feature/00156-sdw-config-init-optional-autoload-hint-p",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00156-sdw-config-init-optional-autoload-hint-p",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "synced",
+    "reason": null,
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-15T16:29:29.214Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "b18524386467c049b381871f2a1ad17ca2baba33",
+  "reviewCommit": "157d7c37023d843b0aab11d351ef8e0ebbd41414",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "Author Tests for 00156-sdw-config-init-optional-autoload-hint-p",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_config.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: Give a freshly installed consumer project a simple, optional way to start each session routed through `sdw-router`, which applies `sdw-rules` before dispatch. This split (00154-a of issue 215) covers the read-only discovery and consent half of the core flow: `sdw-config init` stays free of instruction-file writes and prints an optional hint only when no candidate references the router; `sdw-config autoload-plan` scans candidate harness instruction files read-only and reports the resolved skills root and mode, the topology-rendered snippet, per-candidate existence and `alreadyConfigured` state, and duplicate references across files; the `sdw-config` skill reports marker or semantic references as already configured, ranks placement options with evidence-based reasons and one recommendation, and writes nothing before the person explicitly confirms the exact file and position. Local AC1-AC4 map one-to-one to parent spec 00154 AC1-AC4 (parent 00145-v01 AC1-AC4).",
+      "testPlan": "Plan on a file with semantic references only: expect that file reported as `semantic` (not proposed for a second block), with fixture contents and mtimes unchanged; refusal behavior belongs to companion 00155.",
+      "contextPrompt": "You are authoring tests for the feature \"00156-sdw-config-init-optional-autoload-hint-p\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When `sdw-config init` runs, the system shall not create or modify any harness instruction file and shall print the optional autoload hint only when no candidate file already references `sdw-router`.\n- AC2: When `autoload-plan` runs, the system shall report the resolved skills root and mode, the topology-rendered snippet, and per-candidate existence plus `alreadyConfigured` state without writing any file.\n- AC3: If any candidate contains an `sdw-autoload` marker block or a semantic `sdw-router/SKILL.md` or `sdw-rules/SKILL.md` reference, then the system shall report that file as already configured through `autoload-plan` and the skill shall not propose writing another block.\n- AC4: While the `sdw-config` skill runs its autoload step, the system shall present ranked placement options with evidence-based reasons and a recommendation and shall write nothing before explicit user confirmation of file and position.\n\nArchitectural Approach:\nGoal: Give a freshly installed consumer project a simple, optional way to start each session routed through `sdw-router`, which applies `sdw-rules` before dispatch. This split (00154-a of issue 215) covers the read-only discovery and consent half of the core flow: `sdw-config init` stays free of instruction-file writes and prints an optional hint only when no candidate references the router; `sdw-config autoload-plan` scans candidate harness instruction files read-only and reports the resolved skills root and mode, the topology-rendered snippet, per-candidate existence and `alreadyConfigured` state, and duplicate references across files; the `sdw-config` skill reports marker or semantic references as already configured, ranks placement options with evidence-based reasons and one recommendation, and writes nothing before the person explicitly confirms the exact file and position. Local AC1-AC4 map one-to-one to parent spec 00154 AC1-AC4 (parent 00145-v01 AC1-AC4).\n\nTest Plan:\nPlan on a file with semantic references only: expect that file reported as `semantic` (not proposed for a second block), with fixture contents and mtimes unchanged; refusal behavior belongs to companion 00155."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "Implement 00156-sdw-config-init-optional-autoload-hint-p",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "sdw-router/SKILL.md",
+        "sdw-rules/SKILL.md",
+        "skills/sdw-config/templates/autoload-block.md",
+        "skills/sdw-router/references/consumer_agents_setup.md",
+        "skills/sdw-config/scripts/sdw_config.cjs",
+        ".agents/AGENTS.md",
+        ".github/muse-instructions.md",
+        "skills/sdw-config/SKILL.md",
+        "templates/autoload-block.md",
+        "skills/sdw-doctor/references/checks.md",
+        "docs/index.html",
+        "skills/sdw-rules/SKILL.md",
+        "skills/sdw-router/SKILL.md",
+        "skills/sdw-spec/scripts/validate_spec.cjs",
+        ".sdw/specs/constitution/area-sdw-run.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: Give a freshly installed consumer project a simple, optional way to start each session routed through `sdw-router`, which applies `sdw-rules` before dispatch. This split (00154-a of issue 215) covers the read-only discovery and consent half of the core flow: `sdw-config init` stays free of instruction-file writes and prints an optional hint only when no candidate references the router; `sdw-config autoload-plan` scans candidate harness instruction files read-only and reports the resolved skills root and mode, the topology-rendered snippet, per-candidate existence and `alreadyConfigured` state, and duplicate references across files; the `sdw-config` skill reports marker or semantic references as already configured, ranks placement options with evidence-based reasons and one recommendation, and writes nothing before the person explicitly confirms the exact file and position. Local AC1-AC4 map one-to-one to parent spec 00154 AC1-AC4 (parent 00145-v01 AC1-AC4).",
+      "testPlan": "Plan on a file with semantic references only: expect that file reported as `semantic` (not proposed for a second block), with fixture contents and mtimes unchanged; refusal behavior belongs to companion 00155.",
+      "contextPrompt": "You are implementing the feature \"00156-sdw-config-init-optional-autoload-hint-p\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: When `sdw-config init` runs, the system shall not create or modify any harness instruction file and shall print the optional autoload hint only when no candidate file already references `sdw-router`.\n- AC2: When `autoload-plan` runs, the system shall report the resolved skills root and mode, the topology-rendered snippet, and per-candidate existence plus `alreadyConfigured` state without writing any file.\n- AC3: If any candidate contains an `sdw-autoload` marker block or a semantic `sdw-router/SKILL.md` or `sdw-rules/SKILL.md` reference, then the system shall report that file as already configured through `autoload-plan` and the skill shall not propose writing another block.\n- AC4: While the `sdw-config` skill runs its autoload step, the system shall present ranked placement options with evidence-based reasons and a recommendation and shall write nothing before explicit user confirmation of file and position.\n\nArchitectural Approach:\nGoal: Give a freshly installed consumer project a simple, optional way to start each session routed through `sdw-router`, which applies `sdw-rules` before dispatch. This split (00154-a of issue 215) covers the read-only discovery and consent half of the core flow: `sdw-config init` stays free of instruction-file writes and prints an optional hint only when no candidate references the router; `sdw-config autoload-plan` scans candidate harness instruction files read-only and reports the resolved skills root and mode, the topology-rendered snippet, per-candidate existence and `alreadyConfigured` state, and duplicate references across files; the `sdw-config` skill reports marker or semantic references as already configured, ranks placement options with evidence-based reasons and one recommendation, and writes nothing before the person explicitly confirms the exact file and position. Local AC1-AC4 map one-to-one to parent spec 00154 AC1-AC4 (parent 00145-v01 AC1-AC4).\n\nTest Plan:\nPlan on a file with semantic references only: expect that file reported as `semantic` (not proposed for a second block), with fixture contents and mtimes unchanged; refusal behavior belongs to companion 00155."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00156-sdw-config-init-optional-autoload-hint-p/run-1797349951939-00156-sdw-config-init-optional",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-15T15:52:32.873Z",
+      "completedAt": "2026-12-15T15:52:32.877Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-15T15:52:32.879Z",
+      "completedAt": "2026-12-15T15:52:32.893Z",
+      "output": {
+        "hasGaps": false,
+        "gaps": [],
+        "gapsResolved": [],
+        "blueprint": {
+          "targetFiles": [
+            "sdw-router/SKILL.md",
+            "sdw-rules/SKILL.md",
+            "skills/sdw-config/templates/autoload-block.md",
+            "skills/sdw-router/references/consumer_agents_setup.md",
+            "tests/sdw_config.test.cjs",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            ".agents/AGENTS.md",
+            ".github/muse-instructions.md",
+            "skills/sdw-config/SKILL.md",
+            "templates/autoload-block.md",
+            "skills/sdw-doctor/references/checks.md",
+            "docs/index.html",
+            "skills/sdw-rules/SKILL.md",
+            "skills/sdw-router/SKILL.md",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            ".sdw/specs/constitution/area-sdw-run.md"
+          ],
+          "architecturalApproach": "Goal: Give a freshly installed consumer project a simple, optional way to start each session routed through `sdw-router`, which applies `sdw-rules` before dispatch. This split (00154-a of issue 215) covers the read-only discovery and consent half of the core flow: `sdw-config init` stays free of instruction-file writes and prints an optional hint only when no candidate references the router; `sdw-config autoload-plan` scans candidate harness instruction files read-only and reports the resolved skills root and mode, the topology-rendered snippet, per-candidate existence and `alreadyConfigured` state, and duplicate references across files; the `sdw-config` skill reports marker or semantic references as already configured, ranks placement options with evidence-based reasons and one recommendation, and writes nothing before the person explicitly confirms the exact file and position. Local AC1-AC4 map one-to-one to parent spec 00154 AC1-AC4 (parent 00145-v01 AC1-AC4).",
+          "testPlan": "Plan on a file with semantic references only: expect that file reported as `semantic` (not proposed for a second block), with fixture contents and mtimes unchanged; refusal behavior belongs to companion 00155."
+        }
+      },
+      "artifact": ".sdw/state/00156-sdw-config-init-optional-autoload-hint-p/run-1797349951939-00156-sdw-config-init-optional/00156-sdw-config-init-optional-autoload-hint-p-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-15T15:52:32.895Z",
+      "completedAt": "2026-12-15T15:52:32.912Z",
+      "output": {
+        "complexity": {
+          "acCount": 4,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "low",
+          "isComplex": false
+        },
+        "execMode": "sequential",
+        "taskCount": 1,
+        "totalTasks": 2,
+        "levels": [
+          [
+            "task-1-test",
+            "task-1-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [],
+          "overlappingPairs": []
+        },
+        "taskFileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00156-sdw-config-init-optional-autoload-hint-p",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_config.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: Give a freshly installed consumer project a simple, optional way to start each session routed through `sdw-router`, which applies `sdw-rules` before dispatch. This split (00154-a of issue 215) covers the read-only discovery and consent half of the core flow: `sdw-config init` stays free of instruction-file writes and prints an optional hint only when no candidate references the router; `sdw-config autoload-plan` scans candidate harness instruction files read-only and reports the resolved skills root and mode, the topology-rendered snippet, per-candidate existence and `alreadyConfigured` state, and duplicate references across files; the `sdw-config` skill reports marker or semantic references as already configured, ranks placement options with evidence-based reasons and one recommendation, and writes nothing before the person explicitly confirms the exact file and position. Local AC1-AC4 map one-to-one to parent spec 00154 AC1-AC4 (parent 00145-v01 AC1-AC4).",
+            "testPlan": "Plan on a file with semantic references only: expect that file reported as `semantic` (not proposed for a second block), with fixture contents and mtimes unchanged; refusal behavior belongs to companion 00155.",
+            "contextPrompt": "You are authoring tests for the feature \"00156-sdw-config-init-optional-autoload-hint-p\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When `sdw-config init` runs, the system shall not create or modify any harness instruction file and shall print the optional autoload hint only when no candidate file already references `sdw-router`.\n- AC2: When `autoload-plan` runs, the system shall report the resolved skills root and mode, the topology-rendered snippet, and per-candidate existence plus `alreadyConfigured` state without writing any file.\n- AC3: If any candidate contains an `sdw-autoload` marker block or a semantic `sdw-router/SKILL.md` or `sdw-rules/SKILL.md` reference, then the system shall report that file as already configured through `autoload-plan` and the skill shall not propose writing another block.\n- AC4: While the `sdw-config` skill runs its autoload step, the system shall present ranked placement options with evidence-based reasons and a recommendation and shall write nothing before explicit user confirmation of file and position.\n\nArchitectural Approach:\nGoal: Give a freshly installed consumer project a simple, optional way to start each session routed through `sdw-router`, which applies `sdw-rules` before dispatch. This split (00154-a of issue 215) covers the read-only discovery and consent half of the core flow: `sdw-config init` stays free of instruction-file writes and prints an optional hint only when no candidate references the router; `sdw-config autoload-plan` scans candidate harness instruction files read-only and reports the resolved skills root and mode, the topology-rendered snippet, per-candidate existence and `alreadyConfigured` state, and duplicate references across files; the `sdw-config` skill reports marker or semantic references as already configured, ranks placement options with evidence-based reasons and one recommendation, and writes nothing before the person explicitly confirms the exact file and position. Local AC1-AC4 map one-to-one to parent spec 00154 AC1-AC4 (parent 00145-v01 AC1-AC4).\n\nTest Plan:\nPlan on a file with semantic references only: expect that file reported as `semantic` (not proposed for a second block), with fixture contents and mtimes unchanged; refusal behavior belongs to companion 00155."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00156-sdw-config-init-optional-autoload-hint-p",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "sdw-router/SKILL.md",
+              "sdw-rules/SKILL.md",
+              "skills/sdw-config/templates/autoload-block.md",
+              "skills/sdw-router/references/consumer_agents_setup.md",
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              ".agents/AGENTS.md",
+              ".github/muse-instructions.md",
+              "skills/sdw-config/SKILL.md",
+              "templates/autoload-block.md",
+              "skills/sdw-doctor/references/checks.md",
+              "docs/index.html",
+              "skills/sdw-rules/SKILL.md",
+              "skills/sdw-router/SKILL.md",
+              "skills/sdw-spec/scripts/validate_spec.cjs",
+              ".sdw/specs/constitution/area-sdw-run.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: Give a freshly installed consumer project a simple, optional way to start each session routed through `sdw-router`, which applies `sdw-rules` before dispatch. This split (00154-a of issue 215) covers the read-only discovery and consent half of the core flow: `sdw-config init` stays free of instruction-file writes and prints an optional hint only when no candidate references the router; `sdw-config autoload-plan` scans candidate harness instruction files read-only and reports the resolved skills root and mode, the topology-rendered snippet, per-candidate existence and `alreadyConfigured` state, and duplicate references across files; the `sdw-config` skill reports marker or semantic references as already configured, ranks placement options with evidence-based reasons and one recommendation, and writes nothing before the person explicitly confirms the exact file and position. Local AC1-AC4 map one-to-one to parent spec 00154 AC1-AC4 (parent 00145-v01 AC1-AC4).",
+            "testPlan": "Plan on a file with semantic references only: expect that file reported as `semantic` (not proposed for a second block), with fixture contents and mtimes unchanged; refusal behavior belongs to companion 00155.",
+            "contextPrompt": "You are implementing the feature \"00156-sdw-config-init-optional-autoload-hint-p\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: When `sdw-config init` runs, the system shall not create or modify any harness instruction file and shall print the optional autoload hint only when no candidate file already references `sdw-router`.\n- AC2: When `autoload-plan` runs, the system shall report the resolved skills root and mode, the topology-rendered snippet, and per-candidate existence plus `alreadyConfigured` state without writing any file.\n- AC3: If any candidate contains an `sdw-autoload` marker block or a semantic `sdw-router/SKILL.md` or `sdw-rules/SKILL.md` reference, then the system shall report that file as already configured through `autoload-plan` and the skill shall not propose writing another block.\n- AC4: While the `sdw-config` skill runs its autoload step, the system shall present ranked placement options with evidence-based reasons and a recommendation and shall write nothing before explicit user confirmation of file and position.\n\nArchitectural Approach:\nGoal: Give a freshly installed consumer project a simple, optional way to start each session routed through `sdw-router`, which applies `sdw-rules` before dispatch. This split (00154-a of issue 215) covers the read-only discovery and consent half of the core flow: `sdw-config init` stays free of instruction-file writes and prints an optional hint only when no candidate references the router; `sdw-config autoload-plan` scans candidate harness instruction files read-only and reports the resolved skills root and mode, the topology-rendered snippet, per-candidate existence and `alreadyConfigured` state, and duplicate references across files; the `sdw-config` skill reports marker or semantic references as already configured, ranks placement options with evidence-based reasons and one recommendation, and writes nothing before the person explicitly confirms the exact file and position. Local AC1-AC4 map one-to-one to parent spec 00154 AC1-AC4 (parent 00145-v01 AC1-AC4).\n\nTest Plan:\nPlan on a file with semantic references only: expect that file reported as `semantic` (not proposed for a second block), with fixture contents and mtimes unchanged; refusal behavior belongs to companion 00155."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00156-sdw-config-init-optional-autoload-hint-p/run-1797349951939-00156-sdw-config-init-optional/00156-sdw-config-init-optional-autoload-hint-p-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00156-sdw-config-init-optional-autoload-hint-p",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_config.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: Give a freshly installed consumer project a simple, optional way to start each session routed through `sdw-router`, which applies `sdw-rules` before dispatch. This split (00154-a of issue 215) covers the read-only discovery and consent half of the core flow: `sdw-config init` stays free of instruction-file writes and prints an optional hint only when no candidate references the router; `sdw-config autoload-plan` scans candidate harness instruction files read-only and reports the resolved skills root and mode, the topology-rendered snippet, per-candidate existence and `alreadyConfigured` state, and duplicate references across files; the `sdw-config` skill reports marker or semantic references as already configured, ranks placement options with evidence-based reasons and one recommendation, and writes nothing before the person explicitly confirms the exact file and position. Local AC1-AC4 map one-to-one to parent spec 00154 AC1-AC4 (parent 00145-v01 AC1-AC4).",
+          "testPlan": "Plan on a file with semantic references only: expect that file reported as `semantic` (not proposed for a second block), with fixture contents and mtimes unchanged; refusal behavior belongs to companion 00155.",
+          "contextPrompt": "You are authoring tests for the feature \"00156-sdw-config-init-optional-autoload-hint-p\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When `sdw-config init` runs, the system shall not create or modify any harness instruction file and shall print the optional autoload hint only when no candidate file already references `sdw-router`.\n- AC2: When `autoload-plan` runs, the system shall report the resolved skills root and mode, the topology-rendered snippet, and per-candidate existence plus `alreadyConfigured` state without writing any file.\n- AC3: If any candidate contains an `sdw-autoload` marker block or a semantic `sdw-router/SKILL.md` or `sdw-rules/SKILL.md` reference, then the system shall report that file as already configured through `autoload-plan` and the skill shall not propose writing another block.\n- AC4: While the `sdw-config` skill runs its autoload step, the system shall present ranked placement options with evidence-based reasons and a recommendation and shall write nothing before explicit user confirmation of file and position.\n\nArchitectural Approach:\nGoal: Give a freshly installed consumer project a simple, optional way to start each session routed through `sdw-router`, which applies `sdw-rules` before dispatch. This split (00154-a of issue 215) covers the read-only discovery and consent half of the core flow: `sdw-config init` stays free of instruction-file writes and prints an optional hint only when no candidate references the router; `sdw-config autoload-plan` scans candidate harness instruction files read-only and reports the resolved skills root and mode, the topology-rendered snippet, per-candidate existence and `alreadyConfigured` state, and duplicate references across files; the `sdw-config` skill reports marker or semantic references as already configured, ranks placement options with evidence-based reasons and one recommendation, and writes nothing before the person explicitly confirms the exact file and position. Local AC1-AC4 map one-to-one to parent spec 00154 AC1-AC4 (parent 00145-v01 AC1-AC4).\n\nTest Plan:\nPlan on a file with semantic references only: expect that file reported as `semantic` (not proposed for a second block), with fixture contents and mtimes unchanged; refusal behavior belongs to companion 00155."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00156-sdw-config-init-optional-autoload-hint-p",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "sdw-router/SKILL.md",
+            "sdw-rules/SKILL.md",
+            "skills/sdw-config/templates/autoload-block.md",
+            "skills/sdw-router/references/consumer_agents_setup.md",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            ".agents/AGENTS.md",
+            ".github/muse-instructions.md",
+            "skills/sdw-config/SKILL.md",
+            "templates/autoload-block.md",
+            "skills/sdw-doctor/references/checks.md",
+            "docs/index.html",
+            "skills/sdw-rules/SKILL.md",
+            "skills/sdw-router/SKILL.md",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            ".sdw/specs/constitution/area-sdw-run.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: Give a freshly installed consumer project a simple, optional way to start each session routed through `sdw-router`, which applies `sdw-rules` before dispatch. This split (00154-a of issue 215) covers the read-only discovery and consent half of the core flow: `sdw-config init` stays free of instruction-file writes and prints an optional hint only when no candidate references the router; `sdw-config autoload-plan` scans candidate harness instruction files read-only and reports the resolved skills root and mode, the topology-rendered snippet, per-candidate existence and `alreadyConfigured` state, and duplicate references across files; the `sdw-config` skill reports marker or semantic references as already configured, ranks placement options with evidence-based reasons and one recommendation, and writes nothing before the person explicitly confirms the exact file and position. Local AC1-AC4 map one-to-one to parent spec 00154 AC1-AC4 (parent 00145-v01 AC1-AC4).",
+          "testPlan": "Plan on a file with semantic references only: expect that file reported as `semantic` (not proposed for a second block), with fixture contents and mtimes unchanged; refusal behavior belongs to companion 00155.",
+          "contextPrompt": "You are implementing the feature \"00156-sdw-config-init-optional-autoload-hint-p\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: When `sdw-config init` runs, the system shall not create or modify any harness instruction file and shall print the optional autoload hint only when no candidate file already references `sdw-router`.\n- AC2: When `autoload-plan` runs, the system shall report the resolved skills root and mode, the topology-rendered snippet, and per-candidate existence plus `alreadyConfigured` state without writing any file.\n- AC3: If any candidate contains an `sdw-autoload` marker block or a semantic `sdw-router/SKILL.md` or `sdw-rules/SKILL.md` reference, then the system shall report that file as already configured through `autoload-plan` and the skill shall not propose writing another block.\n- AC4: While the `sdw-config` skill runs its autoload step, the system shall present ranked placement options with evidence-based reasons and a recommendation and shall write nothing before explicit user confirmation of file and position.\n\nArchitectural Approach:\nGoal: Give a freshly installed consumer project a simple, optional way to start each session routed through `sdw-router`, which applies `sdw-rules` before dispatch. This split (00154-a of issue 215) covers the read-only discovery and consent half of the core flow: `sdw-config init` stays free of instruction-file writes and prints an optional hint only when no candidate references the router; `sdw-config autoload-plan` scans candidate harness instruction files read-only and reports the resolved skills root and mode, the topology-rendered snippet, per-candidate existence and `alreadyConfigured` state, and duplicate references across files; the `sdw-config` skill reports marker or semantic references as already configured, ranks placement options with evidence-based reasons and one recommendation, and writes nothing before the person explicitly confirms the exact file and position. Local AC1-AC4 map one-to-one to parent spec 00154 AC1-AC4 (parent 00145-v01 AC1-AC4).\n\nTest Plan:\nPlan on a file with semantic references only: expect that file reported as `semantic` (not proposed for a second block), with fixture contents and mtimes unchanged; refusal behavior belongs to companion 00155."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-15T16:09:51.711Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00156-sdw-config-init-optional-autoload-hint-p",
+            "status": "completed",
+            "promptPath": ".sdw/state/00156-sdw-config-init-optional-autoload-hint-p/run-1797349951939-00156-sdw-config-init-optional/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00156-sdw-config-init-optional-autoload-hint-p/run-1797349951939-00156-sdw-config-init-optional/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-15T15:52:43.395Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/muse-spark-1.3-contributor",
+            "effort": "xhigh",
+            "commitSha": "77a42bd67e03cde3280b236448a942756c8d7b09",
+            "checkpointTag": "sdw-checkpoint-run-1797349951939-00156-sdw-config-init-optional-task-1-test",
+            "filesChanged": [
+              "tests/sdw_config.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "summary": "Authored 11 failing-first 00156 tests in tests/sdw_config.test.cjs covering AC1-AC4 (init hint presence/silence, plan states, hybrid rendering, duplicates, zero-write snapshots, fail-closed store, skill placement flow, multi-attempt sequence). 10 fail red as intended; init-silence already holds so passes honestly. All 15 pre-existing tests still pass.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T15:56:26.438Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00156-sdw-config-init-optional-autoload-hint-p",
+            "status": "completed",
+            "promptPath": ".sdw/state/00156-sdw-config-init-optional-autoload-hint-p/run-1797349951939-00156-sdw-config-init-optional/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00156-sdw-config-init-optional-autoload-hint-p/run-1797349951939-00156-sdw-config-init-optional/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-15T15:56:39.564Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/muse-ember-1.1-free",
+            "effort": "max",
+            "commitSha": "482ba92624f16b9530c6217637a9f23f409c1b7f",
+            "checkpointTag": "sdw-checkpoint-run-1797349951939-00156-sdw-config-init-optional-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              "skills/sdw-config/SKILL.md",
+              "skills/sdw-config/templates/autoload-block.md",
+              "docs/index.html"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "summary": "Implemented 00156 AC1-AC4: cmdInit prints the exact optional autoload hint only when no candidate (including .cursor/rules/*.mdc) references sdw-router and never writes instruction files; new read-only cmdAutoloadPlan (CLI autoload-plan --root/--json/--skills-root, exported) reports resolved skillsRoot/skillsMode, the fail-closed template-rendered snippet from skills/sdw-config/templates/autoload-block.md (global mode renders ~/.agents/skills, local/canonical render the resolved root), per-candidate exists/alreadyConfigured (marker|semantic|none) with 1-based lineNumbers, duplicateWarning across configured files, and a single recommendation (null when exactly one file is configured, primary file on duplicates, first existing candidate or root AGENTS.md otherwise); sdw-config SKILL.md documents the ranked placement conversation with evidence reasons, one recommendation, apply-here/apply-elsewhere/skip, the exact file+position confirmation gate, and the three-result unverified-aware verification; docs island regenerated mechanically. Invariants considered: marker precedence over semantic, line numbers aligned to split('\\n') indexing, existing-beats-to-be-created and root-beats-nested ranking, duplicate warning only at >=2 configured files, hint-silence on any sdw-router reference, uncached template load so a missing store fails closed with no partial block. Sibling writers checked: grep over skills/ found cmdInit/resolveSkillsRoot consumers only in sdw-run (resolution) and sdw-doctor (remediation text); no other writer of harness instruction files exists, sdw-run prompt_templates.cjs is the fail-closed loader precedent, and the manual copy in consumer_agents_setup.md is untouched (companion 00155 owns its dedup). Differential: new classification logic with no prior implementation to diff (diff count n/a); verified against the repo-root AGENTS.md corpus file and the marker/semantic/legacy test fixtures.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T16:07:14.657Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 157042,
+            "scope": "affected",
+            "fallbackReason": "shared-delta",
+            "selected": [],
+            "total": 120,
+            "selectorMs": 132
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00156-sdw-config-init-optional-autoload-hint-p",
+          "status": "completed",
+          "promptPath": ".sdw/state/00156-sdw-config-init-optional-autoload-hint-p/run-1797349951939-00156-sdw-config-init-optional/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00156-sdw-config-init-optional-autoload-hint-p/run-1797349951939-00156-sdw-config-init-optional/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-15T15:52:43.395Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/muse-spark-1.3-contributor",
+          "effort": "xhigh",
+          "commitSha": "77a42bd67e03cde3280b236448a942756c8d7b09",
+          "checkpointTag": "sdw-checkpoint-run-1797349951939-00156-sdw-config-init-optional-task-1-test",
+          "filesChanged": [
+            "tests/sdw_config.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "summary": "Authored 11 failing-first 00156 tests in tests/sdw_config.test.cjs covering AC1-AC4 (init hint presence/silence, plan states, hybrid rendering, duplicates, zero-write snapshots, fail-closed store, skill placement flow, multi-attempt sequence). 10 fail red as intended; init-silence already holds so passes honestly. All 15 pre-existing tests still pass.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T15:56:26.438Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00156-sdw-config-init-optional-autoload-hint-p",
+          "status": "completed",
+          "promptPath": ".sdw/state/00156-sdw-config-init-optional-autoload-hint-p/run-1797349951939-00156-sdw-config-init-optional/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00156-sdw-config-init-optional-autoload-hint-p/run-1797349951939-00156-sdw-config-init-optional/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-15T15:56:39.564Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/muse-ember-1.1-free",
+          "effort": "max",
+          "commitSha": "482ba92624f16b9530c6217637a9f23f409c1b7f",
+          "checkpointTag": "sdw-checkpoint-run-1797349951939-00156-sdw-config-init-optional-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-config/SKILL.md",
+            "skills/sdw-config/templates/autoload-block.md",
+            "docs/index.html"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "summary": "Implemented 00156 AC1-AC4: cmdInit prints the exact optional autoload hint only when no candidate (including .cursor/rules/*.mdc) references sdw-router and never writes instruction files; new read-only cmdAutoloadPlan (CLI autoload-plan --root/--json/--skills-root, exported) reports resolved skillsRoot/skillsMode, the fail-closed template-rendered snippet from skills/sdw-config/templates/autoload-block.md (global mode renders ~/.agents/skills, local/canonical render the resolved root), per-candidate exists/alreadyConfigured (marker|semantic|none) with 1-based lineNumbers, duplicateWarning across configured files, and a single recommendation (null when exactly one file is configured, primary file on duplicates, first existing candidate or root AGENTS.md otherwise); sdw-config SKILL.md documents the ranked placement conversation with evidence reasons, one recommendation, apply-here/apply-elsewhere/skip, the exact file+position confirmation gate, and the three-result unverified-aware verification; docs island regenerated mechanically. Invariants considered: marker precedence over semantic, line numbers aligned to split('\\n') indexing, existing-beats-to-be-created and root-beats-nested ranking, duplicate warning only at >=2 configured files, hint-silence on any sdw-router reference, uncached template load so a missing store fails closed with no partial block. Sibling writers checked: grep over skills/ found cmdInit/resolveSkillsRoot consumers only in sdw-run (resolution) and sdw-doctor (remediation text); no other writer of harness instruction files exists, sdw-run prompt_templates.cjs is the fail-closed loader precedent, and the manual copy in consumer_agents_setup.md is untouched (companion 00155 owns its dedup). Differential: new classification logic with no prior implementation to diff (diff count n/a); verified against the repo-root AGENTS.md corpus file and the marker/semantic/legacy test fixtures.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T16:07:14.657Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 157042,
+          "scope": "affected",
+          "fallbackReason": "shared-delta",
+          "selected": [],
+          "total": 120,
+          "selectorMs": 132
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 2,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {},
+          "head": "77a42bd67e03cde3280b236448a942756c8d7b09"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-15T16:09:54.582Z",
+      "completedAt": "2026-12-15T16:10:41.202Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 9,
+        "totalAcs": 4,
+        "verifiedCount": 4,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "When `sdw-config init` runs, the system shall not create or modify any harness instruction file and shall print the optional autoload hint only when no candidate file already references `sdw-router`.",
+            "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1972"
+          },
+          {
+            "id": "AC2",
+            "text": "When `autoload-plan` runs, the system shall report the resolved skills root and mode, the topology-rendered snippet, and per-candidate existence plus `alreadyConfigured` state without writing any file.",
+            "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1839"
+          },
+          {
+            "id": "AC3",
+            "text": "If any candidate contains an `sdw-autoload` marker block or a semantic `sdw-router/SKILL.md` or `sdw-rules/SKILL.md` reference, then the system shall report that file as already configured through `autoload-plan` and the skill shall not propose writing another block.",
+            "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1780"
+          },
+          {
+            "id": "AC4",
+            "text": "While the `sdw-config` skill runs its autoload step, the system shall present ranked placement options with evidence-based reasons and a recommendation and shall write nothing before explicit user confirmation of file and position.",
+            "evidence": "skills/sdw-config/SKILL.md:48"
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          "docs/index.html",
+          "skills/sdw-config/SKILL.md",
+          "skills/sdw-config/scripts/sdw_config.cjs",
+          "skills/sdw-config/templates/autoload-block.md",
+          "tests/sdw_config.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/muse-spark-1.3-contributor",
+          "provider": null,
+          "effort": "xhigh",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "All four criteria satisfied by visible diff; no truncation gap for judged behavior (verified against working-tree files).",
+          "diffBytes": 79378,
+          "diffTruncated": false
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 9/10). 4/4 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1972"
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1839"
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1780"
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": "skills/sdw-config/SKILL.md:48"
+            }
+          ],
+          "qualitativeFindings": {
+            "performance": "O(candidates) synchronous reads; no extra I/O, caching, or subprocess overhead. Duplicate scan reuses single directory listing.",
+            "quality": "Correct read-only scans, 1-based line numbers, fail-closed snippet store with placeholder check, deterministic sorted .mdc enumeration, JSON/text parity.",
+            "simplicity": "YAGNI-compliant: plain functions, no new dependencies or abstractions, single template store, surgical additions to cmdInit and help dispatch."
+          },
+          "notes": "All four criteria satisfied by visible diff; no truncation gap for judged behavior (verified against working-tree files)."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00156-sdw-config-init-optional-autoload-hint-p/run-1797349951939-00156-sdw-config-init-optional/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00156-sdw-config-init-optional-autoload-hint-p/run-1797349951939-00156-sdw-config-init-optional/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4"
+        ],
+        "judgedAt": "2026-12-15T16:10:41.201Z"
+      },
+      "artifact": ".sdw/state/00156-sdw-config-init-optional-autoload-hint-p/run-1797349951939-00156-sdw-config-init-optional/00156-sdw-config-init-optional-autoload-hint-p-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-15T16:10:41.641Z",
+      "completedAt": "2026-12-15T16:10:41.962Z",
+      "output": {
+        "deliveryCommit": "b18524386467c049b381871f2a1ad17ca2baba33",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [
+          {
+            "id": "CR-003",
+            "defectClass": "init-hint-gate-fails-open-on-unreadable-candidate",
+            "file": "skills/sdw-config/scripts/sdw_config.cjs",
+            "line": 1817,
+            "evidence": "Residual info from round 1, non-blocking. candidateReferencesRouter swallows read errors and treats an unreadable candidate as having no router reference; scanAutoloadCandidate likewise returns alreadyConfigured 'none'. Reproduced: AGENTS.md containing 'Load @.agents/skills/sdw-router/SKILL.md' chmod 000 -> autoload-plan reports {exists:true, alreadyConfigured:'none', lineNumbers:[]} and init --json returns autoloadHint 'Optional: run autoload-plan to route skills at session start (skippable).'.",
+            "suggestedFix": "Track read errors separately: suppress the init hint (or emit a diagnostic) when an existing candidate cannot be read, and expose the unreadable state instead of reporting alreadyConfigured 'none'.",
+            "otherLocations": [
+              "skills/sdw-config/scripts/sdw_config.cjs:1788"
+            ],
+            "severity": "info"
+          },
+          {
+            "id": "CR-004",
+            "defectClass": "duplicate-warning-misreports-sdw-rules-references",
+            "file": "skills/sdw-config/scripts/sdw_config.cjs",
+            "line": 1899,
+            "evidence": "Residual info from round 1, non-blocking. Duplicate warning/reason still names sdw-router even when configured candidates only reference sdw-rules. Reproduced: AGENTS.md and CLAUDE.md each containing 'Load skills/sdw-rules/SKILL.md' -> duplicateWarning true and reason 'Duplicate sdw-router references across 2 files; keep AGENTS.md as the single primary file.'; the text warning at line ~1945 repeats the same wording.",
+            "suggestedFix": "Use neutral wording such as 'Duplicate SDW autoload references across ${configured.length} files; keep ${primary} as the single primary file.' in both the JSON reason and the text warning, or compute referenced skill names per candidate.",
+            "otherLocations": [
+              "skills/sdw-config/scripts/sdw_config.cjs:1945"
+            ],
+            "severity": "info"
+          }
+        ],
+        "summary": "Round 2 verified fix 157d7c3 on Node v22.23.5 (NODE_TEST_CONTEXT unset). CR-001 (ranking) fixed: rankAutoloadCandidates applies existence, harness evidence (.claude/ -> CLAUDE.md; .cursor/ -> .cursorrules or .cursor/rules/*), path depth (root over nested), and stable index tiebreak; all four round 1 repros inverted as expected (.agents/AGENTS.md+CLAUDE.md -> CLAUDE.md; .cursor/rules/x.mdc+.cursorrules -> .cursorrules; .claude/+AGENTS.md+CLAUDE.md -> CLAUDE.md; duplicate marker AGENTS.md + semantic CLAUDE.md with .claude/ -> CLAUDE.md), repeated-plan output byte-stable, tie ordering stable. CR-002 (marker regex) fixed: regex is anchored as a full HTML comment marker line and requires a start line with a later end line; all six round 1 repros inverted as expected (lone start, lone end, reversed end-before-start, prose 'sdw-autoload:started' all report none with empty lineNumbers), while genuine indented paired marker and CRLF paired marker still report marker with lineNumbers [2,4]. Tests: tests/sdw_config.test.cjs 34/34 pass. Independent CLI probes: 18 scenarios (12 primary + 6 edge/residual), zero blocking reproductions. Residual CR-003 and CR-004 remain info/non-blocking as reported above.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 2,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": false,
+                "blockingCount": 2,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "autoload-ranking-ignores-root-and-harness-evidence",
+                    "file": "skills/sdw-config/scripts/sdw_config.cjs",
+                    "line": 1856,
+                    "evidence": "buildAutoloadPlan selects the clean-file recommendation with candidates.find((c) => c.exists) in fixed candidate-list order, and selects the duplicate primary with configured[0].path. Reproduction in a temp root with the local skills fixture: (1) .agents/AGENTS.md plus CLAUDE.md present, AGENTS.md absent -> recommendation.file is '.agents/AGENTS.md', a nested file beating the root CLAUDE.md; (2) .cursor/rules/x.mdc plus root .cursorrules present -> recommendation.file is '.cursor/rules/x.mdc', nested beating root; (3) .claude/ directory plus existing AGENTS.md and CLAUDE.md -> recommendation.file is 'AGENTS.md', ignoring the current-harness evidence. Spec 00156 ordering keys require existence, demonstrable harness evidence (.claude/, .cursor/), and root-over-nested priority; SKILL.md lines 48 and 50 instruct the skill to present root-over-nested and current-harness ranking. The returned recommendation and its reason contradict both, and the duplicate branch has the same fixed-order defect.",
+                    "suggestedFix": "- const existing = candidates.find((c) => c.exists);\n+ const ranked = rankAutoloadCandidates(candidates, targetRoot); // root depth before nested, .claude/ or .cursor/ harness evidence before generic\n+ const existing = ranked.find((c) => c.exists);\n...\n- file: configured[0].path,\n- path: configured[0].path,\n+ file: rankAutoloadCandidates(configured, targetRoot)[0].path,\n+ path: rankAutoloadCandidates(configured, targetRoot)[0].path,",
+                    "otherLocations": [
+                      "skills/sdw-config/scripts/sdw_config.cjs:1849",
+                      "skills/sdw-config/scripts/sdw_config.cjs:1860",
+                      "skills/sdw-config/SKILL.md:48",
+                      "skills/sdw-config/SKILL.md:50"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "marker-detection-matches-partial-or-prose-tokens",
+                    "file": "skills/sdw-config/scripts/sdw_config.cjs",
+                    "line": 1795,
+                    "evidence": "scanAutoloadCandidate classifies a file as alreadyConfigured 'marker' when any single line matches the unanchored regex /sdw-autoload:(start|end)/, without requiring an HTML comment marker block or pairing start and end. Reproduction: AGENTS.md containing only '# x\\n<!-- sdw-autoload:start -->\\nno end marker\\n' returns {alreadyConfigured:'marker', lineNumbers:[2]}; AGENTS.md containing '# x\\nthe sdw-autoload:started flag is unrelated\\n' also returns {alreadyConfigured:'marker', lineNumbers:[2]}. AC3 requires an sdw-autoload marker block to count as configured; a lone marker or prose substring is not a block, yet autoload-plan reports marker and the skill is told to propose no block, so the real router configuration never gets offered.",
+                    "suggestedFix": "- if (/sdw-autoload:(start|end)/.test(norm)) markerLines.push(index + 1);\n+ if (/^\\s*<!--\\s*sdw-autoload:(start|end)\\s*-->\\s*$/.test(norm)) markerLines.push(index + 1);\nAfter scanning, classify as 'marker' only when both a start line and an end line are present; otherwise fall through to semantic/none.",
+                    "otherLocations": [
+                      "skills/sdw-config/scripts/sdw_config.cjs:1798"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-003",
+                    "defectClass": "init-hint-gate-fails-open-on-unreadable-candidate",
+                    "file": "skills/sdw-config/scripts/sdw_config.cjs",
+                    "line": 1816,
+                    "evidence": "candidateReferencesRouter swallows readFileSync errors and treats the candidate as having no reference, and scanAutoloadCandidate likewise returns alreadyConfigured 'none' on read failure. Reproduction: an AGENTS.md containing 'Load @.agents/skills/sdw-router/SKILL.md' made unreadable with chmod 000; running init --root <dir> --json returns autoloadHint 'Optional: run autoload-plan to route skills at session start (skippable).'. AC1 says the hint is printed only when no candidate already references sdw-router, so an unreadable candidate should not be treated as a confirmed no-reference state (and plan would also recommend it as an existing clean target).",
+                    "suggestedFix": "Track read errors separately instead of returning none/no-reference: suppress the init hint (or fail with a diagnostic) when a candidate exists but cannot be read, and expose the unreadable state in autoload-plan rather than reporting alreadyConfigured 'none'.",
+                    "otherLocations": [
+                      "skills/sdw-config/scripts/sdw_config.cjs:1788",
+                      "skills/sdw-config/scripts/sdw_config.cjs:1775"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-004",
+                    "defectClass": "duplicate-warning-misreports-sdw-rules-references",
+                    "file": "skills/sdw-config/scripts/sdw_config.cjs",
+                    "line": 1853,
+                    "evidence": "duplicateWarning/reason assumes every configured candidate references sdw-router, but AC3 also classifies sdw-rules/SKILL.md references as configured. Reproduction: AGENTS.md and CLAUDE.md each containing 'Load skills/sdw-rules/SKILL.md' (no router reference) yields duplicateWarning true and recommendation.reason 'Duplicate sdw-router references across 2 files; keep AGENTS.md as the single primary file.'; the text output at line 1903 repeats the same claim. The duplicate warning is truthful about configured files but misnames the referenced skill.",
+                    "suggestedFix": "Use neutral wording such as 'Duplicate SDW autoload references across ${configured.length} files; keep ${primary} as the single primary file.' in both the JSON recommendation reason and the text warning, or compute the referenced skill names per candidate.",
+                    "otherLocations": [
+                      "skills/sdw-config/scripts/sdw_config.cjs:1903"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Reviewed the 00156 diff and runtime behavior under Node 22. Tests pass (tests/sdw_config.test.cjs 26/26; site tests 49 with 1 skip), and plan/init zero-write behavior held in temp probes. Two blocking correctness defects: autoload-plan recommendation ranking contradicts root-over-nested and harness-evidence ordering (nested .agents/AGENTS.md or .cursor/rules/*.mdc recommended over root candidates, .claude/ evidence ignored), and marker detection overmatches partial markers or prose substrings as alreadyConfigured marker. Two non-blocking notes cover fail-open unreadable-candidate handling in the init hint gate and mislabeled duplicate warning text for sdw-rules-only references."
+              },
+              "reportFile": ".sdw/state/00156-sdw-config-init-optional-autoload-hint-p/run-1797349951939-00156-sdw-config-init-optional/step-7-review-round-1.report.json"
+            },
+            {
+              "round": 2,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [
+                  {
+                    "id": "CR-003",
+                    "defectClass": "init-hint-gate-fails-open-on-unreadable-candidate",
+                    "file": "skills/sdw-config/scripts/sdw_config.cjs",
+                    "line": 1817,
+                    "evidence": "Residual info from round 1, non-blocking. candidateReferencesRouter swallows read errors and treats an unreadable candidate as having no router reference; scanAutoloadCandidate likewise returns alreadyConfigured 'none'. Reproduced: AGENTS.md containing 'Load @.agents/skills/sdw-router/SKILL.md' chmod 000 -> autoload-plan reports {exists:true, alreadyConfigured:'none', lineNumbers:[]} and init --json returns autoloadHint 'Optional: run autoload-plan to route skills at session start (skippable).'.",
+                    "suggestedFix": "Track read errors separately: suppress the init hint (or emit a diagnostic) when an existing candidate cannot be read, and expose the unreadable state instead of reporting alreadyConfigured 'none'.",
+                    "otherLocations": [
+                      "skills/sdw-config/scripts/sdw_config.cjs:1788"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-004",
+                    "defectClass": "duplicate-warning-misreports-sdw-rules-references",
+                    "file": "skills/sdw-config/scripts/sdw_config.cjs",
+                    "line": 1899,
+                    "evidence": "Residual info from round 1, non-blocking. Duplicate warning/reason still names sdw-router even when configured candidates only reference sdw-rules. Reproduced: AGENTS.md and CLAUDE.md each containing 'Load skills/sdw-rules/SKILL.md' -> duplicateWarning true and reason 'Duplicate sdw-router references across 2 files; keep AGENTS.md as the single primary file.'; the text warning at line ~1945 repeats the same wording.",
+                    "suggestedFix": "Use neutral wording such as 'Duplicate SDW autoload references across ${configured.length} files; keep ${primary} as the single primary file.' in both the JSON reason and the text warning, or compute referenced skill names per candidate.",
+                    "otherLocations": [
+                      "skills/sdw-config/scripts/sdw_config.cjs:1945"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Round 2 verified fix 157d7c3 on Node v22.23.5 (NODE_TEST_CONTEXT unset). CR-001 (ranking) fixed: rankAutoloadCandidates applies existence, harness evidence (.claude/ -> CLAUDE.md; .cursor/ -> .cursorrules or .cursor/rules/*), path depth (root over nested), and stable index tiebreak; all four round 1 repros inverted as expected (.agents/AGENTS.md+CLAUDE.md -> CLAUDE.md; .cursor/rules/x.mdc+.cursorrules -> .cursorrules; .claude/+AGENTS.md+CLAUDE.md -> CLAUDE.md; duplicate marker AGENTS.md + semantic CLAUDE.md with .claude/ -> CLAUDE.md), repeated-plan output byte-stable, tie ordering stable. CR-002 (marker regex) fixed: regex is anchored as a full HTML comment marker line and requires a start line with a later end line; all six round 1 repros inverted as expected (lone start, lone end, reversed end-before-start, prose 'sdw-autoload:started' all report none with empty lineNumbers), while genuine indented paired marker and CRLF paired marker still report marker with lineNumbers [2,4]. Tests: tests/sdw_config.test.cjs 34/34 pass. Independent CLI probes: 18 scenarios (12 primary + 6 edge/residual), zero blocking reproductions. Residual CR-003 and CR-004 remain info/non-blocking as reported above."
+              },
+              "reportFile": ".sdw/state/00156-sdw-config-init-optional-autoload-hint-p/run-1797349951939-00156-sdw-config-init-optional/step-7-review-round-2.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-15T16:29:30.076Z",
+      "completedAt": "2026-12-15T16:29:30.183Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00156-sdw-config-init-optional-autoload-hint-p): implement 00156-sdw-config-init-optional-autoload-hint-p",
+        "specSlug": "00156-sdw-config-init-optional-autoload-hint-p",
+        "head": "feature/00156-sdw-config-init-optional-autoload-hint-p",
+        "base": "master",
+        "baseCommit": "18e361da21d24bbf2af4fdae379bf771cd0be5e1",
+        "deliveryCommit": "b18524386467c049b381871f2a1ad17ca2baba33",
+        "score": 10,
+        "mode": "full",
+        "completedAt": "2026-12-15T16:23:32.440Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "240",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/240",
+          "head": "feature/00156-sdw-config-init-optional-autoload-hint-p",
+          "base": "develop",
+          "reused": false,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00156-sdw-config-init-optional-autoload-hint-p",
+        "branchingSync": {
+          "status": "synced",
+          "reason": null,
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-15T16:29:29.214Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 240,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 7137
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 2,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 6480,
+            "polls": 2
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "harnessReload": {
+    "previousSlug": "00153-affected-file-test-selection-completion-",
+    "changedFiles": [
+      "skills/sdw-config/references/config_spec.md",
+      "skills/sdw-run/SKILL.md",
+      "skills/sdw-run/references/orchestrator_protocol.md",
+      "skills/sdw-run/scripts/sandbox.cjs",
+      "skills/sdw-run/scripts/sdw_run.cjs",
+      "skills/sdw-run/scripts/state_manager.cjs",
+      "skills/sdw-run/templates/fixer-instructions.md",
+      "skills/sdw-run/templates/test-discipline.md",
+      "skills/sdw-ship-pr/references/ship_protocol.md"
+    ],
+    "atHead": "18e361da21d24bbf2af4fdae379bf771cd0be5e1"
+  },
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "240",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/240",
+    "head": "feature/00156-sdw-config-init-optional-autoload-hint-p",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 240,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 7137
+  },
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00156-sdw-config-init-optional-autoload-hint-p/run-1797349951939-00156-sdw-config-init-optional/run-1797349951939-00156-sdw-config-init-optional.retro.md",
+    "reportJson": ".sdw/state/00156-sdw-config-init-optional-autoload-hint-p/run-1797349951939-00156-sdw-config-init-optional/run-1797349951939-00156-sdw-config-init-optional.retro.json",
+    "error": null,
+    "ranAt": "2026-12-15T16:29:30.197Z"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 2,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6480,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797349951939-00156-sdw-config-init-optional --root \"/home/jone/source/spec-driven-workflow\""
+}

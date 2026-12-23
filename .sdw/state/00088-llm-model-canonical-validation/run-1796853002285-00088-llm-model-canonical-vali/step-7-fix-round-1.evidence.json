@@ -1,0 +1,110 @@
+{
+  "runId": "run-1796853002285-00088-llm-model-canonical-vali",
+  "spec": "00088-llm-model-canonical-validation",
+  "step": "7",
+  "role": "review_fixer",
+  "round": 1,
+  "status": "completed",
+  "filesChanged": [
+    "skills/sdw-config/scripts/sdw_config.cjs",
+    "skills/sdw-config/references/config.schema.json",
+    "skills/sdw-config/SKILL.md",
+    "README.md",
+    "FEATURES.md"
+  ],
+  "findings": [
+    {
+      "id": "CR-001",
+      "severity": "warning",
+      "title": "sync-clobbers-non-object-config",
+      "outcome": "fixed",
+      "files": ["skills/sdw-config/scripts/sdw_config.cjs"],
+      "summary": "cmdSync now rejects a config.json that is not a JSON object (array, string, number, null) with exit 1, names the file and detected shape, and never writes defaults over it."
+    },
+    {
+      "id": "CR-002",
+      "severity": "warning",
+      "title": "explicit-models-file-unreadable-silently-skips",
+      "outcome": "fixed",
+      "files": ["skills/sdw-config/scripts/sdw_config.cjs"],
+      "summary": "An explicit --models file read failure now returns an error carrier that cmdCheck turns into a failed llm_models_canonical check and exit 1, naming the catalog path and the underlying error. It also fails when every configured value is current, so an operator typo is never masked. Only automatic catalogs are skipped with a warning."
+    },
+    {
+      "id": "CR-003",
+      "severity": "info",
+      "title": "unnecessary-catalog-resolution-for-current",
+      "outcome": "fixed",
+      "files": ["skills/sdw-config/scripts/sdw_config.cjs"],
+      "summary": "When collectConfiguredModels returns no non-current value, cmdCheck no longer resolves an automatic catalog or invokes the host opencode command; it reports a passing llm_models_canonical check targeted at 'no non-current models'. Explicit --models readability is still validated."
+    },
+    {
+      "id": "CR-004",
+      "severity": "info",
+      "title": "stale-reference-schema-copy",
+      "outcome": "fixed",
+      "files": ["skills/sdw-config/references/config.schema.json"],
+      "summary": "The packaged reference schema is now byte-identical to .sdw/config.schema.json: it gains availableModels, llmConfig, harness, memory, branching, changelog, sandboxDir, prePrDiscovery, and the current verification defaults (buildCommand and testCommand default null)."
+    },
+    {
+      "id": "CR-005",
+      "severity": "info",
+      "title": "documentation-drift",
+      "outcome": "fixed",
+      "files": [
+        "skills/sdw-config/SKILL.md",
+        "skills/sdw-config/scripts/sdw_config.cjs",
+        "README.md",
+        "FEATURES.md"
+      ],
+      "summary": "SKILL.md invocation_names and subcommand selection now include sync, and the catalog fallback wording distinguishes an absent automatic catalog (warning) from an unreadable explicit --models file (failure). CLI help documents --models. README skill table and usage block cover sync and check --models. FEATURES section 4 covers schema-synced defaults and canonical model validation."
+    }
+  ],
+  "tests": [
+    {
+      "name": "manual CR-001",
+      "detail": "config.json = [1,2,3] and \"hello\" remain byte-identical; sync exits 1 and names the file and shape"
+    },
+    {
+      "name": "manual CR-002",
+      "detail": "check --models /nope/missing.txt exits 1 and names the unreadable catalog path, both with all-current and non-current config"
+    },
+    {
+      "name": "manual CR-003",
+      "detail": "check with all-current config and PATH='' exits 0, prints [PASS] llm_models_canonical (no non-current models), and emits no catalog-skip warning"
+    }
+  ],
+  "verification": {
+    "passed": true,
+    "status": "passed",
+    "exitCode": 0,
+    "commands": [
+      {
+        "command": "node --check skills/sdw-config/scripts/sdw_config.cjs",
+        "exitCode": 0,
+        "result": "passed"
+      },
+      {
+        "command": "node --check skills/sdw-config/scripts/config_defaults.cjs",
+        "exitCode": 0,
+        "result": "passed"
+      },
+      {
+        "command": "node --test tests/sdw_config_defaults.test.cjs tests/sdw_config_models.test.cjs tests/sdw_config.test.cjs",
+        "exitCode": 0,
+        "result": "27 tests passed, 0 failed"
+      },
+      {
+        "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+        "exitCode": 0,
+        "result": "14 skills verified with 0 violations"
+      },
+      {
+        "command": "npm test",
+        "exitCode": 0,
+        "result": "701 tests passed, 0 failed"
+      }
+    ]
+  },
+  "blockers": [],
+  "notes": "No test file was modified. .sdw/config.json shows as modified in the working tree from prior unowned work and was not touched by this fixer."
+}

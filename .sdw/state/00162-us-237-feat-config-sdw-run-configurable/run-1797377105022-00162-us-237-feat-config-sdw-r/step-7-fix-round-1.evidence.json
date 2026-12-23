@@ -1,0 +1,24 @@
+{
+  "runId": "run-1797377105022-00162-us-237-feat-config-sdw-r",
+  "iteration": 1,
+  "modifiedFiles": [
+    ".sdw/specs/constitution/area-general.md",
+    "docs/constitution.html"
+  ],
+  "findingsFixed": [
+    "CR-001"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node scripts/build-site.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node scripts/build-site.cjs (second run diff against first run: idempotent)",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; grep -n \"dag\\.maxUnits\\|dag\\.maxFilesPerUnit\\|dag\\.maxAcsPerUnit\\|state\\.dag\" .sdw/specs/constitution/area-general.md docs/constitution.html",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_site.test.cjs (37 pass, 0 fail)",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_site_interactions.test.cjs (17 pass, 1 skipped, 0 fail)",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_rules.test.cjs (19 pass, 0 fail)",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node skills/sdw-rules/scripts/sdw_rules.cjs doctor (15 skills verified, 0 violations)"
+    ]
+  },
+  "summary": "Rewrote constitution area-general.md AC9/AC11/AC13 to name dag.maxUnits (default 5), dag.maxAcsPerUnit (default 5), dag.maxFilesPerUnit (default 3), state.dag snapshot semantics, and cap-naming refusal; regenerated docs/constitution.html via scripts/build-site.cjs (docs/index.html unchanged). Re-audited neighboring producers/consumers for the fix delta: scripts/build-site.cjs as sole generator of docs/constitution.html (identical second build, freshness tests pass), area-general.md as the only edited constitution source, and orchestrator_protocol.md DAG cap wording already aligns with the same keys/defaults/snapshot; CR-002 and CR-003 script files were left untouched as out of scope. Shapes-considered: fixed literal cap mentions across constitution sources (grep for five/maxUnits/three-per matched only lines 296/297/299), generated-HTML hand-edit variant (regenerated instead), and duplicate-cap prose elsewhere in area-general (none found)."
+}

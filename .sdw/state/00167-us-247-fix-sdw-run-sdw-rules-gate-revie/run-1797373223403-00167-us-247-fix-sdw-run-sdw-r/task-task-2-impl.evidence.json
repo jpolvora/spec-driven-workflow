@@ -1,0 +1,58 @@
+{
+  "taskId": "task-2-impl",
+  "status": "success",
+  "acIds": ["AC4", "AC5"],
+  "filesChanged": [
+    "skills/sdw-run/scripts/sdw_run.cjs",
+    "skills/sdw-run/templates/fixer-instructions.md",
+    "skills/sdw-run/templates/fixer-evidence-schema.md",
+    "skills/sdw-rules/SKILL.md",
+    "skills/sdw-run/references/orchestrator_protocol.md",
+    "docs/index.html"
+  ],
+  "tests": [
+    {
+      "name": "node --check sdw_run.cjs",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --check skills/sdw-run/scripts/sdw_run.cjs",
+      "result": "exit 0"
+    },
+    {
+      "name": "TDD red before fix: fixer brief + review fix fence suites",
+      "status": "failed",
+      "command": "node --test tests/sdw_fixer_brief_evidence_schema.test.cjs tests/sdw_review_fix_fence_regression_tests.test.cjs",
+      "result": "exit non-zero; 27 tests, 21 pass, 6 fail (4 AC4 template/prompt reds, 2 AC5 membership reds), as expected before implementation"
+    },
+    {
+      "name": "focused AC4/AC5 suites after fix",
+      "status": "passed",
+      "command": "node --test tests/sdw_fixer_brief_evidence_schema.test.cjs tests/sdw_review_fix_fence_regression_tests.test.cjs",
+      "result": "exit 0; 27 tests, 27 pass, 0 fail"
+    },
+    {
+      "name": "related suites: sdw_rules + site + fresh-context code review",
+      "status": "passed",
+      "command": "node --test tests/sdw_rules.test.cjs tests/sdw_site.test.cjs tests/sdw_fresh_context_code_review.test.cjs",
+      "result": "exit 0; 68 tests, 68 pass, 0 fail"
+    },
+    {
+      "name": "site interactions suite",
+      "status": "passed",
+      "command": "node --test tests/sdw_site_interactions.test.cjs",
+      "result": "exit 0; 17 tests, 16 pass, 0 fail, 1 skipped"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0; 15 skills verified with 0 violations"
+    },
+    {
+      "name": "docs island regeneration",
+      "status": "passed",
+      "command": "node scripts/build-site.cjs",
+      "result": "exit 0; generated 15 skill cards, stamped version 0.14.0 in docs/index.html (1-line island diff for the sdw-rules SKILL.md doctor description)"
+    }
+  ],
+  "summary": "AC5: cmdReviewFixFinish now captures the stageAndCommitOnly result, refuses (exit 1, no 'Recorded fix commit', no round advance, working tree intact) when committed is false, and refuses to advance when the recorded commit (checked via git show --name-only, falling back to result.files) contains none of the listed modifiedFiles; clean commits keep the existing formatFixCommitMessage format and advance exactly once, with the round||1 legacy fallback preserved. AC4: both named fixer template producers (fixer-instructions.md, fixer-evidence-schema.md, rendered by buildFixerPrompt) state as single paragraphs that product skills carry no root harness document tokens, that a skills/*/SKILL.md change regenerates the docs island with node scripts/build-site.cjs in the same fix commit, and that evidence verification includes purity and site test results when skill or docs text changes; orchestrator_protocol.md Step 7 and the sdw-rules SKILL.md doctor description document the same gate, and docs/index.html was regenerated via scripts/build-site.cjs for the SKILL.md change. Invariants considered: cmdReviewFixFinish is the sole producer of the fix commit and round transition; membership is checked against the recorded commit, not the working tree or stageAndCommitOnly's stageable list (which includes unchanged listed files); evidence binding/round fallback (codeReviewState.round||1) and the existing formatFixCommitMessage(slug, round) are preserved; a refused attempt leaves Step 7 awaiting_review_fix with no state save and no reset/clean, and a committed commit is never rolled back by a later refusal. Sibling writers checked: stageAndCommitOnly has other callers (checkpointTask, delivery, build/test-fix loops, pre-PR delta); its semantics were deliberately not changed, only its result is now consumed in cmdReviewFixFinish. Differential/corpus check: not applicable (no inference, mapping, parsing, or classification logic changed; diff count n/a)."
+}

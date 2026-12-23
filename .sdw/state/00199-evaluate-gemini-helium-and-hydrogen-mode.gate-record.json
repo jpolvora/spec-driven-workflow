@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "gate": "test",
+  "status": "passed",
+  "runId": "run-1797958293345-00199-evaluate-gemini-helium-a",
+  "specSlug": "00199-evaluate-gemini-helium-and-hydrogen-mode",
+  "treeHash": "c8b5e67d2486c193d68a39826c80b1b9c6b7e28445a4d1da852124b50cf3997f",
+  "head": "03d60a313accb589383f3877d25058f5d57e861a",
+  "generatedAt": "2026-12-22T17:05:06.436Z",
+  "evidence": {
+    "scope": "affected",
+    "fallbackReason": "shared-delta",
+    "selected": [],
+    "total": 167,
+    "durationMs": 149562,
+    "selectorMs": 118
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": ["AC1"],
+  "filesChanged": [
+    "tests/sdw_batch_resume_reconcile.test.cjs",
+    "tests/sdw_batch.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "focused sdw_batch_resume_reconcile tests (TDD red)",
+      "status": "failed",
+      "command": "node --test tests/sdw_batch_resume_reconcile.test.cjs",
+      "result": "exit 1; 6 tests, 2 pass (no-open-run registry skip guard, unknown batch rejection), 4 fail (judgment-paused resume before registry skip, re-pause blocks next item, in_progress resume before registry skip, completed run reconciliation before registry skip) - failures reproduce RETRO-001 against current production code"
+    },
+    {
+      "name": "existing sdw_batch tests",
+      "status": "passed",
+      "command": "node --test tests/sdw_batch.test.cjs",
+      "result": "exit 0; 20 pass, 0 fail (includes updated pending-item registry re-check test)"
+    },
+    {
+      "name": "full suite (npm test)",
+      "status": "failed",
+      "command": "npm test",
+      "result": "exit 1; 1030 tests, 1025 pass, 4 fail (only the 4 new RETRO-001 core tests), 1 skipped"
+    }
+  ],
+  "summary": "Added tests/sdw_batch_resume_reconcile.test.cjs reproducing the Step 6 registry-completed -> Step 7 pause -> batch resume sequence: paused/in_progress runs must delegate sdw-run resume and completed runs must reconcile before the already_implemented registry skip, while items with no open run still skip. Updated the contradictory resume registry test in tests/sdw_batch.test.cjs to the pending-item scenario its title describes (paused item resumes, pending registry-completed item skips)."
+}

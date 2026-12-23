@@ -1,0 +1,57 @@
+{
+  "passed": false,
+  "blockingCount": 1,
+  "verdict": "changes-requested",
+  "checks": {
+    "targetedTests": "node --test tests/sdw_00162_*.test.cjs: 32 pass, 0 fail (Node v22.23.5, NODE_TEST_CONTEXT unset)",
+    "siteTests": "node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs: 54 pass, 0 fail",
+    "worktree": "git status --short clean before review; no files modified by the reviewer",
+    "dagThresholdCoverage": "dag keys present in .sdw/config.json, .sdw/config.schema.json, skills/sdw-config/references/config.schema.json, sdw_config DEFAULT_CONFIG/DEFAULT_SCHEMA and validateConfigSchema; state.dag snapshot in state_manager and sdw_run; turbo path does not consult dag thresholds"
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "spec-00162-ac7-document-cap-without-dag-keys",
+      "file": ".sdw/specs/constitution/area-general.md",
+      "line": 299,
+      "evidence": "AC7 requires every document that describes the five-unit cap to name the dag keys, their defaults, and the snapshot semantics. The constitution source still states the fixed cap: AC13 at line 299 says 'more than five execution units' refuses the plan, AC9 at line 296 says 'between three and five execution units', and AC11 at line 297 says 'at most three per execution unit' with no dag.maxUnits, dag.maxAcsPerUnit or dag.maxFilesPerUnit reference. docs/constitution.html is generated from this source (scripts/build-site.cjs, line 319-321) and carries the same stale text at lines 335-338.",
+      "suggestedFix": "- AC13: If decomposition needs more than five execution units, then the system shall refuse the plan with a non-zero exit.\n+ AC13: If decomposition needs more than dag.maxUnits execution units (default 5; dag.maxAcsPerUnit default 5 and dag.maxFilesPerUnit default 3; resolved thresholds snapshotted into state.dag at run creation), then the system shall refuse the plan with a non-zero exit.\n(Apply the same key naming to AC9 and AC11 in the same file, then run node scripts/build-site.cjs to regenerate docs/constitution.html.)",
+      "otherLocations": [
+        "docs/constitution.html:335",
+        "docs/constitution.html:336",
+        "docs/constitution.html:338",
+        ".sdw/specs/constitution/area-general.md:296",
+        ".sdw/specs/constitution/area-general.md:297"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "hardcoded-cap-literal-in-refusal-message",
+      "file": "skills/sdw-run/scripts/sdw_run.cjs",
+      "line": 1379,
+      "evidence": "refuseDagPlan builds the cap-refusal message with the fallback literal 'cap=5'. The planner always sets plan.error with the configured cap, so the fallback is normally unreachable, but the literal contradicts the configurable cap and would print the wrong cap if the fallback ever fires. The plan object already carries plan.cap (set from maxUnits in dag_planner.cjs line 391).",
+      "suggestedFix": "- ? (plan.error || `split-required tasks-needed=${plan.tasksNeeded} cap=5`)\n+ ? (plan.error || `split-required tasks-needed=${plan.tasksNeeded} cap=${plan.cap}`)",
+      "otherLocations": [
+        "skills/sdw-run/scripts/dag_planner.cjs:385",
+        "skills/sdw-run/scripts/dag_planner.cjs:391"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "duplicated-dag-default-literals",
+      "file": "skills/sdw-run/scripts/state_manager.cjs",
+      "line": 60,
+      "evidence": "The 5/5/3 default triple is declared independently in four places: DEFAULT_DAG_THRESHOLDS in dag_planner.cjs, DEFAULT_DAG_THRESHOLDS in state_manager.cjs (line 60), the literal dag block in sdw_run.cjs loadProjectConfig (lines 1141-1145), and DEFAULT_CONFIG.dag in sdw_config.cjs. A future default change must touch all four or the snapshot and config defaults diverge silently.",
+      "suggestedFix": "Export DEFAULT_DAG_THRESHOLDS from dag_planner.cjs (already exported) and import it in state_manager.cjs and sdw_run.cjs instead of redeclaring the literals; keep the sdw_config DEFAULT_CONFIG copy as the schema-facing default.",
+      "otherLocations": [
+        "skills/sdw-run/scripts/dag_planner.cjs:235",
+        "skills/sdw-run/scripts/sdw_run.cjs:1141",
+        "skills/sdw-config/scripts/sdw_config.cjs:563"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Blocking: CR-001 (warning). The generated constitution source and docs/constitution.html still describe the fixed five-unit cap without the dag keys, which AC7 explicitly forbids. Code paths for AC1 to AC6 are implemented and the 32 targeted tests plus 54 site tests pass. CR-002 and CR-003 are non-blocking cleanups."
+}

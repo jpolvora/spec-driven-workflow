@@ -1,0 +1,24 @@
+{
+  "runId": "run-1797616247916-00192-us-308-fix-sdw-run-stale",
+  "iteration": 1,
+  "modifiedFiles": [
+    "skills/sdw-run/scripts/sdw_run.cjs",
+    "tests/sdw_run_implementation.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001",
+    "CR-002"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use 22  (v22.23.5, npm v10.9.9)",
+      "unset NODE_TEST_CONTEXT NODE_TEST_NAME_PATTERN; node --check skills/sdw-run/scripts/sdw_run.cjs",
+      "unset NODE_TEST_CONTEXT NODE_TEST_NAME_PATTERN; node --check tests/sdw_run_implementation.test.cjs",
+      "unset NODE_TEST_CONTEXT NODE_TEST_NAME_PATTERN; node --test tests/sdw_run_implementation.test.cjs  (41 tests, 41 pass, 0 fail; includes new CR-001 and CR-002 tests)",
+      "unset NODE_TEST_CONTEXT NODE_TEST_NAME_PATTERN; node /tmp/opencode/revert-proof.cjs  (in-memory revert proof: CR-001 pre-fix => status 'failed' with 'test process exited with code null'; CR-002 pre-fix => failures ['outer parent'] only)",
+      "unset NODE_TEST_CONTEXT NODE_TEST_NAME_PATTERN; npm test  (2450 tests, 2449 pass, 0 fail, 1 skipped)"
+    ]
+  },
+  "summary": "CR-001: a probe child terminated by a signal (status null, signal set, no error) is now recorded as a non-blocking 'probe-error' warning with the signal name instead of a misclassified 'failed' assertion with 'exited with code null'; CR-002: failedTestNames now accepts leading whitespace so indented nested (subtest) TAP 'not ok' names are captured; regressions added at tests/sdw_run_implementation.test.cjs (signal-killed runner via process.kill(process.ppid,'SIGKILL'), nested subtest failure). Post-fix re-audit re-checked the sole failedTestNames consumer probeOutOfFenceTests, its sibling spawn producer changedFilesSinceBase (a signal-killed git throws into the probe's caught bailout path, not a wrong warning category, so no same-class fix needed), and both dispatch-envelope writers at skills/sdw-run/scripts/sdw_run.cjs:5132 and :6022 (reuse the existing probe-error/failed vocabulary with no status branching, so no consumer change). Same-class shapes considered: proc.error spawn failure, status-0 success, normal non-zero assertion exit, column-zero top-level TAP failure names, indented nested TAP failure names, '# SKIP'/'# TODO' directives, CRLF trailing characters, indented YAML diagnostic lines, and 'Bail out!' (none left unfixed in fence). Memo consult recorded as skipped: 'memo' is absent from PATH in this environment."
+}

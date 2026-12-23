@@ -1,0 +1,33 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4"],
+  "filesChanged": ["skills/sdw-run/scripts/harness_adapters.cjs"],
+  "tests": [
+    {
+      "name": "TDD baseline reds for 00187 fixture suite",
+      "status": "failed",
+      "command": "node --test tests/sdw_harness_adapters.test.cjs",
+      "result": "exit 0 with 51 passed / 5 failed before the production change; the 5 honest reds were 00187 AC1 session-vs-dsh, 00187 AC1 session-vs-dsh+muse, 00187 AC2 auto dispatch, 00187 AC2 sdw-run consumer dispatch, 00187 AC1/AC2 re-dispatch stability"
+    },
+    {
+      "name": "syntax check of modified production file",
+      "status": "passed",
+      "command": "node --check skills/sdw-run/scripts/harness_adapters.cjs",
+      "result": "exit 0, printed SYNTAX_OK"
+    },
+    {
+      "name": "full focused harness adapter suite after fix",
+      "status": "passed",
+      "command": "node --test tests/sdw_harness_adapters.test.cjs",
+      "result": "exit 0, 56 tests / 56 passed / 0 failed / 0 skipped; all 5 baseline reds green and all 51 prior passes preserved"
+    },
+    {
+      "name": "differential corpus check over representative in-repo fixture envs",
+      "status": "passed",
+      "command": "node heredoc probe: compare registry-order winner (old) with detectHarness (new) over 10 fixture envs drawn from 00187/00133/00091 tests",
+      "result": "DIFF_COUNT=2/10; only the two 00187 AC1 session-vs-install fixtures changed (dsh -> opencode); dsh-only, neutral generic, OPENCODE_API_KEY-only, cursor-vs-opencode, cursor-sdk-vs-GROK_SESSION, full env collision, dsh-vs-claude, and antigravity-fs-vs-dsh-env all unchanged"
+    }
+  ],
+  "summary": "Ranked session-identifier env markers (*_SESSION_ID, e.g. OPENCODE_SESSION_ID, AGY_SESSION_ID) above install markers in collectHarnessMatches; registry order still breaks ties within a class and the exact {adapter, markers} match shape is unchanged. Invariants considered: all matches[0] consumers (diagnoseHarness, detectHarness, formatDispatch, formatConfirmation, prompt_templates resolveDispatchIdentity, both sdw_run dispatch sites) inherit the reordering with no consumer edits; empty matches keeps the generic fallback; formatDispatch bypasses detection for explicit adapters; detection stays pure over injected env/homedir and does not mutate env; diagnostics marker remains the winner's first marker. Sibling writers checked: no other file writes matches or the detection ordering; .sdw/config.json and tests were left untouched as instructed. Differential diff count: 2/10 fixture outcomes changed, exactly the two intended 00187 AC1 session-vs-install cases."
+}

@@ -1,0 +1,45 @@
+{
+  "taskId": "task-3-test",
+  "status": "success",
+  "acIds": [
+    "AC7",
+    "AC8",
+    "AC9"
+  ],
+  "filesChanged": [
+    "tests/sdw_fault_injection_governance.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "syntax check of new test file",
+      "status": "passed",
+      "command": "node --check tests/sdw_fault_injection_governance.test.cjs",
+      "result": "exit 0"
+    },
+    {
+      "name": "focused governance tests with nested-npm guard (AC8/AC9 iteration)",
+      "status": "passed",
+      "command": "SDW_00116_AC7_NESTED_NPM_TEST=1 node --test tests/sdw_fault_injection_governance.test.cjs",
+      "result": "exit 0: 6 pass, 1 skipped (AC7 npm-test spawn skipped under its own recursion guard), 0 fail"
+    },
+    {
+      "name": "focused governance tests unguarded (AC7 nested npm test)",
+      "status": "passed",
+      "command": "env -u NODE_TEST_CONTEXT -u SDW_00116_AC7_NESTED_NPM_TEST node --test tests/sdw_fault_injection_governance.test.cjs",
+      "result": "exit 0: 7 pass, 0 fail, 0 skipped (~68s; AC7 test spawned a guarded nested npm test which passed)"
+    },
+    {
+      "name": "sdw-rules doctor standalone",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0: sdw-rules doctor passed, 15 skills verified with 0 violations"
+    },
+    {
+      "name": "full suite once before reporting",
+      "status": "passed",
+      "command": "npm test",
+      "result": "exit 0: 1098 tests, 1097 pass, 1 skipped, 0 fail (~102s; includes the 7 new governance tests and the guarded nested npm test inside AC7)"
+    }
+  ],
+  "summary": "Authored 7 tests in tests/sdw_fault_injection_governance.test.cjs: AC7 (doctor exits exactly 0 with 0 violations; npm test passes via a recursion-guarded nested spawn, and package.json scripts.test is pinned to node --test tests/*.test.cjs), AC8 (every .sdw/config.json top-level key is declared in both .sdw/config.schema.json and skills/sdw-config/references/config.schema.json, those schemas are byte-identical, schema-only keys are exactly [availableModels], no fault-injection config key exists in config or either schema so no new-key sync is owed, and .sdw/directory-structure.md plus the owning CLI --help sync the .sdw/faults.json artifact and default catalog path), and AC9 (spec 00116 explicitly lists what was not revived from spec 00018: a verifier agent, the scratch-worktree lifecycle, the audit command, and ship-blocking verdicts, framed as a lean successor excluded from the lean baseline because the Step 5 verdict plus Step 7 review already cover that ground; pinned negatively by freshVerifyEnabled being absent from config and both schemas, no fresh/verif/audit scripts under skills/sdw-run/scripts, CLI help containing no worktree/verdict/ship-blocking/fresh surface, and both `audit` and `--audit` being rejected fail-closed at exit exactly 2 with distinct unknown-argument/unknown-option messages). The implementing PR body must carry this same not-revived list. No production code modified."
+}

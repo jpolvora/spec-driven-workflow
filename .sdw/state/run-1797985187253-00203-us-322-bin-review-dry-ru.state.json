@@ -1,0 +1,2103 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797985187253-00203-us-322-bin-review-dry-ru",
+  "specSlug": "00203-us-322-bin-review-dry-run-cjs-sync-loca",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00203-us-322-bin-review-dry-run-cjs-sync-loca.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-23T00:19:48.800Z",
+  "updatedAt": "2026-12-23T01:05:10.626Z",
+  "baseCommit": "03c892a079f823a927233e775632f6d4f669a300",
+  "refineMode": false,
+  "mode": "full",
+  "turboForced": false,
+  "turboAuto": false,
+  "turboFallback": null,
+  "verification": {
+    "testScope": "affected",
+    "affectedTestCommandPresent": true,
+    "fullTests": false
+  },
+  "dag": {
+    "maxUnits": 5,
+    "maxAcsPerUnit": 8,
+    "maxFilesPerUnit": 5
+  },
+  "deliveryCommitCreated": true,
+  "branch": "feature/00203-us-322-bin-review-dry-run-cjs-sync-loca",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00203-us-322-bin-review-dry-run-cjs-sync-loca",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "synced",
+    "reason": null,
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-23T01:05:07.046Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "2e8155596a58f0b716573517319a9fa1acf51331",
+  "reviewCommit": "03b681e3a2d4f0c331399d411a2f52a9f8e12ae3",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "00203-us-322-bin-review-dry-run-cjs-sync-loca — Test Authoring (Core Logic & Foundation)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Bring the local dry-run review (`npm run review:dry`, `bin/review-dry-run.cjs`) and the PR review Action (`.github/workflows/agentic-code-review.yml`) back into invocation parity, so a local dry-run on a feature branch predicts the CI reviewer invocation for that branch (modulo `--dry-run`/posting).",
+      "testPlan": "Detached HEAD with `AGENTIC_CODE_REVIEWERS_SOURCE_BRANCH` set → invocation uses the override, no auto-detection failure.",
+      "contextPrompt": "You are authoring tests for Task 1 of \"00203-us-322-bin-review-dry-run-cjs-sync-loca\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When `AGENTIC_CODE_REVIEWERS_SOURCE_BRANCH` is set, the system shall pass its value as `--source-branch` in the dry-run invocation, taking precedence over git auto-detection including on detached HEAD.\n- AC2: The system shall resolve the review timeout from `vars.SDW_CODE_REVIEW_TIMEOUT_MS` (default `180000`) in both the CI workflow and the local dry-run, with no hardcoded `1200000` override in the workflow.\n- AC3: When a feature branch has an open pull request and no target-branch env override is set, the system shall default the dry-run target to that pull request's base branch.\n\nArchitectural Approach:\nBring the local dry-run review (`npm run review:dry`, `bin/review-dry-run.cjs`) and the PR review Action (`.github/workflows/agentic-code-review.yml`) back into invocation parity, so a local dry-run on a feature branch predicts the CI reviewer invocation for that branch (modulo `--dry-run`/posting).\n\nTest Plan:\nDetached HEAD with `AGENTIC_CODE_REVIEWERS_SOURCE_BRANCH` set → invocation uses the override, no auto-detection failure."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "00203-us-322-bin-review-dry-run-cjs-sync-loca — Core Logic & Foundation",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "bin/review-dry-run.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Bring the local dry-run review (`npm run review:dry`, `bin/review-dry-run.cjs`) and the PR review Action (`.github/workflows/agentic-code-review.yml`) back into invocation parity, so a local dry-run on a feature branch predicts the CI reviewer invocation for that branch (modulo `--dry-run`/posting).",
+      "testPlan": "Detached HEAD with `AGENTIC_CODE_REVIEWERS_SOURCE_BRANCH` set → invocation uses the override, no auto-detection failure.",
+      "contextPrompt": "You are implementing Task 1 for \"00203-us-322-bin-review-dry-run-cjs-sync-loca\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When `AGENTIC_CODE_REVIEWERS_SOURCE_BRANCH` is set, the system shall pass its value as `--source-branch` in the dry-run invocation, taking precedence over git auto-detection including on detached HEAD.\n- AC2: The system shall resolve the review timeout from `vars.SDW_CODE_REVIEW_TIMEOUT_MS` (default `180000`) in both the CI workflow and the local dry-run, with no hardcoded `1200000` override in the workflow.\n- AC3: When a feature branch has an open pull request and no target-branch env override is set, the system shall default the dry-run target to that pull request's base branch.\n\nArchitectural Approach:\nBring the local dry-run review (`npm run review:dry`, `bin/review-dry-run.cjs`) and the PR review Action (`.github/workflows/agentic-code-review.yml`) back into invocation parity, so a local dry-run on a feature branch predicts the CI reviewer invocation for that branch (modulo `--dry-run`/posting).\n\nTest Plan:\nDetached HEAD with `AGENTIC_CODE_REVIEWERS_SOURCE_BRANCH` set → invocation uses the override, no auto-detection failure."
+    },
+    {
+      "id": "task-2-test",
+      "role": "test_author",
+      "title": "00203-us-322-bin-review-dry-run-cjs-sync-loca — Test Authoring (Workflows & Integration)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC4",
+        "AC5",
+        "AC6"
+      ],
+      "level": 2,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Bring the local dry-run review (`npm run review:dry`, `bin/review-dry-run.cjs`) and the PR review Action (`.github/workflows/agentic-code-review.yml`) back into invocation parity, so a local dry-run on a feature branch predicts the CI reviewer invocation for that branch (modulo `--dry-run`/posting).",
+      "testPlan": "Detached HEAD with `AGENTIC_CODE_REVIEWERS_SOURCE_BRANCH` set → invocation uses the override, no auto-detection failure.",
+      "contextPrompt": "You are authoring tests for Task 2 of \"00203-us-322-bin-review-dry-run-cjs-sync-loca\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: The system shall resolve the latest `@opencode/cli` in the local dry-run, matching CI version resolution, and shall not force the former `2.5.1` pin.\n- AC5: The system shall document in `AGENTS.md` §9 the latest-version parity policy (including accepted skew risk) and the local-only non-v2 runner patch divergence.\n- AC6: While the v2 engine is used, the system shall keep the already-synced invocation parameters (engine/model/variant, patterns, score-min, stack, prompt asset, max rounds) identical between local dry-run and CI.\n\nArchitectural Approach:\nBring the local dry-run review (`npm run review:dry`, `bin/review-dry-run.cjs`) and the PR review Action (`.github/workflows/agentic-code-review.yml`) back into invocation parity, so a local dry-run on a feature branch predicts the CI reviewer invocation for that branch (modulo `--dry-run`/posting).\n\nTest Plan:\nDetached HEAD with `AGENTIC_CODE_REVIEWERS_SOURCE_BRANCH` set → invocation uses the override, no auto-detection failure."
+    },
+    {
+      "id": "task-2-impl",
+      "role": "implementation",
+      "title": "00203-us-322-bin-review-dry-run-cjs-sync-loca — Workflows & Integration",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC4",
+        "AC5",
+        "AC6"
+      ],
+      "level": 3,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        ".github/workflows/agentic-code-review.yml",
+        "AGENTS.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Bring the local dry-run review (`npm run review:dry`, `bin/review-dry-run.cjs`) and the PR review Action (`.github/workflows/agentic-code-review.yml`) back into invocation parity, so a local dry-run on a feature branch predicts the CI reviewer invocation for that branch (modulo `--dry-run`/posting).",
+      "testPlan": "Detached HEAD with `AGENTIC_CODE_REVIEWERS_SOURCE_BRANCH` set → invocation uses the override, no auto-detection failure.",
+      "contextPrompt": "You are implementing Task 2 for \"00203-us-322-bin-review-dry-run-cjs-sync-loca\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: The system shall resolve the latest `@opencode/cli` in the local dry-run, matching CI version resolution, and shall not force the former `2.5.1` pin.\n- AC5: The system shall document in `AGENTS.md` §9 the latest-version parity policy (including accepted skew risk) and the local-only non-v2 runner patch divergence.\n- AC6: While the v2 engine is used, the system shall keep the already-synced invocation parameters (engine/model/variant, patterns, score-min, stack, prompt asset, max rounds) identical between local dry-run and CI.\n\nArchitectural Approach:\nBring the local dry-run review (`npm run review:dry`, `bin/review-dry-run.cjs`) and the PR review Action (`.github/workflows/agentic-code-review.yml`) back into invocation parity, so a local dry-run on a feature branch predicts the CI reviewer invocation for that branch (modulo `--dry-run`/posting).\n\nTest Plan:\nDetached HEAD with `AGENTIC_CODE_REVIEWERS_SOURCE_BRANCH` set → invocation uses the override, no auto-detection failure."
+    },
+    {
+      "id": "task-3-test",
+      "role": "test_author",
+      "title": "00203-us-322-bin-review-dry-run-cjs-sync-loca — Test Authoring (Task 3)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC7",
+        "AC8"
+      ],
+      "level": 4,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_review_dry_run_parity.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Bring the local dry-run review (`npm run review:dry`, `bin/review-dry-run.cjs`) and the PR review Action (`.github/workflows/agentic-code-review.yml`) back into invocation parity, so a local dry-run on a feature branch predicts the CI reviewer invocation for that branch (modulo `--dry-run`/posting).",
+      "testPlan": "Detached HEAD with `AGENTIC_CODE_REVIEWERS_SOURCE_BRANCH` set → invocation uses the override, no auto-detection failure.",
+      "contextPrompt": "You are authoring tests for Task 3 of \"00203-us-322-bin-review-dry-run-cjs-sync-loca\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC7: The system shall default `AGENTIC_CODE_REVIEWERS_VERBOSE` to `true` when unset in the local dry-run env construction, matching the CI var-or-`true` rule.\n- AC8: The system shall pass `tests/sdw_review_dry_run_parity.test.cjs` and `npm test` on Node 22 without network access to the review runner.\n\nArchitectural Approach:\nBring the local dry-run review (`npm run review:dry`, `bin/review-dry-run.cjs`) and the PR review Action (`.github/workflows/agentic-code-review.yml`) back into invocation parity, so a local dry-run on a feature branch predicts the CI reviewer invocation for that branch (modulo `--dry-run`/posting).\n\nTest Plan:\nDetached HEAD with `AGENTIC_CODE_REVIEWERS_SOURCE_BRANCH` set → invocation uses the override, no auto-detection failure."
+    },
+    {
+      "id": "task-3-impl",
+      "role": "implementation",
+      "title": "00203-us-322-bin-review-dry-run-cjs-sync-loca — Task 3",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC7",
+        "AC8"
+      ],
+      "level": 5,
+      "parallelizable": false,
+      "dependencies": [
+        "task-3-test"
+      ],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Bring the local dry-run review (`npm run review:dry`, `bin/review-dry-run.cjs`) and the PR review Action (`.github/workflows/agentic-code-review.yml`) back into invocation parity, so a local dry-run on a feature branch predicts the CI reviewer invocation for that branch (modulo `--dry-run`/posting).",
+      "testPlan": "Detached HEAD with `AGENTIC_CODE_REVIEWERS_SOURCE_BRANCH` set → invocation uses the override, no auto-detection failure.",
+      "contextPrompt": "You are implementing Task 3 for \"00203-us-322-bin-review-dry-run-cjs-sync-loca\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC7: The system shall default `AGENTIC_CODE_REVIEWERS_VERBOSE` to `true` when unset in the local dry-run env construction, matching the CI var-or-`true` rule.\n- AC8: The system shall pass `tests/sdw_review_dry_run_parity.test.cjs` and `npm test` on Node 22 without network access to the review runner.\n\nArchitectural Approach:\nBring the local dry-run review (`npm run review:dry`, `bin/review-dry-run.cjs`) and the PR review Action (`.github/workflows/agentic-code-review.yml`) back into invocation parity, so a local dry-run on a feature branch predicts the CI reviewer invocation for that branch (modulo `--dry-run`/posting).\n\nTest Plan:\nDetached HEAD with `AGENTIC_CODE_REVIEWERS_SOURCE_BRANCH` set → invocation uses the override, no auto-detection failure."
+    },
+    {
+      "id": "task-4-impl",
+      "role": "implementation",
+      "title": "00203-us-322-bin-review-dry-run-cjs-sync-loca — Exact Files Overflow",
+      "description": "Execute the declared Exact files assigned to this overflow task unit.",
+      "coveredAcs": [],
+      "level": 6,
+      "parallelizable": false,
+      "dependencies": [
+        "task-3-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "package.json",
+        "package-lock.json"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Bring the local dry-run review (`npm run review:dry`, `bin/review-dry-run.cjs`) and the PR review Action (`.github/workflows/agentic-code-review.yml`) back into invocation parity, so a local dry-run on a feature branch predicts the CI reviewer invocation for that branch (modulo `--dry-run`/posting).",
+      "testPlan": "Detached HEAD with `AGENTIC_CODE_REVIEWERS_SOURCE_BRANCH` set → invocation uses the override, no auto-detection failure.",
+      "contextPrompt": "You are implementing the declared Exact files assigned to the overflow task for \"00203-us-322-bin-review-dry-run-cjs-sync-loca\": package.json, package-lock.json\n\nArchitectural Approach:\nBring the local dry-run review (`npm run review:dry`, `bin/review-dry-run.cjs`) and the PR review Action (`.github/workflows/agentic-code-review.yml`) back into invocation parity, so a local dry-run on a feature branch predicts the CI reviewer invocation for that branch (modulo `--dry-run`/posting).\n\nTest Plan:\nDetached HEAD with `AGENTIC_CODE_REVIEWERS_SOURCE_BRANCH` set → invocation uses the override, no auto-detection failure."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-23T00:19:48.815Z",
+      "completedAt": "2026-12-23T00:19:48.820Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-23T00:19:48.823Z",
+      "completedAt": "2026-12-23T00:20:06.985Z",
+      "output": {
+        "hasGaps": false,
+        "gaps": [],
+        "gapsResolved": [],
+        "blueprint": {
+          "targetFiles": [
+            "bin/review-dry-run.cjs",
+            ".github/workflows/agentic-code-review.yml",
+            "@opencode/cli@2.5.1",
+            "tests/sdw_review_dry_run_parity.test.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs"
+          ],
+          "architecturalApproach": "Bring the local dry-run review (`npm run review:dry`, `bin/review-dry-run.cjs`) and the PR review Action (`.github/workflows/agentic-code-review.yml`) back into invocation parity, so a local dry-run on a feature branch predicts the CI reviewer invocation for that branch (modulo `--dry-run`/posting).",
+          "testPlan": "Detached HEAD with `AGENTIC_CODE_REVIEWERS_SOURCE_BRANCH` set → invocation uses the override, no auto-detection failure."
+        },
+        "advisory": {
+          "signals": [
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00040-sdw-branching-strategy",
+              "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00040-sdw-branching-strategy",
+              "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "scm",
+              "path": ".sdw/specs/constitution/area-scm.md",
+              "specSlug": "00011-github-actions-integration",
+              "snippet": "Current state scm is the explicit source-control surface: one configured provider drives GitHub or Azure DevOps operations, repository automation runs through GitHub Actions, and imported tracker items close through the delivering pull request. scmProvider in .sdw/config.json selects the active provider ( github or azu"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "scm",
+              "path": ".sdw/specs/constitution/area-scm.md",
+              "specSlug": "00011-github-actions-integration",
+              "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-retro",
+              "path": ".sdw/specs/constitution/area-sdw-retro.md",
+              "specSlug": "00045-sdw-retro-auto-run",
+              "snippet": "Current state sdw-retro reviews one completed sdw-run run after delivery, reporting deterministic friction signals and evidence-bound improvement candidates from run state, step artifacts, and named transcripts. When retro.enabled is true , sdw-run runs the retrospective automatically and records the outcome in state.r"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-retro",
+              "path": ".sdw/specs/constitution/area-sdw-retro.md",
+              "specSlug": "00045-sdw-retro-auto-run",
+              "snippet": "Prefix Feature --- --- 00045 Automatic Retrospective After Delivery and Operational-Slip Detection 00047 Host-Aware Session Transcript Discovery and Context Fallback for Retrospectives 00048 Transcript Signal Precision — Command Shape and Repeated Invocation Matching 00049 Agent-Agnostic Transcript Discovery — Environm"
+            }
+          ]
+        }
+      },
+      "artifact": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/00203-us-322-bin-review-dry-run-cjs-sync-loca-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-23T00:20:06.992Z",
+      "completedAt": "2026-12-23T00:20:07.293Z",
+      "output": {
+        "complexity": {
+          "acCount": 8,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "complex",
+          "isComplex": true
+        },
+        "execMode": "sequential",
+        "taskCount": 3,
+        "totalTasks": 7,
+        "levels": [
+          [
+            "task-1-test"
+          ],
+          [
+            "task-1-impl"
+          ],
+          [
+            "task-2-test"
+          ],
+          [
+            "task-2-impl"
+          ],
+          [
+            "task-3-test"
+          ],
+          [
+            "task-3-impl"
+          ],
+          [
+            "task-4-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ],
+            [
+              "task-1-test",
+              "task-2-test"
+            ],
+            [
+              "task-1-impl",
+              "task-2-test"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "taskFileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ],
+            [
+              "task-1-test",
+              "task-2-test"
+            ],
+            [
+              "task-1-test",
+              "task-2-impl"
+            ],
+            [
+              "task-1-test",
+              "task-3-test"
+            ],
+            [
+              "task-1-test",
+              "task-3-impl"
+            ],
+            [
+              "task-1-test",
+              "task-4-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-2-test"
+            ],
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-3-test"
+            ],
+            [
+              "task-1-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-4-impl"
+            ],
+            [
+              "task-2-test",
+              "task-2-impl"
+            ],
+            [
+              "task-2-test",
+              "task-3-test"
+            ],
+            [
+              "task-2-test",
+              "task-3-impl"
+            ],
+            [
+              "task-2-test",
+              "task-4-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-3-test"
+            ],
+            [
+              "task-2-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-4-impl"
+            ],
+            [
+              "task-3-test",
+              "task-3-impl"
+            ],
+            [
+              "task-3-test",
+              "task-4-impl"
+            ],
+            [
+              "task-3-impl",
+              "task-4-impl"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "exactFileCoverage": {
+          "exactFiles": [
+            "bin/review-dry-run.cjs",
+            ".github/workflows/agentic-code-review.yml",
+            "AGENTS.md",
+            "package.json",
+            "package-lock.json",
+            "tests/sdw_review_dry_run_parity.test.cjs"
+          ],
+          "entries": [
+            {
+              "path": "bin/review-dry-run.cjs",
+              "tasks": [
+                "task-1-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": ".github/workflows/agentic-code-review.yml",
+              "tasks": [
+                "task-2-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "AGENTS.md",
+              "tasks": [
+                "task-2-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "package.json",
+              "tasks": [
+                "task-4-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "package-lock.json",
+              "tasks": [
+                "task-4-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_review_dry_run_parity.test.cjs",
+              "tasks": [
+                "task-3-test"
+              ],
+              "status": "assigned"
+            }
+          ],
+          "uncovered": []
+        },
+        "orderedStepCoverage": [
+          {
+            "step": 1,
+            "taskId": "task-1-impl",
+            "targetFiles": []
+          },
+          {
+            "step": 2,
+            "taskId": "task-1-impl",
+            "targetFiles": []
+          },
+          {
+            "step": 3,
+            "taskId": "task-2-impl",
+            "targetFiles": [
+              "AGENTS.md"
+            ]
+          },
+          {
+            "step": 4,
+            "taskId": "task-1-impl",
+            "targetFiles": [
+              "bin/review-dry-run.cjs",
+              "package.json",
+              "package-lock.json",
+              "AGENTS.md"
+            ]
+          },
+          {
+            "step": 5,
+            "taskId": "task-2-impl",
+            "targetFiles": [
+              "AGENTS.md",
+              "tests/sdw_review_dry_run_parity.test.cjs"
+            ]
+          }
+        ],
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00203-us-322-bin-review-dry-run-cjs-sync-loca — Test Authoring (Core Logic & Foundation)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Bring the local dry-run review (`npm run review:dry`, `bin/review-dry-run.cjs`) and the PR review Action (`.github/workflows/agentic-code-review.yml`) back into invocation parity, so a local dry-run on a feature branch predicts the CI reviewer invocation for that branch (modulo `--dry-run`/posting).",
+            "testPlan": "Detached HEAD with `AGENTIC_CODE_REVIEWERS_SOURCE_BRANCH` set → invocation uses the override, no auto-detection failure.",
+            "contextPrompt": "You are authoring tests for Task 1 of \"00203-us-322-bin-review-dry-run-cjs-sync-loca\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When `AGENTIC_CODE_REVIEWERS_SOURCE_BRANCH` is set, the system shall pass its value as `--source-branch` in the dry-run invocation, taking precedence over git auto-detection including on detached HEAD.\n- AC2: The system shall resolve the review timeout from `vars.SDW_CODE_REVIEW_TIMEOUT_MS` (default `180000`) in both the CI workflow and the local dry-run, with no hardcoded `1200000` override in the workflow.\n- AC3: When a feature branch has an open pull request and no target-branch env override is set, the system shall default the dry-run target to that pull request's base branch.\n\nArchitectural Approach:\nBring the local dry-run review (`npm run review:dry`, `bin/review-dry-run.cjs`) and the PR review Action (`.github/workflows/agentic-code-review.yml`) back into invocation parity, so a local dry-run on a feature branch predicts the CI reviewer invocation for that branch (modulo `--dry-run`/posting).\n\nTest Plan:\nDetached HEAD with `AGENTIC_CODE_REVIEWERS_SOURCE_BRANCH` set → invocation uses the override, no auto-detection failure."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00203-us-322-bin-review-dry-run-cjs-sync-loca — Core Logic & Foundation",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "bin/review-dry-run.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Bring the local dry-run review (`npm run review:dry`, `bin/review-dry-run.cjs`) and the PR review Action (`.github/workflows/agentic-code-review.yml`) back into invocation parity, so a local dry-run on a feature branch predicts the CI reviewer invocation for that branch (modulo `--dry-run`/posting).",
+            "testPlan": "Detached HEAD with `AGENTIC_CODE_REVIEWERS_SOURCE_BRANCH` set → invocation uses the override, no auto-detection failure.",
+            "contextPrompt": "You are implementing Task 1 for \"00203-us-322-bin-review-dry-run-cjs-sync-loca\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When `AGENTIC_CODE_REVIEWERS_SOURCE_BRANCH` is set, the system shall pass its value as `--source-branch` in the dry-run invocation, taking precedence over git auto-detection including on detached HEAD.\n- AC2: The system shall resolve the review timeout from `vars.SDW_CODE_REVIEW_TIMEOUT_MS` (default `180000`) in both the CI workflow and the local dry-run, with no hardcoded `1200000` override in the workflow.\n- AC3: When a feature branch has an open pull request and no target-branch env override is set, the system shall default the dry-run target to that pull request's base branch.\n\nArchitectural Approach:\nBring the local dry-run review (`npm run review:dry`, `bin/review-dry-run.cjs`) and the PR review Action (`.github/workflows/agentic-code-review.yml`) back into invocation parity, so a local dry-run on a feature branch predicts the CI reviewer invocation for that branch (modulo `--dry-run`/posting).\n\nTest Plan:\nDetached HEAD with `AGENTIC_CODE_REVIEWERS_SOURCE_BRANCH` set → invocation uses the override, no auto-detection failure."
+          },
+          {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00203-us-322-bin-review-dry-run-cjs-sync-loca — Test Authoring (Workflows & Integration)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "level": 2,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Bring the local dry-run review (`npm run review:dry`, `bin/review-dry-run.cjs`) and the PR review Action (`.github/workflows/agentic-code-review.yml`) back into invocation parity, so a local dry-run on a feature branch predicts the CI reviewer invocation for that branch (modulo `--dry-run`/posting).",
+            "testPlan": "Detached HEAD with `AGENTIC_CODE_REVIEWERS_SOURCE_BRANCH` set → invocation uses the override, no auto-detection failure.",
+            "contextPrompt": "You are authoring tests for Task 2 of \"00203-us-322-bin-review-dry-run-cjs-sync-loca\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: The system shall resolve the latest `@opencode/cli` in the local dry-run, matching CI version resolution, and shall not force the former `2.5.1` pin.\n- AC5: The system shall document in `AGENTS.md` §9 the latest-version parity policy (including accepted skew risk) and the local-only non-v2 runner patch divergence.\n- AC6: While the v2 engine is used, the system shall keep the already-synced invocation parameters (engine/model/variant, patterns, score-min, stack, prompt asset, max rounds) identical between local dry-run and CI.\n\nArchitectural Approach:\nBring the local dry-run review (`npm run review:dry`, `bin/review-dry-run.cjs`) and the PR review Action (`.github/workflows/agentic-code-review.yml`) back into invocation parity, so a local dry-run on a feature branch predicts the CI reviewer invocation for that branch (modulo `--dry-run`/posting).\n\nTest Plan:\nDetached HEAD with `AGENTIC_CODE_REVIEWERS_SOURCE_BRANCH` set → invocation uses the override, no auto-detection failure."
+          },
+          {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00203-us-322-bin-review-dry-run-cjs-sync-loca — Workflows & Integration",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "level": 3,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              ".github/workflows/agentic-code-review.yml",
+              "AGENTS.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Bring the local dry-run review (`npm run review:dry`, `bin/review-dry-run.cjs`) and the PR review Action (`.github/workflows/agentic-code-review.yml`) back into invocation parity, so a local dry-run on a feature branch predicts the CI reviewer invocation for that branch (modulo `--dry-run`/posting).",
+            "testPlan": "Detached HEAD with `AGENTIC_CODE_REVIEWERS_SOURCE_BRANCH` set → invocation uses the override, no auto-detection failure.",
+            "contextPrompt": "You are implementing Task 2 for \"00203-us-322-bin-review-dry-run-cjs-sync-loca\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: The system shall resolve the latest `@opencode/cli` in the local dry-run, matching CI version resolution, and shall not force the former `2.5.1` pin.\n- AC5: The system shall document in `AGENTS.md` §9 the latest-version parity policy (including accepted skew risk) and the local-only non-v2 runner patch divergence.\n- AC6: While the v2 engine is used, the system shall keep the already-synced invocation parameters (engine/model/variant, patterns, score-min, stack, prompt asset, max rounds) identical between local dry-run and CI.\n\nArchitectural Approach:\nBring the local dry-run review (`npm run review:dry`, `bin/review-dry-run.cjs`) and the PR review Action (`.github/workflows/agentic-code-review.yml`) back into invocation parity, so a local dry-run on a feature branch predicts the CI reviewer invocation for that branch (modulo `--dry-run`/posting).\n\nTest Plan:\nDetached HEAD with `AGENTIC_CODE_REVIEWERS_SOURCE_BRANCH` set → invocation uses the override, no auto-detection failure."
+          },
+          {
+            "id": "task-3-test",
+            "role": "test_author",
+            "title": "00203-us-322-bin-review-dry-run-cjs-sync-loca — Test Authoring (Task 3)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC7",
+              "AC8"
+            ],
+            "level": 4,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_review_dry_run_parity.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Bring the local dry-run review (`npm run review:dry`, `bin/review-dry-run.cjs`) and the PR review Action (`.github/workflows/agentic-code-review.yml`) back into invocation parity, so a local dry-run on a feature branch predicts the CI reviewer invocation for that branch (modulo `--dry-run`/posting).",
+            "testPlan": "Detached HEAD with `AGENTIC_CODE_REVIEWERS_SOURCE_BRANCH` set → invocation uses the override, no auto-detection failure.",
+            "contextPrompt": "You are authoring tests for Task 3 of \"00203-us-322-bin-review-dry-run-cjs-sync-loca\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC7: The system shall default `AGENTIC_CODE_REVIEWERS_VERBOSE` to `true` when unset in the local dry-run env construction, matching the CI var-or-`true` rule.\n- AC8: The system shall pass `tests/sdw_review_dry_run_parity.test.cjs` and `npm test` on Node 22 without network access to the review runner.\n\nArchitectural Approach:\nBring the local dry-run review (`npm run review:dry`, `bin/review-dry-run.cjs`) and the PR review Action (`.github/workflows/agentic-code-review.yml`) back into invocation parity, so a local dry-run on a feature branch predicts the CI reviewer invocation for that branch (modulo `--dry-run`/posting).\n\nTest Plan:\nDetached HEAD with `AGENTIC_CODE_REVIEWERS_SOURCE_BRANCH` set → invocation uses the override, no auto-detection failure."
+          },
+          {
+            "id": "task-3-impl",
+            "role": "implementation",
+            "title": "00203-us-322-bin-review-dry-run-cjs-sync-loca — Task 3",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC7",
+              "AC8"
+            ],
+            "level": 5,
+            "parallelizable": false,
+            "dependencies": [
+              "task-3-test"
+            ],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Bring the local dry-run review (`npm run review:dry`, `bin/review-dry-run.cjs`) and the PR review Action (`.github/workflows/agentic-code-review.yml`) back into invocation parity, so a local dry-run on a feature branch predicts the CI reviewer invocation for that branch (modulo `--dry-run`/posting).",
+            "testPlan": "Detached HEAD with `AGENTIC_CODE_REVIEWERS_SOURCE_BRANCH` set → invocation uses the override, no auto-detection failure.",
+            "contextPrompt": "You are implementing Task 3 for \"00203-us-322-bin-review-dry-run-cjs-sync-loca\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC7: The system shall default `AGENTIC_CODE_REVIEWERS_VERBOSE` to `true` when unset in the local dry-run env construction, matching the CI var-or-`true` rule.\n- AC8: The system shall pass `tests/sdw_review_dry_run_parity.test.cjs` and `npm test` on Node 22 without network access to the review runner.\n\nArchitectural Approach:\nBring the local dry-run review (`npm run review:dry`, `bin/review-dry-run.cjs`) and the PR review Action (`.github/workflows/agentic-code-review.yml`) back into invocation parity, so a local dry-run on a feature branch predicts the CI reviewer invocation for that branch (modulo `--dry-run`/posting).\n\nTest Plan:\nDetached HEAD with `AGENTIC_CODE_REVIEWERS_SOURCE_BRANCH` set → invocation uses the override, no auto-detection failure."
+          },
+          {
+            "id": "task-4-impl",
+            "role": "implementation",
+            "title": "00203-us-322-bin-review-dry-run-cjs-sync-loca — Exact Files Overflow",
+            "description": "Execute the declared Exact files assigned to this overflow task unit.",
+            "coveredAcs": [],
+            "level": 6,
+            "parallelizable": false,
+            "dependencies": [
+              "task-3-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "package.json",
+              "package-lock.json"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Bring the local dry-run review (`npm run review:dry`, `bin/review-dry-run.cjs`) and the PR review Action (`.github/workflows/agentic-code-review.yml`) back into invocation parity, so a local dry-run on a feature branch predicts the CI reviewer invocation for that branch (modulo `--dry-run`/posting).",
+            "testPlan": "Detached HEAD with `AGENTIC_CODE_REVIEWERS_SOURCE_BRANCH` set → invocation uses the override, no auto-detection failure.",
+            "contextPrompt": "You are implementing the declared Exact files assigned to the overflow task for \"00203-us-322-bin-review-dry-run-cjs-sync-loca\": package.json, package-lock.json\n\nArchitectural Approach:\nBring the local dry-run review (`npm run review:dry`, `bin/review-dry-run.cjs`) and the PR review Action (`.github/workflows/agentic-code-review.yml`) back into invocation parity, so a local dry-run on a feature branch predicts the CI reviewer invocation for that branch (modulo `--dry-run`/posting).\n\nTest Plan:\nDetached HEAD with `AGENTIC_CODE_REVIEWERS_SOURCE_BRANCH` set → invocation uses the override, no auto-detection failure."
+          }
+        ],
+        "fallbackReason": "no-worktrees"
+      },
+      "artifact": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/00203-us-322-bin-review-dry-run-cjs-sync-loca-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00203-us-322-bin-review-dry-run-cjs-sync-loca — Test Authoring (Core Logic & Foundation)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Bring the local dry-run review (`npm run review:dry`, `bin/review-dry-run.cjs`) and the PR review Action (`.github/workflows/agentic-code-review.yml`) back into invocation parity, so a local dry-run on a feature branch predicts the CI reviewer invocation for that branch (modulo `--dry-run`/posting).",
+          "testPlan": "Detached HEAD with `AGENTIC_CODE_REVIEWERS_SOURCE_BRANCH` set → invocation uses the override, no auto-detection failure.",
+          "contextPrompt": "You are authoring tests for Task 1 of \"00203-us-322-bin-review-dry-run-cjs-sync-loca\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When `AGENTIC_CODE_REVIEWERS_SOURCE_BRANCH` is set, the system shall pass its value as `--source-branch` in the dry-run invocation, taking precedence over git auto-detection including on detached HEAD.\n- AC2: The system shall resolve the review timeout from `vars.SDW_CODE_REVIEW_TIMEOUT_MS` (default `180000`) in both the CI workflow and the local dry-run, with no hardcoded `1200000` override in the workflow.\n- AC3: When a feature branch has an open pull request and no target-branch env override is set, the system shall default the dry-run target to that pull request's base branch.\n\nArchitectural Approach:\nBring the local dry-run review (`npm run review:dry`, `bin/review-dry-run.cjs`) and the PR review Action (`.github/workflows/agentic-code-review.yml`) back into invocation parity, so a local dry-run on a feature branch predicts the CI reviewer invocation for that branch (modulo `--dry-run`/posting).\n\nTest Plan:\nDetached HEAD with `AGENTIC_CODE_REVIEWERS_SOURCE_BRANCH` set → invocation uses the override, no auto-detection failure."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00203-us-322-bin-review-dry-run-cjs-sync-loca — Core Logic & Foundation",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "bin/review-dry-run.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Bring the local dry-run review (`npm run review:dry`, `bin/review-dry-run.cjs`) and the PR review Action (`.github/workflows/agentic-code-review.yml`) back into invocation parity, so a local dry-run on a feature branch predicts the CI reviewer invocation for that branch (modulo `--dry-run`/posting).",
+          "testPlan": "Detached HEAD with `AGENTIC_CODE_REVIEWERS_SOURCE_BRANCH` set → invocation uses the override, no auto-detection failure.",
+          "contextPrompt": "You are implementing Task 1 for \"00203-us-322-bin-review-dry-run-cjs-sync-loca\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When `AGENTIC_CODE_REVIEWERS_SOURCE_BRANCH` is set, the system shall pass its value as `--source-branch` in the dry-run invocation, taking precedence over git auto-detection including on detached HEAD.\n- AC2: The system shall resolve the review timeout from `vars.SDW_CODE_REVIEW_TIMEOUT_MS` (default `180000`) in both the CI workflow and the local dry-run, with no hardcoded `1200000` override in the workflow.\n- AC3: When a feature branch has an open pull request and no target-branch env override is set, the system shall default the dry-run target to that pull request's base branch.\n\nArchitectural Approach:\nBring the local dry-run review (`npm run review:dry`, `bin/review-dry-run.cjs`) and the PR review Action (`.github/workflows/agentic-code-review.yml`) back into invocation parity, so a local dry-run on a feature branch predicts the CI reviewer invocation for that branch (modulo `--dry-run`/posting).\n\nTest Plan:\nDetached HEAD with `AGENTIC_CODE_REVIEWERS_SOURCE_BRANCH` set → invocation uses the override, no auto-detection failure."
+        },
+        {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00203-us-322-bin-review-dry-run-cjs-sync-loca — Test Authoring (Workflows & Integration)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "level": 2,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Bring the local dry-run review (`npm run review:dry`, `bin/review-dry-run.cjs`) and the PR review Action (`.github/workflows/agentic-code-review.yml`) back into invocation parity, so a local dry-run on a feature branch predicts the CI reviewer invocation for that branch (modulo `--dry-run`/posting).",
+          "testPlan": "Detached HEAD with `AGENTIC_CODE_REVIEWERS_SOURCE_BRANCH` set → invocation uses the override, no auto-detection failure.",
+          "contextPrompt": "You are authoring tests for Task 2 of \"00203-us-322-bin-review-dry-run-cjs-sync-loca\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: The system shall resolve the latest `@opencode/cli` in the local dry-run, matching CI version resolution, and shall not force the former `2.5.1` pin.\n- AC5: The system shall document in `AGENTS.md` §9 the latest-version parity policy (including accepted skew risk) and the local-only non-v2 runner patch divergence.\n- AC6: While the v2 engine is used, the system shall keep the already-synced invocation parameters (engine/model/variant, patterns, score-min, stack, prompt asset, max rounds) identical between local dry-run and CI.\n\nArchitectural Approach:\nBring the local dry-run review (`npm run review:dry`, `bin/review-dry-run.cjs`) and the PR review Action (`.github/workflows/agentic-code-review.yml`) back into invocation parity, so a local dry-run on a feature branch predicts the CI reviewer invocation for that branch (modulo `--dry-run`/posting).\n\nTest Plan:\nDetached HEAD with `AGENTIC_CODE_REVIEWERS_SOURCE_BRANCH` set → invocation uses the override, no auto-detection failure."
+        },
+        {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00203-us-322-bin-review-dry-run-cjs-sync-loca — Workflows & Integration",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "level": 3,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            ".github/workflows/agentic-code-review.yml",
+            "AGENTS.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Bring the local dry-run review (`npm run review:dry`, `bin/review-dry-run.cjs`) and the PR review Action (`.github/workflows/agentic-code-review.yml`) back into invocation parity, so a local dry-run on a feature branch predicts the CI reviewer invocation for that branch (modulo `--dry-run`/posting).",
+          "testPlan": "Detached HEAD with `AGENTIC_CODE_REVIEWERS_SOURCE_BRANCH` set → invocation uses the override, no auto-detection failure.",
+          "contextPrompt": "You are implementing Task 2 for \"00203-us-322-bin-review-dry-run-cjs-sync-loca\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: The system shall resolve the latest `@opencode/cli` in the local dry-run, matching CI version resolution, and shall not force the former `2.5.1` pin.\n- AC5: The system shall document in `AGENTS.md` §9 the latest-version parity policy (including accepted skew risk) and the local-only non-v2 runner patch divergence.\n- AC6: While the v2 engine is used, the system shall keep the already-synced invocation parameters (engine/model/variant, patterns, score-min, stack, prompt asset, max rounds) identical between local dry-run and CI.\n\nArchitectural Approach:\nBring the local dry-run review (`npm run review:dry`, `bin/review-dry-run.cjs`) and the PR review Action (`.github/workflows/agentic-code-review.yml`) back into invocation parity, so a local dry-run on a feature branch predicts the CI reviewer invocation for that branch (modulo `--dry-run`/posting).\n\nTest Plan:\nDetached HEAD with `AGENTIC_CODE_REVIEWERS_SOURCE_BRANCH` set → invocation uses the override, no auto-detection failure."
+        },
+        {
+          "id": "task-3-test",
+          "role": "test_author",
+          "title": "00203-us-322-bin-review-dry-run-cjs-sync-loca — Test Authoring (Task 3)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC7",
+            "AC8"
+          ],
+          "level": 4,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_review_dry_run_parity.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Bring the local dry-run review (`npm run review:dry`, `bin/review-dry-run.cjs`) and the PR review Action (`.github/workflows/agentic-code-review.yml`) back into invocation parity, so a local dry-run on a feature branch predicts the CI reviewer invocation for that branch (modulo `--dry-run`/posting).",
+          "testPlan": "Detached HEAD with `AGENTIC_CODE_REVIEWERS_SOURCE_BRANCH` set → invocation uses the override, no auto-detection failure.",
+          "contextPrompt": "You are authoring tests for Task 3 of \"00203-us-322-bin-review-dry-run-cjs-sync-loca\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC7: The system shall default `AGENTIC_CODE_REVIEWERS_VERBOSE` to `true` when unset in the local dry-run env construction, matching the CI var-or-`true` rule.\n- AC8: The system shall pass `tests/sdw_review_dry_run_parity.test.cjs` and `npm test` on Node 22 without network access to the review runner.\n\nArchitectural Approach:\nBring the local dry-run review (`npm run review:dry`, `bin/review-dry-run.cjs`) and the PR review Action (`.github/workflows/agentic-code-review.yml`) back into invocation parity, so a local dry-run on a feature branch predicts the CI reviewer invocation for that branch (modulo `--dry-run`/posting).\n\nTest Plan:\nDetached HEAD with `AGENTIC_CODE_REVIEWERS_SOURCE_BRANCH` set → invocation uses the override, no auto-detection failure."
+        },
+        {
+          "id": "task-3-impl",
+          "role": "implementation",
+          "title": "00203-us-322-bin-review-dry-run-cjs-sync-loca — Task 3",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC7",
+            "AC8"
+          ],
+          "level": 5,
+          "parallelizable": false,
+          "dependencies": [
+            "task-3-test"
+          ],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Bring the local dry-run review (`npm run review:dry`, `bin/review-dry-run.cjs`) and the PR review Action (`.github/workflows/agentic-code-review.yml`) back into invocation parity, so a local dry-run on a feature branch predicts the CI reviewer invocation for that branch (modulo `--dry-run`/posting).",
+          "testPlan": "Detached HEAD with `AGENTIC_CODE_REVIEWERS_SOURCE_BRANCH` set → invocation uses the override, no auto-detection failure.",
+          "contextPrompt": "You are implementing Task 3 for \"00203-us-322-bin-review-dry-run-cjs-sync-loca\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC7: The system shall default `AGENTIC_CODE_REVIEWERS_VERBOSE` to `true` when unset in the local dry-run env construction, matching the CI var-or-`true` rule.\n- AC8: The system shall pass `tests/sdw_review_dry_run_parity.test.cjs` and `npm test` on Node 22 without network access to the review runner.\n\nArchitectural Approach:\nBring the local dry-run review (`npm run review:dry`, `bin/review-dry-run.cjs`) and the PR review Action (`.github/workflows/agentic-code-review.yml`) back into invocation parity, so a local dry-run on a feature branch predicts the CI reviewer invocation for that branch (modulo `--dry-run`/posting).\n\nTest Plan:\nDetached HEAD with `AGENTIC_CODE_REVIEWERS_SOURCE_BRANCH` set → invocation uses the override, no auto-detection failure."
+        },
+        {
+          "id": "task-4-impl",
+          "role": "implementation",
+          "title": "00203-us-322-bin-review-dry-run-cjs-sync-loca — Exact Files Overflow",
+          "description": "Execute the declared Exact files assigned to this overflow task unit.",
+          "coveredAcs": [],
+          "level": 6,
+          "parallelizable": false,
+          "dependencies": [
+            "task-3-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "package.json",
+            "package-lock.json"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Bring the local dry-run review (`npm run review:dry`, `bin/review-dry-run.cjs`) and the PR review Action (`.github/workflows/agentic-code-review.yml`) back into invocation parity, so a local dry-run on a feature branch predicts the CI reviewer invocation for that branch (modulo `--dry-run`/posting).",
+          "testPlan": "Detached HEAD with `AGENTIC_CODE_REVIEWERS_SOURCE_BRANCH` set → invocation uses the override, no auto-detection failure.",
+          "contextPrompt": "You are implementing the declared Exact files assigned to the overflow task for \"00203-us-322-bin-review-dry-run-cjs-sync-loca\": package.json, package-lock.json\n\nArchitectural Approach:\nBring the local dry-run review (`npm run review:dry`, `bin/review-dry-run.cjs`) and the PR review Action (`.github/workflows/agentic-code-review.yml`) back into invocation parity, so a local dry-run on a feature branch predicts the CI reviewer invocation for that branch (modulo `--dry-run`/posting).\n\nTest Plan:\nDetached HEAD with `AGENTIC_CODE_REVIEWERS_SOURCE_BRANCH` set → invocation uses the override, no auto-detection failure."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-23T00:40:47.262Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00203-us-322-bin-review-dry-run-cjs-sync-loca — Test Authoring (Core Logic & Foundation)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-23T00:20:07.299Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/deepseek-v4.1-flash",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "4086d67bc397e1cc48e668fcae608999448051bc",
+            "checkpointTag": "sdw-checkpoint-run-1797985187253-00203-us-322-bin-review-dry-ru-task-1-test",
+            "filesChanged": [
+              "tests/sdw_review_dry_run_parity.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "Added tests/sdw_review_dry_run_parity.test.cjs covering explicit source-branch override precedence on detached HEAD (AC1), CI/local timeout resolution from the repo var with 180000 default and no 1200000 workflow override (AC2), and PR-base target-branch default with explicit override and refs/heads/master fallback (AC3). Red run passes the already-closed locks and fails only on the two unimplemented behaviors.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-23T00:21:15.027Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00203-us-322-bin-review-dry-run-cjs-sync-loca — Core Logic & Foundation",
+            "status": "completed",
+            "promptPath": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-23T00:21:15.190Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "c40638542b6e1405de5038be4137c863929f7808",
+            "checkpointTag": "sdw-checkpoint-run-1797985187253-00203-us-322-bin-review-dry-ru-task-1-impl",
+            "filesChanged": [
+              "bin/review-dry-run.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC3"
+            ],
+            "summary": "AC3: added resolvePrBaseTargetBranch in bin/review-dry-run.cjs (git branch via rev-parse --abbrev-ref HEAD, then gh pr view <branch> --json baseRefName --jq .baseRefName, validated and prefixed to refs/heads/<base>); run() applies it only when AGENTIC_CODE_REVIEWERS_TARGET_BRANCH is unset/blank, otherwise keeps refs/heads/master fallback and never crashes on git/gh failure, missing gh, or detached HEAD. AC2: removed the hardcoded AGENTIC_CODE_REVIEWERS_TIMEOUT_MS 1200000 override from the workflow execute step so job-level vars.SDW_CODE_REVIEW_TIMEOUT_MS || 180000 governs; local env-or-180000 handling unchanged. AC1: existing explicit AGENTIC_CODE_REVIEWERS_SOURCE_BRANCH to --source-branch path verified unchanged and locked by the detached-HEAD test. Invariants considered: precedence explicit env > PR base > refs/heads/master, explicit source-branch > auto-detection (detached HEAD skips PR lookup and falls back), single timeout source (repo var, default 180000) in both producers, legacy env overrides unchanged, gh/git absence falls back safely. Sibling writers checked by repo-wide grep (including skills/): only bin/review-dry-run.cjs and .github/workflows/agentic-code-review.yml produce AGENTIC_CODE_REVIEWERS_TIMEOUT_MS/TARGET_BRANCH/SOURCE_BRANCH; the sdw-retro DEFAULT_TIMEOUT_MS is unrelated; external run.sh is the sole consumer besides tests/AGENTS.md docs. Differential/corpus check: no in-repo fixture corpus exists for target resolution, so not applicable (n/a); stubbed focused cases cover PR-base, explicit-override, and gh-failure fallback 3/3. Host correction after write-set gate rejection: the workflow edit (.github/workflows/agentic-code-review.yml, hardcoded 1200000 removal for AC2) was reverted from this task because the recorded DAG assigns that file to task-2-impl; AC2 lands there. The parity-suite 6/6 run recorded in tests was measured before the revert; expect 4 pass / 2 fail (AC2, and AC3 already fixed here) until task-2-impl applies the workflow hunk.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-23T00:22:47.753Z"
+          },
+          "task-2-test": {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00203-us-322-bin-review-dry-run-cjs-sync-loca — Test Authoring (Workflows & Integration)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-2-test.prompt.md",
+            "evidencePath": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-2-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "sequence": 3,
+            "dispatchedAt": "2026-12-23T00:22:51.015Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/deepseek-v4.1-flash",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "2c99016e2860f1fb2dc2c5f4794f2a4cc90989a6",
+            "checkpointTag": "sdw-checkpoint-run-1797985187253-00203-us-322-bin-review-dry-ru-task-2-test",
+            "filesChanged": [
+              "tests/sdw_review_dry_run_parity.test.cjs"
+            ],
+            "acIds": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "summary": "Appended tests to tests/sdw_review_dry_run_parity.test.cjs covering AC4 (no 2.5.1 pin enforcement and v2 resolution accepting a non-2.5.1 installed @opencode/cli), AC5 (AGENTS.md section 9 latest-version parity, accepted skew risk, and local-only non-v2 run.sh patch docs), and AC6 (v2 engine/model/variant, patterns, score-min, stack, prompt asset, max rounds, and excludes parity between local dry-run and CI workflow). Existing assertions were left untouched; new AC4/AC5 tests fail for the intended unimplemented reasons and the AC6 lock passes.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-23T00:24:33.019Z"
+          },
+          "task-2-impl": {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00203-us-322-bin-review-dry-run-cjs-sync-loca — Workflows & Integration",
+            "status": "completed",
+            "promptPath": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-2-impl.prompt.md",
+            "evidencePath": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-2-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "sequence": 4,
+            "dispatchedAt": "2026-12-23T00:24:33.542Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "c76a95111f639e655a8001001d086482136f385a",
+            "checkpointTag": "sdw-checkpoint-run-1797985187253-00203-us-322-bin-review-dry-ru-task-2-impl",
+            "filesChanged": [
+              ".github/workflows/agentic-code-review.yml",
+              "AGENTS.md"
+            ],
+            "acIds": [
+              "AC5",
+              "AC6"
+            ],
+            "summary": "Removed the hardcoded AGENTIC_CODE_REVIEWERS_TIMEOUT_MS \"1200000\" from the workflow execute step so job-level vars.SDW_CODE_REVIEW_TIMEOUT_MS || '180000' is the single CI timeout source (AC2), and rewrote AGENTS.md section 9/10 to document latest-@opencode/cli CI parity with accepted skew risk and the local-only non-v2 run.sh patch (AC5); AC6 lock verified unchanged. Invariants considered: single timeout source (CI var-or-180000, local env-or-180000), every workflow timeout assignment line must match the var pattern, v2 invocation parameters byte-stable. Sibling writers checked by grep/read: bin/review-dry-run.cjs buildReviewerEnv/DEFAULT_TIMEOUT_MS and workflow job env (producers, untouched except deleting the execute-step override), package.json @opencode/cli pin (untouched, out of fence), README.md/FEATURES.md pin mentions (out of fence, noted). No inference/mapping logic changed, differential check n/a. AC4 (bin/package pin removal) not claimed: it sits in task-1-impl's fence and lands as a host manual fix after the DAG; the two remaining AC4 subtest failures are recorded honestly above. Host correction: AC2 criterion ownership sits with task-1 group; this task delivers the workflow hunk AC2 requires but claims only assigned AC5/AC6 in acIds.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-23T00:26:05.610Z"
+          },
+          "task-3-test": {
+            "id": "task-3-test",
+            "role": "test_author",
+            "title": "00203-us-322-bin-review-dry-run-cjs-sync-loca — Test Authoring (Task 3)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-3-test.prompt.md",
+            "evidencePath": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-3-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC7",
+              "AC8"
+            ],
+            "dependencies": [
+              "task-2-impl"
+            ],
+            "sequence": 5,
+            "dispatchedAt": "2026-12-23T00:26:08.714Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/deepseek-v4.1-flash",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "b7d37c9f0e9f1b8402d27e751afeefc4bf5b8967",
+            "checkpointTag": "sdw-checkpoint-run-1797985187253-00203-us-322-bin-review-dry-ru-task-3-test",
+            "filesChanged": [
+              "tests/sdw_review_dry_run_parity.test.cjs"
+            ],
+            "acIds": [
+              "AC7",
+              "AC8"
+            ],
+            "summary": "Appended AC7 tests to tests/sdw_review_dry_run_parity.test.cjs proving AGENTIC_CODE_REVIEWERS_VERBOSE defaults to exact 'true' when unset/blank, preserves explicit overrides, and matches the CI var-or-'true' workflow rule, plus an AC8 test pinning Node 22 and running the parity suite offline; AC7 is satisfied, AC8 remains blocked on the pending AC4 @opencode/cli 2.5.1 pin removal in bin/review-dry-run.cjs outside this task's write set. Host amendment: AC8 blocker cleared by manual AC4 bin unpin fix committed by host; host reran parity suite 13/13 green and upgrades this evidence from partial to success.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-23T00:31:48.052Z"
+          },
+          "task-3-impl": {
+            "id": "task-3-impl",
+            "role": "implementation",
+            "title": "00203-us-322-bin-review-dry-run-cjs-sync-loca — Task 3",
+            "status": "completed",
+            "promptPath": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-3-impl.prompt.md",
+            "evidencePath": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-3-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC7",
+              "AC8"
+            ],
+            "dependencies": [
+              "task-3-test"
+            ],
+            "sequence": 6,
+            "dispatchedAt": "2026-12-23T00:31:50.795Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "b7d37c9f0e9f1b8402d27e751afeefc4bf5b8967",
+            "checkpointTag": null,
+            "filesChanged": [],
+            "acIds": [
+              "AC7",
+              "AC8"
+            ],
+            "summary": "No production change: AC7 default already present in bin/review-dry-run.cjs buildReviewerEnv and AC8 verified green. Invariants considered: explicit env > default precedence for AGENTIC_CODE_REVIEWERS_VERBOSE (unset/blank -> 'true', explicit 'false'/'0' preserved), CI var-or-'true' parity, and no other env keys touched. Sibling writers checked via grep for AGENTIC_CODE_REVIEWERS_VERBOSE and buildReviewerEnv: only bin/review-dry-run.cjs (buildReviewerEnv, sole local producer, called at line 220) and .github/workflows/agentic-code-review.yml:138 (sole CI producer) write this var; buildReviewerEnvelope hits in sdw-run are unrelated judge envelopes. Differential diff count: n/a, no inference/mapping/parsing logic changed (0 files changed).",
+            "evidenceStatus": "success",
+            "noChange": true,
+            "noChangeReason": "AC7 already satisfied in baseline: bin/review-dry-run.cjs buildReviewerEnv (lines 164-165) sets AGENTIC_CODE_REVIEWERS_VERBOSE to String(env.AGENTIC_CODE_REVIEWERS_VERBOSE || '').trim() || 'true', matching CI workflow vars.AGENTIC_CODE_REVIEWERS_VERBOSE || 'true' (.github/workflows/agentic-code-review.yml:138); AC8 passes on Node 22.23.5 with parity suite 13/13 and npm test exit 0, so no production change was needed and no token edit was made.",
+            "completedAt": "2026-12-23T00:35:16.036Z"
+          },
+          "task-4-impl": {
+            "id": "task-4-impl",
+            "role": "implementation",
+            "title": "00203-us-322-bin-review-dry-run-cjs-sync-loca — Exact Files Overflow",
+            "status": "completed",
+            "promptPath": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-4-impl.prompt.md",
+            "evidencePath": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-4-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [],
+            "dependencies": [
+              "task-3-impl"
+            ],
+            "sequence": 7,
+            "dispatchedAt": "2026-12-23T00:35:16.191Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "15f66722752fd54b85c7ec1b3dd69df5b7fc629e",
+            "checkpointTag": "sdw-checkpoint-run-1797985187253-00203-us-322-bin-review-dry-ru-task-4-impl",
+            "filesChanged": [
+              "package.json",
+              "package-lock.json"
+            ],
+            "acIds": [],
+            "summary": "Changed the @opencode/cli devDependency from exact 2.5.1 to 'latest' in package.json and regenerated package-lock.json with npm under Node 22: npm install synced the root spec and root version 0.16.6->0.16.8, then npm update @opencode/cli resolved the current latest 2.6.7 for @opencode/cli and its 12 platform optional packages (version/resolved/integrity lines only, no hand-edited hashes; plain npm install alone kept the locked 2.5.1, which is why the update step was needed). Invariants considered: the producer chain package.json+lockfile -> installed node_modules version is consumed by bin/review-dry-run.cjs resolvePinnedOpencodeV2 via require.resolve('@opencode/cli/package.json') (explicit AGENTIC_CODE_REVIEWERS_OPENCODE_V2_BIN override untouched, no version rejection since host fix 7e0767c), while the CI workflow/runner resolves @opencode/cli latest independently of package.json; sibling writers checked via grep for '@opencode/cli|2.5.1|PINNED_OPENCODE|resolvePinnedOpencodeV2|devDependencies' across bin, the workflow, AGENTS.md (already latest-worded), and parity tests found no other writer of the pin and no in-repo parser of the devDependency range; differential diff count n/a because no inference, mapping, parsing, or classification logic changed; memo was absent from PATH (command -v memo empty), so the memo step is recorded as skipped per the task prompt.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-23T00:38:10.381Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 156577,
+            "scope": "affected",
+            "fallbackReason": "shared-delta",
+            "selected": [],
+            "total": 180,
+            "selectorMs": 110,
+            "treeFingerprint": "eefc9900caad4b01656efe627f1fa7d6cdff91ccda1a81ef388d2de55fd6d60e",
+            "treeHash": "83b2a67f6c86edc3a86682faac656803f940308d77cfb373a33100535583f4a7",
+            "head": "15f66722752fd54b85c7ec1b3dd69df5b7fc629e",
+            "recordedAt": "2026-12-23T00:40:47.254Z",
+            "gateRecordFile": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca.gate-record.json"
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00203-us-322-bin-review-dry-run-cjs-sync-loca — Test Authoring (Core Logic & Foundation)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-23T00:20:07.299Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/deepseek-v4.1-flash",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "4086d67bc397e1cc48e668fcae608999448051bc",
+          "checkpointTag": "sdw-checkpoint-run-1797985187253-00203-us-322-bin-review-dry-ru-task-1-test",
+          "filesChanged": [
+            "tests/sdw_review_dry_run_parity.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "Added tests/sdw_review_dry_run_parity.test.cjs covering explicit source-branch override precedence on detached HEAD (AC1), CI/local timeout resolution from the repo var with 180000 default and no 1200000 workflow override (AC2), and PR-base target-branch default with explicit override and refs/heads/master fallback (AC3). Red run passes the already-closed locks and fails only on the two unimplemented behaviors.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-23T00:21:15.027Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00203-us-322-bin-review-dry-run-cjs-sync-loca — Core Logic & Foundation",
+          "status": "completed",
+          "promptPath": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-23T00:21:15.190Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "c40638542b6e1405de5038be4137c863929f7808",
+          "checkpointTag": "sdw-checkpoint-run-1797985187253-00203-us-322-bin-review-dry-ru-task-1-impl",
+          "filesChanged": [
+            "bin/review-dry-run.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC3"
+          ],
+          "summary": "AC3: added resolvePrBaseTargetBranch in bin/review-dry-run.cjs (git branch via rev-parse --abbrev-ref HEAD, then gh pr view <branch> --json baseRefName --jq .baseRefName, validated and prefixed to refs/heads/<base>); run() applies it only when AGENTIC_CODE_REVIEWERS_TARGET_BRANCH is unset/blank, otherwise keeps refs/heads/master fallback and never crashes on git/gh failure, missing gh, or detached HEAD. AC2: removed the hardcoded AGENTIC_CODE_REVIEWERS_TIMEOUT_MS 1200000 override from the workflow execute step so job-level vars.SDW_CODE_REVIEW_TIMEOUT_MS || 180000 governs; local env-or-180000 handling unchanged. AC1: existing explicit AGENTIC_CODE_REVIEWERS_SOURCE_BRANCH to --source-branch path verified unchanged and locked by the detached-HEAD test. Invariants considered: precedence explicit env > PR base > refs/heads/master, explicit source-branch > auto-detection (detached HEAD skips PR lookup and falls back), single timeout source (repo var, default 180000) in both producers, legacy env overrides unchanged, gh/git absence falls back safely. Sibling writers checked by repo-wide grep (including skills/): only bin/review-dry-run.cjs and .github/workflows/agentic-code-review.yml produce AGENTIC_CODE_REVIEWERS_TIMEOUT_MS/TARGET_BRANCH/SOURCE_BRANCH; the sdw-retro DEFAULT_TIMEOUT_MS is unrelated; external run.sh is the sole consumer besides tests/AGENTS.md docs. Differential/corpus check: no in-repo fixture corpus exists for target resolution, so not applicable (n/a); stubbed focused cases cover PR-base, explicit-override, and gh-failure fallback 3/3. Host correction after write-set gate rejection: the workflow edit (.github/workflows/agentic-code-review.yml, hardcoded 1200000 removal for AC2) was reverted from this task because the recorded DAG assigns that file to task-2-impl; AC2 lands there. The parity-suite 6/6 run recorded in tests was measured before the revert; expect 4 pass / 2 fail (AC2, and AC3 already fixed here) until task-2-impl applies the workflow hunk.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-23T00:22:47.753Z"
+        },
+        "task-2-test": {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00203-us-322-bin-review-dry-run-cjs-sync-loca — Test Authoring (Workflows & Integration)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-2-test.prompt.md",
+          "evidencePath": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-2-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "sequence": 3,
+          "dispatchedAt": "2026-12-23T00:22:51.015Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/deepseek-v4.1-flash",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "2c99016e2860f1fb2dc2c5f4794f2a4cc90989a6",
+          "checkpointTag": "sdw-checkpoint-run-1797985187253-00203-us-322-bin-review-dry-ru-task-2-test",
+          "filesChanged": [
+            "tests/sdw_review_dry_run_parity.test.cjs"
+          ],
+          "acIds": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "summary": "Appended tests to tests/sdw_review_dry_run_parity.test.cjs covering AC4 (no 2.5.1 pin enforcement and v2 resolution accepting a non-2.5.1 installed @opencode/cli), AC5 (AGENTS.md section 9 latest-version parity, accepted skew risk, and local-only non-v2 run.sh patch docs), and AC6 (v2 engine/model/variant, patterns, score-min, stack, prompt asset, max rounds, and excludes parity between local dry-run and CI workflow). Existing assertions were left untouched; new AC4/AC5 tests fail for the intended unimplemented reasons and the AC6 lock passes.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-23T00:24:33.019Z"
+        },
+        "task-2-impl": {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00203-us-322-bin-review-dry-run-cjs-sync-loca — Workflows & Integration",
+          "status": "completed",
+          "promptPath": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-2-impl.prompt.md",
+          "evidencePath": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-2-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "sequence": 4,
+          "dispatchedAt": "2026-12-23T00:24:33.542Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "c76a95111f639e655a8001001d086482136f385a",
+          "checkpointTag": "sdw-checkpoint-run-1797985187253-00203-us-322-bin-review-dry-ru-task-2-impl",
+          "filesChanged": [
+            ".github/workflows/agentic-code-review.yml",
+            "AGENTS.md"
+          ],
+          "acIds": [
+            "AC5",
+            "AC6"
+          ],
+          "summary": "Removed the hardcoded AGENTIC_CODE_REVIEWERS_TIMEOUT_MS \"1200000\" from the workflow execute step so job-level vars.SDW_CODE_REVIEW_TIMEOUT_MS || '180000' is the single CI timeout source (AC2), and rewrote AGENTS.md section 9/10 to document latest-@opencode/cli CI parity with accepted skew risk and the local-only non-v2 run.sh patch (AC5); AC6 lock verified unchanged. Invariants considered: single timeout source (CI var-or-180000, local env-or-180000), every workflow timeout assignment line must match the var pattern, v2 invocation parameters byte-stable. Sibling writers checked by grep/read: bin/review-dry-run.cjs buildReviewerEnv/DEFAULT_TIMEOUT_MS and workflow job env (producers, untouched except deleting the execute-step override), package.json @opencode/cli pin (untouched, out of fence), README.md/FEATURES.md pin mentions (out of fence, noted). No inference/mapping logic changed, differential check n/a. AC4 (bin/package pin removal) not claimed: it sits in task-1-impl's fence and lands as a host manual fix after the DAG; the two remaining AC4 subtest failures are recorded honestly above. Host correction: AC2 criterion ownership sits with task-1 group; this task delivers the workflow hunk AC2 requires but claims only assigned AC5/AC6 in acIds.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-23T00:26:05.610Z"
+        },
+        "task-3-test": {
+          "id": "task-3-test",
+          "role": "test_author",
+          "title": "00203-us-322-bin-review-dry-run-cjs-sync-loca — Test Authoring (Task 3)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-3-test.prompt.md",
+          "evidencePath": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-3-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC7",
+            "AC8"
+          ],
+          "dependencies": [
+            "task-2-impl"
+          ],
+          "sequence": 5,
+          "dispatchedAt": "2026-12-23T00:26:08.714Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/deepseek-v4.1-flash",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "b7d37c9f0e9f1b8402d27e751afeefc4bf5b8967",
+          "checkpointTag": "sdw-checkpoint-run-1797985187253-00203-us-322-bin-review-dry-ru-task-3-test",
+          "filesChanged": [
+            "tests/sdw_review_dry_run_parity.test.cjs"
+          ],
+          "acIds": [
+            "AC7",
+            "AC8"
+          ],
+          "summary": "Appended AC7 tests to tests/sdw_review_dry_run_parity.test.cjs proving AGENTIC_CODE_REVIEWERS_VERBOSE defaults to exact 'true' when unset/blank, preserves explicit overrides, and matches the CI var-or-'true' workflow rule, plus an AC8 test pinning Node 22 and running the parity suite offline; AC7 is satisfied, AC8 remains blocked on the pending AC4 @opencode/cli 2.5.1 pin removal in bin/review-dry-run.cjs outside this task's write set. Host amendment: AC8 blocker cleared by manual AC4 bin unpin fix committed by host; host reran parity suite 13/13 green and upgrades this evidence from partial to success.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-23T00:31:48.052Z"
+        },
+        "task-3-impl": {
+          "id": "task-3-impl",
+          "role": "implementation",
+          "title": "00203-us-322-bin-review-dry-run-cjs-sync-loca — Task 3",
+          "status": "completed",
+          "promptPath": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-3-impl.prompt.md",
+          "evidencePath": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-3-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC7",
+            "AC8"
+          ],
+          "dependencies": [
+            "task-3-test"
+          ],
+          "sequence": 6,
+          "dispatchedAt": "2026-12-23T00:31:50.795Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "b7d37c9f0e9f1b8402d27e751afeefc4bf5b8967",
+          "checkpointTag": null,
+          "filesChanged": [],
+          "acIds": [
+            "AC7",
+            "AC8"
+          ],
+          "summary": "No production change: AC7 default already present in bin/review-dry-run.cjs buildReviewerEnv and AC8 verified green. Invariants considered: explicit env > default precedence for AGENTIC_CODE_REVIEWERS_VERBOSE (unset/blank -> 'true', explicit 'false'/'0' preserved), CI var-or-'true' parity, and no other env keys touched. Sibling writers checked via grep for AGENTIC_CODE_REVIEWERS_VERBOSE and buildReviewerEnv: only bin/review-dry-run.cjs (buildReviewerEnv, sole local producer, called at line 220) and .github/workflows/agentic-code-review.yml:138 (sole CI producer) write this var; buildReviewerEnvelope hits in sdw-run are unrelated judge envelopes. Differential diff count: n/a, no inference/mapping/parsing logic changed (0 files changed).",
+          "evidenceStatus": "success",
+          "noChange": true,
+          "noChangeReason": "AC7 already satisfied in baseline: bin/review-dry-run.cjs buildReviewerEnv (lines 164-165) sets AGENTIC_CODE_REVIEWERS_VERBOSE to String(env.AGENTIC_CODE_REVIEWERS_VERBOSE || '').trim() || 'true', matching CI workflow vars.AGENTIC_CODE_REVIEWERS_VERBOSE || 'true' (.github/workflows/agentic-code-review.yml:138); AC8 passes on Node 22.23.5 with parity suite 13/13 and npm test exit 0, so no production change was needed and no token edit was made.",
+          "completedAt": "2026-12-23T00:35:16.036Z"
+        },
+        "task-4-impl": {
+          "id": "task-4-impl",
+          "role": "implementation",
+          "title": "00203-us-322-bin-review-dry-run-cjs-sync-loca — Exact Files Overflow",
+          "status": "completed",
+          "promptPath": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-4-impl.prompt.md",
+          "evidencePath": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/task-task-4-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [],
+          "dependencies": [
+            "task-3-impl"
+          ],
+          "sequence": 7,
+          "dispatchedAt": "2026-12-23T00:35:16.191Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "15f66722752fd54b85c7ec1b3dd69df5b7fc629e",
+          "checkpointTag": "sdw-checkpoint-run-1797985187253-00203-us-322-bin-review-dry-ru-task-4-impl",
+          "filesChanged": [
+            "package.json",
+            "package-lock.json"
+          ],
+          "acIds": [],
+          "summary": "Changed the @opencode/cli devDependency from exact 2.5.1 to 'latest' in package.json and regenerated package-lock.json with npm under Node 22: npm install synced the root spec and root version 0.16.6->0.16.8, then npm update @opencode/cli resolved the current latest 2.6.7 for @opencode/cli and its 12 platform optional packages (version/resolved/integrity lines only, no hand-edited hashes; plain npm install alone kept the locked 2.5.1, which is why the update step was needed). Invariants considered: the producer chain package.json+lockfile -> installed node_modules version is consumed by bin/review-dry-run.cjs resolvePinnedOpencodeV2 via require.resolve('@opencode/cli/package.json') (explicit AGENTIC_CODE_REVIEWERS_OPENCODE_V2_BIN override untouched, no version rejection since host fix 7e0767c), while the CI workflow/runner resolves @opencode/cli latest independently of package.json; sibling writers checked via grep for '@opencode/cli|2.5.1|PINNED_OPENCODE|resolvePinnedOpencodeV2|devDependencies' across bin, the workflow, AGENTS.md (already latest-worded), and parity tests found no other writer of the pin and no in-repo parser of the devDependency range; differential diff count n/a because no inference, mapping, parsing, or classification logic changed; memo was absent from PATH (command -v memo empty), so the memo step is recorded as skipped per the task prompt.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-23T00:38:10.381Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 156577,
+          "scope": "affected",
+          "fallbackReason": "shared-delta",
+          "selected": [],
+          "total": 180,
+          "selectorMs": 110,
+          "treeFingerprint": "eefc9900caad4b01656efe627f1fa7d6cdff91ccda1a81ef388d2de55fd6d60e",
+          "treeHash": "83b2a67f6c86edc3a86682faac656803f940308d77cfb373a33100535583f4a7",
+          "head": "15f66722752fd54b85c7ec1b3dd69df5b7fc629e",
+          "recordedAt": "2026-12-23T00:40:47.254Z",
+          "gateRecordFile": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca.gate-record.json"
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "activeTaskIds": [],
+        "sequence": 7,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {},
+          "head": "b7d37c9f0e9f1b8402d27e751afeefc4bf5b8967"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-23T00:40:50.280Z",
+      "completedAt": "2026-12-23T00:41:46.548Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 9,
+        "totalAcs": 8,
+        "verifiedCount": 8,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "When `AGENTIC_CODE_REVIEWERS_SOURCE_BRANCH` is set, the system shall pass its value as `--source-branch` in the dry-run invocation, taking precedence over git auto-detection including on detached HEAD.",
+            "evidence": "bin/review-dry-run.cjs:39; bin/review-dry-run.cjs:94-96; tests/sdw_review_dry_run_parity.test.cjs:182"
+          },
+          {
+            "id": "AC2",
+            "text": "The system shall resolve the review timeout from `vars.SDW_CODE_REVIEW_TIMEOUT_MS` (default `180000`) in both the CI workflow and the local dry-run, with no hardcoded `1200000` override in the workflow.",
+            "evidence": ".github/workflows/agentic-code-review.yml:51; bin/review-dry-run.cjs:13; bin/review-dry-run.cjs:160-161; tests/sdw_review_dry_run_parity.test.cjs:208; tests/sdw_review_dry_run_parity.test.cjs:220"
+          },
+          {
+            "id": "AC3",
+            "text": "When a feature branch has an open pull request and no target-branch env override is set, the system shall default the dry-run target to that pull request's base branch.",
+            "evidence": "bin/review-dry-run.cjs:52-76; bin/review-dry-run.cjs:178-181; tests/sdw_review_dry_run_parity.test.cjs:236; tests/sdw_review_dry_run_parity.test.cjs:252; tests/sdw_review_dry_run_parity.test.cjs:269"
+          },
+          {
+            "id": "AC4",
+            "text": "The system shall resolve the latest `@opencode/cli` in the local dry-run, matching CI version resolution, and shall not force the former `2.5.1` pin.",
+            "evidence": "bin/review-dry-run.cjs:107-133; package.json:19; tests/sdw_review_dry_run_parity.test.cjs:313; tests/sdw_review_dry_run_parity.test.cjs:325"
+          },
+          {
+            "id": "AC5",
+            "text": "The system shall document in `AGENTS.md` §9 the latest-version parity policy (including accepted skew risk) and the local-only non-v2 runner patch divergence.",
+            "evidence": "AGENTS.md:161; AGENTS.md:175; AGENTS.md:177; tests/sdw_review_dry_run_parity.test.cjs:352"
+          },
+          {
+            "id": "AC6",
+            "text": "While the v2 engine is used, the system shall keep the already-synced invocation parameters (engine/model/variant, patterns, score-min, stack, prompt asset, max rounds) identical between local dry-run and CI.",
+            "evidence": "bin/review-dry-run.cjs:10-18; bin/review-dry-run.cjs:82-98; bin/review-dry-run.cjs:156-166; .github/workflows/agentic-code-review.yml:48-51; .github/workflows/agentic-code-review.yml:152-163; tests/sdw_review_dry_run_parity.test.cjs:376"
+          },
+          {
+            "id": "AC7",
+            "text": "The system shall default `AGENTIC_CODE_REVIEWERS_VERBOSE` to `true` when unset in the local dry-run env construction, matching the CI var-or-`true` rule.",
+            "evidence": "bin/review-dry-run.cjs:164-165; .github/workflows/agentic-code-review.yml:138; tests/sdw_review_dry_run_parity.test.cjs:428; tests/sdw_review_dry_run_parity.test.cjs:456"
+          },
+          {
+            "id": "AC8",
+            "text": "The system shall pass `tests/sdw_review_dry_run_parity.test.cjs` and `npm test` on Node 22 without network access to the review runner.",
+            "evidence": "tests/sdw_review_dry_run_parity.test.cjs:498; package.json:11"
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          ".github/workflows/agentic-code-review.yml",
+          "AGENTS.md",
+          "bin/review-dry-run.cjs",
+          "package-lock.json",
+          "package.json",
+          "skills/sdw-run/scripts/dag_planner.cjs",
+          "skills/sdw-run/scripts/sdw_run.cjs",
+          "tests/sdw_dag_overflow_finish.test.cjs",
+          "tests/sdw_review_dry_run_parity.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/muse-ember-1.1",
+          "provider": null,
+          "effort": "max",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "AC8 full-suite leg relies on the reusable Step 4 gate recorded in the judge prompt for the identical tree (targeted parity and overflow suites also re-run green under Node 22). The two host manual-fix commits in the diff (2.5.1 unpin; overflow-finish gate) were judged like any other change: the unpin satisfies AC4, and the overflow fix shows no AC1-AC8 regression while supporting AC8.",
+          "diffBytes": 46355,
+          "diffTruncated": false
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 9/10). 8/8 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "bin/review-dry-run.cjs:39; bin/review-dry-run.cjs:94-96; tests/sdw_review_dry_run_parity.test.cjs:182"
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": ".github/workflows/agentic-code-review.yml:51; bin/review-dry-run.cjs:13; bin/review-dry-run.cjs:160-161; tests/sdw_review_dry_run_parity.test.cjs:208; tests/sdw_review_dry_run_parity.test.cjs:220"
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "bin/review-dry-run.cjs:52-76; bin/review-dry-run.cjs:178-181; tests/sdw_review_dry_run_parity.test.cjs:236; tests/sdw_review_dry_run_parity.test.cjs:252; tests/sdw_review_dry_run_parity.test.cjs:269"
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": "bin/review-dry-run.cjs:107-133; package.json:19; tests/sdw_review_dry_run_parity.test.cjs:313; tests/sdw_review_dry_run_parity.test.cjs:325"
+            },
+            {
+              "id": "AC5",
+              "verdict": "verified",
+              "evidence": "AGENTS.md:161; AGENTS.md:175; AGENTS.md:177; tests/sdw_review_dry_run_parity.test.cjs:352"
+            },
+            {
+              "id": "AC6",
+              "verdict": "verified",
+              "evidence": "bin/review-dry-run.cjs:10-18; bin/review-dry-run.cjs:82-98; bin/review-dry-run.cjs:156-166; .github/workflows/agentic-code-review.yml:48-51; .github/workflows/agentic-code-review.yml:152-163; tests/sdw_review_dry_run_parity.test.cjs:376"
+            },
+            {
+              "id": "AC7",
+              "verdict": "verified",
+              "evidence": "bin/review-dry-run.cjs:164-165; .github/workflows/agentic-code-review.yml:138; tests/sdw_review_dry_run_parity.test.cjs:428; tests/sdw_review_dry_run_parity.test.cjs:456"
+            },
+            {
+              "id": "AC8",
+              "verdict": "verified",
+              "evidence": "tests/sdw_review_dry_run_parity.test.cjs:498; package.json:11"
+            }
+          ],
+          "qualitativeFindings": {
+            "quality": "PR-base resolution is fail-soft (git/gh errors, detached HEAD, or malformed base refs fall back to refs/heads/master) and validates the base ref before use; removing the step-level timeout shadow leaves the single job-level vars.SDW_CODE_REVIEW_TIMEOUT_MS || '180000' source. The version-keyed shim cache avoids stale shims after unpinning (resolvePinnedOpencodeV2 name is now stale). Overflow manual-fix: planner flag plus finish-gate sentinel is sound, but the legacy title-regex fallback in sdw_run is brittle coupling and cmdTaskFinish wiring itself is not directly unit-tested (planner flag and validator sentinel are, tests/sdw_dag_overflow_finish.test.cjs:47,63).",
+            "simplicity": "Changes are surgical for AC1-AC8: pin removal, PR-base fallback, timeout shadow removal, docs, and mapped parity tests using only stubbed curl/bash/gh. The overflow fix is outside AC1-AC8 scope but contained to planner/finish gate with a regression test; the single-use resolvePrBaseTargetBranch helper follows the existing resolve* pattern and is exported for testability, not speculative abstraction.",
+            "performance": "No hot-path cost: PR lookup spawns git+gh only when AGENTIC_CODE_REVIEWERS_TARGET_BRANCH is unset, negligible beside the network runner download; all other changes are constant-time env/arg construction."
+          },
+          "notes": "AC8 full-suite leg relies on the reusable Step 4 gate recorded in the judge prompt for the identical tree (targeted parity and overflow suites also re-run green under Node 22). The two host manual-fix commits in the diff (2.5.1 unpin; overflow-finish gate) were judged like any other change: the unpin satisfies AC4, and the overflow fix shows no AC1-AC8 regression while supporting AC8."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4",
+          "AC5",
+          "AC6",
+          "AC7",
+          "AC8"
+        ],
+        "judgedAt": "2026-12-23T00:41:46.544Z"
+      },
+      "artifact": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/00203-us-322-bin-review-dry-run-cjs-sync-loca-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-23T00:41:47.074Z",
+      "completedAt": "2026-12-23T00:41:47.394Z",
+      "output": {
+        "deliveryCommit": "2e8155596a58f0b716573517319a9fa1acf51331",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [],
+        "summary": "Round 2 fresh-context review: Round 1 fixes verified (CR-001 Step 4 command-mode evidence validation mirrors cmdTaskFinish for ordered-step/overflow units; CR-002 bin/review-dry-run.cjs resolves default target only from an open PR via gh pr list --state open). Re-evaluated the updated diff across bin/review-dry-run.cjs, skills/sdw-run/scripts/sdw_run.cjs, skills/sdw-run/scripts/dag_planner.cjs, workflow, AGENTS.md, package manifests, and new tests. Parity suite (13 tests), regression suite (5 tests), and full npm test (2598 pass, 1 skip, 0 fail) green on Node 22.23.5. Spec validates (8 ACs). No blocking (critical/warning) defects found; target-branch resolution, timeout single-source, version unpin, source-branch/verbose parity, and overflow-unit sentinel handling all conform to the spec acceptance criteria.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 2,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": false,
+                "blockingCount": 2,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "overflow-task-evidence-validation-gap",
+                    "file": "skills/sdw-run/scripts/sdw_run.cjs",
+                    "line": 2792,
+                    "evidence": "The Step 4 post-dispatch evidence validation calls validateEvidenceFile without orderedStepNumber or overflow awareness, so an overflow task (coveredAcs []) that submits empty acIds fails this check even though cmdTaskFinish treats overflow tasks as ordered-step units (orderedStepNumber 0). The cmdTaskFinish path (line 5530) sets orderedStepNumber to 0 for overflow tasks, but the Step 4 path (line 2792) does not, creating an inconsistency that can mark a successfully finished overflow task as failed.",
+                    "suggestedFix": "-        const evValidation = evidenceValidator.validateEvidenceFile(rendered.evidenceFileAbs, {\n-          expectedTaskId: task.id,\n-          specAcs,\n-          projectRoot: targetRoot,\n-          taskRole: ...\n+        const isOverflowTask = task.overflowUnit === true;\n+        const evValidation = evidenceValidator.validateEvidenceFile(rendered.evidenceFileAbs, {\n+          expectedTaskId: task.id,\n+          specAcs,\n+          projectRoot: targetRoot,\n+          orderedStepNumber: isOverflowTask ? 0 : undefined,\n+          taskRole: ...",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/sdw_run.cjs:5518",
+                      "skills/sdw-run/scripts/sdw_run.cjs:5530"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "open-pr-state-not-verified",
+                    "file": "bin/review-dry-run.cjs",
+                    "line": 64,
+                    "evidence": "resolvePrBaseTargetBranch resolves the target from `gh pr view <branch> --json baseRefName` without checking that the pull request is still open. A branch that only has a closed/merged pull request would still adopt that PR's base branch, violating AC3 which scopes the default to an open pull request.",
+                    "suggestedFix": "-      ['pr', 'view', headBranch, '--json', 'baseRefName', '--jq', '.baseRefName']\n+      ['pr', 'list', '--head', headBranch, '--state', 'open', '--json', 'baseRefName', '--jq', '.[0].baseRefName']",
+                    "otherLocations": [
+                      "bin/review-dry-run.cjs:52"
+                    ],
+                    "severity": "warning"
+                  }
+                ],
+                "summary": "Parity suite and full npm test pass (2595/2595) on Node 22. Two blocking inconsistencies found: Step 4 post-dispatch evidence validation does not recognize overflow tasks like cmdTaskFinish does, and local PR-base target resolution does not verify the PR is open."
+              },
+              "reportFile": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/step-7-review-round-1.report.json"
+            },
+            {
+              "round": 2,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [],
+                "summary": "Round 2 fresh-context review: Round 1 fixes verified (CR-001 Step 4 command-mode evidence validation mirrors cmdTaskFinish for ordered-step/overflow units; CR-002 bin/review-dry-run.cjs resolves default target only from an open PR via gh pr list --state open). Re-evaluated the updated diff across bin/review-dry-run.cjs, skills/sdw-run/scripts/sdw_run.cjs, skills/sdw-run/scripts/dag_planner.cjs, workflow, AGENTS.md, package manifests, and new tests. Parity suite (13 tests), regression suite (5 tests), and full npm test (2598 pass, 1 skip, 0 fail) green on Node 22.23.5. Spec validates (8 ACs). No blocking (critical/warning) defects found; target-branch resolution, timeout single-source, version unpin, source-branch/verbose parity, and overflow-unit sentinel handling all conform to the spec acceptance criteria."
+              },
+              "reportFile": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/step-7-review-round-2.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-23T01:05:10.198Z",
+      "completedAt": "2026-12-23T01:05:10.378Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00203-us-322-bin-review-dry-run-cjs-sync-loca): implement 00203-us-322-bin-review-dry-run-cjs-sync-loca",
+        "specSlug": "00203-us-322-bin-review-dry-run-cjs-sync-loca",
+        "head": "feature/00203-us-322-bin-review-dry-run-cjs-sync-loca",
+        "base": "master",
+        "baseCommit": "03c892a079f823a927233e775632f6d4f669a300",
+        "deliveryCommit": "2e8155596a58f0b716573517319a9fa1acf51331",
+        "score": 10,
+        "mode": "full",
+        "completedAt": "2026-12-23T00:58:39.386Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "329",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/329",
+          "head": "feature/00203-us-322-bin-review-dry-run-cjs-sync-loca",
+          "base": "develop",
+          "reused": false,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00203-us-322-bin-review-dry-run-cjs-sync-loca",
+        "branchingSync": {
+          "status": "synced",
+          "reason": null,
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-23T01:05:07.046Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 329,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 6345,
+          "branchCleanup": {
+            "enabled": true,
+            "remoteDeleted": true,
+            "localDeleted": false,
+            "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00203-us-322-bin-review-dry-run-cjs-sync-loca\nerror: branch 'feature/00203-us-322-bin-review-dry-run-cjs-sync-loca' not found\n"
+          }
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 2,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 6370,
+            "polls": 2
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "enableParallelDAG": true,
+  "parallelDag": {
+    "enabled": true,
+    "execMode": "sequential",
+    "fallbackReason": "no-worktrees"
+  },
+  "worktreeDecision": {
+    "effective": false,
+    "source": "parallel-dag",
+    "fallbackReason": "no-worktrees"
+  },
+  "harnessReload": {
+    "previousSlug": "00202-us-327-fix-sdw-run-dag-planner-extracts",
+    "changedFiles": [
+      "skills/sdw-run/scripts/dag_planner.cjs",
+      "skills/sdw-run/scripts/sdw_run.cjs",
+      "skills/sdw-run/scripts/spec_grilling.cjs"
+    ],
+    "atHead": "03c892a079f823a927233e775632f6d4f669a300"
+  },
+  "step2": {
+    "advisory": {
+      "signals": [
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00040-sdw-branching-strategy",
+          "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00040-sdw-branching-strategy",
+          "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "scm",
+          "path": ".sdw/specs/constitution/area-scm.md",
+          "specSlug": "00011-github-actions-integration",
+          "snippet": "Current state scm is the explicit source-control surface: one configured provider drives GitHub or Azure DevOps operations, repository automation runs through GitHub Actions, and imported tracker items close through the delivering pull request. scmProvider in .sdw/config.json selects the active provider ( github or azu"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "scm",
+          "path": ".sdw/specs/constitution/area-scm.md",
+          "specSlug": "00011-github-actions-integration",
+          "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-retro",
+          "path": ".sdw/specs/constitution/area-sdw-retro.md",
+          "specSlug": "00045-sdw-retro-auto-run",
+          "snippet": "Current state sdw-retro reviews one completed sdw-run run after delivery, reporting deterministic friction signals and evidence-bound improvement candidates from run state, step artifacts, and named transcripts. When retro.enabled is true , sdw-run runs the retrospective automatically and records the outcome in state.r"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-retro",
+          "path": ".sdw/specs/constitution/area-sdw-retro.md",
+          "specSlug": "00045-sdw-retro-auto-run",
+          "snippet": "Prefix Feature --- --- 00045 Automatic Retrospective After Delivery and Operational-Slip Detection 00047 Host-Aware Session Transcript Discovery and Context Fallback for Retrospectives 00048 Transcript Signal Precision — Command Shape and Repeated Invocation Matching 00049 Agent-Agnostic Transcript Discovery — Environm"
+        }
+      ]
+    }
+  },
+  "exactFileCoverage": {
+    "exactFiles": [
+      "bin/review-dry-run.cjs",
+      ".github/workflows/agentic-code-review.yml",
+      "AGENTS.md",
+      "package.json",
+      "package-lock.json",
+      "tests/sdw_review_dry_run_parity.test.cjs"
+    ],
+    "entries": [
+      {
+        "path": "bin/review-dry-run.cjs",
+        "tasks": [
+          "task-1-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": ".github/workflows/agentic-code-review.yml",
+        "tasks": [
+          "task-2-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "AGENTS.md",
+        "tasks": [
+          "task-2-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "package.json",
+        "tasks": [
+          "task-4-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "package-lock.json",
+        "tasks": [
+          "task-4-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_review_dry_run_parity.test.cjs",
+        "tasks": [
+          "task-3-test"
+        ],
+        "status": "assigned"
+      }
+    ],
+    "uncovered": []
+  },
+  "orderedStepCoverage": [
+    {
+      "step": 1,
+      "taskId": "task-1-impl",
+      "targetFiles": []
+    },
+    {
+      "step": 2,
+      "taskId": "task-1-impl",
+      "targetFiles": []
+    },
+    {
+      "step": 3,
+      "taskId": "task-2-impl",
+      "targetFiles": [
+        "AGENTS.md"
+      ]
+    },
+    {
+      "step": 4,
+      "taskId": "task-1-impl",
+      "targetFiles": [
+        "bin/review-dry-run.cjs",
+        "package.json",
+        "package-lock.json",
+        "AGENTS.md"
+      ]
+    },
+    {
+      "step": 5,
+      "taskId": "task-2-impl",
+      "targetFiles": [
+        "AGENTS.md",
+        "tests/sdw_review_dry_run_parity.test.cjs"
+      ]
+    }
+  ],
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "329",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/329",
+    "head": "feature/00203-us-322-bin-review-dry-run-cjs-sync-loca",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 329,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 6345,
+    "branchCleanup": {
+      "enabled": true,
+      "remoteDeleted": true,
+      "localDeleted": false,
+      "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00203-us-322-bin-review-dry-run-cjs-sync-loca\nerror: branch 'feature/00203-us-322-bin-review-dry-run-cjs-sync-loca' not found\n"
+    }
+  },
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/run-1797985187253-00203-us-322-bin-review-dry-ru.retro.md",
+    "reportJson": ".sdw/state/00203-us-322-bin-review-dry-run-cjs-sync-loca/run-1797985187253-00203-us-322-bin-review-dry-ru/run-1797985187253-00203-us-322-bin-review-dry-ru.retro.json",
+    "error": null,
+    "ranAt": "2026-12-23T01:05:10.394Z"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 2,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6370,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797985187253-00203-us-322-bin-review-dry-ru --root \"/home/jone/source/spec-driven-workflow\""
+}

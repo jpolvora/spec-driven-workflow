@@ -1,0 +1,34 @@
+{
+  "passed": false,
+  "blockingCount": 2,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "absent-testScope-announcement-missing",
+      "file": "skills/sdw-run/scripts/sdw_run.cjs",
+      "line": 1863,
+      "evidence": "The run banner hardcodes testScopeAbsent: false and synthesizes its summary instead of using config absence, so a run whose .sdw/config.json has verification.testScope absent prints `[sdw-run] Verification: testScope: affected; --full-tests: false.` with no announcement that absent config resolved to affected (the required wording from --dry-run is `testScope resolved to affected (absent verification.testScope)`). Exact probe: temp repo with verification {testCommand, affectedTestCommand} and no testScope, cmdRun prints the bare line above. Related same-class shapes: (a) runVerificationGates with absent testScope + --full-tests true prints `[Step 4: Verification Gate] verification.testScope absent, resolved to full; --full-tests: true.` (claims absent resolved to full instead of announcing configured resolution to affected then the override); (b) dry-run with absent testScope + --full-tests prints `[sdw-run dry-run] Verification: testScope: full; --full-tests: true; fallbackReason: full-mode.` and formatVerificationSummary line 695 suppresses the absent announcement whenever fullTests is true. AC1/spec step 3 require the absent-to-affected resolution announcement in the run banner, dry-run output, and gate console line.",
+      "suggestedFix": "-      testScopeAbsent: false,\n+      testScopeAbsent: Boolean(config && config.verification && (config.verification.testScope === undefined || config.verification.testScope === null)),\n...\n-  const scopeText = summary.testScopeAbsent && !summary.fullTests\n+  const scopeText = summary.testScopeAbsent\n     ? `testScope resolved to ${summary.testScope} (absent verification.testScope)`\n     : `testScope: ${summary.testScope}`;\n...\n-      console.log(`[Step 4: Verification Gate] verification.testScope absent, resolved to ${resolvedScope}; --full-tests: ${fullTestsForced}.`);\n+      console.log(`[Step 4: Verification Gate] verification.testScope absent, resolved to affected; --full-tests: ${fullTestsForced}${fullTestsForced ? ' (full override forced)' : ''}.`);",
+      "otherLocations": [
+        "skills/sdw-run/scripts/sdw_run.cjs:932",
+        "skills/sdw-run/scripts/sdw_run.cjs:695-697"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "testing-disabled-selector-invoked",
+      "file": "skills/sdw-run/scripts/sandbox.cjs",
+      "line": 769,
+      "evidence": "evaluatePromotedResult never checks config.enableTestingFeatures === false: reqTests still includes runAllTests/testCommand, resolvePromoteTestSelection unconditionally requires test_selection.cjs and calls resolveTestScope/selectAffectedTests, and the test gate runs. Exact probe: sandbox promote fixture with enableTestingFeatures:false, runAllTests:true, affectedTestCommand configured; after spying test_selection exports, promoteSandbox returned ship-ready with selector calls {\"resolveTestScope\":1,\"selectAffectedTests\":1}, gates.test `{\"status\":\"passed\",...,\"scope\":\"affected\",\"fallbackReason\":\"selection-too-broad\",...}`, and the full testCommand executed. No skipped test gate was recorded. AC4 requires that while enableTestingFeatures is false test gates are skipped as today and the selector is never invoked. The dry-run promotion plan also keeps planning the test gate (line 1250-1253) while disabled.",
+      "suggestedFix": "+  const testingDisabled = Boolean(config && config.enableTestingFeatures === false);\n-  const reqTests = Boolean((config && config.runAllTests) || (typeof verification.testCommand === 'string' && verification.testCommand.trim()));\n+  const reqTests = !testingDisabled && Boolean((config && config.runAllTests) || (typeof verification.testCommand === 'string' && verification.testCommand.trim()));\n...\n   const runPromoteGates = () => {\n     facts.gates = {};\n+    if (testingDisabled) facts.gates.test = { status: 'skipped', reason: 'enableTestingFeatures is false' };\n... (apply the same testingDisabled guard to the reqTests calculation at line 1250 for the dry-run plan)",
+      "otherLocations": [
+        "skills/sdw-run/scripts/sandbox.cjs:705",
+        "skills/sdw-run/scripts/sandbox.cjs:711-713",
+        "skills/sdw-run/scripts/sandbox.cjs:1250"
+      ],
+      "severity": "warning"
+    }
+  ],
+  "summary": "Not clean: 2 blocking warnings (absent-testScope announcement missing in run banner and misreported under --full-tests; enableTestingFeatures:false still invokes the selector and runs the test gate in sandbox promote). Verification otherwise clean: 8 runtime probes (2 defects reproduced), 84 targeted run/template/turbo/enable tests passed, 48 site tests passed (1 skipped), spec validation PASS, sdw-rules doctor PASS, generated skills-data island matches all 15 SKILL.md files, prompt SHA pins match rendered normalized prompts, and state snapshot/resume mismatch/turbo orthogonality probes pass."
+}

@@ -1,0 +1,46 @@
+{
+  "score": 9,
+  "verdicts": [
+    {
+      "id": "AC1",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:132 (runIds appended in argv order for repeated --run-id and --run-ids); skills/sdw-run/scripts/sdw_run.cjs:4889 (sequential for-loop over runIds calling promoteSandbox per run)"
+    },
+    {
+      "id": "AC2",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4905 (catch prints refused/pending-eval outcome, prints not-attempted for every later run, returns err.exitCode or 1 with no rollback of earlier promotions)"
+    },
+    {
+      "id": "AC3",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4892 (every run in the loop invokes the single-sandbox sandbox.promoteSandbox with the same eligibility and post-merge evaluation; no copy of promotion logic added)"
+    },
+    {
+      "id": "AC4",
+      "verdict": "failed",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4905 missing behaviour: under --dry-run a refused/ineligible run throws into the shared catch, which prints only an outcome line and returns immediately, so no promotion plan is printed for that run or for later given runs; plans are printed only on the success path at skills/sdw-run/scripts/sdw_run.cjs:4897 (eligible-run dry-run plans and merge-nothing behaviour are present, but not for every given run)"
+    },
+    {
+      "id": "AC5",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4885 (printOutcome reports run id, resolved feature branch and status: ship-ready via the promotion message, dry-run, refused/pending-eval, not-attempted for later runs)"
+    },
+    {
+      "id": "AC6",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/SKILL.md:58 (coordinator workflow: parallel sandbox sessions, sandbox list/report discovery, multi-promote in order with stop-on-failure, then ship via sdw-ship-pr); skills/sdw-run/references/orchestrator_protocol.md:301"
+    },
+    {
+      "id": "AC7",
+      "verdict": "verified",
+      "evidence": "tests/sdw_sandbox.test.cjs:1976 (ordering, stop-on-failure refused/pending-eval/conflict, and dry-run behaviour covered across the 00098 test block starting at this line)"
+    }
+  ],
+  "qualitativeFindings": {
+    "quality": "Multi-promote correctly reuses promoteSandbox per run and stops with non-zero exit on refusal, conflict, or post-merge evaluation failure; the one strict gap is conflating dry-run with the real stop path, so a refused dry-run run suppresses plans for itself and later runs. Outcome reporting for unknown runs falls back to feature branch 'unavailable'.",
+    "simplicity": "Additive and surgical: argv parsing plus a sequential loop over the existing promotion entry point, with no duplicated promotion logic. The outcome-branch derivation helper adds bounded reporting-only duplication of branching resolution.",
+    "performance": "Sequential synchronous promotion is inherent to the criterion; no speculative parallelism or extra work beyond per-run outcome metadata reads."
+  },
+  "notes": "Prompt diff was truncated (118155 bytes, dominated by docs/index.html); inspected the equivalent branch diff feature/00098-us-48-brainstorm-multi-agent-parallel-f vs develop (5 files) directly and credited only visible evidence. Eligible-run dry-run ordering and merge-nothing behaviour pass, but AC4 as written demands a plan for every given run, which the shared catch-return at sdw_run.cjs:4905 prevents on the dry-run refusal path."
+}

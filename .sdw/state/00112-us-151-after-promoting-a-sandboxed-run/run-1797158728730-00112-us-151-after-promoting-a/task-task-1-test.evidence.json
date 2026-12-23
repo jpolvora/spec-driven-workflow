@@ -1,0 +1,33 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": [
+    "AC1",
+    "AC2",
+    "AC3"
+  ],
+  "filesChanged": [
+    "tests/sdw_sandbox.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "syntax check tests/sdw_sandbox.test.cjs",
+      "status": "passed",
+      "command": "node --check tests/sdw_sandbox.test.cjs",
+      "result": "exit 0 on Node v22.23.5 after nvm use (Node 22)"
+    },
+    {
+      "name": "00112 AC1-AC3 focused tests (TDD red)",
+      "status": "failed",
+      "command": "node --test --test-name-pattern=\"00112\" tests/sdw_sandbox.test.cjs",
+      "result": "exit 1: 6 tests, 2 pass, 4 fail. The 4 AC1/AC2 tests fail because no removal prompt is shown on ship-ready (promote itself succeeds and records ship-ready); the 2 AC3 non-TTY/--unattended tests pass against the existing proposed-cleanup follow-up and pin that behavior."
+    },
+    {
+      "name": "full suite on Node 22",
+      "status": "failed",
+      "command": "npm test",
+      "result": "exit 1: 1180 tests, 1175 pass, 4 fail, 1 skipped. The only failures are the 4 new 00112 AC1/AC2 red tests; no other regressions."
+    }
+  ],
+  "summary": "Added six 00112 tests to tests/sdw_sandbox.test.cjs reusing the promotable sandbox fixture: interactive confirm via --interactive y deletes the clone while retaining cleaned metadata (status cleaned, cleanedAt, promoteStatus ship-ready) and report; empty answer takes the exact default-no fallback and explicit n decline keeps the clone with status promoted and no cleanedAt; an invalid answer falls back to the same exact kept state; and both no-TTY (piped y ignored) and --unattended contexts never prompt, keep the clone, and print the exact sandbox clean --run-id follow-up. AC1/AC2 tests are intentionally red until production implements the prompt; AC3 guards already pass."
+}

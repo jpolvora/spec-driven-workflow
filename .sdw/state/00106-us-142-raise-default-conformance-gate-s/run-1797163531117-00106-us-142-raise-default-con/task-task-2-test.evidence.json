@@ -1,0 +1,46 @@
+{
+  "taskId": "task-2-test",
+  "status": "success",
+  "acIds": [
+    "AC4",
+    "AC5",
+    "AC6"
+  ],
+  "filesChanged": [
+    "tests/sdw_config.test.cjs",
+    "tests/sdw_site.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "syntax check of touched test files (Node 22)",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --check tests/sdw_config.test.cjs && node --check tests/sdw_site.test.cjs",
+      "result": "exit 0: syntax-ok (Node v22.23.5)"
+    },
+    {
+      "name": "00106 focused pattern run across config/site/sandbox/doctor/ship-pr suites (Node 22)",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; env -u NODE_TEST_CONTEXT node --test --test-name-pattern=\"00106 AC4|00106 AC5|00106 AC1|00106 AC2|00106 AC3\" tests/sdw_config.test.cjs tests/sdw_site.test.cjs tests/sdw_sandbox.test.cjs tests/sdw_doctor.test.cjs tests/sdw_ship_pr.test.cjs",
+      "result": "9 tests: 7 pass (task-1 AC1-AC3 tests), 2 fail as expected TDD red (new AC4 repo-config test: actual scoreMin 8 vs exact expected 9; new AC5 sweep: 17 stale-claim violations across README, GLOSSARY, WS-SKILLS.MD, docs/llms.txt, docs/index.html island, sdw-run SKILL.md/orchestrator_protocol.md, sdw-ship-pr SKILL.md/ship_protocol.md incl. \"scoreMin\": 8 example payload)"
+    },
+    {
+      "name": "updated site hero/metrics/steps assertions focused run (Node 22)",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; env -u NODE_TEST_CONTEXT node --test --test-name-pattern=\"hero carries|hero install terminal|how-it-works renders\" tests/sdw_site.test.cjs",
+      "result": "3 tests: 2 pass (hero proof tag via kept configurable alternative, steps section via gate alternative), 1 fail as expected red (metrics strip must carry the conformance gate stat 9/10, actual 8/10 in docs/index.html)"
+    },
+    {
+      "name": "touched test files full-file runs (Node 22)",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; env -u NODE_TEST_CONTEXT node --test tests/sdw_config.test.cjs; env -u NODE_TEST_CONTEXT node --test tests/sdw_site.test.cjs",
+      "result": "sdw_config.test.cjs: 14 tests, 13 pass, 1 fail (AC4 only). sdw_site.test.cjs: 31 tests, 29 pass, 2 fail (updated metrics 9/10 assertion + AC5 sweep only). No unrelated failures."
+    },
+    {
+      "name": "full suite once before reporting (Node 22)",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; env -u NODE_TEST_CONTEXT npm test",
+      "result": "# tests 1217 # pass 1213 # fail 3 # skipped 1 (duration ~77s, Node v22.23.5); the 3 failures are exactly the expected red set (AC4 repo config, AC5 sweep, site metrics 9/10), no unrelated failures"
+    }
+  ],
+  "summary": "Authored red tests for AC4-AC6: AC4 asserts this repository's .sdw/config.json sets scoreMin to exactly 9 and that named consumers (sdw-config loadConfig, sdw-run loadProjectConfig) resolve it to exactly 9; AC5 sweeps README, GLOSSARY, FEATURES, WS-SKILLS.MD, skills/sdw-run SKILL.md and orchestrator_protocol.md, skills/sdw-ship-pr SKILL.md and ship_protocol.md (incl. \"scoreMin\": 9 example payload), docs/llms.txt, and docs/index.html including the regenerated skills-data island, forbidding every current-default 8 claim (8/10, default 8, \"scoreMin\": 8, scoreMin 8) outside historical .sdw/specs/ records with positive exact-9 assertions per surface (FEATURES keeps its generic scoreMin prose per spec Notes, sweep forbids 8); AC6 updated the sdw_site hero/metrics/steps 8/10 assertions to 9/10 so the suite asserts the new default throughout. sdw_config_models/sdw_spec/sdw_sandbox/sdw_doctor explicit-8 fixtures left unchanged as arbitrary explicit values per spec inventory. Production code untouched; all 3 full-suite failures are the expected TDD red set for the AC4/AC5 implementation tasks."
+}

@@ -1,0 +1,465 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797292672519-00138-us-208-fix-fail-fast-whe",
+  "specSlug": "00138-us-208-fix-fail-fast-when-test-and-sdw",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00138-us-208-fix-fail-fast-when-test-and-sdw.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-14T23:57:53.472Z",
+  "updatedAt": "2026-12-15T00:14:07.810Z",
+  "baseCommit": "cdd25682ed870d3aba0cc105b3d1108481e6891e",
+  "refineMode": false,
+  "mode": "turbo",
+  "turboForced": false,
+  "turboAuto": true,
+  "turboFallback": null,
+  "deliveryCommitCreated": true,
+  "branch": "feature/00138-us-208-fix-fail-fast-when-test-and-sdw",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00138-us-208-fix-fail-fast-when-test-and-sdw",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "synced",
+    "reason": null,
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-15T00:14:04.178Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": {
+    "useWorktrees": false,
+    "useFeatureBranches": true,
+    "worktreesSource": "turbo-default",
+    "featureBranchSource": "config"
+  },
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "6e75104da7ba5c3a40bf5e58626b9093d6ff5d0f",
+  "reviewCommit": null,
+  "score": null,
+  "scoreIteration": 0,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-turbo",
+      "title": "Turbo: 00138-us-208-fix-fail-fast-when-test-and-sdw",
+      "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4"
+      ],
+      "dependencies": [],
+      "status": "pending",
+      "level": 0,
+      "parallelizable": false,
+      "turbo": true,
+      "targetFiles": [],
+      "contextPrompt": "You are implementing the feature \"00138-us-208-fix-fail-fast-when-test-and-sdw\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: When the test suite starts under a Node version outside `>=22.20.0 <23`, the system shall fail before any test executes with one error naming the required range and the `nvm use` fix.\n- AC2: When an `sdw-run` verification gate starts under a Node version outside `>=22.20.0 <23`, the gate shall apply the same shared check and fail before gate work begins.\n- AC3: While running under Node 22.x, the system shall behave exactly as today for the test suite and the gates, with no new failures.\n- AC4: When the version check is tested, the regression test shall reject a wrong-major version with the actionable message and shall accept a 22.x version without depending on the runner host Node."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00138-us-208-fix-fail-fast-when-test-and-sdw/run-1797292672519-00138-us-208-fix-fail-fast-whe",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-14T23:57:53.474Z",
+      "completedAt": "2026-12-14T23:57:53.477Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-14T23:57:53.479Z",
+      "completedAt": "2026-12-14T23:57:53.488Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [],
+          "architecturalApproach": "Enforce the pin at the process boundary where work starts, not via `engine-strict` alone (opt-in for consumers, and silent for direct `node scripts/...` gate invocations). Same shared check everywhere keeps the error text single-sourced.",
+          "testPlan": "Simulated Node 26 start of `npm test`: expect immediate failure, zero tests executed."
+        }
+      },
+      "artifact": ".sdw/state/00138-us-208-fix-fail-fast-when-test-and-sdw/run-1797292672519-00138-us-208-fix-fail-fast-whe/00138-us-208-fix-fail-fast-when-test-and-sdw-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-14T23:57:53.498Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo",
+        "acCount": 4,
+        "targetFileCount": 0,
+        "targetFiles": [],
+        "guardrail": "pass",
+        "tasks": [
+          {
+            "id": "task-turbo",
+            "title": "Turbo: 00138-us-208-fix-fail-fast-when-test-and-sdw",
+            "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "dependencies": [],
+            "status": "pending",
+            "level": 0,
+            "parallelizable": false,
+            "turbo": true,
+            "targetFiles": [],
+            "contextPrompt": "You are implementing the feature \"00138-us-208-fix-fail-fast-when-test-and-sdw\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: When the test suite starts under a Node version outside `>=22.20.0 <23`, the system shall fail before any test executes with one error naming the required range and the `nvm use` fix.\n- AC2: When an `sdw-run` verification gate starts under a Node version outside `>=22.20.0 <23`, the gate shall apply the same shared check and fail before gate work begins.\n- AC3: While running under Node 22.x, the system shall behave exactly as today for the test suite and the gates, with no new failures.\n- AC4: When the version check is tested, the regression test shall reject a wrong-major version with the actionable message and shall accept a 22.x version without depending on the runner host Node."
+          }
+        ],
+        "totalTasks": 1
+      },
+      "artifact": null,
+      "tasks": [
+        {
+          "id": "task-turbo",
+          "title": "Turbo: 00138-us-208-fix-fail-fast-when-test-and-sdw",
+          "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "dependencies": [],
+          "status": "pending",
+          "level": 0,
+          "parallelizable": false,
+          "turbo": true,
+          "targetFiles": [],
+          "contextPrompt": "You are implementing the feature \"00138-us-208-fix-fail-fast-when-test-and-sdw\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: When the test suite starts under a Node version outside `>=22.20.0 <23`, the system shall fail before any test executes with one error naming the required range and the `nvm use` fix.\n- AC2: When an `sdw-run` verification gate starts under a Node version outside `>=22.20.0 <23`, the gate shall apply the same shared check and fail before gate work begins.\n- AC3: While running under Node 22.x, the system shall behave exactly as today for the test suite and the gates, with no new failures.\n- AC4: When the version check is tested, the regression test shall reject a wrong-major version with the actionable message and shall accept a 22.x version without depending on the runner host Node."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-15T00:09:11.153Z",
+      "output": {
+        "tasks": {
+          "task-turbo": {
+            "id": "task-turbo",
+            "title": "Turbo: 00138-us-208-fix-fail-fast-when-test-and-sdw",
+            "status": "completed",
+            "promptPath": ".sdw/state/00138-us-208-fix-fail-fast-when-test-and-sdw/run-1797292672519-00138-us-208-fix-fail-fast-whe/task-task-turbo.prompt.md",
+            "evidencePath": ".sdw/state/00138-us-208-fix-fail-fast-when-test-and-sdw/run-1797292672519-00138-us-208-fix-fail-fast-whe/task-task-turbo.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-14T23:57:53.507Z",
+            "harnessAdapter": "dsh",
+            "model": "flash",
+            "effort": "low",
+            "commitSha": "f81bdb34d677f04498c337e7353c6b3318f72005",
+            "checkpointTag": "sdw-checkpoint-run-1797292672519-00138-us-208-fix-fail-fast-whe-task-turbo",
+            "filesChanged": [
+              "package.json",
+              "skills/sdw-run/scripts/node_version_check.cjs",
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "tests/sdw_node_version_check.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "acEvidence": {
+              "AC1": "tests/sdw_node_version_check.test.cjs::AC1: the package.json pretest gate fails with one actionable line and runs zero tests under a wrong-major Node",
+              "AC2": "tests/sdw_node_version_check.test.cjs::AC2: runVerificationGates fails before any gate work under a mocked wrong-major Node",
+              "AC3": "tests/sdw_node_version_check.test.cjs::AC3: runVerificationGates runs normally under a mocked 22.x Node",
+              "AC4": "tests/sdw_node_version_check.test.cjs::AC4: checkNodeVersion rejects a wrong-major version with the actionable message"
+            },
+            "summary": "Added one dependency-free shared Node version check (skills/sdw-run/scripts/node_version_check.cjs) that reads the declared engines.node range and exits 1 with a single actionable line naming >=22.20.0 <23 and the nvm use fix; wired into the npm pretest lifecycle (scripts.test unchanged), the sdw_run CLI entry, and the start of runVerificationGates. Silent under Node 22.x; regression tests inject versions (pure function argument and mocked process.version subprocesses) so they never depend on the host Node.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T00:07:10.992Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 120152
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-turbo": {
+          "id": "task-turbo",
+          "title": "Turbo: 00138-us-208-fix-fail-fast-when-test-and-sdw",
+          "status": "completed",
+          "promptPath": ".sdw/state/00138-us-208-fix-fail-fast-when-test-and-sdw/run-1797292672519-00138-us-208-fix-fail-fast-whe/task-task-turbo.prompt.md",
+          "evidencePath": ".sdw/state/00138-us-208-fix-fail-fast-when-test-and-sdw/run-1797292672519-00138-us-208-fix-fail-fast-whe/task-task-turbo.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-14T23:57:53.507Z",
+          "harnessAdapter": "dsh",
+          "model": "flash",
+          "effort": "low",
+          "commitSha": "f81bdb34d677f04498c337e7353c6b3318f72005",
+          "checkpointTag": "sdw-checkpoint-run-1797292672519-00138-us-208-fix-fail-fast-whe-task-turbo",
+          "filesChanged": [
+            "package.json",
+            "skills/sdw-run/scripts/node_version_check.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "tests/sdw_node_version_check.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "acEvidence": {
+            "AC1": "tests/sdw_node_version_check.test.cjs::AC1: the package.json pretest gate fails with one actionable line and runs zero tests under a wrong-major Node",
+            "AC2": "tests/sdw_node_version_check.test.cjs::AC2: runVerificationGates fails before any gate work under a mocked wrong-major Node",
+            "AC3": "tests/sdw_node_version_check.test.cjs::AC3: runVerificationGates runs normally under a mocked 22.x Node",
+            "AC4": "tests/sdw_node_version_check.test.cjs::AC4: checkNodeVersion rejects a wrong-major version with the actionable message"
+          },
+          "summary": "Added one dependency-free shared Node version check (skills/sdw-run/scripts/node_version_check.cjs) that reads the declared engines.node range and exits 1 with a single actionable line naming >=22.20.0 <23 and the nvm use fix; wired into the npm pretest lifecycle (scripts.test unchanged), the sdw_run CLI entry, and the start of runVerificationGates. Silent under Node 22.x; regression tests inject versions (pure function argument and mocked process.version subprocesses) so they never depend on the host Node.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T00:07:10.992Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 120152
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 1,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {},
+          "head": "cdd25682ed870d3aba0cc105b3d1108481e6891e"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-15T00:09:16.503Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo"
+      },
+      "artifact": null
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-15T00:09:16.841Z",
+      "completedAt": "2026-12-15T00:09:17.178Z",
+      "output": {
+        "deliveryCommit": "6e75104da7ba5c3a40bf5e58626b9093d6ff5d0f",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-15T00:09:17.179Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo"
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-15T00:14:07.601Z",
+      "completedAt": "2026-12-15T00:14:07.673Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00138-us-208-fix-fail-fast-when-test-and-sdw): implement 00138-us-208-fix-fail-fast-when-test-and-sdw",
+        "specSlug": "00138-us-208-fix-fail-fast-when-test-and-sdw",
+        "head": "feature/00138-us-208-fix-fail-fast-when-test-and-sdw",
+        "base": "master",
+        "baseCommit": "cdd25682ed870d3aba0cc105b3d1108481e6891e",
+        "deliveryCommit": "6e75104da7ba5c3a40bf5e58626b9093d6ff5d0f",
+        "score": null,
+        "mode": "turbo",
+        "turboDisclosure": "Turbo delivery: judge scoring (Step 5) and local code review (Step 7) were skipped by explicit user choice; review is delegated to CI. A Step 8 loop converging with zero review threads is not a passed review.",
+        "completedAt": "2026-12-15T00:09:17.182Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "213",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/213",
+          "head": "feature/00138-us-208-fix-fail-fast-when-test-and-sdw",
+          "base": "develop",
+          "reused": false,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00138-us-208-fix-fail-fast-when-test-and-sdw",
+        "branchingSync": {
+          "status": "synced",
+          "reason": null,
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-15T00:14:04.178Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 213,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 5773
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 2,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 6792,
+            "polls": 2
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "pullRequest": {
+    "number": "213",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/213",
+    "head": "feature/00138-us-208-fix-fail-fast-when-test-and-sdw",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 213,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 5773
+  },
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00138-us-208-fix-fail-fast-when-test-and-sdw/run-1797292672519-00138-us-208-fix-fail-fast-whe/run-1797292672519-00138-us-208-fix-fail-fast-whe.retro.md",
+    "reportJson": ".sdw/state/00138-us-208-fix-fail-fast-when-test-and-sdw/run-1797292672519-00138-us-208-fix-fail-fast-whe/run-1797292672519-00138-us-208-fix-fail-fast-whe.retro.json",
+    "error": null,
+    "ranAt": "2026-12-15T00:14:07.681Z"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 2,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6792,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797292672519-00138-us-208-fix-fail-fast-whe --root \"/home/jone/source/spec-driven-workflow\""
+}

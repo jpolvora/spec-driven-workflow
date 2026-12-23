@@ -1,0 +1,1276 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797144572895-00105-us-141-improve-spec-brie",
+  "specSlug": "00105-us-141-improve-spec-brief-quality-so-im",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00105-us-141-improve-spec-brief-quality-so-im.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-13T06:49:33.693Z",
+  "updatedAt": "2026-12-13T07:32:49.029Z",
+  "baseCommit": "eee23e128148293541540198249949f499785163",
+  "refineMode": false,
+  "deliveryCommitCreated": true,
+  "branch": "feature/00105-us-141-improve-spec-brief-quality-so-im",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00105-us-141-improve-spec-brief-quality-so-im",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "synced",
+    "reason": null,
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-13T07:36:05.139Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "2ec9eb200637bd1c8535f3120708a57472eb942e",
+  "reviewCommit": "c9f1ae42eccd7688867abc97f52e7a853130d178",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "00105-us-141-improve-spec-brief-quality-so-im — Test Authoring (Core Logic & Foundation)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Improve spec/brief quality so implementation passes review in 1-2 rounds: invariant-rich specs, implementer sweep, adversarial tests, fixer re-audit.",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are authoring tests for Task 1 of \"00105-us-141-improve-spec-brief-quality-so-im\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall require an `Invariants & Edge Cases` section (or explicit `n/a` with reason) in imported specs, validated in authoring mode, covering producers, consumers, ordering keys, legacy data, and multi-attempt/failure-after-success sequences where applicable.\n- AC2: The system shall embed a mandatory invariant-sweep requirement in implementation dispatch briefs, and evidence summaries shall list invariants considered and sibling writers checked.\n- AC3: The system shall embed adversarial sequence requirements in test-author briefs for stateful specs (multi-attempt, failure-after-completion, read-only input, legacy records), with pinned exact fallback assertions.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Improve spec/brief quality so implementation passes review in 1-2 rounds: invariant-rich specs, implementer sweep, adversarial tests, fixer re-audit.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "00105-us-141-improve-spec-brief-quality-so-im — Core Logic & Foundation",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-spec/references/spec_standard.md",
+        "skills/sdw-retro/references/candidate_contract.md",
+        "skills/sdw-run/scripts/implementation_runner.cjs",
+        "skills/sdw-run/scripts/review_evaluator.cjs",
+        "FEATURES.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Improve spec/brief quality so implementation passes review in 1-2 rounds: invariant-rich specs, implementer sweep, adversarial tests, fixer re-audit.",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are implementing Task 1 for \"00105-us-141-improve-spec-brief-quality-so-im\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The system shall require an `Invariants & Edge Cases` section (or explicit `n/a` with reason) in imported specs, validated in authoring mode, covering producers, consumers, ordering keys, legacy data, and multi-attempt/failure-after-success sequences where applicable.\n- AC2: The system shall embed a mandatory invariant-sweep requirement in implementation dispatch briefs, and evidence summaries shall list invariants considered and sibling writers checked.\n- AC3: The system shall embed adversarial sequence requirements in test-author briefs for stateful specs (multi-attempt, failure-after-completion, read-only input, legacy records), with pinned exact fallback assertions.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Improve spec/brief quality so implementation passes review in 1-2 rounds: invariant-rich specs, implementer sweep, adversarial tests, fixer re-audit.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    },
+    {
+      "id": "task-2-test",
+      "role": "test_author",
+      "title": "00105-us-141-improve-spec-brief-quality-so-im — Test Authoring (Workflows & Integration)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC4",
+        "AC5",
+        "AC6"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Improve spec/brief quality so implementation passes review in 1-2 rounds: invariant-rich specs, implementer sweep, adversarial tests, fixer re-audit.",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are authoring tests for Task 2 of \"00105-us-141-improve-spec-brief-quality-so-im\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: The system shall embed a post-fix producer/consumer re-audit requirement in fixer briefs, with regression tests per finding.\n- AC5: The retro candidate contract shall carry optional invariant/consumer hints that `sdw-spec import` lifts into the enriched section.\n- AC6: The system shall describe the new section and brief requirements consistently in `spec_standard.md`, `orchestrator_protocol.md`, and affected `SKILL.md` files, updating `FEATURES.md` when behavior changes.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Improve spec/brief quality so implementation passes review in 1-2 rounds: invariant-rich specs, implementer sweep, adversarial tests, fixer re-audit.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    },
+    {
+      "id": "task-2-impl",
+      "role": "implementation",
+      "title": "00105-us-141-improve-spec-brief-quality-so-im — Workflows & Integration",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC4",
+        "AC5",
+        "AC6"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-spec/references/spec_standard.md",
+        "skills/sdw-retro/references/candidate_contract.md",
+        "skills/sdw-run/scripts/implementation_runner.cjs",
+        "skills/sdw-run/scripts/review_evaluator.cjs",
+        "FEATURES.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Improve spec/brief quality so implementation passes review in 1-2 rounds: invariant-rich specs, implementer sweep, adversarial tests, fixer re-audit.",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are implementing Task 2 for \"00105-us-141-improve-spec-brief-quality-so-im\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: The system shall embed a post-fix producer/consumer re-audit requirement in fixer briefs, with regression tests per finding.\n- AC5: The retro candidate contract shall carry optional invariant/consumer hints that `sdw-spec import` lifts into the enriched section.\n- AC6: The system shall describe the new section and brief requirements consistently in `spec_standard.md`, `orchestrator_protocol.md`, and affected `SKILL.md` files, updating `FEATURES.md` when behavior changes.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Improve spec/brief quality so implementation passes review in 1-2 rounds: invariant-rich specs, implementer sweep, adversarial tests, fixer re-audit.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-13T06:49:33.695Z",
+      "completedAt": "2026-12-13T06:49:33.699Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-13T06:49:33.702Z",
+      "completedAt": "2026-12-13T06:49:33.710Z",
+      "output": {
+        "hasGaps": false,
+        "gaps": [],
+        "gapsResolved": [],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-spec/references/spec_standard.md",
+            "skills/sdw-retro/references/candidate_contract.md",
+            "skills/sdw-run/scripts/implementation_runner.cjs",
+            "skills/sdw-run/scripts/review_evaluator.cjs"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Improve spec/brief quality so implementation passes review in 1-2 rounds: invariant-rich specs, implementer sweep, adversarial tests, fixer re-audit.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      },
+      "artifact": ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/00105-us-141-improve-spec-brief-quality-so-im-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-13T06:49:33.712Z",
+      "completedAt": "2026-12-13T06:49:33.726Z",
+      "output": {
+        "complexity": {
+          "acCount": 6,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "standard",
+          "isComplex": false
+        },
+        "execMode": "sequential",
+        "taskCount": 2,
+        "totalTasks": 4,
+        "levels": [
+          [
+            "task-1-test",
+            "task-1-impl"
+          ],
+          [
+            "task-2-test",
+            "task-2-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": false,
+          "disjointPairs": [],
+          "overlappingPairs": [
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ]
+          ]
+        },
+        "taskFileDisjointness": {
+          "disjoint": false,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ],
+            [
+              "task-1-test",
+              "task-2-test"
+            ],
+            [
+              "task-1-test",
+              "task-2-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-2-test"
+            ],
+            [
+              "task-2-test",
+              "task-2-impl"
+            ]
+          ],
+          "overlappingPairs": [
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ]
+          ]
+        },
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00105-us-141-improve-spec-brief-quality-so-im — Test Authoring (Core Logic & Foundation)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Improve spec/brief quality so implementation passes review in 1-2 rounds: invariant-rich specs, implementer sweep, adversarial tests, fixer re-audit.",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are authoring tests for Task 1 of \"00105-us-141-improve-spec-brief-quality-so-im\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall require an `Invariants & Edge Cases` section (or explicit `n/a` with reason) in imported specs, validated in authoring mode, covering producers, consumers, ordering keys, legacy data, and multi-attempt/failure-after-success sequences where applicable.\n- AC2: The system shall embed a mandatory invariant-sweep requirement in implementation dispatch briefs, and evidence summaries shall list invariants considered and sibling writers checked.\n- AC3: The system shall embed adversarial sequence requirements in test-author briefs for stateful specs (multi-attempt, failure-after-completion, read-only input, legacy records), with pinned exact fallback assertions.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Improve spec/brief quality so implementation passes review in 1-2 rounds: invariant-rich specs, implementer sweep, adversarial tests, fixer re-audit.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00105-us-141-improve-spec-brief-quality-so-im — Core Logic & Foundation",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-spec/references/spec_standard.md",
+              "skills/sdw-retro/references/candidate_contract.md",
+              "skills/sdw-run/scripts/implementation_runner.cjs",
+              "skills/sdw-run/scripts/review_evaluator.cjs",
+              "FEATURES.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Improve spec/brief quality so implementation passes review in 1-2 rounds: invariant-rich specs, implementer sweep, adversarial tests, fixer re-audit.",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are implementing Task 1 for \"00105-us-141-improve-spec-brief-quality-so-im\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The system shall require an `Invariants & Edge Cases` section (or explicit `n/a` with reason) in imported specs, validated in authoring mode, covering producers, consumers, ordering keys, legacy data, and multi-attempt/failure-after-success sequences where applicable.\n- AC2: The system shall embed a mandatory invariant-sweep requirement in implementation dispatch briefs, and evidence summaries shall list invariants considered and sibling writers checked.\n- AC3: The system shall embed adversarial sequence requirements in test-author briefs for stateful specs (multi-attempt, failure-after-completion, read-only input, legacy records), with pinned exact fallback assertions.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Improve spec/brief quality so implementation passes review in 1-2 rounds: invariant-rich specs, implementer sweep, adversarial tests, fixer re-audit.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          },
+          {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00105-us-141-improve-spec-brief-quality-so-im — Test Authoring (Workflows & Integration)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Improve spec/brief quality so implementation passes review in 1-2 rounds: invariant-rich specs, implementer sweep, adversarial tests, fixer re-audit.",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are authoring tests for Task 2 of \"00105-us-141-improve-spec-brief-quality-so-im\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: The system shall embed a post-fix producer/consumer re-audit requirement in fixer briefs, with regression tests per finding.\n- AC5: The retro candidate contract shall carry optional invariant/consumer hints that `sdw-spec import` lifts into the enriched section.\n- AC6: The system shall describe the new section and brief requirements consistently in `spec_standard.md`, `orchestrator_protocol.md`, and affected `SKILL.md` files, updating `FEATURES.md` when behavior changes.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Improve spec/brief quality so implementation passes review in 1-2 rounds: invariant-rich specs, implementer sweep, adversarial tests, fixer re-audit.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          },
+          {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00105-us-141-improve-spec-brief-quality-so-im — Workflows & Integration",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-spec/references/spec_standard.md",
+              "skills/sdw-retro/references/candidate_contract.md",
+              "skills/sdw-run/scripts/implementation_runner.cjs",
+              "skills/sdw-run/scripts/review_evaluator.cjs",
+              "FEATURES.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Improve spec/brief quality so implementation passes review in 1-2 rounds: invariant-rich specs, implementer sweep, adversarial tests, fixer re-audit.",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are implementing Task 2 for \"00105-us-141-improve-spec-brief-quality-so-im\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: The system shall embed a post-fix producer/consumer re-audit requirement in fixer briefs, with regression tests per finding.\n- AC5: The retro candidate contract shall carry optional invariant/consumer hints that `sdw-spec import` lifts into the enriched section.\n- AC6: The system shall describe the new section and brief requirements consistently in `spec_standard.md`, `orchestrator_protocol.md`, and affected `SKILL.md` files, updating `FEATURES.md` when behavior changes.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Improve spec/brief quality so implementation passes review in 1-2 rounds: invariant-rich specs, implementer sweep, adversarial tests, fixer re-audit.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/00105-us-141-improve-spec-brief-quality-so-im-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00105-us-141-improve-spec-brief-quality-so-im — Test Authoring (Core Logic & Foundation)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Improve spec/brief quality so implementation passes review in 1-2 rounds: invariant-rich specs, implementer sweep, adversarial tests, fixer re-audit.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are authoring tests for Task 1 of \"00105-us-141-improve-spec-brief-quality-so-im\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall require an `Invariants & Edge Cases` section (or explicit `n/a` with reason) in imported specs, validated in authoring mode, covering producers, consumers, ordering keys, legacy data, and multi-attempt/failure-after-success sequences where applicable.\n- AC2: The system shall embed a mandatory invariant-sweep requirement in implementation dispatch briefs, and evidence summaries shall list invariants considered and sibling writers checked.\n- AC3: The system shall embed adversarial sequence requirements in test-author briefs for stateful specs (multi-attempt, failure-after-completion, read-only input, legacy records), with pinned exact fallback assertions.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Improve spec/brief quality so implementation passes review in 1-2 rounds: invariant-rich specs, implementer sweep, adversarial tests, fixer re-audit.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00105-us-141-improve-spec-brief-quality-so-im — Core Logic & Foundation",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-spec/references/spec_standard.md",
+            "skills/sdw-retro/references/candidate_contract.md",
+            "skills/sdw-run/scripts/implementation_runner.cjs",
+            "skills/sdw-run/scripts/review_evaluator.cjs",
+            "FEATURES.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Improve spec/brief quality so implementation passes review in 1-2 rounds: invariant-rich specs, implementer sweep, adversarial tests, fixer re-audit.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are implementing Task 1 for \"00105-us-141-improve-spec-brief-quality-so-im\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The system shall require an `Invariants & Edge Cases` section (or explicit `n/a` with reason) in imported specs, validated in authoring mode, covering producers, consumers, ordering keys, legacy data, and multi-attempt/failure-after-success sequences where applicable.\n- AC2: The system shall embed a mandatory invariant-sweep requirement in implementation dispatch briefs, and evidence summaries shall list invariants considered and sibling writers checked.\n- AC3: The system shall embed adversarial sequence requirements in test-author briefs for stateful specs (multi-attempt, failure-after-completion, read-only input, legacy records), with pinned exact fallback assertions.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Improve spec/brief quality so implementation passes review in 1-2 rounds: invariant-rich specs, implementer sweep, adversarial tests, fixer re-audit.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        },
+        {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00105-us-141-improve-spec-brief-quality-so-im — Test Authoring (Workflows & Integration)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Improve spec/brief quality so implementation passes review in 1-2 rounds: invariant-rich specs, implementer sweep, adversarial tests, fixer re-audit.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are authoring tests for Task 2 of \"00105-us-141-improve-spec-brief-quality-so-im\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: The system shall embed a post-fix producer/consumer re-audit requirement in fixer briefs, with regression tests per finding.\n- AC5: The retro candidate contract shall carry optional invariant/consumer hints that `sdw-spec import` lifts into the enriched section.\n- AC6: The system shall describe the new section and brief requirements consistently in `spec_standard.md`, `orchestrator_protocol.md`, and affected `SKILL.md` files, updating `FEATURES.md` when behavior changes.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Improve spec/brief quality so implementation passes review in 1-2 rounds: invariant-rich specs, implementer sweep, adversarial tests, fixer re-audit.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        },
+        {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00105-us-141-improve-spec-brief-quality-so-im — Workflows & Integration",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-spec/references/spec_standard.md",
+            "skills/sdw-retro/references/candidate_contract.md",
+            "skills/sdw-run/scripts/implementation_runner.cjs",
+            "skills/sdw-run/scripts/review_evaluator.cjs",
+            "FEATURES.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Improve spec/brief quality so implementation passes review in 1-2 rounds: invariant-rich specs, implementer sweep, adversarial tests, fixer re-audit.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are implementing Task 2 for \"00105-us-141-improve-spec-brief-quality-so-im\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: The system shall embed a post-fix producer/consumer re-audit requirement in fixer briefs, with regression tests per finding.\n- AC5: The retro candidate contract shall carry optional invariant/consumer hints that `sdw-spec import` lifts into the enriched section.\n- AC6: The system shall describe the new section and brief requirements consistently in `spec_standard.md`, `orchestrator_protocol.md`, and affected `SKILL.md` files, updating `FEATURES.md` when behavior changes.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Improve spec/brief quality so implementation passes review in 1-2 rounds: invariant-rich specs, implementer sweep, adversarial tests, fixer re-audit.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-13T07:14:02.748Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00105-us-141-improve-spec-brief-quality-so-im — Test Authoring (Core Logic & Foundation)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-13T06:49:33.733Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "low",
+            "commitSha": "58728081621f55ec6705810918925f12eb88bcd8",
+            "checkpointTag": "sdw-checkpoint-run-1797144572895-00105-us-141-improve-spec-brie-task-1-test",
+            "filesChanged": [
+              "tests/sdw_invariants_brief_quality.test.cjs",
+              "tests/sdw_spec.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "Added tests/sdw_invariants_brief_quality.test.cjs asserting AC1 (imported-spec Invariants & Edge Cases gate in authoring mode, n/a-with-reason allowance, topic coverage, local/compat scoping, import scaffold), AC2 (mandatory invariant sweep with producers/consumers and sibling writers in implementation briefs, evidence summary listing invariants considered and sibling writers checked), and AC3 (adversarial sequence requirements and pinned exact fallback assertions in test-author briefs). Also added a valid n/a-with-reason Invariants section to the existing github tracker-spec fixture in tests/sdw_spec.test.cjs so its unchanged valid-case assertion conforms to the new gate; all 10 non-control assertions fail red as intended.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T06:53:44.029Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00105-us-141-improve-spec-brief-quality-so-im — Core Logic & Foundation",
+            "status": "completed",
+            "promptPath": ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-13T06:53:50.749Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "high",
+            "commitSha": "62dea0542b2b28357b5f575804798584ee6a9fc0",
+            "checkpointTag": "sdw-checkpoint-run-1797144572895-00105-us-141-improve-spec-brie-task-1-impl",
+            "filesChanged": [
+              "FEATURES.md",
+              "skills/sdw-run/scripts/implementation_runner.cjs",
+              "skills/sdw-spec/references/spec_standard.md",
+              "skills/sdw-spec/scripts/spec_creator.cjs",
+              "skills/sdw-spec/scripts/validate_spec.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "AC1 adds the authoring-mode Invariants & Edge Cases gate in validate_spec.cjs (missing/empty/bare-n/a/partial-topic sections rejected, n/a because <reason> allowed, local and compat exempt, scoped to draft/awaiting imported specs whose Description/ACs signal persisted state, shared files, or cross-skill contracts so approved/implemented history such as this spec itself is not retroactively invalidated) and scaffolds the section on import in spec_creator.cjs; AC2/AC3 embed the mandatory invariant sweep with evidence-summary listing and adversarial test-author requirements in implementation_runner.cjs briefs, documented in spec_standard.md and FEATURES.md. Invariants considered: imported-spec authoring gate topics (producers, consumers, ordering keys, legacy data, multi-attempt/failure-after-success), n/a-with-reason allowance, import scaffold passing authoring validation, unconditional sweep when testing features are disabled, and pinned exact fallback assertions; sibling writers checked: validate_spec consumers spec_index.cjs and spec_sync.cjs (registry PASS/FAIL), sdw_doctor canonical corpus validation, sdw_run Step 1 authoring validation, spec_creator import synthesis, and implementation_runner prompt consumers in sdw_spec/sdw_enable_testing_features/sdw_sandbox/my_test suites, which drove the draft/applicability scoping that keeps canonical and pipe-title fixtures valid without editing tests.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T07:02:48.344Z"
+          },
+          "task-2-test": {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00105-us-141-improve-spec-brief-quality-so-im — Test Authoring (Workflows & Integration)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/task-task-2-test.prompt.md",
+            "evidencePath": ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/task-task-2-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "sequence": 3,
+            "dispatchedAt": "2026-12-13T07:02:57.770Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "low",
+            "commitSha": "a49e7c932e8718d9e70a71211ca90d15d2c8a041",
+            "checkpointTag": "sdw-checkpoint-run-1797144572895-00105-us-141-improve-spec-brie-task-2-test",
+            "filesChanged": [
+              "tests/sdw_fixer_reaudit_retro_hints.test.cjs"
+            ],
+            "acIds": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "summary": "Added tests/sdw_fixer_reaudit_retro_hints.test.cjs strictly asserting AC4 (fixer brief post-fix producer/consumer re-audit scoped to the fix delta, regression test per finding, evidence summary naming re-checked neighboring writers/consumers), AC5 (retro candidate contract/validator carry optional invariantsTouched/knownConsumers exactly, malformed hints rejected with exact zero-accepted fallback, hint-free candidates still accepted, sdw-spec import lifts hints verbatim into the Invariants & Edge Cases section with authoring validation passing), and AC6 (consistent docs in spec_standard.md, orchestrator_protocol.md, sdw-run/sdw-spec/sdw-retro SKILL.md, and FEATURES.md). All 11 feature assertions are red pending task-2-impl; no production code modified.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T07:05:37.709Z"
+          },
+          "task-2-impl": {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00105-us-141-improve-spec-brief-quality-so-im — Workflows & Integration",
+            "status": "completed",
+            "promptPath": ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/task-task-2-impl.prompt.md",
+            "evidencePath": ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/task-task-2-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "sequence": 4,
+            "dispatchedAt": "2026-12-13T07:05:37.847Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "high",
+            "commitSha": "afc86c0dddcd9de273289ac7b36ae8798e33c3ac",
+            "checkpointTag": "sdw-checkpoint-run-1797144572895-00105-us-141-improve-spec-brie-task-2-impl",
+            "filesChanged": [
+              "FEATURES.md",
+              "docs/index.html",
+              "skills/sdw-retro/SKILL.md",
+              "skills/sdw-retro/references/candidate_contract.md",
+              "skills/sdw-retro/scripts/validate_candidates.cjs",
+              "skills/sdw-run/SKILL.md",
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              "skills/sdw-run/scripts/review_evaluator.cjs",
+              "skills/sdw-spec/SKILL.md",
+              "skills/sdw-spec/references/spec_standard.md",
+              "skills/sdw-spec/scripts/spec_creator.cjs"
+            ],
+            "acIds": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "summary": "AC4: buildFixerPrompt now requires a post-fix re-audit/re-check of producers and consumers of every changed field/behavior scoped to the fix delta, regression tests per finding, and an evidence summary stating neighboring writers/consumers re-checked. AC5: candidate validator accepts optional invariantsTouched/knownConsumers (arrays of non-empty strings), rejects malformed hints with invalid-invariants-touched/invalid-known-consumers and zero accepted, carries hints exactly on accepted entries only when present, and sdw-spec import (candidate, work-item, or option hints, deduped) lifts them verbatim after the AC1 topic prompts into the Invariants & Edge Cases section, which still passes authoring validation. AC6: spec_standard.md, orchestrator_protocol.md, sdw-run/sdw-spec/sdw-retro SKILL.md, candidate contract, and FEATURES.md describe the new section and brief requirements consistently; docs/index.html regenerated for the island mirror. Invariants considered: retro.cjs CANDIDATE_FIELDS exact required list (immutable deepEqual tests) kept hint-free by validating/carrying hints only in validate_candidates.cjs; retro.cjs buildReport passes candidates verbatim; AC1 validator topic coverage retained by appending hints after the template prompts; hint-free import output unchanged; SKILL.md line budgets (doctor); verified fix-finish evidence shape (verification.passed/modifiedFiles/findingsFixed) preserved. Sibling writers/consumers checked repo-wide: buildFixerPrompt producers/callers (review_evaluator.cjs, sdw_run.cjs dispatch), sdw-fixer separate intake (spec item 4 names buildFixerPrompt specifically, untouched), CANDIDATE_FIELDS consumers (retro.cjs candidateContract/validateCandidate, validate_candidates.cjs), synthesizeCanonicalSpec/importRemoteSpec callers (spec_creator.cjs internal, sdw_spec.cjs cmdImport pass-through), validate_spec.cjs AC1 gate, and scripts/build-site.cjs as sibling writer of docs/index.html (found via full-suite island failure, regenerated). Differential diff count 0 for hint-free imports. implementation_runner.cjs (listed target) needed no change: task-1 already carries AC2/AC3 sweep briefs there. Extra production files beyond the listed targets (validate_candidates.cjs, spec_creator.cjs, orchestrator_protocol.md, three SKILL.md files, docs/index.html) were required by the assigned AC5/AC6 tests and the island invariant.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T07:12:38.800Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 83934
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00105-us-141-improve-spec-brief-quality-so-im — Test Authoring (Core Logic & Foundation)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-13T06:49:33.733Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "low",
+          "commitSha": "58728081621f55ec6705810918925f12eb88bcd8",
+          "checkpointTag": "sdw-checkpoint-run-1797144572895-00105-us-141-improve-spec-brie-task-1-test",
+          "filesChanged": [
+            "tests/sdw_invariants_brief_quality.test.cjs",
+            "tests/sdw_spec.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "Added tests/sdw_invariants_brief_quality.test.cjs asserting AC1 (imported-spec Invariants & Edge Cases gate in authoring mode, n/a-with-reason allowance, topic coverage, local/compat scoping, import scaffold), AC2 (mandatory invariant sweep with producers/consumers and sibling writers in implementation briefs, evidence summary listing invariants considered and sibling writers checked), and AC3 (adversarial sequence requirements and pinned exact fallback assertions in test-author briefs). Also added a valid n/a-with-reason Invariants section to the existing github tracker-spec fixture in tests/sdw_spec.test.cjs so its unchanged valid-case assertion conforms to the new gate; all 10 non-control assertions fail red as intended.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T06:53:44.029Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00105-us-141-improve-spec-brief-quality-so-im — Core Logic & Foundation",
+          "status": "completed",
+          "promptPath": ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-13T06:53:50.749Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "high",
+          "commitSha": "62dea0542b2b28357b5f575804798584ee6a9fc0",
+          "checkpointTag": "sdw-checkpoint-run-1797144572895-00105-us-141-improve-spec-brie-task-1-impl",
+          "filesChanged": [
+            "FEATURES.md",
+            "skills/sdw-run/scripts/implementation_runner.cjs",
+            "skills/sdw-spec/references/spec_standard.md",
+            "skills/sdw-spec/scripts/spec_creator.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "AC1 adds the authoring-mode Invariants & Edge Cases gate in validate_spec.cjs (missing/empty/bare-n/a/partial-topic sections rejected, n/a because <reason> allowed, local and compat exempt, scoped to draft/awaiting imported specs whose Description/ACs signal persisted state, shared files, or cross-skill contracts so approved/implemented history such as this spec itself is not retroactively invalidated) and scaffolds the section on import in spec_creator.cjs; AC2/AC3 embed the mandatory invariant sweep with evidence-summary listing and adversarial test-author requirements in implementation_runner.cjs briefs, documented in spec_standard.md and FEATURES.md. Invariants considered: imported-spec authoring gate topics (producers, consumers, ordering keys, legacy data, multi-attempt/failure-after-success), n/a-with-reason allowance, import scaffold passing authoring validation, unconditional sweep when testing features are disabled, and pinned exact fallback assertions; sibling writers checked: validate_spec consumers spec_index.cjs and spec_sync.cjs (registry PASS/FAIL), sdw_doctor canonical corpus validation, sdw_run Step 1 authoring validation, spec_creator import synthesis, and implementation_runner prompt consumers in sdw_spec/sdw_enable_testing_features/sdw_sandbox/my_test suites, which drove the draft/applicability scoping that keeps canonical and pipe-title fixtures valid without editing tests.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T07:02:48.344Z"
+        },
+        "task-2-test": {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00105-us-141-improve-spec-brief-quality-so-im — Test Authoring (Workflows & Integration)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/task-task-2-test.prompt.md",
+          "evidencePath": ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/task-task-2-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "sequence": 3,
+          "dispatchedAt": "2026-12-13T07:02:57.770Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "low",
+          "commitSha": "a49e7c932e8718d9e70a71211ca90d15d2c8a041",
+          "checkpointTag": "sdw-checkpoint-run-1797144572895-00105-us-141-improve-spec-brie-task-2-test",
+          "filesChanged": [
+            "tests/sdw_fixer_reaudit_retro_hints.test.cjs"
+          ],
+          "acIds": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "summary": "Added tests/sdw_fixer_reaudit_retro_hints.test.cjs strictly asserting AC4 (fixer brief post-fix producer/consumer re-audit scoped to the fix delta, regression test per finding, evidence summary naming re-checked neighboring writers/consumers), AC5 (retro candidate contract/validator carry optional invariantsTouched/knownConsumers exactly, malformed hints rejected with exact zero-accepted fallback, hint-free candidates still accepted, sdw-spec import lifts hints verbatim into the Invariants & Edge Cases section with authoring validation passing), and AC6 (consistent docs in spec_standard.md, orchestrator_protocol.md, sdw-run/sdw-spec/sdw-retro SKILL.md, and FEATURES.md). All 11 feature assertions are red pending task-2-impl; no production code modified.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T07:05:37.709Z"
+        },
+        "task-2-impl": {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00105-us-141-improve-spec-brief-quality-so-im — Workflows & Integration",
+          "status": "completed",
+          "promptPath": ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/task-task-2-impl.prompt.md",
+          "evidencePath": ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/task-task-2-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "sequence": 4,
+          "dispatchedAt": "2026-12-13T07:05:37.847Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "high",
+          "commitSha": "afc86c0dddcd9de273289ac7b36ae8798e33c3ac",
+          "checkpointTag": "sdw-checkpoint-run-1797144572895-00105-us-141-improve-spec-brie-task-2-impl",
+          "filesChanged": [
+            "FEATURES.md",
+            "docs/index.html",
+            "skills/sdw-retro/SKILL.md",
+            "skills/sdw-retro/references/candidate_contract.md",
+            "skills/sdw-retro/scripts/validate_candidates.cjs",
+            "skills/sdw-run/SKILL.md",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "skills/sdw-run/scripts/review_evaluator.cjs",
+            "skills/sdw-spec/SKILL.md",
+            "skills/sdw-spec/references/spec_standard.md",
+            "skills/sdw-spec/scripts/spec_creator.cjs"
+          ],
+          "acIds": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "summary": "AC4: buildFixerPrompt now requires a post-fix re-audit/re-check of producers and consumers of every changed field/behavior scoped to the fix delta, regression tests per finding, and an evidence summary stating neighboring writers/consumers re-checked. AC5: candidate validator accepts optional invariantsTouched/knownConsumers (arrays of non-empty strings), rejects malformed hints with invalid-invariants-touched/invalid-known-consumers and zero accepted, carries hints exactly on accepted entries only when present, and sdw-spec import (candidate, work-item, or option hints, deduped) lifts them verbatim after the AC1 topic prompts into the Invariants & Edge Cases section, which still passes authoring validation. AC6: spec_standard.md, orchestrator_protocol.md, sdw-run/sdw-spec/sdw-retro SKILL.md, candidate contract, and FEATURES.md describe the new section and brief requirements consistently; docs/index.html regenerated for the island mirror. Invariants considered: retro.cjs CANDIDATE_FIELDS exact required list (immutable deepEqual tests) kept hint-free by validating/carrying hints only in validate_candidates.cjs; retro.cjs buildReport passes candidates verbatim; AC1 validator topic coverage retained by appending hints after the template prompts; hint-free import output unchanged; SKILL.md line budgets (doctor); verified fix-finish evidence shape (verification.passed/modifiedFiles/findingsFixed) preserved. Sibling writers/consumers checked repo-wide: buildFixerPrompt producers/callers (review_evaluator.cjs, sdw_run.cjs dispatch), sdw-fixer separate intake (spec item 4 names buildFixerPrompt specifically, untouched), CANDIDATE_FIELDS consumers (retro.cjs candidateContract/validateCandidate, validate_candidates.cjs), synthesizeCanonicalSpec/importRemoteSpec callers (spec_creator.cjs internal, sdw_spec.cjs cmdImport pass-through), validate_spec.cjs AC1 gate, and scripts/build-site.cjs as sibling writer of docs/index.html (found via full-suite island failure, regenerated). Differential diff count 0 for hint-free imports. implementation_runner.cjs (listed target) needed no change: task-1 already carries AC2/AC3 sweep briefs there. Extra production files beyond the listed targets (validate_candidates.cjs, spec_creator.cjs, orchestrator_protocol.md, three SKILL.md files, docs/index.html) were required by the assigned AC5/AC6 tests and the island invariant.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T07:12:38.800Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 83934
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 4,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {}
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-13T07:14:02.968Z",
+      "completedAt": "2026-12-13T07:16:13.711Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 8,
+        "totalAcs": 6,
+        "verifiedCount": 6,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "The system shall require an `Invariants & Edge Cases` section (or explicit `n/a` with reason) in imported specs, validated in authoring mode, covering producers, consumers, ordering keys, legacy data, and multi-attempt/failure-after-success sequences where applicable.",
+            "evidence": "validate_spec.cjs adds INVARIANTS_HEADING, 5-topic INVARIANT_TOPICS (producers/consumers/ordering/legacy/multi-attempt-failure-after-success), invariantsApplicable gate (authoring mode, source github/azure-devops, status draft/awaiting-approval, state/shared/contract signal), invariantsFindings enforcing non-empty section with per-topic coverage or explicit 'n/a because <reason>'; wired into validate() authoring path. spec_creator.cjs scaffolds the section for isTracker imports with one prompt per topic. spec_standard.md documents the section as item 6 with the same 5 topics, n/a-because rule, and scaffold note. Tests: AC1 bare-n/a rejected, n/a-with-reason passes, full-coverage passes, single-topic rejected, local spec exempt, compat-mode exempt, import-scaffold passes authoring validation."
+          },
+          {
+            "id": "AC2",
+            "text": "The system shall embed a mandatory invariant-sweep requirement in implementation dispatch briefs, and evidence summaries shall list invariants considered and sibling writers checked.",
+            "evidence": "skills/sdw-run/scripts/implementation_runner.cjs: ## Invariant Sweep (sdw-rules) block plus evidence summary requirement listing invariants and sibling writers"
+          },
+          {
+            "id": "AC3",
+            "text": "The system shall embed adversarial sequence requirements in test-author briefs for stateful specs (multi-attempt, failure-after-completion, read-only input, legacy records), with pinned exact fallback assertions.",
+            "evidence": "skills/sdw-run/scripts/implementation_runner.cjs: test_author adversarial sequence tests (multi-attempt, failure-after-completion, read-only inputs, legacy records) with pinned exact fallback assertions"
+          },
+          {
+            "id": "AC4",
+            "text": "The system shall embed a post-fix producer/consumer re-audit requirement in fixer briefs, with regression tests per finding.",
+            "evidence": "skills/sdw-run/references/orchestrator_protocol.md: Post-fix re-audit bullet; skills/sdw-run/scripts/review_evaluator.cjs: ## Post-Fix Re-Audit & Regression Tests (scoped re-check plus regression tests per finding and evidence summary)"
+          },
+          {
+            "id": "AC5",
+            "text": "The retro candidate contract shall carry optional invariant/consumer hints that `sdw-spec import` lifts into the enriched section.",
+            "evidence": "candidate_contract.md adds optional invariantsTouched/knownConsumers (arrays of non-empty strings, malformed rejected, import lifts verbatim into Invariants section). validate_candidates.cjs adds INVALID_INVARIANTS_TOUCHED / INVALID_KNOWN_CONSUMERS codes, OPTIONAL_HINT_FIELDS validation loop (absent stays valid, malformed rejects), and carry-through of hints into accepted entries. spec_creator.cjs adds hintLines + dedupeHints (candidate/item/options sources) and appends retro hint lines verbatim after per-topic prompts so hint-free imports keep the AC1 template unchanged."
+          },
+          {
+            "id": "AC6",
+            "text": "The system shall describe the new section and brief requirements consistently in `spec_standard.md`, `orchestrator_protocol.md`, and affected `SKILL.md` files, updating `FEATURES.md` when behavior changes.",
+            "evidence": "spec_standard.md (new section 6 with topics, n/a rule, scaffold + retro-hint lift), sdw-spec/SKILL.md (import scaffolds section; hints lifted verbatim), sdw-retro/SKILL.md + candidate_contract.md (optional hints, malformed rejected, lifted on import), sdw-run/SKILL.md + orchestrator_protocol.md (fixer brief post-fix re-audit, regression tests per finding, summary states writers/consumers re-checked), FEATURES.md (importer scaffolding + hint lift; validation-gate scope compat/local/frozen-history; Invariant Sweep & Adversarial Briefs bullet; retro-candidate hints). Field names (invariantsTouched/knownConsumers), section title, and 5 topics match across all touched docs."
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          "FEATURES.md",
+          "docs/index.html",
+          "skills/sdw-retro/SKILL.md",
+          "skills/sdw-retro/references/candidate_contract.md",
+          "skills/sdw-retro/scripts/validate_candidates.cjs",
+          "skills/sdw-run/SKILL.md",
+          "skills/sdw-run/references/orchestrator_protocol.md",
+          "skills/sdw-run/scripts/implementation_runner.cjs",
+          "skills/sdw-run/scripts/review_evaluator.cjs",
+          "skills/sdw-spec/SKILL.md",
+          "skills/sdw-spec/references/spec_standard.md",
+          "skills/sdw-spec/scripts/spec_creator.cjs",
+          "skills/sdw-spec/scripts/validate_spec.cjs",
+          "tests/sdw_fixer_reaudit_retro_hints.test.cjs",
+          "tests/sdw_invariants_brief_quality.test.cjs",
+          "tests/sdw_spec.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/muse-spark-1.3-contributor",
+          "provider": null,
+          "effort": "high",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "Split-judge completion: primary judge verdict truncated at 120000-byte diff cap (AC2-AC4 verified from visible hunks); AC1/AC5/AC6 verified by supplementary fresh judge fenced to the subset diff. Original notes: Diff truncated at 120000 bytes in both step-5-judge.prompt.md and step-5-judge.diff.txt; judged only the visible portion per the fence. Touched-files list names 16 files including skills/sdw-spec/scripts/validate_spec.cjs, skills/sdw-spec/scripts/spec_creator.cjs, skills/sdw-spec/references/spec_standard.md, skills/sdw-spec/SKILL.md, and 3 test files, but their hunks are beyond the truncation point and were not assumed. AC1/AC5-lift/AC6-spec-side therefore fail closed under strict criticity despite FEATURES.md claims.",
+          "diffBytes": 162797,
+          "diffTruncated": true
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 8/10). 6/6 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "validate_spec.cjs adds INVARIANTS_HEADING, 5-topic INVARIANT_TOPICS (producers/consumers/ordering/legacy/multi-attempt-failure-after-success), invariantsApplicable gate (authoring mode, source github/azure-devops, status draft/awaiting-approval, state/shared/contract signal), invariantsFindings enforcing non-empty section with per-topic coverage or explicit 'n/a because <reason>'; wired into validate() authoring path. spec_creator.cjs scaffolds the section for isTracker imports with one prompt per topic. spec_standard.md documents the section as item 6 with the same 5 topics, n/a-because rule, and scaffold note. Tests: AC1 bare-n/a rejected, n/a-with-reason passes, full-coverage passes, single-topic rejected, local spec exempt, compat-mode exempt, import-scaffold passes authoring validation."
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/implementation_runner.cjs: ## Invariant Sweep (sdw-rules) block plus evidence summary requirement listing invariants and sibling writers"
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/implementation_runner.cjs: test_author adversarial sequence tests (multi-attempt, failure-after-completion, read-only inputs, legacy records) with pinned exact fallback assertions"
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/references/orchestrator_protocol.md: Post-fix re-audit bullet; skills/sdw-run/scripts/review_evaluator.cjs: ## Post-Fix Re-Audit & Regression Tests (scoped re-check plus regression tests per finding and evidence summary)"
+            },
+            {
+              "id": "AC5",
+              "verdict": "verified",
+              "evidence": "candidate_contract.md adds optional invariantsTouched/knownConsumers (arrays of non-empty strings, malformed rejected, import lifts verbatim into Invariants section). validate_candidates.cjs adds INVALID_INVARIANTS_TOUCHED / INVALID_KNOWN_CONSUMERS codes, OPTIONAL_HINT_FIELDS validation loop (absent stays valid, malformed rejects), and carry-through of hints into accepted entries. spec_creator.cjs adds hintLines + dedupeHints (candidate/item/options sources) and appends retro hint lines verbatim after per-topic prompts so hint-free imports keep the AC1 template unchanged."
+            },
+            {
+              "id": "AC6",
+              "verdict": "verified",
+              "evidence": "spec_standard.md (new section 6 with topics, n/a rule, scaffold + retro-hint lift), sdw-spec/SKILL.md (import scaffolds section; hints lifted verbatim), sdw-retro/SKILL.md + candidate_contract.md (optional hints, malformed rejected, lifted on import), sdw-run/SKILL.md + orchestrator_protocol.md (fixer brief post-fix re-audit, regression tests per finding, summary states writers/consumers re-checked), FEATURES.md (importer scaffolding + hint lift; validation-gate scope compat/local/frozen-history; Invariant Sweep & Adversarial Briefs bullet; retro-candidate hints). Field names (invariantsTouched/knownConsumers), section title, and 5 topics match across all touched docs."
+            }
+          ],
+          "qualitativeFindings": {
+            "performance": "No performance-relevant logic in the visible hunks; added prompt-string concatenations are negligible.",
+            "quality": "Visible hunks (implementation_runner, review_evaluator, orchestrator_protocol, candidate_contract, validate_candidates) are coherent, scoped, and consistent with existing prompt-building patterns.",
+            "simplicity": "Visible additions are minimal prompt-text and small validation branches; no speculative abstraction observed in the visible portion."
+          },
+          "notes": "Split-judge completion: primary judge verdict truncated at 120000-byte diff cap (AC2-AC4 verified from visible hunks); AC1/AC5/AC6 verified by supplementary fresh judge fenced to the subset diff. Original notes: Diff truncated at 120000 bytes in both step-5-judge.prompt.md and step-5-judge.diff.txt; judged only the visible portion per the fence. Touched-files list names 16 files including skills/sdw-spec/scripts/validate_spec.cjs, skills/sdw-spec/scripts/spec_creator.cjs, skills/sdw-spec/references/spec_standard.md, skills/sdw-spec/SKILL.md, and 3 test files, but their hunks are beyond the truncation point and were not assumed. AC1/AC5-lift/AC6-spec-side therefore fail closed under strict criticity despite FEATURES.md claims."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4",
+          "AC5",
+          "AC6"
+        ],
+        "judgedAt": "2026-12-13T07:16:13.708Z"
+      },
+      "artifact": ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/00105-us-141-improve-spec-brief-quality-so-im-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-13T07:16:14.049Z",
+      "completedAt": "2026-12-13T07:16:14.264Z",
+      "output": {
+        "deliveryCommit": "2ec9eb200637bd1c8535f3120708a57472eb942e",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [
+          {
+            "id": "CR-004",
+            "defectClass": "silent-input-shape-mismatch",
+            "file": "skills/sdw-spec/scripts/spec_creator.cjs",
+            "line": 488,
+            "evidence": "Round-1 CR-001 is fixed for a bare candidate object: `--candidate <path>` is parsed (sdw_spec.cjs:66-67), read and JSON-parsed (sdw_spec.cjs:270-272), and its hints reach the lift through `candidateHints` (spec_creator.cjs:488-490); the CLI-layer test writes exactly that shape. However the only artifact sdw-retro emits is `<runId>.retro.json`, whose candidates live in a `candidates` array (skills/sdw-retro/references/retro_protocol.md:183), and `validate_candidates.cjs --input` explicitly accepts that report shape. `candidateHints.invariantsTouched`/`candidateHints.knownConsumers` are read only at the top level, so passing the real retro report (or an array of candidates) is a silent no-op: measured on a fresh workspace, `sdw-spec import --candidate <runId>.retro.json` exits 0 and writes the spec with no hint lines and no warning, so the retro evidence AC5 exists to preserve is dropped without a signal. The docs name the flag but never the accepted shape (skills/sdw-spec/SKILL.md:28 says 'retro candidate JSON'; skills/sdw-retro/references/candidate_contract.md:30 says import lifts the hints without naming the input).",
+            "suggestedFix": "In cmdImport (sdw_spec.cjs:270) or importRemoteSpec (spec_creator.cjs:488), accept a bare candidate, an array of candidates, or a `{ candidates: [...] }` report; select the sole candidate or merge hints, and fail with a named error when several candidates carry conflicting hints. Document the accepted shape next to `--candidate` in skills/sdw-spec/SKILL.md and skills/sdw-retro/references/candidate_contract.md.",
+            "otherLocations": [
+              "skills/sdw-spec/scripts/sdw_spec.cjs:270",
+              "skills/sdw-retro/references/retro_protocol.md:183",
+              "skills/sdw-retro/references/candidate_contract.md:30"
+            ],
+            "severity": "info"
+          },
+          {
+            "id": "CR-005",
+            "defectClass": "sibling-check-divergence",
+            "file": "skills/sdw-rules/scripts/sdw_rules.cjs",
+            "line": 252,
+            "evidence": "The CR-003 fix copies the validate gate's applicability signal into audit-spec, but check 4 only tests heading presence (sdw_rules.cjs:253-263) and body emptiness or a bare n/a/tbd (sdw_rules.cjs:264-271). It does not reuse the new scaffold signal that CR-002 added to validate (`invariants-scaffold`, validate_spec.cjs:311-333), so the two commands now disagree on the same file: a freshly imported, untouched scaffold yields `WARN: ... untouched import scaffold prompts` from `validate_spec.cjs --mode=authoring` and `{\"passed\": true, \"findingsCount\": 0}` from `sdw-rules audit-spec`. The applicability keyword regexes are also duplicated rather than shared (sdw_rules.cjs:249-251 vs validate_spec.cjs:284-289), so the two gates can drift independently. No test asserts the scaffold case for audit-spec (tests/sdw_fix_round1_cli_wiring.test.cjs:210-258 covers missing, present, and local only).",
+            "suggestedFix": "Export `invariantsWarnings` from validate_spec.cjs and push those entries as audit-spec warning findings for the same applicability condition (or drop the duplicated applicability expression in favor of the exported predicate), then add an audit-spec case asserting an untouched imported scaffold is reported while `passed` stays true.",
+            "otherLocations": [
+              "skills/sdw-spec/scripts/validate_spec.cjs:311",
+              "skills/sdw-spec/scripts/validate_spec.cjs:284",
+              "tests/sdw_fix_round1_cli_wiring.test.cjs:229"
+            ],
+            "severity": "info"
+          },
+          {
+            "id": "CR-006",
+            "defectClass": "docs-not-synced-with-behavior",
+            "file": "FEATURES.md",
+            "line": 47,
+            "evidence": "AC6 requires FEATURES.md to be updated when behavior changes. The round-1 fix changed user-facing behavior: `sdw-spec import` gained `--candidate`, repeatable `--invariants-touched` and `--known-consumers`, and authoring validation now reports `invariants-scaffold`. FEATURES.md still describes the importer and the validator without those flags or the scaffold warning (FEATURES.md:47 and FEATURES.md:52 are unchanged by commit 050c43e), and docs/index.html embeds SKILL.md only, so the gap is not covered elsewhere.",
+            "suggestedFix": "Extend the `Unified SCM Tracker Importer` bullet with the three import flags and extend the `Automated Validation Gates` bullet with the `invariants-scaffold` warning, keeping the existing wording unchanged.",
+            "otherLocations": [
+              "FEATURES.md:52",
+              "skills/sdw-spec/SKILL.md:28"
+            ],
+            "severity": "info"
+          }
+        ],
+        "summary": "Round 2 passes with no blocking findings: round-1 CR-001 (CLI reachability of retro hints), CR-002 (scaffold boilerplate counted as facts), and CR-003 (audit-spec applicability) are each fixed and covered by tests/sdw_fix_round1_cli_wiring.test.cjs; AC1-AC6 remain satisfied. Three info follow-ups: CR-004, `--candidate` silently ignores the `<runId>.retro.json` report shape retro actually emits (measured: exit 0, zero hints lifted); CR-005, `sdw-rules audit-spec` mirrors validate's applicability and presence checks but not the new `invariants-scaffold` signal (measured: validate warns, audit reports zero findings on the same untouched scaffold); CR-006, FEATURES.md not updated for the round-1 import flags and scaffold warning (AC6 doc-consistency). Verified with Node 22.23.5: focused suites 66/66 pass; full `npm test` 1076 tests, 1075 pass, 0 fail, 1 skipped; `sdw-rules doctor` passes 15 skills/0 violations; authoring validation of every `.sdw/specs/*.md` (index and constitution excluded) exits 0; docs/index.html island is byte-identical to skills/sdw-spec/SKILL.md.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 2,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": false,
+                "blockingCount": 1,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "unreachable-ac-feature",
+                    "file": "skills/sdw-spec/scripts/sdw_spec.cjs",
+                    "line": 20,
+                    "evidence": "AC5 requires that retro `invariantsTouched`/`knownConsumers` hints are lifted by `sdw-spec import`. The lift exists only inside `importRemoteSpec` (skills/sdw-spec/scripts/spec_creator.cjs:480-503), fed by `options.candidate`, `options.invariantsTouched`, `options.knownConsumers`, or `item.invariantsTouched`/`item.knownConsumers` (spec_creator.cjs:487-488). None of those sources is reachable from the shipped command: `parseArgs` (sdw_spec.cjs:20-63) defines no `--candidate`, `--invariants-touched`, or `--known-consumers` option, and `cmdImport` (sdw_spec.cjs:255) forwards only the parsed provider/id/title/slug/root options. The normalized tracker item never carries hint fields either (skills/sdw-spec/references/scm_contract.md §2 lists id, title, description, acceptanceCriteria, source, repo, org, project, url, state, tags only), so GitHub and Azure DevOps imports can never populate them. The AC5 test (tests/sdw_fixer_reaudit_retro_hints.test.cjs, 'sdw-spec import lifts retro hints') passes `candidate`/`invariantsTouched`/`knownConsumers` directly to `importRemoteSpec`, bypassing the CLI, so the documented end-to-end behavior ('sdw-spec import lifts those retro hints verbatim', documented in skills/sdw-spec/SKILL.md:28 and skills/sdw-spec/references/spec_standard.md:63) cannot happen for any real invocation and retro evidence is still lost downstream.",
+                    "suggestedFix": "skills/sdw-spec/scripts/sdw_spec.cjs (parseArgs + cmdImport):\n+    else if (arg === '--candidate') result.candidatePath = args[++i];\n+    else if (arg.startsWith('--candidate=')) result.candidatePath = arg.slice(12);\n...\n+  if (options.candidatePath) {\n+    options.candidate = JSON.parse(fs.readFileSync(options.candidatePath, 'utf8'));\n+  }\nand document the new import source in `skills/sdw-spec/SKILL.md` (`import` subcommand line and/or Step 2) so the retro candidate JSON can be handed to import.",
+                    "otherLocations": [
+                      "skills/sdw-spec/scripts/spec_creator.cjs:487",
+                      "skills/sdw-spec/references/scm_contract.md:38",
+                      "skills/sdw-spec/SKILL.md:28"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "validation-satisfied-by-boilerplate",
+                    "file": "skills/sdw-spec/scripts/validate_spec.cjs",
+                    "line": 308,
+                    "evidence": "AC1's authoring gate is satisfied by the import scaffold itself. `sdw-spec import` writes the five template prompt lines ('Producers: name every known producer ...', etc.) from spec_creator.cjs:127-137, and `invariantsFindings` only checks non-emptiness, not the scaffold sentinel, then accepts the body because each INVARIANT_TOPICS regex matches the template wording. Consequently an imported spec that nobody edited passes authoring validation while containing zero invariant facts. That makes 'invariant-rich specs' nominal: the gate cannot distinguish a filled section from untouched prompts, and no test asserts that an untouched scaffold is rejected or flagged. This is informational because the spec itself says import scaffolds the section so imported specs can pass, but it is worth recording before follow-up quality work treats the gate as a real quality signal.",
+                    "suggestedFix": "Detect the scaffold prompt lines in `sectionIsPlaceholder`/`invariantsFindings` (e.g. a sentinel comment on template lines) and require either filled topics or a leading `n/a because <reason>`; update the import-scaffold test expectation accordingly if the intent is content enforcement rather than presence-only.",
+                    "otherLocations": [
+                      "skills/sdw-spec/scripts/spec_creator.cjs:127"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-003",
+                    "defectClass": "proposed-change-not-delivered",
+                    "file": "skills/sdw-rules/scripts/sdw_rules.cjs",
+                    "line": 356,
+                    "evidence": "The specification's Proposed changes §1 states '`sdw-rules audit-spec` flags specs that touch persisted state, shared files, or cross-skill contracts without the section', but `audit-spec` was not touched by this delivery and still performs only scope/abstraction checks (sdw_rules.cjs:356-365), with no Invariants check. The acceptance criteria do not require this bullet, so the gap is a documented scope decision rather than an AC miss, but it leaves the spec's own proposal only half-delivered.",
+                    "suggestedFix": "Either extend `audit-spec` with the same applicability signal and section check used by validate_spec.cjs, or record in the specification Notes that this bullet is deferred so future readers do not assume `audit-spec` enforces it.",
+                    "otherLocations": [
+                      ".sdw/specs/00105-us-141-improve-spec-brief-quality-so-im.md:51"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Blocking: 1 warning (CR-001, AC5 unreachable through the shipped CLI: no import flag passes retro candidate hints, so `sdw-spec import` cannot lift invariantsTouched/knownConsumers and retro evidence is still lost downstream). Non-blocking: CR-002 (AC1 gate passes on untouched import scaffold boilerplate) and CR-003 (sdw-rules audit-spec proposed change not delivered). Verified: focused AC suites and full `npm test` with Node 22 are green (1070 tests, 1069 pass, 1 skipped); authoring validation across every `.sdw/specs/*.md` (constitution and index excluded) exits 0; AC2/AC3/AC4 brief text and AC6 documentation are consistent across implementation_runner.cjs, review_evaluator.cjs, spec_standard.md, orchestrator_protocol.md, the affected SKILL.md files, FEATURES.md, and the regenerated docs/index.html island."
+              },
+              "reportFile": ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/step-7-review-round-1.report.json"
+            },
+            {
+              "round": 2,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [
+                  {
+                    "id": "CR-004",
+                    "defectClass": "silent-input-shape-mismatch",
+                    "file": "skills/sdw-spec/scripts/spec_creator.cjs",
+                    "line": 488,
+                    "evidence": "Round-1 CR-001 is fixed for a bare candidate object: `--candidate <path>` is parsed (sdw_spec.cjs:66-67), read and JSON-parsed (sdw_spec.cjs:270-272), and its hints reach the lift through `candidateHints` (spec_creator.cjs:488-490); the CLI-layer test writes exactly that shape. However the only artifact sdw-retro emits is `<runId>.retro.json`, whose candidates live in a `candidates` array (skills/sdw-retro/references/retro_protocol.md:183), and `validate_candidates.cjs --input` explicitly accepts that report shape. `candidateHints.invariantsTouched`/`candidateHints.knownConsumers` are read only at the top level, so passing the real retro report (or an array of candidates) is a silent no-op: measured on a fresh workspace, `sdw-spec import --candidate <runId>.retro.json` exits 0 and writes the spec with no hint lines and no warning, so the retro evidence AC5 exists to preserve is dropped without a signal. The docs name the flag but never the accepted shape (skills/sdw-spec/SKILL.md:28 says 'retro candidate JSON'; skills/sdw-retro/references/candidate_contract.md:30 says import lifts the hints without naming the input).",
+                    "suggestedFix": "In cmdImport (sdw_spec.cjs:270) or importRemoteSpec (spec_creator.cjs:488), accept a bare candidate, an array of candidates, or a `{ candidates: [...] }` report; select the sole candidate or merge hints, and fail with a named error when several candidates carry conflicting hints. Document the accepted shape next to `--candidate` in skills/sdw-spec/SKILL.md and skills/sdw-retro/references/candidate_contract.md.",
+                    "otherLocations": [
+                      "skills/sdw-spec/scripts/sdw_spec.cjs:270",
+                      "skills/sdw-retro/references/retro_protocol.md:183",
+                      "skills/sdw-retro/references/candidate_contract.md:30"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-005",
+                    "defectClass": "sibling-check-divergence",
+                    "file": "skills/sdw-rules/scripts/sdw_rules.cjs",
+                    "line": 252,
+                    "evidence": "The CR-003 fix copies the validate gate's applicability signal into audit-spec, but check 4 only tests heading presence (sdw_rules.cjs:253-263) and body emptiness or a bare n/a/tbd (sdw_rules.cjs:264-271). It does not reuse the new scaffold signal that CR-002 added to validate (`invariants-scaffold`, validate_spec.cjs:311-333), so the two commands now disagree on the same file: a freshly imported, untouched scaffold yields `WARN: ... untouched import scaffold prompts` from `validate_spec.cjs --mode=authoring` and `{\"passed\": true, \"findingsCount\": 0}` from `sdw-rules audit-spec`. The applicability keyword regexes are also duplicated rather than shared (sdw_rules.cjs:249-251 vs validate_spec.cjs:284-289), so the two gates can drift independently. No test asserts the scaffold case for audit-spec (tests/sdw_fix_round1_cli_wiring.test.cjs:210-258 covers missing, present, and local only).",
+                    "suggestedFix": "Export `invariantsWarnings` from validate_spec.cjs and push those entries as audit-spec warning findings for the same applicability condition (or drop the duplicated applicability expression in favor of the exported predicate), then add an audit-spec case asserting an untouched imported scaffold is reported while `passed` stays true.",
+                    "otherLocations": [
+                      "skills/sdw-spec/scripts/validate_spec.cjs:311",
+                      "skills/sdw-spec/scripts/validate_spec.cjs:284",
+                      "tests/sdw_fix_round1_cli_wiring.test.cjs:229"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-006",
+                    "defectClass": "docs-not-synced-with-behavior",
+                    "file": "FEATURES.md",
+                    "line": 47,
+                    "evidence": "AC6 requires FEATURES.md to be updated when behavior changes. The round-1 fix changed user-facing behavior: `sdw-spec import` gained `--candidate`, repeatable `--invariants-touched` and `--known-consumers`, and authoring validation now reports `invariants-scaffold`. FEATURES.md still describes the importer and the validator without those flags or the scaffold warning (FEATURES.md:47 and FEATURES.md:52 are unchanged by commit 050c43e), and docs/index.html embeds SKILL.md only, so the gap is not covered elsewhere.",
+                    "suggestedFix": "Extend the `Unified SCM Tracker Importer` bullet with the three import flags and extend the `Automated Validation Gates` bullet with the `invariants-scaffold` warning, keeping the existing wording unchanged.",
+                    "otherLocations": [
+                      "FEATURES.md:52",
+                      "skills/sdw-spec/SKILL.md:28"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Round 2 passes with no blocking findings: round-1 CR-001 (CLI reachability of retro hints), CR-002 (scaffold boilerplate counted as facts), and CR-003 (audit-spec applicability) are each fixed and covered by tests/sdw_fix_round1_cli_wiring.test.cjs; AC1-AC6 remain satisfied. Three info follow-ups: CR-004, `--candidate` silently ignores the `<runId>.retro.json` report shape retro actually emits (measured: exit 0, zero hints lifted); CR-005, `sdw-rules audit-spec` mirrors validate's applicability and presence checks but not the new `invariants-scaffold` signal (measured: validate warns, audit reports zero findings on the same untouched scaffold); CR-006, FEATURES.md not updated for the round-1 import flags and scaffold warning (AC6 doc-consistency). Verified with Node 22.23.5: focused suites 66/66 pass; full `npm test` 1076 tests, 1075 pass, 0 fail, 1 skipped; `sdw-rules doctor` passes 15 skills/0 violations; authoring validation of every `.sdw/specs/*.md` (index and constitution excluded) exits 0; docs/index.html island is byte-identical to skills/sdw-spec/SKILL.md."
+              },
+              "reportFile": ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/step-7-review-round-2.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-13T07:36:06.025Z",
+      "completedAt": "2026-12-13T07:36:06.025Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00105-us-141-improve-spec-brief-quality-so-im): implement 00105-us-141-improve-spec-brief-quality-so-im",
+        "specSlug": "00105-us-141-improve-spec-brief-quality-so-im",
+        "head": "feature/00105-us-141-improve-spec-brief-quality-so-im",
+        "base": "master",
+        "baseCommit": "eee23e128148293541540198249949f499785163",
+        "deliveryCommit": "2ec9eb200637bd1c8535f3120708a57472eb942e",
+        "score": 10,
+        "completedAt": "2026-12-13T07:30:22.840Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "159",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/159",
+          "head": "feature/00105-us-141-improve-spec-brief-quality-so-im",
+          "base": "develop",
+          "reused": true,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00105-us-141-improve-spec-brief-quality-so-im",
+        "branchingSync": {
+          "status": "synced",
+          "reason": null,
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-13T07:36:05.139Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 159,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 5267
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 1,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 572,
+            "polls": 1
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        },
+        "nonBlocking": false,
+        "adaptedActivePr": false
+      }
+    }
+  },
+  "errors": [],
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "159",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/159",
+    "head": "feature/00105-us-141-improve-spec-brief-quality-so-im",
+    "base": "develop",
+    "reused": true,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": false,
+    "ok": null,
+    "reason": "review did not converge"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": false,
+    "rounds": 3,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6322,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797144572895-00105-us-141-improve-spec-brie --root \"/home/jone/source/spec-driven-workflow\"",
+  "retro": {
+    "status": "completed",
+    "reportJson": ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/run-1797144572895-00105-us-141-improve-spec-brie.retro.json",
+    "reportMd": ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/run-1797144572895-00105-us-141-improve-spec-brie.retro.md"
+  }
+}

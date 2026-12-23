@@ -1,0 +1,140 @@
+{
+  "runId": "run-1797054566805-00097-us-47-00030-sdw-complexi",
+  "specSlug": "00097-us-47-00030-sdw-complexity-gated-dag-pl",
+  "round": 1,
+  "status": "completed",
+  "modifiedFiles": [
+    "skills/sdw-run/scripts/dag_planner.cjs",
+    "tests/sdw_run.test.cjs",
+    "tests/sdw_dag_micro.test.cjs",
+    "skills/sdw-run/scripts/sdw_run.cjs",
+    "skills/sdw-run/scripts/evidence_validator.cjs",
+    "skills/sdw-run/references/orchestrator_protocol.md",
+    "tests/sdw_run_dispatch.test.cjs"
+  ],
+  "changedFiles": [
+    "skills/sdw-run/scripts/dag_planner.cjs",
+    "tests/sdw_run.test.cjs",
+    "tests/sdw_dag_micro.test.cjs",
+    "skills/sdw-run/scripts/sdw_run.cjs",
+    "skills/sdw-run/scripts/evidence_validator.cjs",
+    "skills/sdw-run/references/orchestrator_protocol.md",
+    "tests/sdw_run_dispatch.test.cjs"
+  ],
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "classifier-touchpoint-threshold-overtrigger",
+      "status": "fixed",
+      "locations": [
+        "skills/sdw-run/scripts/dag_planner.cjs:109",
+        "tests/sdw_run.test.cjs:116",
+        "tests/sdw_dag_micro.test.cjs:156"
+      ],
+      "summary": "Touchpoint escalation now requires acs.length >= 7 (was > 5); deviation comment removed. Legacy 6-AC multi-touchpoint fixture gained a seventh criterion so it exercises the complex path under the corrected threshold, and the AC6 micro test now pins 6 ACs + 3 touchpoints = standard."
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "complex-unit-count-below-minimum",
+      "status": "fixed",
+      "locations": [
+        "skills/sdw-run/scripts/dag_planner.cjs:221",
+        "tests/sdw_dag_micro.test.cjs:199"
+      ],
+      "summary": "unitCount is now Math.max(3, acUnitCount, fileUnitCount), clamped before the >5 cap check (26 ACs still refused with tasks-needed=6). AC9 micro test now covers touchpoint-complex with 7 criteria/0 files, 7 criteria/3 files, and 10 criteria, each expecting 3 units."
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "evidence-ac-fence-allows-out-of-assigned-scope",
+      "status": "fixed",
+      "locations": [
+        "skills/sdw-run/scripts/sdw_run.cjs:3699",
+        "skills/sdw-run/scripts/evidence_validator.cjs:125",
+        "skills/sdw-run/references/orchestrator_protocol.md:165",
+        "tests/sdw_run_dispatch.test.cjs:72"
+      ],
+      "summary": "cmdTaskFinish no longer unions completed tasks' coveredAcs into assignedAcIds; only the dispatched task's own assigned ACs are claimable. evidence_validator treats an explicit empty assignedAcIds array as an empty fence (rejects every claim); only undefined legacy callers skip the fence. orchestrator_protocol dropped the completed re-cite parenthetical. Dispatch helper now claims the target task's own coveredAcs instead of dagTasks[0]'s for every task."
+    },
+    {
+      "id": "CR-004",
+      "defectClass": "complex-file-slice-remainder-not-to-last-unit",
+      "status": "fixed",
+      "locations": [
+        "skills/sdw-run/scripts/dag_planner.cjs:255",
+        "tests/sdw_dag_micro.test.cjs:228"
+      ],
+      "summary": "Production files are sliced in blueprint order with an advancing offset: each unit takes min(3, max(1, remaining - unitsLeftAfterThis)) files, so slices stay <=3, the remainder lands in the last unit, and no trailing unit is empty while files remain. AC11 micro test now pins 11 criteria/6 files as 3,2,1 and 25 criteria/7 files as 3,1,1,1,1."
+    },
+    {
+      "id": "CR-005",
+      "defectClass": "segregated-disjointness-ignores-shared-test-files",
+      "status": "fixed",
+      "severity": "info",
+      "locations": [
+        "skills/sdw-run/scripts/dag_planner.cjs:373"
+      ],
+      "summary": "Trivial within scope: added a task-level taskFileDisjointness record computed over every task's targetFiles (including segregated test-author tasks sharing test files) alongside the existing unit production fileDisjointness, which is unchanged. Verified: segregated 11-AC plan with 6 prod files + 1 test file reports unit disjoint=true and task disjoint=false with test-test overlapping pairs."
+    }
+  ],
+  "verification": {
+    "passed": true,
+    "nodeVersion": "v22.23.5",
+    "commands": [
+      {
+        "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; node --test tests/sdw_dag_micro.test.cjs",
+        "result": "pass",
+        "tests": 13,
+        "pass": 13,
+        "fail": 0,
+        "skipped": 0
+      },
+      {
+        "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; node --test tests/sdw_dag_workflows.test.cjs",
+        "result": "pass",
+        "tests": 14,
+        "pass": 14,
+        "fail": 0,
+        "skipped": 0
+      },
+      {
+        "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; node --test tests/sdw_run.test.cjs",
+        "result": "pass",
+        "tests": 17,
+        "pass": 17,
+        "fail": 0,
+        "skipped": 0
+      },
+      {
+        "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; node --test tests/sdw_run_dispatch.test.cjs",
+        "result": "pass",
+        "tests": 16,
+        "pass": 16,
+        "fail": 0,
+        "skipped": 0
+      },
+      {
+        "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; node --test tests/sdw_branch_worktree.test.cjs",
+        "result": "pass",
+        "tests": 17,
+        "pass": 17,
+        "fail": 0,
+        "skipped": 0
+      },
+      {
+        "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; npm test",
+        "result": "pass",
+        "tests": 935,
+        "pass": 934,
+        "fail": 0,
+        "skipped": 1,
+        "cancelled": 0
+      },
+      {
+        "command": "direct planner/validator reproduction (node -e)",
+        "result": "pass",
+        "details": "6 ACs + 3 touchpoints = standard; 7 ACs + 3 touchpoints = complex with 3 units at 0 files; 10 ACs touchpoint-complex = 3 units; 26 ACs refused cap-exceeded tasks-needed=6; 11 ACs/6 files slices 3,2,1; 25 ACs/7 files slices 3,1,1,1,1; empty assignedAcIds fence rejects AC1 claim; undefined legacy caller still skips fence; foreign AC rejected against assigned set."
+      }
+    ]
+  },
+  "summary": "CR-001 to CR-004 fixed surgically within the envelope; CR-005 (info) addressed trivially with an alongside task-level disjointness record. Full suite under Node v22.23.5: 935 tests, 934 pass, 1 skipped, 0 fail. No commit made; orchestrator submits via review fix-finish."
+}

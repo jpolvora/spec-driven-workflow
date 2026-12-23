@@ -1,0 +1,36 @@
+{
+  "score": 10,
+  "verdicts": [
+    {
+      "id": "AC1",
+      "verdict": "verified",
+      "evidence": "skills/sdw-spec/scripts/spec_creator.cjs:109 synthesizeCanonicalSpec() now renders complete structured remote content via options.remoteIssue/hasStructuredRemoteContent with pinned AREA1_HEADING/AREA2_HEADING (lines 233, 249) and numbered normative EARS criteria in Part 2 (line 186); createRemoteIssue() at line 871 calls synthesizeCanonicalSpec() directly (line 875) and no buildRemoteIssueBody parallel builder remains; no new issue/spec template file is added, and the existing validate_spec.cjs dualLayerFindings/validate authoring path still gates the body."
+    },
+    {
+      "id": "AC2",
+      "verdict": "verified",
+      "evidence": "skills/sdw-spec/scripts/spec_creator.cjs:844 assertValidDualLayerIssueBody() runs dualLayerFindings(body, 'authoring') and full validate(body, {mode:'authoring'}) for frontmatter bodies before provider resolution/createWorkItem; line 889 invokes it before any provider call. Tests in tests/sdw_spec_dual_layer_workflows.test.cjs verify area-malformed and area-missing refusals occur with zero createWorkItem calls and read-only input."
+    },
+    {
+      "id": "AC3",
+      "verdict": "verified",
+      "evidence": "skills/sdw-spec/scripts/spec_creator.cjs:954 dualLayerImportContent() preserves an authored dual-layer body verbatim behind the normal import frontmatter envelope; importRemoteSpec() line 1066 selects it for preservable bodies and preserves Part 1 prose plus Part 2 AC count/order/wording. tests/sdw_spec_issue_roundtrip.test.cjs asserts authoring validation passes, including a remediation case importing a body created through the shared structured create path."
+    },
+    {
+      "id": "AC4",
+      "verdict": "verified",
+      "evidence": "skills/sdw-spec/scripts/providers/base.cjs:37 declares createWorkItem() with named not-implemented failure; providers/github.cjs:111 and providers/ado.cjs:118 implement it returning normalized {id,title,url,state}; scm_provider_contract.cjs:34,52,74 refuse none/unsupported providers with named reasons. tests/sdw_scm_provider.test.cjs passes the GitHub/ADO argv, normalized result, and none/unsupported refusal assertions."
+    },
+    {
+      "id": "AC5",
+      "verdict": "verified",
+      "evidence": "skills/sdw-router/scripts/sdw_router.cjs:289 isRunOrBatchActive() scans run/batch state read-only; line 477 applyActiveScmAuthoringDefault() routes active+configured+authenticated authoring through createScmIssueViaSpecCli() (line 421) to sdw_spec.cjs issue create, returning the normalized id/url/issueUrl. tests/sdw_router_issue_default.test.cjs asserts the remote issue is created via CLI, the URL is reported, and git status/branch/specs registry stay byte-identical."
+    }
+  ],
+  "qualitativeFindings": {
+    "quality": "All five acceptance criteria are satisfied and the 78 targeted tests pass on Node 22.23.5. The remediation removed the parallel buildRemoteIssueBody builder; createRemoteIssue() now renders through synthesizeCanonicalSpec() and validates through the existing dual-layer validator before any provider call. Default synthesizeCanonicalSpec() output is unchanged because the new structured branch only engages on remoteIssue/structured keys.",
+    "simplicity": "The structured branch inside synthesizeCanonicalSpec() is large (~190 lines) and duplicates static boilerplate from the default scaffold template literal. It is a maintainability concern and candidate for future extraction, but it does not introduce a new template artifact or parallel validator, so AC1 passes.",
+    "performance": "Router issue creation delegates through a node subprocess with a temp JSON input cleaned up in finally; heavier than an in-process call but acceptable for an interactive issue-create operation. State detection and validation are read-only; no workspace writes observed."
+  },
+  "notes": "Verified against the actual current working tree and test execution because the embedded judge diff predates the uncommitted round-2 remediation. Score 10 = round(5/5 * 10). No blocking findings."
+}

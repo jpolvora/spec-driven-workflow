@@ -1,0 +1,41 @@
+{
+  "taskId": "task-turbo",
+  "status": "success",
+  "acIds": ["AC1","AC2","AC3","AC4","AC5","AC6","AC7","AC8"],
+  "filesChanged": [
+    "skills/sdw-run/scripts/dag_planner.cjs",
+    "skills/sdw-run/scripts/evidence_validator.cjs",
+    "skills/sdw-run/scripts/sdw_run.cjs",
+    "skills/sdw-run/scripts/implementation_runner.cjs",
+    "skills/sdw-run/templates/evidence-notes.md",
+    "skills/sdw-run/references/orchestrator_protocol.md",
+    "tests/sdw_run_prompt_templates.test.cjs"
+  ],
+  "acEvidence": {
+    "AC1": "skills/sdw-run/scripts/dag_planner.cjs::extractSpecReferencedTargetFiles",
+    "AC2": "tests/sdw_dag_spec_named_target_files.test.cjs::AC1 regression (PR150 thread A)",
+    "AC3": "skills/sdw-run/scripts/evidence_validator.cjs::validateWriteSet",
+    "AC4": "skills/sdw-run/scripts/evidence_validator.cjs::validateWriteSet",
+    "AC5": "skills/sdw-run/scripts/evidence_validator.cjs::validateWriteSet",
+    "AC6": "skills/sdw-run/scripts/sdw_run.cjs::cmdTaskFinish",
+    "AC7": "tests/sdw_00169_task_write_set.test.cjs",
+    "AC8": "package.json::npm test"
+  },
+  "exactFileWaivers": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "dag + 00169 + evidence schema + implementation",
+      "status": "passed",
+      "command": "node --test tests/sdw_dag_spec_named_target_files.test.cjs tests/sdw_dag_target_files.test.cjs tests/sdw_dag_ordered_steps.test.cjs tests/sdw_00169_task_write_set.test.cjs tests/sdw_00169_write_set_coverage.test.cjs tests/sdw_run_evidence_schema.test.cjs tests/sdw_run_implementation.test.cjs",
+      "result": "exit 0, all passed"
+    },
+    {
+      "name": "full suite",
+      "status": "passed",
+      "command": "npm test",
+      "result": "exit 0, 2460 tests, 2455 passed, 0 failed, 1 skipped"
+    }
+  ],
+  "summary": "Widened DAG target-file derivation to scan normative sections, added bounded write-set extensions at task finish, documented the field, and kept the full suite green."
+}

@@ -1,0 +1,30 @@
+{
+  "passed": false,
+  "blockingCount": 1,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "invented-target-file-from-ambiguous-doc-basename",
+      "file": "skills/sdw-run/scripts/dag_planner.cjs",
+      "line": 101,
+      "evidence": "extractSpecNamedTargetFiles coerces every bare `.md` token found in an acceptance criterion into a root-relative target file with no existence check and no resolution against the real location of the file. The function is then unioned into defaultTargetFiles unconditionally (dag_planner.cjs:195-198), so impossible or duplicated paths enter the task file fence. Reproduced against committed specifications: `generateDagPlan` for `.sdw/specs/00041-us-20-versioned-spec-files-for-creation.md` yields impl targetFiles `..., 000NN-v01-slug.md, spec_standard.md`, where `000NN-v01-slug.md` is a template placeholder that exists nowhere and `spec_standard.md` duplicates the real `skills/sdw-spec/references/spec_standard.md` (that real path is already in the same fence). Same run for `.sdw/specs/00042-us-18-reduce-repeated-full-test-suite-r.md` yields `orchestrator_protocol.md` at repo root (real file is `skills/sdw-run/references/orchestrator_protocol.md`) plus `AGENTS.md`, although that AC states the rule shall NOT be duplicated in `AGENTS.md` ('shall document ... in the `orchestrator_protocol.md` Step 4 verification section and shall not duplicate it in `AGENTS.md`'). This re-introduces the invented-target defect class that spec 00069 and tests/sdw_dag_target_files.test.cjs exist to prevent, and a worker following the fence can create spurious root-level duplicates such as `SKILL.md` (see spec 00022 AC7, spec 00050 AC14) instead of editing the intended nested file. The new test file only asserts that named root docs are added (AGENTS.md, README.md); it never asserts that a non-existent or ambiguous basename is refused, so the regression is untested.",
+      "suggestedFix": "-function extractSpecNamedTargetFiles(specContent) {\n+function extractSpecNamedTargetFiles(specContent, targetRoot) {\n   const text = String(specContent || '');\n   const files = new Set(specGrilling.extractTargetFiles(text));\n   for (const ac of parseAcceptanceCriteria(text)) {\n     for (const match of ac.text.matchAll(/`([^`\\n]+)`/g)) {\n       for (const token of match[1].trim().split(/\\s+/)) {\n         const candidate = token.replace(/^[(\\\"'`\\[]+/, '').replace(/[)\\\"'`\\],.;:]+$/, '');\n-        if (/^[A-Za-z0-9][A-Za-z0-9._-]*\\.md$/i.test(candidate)) files.add(candidate);\n+        // A bare `.md` name is ambiguous: it only names a root doc when that\n+        // doc exists. New docs still arrive through the `New files` declaration.\n+        if (/^[A-Za-z0-9][A-Za-z0-9._-]*\\.md$/i.test(candidate)\n+          && fs.existsSync(path.join(targetRoot, candidate))) files.add(candidate);\n       }\n     }\n   }\n   return [...files];\n }\n@@ generateDagPlan\n-  const specNamedFiles = extractSpecNamedTargetFiles(specContent || '');\n+  const specNamedFiles = extractSpecNamedTargetFiles(specContent || '', targetRoot);\n\nAdd to tests/sdw_dag_spec_named_target_files.test.cjs a negative case asserting a non-existent bare basename (e.g. `SKILL.md` in an AC while the real file is `skills/x/SKILL.md`) and a placeholder such as `000NN-v01-slug.md` are NOT added to targetFiles.",
+      "otherLocations": [
+        "skills/sdw-run/scripts/dag_planner.cjs:195",
+        "tests/sdw_dag_spec_named_target_files.test.cjs:160"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "missing-negative-test-for-ambiguous-doc-token",
+      "file": "tests/sdw_dag_spec_named_target_files.test.cjs",
+      "line": 160,
+      "evidence": "The negative test is named 'no documentation AC invents no documentation targets' but it only covers the case where no `.md` token appears in any AC. It never exercises the case the production change actually introduces: a `.md` token appears in an AC but does not identify an existing root document (ambiguous basename or placeholder). Consequently the test suite passes while the planner emits non-existent root targets for real specifications (00041, 00042, 00022, 00050).",
+      "suggestedFix": "+test('AC1 negative: an ambiguous or placeholder doc token is not planned as a root target', () => {\n+  const content = buildSpec([\n+    \"- AC1: The system shall add `fetchGroupParticipants` in `chatbots/evolutionService.js`.\",\n+    \"- AC2: The system shall enforce the `SKILL.md` budget and write `000NN-v01-slug.md` on versioning.\"\n+  ]);\n+  const plan = dagPlanner.generateDagPlan(content, {\n+    slug: SLUG,\n+    blueprint: { targetFiles: HEURISTIC_FILES.slice() },\n+    targetRoot: REPO_ROOT,\n+    segregateTests: false\n+  });\n+  const files = implTargetFiles(plan);\n+  assert.ok(!files.includes('SKILL.md'), 'ambiguous basename is not a root target');\n+  assert.ok(!files.includes('000NN-v01-slug.md'), 'placeholder is not a root target');\n+});",
+      "otherLocations": [],
+      "severity": "info"
+    }
+  ],
+  "summary": "Diff delivers the spec-named target-file union and the doc-AC documentation targets, with a focused new test file and passing full suite (1010 pass / 1 skipped). One blocking defect: the documentation-file heuristic accepts any bare `.md` token in an AC and adds it as a repo-root target without resolving it against the real file, so committed specs produce impossible targets (`000NN-v01-slug.md`, `spec_standard.md`, `orchestrator_protocol.md`, `SKILL.md`) and one AC that forbids touching `AGENTS.md` nevertheless fences it. Restrict bare `.md` candidates to existing root docs (or a proper path/existence resolution) and add the matching negative test. Spec status/index updates are consistent with Step 6; no other scope, style, or dependency issues found (CommonJS, Node standard library only)."
+}

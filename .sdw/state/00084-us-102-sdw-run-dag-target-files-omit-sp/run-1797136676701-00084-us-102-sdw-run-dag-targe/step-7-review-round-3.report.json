@@ -1,0 +1,58 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "whole-spec-text-union-fences-out-of-scope-and-nonexistent-paths",
+      "file": "skills/sdw-run/scripts/dag_planner.cjs",
+      "line": 96,
+      "evidence": "extractSpecNamedTargetFiles starts from specGrilling.extractTargetFiles(text), which scans the entire specification, including Evidence, Out of Scope, Assumptions, examples and fenced code blocks, and adds every slash-looking token with no existence check. The union at dag_planner.cjs:206-209 therefore grants fence permission for paths the specification never requires touching. Empirically, with a minimal blueprint (['skills/sdw-run/scripts/dag_planner.cjs']) and targetRoot at the repo: .sdw/specs/00084-us-102-sdw-run-dag-target-files-omit-sp.md fences 'chatbots/responder.js', 'chatbots/prompt.js', 'chatbots/index.js' (quoted only as foreign-repo evidence; none exist here); 00083 fences 'tests/test_x.js'; 00102 fences 'test/web-dashboard.test.mjs'; 00108 fences the fragment '.sdw/state/run-1797124825508-00100-us-130-sdw-run-step-8-ca.state.json#steps.8.output'. This is the over-inclusive mirror of the bucket guard at dag_planner.cjs:70-72, which refuses a plan when a named file does not exist. The spec's own suggested fix scopes the union to 'file paths explicitly named in the spec requirements/ACs'.",
+      "suggestedFix": "Optional (design is documented in orchestrator_protocol.md:148): restrict the production union to the Requirements/Acceptance Criteria sections and skip candidates that do not exist and are not declared under `New files`.\n-  const files = new Set(specGrilling.extractTargetFiles(text));\n+  const files = new Set(specGrilling.extractTargetFiles(requirementsAndAcsText(text)));",
+      "otherLocations": [
+        "skills/sdw-run/scripts/dag_planner.cjs:206-209",
+        "skills/sdw-run/references/orchestrator_protocol.md:148"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "root-doc-fenced-on-contextual-mention-without-update-mandate",
+      "file": "skills/sdw-run/scripts/dag_planner.cjs",
+      "line": 104,
+      "evidence": "The doc-AC rule accepts an existing repo-root `*.md` file whenever a criterion names it and the preceding clause contains no negation word. It never checks that the criterion mandates an update, although the code comment and orchestrator_protocol.md:148 both say the file is planned because the criterion does not prohibit updating it. Against the committed corpus, .sdw/specs/00003-sdw-router-skill.md AC2 ('When a consumer project references the router from its `AGENTS.md` instructions, the system shall activate with a minimal context budget') adds AGENTS.md to the implementation fence although the criterion requires no edit to it. The negation guard itself works: 00042 AC5, 00043 AC4, 00044 AC4 and 00045 AC9 are all correctly skipped, so the round-2 CR-001 defect is fixed.",
+      "suggestedFix": "Optional: require an update verb (update, document, add, record, refresh, name) between the clause start and the token, mirroring the existing negation check in isProhibitedByClause.",
+      "otherLocations": [
+        "skills/sdw-run/scripts/dag_planner.cjs:114-117"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "spec-named-union-inflates-production-budget-to-cap-refusal",
+      "file": "skills/sdw-run/scripts/dag_planner.cjs",
+      "line": 206,
+      "evidence": "The union runs before decomposition, so every spec-named path counts toward the spec 00097 five-unit cap (dag_planner.cjs:251-252, 262-284). Re-measured this round with a one-file blueprint: .sdw/specs/00070-rename-sdw-orch-to-sdw-run.md (14 ACs, complex), 00086-skill-evals.md (13 ACs) and 00087-repair-skill-eval-gate.md (9 ACs) now return refused=true reason=cap-exceeded and dispatch no task, where the old resolution (max(3, ceil(ACs/5), ceil(blueprintFiles/3)) = 3 units) planned them. At standard level the same union is not capped but is unbounded: 00106-us-142 raises a one-file blueprint to 23 implementation target files. The consequence is recorded in orchestrator_protocol.md:149 (round-2 CR-003, non-blocking), so this is a known, documented trade-off rather than an unmet acceptance criterion.",
+      "suggestedFix": "Optional follow-up outside this spec: exclude spec-named documentation files from the fileUnitCount production budget, or record the refusal reason in the split proposal so the author sees which named docs pushed it over the cap.",
+      "otherLocations": [
+        "skills/sdw-run/scripts/dag_planner.cjs:251-252",
+        "skills/sdw-run/scripts/dag_planner.cjs:262-284",
+        "skills/sdw-run/references/orchestrator_protocol.md:149"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-004",
+      "defectClass": "test-coverage-gap-on-refusal-and-mention-only-doc",
+      "file": "tests/sdw_dag_spec_named_target_files.test.cjs",
+      "line": 181,
+      "evidence": "The 'ambiguous or placeholder doc token' test asserts only that the two tokens are absent; it omits the `assert.ok(!plan.refused)` guard every sibling test carries, so a future refusal in that path would pass silently. No test covers the CR-002 case either: a criterion that mentions an existing root doc without requiring an update (spec 00003 AC2 shape) should either add it deliberately or not, and the current suite does not pin the choice.",
+      "suggestedFix": "+  const plan = dagPlanner.generateDagPlan(content, {\n+    slug: SLUG,\n+    blueprint: { targetFiles: HEURISTIC_FILES.slice() },\n+    targetRoot: REPO_ROOT,\n+    segregateTests: false\n+  });\n+  assert.ok(!plan.refused);\n   const files = implTargetFiles(plan);",
+      "otherLocations": [
+        "tests/sdw_dag_spec_named_target_files.test.cjs:197"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Round-2 fixes verified and correct. isProhibitedByClause (dag_planner.cjs:114-117) excludes root docs named inside prohibiting clauses: spec 00042 AC5, 00043 AC4, 00044 AC4 and 00045 AC9 all skip AGENTS.md, while the four legitimate doc ACs in 00003, 00050, 00070 and 00091 still add it; the added regression test at tests/sdw_dag_spec_named_target_files.test.cjs:197 passes. The documented union in orchestrator_protocol.md:148-149 matches the shipped code path and closes round-2 CR-002. Verification under pinned Node 22.23.5: new suite 8/8 pass; full `npm test` 1012 pass, 1 skipped, 0 fail; validate_spec.cjs --mode=authoring PASS (1 ACs); sdw-rules doctor PASS (15 skills, 0 violations); working tree clean, no unowned files touched. AC1 is satisfied: spec-named production paths and AC-named root documentation files now enter the Step 3 fence across the blueprint, explicit-target, fallback-bucket and pathless branches, and the test-author fence stays free of production and documentation files. No blocking findings. Four informational notes remain: the union also imports evidence/example/out-of-scope paths and nonexistent paths (CR-001), root docs can be fenced on a contextual mention alone (CR-002), the union inflates the production-file budget so three complex corpus specs now refuse with cap-exceeded and 00106 reaches 23 target files (CR-003, documented round-2 trade-off), and one test lacks the not-refused guard while the mention-only shape is untested (CR-004). Scope, style, and product guarantees hold: CommonJS, Node standard library only, no new dependency, no speculative abstraction, only the four delivery files plus spec/index changed."
+}

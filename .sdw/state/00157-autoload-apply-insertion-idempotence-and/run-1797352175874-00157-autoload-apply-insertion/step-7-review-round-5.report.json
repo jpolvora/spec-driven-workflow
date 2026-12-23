@@ -1,0 +1,6 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "findings": [],
+  "summary": "Round 4 CR-001 verified fixed in both readlink joins (isRealPathInside and resolveDanglingInsideTarget resolve the target against realpathSync(dirname(link))). Exact repro (root/a -> outside/deep, outside/deep/l -> ../docs, --file a/l/new.md): exit 1 with 'outside root', root/docs/new.md still 'KEEP\\n', outside/docs absent (nothing written outside). 10/10 targeted probes passed: exact escape refused; chained relative escape refused; dangling and existing final symlink escapes refused; symlink loop refused; inside relative, interior chained relative, chained dangling, and symlink-parent update/idempotence cases succeeded at physical targets. Full tests/sdw_config.test.cjs: 66/66 pass under Node 22.23.5 with NODE_TEST_CONTEXT unset. Spec validation PASS (3 ACs); sdw-rules doctor PASS (15 skills). No new findings."
+}

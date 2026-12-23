@@ -1,0 +1,20 @@
+{
+  "modifiedFiles": [
+    "skills/sdw-memory/scripts/sdw_memory.cjs",
+    "tests/sdw_memory_history_workflows.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-002"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH; unset NODE_TEST_CONTEXT; node /tmp/opencode/sweep8.cjs",
+      "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH; unset NODE_TEST_CONTEXT; node --test tests/sdw_memory_history_workflows.test.cjs tests/sdw_memory_constitution_query.test.cjs tests/sdw_memory_degradation_and_judge_fencing.test.cjs",
+      "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH; unset NODE_TEST_CONTEXT; node --test tests/sdw_memory_history_workflows.test.cjs",
+      "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH; unset NODE_TEST_CONTEXT; npm test",
+      "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH; unset NODE_TEST_CONTEXT; node skills/sdw-rules/scripts/sdw_rules.cjs doctor"
+    ]
+  },
+  "summary": "CR-002 round-8 boundary fixed in redactHistorySecrets only: HISTORY_SENSITIVE_KEY internal separator widened from single \\s to \\s+ (keeping single [_-] / \\u005f / \\u002d) and isSensitiveHistoryKey widened to api(?:\\s+|[_-])?key / access(?:\\s+|[_-])?token so bare, quoted, composite, direct-JSON and JSON-token decoded-pair layers agree on 'api  key' / 'api \\t key' / 'access  token'; assignment separator generalized to HISTORY_SEPARATOR (?:\\s*[:=]){1,3}\\s*>*\\s* (runs ::=, :==, ===, :::, ==:, :=:, =>, :=>, ==>, ::>, spaced ' ::= ' / ' => ' / ' : =:> ') shared by HISTORY_KEY_PREFIX (quoted + composite passes) and the Authorization canonical pass, with both standalone-separator guards made run-aware (?!(?:\\s*[:=>](?:\\s*[:=>])*(?=[\\s\"'\\[\\{]|$))) so regex backtracking to a shorter separator can no longer escape the guard and mangle already-redacted outputs (password::= SEC, password=>\"S\", Authorization::=[\"S\"] stay intact and idempotent on a second pass). Neighboring writers/consumers re-checked: redactJsonStringTokens decoded-pair context via isSensitiveHistoryKey, direct JSON pass and quoted-key shapes via HISTORY_SENSITIVE_KEY, Authorization pass ordering vs quoted/composite passes, bare fallback pass, Bearer / //authority / sk- passes, parseHistoryRecord sole-gate consumption and queryMemory history-hint integration (new regression test writes a history artifact and asserts no sentinel surfaces); prior families stay green (\\uXXXX keys, backslash runs, balanced/unbalanced/multiline composites, quoted-key \"[redacted]\" parseable JSON, KEY= uppercase, same-line siblings, CR-007 colon-mention prose unchanged 'password: [redacted] only here'). Shapes considered: whitespace runs [2 spaces, tab-tab, space-tab-space, space-tab, tab-space, 3 spaces] x separators [:/=/::/:=/::=/===/=>/:=:>/spaced variants] x values [bare, double-quoted, single-quoted, array, object, nested] x layers [plain, quoted-key, JSON pair, JSON-ish ::=/=>, JSON-note decoded] plus multiline string/composite continuations and same-line siblings = probe sweep 6228 cases, 0 leaks, 0 idempotence failures; out-of-scope boundary left unchanged and idempotent, not chased (4+ separator runs e.g. :::: / ====, '->' / '>=' / ':-' separators, api__key/api--key/api._key internal separators, passphrase/private_key/api.key/Bearer-as-key lexicon, fresh-key continuation lines; >= and :=> with embedded spaces covered naturally where the run shape matches). Counts under Node v22.23.5 with NODE_TEST_CONTEXT unset: focused history+constitution+degradation suites 47/47 pass, history workflows alone 22/22 pass (21 prior + 1 new round-8 regression test, add-only), full npm test 1614 tests = 1613 pass / 0 fail / 1 skipped, sdw-rules doctor pass (15 skills, 0 violations); .sdw/config.json test-run side effect restored to HEAD, CHANGELOG.md untouched, no commit/push/PR performed."
+}

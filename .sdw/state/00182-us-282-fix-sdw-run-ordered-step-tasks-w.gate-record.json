@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "gate": "test",
+  "status": "passed",
+  "runId": "run-1797489296797-00182-us-282-fix-sdw-run-order",
+  "specSlug": "00182-us-282-fix-sdw-run-ordered-step-tasks-w",
+  "treeHash": "89bd0e3a5aef1dac184feebe99b0762ac419f8511931996e48ec843b2daa5aef",
+  "head": "5c7c7874dd8df7496b593a5cd07e93cff27a4051",
+  "generatedAt": "2026-12-17T06:52:29.916Z",
+  "evidence": {
+    "scope": "affected",
+    "fallbackReason": "shared-delta",
+    "selected": [],
+    "total": 163,
+    "durationMs": 276618,
+    "selectorMs": 276
+  }
+}

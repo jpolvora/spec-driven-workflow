@@ -1,0 +1,25 @@
+{
+  "modifiedFiles": [
+    "skills/sdw-spec/scripts/spec_creator.cjs",
+    "tests/sdw_spec_import_synthesized_ac.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001",
+    "CR-002",
+    "CR-003",
+    "CR-004"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "node --check skills/sdw-spec/scripts/spec_creator.cjs",
+      "node --check tests/sdw_spec_import_synthesized_ac.test.cjs",
+      "node --test tests/sdw_spec_import_synthesized_ac.test.cjs",
+      "npm test",
+      "node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring .sdw/specs/00131-us-194-sdw-spec-import-synthesized-acce.md",
+      "node /tmp/opencode/corpus_probe_00131.cjs",
+      "node /tmp/opencode/probe_00131.cjs"
+    ]
+  },
+  "summary": "Fixed all four round-2 findings in the spec_creator classifier: base verbs ending in -eed (proceed/succeed/exceed/feed/need/seed/speed/bleed/breed) never count as participles, an unlisted sketch head is now 'ambiguous' unless isNounPhraseResponse proves the noun shape so it takes the quoted scaffold-grilling form instead of a silent ensure wrap, bare negation is no longer a copula (removed from COPULA_OPENERS, 'not' added to LEADING_ADVERBS with a negation-plus-adjective-fragment repair so 'Not applicable' is flagged as a sketch and repaired as an EARS response), the five duplicate lexicon entries were dropped from IMPERATIVE_VERBS, and flaggedSketchResponse normalizes embedded double quotes to single quotes; post-fix re-audit re-checked the sibling producers/consumers of the fix delta: toEarsCriterion (EARS and When/If branches, including the AMBIGUOUS_SCAFFOLD_SUFFIX split so no double suffix is emitted), asShallResponse, isAmbiguousSketchItem, normalizeEarsCriterion, classifySketchItem, isVerbFirstOutcome, isNounPhraseResponse, looksLikeNounPhrase, synthesizeCanonicalSpec's verbatim set, the import fallback criterion, and validate_spec.earsViolation as the downstream gate; the same-class sweep covered unlisted base verbs (mirror/regress/rerun), -ing leads, hyphenated compounds, possessive and '<word> of' noun phrases, negation before a copula ('not be retried', verbatim), negation before a participle ('not supported on Windows', flagged), negation before an unlisted base verb ending in -ive/-al/-ic/-ary ('arrive', 'signal', 'panic', 'vary', deliberately excluded from the fragment suffixes so they stay verb-first), leading-adverb items ('Never leave a half-written spec', imperative), EARS responses verbatim pass-through, and quote-bearing checklist items; corpus probe over 118 spec files / 1267 AC lines shows 11 rewrites (the accepted deterministic noun-phrase repairs), 0 suffix-only changes, and 0 'shall ensure <verb>' outputs."
+}

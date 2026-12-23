@@ -1,0 +1,39 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3"],
+  "filesChanged": ["tests/sdw_00177_judge_review_slim.test.cjs"],
+  "tests": [
+    {
+      "name": "TDD red check: new AC1-AC3 test file fails against current production code",
+      "status": "failed",
+      "command": "node --test tests/sdw_00177_judge_review_slim.test.cjs",
+      "result": "exit 1; 9 tests, 1 pass, 8 fail. Passing: AC1 capped-only prompt guard (capped diff text + truncation marker + uncapped artifact path present, beyond-cap text absent). Failing for the intended reason (gate-reuse guidance absent from prompt/envelope): AC2 reusable gate summary (prompt lacks 'passed' status/scope/duration/selected values), AC2 envelope forwarding of gateReuse descriptor, AC2/AC3 sequence no-full-suite rule on identical tree, AC3 missing-gate, AC3 gate-not-passed, AC3 missing-fingerprint (legacy record), AC3 fingerprint-mismatch, AC3 no-descriptor missing-gate fallback."
+    },
+    {
+      "name": "Syntax check of new test file",
+      "status": "passed",
+      "command": "node --check tests/sdw_00177_judge_review_slim.test.cjs",
+      "result": "exit 0; SYNTAX OK"
+    },
+    {
+      "name": "Neighbor suite: split-judge truncated diff",
+      "status": "passed",
+      "command": "node --test tests/sdw_split_judge_truncated_diff.test.cjs",
+      "result": "exit 0; 33 tests, 33 pass, 0 fail"
+    },
+    {
+      "name": "Neighbor suite: fresh-context judge",
+      "status": "passed",
+      "command": "node --test tests/sdw_fresh_context_judge.test.cjs",
+      "result": "exit 0; 14 tests, 14 pass, 0 fail"
+    },
+    {
+      "name": "Neighbor suite: sdw-run scoring",
+      "status": "passed",
+      "command": "node --test tests/sdw_run_scoring.test.cjs",
+      "result": "exit 0; 9 tests, 9 pass, 0 fail"
+    }
+  ],
+  "summary": "Added tests/sdw_00177_judge_review_slim.test.cjs with AC1 capped-only prompt guard and TDD-red AC2/AC3 gate-reuse tests (descriptor option name: gateReuse; exact fallback reasons missing-gate/gate-not-passed/missing-fingerprint/fingerprint-mismatch). AC1 test passes against current code because the capped-only contract already exists from spec 00119; it is a regression guard, not a red test. AC2/AC3 are red (8 failing tests) and all three cited neighbor suites stay green. AC1 test is green-by-design as a regression guard because capped-only prompt behavior pre-exists (spec 00119); AC2/AC3 tests are TDD-red (8 failing) as required. Host adjudicated."
+}

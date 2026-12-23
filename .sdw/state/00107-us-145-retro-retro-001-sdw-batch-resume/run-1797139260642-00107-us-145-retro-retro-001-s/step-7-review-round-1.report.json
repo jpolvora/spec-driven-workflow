@@ -1,0 +1,32 @@
+{
+  "passed": false,
+  "blockingCount": 1,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "stale-product-documentation",
+      "file": "skills/sdw-batch/SKILL.md",
+      "line": 29,
+      "evidence": "The shipped behavior changed but the product contract still states the old rule. SKILL.md:29 says specs recorded `completed`/`archived` in index.specs.md are skipped (`already_implemented`) before delegation, including on resume, with no open-run exception; batch_queue.cjs:983-999 now delegates an item whose recorded run state is `paused`/`in_progress`/`completed` even when the registry row reads `completed`. The same contradiction exists in skills/sdw-batch/references/batch_protocol.md:88 (\"skips every spec recorded as `completed` or `archived` ... again per item before delegation, so a spec completed since the batch started (or during a resume) is never implemented twice\") and batch_protocol.md:119 (\"Resume skips items that are `completed` or `already_implemented`; neither is delegated again\"), which the new code directly violates for an `already_implemented` item carrying an open run. AGENTS.md section 7 requires references and behavior to stay current in the same change, and these files are agent-consumed contract text, so a future operator or agent reads the opposite of the delivered behavior.",
+      "suggestedFix": "-Specs recorded as `completed` or `archived` in `index.specs.md` are skipped (`already_implemented`) before delegation, including on resume.\n+Specs recorded as `completed` or `archived` in `index.specs.md` are skipped (`already_implemented`) before delegation, including on resume, unless the item records a run whose state is `paused`, `in_progress`, or `completed`: that run is reconciled first and the item is never skipped past delivery.\n\n # batch_protocol.md:88\n-Before an item is delegated, `sdw-batch` reads the specification registry (`{specsDir}/index.specs.md`) and skips every spec recorded as `completed` or `archived`, recording the queue item as `already_implemented` with a `skipReason`.\n+Before an item is delegated, `sdw-batch` reads the specification registry (`{specsDir}/index.specs.md`) and skips every spec recorded as `completed` or `archived` that has no open recorded run, recording the queue item as `already_implemented` with a `skipReason`. An item whose recorded `runId` state is `paused`, `in_progress`, or `completed` is reconciled first (see section 4), because Step 6 writes the registry row to `completed` before Step 8 delivers.\n\n # batch_protocol.md:119\n-- Resume skips items that are `completed` or `already_implemented`; neither is delegated again.\n+- Resume skips items that are `completed`, and `already_implemented` items with no open recorded run; an `already_implemented` item whose recorded run is `paused` or `in_progress` is resumed, and one whose run is already `completed` is reconciled, never skipped past delivery.",
+      "otherLocations": [
+        "skills/sdw-batch/references/batch_protocol.md:88",
+        "skills/sdw-batch/references/batch_protocol.md:119"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "failure-status-masked-by-registry-skip",
+      "file": "skills/sdw-batch/scripts/batch_queue.cjs",
+      "line": 984,
+      "evidence": "`hasOpenRun` treats only `paused`, `in_progress`, and `completed` run states as open. A run that failed after Step 6 (state status `failed`, written by sdw_run.cjs) leaves its registry row already `completed`, so the next `sdw-batch resume` still rewrites the item to `already_implemented`, drops the failure, exits 0, and never reaches Step 8 delivery. This is the same skip-past-delivery class RETRO-001 targets, reached through the `failed` status rather than `paused`; the manifest-level failure signal and its `error` text are lost. Not introduced by this diff, and the specification's expected behavior names only paused/in-progress runs, so it is reported as non-blocking follow-up.",
+      "suggestedFix": "+    const openRunStatuses = ['paused', 'in_progress', 'completed', 'failed'];\n     const hasOpenRun = Boolean(item.runId) && (\n-      (priorRunState && ['paused', 'in_progress', 'completed'].includes(priorRunState.status))\n+      (priorRunState && openRunStatuses.includes(priorRunState.status))\n       || ['in_progress', 'awaiting_implementation', 'awaiting_judgment'].includes(item.status)\n     );",
+      "otherLocations": [
+        "skills/sdw-batch/scripts/batch_queue.cjs:988"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Core fix is sound and empirically verified. batch_queue.cjs:977-999 now computes an open-run flag before applying the already-implemented registry skip, so a paused/in-progress/completed recorded run is resumed or reconciled instead of being marked already_implemented, and the registry skip still applies to items with no open run. Five new tests in tests/sdw_batch_resume_reconcile.test.cjs reproduce the Step 6 -> Step 7 pause -> batch resume sequence and cover re-pause, in_progress, completed-reconcile, no-open-run skip, and unknown batch id; tests/sdw_batch.test.cjs:570-608 was legitimately re-pointed because its old assertion encoded the bug. Verified locally on Node 22.23.5: node --test tests/*.test.cjs -> 1029 pass, 1 skipped, 0 fail; sdw-rules doctor passed (15 skills, 0 violations); audit-spec on 00107 passed. Blocking: product documentation still states the pre-fix rule (SKILL.md:29, batch_protocol.md:88 and :119). Non-blocking: the registry skip still masks a `failed` post-Step-6 run as already_implemented."
+}

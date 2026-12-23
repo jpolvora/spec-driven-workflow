@@ -1,0 +1,47 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "dead-code",
+      "file": "skills/sdw-run/scripts/fault_injection.cjs",
+      "line": 161,
+      "evidence": "Iteration leftovers are declared and deliberately voided instead of removed: `const skippedTop = new Set(['.git', 'node_modules']);` (line 161) is never read and is suppressed with `void skippedTop;` (line 171) right after the filter already inlines the same two names; `runOneFault` keeps `void isoTarget;` (line 254) after the ambiguous-anchor early return; and `loadCatalog(catalogPath, root)` never uses `root`, suppressed with `void root;` (line 353). None of these change behavior, but they are noise that implies an unfinished refactor and would fail any no-unused-vars lint.",
+      "suggestedFix": "-  const skippedTop = new Set(['.git', 'node_modules']);\n   fs.cpSync(root, workDir, {\n...\n-      void skippedTop;\n       return true;\n...\n-      void isoTarget;\n       return base;\n...\n-function loadCatalog(catalogPath, root) {\n+function loadCatalog(catalogPath) {",
+      "otherLocations": [
+        "skills/sdw-run/scripts/fault_injection.cjs:171",
+        "skills/sdw-run/scripts/fault_injection.cjs:254",
+        "skills/sdw-run/scripts/fault_injection.cjs:333"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "undocumented-input-schema-aliases",
+      "file": "skills/sdw-run/scripts/fault_injection.cjs",
+      "line": 124,
+      "evidence": "`normalizeFault` accepts undocumented aliases for every required field: `file || path || target`, `anchor ?? match ?? search`, `replacement ?? replace ?? mutation`, and `testCommand || test_command || command || test`. The CLI help (lines 21-22), `skills/sdw-run/SKILL.md` (Standalone Tools bullet), and `orchestrator_protocol.md` all pin the exact contract `id/file/anchor/replacement/testCommand`, and no catalog or test exercises an alias. Practical effect: a catalog that mistypes `anchor` as `match` or `testCommand` as `test` is silently accepted instead of failing closed with exit 2, so the input contract is asymmetric with the strict fail-closed edges the feature advertises (a typo in any other spelling is rejected).",
+      "suggestedFix": "-    file: f.file || f.path || f.target || null,\n-    anchor: f.anchor !== undefined ? f.anchor : (f.match !== undefined ? f.match : f.search),\n-    replacement: f.replacement !== undefined ? f.replacement : (f.replace !== undefined ? f.replace : f.mutation),\n-    testCommand: f.testCommand || f.test_command || f.command || f.test || null,\n-    expectTest: f.expectTest || f.expect_test || f.expectedTest || null,\n-    requirement: f.requirement || null,\n-    timeoutMs: f.timeoutMs || f.timeout_ms || null\n+    file: f.file || null,\n+    anchor: f.anchor,\n+    replacement: f.replacement,\n+    testCommand: f.testCommand || null,\n+    expectTest: f.expectTest || null,\n+    requirement: f.requirement || null,\n+    timeoutMs: f.timeoutMs || null",
+      "otherLocations": [
+        "skills/sdw-run/scripts/fault_injection.cjs:125",
+        "skills/sdw-run/scripts/fault_injection.cjs:126",
+        "skills/sdw-run/scripts/fault_injection.cjs:127"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "cli-help-omits-requirement-field",
+      "file": "skills/sdw-run/scripts/fault_injection.cjs",
+      "line": 21,
+      "evidence": "The CLI HELP still documents only `id, file, anchor, replacement, testCommand, and optionally expectTest / timeoutMs`, but AC5 depends on the per-fault `requirement` field, which the script reads (`normalizeFault`, line 129) and echoes as `UNVERIFIED: requirement unverified: <requirement>`. `skills/sdw-run/SKILL.md` and `orchestrator_protocol.md` list `requirement`, so the CLI anchor is the only surface that omits it. A user reading `--help` cannot discover how to make the console/report name the requirement.",
+      "suggestedFix": "-replacement, testCommand, and optionally expectTest / timeoutMs.\n+replacement, testCommand, and optionally expectTest / timeoutMs /\n+requirement (named as unverified when the fault is undetected).",
+      "otherLocations": [
+        "skills/sdw-run/scripts/fault_injection.cjs:129"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Approved: 0 blocking findings. Round-1 blockers are fixed and verified under Node 22.23.5. CR-001: module-resolution failures in the isolated copy are now `undetected` (fault_injection.cjs:282-289), regression test tests/sdw_fault_injection.test.cjs:308 passes. CR-002: the fault-injection bullet now sits under `## Standalone Tools` (skills/sdw-run/SKILL.md:38-40), the direct CLI anchor is named, and the published docs/index.html island matches (governance CR-002 test passes). CR-003/CR-004/CR-005 are also fixed (nested `npm test` replaced by wiring + doctor assertions; literal `() => replacement` replacer and `idx + 1` overlap counting with new tests; `faultEntries`/`summaryCounts` read only `report.faults`/`report.summary`). Verified: `node skills/sdw-rules/scripts/sdw_rules.cjs doctor` exits 0 (15 skills, 0 violations); focused suites pass (19/19 and 8/8) including the AC6 dogfood case (4/4 faults detected with named failures, `restored: true`); full `npm test` exits 0 (1102 pass, 1 skipped of 1103) and leaves `git status` clean; all four .sdw/faults.json anchors occur exactly once. The three remaining findings are informational cleanup only. AC9's PR-description obligation (explicit non-revival list) is a Step 8 delivery-time requirement that cannot be verified from the repository; the spec, SKILL.md, FEATURES.md, and orchestrator_protocol.md all carry the list, so it must be copied into the PR body when shipping."
+}

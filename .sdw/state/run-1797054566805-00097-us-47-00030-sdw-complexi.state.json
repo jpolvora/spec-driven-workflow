@@ -1,0 +1,1683 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797054566805-00097-us-47-00030-sdw-complexi",
+  "specSlug": "00097-us-47-00030-sdw-complexity-gated-dag-pl",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00097-us-47-00030-sdw-complexity-gated-dag-pl.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-12T05:49:27.496Z",
+  "updatedAt": "2026-12-12T06:26:54.007Z",
+  "baseCommit": "0432e195582f8bec10f4d3e1924bd5497d075879",
+  "refineMode": false,
+  "deliveryCommitCreated": true,
+  "branch": "feature/00097-us-47-00030-sdw-complexity-gated-dag-pl",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00097-us-47-00030-sdw-complexity-gated-dag-pl",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "skipped",
+    "reason": "pull request not observed as MERGED",
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-12T06:26:53.904Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "454703260ec6f8ff728684151eb9e37c9aaad3a4",
+  "reviewCommit": "224590f88b5c6c6e33f8a1058515e361ea27163c",
+  "score": 9,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "00097-us-47-00030-sdw-complexity-gated-dag-pl — Test Authoring (Core Logic & Foundation)",
+      "description": "Author failing tests strictly asserting core logic acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4",
+        "AC5",
+        "AC6",
+        "AC7",
+        "AC8",
+        "AC9",
+        "AC10",
+        "AC11",
+        "AC12",
+        "AC13"
+      ],
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_dag_micro.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Small tasks buy a smaller worker context per dispatch, evidence mapped to a narrow criterion set, and cheaper recovery through `task abandon`. They cost orchestrator turns. Gating task count on classified complexity keeps the fast path fast while making the fan-out path explicit and bounded. Capping at five bounds dispatch rounds; refusing beyond five enforces the one-feature-per-spec rule instead of recreating coarse tasks through merging. Recording parallelizability without executing in parallel keeps spec 00028 intact while leaving the dependency data a future parallel executor can consume. Grouping stays deterministic: acceptance criteria in declaration order, target files in blueprint order, so the same spec always yields the same DAG.",
+      "testPlan": "Cap overflow: a specification needing six tasks at cap five exits non-zero, names the cap, and emits a two-spec split proposal; no plan is written.",
+      "contextPrompt": "You are authoring tests for Task 1 (Core Logic) of \"00097-us-47-00030-sdw-complexity-gated-dag-pl\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall classify every refined specification as low, standard, or complex complexity.\n- AC2: When the classifier runs, the system shall consume declared acceptance criteria plus Step 2 blueprint target files.\n- AC3: If the acceptance count is four or fewer, then the system shall assign low complexity.\n- AC4: If the acceptance count is between five and ten, then the system shall assign standard complexity.\n- AC5: If the acceptance count exceeds ten, then the system shall assign complex complexity.\n- AC6: If touchpoints reach three while acceptance count reaches seven, then the system shall assign complex complexity.\n- AC7: When complexity is low, the system shall emit exactly one execution unit for subagent dispatch (one task, or one test-author plus one implementation task when test segregation is enabled).\n- AC8: When complexity is standard, the system shall emit exactly two execution units using the foundation-plus-integration split (each unit is one task, or one test-author plus one implementation task when test segregation is enabled).\n- AC9: When complexity is complex, the system shall emit between three and five execution units.\n- AC10: When complexity is complex, the system shall order acceptance criteria by declaration order with at most five per execution unit.\n- AC11: When complexity is complex, the system shall slice production target files by blueprint order with at most three per execution unit, assigning any remainder to the last unit.\n- AC12: The system shall assign every acceptance criterion to exactly one execution unit.\n- AC13: If decomposition needs more than five execution units, then the system shall refuse the plan with a non-zero exit.\n\nArchitectural Approach:\nSmall tasks buy a smaller worker context per dispatch, evidence mapped to a narrow criterion set, and cheaper recovery through `task abandon`. They cost orchestrator turns. Gating task count on classified complexity keeps the fast path fast while making the fan-out path explicit and bounded. Capping at five bounds dispatch rounds; refusing beyond five enforces the one-feature-per-spec rule instead of recreating coarse tasks through merging. Recording parallelizability without executing in parallel keeps spec 00028 intact while leaving the dependency data a future parallel executor can consume. Grouping stays deterministic: acceptance criteria in declaration order, target files in blueprint order, so the same spec always yields the same DAG.\n\nTest Plan:\nCap overflow: a specification needing six tasks at cap five exits non-zero, names the cap, and emits a two-spec split proposal; no plan is written."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "00097-us-47-00030-sdw-complexity-gated-dag-pl — Core Logic & Foundation",
+      "description": "Implement core modules, state management, and baseline logic to satisfy test suite without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4",
+        "AC5",
+        "AC6",
+        "AC7",
+        "AC8",
+        "AC9",
+        "AC10",
+        "AC11",
+        "AC12",
+        "AC13"
+      ],
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-orch/scripts/dag_planner.cjs",
+        "skills/sdw-orch/scripts/sdw_orch.cjs",
+        "skills/sdw-orch/scripts/implementation_runner.cjs",
+        "skills/sdw-config/scripts/sdw_config.cjs",
+        ".sdw/config.schema.json",
+        "skills/sdw-orch/SKILL.md",
+        "references/orchestrator_protocol.md",
+        "skills/sdw-config/references/config_spec.md",
+        ".sdw/config.json",
+        "skills/sdw-spec/scripts/sdw_spec.cjs",
+        "skills/sdw-spec/scripts/validate_spec.cjs",
+        ".sdw/specs/00030-sdw-micro-task-dag-planning.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Small tasks buy a smaller worker context per dispatch, evidence mapped to a narrow criterion set, and cheaper recovery through `task abandon`. They cost orchestrator turns. Gating task count on classified complexity keeps the fast path fast while making the fan-out path explicit and bounded. Capping at five bounds dispatch rounds; refusing beyond five enforces the one-feature-per-spec rule instead of recreating coarse tasks through merging. Recording parallelizability without executing in parallel keeps spec 00028 intact while leaving the dependency data a future parallel executor can consume. Grouping stays deterministic: acceptance criteria in declaration order, target files in blueprint order, so the same spec always yields the same DAG.",
+      "testPlan": "Cap overflow: a specification needing six tasks at cap five exits non-zero, names the cap, and emits a two-spec split proposal; no plan is written.",
+      "contextPrompt": "You are implementing Task 1 (Core Logic) for \"00097-us-47-00030-sdw-complexity-gated-dag-pl\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The system shall classify every refined specification as low, standard, or complex complexity.\n- AC2: When the classifier runs, the system shall consume declared acceptance criteria plus Step 2 blueprint target files.\n- AC3: If the acceptance count is four or fewer, then the system shall assign low complexity.\n- AC4: If the acceptance count is between five and ten, then the system shall assign standard complexity.\n- AC5: If the acceptance count exceeds ten, then the system shall assign complex complexity.\n- AC6: If touchpoints reach three while acceptance count reaches seven, then the system shall assign complex complexity.\n- AC7: When complexity is low, the system shall emit exactly one execution unit for subagent dispatch (one task, or one test-author plus one implementation task when test segregation is enabled).\n- AC8: When complexity is standard, the system shall emit exactly two execution units using the foundation-plus-integration split (each unit is one task, or one test-author plus one implementation task when test segregation is enabled).\n- AC9: When complexity is complex, the system shall emit between three and five execution units.\n- AC10: When complexity is complex, the system shall order acceptance criteria by declaration order with at most five per execution unit.\n- AC11: When complexity is complex, the system shall slice production target files by blueprint order with at most three per execution unit, assigning any remainder to the last unit.\n- AC12: The system shall assign every acceptance criterion to exactly one execution unit.\n- AC13: If decomposition needs more than five execution units, then the system shall refuse the plan with a non-zero exit.\n\nArchitectural Approach:\nSmall tasks buy a smaller worker context per dispatch, evidence mapped to a narrow criterion set, and cheaper recovery through `task abandon`. They cost orchestrator turns. Gating task count on classified complexity keeps the fast path fast while making the fan-out path explicit and bounded. Capping at five bounds dispatch rounds; refusing beyond five enforces the one-feature-per-spec rule instead of recreating coarse tasks through merging. Recording parallelizability without executing in parallel keeps spec 00028 intact while leaving the dependency data a future parallel executor can consume. Grouping stays deterministic: acceptance criteria in declaration order, target files in blueprint order, so the same spec always yields the same DAG."
+    },
+    {
+      "id": "task-2-test",
+      "role": "test_author",
+      "title": "00097-us-47-00030-sdw-complexity-gated-dag-pl — Test Authoring (Workflows & Integration)",
+      "description": "Author failing tests strictly asserting downstream workflow and integration criteria without modifying production code.",
+      "coveredAcs": [
+        "AC14",
+        "AC15",
+        "AC16",
+        "AC17",
+        "AC18",
+        "AC19",
+        "AC20",
+        "AC21",
+        "AC22",
+        "AC23",
+        "AC24",
+        "AC25"
+      ],
+      "dependencies": [
+        "task-1-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_dag_micro.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Small tasks buy a smaller worker context per dispatch, evidence mapped to a narrow criterion set, and cheaper recovery through `task abandon`. They cost orchestrator turns. Gating task count on classified complexity keeps the fast path fast while making the fan-out path explicit and bounded. Capping at five bounds dispatch rounds; refusing beyond five enforces the one-feature-per-spec rule instead of recreating coarse tasks through merging. Recording parallelizability without executing in parallel keeps spec 00028 intact while leaving the dependency data a future parallel executor can consume. Grouping stays deterministic: acceptance criteria in declaration order, target files in blueprint order, so the same spec always yields the same DAG.",
+      "testPlan": "Cap overflow: a specification needing six tasks at cap five exits non-zero, names the cap, and emits a two-spec split proposal; no plan is written.",
+      "contextPrompt": "You are authoring tests for Task 2 (Workflows & Integration) of \"00097-us-47-00030-sdw-complexity-gated-dag-pl\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC14: When the cap refuses a plan, the system shall emit a split proposal naming two focused specifications.\n- AC15: When decomposition completes, the system shall compute file disjointness across task pairs.\n- AC16: The system shall record execMode with wave levels with parallelizable flags in the DAG plan.\n- AC17: While parallelizable tasks exist, the system shall keep one-task-at-a-time dispatch.\n- AC18: The system shall record complexity with task count with dependencies with execMode in run state.\n- AC19: The system shall provide a dag preview subcommand printing the plan without side effects.\n- AC20: When dag preview executes with json flag, the system shall emit task identifiers with dependencies with file lists.\n- AC21: When a task is dispatched, the system shall limit its prompt to assigned acceptance criteria.\n- AC22: When task finish receives out-of-scope acceptance evidence, the system shall reject the submission.\n- AC23: While tasks remain incomplete, the system shall report remaining queue depth in status.\n- AC24: The system shall document classifier thresholds with cap behavior in skill docs.\n- AC25: The system shall cover classifier with grouping with cap using tests.\n\nTest Plan:\nCap overflow: a specification needing six tasks at cap five exits non-zero, names the cap, and emits a two-spec split proposal; no plan is written."
+    },
+    {
+      "id": "task-2-impl",
+      "role": "implementation",
+      "title": "00097-us-47-00030-sdw-complexity-gated-dag-pl — Workflows, Verification & PR Integration",
+      "description": "Implement downstream workflow loops, reviews, and integrations to satisfy test suite without modifying test files.",
+      "coveredAcs": [
+        "AC14",
+        "AC15",
+        "AC16",
+        "AC17",
+        "AC18",
+        "AC19",
+        "AC20",
+        "AC21",
+        "AC22",
+        "AC23",
+        "AC24",
+        "AC25"
+      ],
+      "dependencies": [
+        "task-2-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-orch/scripts/dag_planner.cjs",
+        "skills/sdw-orch/scripts/sdw_orch.cjs",
+        "skills/sdw-orch/scripts/implementation_runner.cjs",
+        "skills/sdw-config/scripts/sdw_config.cjs",
+        ".sdw/config.schema.json",
+        "skills/sdw-orch/SKILL.md",
+        "references/orchestrator_protocol.md",
+        "skills/sdw-config/references/config_spec.md",
+        ".sdw/config.json",
+        "skills/sdw-spec/scripts/sdw_spec.cjs",
+        "skills/sdw-spec/scripts/validate_spec.cjs",
+        ".sdw/specs/00030-sdw-micro-task-dag-planning.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Small tasks buy a smaller worker context per dispatch, evidence mapped to a narrow criterion set, and cheaper recovery through `task abandon`. They cost orchestrator turns. Gating task count on classified complexity keeps the fast path fast while making the fan-out path explicit and bounded. Capping at five bounds dispatch rounds; refusing beyond five enforces the one-feature-per-spec rule instead of recreating coarse tasks through merging. Recording parallelizability without executing in parallel keeps spec 00028 intact while leaving the dependency data a future parallel executor can consume. Grouping stays deterministic: acceptance criteria in declaration order, target files in blueprint order, so the same spec always yields the same DAG.",
+      "testPlan": "Cap overflow: a specification needing six tasks at cap five exits non-zero, names the cap, and emits a two-spec split proposal; no plan is written.",
+      "contextPrompt": "You are implementing Task 2 (Workflows & Integration) for \"00097-us-47-00030-sdw-complexity-gated-dag-pl\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC14: When the cap refuses a plan, the system shall emit a split proposal naming two focused specifications.\n- AC15: When decomposition completes, the system shall compute file disjointness across task pairs.\n- AC16: The system shall record execMode with wave levels with parallelizable flags in the DAG plan.\n- AC17: While parallelizable tasks exist, the system shall keep one-task-at-a-time dispatch.\n- AC18: The system shall record complexity with task count with dependencies with execMode in run state.\n- AC19: The system shall provide a dag preview subcommand printing the plan without side effects.\n- AC20: When dag preview executes with json flag, the system shall emit task identifiers with dependencies with file lists.\n- AC21: When a task is dispatched, the system shall limit its prompt to assigned acceptance criteria.\n- AC22: When task finish receives out-of-scope acceptance evidence, the system shall reject the submission.\n- AC23: While tasks remain incomplete, the system shall report remaining queue depth in status.\n- AC24: The system shall document classifier thresholds with cap behavior in skill docs.\n- AC25: The system shall cover classifier with grouping with cap using tests.\n\nTest Plan:\nCap overflow: a specification needing six tasks at cap five exits non-zero, names the cap, and emits a two-spec split proposal; no plan is written."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00097-us-47-00030-sdw-complexity-gated-dag-pl/run-1797054566805-00097-us-47-00030-sdw-complexi",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-12T05:49:27.498Z",
+      "completedAt": "2026-12-12T05:49:27.502Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-12T05:49:27.503Z",
+      "completedAt": "2026-12-12T05:49:27.509Z",
+      "output": {
+        "hasGaps": false,
+        "gaps": [],
+        "gapsResolved": [],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-orch/scripts/dag_planner.cjs",
+            "skills/sdw-orch/scripts/sdw_orch.cjs",
+            "skills/sdw-orch/scripts/implementation_runner.cjs",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            ".sdw/config.schema.json",
+            "skills/sdw-orch/SKILL.md",
+            "references/orchestrator_protocol.md",
+            "skills/sdw-config/references/config_spec.md",
+            "tests/sdw_dag_micro.test.cjs",
+            ".sdw/config.json",
+            "skills/sdw-spec/scripts/sdw_spec.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            ".sdw/specs/00030-sdw-micro-task-dag-planning.md"
+          ],
+          "architecturalApproach": "Small tasks buy a smaller worker context per dispatch, evidence mapped to a narrow criterion set, and cheaper recovery through `task abandon`. They cost orchestrator turns. Gating task count on classified complexity keeps the fast path fast while making the fan-out path explicit and bounded. Capping at five bounds dispatch rounds; refusing beyond five enforces the one-feature-per-spec rule instead of recreating coarse tasks through merging. Recording parallelizability without executing in parallel keeps spec 00028 intact while leaving the dependency data a future parallel executor can consume. Grouping stays deterministic: acceptance criteria in declaration order, target files in blueprint order, so the same spec always yields the same DAG.",
+          "testPlan": "Cap overflow: a specification needing six tasks at cap five exits non-zero, names the cap, and emits a two-spec split proposal; no plan is written."
+        }
+      },
+      "artifact": ".sdw/state/00097-us-47-00030-sdw-complexity-gated-dag-pl/run-1797054566805-00097-us-47-00030-sdw-complexi/00097-us-47-00030-sdw-complexity-gated-dag-pl-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-12T05:49:27.511Z",
+      "completedAt": "2026-12-12T05:49:27.519Z",
+      "output": {
+        "complexity": {
+          "acCount": 25,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "complex",
+          "isComplex": true
+        },
+        "totalTasks": 4,
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00097-us-47-00030-sdw-complexity-gated-dag-pl — Test Authoring (Core Logic & Foundation)",
+            "description": "Author failing tests strictly asserting core logic acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9",
+              "AC10",
+              "AC11",
+              "AC12",
+              "AC13"
+            ],
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_dag_micro.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Small tasks buy a smaller worker context per dispatch, evidence mapped to a narrow criterion set, and cheaper recovery through `task abandon`. They cost orchestrator turns. Gating task count on classified complexity keeps the fast path fast while making the fan-out path explicit and bounded. Capping at five bounds dispatch rounds; refusing beyond five enforces the one-feature-per-spec rule instead of recreating coarse tasks through merging. Recording parallelizability without executing in parallel keeps spec 00028 intact while leaving the dependency data a future parallel executor can consume. Grouping stays deterministic: acceptance criteria in declaration order, target files in blueprint order, so the same spec always yields the same DAG.",
+            "testPlan": "Cap overflow: a specification needing six tasks at cap five exits non-zero, names the cap, and emits a two-spec split proposal; no plan is written.",
+            "contextPrompt": "You are authoring tests for Task 1 (Core Logic) of \"00097-us-47-00030-sdw-complexity-gated-dag-pl\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall classify every refined specification as low, standard, or complex complexity.\n- AC2: When the classifier runs, the system shall consume declared acceptance criteria plus Step 2 blueprint target files.\n- AC3: If the acceptance count is four or fewer, then the system shall assign low complexity.\n- AC4: If the acceptance count is between five and ten, then the system shall assign standard complexity.\n- AC5: If the acceptance count exceeds ten, then the system shall assign complex complexity.\n- AC6: If touchpoints reach three while acceptance count reaches seven, then the system shall assign complex complexity.\n- AC7: When complexity is low, the system shall emit exactly one execution unit for subagent dispatch (one task, or one test-author plus one implementation task when test segregation is enabled).\n- AC8: When complexity is standard, the system shall emit exactly two execution units using the foundation-plus-integration split (each unit is one task, or one test-author plus one implementation task when test segregation is enabled).\n- AC9: When complexity is complex, the system shall emit between three and five execution units.\n- AC10: When complexity is complex, the system shall order acceptance criteria by declaration order with at most five per execution unit.\n- AC11: When complexity is complex, the system shall slice production target files by blueprint order with at most three per execution unit, assigning any remainder to the last unit.\n- AC12: The system shall assign every acceptance criterion to exactly one execution unit.\n- AC13: If decomposition needs more than five execution units, then the system shall refuse the plan with a non-zero exit.\n\nArchitectural Approach:\nSmall tasks buy a smaller worker context per dispatch, evidence mapped to a narrow criterion set, and cheaper recovery through `task abandon`. They cost orchestrator turns. Gating task count on classified complexity keeps the fast path fast while making the fan-out path explicit and bounded. Capping at five bounds dispatch rounds; refusing beyond five enforces the one-feature-per-spec rule instead of recreating coarse tasks through merging. Recording parallelizability without executing in parallel keeps spec 00028 intact while leaving the dependency data a future parallel executor can consume. Grouping stays deterministic: acceptance criteria in declaration order, target files in blueprint order, so the same spec always yields the same DAG.\n\nTest Plan:\nCap overflow: a specification needing six tasks at cap five exits non-zero, names the cap, and emits a two-spec split proposal; no plan is written."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00097-us-47-00030-sdw-complexity-gated-dag-pl — Core Logic & Foundation",
+            "description": "Implement core modules, state management, and baseline logic to satisfy test suite without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9",
+              "AC10",
+              "AC11",
+              "AC12",
+              "AC13"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-orch/scripts/dag_planner.cjs",
+              "skills/sdw-orch/scripts/sdw_orch.cjs",
+              "skills/sdw-orch/scripts/implementation_runner.cjs",
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              ".sdw/config.schema.json",
+              "skills/sdw-orch/SKILL.md",
+              "references/orchestrator_protocol.md",
+              "skills/sdw-config/references/config_spec.md",
+              ".sdw/config.json",
+              "skills/sdw-spec/scripts/sdw_spec.cjs",
+              "skills/sdw-spec/scripts/validate_spec.cjs",
+              ".sdw/specs/00030-sdw-micro-task-dag-planning.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Small tasks buy a smaller worker context per dispatch, evidence mapped to a narrow criterion set, and cheaper recovery through `task abandon`. They cost orchestrator turns. Gating task count on classified complexity keeps the fast path fast while making the fan-out path explicit and bounded. Capping at five bounds dispatch rounds; refusing beyond five enforces the one-feature-per-spec rule instead of recreating coarse tasks through merging. Recording parallelizability without executing in parallel keeps spec 00028 intact while leaving the dependency data a future parallel executor can consume. Grouping stays deterministic: acceptance criteria in declaration order, target files in blueprint order, so the same spec always yields the same DAG.",
+            "testPlan": "Cap overflow: a specification needing six tasks at cap five exits non-zero, names the cap, and emits a two-spec split proposal; no plan is written.",
+            "contextPrompt": "You are implementing Task 1 (Core Logic) for \"00097-us-47-00030-sdw-complexity-gated-dag-pl\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The system shall classify every refined specification as low, standard, or complex complexity.\n- AC2: When the classifier runs, the system shall consume declared acceptance criteria plus Step 2 blueprint target files.\n- AC3: If the acceptance count is four or fewer, then the system shall assign low complexity.\n- AC4: If the acceptance count is between five and ten, then the system shall assign standard complexity.\n- AC5: If the acceptance count exceeds ten, then the system shall assign complex complexity.\n- AC6: If touchpoints reach three while acceptance count reaches seven, then the system shall assign complex complexity.\n- AC7: When complexity is low, the system shall emit exactly one execution unit for subagent dispatch (one task, or one test-author plus one implementation task when test segregation is enabled).\n- AC8: When complexity is standard, the system shall emit exactly two execution units using the foundation-plus-integration split (each unit is one task, or one test-author plus one implementation task when test segregation is enabled).\n- AC9: When complexity is complex, the system shall emit between three and five execution units.\n- AC10: When complexity is complex, the system shall order acceptance criteria by declaration order with at most five per execution unit.\n- AC11: When complexity is complex, the system shall slice production target files by blueprint order with at most three per execution unit, assigning any remainder to the last unit.\n- AC12: The system shall assign every acceptance criterion to exactly one execution unit.\n- AC13: If decomposition needs more than five execution units, then the system shall refuse the plan with a non-zero exit.\n\nArchitectural Approach:\nSmall tasks buy a smaller worker context per dispatch, evidence mapped to a narrow criterion set, and cheaper recovery through `task abandon`. They cost orchestrator turns. Gating task count on classified complexity keeps the fast path fast while making the fan-out path explicit and bounded. Capping at five bounds dispatch rounds; refusing beyond five enforces the one-feature-per-spec rule instead of recreating coarse tasks through merging. Recording parallelizability without executing in parallel keeps spec 00028 intact while leaving the dependency data a future parallel executor can consume. Grouping stays deterministic: acceptance criteria in declaration order, target files in blueprint order, so the same spec always yields the same DAG."
+          },
+          {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00097-us-47-00030-sdw-complexity-gated-dag-pl — Test Authoring (Workflows & Integration)",
+            "description": "Author failing tests strictly asserting downstream workflow and integration criteria without modifying production code.",
+            "coveredAcs": [
+              "AC14",
+              "AC15",
+              "AC16",
+              "AC17",
+              "AC18",
+              "AC19",
+              "AC20",
+              "AC21",
+              "AC22",
+              "AC23",
+              "AC24",
+              "AC25"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_dag_micro.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Small tasks buy a smaller worker context per dispatch, evidence mapped to a narrow criterion set, and cheaper recovery through `task abandon`. They cost orchestrator turns. Gating task count on classified complexity keeps the fast path fast while making the fan-out path explicit and bounded. Capping at five bounds dispatch rounds; refusing beyond five enforces the one-feature-per-spec rule instead of recreating coarse tasks through merging. Recording parallelizability without executing in parallel keeps spec 00028 intact while leaving the dependency data a future parallel executor can consume. Grouping stays deterministic: acceptance criteria in declaration order, target files in blueprint order, so the same spec always yields the same DAG.",
+            "testPlan": "Cap overflow: a specification needing six tasks at cap five exits non-zero, names the cap, and emits a two-spec split proposal; no plan is written.",
+            "contextPrompt": "You are authoring tests for Task 2 (Workflows & Integration) of \"00097-us-47-00030-sdw-complexity-gated-dag-pl\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC14: When the cap refuses a plan, the system shall emit a split proposal naming two focused specifications.\n- AC15: When decomposition completes, the system shall compute file disjointness across task pairs.\n- AC16: The system shall record execMode with wave levels with parallelizable flags in the DAG plan.\n- AC17: While parallelizable tasks exist, the system shall keep one-task-at-a-time dispatch.\n- AC18: The system shall record complexity with task count with dependencies with execMode in run state.\n- AC19: The system shall provide a dag preview subcommand printing the plan without side effects.\n- AC20: When dag preview executes with json flag, the system shall emit task identifiers with dependencies with file lists.\n- AC21: When a task is dispatched, the system shall limit its prompt to assigned acceptance criteria.\n- AC22: When task finish receives out-of-scope acceptance evidence, the system shall reject the submission.\n- AC23: While tasks remain incomplete, the system shall report remaining queue depth in status.\n- AC24: The system shall document classifier thresholds with cap behavior in skill docs.\n- AC25: The system shall cover classifier with grouping with cap using tests.\n\nTest Plan:\nCap overflow: a specification needing six tasks at cap five exits non-zero, names the cap, and emits a two-spec split proposal; no plan is written."
+          },
+          {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00097-us-47-00030-sdw-complexity-gated-dag-pl — Workflows, Verification & PR Integration",
+            "description": "Implement downstream workflow loops, reviews, and integrations to satisfy test suite without modifying test files.",
+            "coveredAcs": [
+              "AC14",
+              "AC15",
+              "AC16",
+              "AC17",
+              "AC18",
+              "AC19",
+              "AC20",
+              "AC21",
+              "AC22",
+              "AC23",
+              "AC24",
+              "AC25"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-orch/scripts/dag_planner.cjs",
+              "skills/sdw-orch/scripts/sdw_orch.cjs",
+              "skills/sdw-orch/scripts/implementation_runner.cjs",
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              ".sdw/config.schema.json",
+              "skills/sdw-orch/SKILL.md",
+              "references/orchestrator_protocol.md",
+              "skills/sdw-config/references/config_spec.md",
+              ".sdw/config.json",
+              "skills/sdw-spec/scripts/sdw_spec.cjs",
+              "skills/sdw-spec/scripts/validate_spec.cjs",
+              ".sdw/specs/00030-sdw-micro-task-dag-planning.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Small tasks buy a smaller worker context per dispatch, evidence mapped to a narrow criterion set, and cheaper recovery through `task abandon`. They cost orchestrator turns. Gating task count on classified complexity keeps the fast path fast while making the fan-out path explicit and bounded. Capping at five bounds dispatch rounds; refusing beyond five enforces the one-feature-per-spec rule instead of recreating coarse tasks through merging. Recording parallelizability without executing in parallel keeps spec 00028 intact while leaving the dependency data a future parallel executor can consume. Grouping stays deterministic: acceptance criteria in declaration order, target files in blueprint order, so the same spec always yields the same DAG.",
+            "testPlan": "Cap overflow: a specification needing six tasks at cap five exits non-zero, names the cap, and emits a two-spec split proposal; no plan is written.",
+            "contextPrompt": "You are implementing Task 2 (Workflows & Integration) for \"00097-us-47-00030-sdw-complexity-gated-dag-pl\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC14: When the cap refuses a plan, the system shall emit a split proposal naming two focused specifications.\n- AC15: When decomposition completes, the system shall compute file disjointness across task pairs.\n- AC16: The system shall record execMode with wave levels with parallelizable flags in the DAG plan.\n- AC17: While parallelizable tasks exist, the system shall keep one-task-at-a-time dispatch.\n- AC18: The system shall record complexity with task count with dependencies with execMode in run state.\n- AC19: The system shall provide a dag preview subcommand printing the plan without side effects.\n- AC20: When dag preview executes with json flag, the system shall emit task identifiers with dependencies with file lists.\n- AC21: When a task is dispatched, the system shall limit its prompt to assigned acceptance criteria.\n- AC22: When task finish receives out-of-scope acceptance evidence, the system shall reject the submission.\n- AC23: While tasks remain incomplete, the system shall report remaining queue depth in status.\n- AC24: The system shall document classifier thresholds with cap behavior in skill docs.\n- AC25: The system shall cover classifier with grouping with cap using tests.\n\nTest Plan:\nCap overflow: a specification needing six tasks at cap five exits non-zero, names the cap, and emits a two-spec split proposal; no plan is written."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00097-us-47-00030-sdw-complexity-gated-dag-pl/run-1797054566805-00097-us-47-00030-sdw-complexi/00097-us-47-00030-sdw-complexity-gated-dag-pl-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00097-us-47-00030-sdw-complexity-gated-dag-pl — Test Authoring (Core Logic & Foundation)",
+          "description": "Author failing tests strictly asserting core logic acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9",
+            "AC10",
+            "AC11",
+            "AC12",
+            "AC13"
+          ],
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_dag_micro.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Small tasks buy a smaller worker context per dispatch, evidence mapped to a narrow criterion set, and cheaper recovery through `task abandon`. They cost orchestrator turns. Gating task count on classified complexity keeps the fast path fast while making the fan-out path explicit and bounded. Capping at five bounds dispatch rounds; refusing beyond five enforces the one-feature-per-spec rule instead of recreating coarse tasks through merging. Recording parallelizability without executing in parallel keeps spec 00028 intact while leaving the dependency data a future parallel executor can consume. Grouping stays deterministic: acceptance criteria in declaration order, target files in blueprint order, so the same spec always yields the same DAG.",
+          "testPlan": "Cap overflow: a specification needing six tasks at cap five exits non-zero, names the cap, and emits a two-spec split proposal; no plan is written.",
+          "contextPrompt": "You are authoring tests for Task 1 (Core Logic) of \"00097-us-47-00030-sdw-complexity-gated-dag-pl\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall classify every refined specification as low, standard, or complex complexity.\n- AC2: When the classifier runs, the system shall consume declared acceptance criteria plus Step 2 blueprint target files.\n- AC3: If the acceptance count is four or fewer, then the system shall assign low complexity.\n- AC4: If the acceptance count is between five and ten, then the system shall assign standard complexity.\n- AC5: If the acceptance count exceeds ten, then the system shall assign complex complexity.\n- AC6: If touchpoints reach three while acceptance count reaches seven, then the system shall assign complex complexity.\n- AC7: When complexity is low, the system shall emit exactly one execution unit for subagent dispatch (one task, or one test-author plus one implementation task when test segregation is enabled).\n- AC8: When complexity is standard, the system shall emit exactly two execution units using the foundation-plus-integration split (each unit is one task, or one test-author plus one implementation task when test segregation is enabled).\n- AC9: When complexity is complex, the system shall emit between three and five execution units.\n- AC10: When complexity is complex, the system shall order acceptance criteria by declaration order with at most five per execution unit.\n- AC11: When complexity is complex, the system shall slice production target files by blueprint order with at most three per execution unit, assigning any remainder to the last unit.\n- AC12: The system shall assign every acceptance criterion to exactly one execution unit.\n- AC13: If decomposition needs more than five execution units, then the system shall refuse the plan with a non-zero exit.\n\nArchitectural Approach:\nSmall tasks buy a smaller worker context per dispatch, evidence mapped to a narrow criterion set, and cheaper recovery through `task abandon`. They cost orchestrator turns. Gating task count on classified complexity keeps the fast path fast while making the fan-out path explicit and bounded. Capping at five bounds dispatch rounds; refusing beyond five enforces the one-feature-per-spec rule instead of recreating coarse tasks through merging. Recording parallelizability without executing in parallel keeps spec 00028 intact while leaving the dependency data a future parallel executor can consume. Grouping stays deterministic: acceptance criteria in declaration order, target files in blueprint order, so the same spec always yields the same DAG.\n\nTest Plan:\nCap overflow: a specification needing six tasks at cap five exits non-zero, names the cap, and emits a two-spec split proposal; no plan is written."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00097-us-47-00030-sdw-complexity-gated-dag-pl — Core Logic & Foundation",
+          "description": "Implement core modules, state management, and baseline logic to satisfy test suite without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9",
+            "AC10",
+            "AC11",
+            "AC12",
+            "AC13"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-orch/scripts/dag_planner.cjs",
+            "skills/sdw-orch/scripts/sdw_orch.cjs",
+            "skills/sdw-orch/scripts/implementation_runner.cjs",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            ".sdw/config.schema.json",
+            "skills/sdw-orch/SKILL.md",
+            "references/orchestrator_protocol.md",
+            "skills/sdw-config/references/config_spec.md",
+            ".sdw/config.json",
+            "skills/sdw-spec/scripts/sdw_spec.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            ".sdw/specs/00030-sdw-micro-task-dag-planning.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Small tasks buy a smaller worker context per dispatch, evidence mapped to a narrow criterion set, and cheaper recovery through `task abandon`. They cost orchestrator turns. Gating task count on classified complexity keeps the fast path fast while making the fan-out path explicit and bounded. Capping at five bounds dispatch rounds; refusing beyond five enforces the one-feature-per-spec rule instead of recreating coarse tasks through merging. Recording parallelizability without executing in parallel keeps spec 00028 intact while leaving the dependency data a future parallel executor can consume. Grouping stays deterministic: acceptance criteria in declaration order, target files in blueprint order, so the same spec always yields the same DAG.",
+          "testPlan": "Cap overflow: a specification needing six tasks at cap five exits non-zero, names the cap, and emits a two-spec split proposal; no plan is written.",
+          "contextPrompt": "You are implementing Task 1 (Core Logic) for \"00097-us-47-00030-sdw-complexity-gated-dag-pl\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The system shall classify every refined specification as low, standard, or complex complexity.\n- AC2: When the classifier runs, the system shall consume declared acceptance criteria plus Step 2 blueprint target files.\n- AC3: If the acceptance count is four or fewer, then the system shall assign low complexity.\n- AC4: If the acceptance count is between five and ten, then the system shall assign standard complexity.\n- AC5: If the acceptance count exceeds ten, then the system shall assign complex complexity.\n- AC6: If touchpoints reach three while acceptance count reaches seven, then the system shall assign complex complexity.\n- AC7: When complexity is low, the system shall emit exactly one execution unit for subagent dispatch (one task, or one test-author plus one implementation task when test segregation is enabled).\n- AC8: When complexity is standard, the system shall emit exactly two execution units using the foundation-plus-integration split (each unit is one task, or one test-author plus one implementation task when test segregation is enabled).\n- AC9: When complexity is complex, the system shall emit between three and five execution units.\n- AC10: When complexity is complex, the system shall order acceptance criteria by declaration order with at most five per execution unit.\n- AC11: When complexity is complex, the system shall slice production target files by blueprint order with at most three per execution unit, assigning any remainder to the last unit.\n- AC12: The system shall assign every acceptance criterion to exactly one execution unit.\n- AC13: If decomposition needs more than five execution units, then the system shall refuse the plan with a non-zero exit.\n\nArchitectural Approach:\nSmall tasks buy a smaller worker context per dispatch, evidence mapped to a narrow criterion set, and cheaper recovery through `task abandon`. They cost orchestrator turns. Gating task count on classified complexity keeps the fast path fast while making the fan-out path explicit and bounded. Capping at five bounds dispatch rounds; refusing beyond five enforces the one-feature-per-spec rule instead of recreating coarse tasks through merging. Recording parallelizability without executing in parallel keeps spec 00028 intact while leaving the dependency data a future parallel executor can consume. Grouping stays deterministic: acceptance criteria in declaration order, target files in blueprint order, so the same spec always yields the same DAG."
+        },
+        {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00097-us-47-00030-sdw-complexity-gated-dag-pl — Test Authoring (Workflows & Integration)",
+          "description": "Author failing tests strictly asserting downstream workflow and integration criteria without modifying production code.",
+          "coveredAcs": [
+            "AC14",
+            "AC15",
+            "AC16",
+            "AC17",
+            "AC18",
+            "AC19",
+            "AC20",
+            "AC21",
+            "AC22",
+            "AC23",
+            "AC24",
+            "AC25"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_dag_micro.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Small tasks buy a smaller worker context per dispatch, evidence mapped to a narrow criterion set, and cheaper recovery through `task abandon`. They cost orchestrator turns. Gating task count on classified complexity keeps the fast path fast while making the fan-out path explicit and bounded. Capping at five bounds dispatch rounds; refusing beyond five enforces the one-feature-per-spec rule instead of recreating coarse tasks through merging. Recording parallelizability without executing in parallel keeps spec 00028 intact while leaving the dependency data a future parallel executor can consume. Grouping stays deterministic: acceptance criteria in declaration order, target files in blueprint order, so the same spec always yields the same DAG.",
+          "testPlan": "Cap overflow: a specification needing six tasks at cap five exits non-zero, names the cap, and emits a two-spec split proposal; no plan is written.",
+          "contextPrompt": "You are authoring tests for Task 2 (Workflows & Integration) of \"00097-us-47-00030-sdw-complexity-gated-dag-pl\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC14: When the cap refuses a plan, the system shall emit a split proposal naming two focused specifications.\n- AC15: When decomposition completes, the system shall compute file disjointness across task pairs.\n- AC16: The system shall record execMode with wave levels with parallelizable flags in the DAG plan.\n- AC17: While parallelizable tasks exist, the system shall keep one-task-at-a-time dispatch.\n- AC18: The system shall record complexity with task count with dependencies with execMode in run state.\n- AC19: The system shall provide a dag preview subcommand printing the plan without side effects.\n- AC20: When dag preview executes with json flag, the system shall emit task identifiers with dependencies with file lists.\n- AC21: When a task is dispatched, the system shall limit its prompt to assigned acceptance criteria.\n- AC22: When task finish receives out-of-scope acceptance evidence, the system shall reject the submission.\n- AC23: While tasks remain incomplete, the system shall report remaining queue depth in status.\n- AC24: The system shall document classifier thresholds with cap behavior in skill docs.\n- AC25: The system shall cover classifier with grouping with cap using tests.\n\nTest Plan:\nCap overflow: a specification needing six tasks at cap five exits non-zero, names the cap, and emits a two-spec split proposal; no plan is written."
+        },
+        {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00097-us-47-00030-sdw-complexity-gated-dag-pl — Workflows, Verification & PR Integration",
+          "description": "Implement downstream workflow loops, reviews, and integrations to satisfy test suite without modifying test files.",
+          "coveredAcs": [
+            "AC14",
+            "AC15",
+            "AC16",
+            "AC17",
+            "AC18",
+            "AC19",
+            "AC20",
+            "AC21",
+            "AC22",
+            "AC23",
+            "AC24",
+            "AC25"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-orch/scripts/dag_planner.cjs",
+            "skills/sdw-orch/scripts/sdw_orch.cjs",
+            "skills/sdw-orch/scripts/implementation_runner.cjs",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            ".sdw/config.schema.json",
+            "skills/sdw-orch/SKILL.md",
+            "references/orchestrator_protocol.md",
+            "skills/sdw-config/references/config_spec.md",
+            ".sdw/config.json",
+            "skills/sdw-spec/scripts/sdw_spec.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            ".sdw/specs/00030-sdw-micro-task-dag-planning.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Small tasks buy a smaller worker context per dispatch, evidence mapped to a narrow criterion set, and cheaper recovery through `task abandon`. They cost orchestrator turns. Gating task count on classified complexity keeps the fast path fast while making the fan-out path explicit and bounded. Capping at five bounds dispatch rounds; refusing beyond five enforces the one-feature-per-spec rule instead of recreating coarse tasks through merging. Recording parallelizability without executing in parallel keeps spec 00028 intact while leaving the dependency data a future parallel executor can consume. Grouping stays deterministic: acceptance criteria in declaration order, target files in blueprint order, so the same spec always yields the same DAG.",
+          "testPlan": "Cap overflow: a specification needing six tasks at cap five exits non-zero, names the cap, and emits a two-spec split proposal; no plan is written.",
+          "contextPrompt": "You are implementing Task 2 (Workflows & Integration) for \"00097-us-47-00030-sdw-complexity-gated-dag-pl\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC14: When the cap refuses a plan, the system shall emit a split proposal naming two focused specifications.\n- AC15: When decomposition completes, the system shall compute file disjointness across task pairs.\n- AC16: The system shall record execMode with wave levels with parallelizable flags in the DAG plan.\n- AC17: While parallelizable tasks exist, the system shall keep one-task-at-a-time dispatch.\n- AC18: The system shall record complexity with task count with dependencies with execMode in run state.\n- AC19: The system shall provide a dag preview subcommand printing the plan without side effects.\n- AC20: When dag preview executes with json flag, the system shall emit task identifiers with dependencies with file lists.\n- AC21: When a task is dispatched, the system shall limit its prompt to assigned acceptance criteria.\n- AC22: When task finish receives out-of-scope acceptance evidence, the system shall reject the submission.\n- AC23: While tasks remain incomplete, the system shall report remaining queue depth in status.\n- AC24: The system shall document classifier thresholds with cap behavior in skill docs.\n- AC25: The system shall cover classifier with grouping with cap using tests.\n\nTest Plan:\nCap overflow: a specification needing six tasks at cap five exits non-zero, names the cap, and emits a two-spec split proposal; no plan is written."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-12T06:12:49.765Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00097-us-47-00030-sdw-complexity-gated-dag-pl — Test Authoring (Core Logic & Foundation)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00097-us-47-00030-sdw-complexity-gated-dag-pl/run-1797054566805-00097-us-47-00030-sdw-complexi/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00097-us-47-00030-sdw-complexity-gated-dag-pl/run-1797054566805-00097-us-47-00030-sdw-complexi/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9",
+              "AC10",
+              "AC11",
+              "AC12",
+              "AC13"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-12T05:49:27.523Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "low",
+            "commitSha": "75debb9856465a136056dd17c19f79fe8e454984",
+            "checkpointTag": "sdw-checkpoint-run-1797054566805-00097-us-47-00030-sdw-complexi-task-1-test",
+            "filesChanged": [
+              "tests/sdw_dag_micro.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9",
+              "AC10",
+              "AC11",
+              "AC12",
+              "AC13"
+            ],
+            "summary": "Created tests/sdw_dag_micro.test.cjs with 13 tests strictly asserting AC1-AC13 through analyzeComplexity and generateDagPlan, counting execution units (segregated test-author plus implementation pairs) rather than raw tasks. No production code was modified; the new suite is intentionally red until the complexity-gated planner lands.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-12T05:52:05.835Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00097-us-47-00030-sdw-complexity-gated-dag-pl — Core Logic & Foundation",
+            "status": "completed",
+            "promptPath": ".sdw/state/00097-us-47-00030-sdw-complexity-gated-dag-pl/run-1797054566805-00097-us-47-00030-sdw-complexi/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00097-us-47-00030-sdw-complexity-gated-dag-pl/run-1797054566805-00097-us-47-00030-sdw-complexi/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9",
+              "AC10",
+              "AC11",
+              "AC12",
+              "AC13"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-12T05:52:15.503Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "high",
+            "commitSha": "4f8c5b851dca299406281b9820c58ed1d7d74014",
+            "checkpointTag": "sdw-checkpoint-run-1797054566805-00097-us-47-00030-sdw-complexi-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-run/scripts/dag_planner.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9",
+              "AC10",
+              "AC11",
+              "AC12",
+              "AC13"
+            ],
+            "summary": "Three-tier complexity classifier (low/standard/complex) and complexity-gated unit decomposition in dag_planner.cjs: low emits one unit, standard two foundation-plus-integration units, complex chunks criteria by five and production files by three up to five units, refusing decompositions over the cap.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-12T05:58:21.887Z"
+          },
+          "task-2-test": {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00097-us-47-00030-sdw-complexity-gated-dag-pl — Test Authoring (Workflows & Integration)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00097-us-47-00030-sdw-complexity-gated-dag-pl/run-1797054566805-00097-us-47-00030-sdw-complexi/task-task-2-test.prompt.md",
+            "evidencePath": ".sdw/state/00097-us-47-00030-sdw-complexity-gated-dag-pl/run-1797054566805-00097-us-47-00030-sdw-complexi/task-task-2-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC14",
+              "AC15",
+              "AC16",
+              "AC17",
+              "AC18",
+              "AC19",
+              "AC20",
+              "AC21",
+              "AC22",
+              "AC23",
+              "AC24",
+              "AC25"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "sequence": 3,
+            "dispatchedAt": "2026-12-12T05:58:24.901Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "low",
+            "commitSha": "04afdfb1daee0a1f417be9927b3ff23483df1dce",
+            "checkpointTag": "sdw-checkpoint-run-1797054566805-00097-us-47-00030-sdw-complexi-task-2-test",
+            "filesChanged": [
+              "tests/sdw_dag_workflows.test.cjs",
+              "tests/sdw_run_dispatch.test.cjs"
+            ],
+            "acIds": [
+              "AC14",
+              "AC15",
+              "AC16",
+              "AC17",
+              "AC18",
+              "AC19",
+              "AC20",
+              "AC21",
+              "AC22",
+              "AC23",
+              "AC24",
+              "AC25"
+            ],
+            "summary": "Authored tests/sdw_dag_workflows.test.cjs strictly asserting AC14-AC25 (split proposal with -a/-b slugs and file partitions on cap refusal, recorded file disjointness, execMode/waves/parallelizable in plan and run state, sequential dispatch under parallelizable flags, pure dag preview with and without --json, AC-limited dispatch prompts, out-of-scope evidence rejection, status queue depth, skill-doc thresholds, and AC1-AC25 coverage), intentionally red against current production code except AC21/AC25. Also updated the two legacy dispatch-fixture expectations in tests/sdw_run_dispatch.test.cjs to the new 4-unit semantics with concrete task/commit counts; that suite now passes 16/16. No production code modified.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-12T06:03:44.563Z"
+          },
+          "task-2-impl": {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00097-us-47-00030-sdw-complexity-gated-dag-pl — Workflows, Verification & PR Integration",
+            "status": "completed",
+            "promptPath": ".sdw/state/00097-us-47-00030-sdw-complexity-gated-dag-pl/run-1797054566805-00097-us-47-00030-sdw-complexi/task-task-2-impl.prompt.md",
+            "evidencePath": ".sdw/state/00097-us-47-00030-sdw-complexity-gated-dag-pl/run-1797054566805-00097-us-47-00030-sdw-complexi/task-task-2-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC14",
+              "AC15",
+              "AC16",
+              "AC17",
+              "AC18",
+              "AC19",
+              "AC20",
+              "AC21",
+              "AC22",
+              "AC23",
+              "AC24",
+              "AC25"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "sequence": 4,
+            "dispatchedAt": "2026-12-12T06:03:46.863Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "high",
+            "commitSha": "67e8bbf82ca83249d7460cdaf7ca8699fd9b248d",
+            "checkpointTag": "sdw-checkpoint-run-1797054566805-00097-us-47-00030-sdw-complexi-task-2-impl",
+            "filesChanged": [
+              "skills/sdw-run/scripts/dag_planner.cjs",
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-run/scripts/evidence_validator.cjs",
+              "skills/sdw-run/SKILL.md",
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              "docs/index.html"
+            ],
+            "acIds": [
+              "AC14",
+              "AC15",
+              "AC16",
+              "AC17",
+              "AC18",
+              "AC19",
+              "AC20",
+              "AC21",
+              "AC22",
+              "AC23",
+              "AC24",
+              "AC25"
+            ],
+            "summary": "Planner now emits splitProposal with tasksNeeded/cap on cap refusal, fileDisjointness pairs, execMode sequential with levels, taskCount, and per-task level/parallelizable flags; sdw_run adds a pure dag preview subcommand (human and --json), prints the split proposal and writes no plan tasks on cap refusal, rejects task-finish evidence claiming criteria still assigned to a pending task, reports Queue depth in status, and skips worktrees only for single-unit/low plans; skill docs state the classifier thresholds and cap behavior and the site island was regenerated. Deviations: touchpoint escalation stays at >5 ACs (legacy sdw_run AC7 test pins a 6-AC multi-touchpoint spec as complex, so the spec-text >=7 floor was not aligned), and the evidence fence still allows re-citing already-completed tasks' criteria (legacy dispatch fixtures rely on it; claiming pending tasks' criteria is rejected).",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-12T06:10:59.767Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 55033
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00097-us-47-00030-sdw-complexity-gated-dag-pl — Test Authoring (Core Logic & Foundation)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00097-us-47-00030-sdw-complexity-gated-dag-pl/run-1797054566805-00097-us-47-00030-sdw-complexi/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00097-us-47-00030-sdw-complexity-gated-dag-pl/run-1797054566805-00097-us-47-00030-sdw-complexi/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9",
+            "AC10",
+            "AC11",
+            "AC12",
+            "AC13"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-12T05:49:27.523Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "low",
+          "commitSha": "75debb9856465a136056dd17c19f79fe8e454984",
+          "checkpointTag": "sdw-checkpoint-run-1797054566805-00097-us-47-00030-sdw-complexi-task-1-test",
+          "filesChanged": [
+            "tests/sdw_dag_micro.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9",
+            "AC10",
+            "AC11",
+            "AC12",
+            "AC13"
+          ],
+          "summary": "Created tests/sdw_dag_micro.test.cjs with 13 tests strictly asserting AC1-AC13 through analyzeComplexity and generateDagPlan, counting execution units (segregated test-author plus implementation pairs) rather than raw tasks. No production code was modified; the new suite is intentionally red until the complexity-gated planner lands.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-12T05:52:05.835Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00097-us-47-00030-sdw-complexity-gated-dag-pl — Core Logic & Foundation",
+          "status": "completed",
+          "promptPath": ".sdw/state/00097-us-47-00030-sdw-complexity-gated-dag-pl/run-1797054566805-00097-us-47-00030-sdw-complexi/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00097-us-47-00030-sdw-complexity-gated-dag-pl/run-1797054566805-00097-us-47-00030-sdw-complexi/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9",
+            "AC10",
+            "AC11",
+            "AC12",
+            "AC13"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-12T05:52:15.503Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "high",
+          "commitSha": "4f8c5b851dca299406281b9820c58ed1d7d74014",
+          "checkpointTag": "sdw-checkpoint-run-1797054566805-00097-us-47-00030-sdw-complexi-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-run/scripts/dag_planner.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9",
+            "AC10",
+            "AC11",
+            "AC12",
+            "AC13"
+          ],
+          "summary": "Three-tier complexity classifier (low/standard/complex) and complexity-gated unit decomposition in dag_planner.cjs: low emits one unit, standard two foundation-plus-integration units, complex chunks criteria by five and production files by three up to five units, refusing decompositions over the cap.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-12T05:58:21.887Z"
+        },
+        "task-2-test": {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00097-us-47-00030-sdw-complexity-gated-dag-pl — Test Authoring (Workflows & Integration)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00097-us-47-00030-sdw-complexity-gated-dag-pl/run-1797054566805-00097-us-47-00030-sdw-complexi/task-task-2-test.prompt.md",
+          "evidencePath": ".sdw/state/00097-us-47-00030-sdw-complexity-gated-dag-pl/run-1797054566805-00097-us-47-00030-sdw-complexi/task-task-2-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC14",
+            "AC15",
+            "AC16",
+            "AC17",
+            "AC18",
+            "AC19",
+            "AC20",
+            "AC21",
+            "AC22",
+            "AC23",
+            "AC24",
+            "AC25"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "sequence": 3,
+          "dispatchedAt": "2026-12-12T05:58:24.901Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "low",
+          "commitSha": "04afdfb1daee0a1f417be9927b3ff23483df1dce",
+          "checkpointTag": "sdw-checkpoint-run-1797054566805-00097-us-47-00030-sdw-complexi-task-2-test",
+          "filesChanged": [
+            "tests/sdw_dag_workflows.test.cjs",
+            "tests/sdw_run_dispatch.test.cjs"
+          ],
+          "acIds": [
+            "AC14",
+            "AC15",
+            "AC16",
+            "AC17",
+            "AC18",
+            "AC19",
+            "AC20",
+            "AC21",
+            "AC22",
+            "AC23",
+            "AC24",
+            "AC25"
+          ],
+          "summary": "Authored tests/sdw_dag_workflows.test.cjs strictly asserting AC14-AC25 (split proposal with -a/-b slugs and file partitions on cap refusal, recorded file disjointness, execMode/waves/parallelizable in plan and run state, sequential dispatch under parallelizable flags, pure dag preview with and without --json, AC-limited dispatch prompts, out-of-scope evidence rejection, status queue depth, skill-doc thresholds, and AC1-AC25 coverage), intentionally red against current production code except AC21/AC25. Also updated the two legacy dispatch-fixture expectations in tests/sdw_run_dispatch.test.cjs to the new 4-unit semantics with concrete task/commit counts; that suite now passes 16/16. No production code modified.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-12T06:03:44.563Z"
+        },
+        "task-2-impl": {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00097-us-47-00030-sdw-complexity-gated-dag-pl — Workflows, Verification & PR Integration",
+          "status": "completed",
+          "promptPath": ".sdw/state/00097-us-47-00030-sdw-complexity-gated-dag-pl/run-1797054566805-00097-us-47-00030-sdw-complexi/task-task-2-impl.prompt.md",
+          "evidencePath": ".sdw/state/00097-us-47-00030-sdw-complexity-gated-dag-pl/run-1797054566805-00097-us-47-00030-sdw-complexi/task-task-2-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC14",
+            "AC15",
+            "AC16",
+            "AC17",
+            "AC18",
+            "AC19",
+            "AC20",
+            "AC21",
+            "AC22",
+            "AC23",
+            "AC24",
+            "AC25"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "sequence": 4,
+          "dispatchedAt": "2026-12-12T06:03:46.863Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "high",
+          "commitSha": "67e8bbf82ca83249d7460cdaf7ca8699fd9b248d",
+          "checkpointTag": "sdw-checkpoint-run-1797054566805-00097-us-47-00030-sdw-complexi-task-2-impl",
+          "filesChanged": [
+            "skills/sdw-run/scripts/dag_planner.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/scripts/evidence_validator.cjs",
+            "skills/sdw-run/SKILL.md",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "docs/index.html"
+          ],
+          "acIds": [
+            "AC14",
+            "AC15",
+            "AC16",
+            "AC17",
+            "AC18",
+            "AC19",
+            "AC20",
+            "AC21",
+            "AC22",
+            "AC23",
+            "AC24",
+            "AC25"
+          ],
+          "summary": "Planner now emits splitProposal with tasksNeeded/cap on cap refusal, fileDisjointness pairs, execMode sequential with levels, taskCount, and per-task level/parallelizable flags; sdw_run adds a pure dag preview subcommand (human and --json), prints the split proposal and writes no plan tasks on cap refusal, rejects task-finish evidence claiming criteria still assigned to a pending task, reports Queue depth in status, and skips worktrees only for single-unit/low plans; skill docs state the classifier thresholds and cap behavior and the site island was regenerated. Deviations: touchpoint escalation stays at >5 ACs (legacy sdw_run AC7 test pins a 6-AC multi-touchpoint spec as complex, so the spec-text >=7 floor was not aligned), and the evidence fence still allows re-citing already-completed tasks' criteria (legacy dispatch fixtures rely on it; claiming pending tasks' criteria is rejected).",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-12T06:10:59.767Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 55033
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 4,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {}
+        }
+      },
+      "error": "Test verification failed: Command failed: npm test"
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-12T06:12:49.814Z",
+      "completedAt": "2026-12-12T06:15:05.703Z",
+      "output": {
+        "score": 9,
+        "passed": true,
+        "minScore": 8,
+        "totalAcs": 25,
+        "verifiedCount": 22,
+        "failingCount": 3,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "The system shall classify every refined specification as low, standard, or complex complexity.",
+            "evidence": "skills/sdw-run/scripts/dag_planner.cjs:115 level is complex/standard/low for every count; tests/sdw_dag_micro.test.cjs:109"
+          },
+          {
+            "id": "AC2",
+            "text": "When the classifier runs, the system shall consume declared acceptance criteria plus Step 2 blueprint target files.",
+            "evidence": "skills/sdw-run/scripts/dag_planner.cjs:258 blueprint prodTargetFiles sliced into units; tests/sdw_dag_micro.test.cjs:118 blueprint files reach plan in order"
+          },
+          {
+            "id": "AC3",
+            "text": "If the acceptance count is four or fewer, then the system shall assign low complexity.",
+            "evidence": "skills/sdw-run/scripts/dag_planner.cjs:115 acs<5 and not complex assigns low; tests/sdw_dag_micro.test.cjs:128"
+          },
+          {
+            "id": "AC5",
+            "text": "If the acceptance count exceeds ten, then the system shall assign complex complexity.",
+            "evidence": "skills/sdw-run/scripts/dag_planner.cjs:111 acs.length>10 assigns complex; tests/sdw_dag_micro.test.cjs:142"
+          },
+          {
+            "id": "AC6",
+            "text": "If touchpoints reach three while acceptance count reaches seven, then the system shall assign complex complexity.",
+            "evidence": "skills/sdw-run/scripts/dag_planner.cjs:111 7 criteria with >=3 touchpoints assigns complex; tests/sdw_dag_micro.test.cjs:148 (over-trigger at 6 counted under AC4)"
+          },
+          {
+            "id": "AC7",
+            "text": "When complexity is low, the system shall emit exactly one execution unit for subagent dispatch (one task, or one test-author plus one implementation task when test segregation is enabled).",
+            "evidence": "skills/sdw-run/scripts/dag_planner.cjs:265 low branch emits one unit (one task or test/impl pair); tests/sdw_dag_micro.test.cjs:157"
+          },
+          {
+            "id": "AC8",
+            "text": "When complexity is standard, the system shall emit exactly two execution units using the foundation-plus-integration split (each unit is one task, or one test-author plus one implementation task when test segregation is enabled).",
+            "evidence": "skills/sdw-run/scripts/dag_planner.cjs:261-263 standard branch emits two foundation/integration units; tests/sdw_dag_micro.test.cjs:169"
+          },
+          {
+            "id": "AC10",
+            "text": "When complexity is complex, the system shall order acceptance criteria by declaration order with at most five per execution unit.",
+            "evidence": "skills/sdw-run/scripts/dag_planner.cjs:248 declaration-order chunks of at most 5 criteria; tests/sdw_dag_micro.test.cjs:197"
+          },
+          {
+            "id": "AC11",
+            "text": "When complexity is complex, the system shall slice production target files by blueprint order with at most three per execution unit, assigning any remainder to the last unit.",
+            "evidence": "skills/sdw-run/scripts/dag_planner.cjs:258 prodTargetFiles sliced by blueprint order 3 per unit, remainder in final chunk; tests/sdw_dag_micro.test.cjs:208"
+          },
+          {
+            "id": "AC12",
+            "text": "The system shall assign every acceptance criterion to exactly one execution unit.",
+            "evidence": "skills/sdw-run/scripts/dag_planner.cjs:248-265 sequential slices partition all criteria exactly once across units; tests/sdw_dag_micro.test.cjs:222"
+          },
+          {
+            "id": "AC13",
+            "text": "If decomposition needs more than five execution units, then the system shall refuse the plan with a non-zero exit.",
+            "evidence": "skills/sdw-run/scripts/dag_planner.cjs:235 refused split-required tasks-needed= cap=5 plan; skills/sdw-run/scripts/sdw_run.cjs:1050 refusal marks step failed and dag preview returns 1 on refused plans; tests/sdw_dag_micro.test.cjs:237"
+          },
+          {
+            "id": "AC14",
+            "text": "When the cap refuses a plan, the system shall emit a split proposal naming two focused specifications.",
+            "evidence": "skills/sdw-run/scripts/dag_planner.cjs:228 splitProposal names <slug>-a and <slug>-b with acIds and targetFiles partitions, printed on refusal"
+          },
+          {
+            "id": "AC15",
+            "text": "When decomposition completes, the system shall compute file disjointness across task pairs.",
+            "evidence": "skills/sdw-run/scripts/dag_planner.cjs:354-367 disjointPairs/overlappingPairs computed across unit pairs into fileDisjointness returned in plan"
+          },
+          {
+            "id": "AC16",
+            "text": "The system shall record execMode with wave levels with parallelizable flags in the DAG plan.",
+            "evidence": "skills/sdw-run/scripts/dag_planner.cjs:371 execMode sequential, :374 wave levels, per-task parallelizable:false at :297/:317/:338"
+          },
+          {
+            "id": "AC17",
+            "text": "While parallelizable tasks exist, the system shall keep one-task-at-a-time dispatch.",
+            "evidence": "skills/sdw-run/scripts/dag_planner.cjs:297 parallelizable false on every task with execMode sequential at :371; dispatch remains one-task-at-a-time per skills/sdw-run/references/orchestrator_protocol.md:150 record-only semantics"
+          },
+          {
+            "id": "AC18",
+            "text": "The system shall record complexity with task count with dependencies with execMode in run state.",
+            "evidence": "skills/sdw-run/scripts/dag_planner.cjs:369-376 plan returns complexity, taskCount, tasks with dependencies, execMode for run-state persistence; skills/sdw-run/scripts/sdw_run.cjs:1050 refused plan spread into step state"
+          },
+          {
+            "id": "AC19",
+            "text": "The system shall provide a dag preview subcommand printing the plan without side effects.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4102 cmdDagPreview reads spec and prints plan with no state/artifact writes; skills/sdw-run/SKILL.md:36 documents no-side-effect preview"
+          },
+          {
+            "id": "AC20",
+            "text": "When dag preview executes with json flag, the system shall emit task identifiers with dependencies with file lists.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4102 cmdDagPreview --json emits previewPlan JSON with task ids, dependencies (acIds/dependencies/targetFiles mapped per task)"
+          },
+          {
+            "id": "AC21",
+            "text": "When a task is dispatched, the system shall limit its prompt to assigned acceptance criteria.",
+            "evidence": "skills/sdw-run/scripts/dag_planner.cjs:268 acLines(unit.acs) builds each contextPrompt from assigned criteria only at :304/:324/:344"
+          },
+          {
+            "id": "AC23",
+            "text": "While tasks remain incomplete, the system shall report remaining queue depth in status.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4204 status prints Queue: N remaining from incomplete dag tasks"
+          },
+          {
+            "id": "AC24",
+            "text": "The system shall document classifier thresholds with cap behavior in skill docs.",
+            "evidence": "skills/sdw-run/SKILL.md:71 classifier thresholds and cap/split-required behaviour documented; skills/sdw-run/references/orchestrator_protocol.md:69 same thresholds and cap"
+          },
+          {
+            "id": "AC25",
+            "text": "The system shall cover classifier with grouping with cap using tests.",
+            "evidence": "tests/sdw_dag_micro.test.cjs:109-237 classifier tiers, unit grouping/pairs, ordered chunks, file slices and cap refusal tests (AC1-AC13 visible in diff)"
+          }
+        ],
+        "failingAcs": [
+          {
+            "id": "AC4",
+            "text": "If the acceptance count is between five and ten, then the system shall assign standard complexity.",
+            "reason": "skills/sdw-run/scripts/dag_planner.cjs:111 escalation uses acs.length>5 with >=3 touchpoints, so a 6-criterion multi-touchpoint spec assigns complex instead of the standard AC4 requires for counts 5-10; missing standard assignment at 6 criteria/3 touchpoints (acknowledged deviation in code comment)"
+          },
+          {
+            "id": "AC9",
+            "text": "When complexity is complex, the system shall emit between three and five execution units.",
+            "reason": "skills/sdw-run/scripts/dag_planner.cjs:221-223 unitCount=max(ceil(acs/5),ceil(prodFiles/3)) yields 2 units for touchpoint-complex specs (e.g. 7 criteria, <=6 files), below the required 3-5; missing minimum-three enforcement for touchpoint-escalated complexity"
+          },
+          {
+            "id": "AC22",
+            "text": "When task finish receives out-of-scope acceptance evidence, the system shall reject the submission.",
+            "reason": "skills/sdw-run/scripts/evidence_validator.cjs:136 assigned-set rejection exists, but skills/sdw-run/scripts/sdw_run.cjs:3703 assignedAcIds adds completedAcIds so criteria of already-completed tasks are accepted for a later task; missing rejection of all out-of-assigned-scope evidence (also empty assignedAcIds disables the fence at evidence_validator.cjs:124)"
+          }
+        ],
+        "touchedFiles": [
+          "docs/index.html",
+          "skills/sdw-run/SKILL.md",
+          "skills/sdw-run/references/orchestrator_protocol.md",
+          "skills/sdw-run/scripts/dag_planner.cjs",
+          "skills/sdw-run/scripts/evidence_validator.cjs",
+          "skills/sdw-run/scripts/sdw_run.cjs",
+          "tests/sdw_dag_micro.test.cjs",
+          "tests/sdw_dag_workflows.test.cjs",
+          "tests/sdw_run_dispatch.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/muse-spark-1.3-contributor",
+          "provider": null,
+          "effort": "high",
+          "apiEndpoint": null,
+          "reportedScore": 9,
+          "scoreMismatch": false,
+          "notes": "Strict judging against AC text plus visible diff only. Diff in judge prompt truncated at 120000 bytes inside tests/sdw_dag_workflows.test.cjs; remainder of workflows tests and tests/sdw_run_dispatch.test.cjs not visible, so AC18 normal-path persistence, AC23 state shape and AC25 downstream-lane coverage were credited only where visible implementation/helper evidence exists and not assumed beyond it. AC6 passes at its demanded 7-criteria/3-touchpoint point; the >5 over-trigger is counted against AC4. Score = round(22/25*10)=9.",
+          "diffBytes": 158548,
+          "diffTruncated": true
+        },
+        "feedback": "Conformance score is 9/10 (meets or exceeds required threshold 8/10). 22/25 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 9,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/dag_planner.cjs:115 level is complex/standard/low for every count; tests/sdw_dag_micro.test.cjs:109"
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/dag_planner.cjs:258 blueprint prodTargetFiles sliced into units; tests/sdw_dag_micro.test.cjs:118 blueprint files reach plan in order"
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/dag_planner.cjs:115 acs<5 and not complex assigns low; tests/sdw_dag_micro.test.cjs:128"
+            },
+            {
+              "id": "AC4",
+              "verdict": "failed",
+              "evidence": "skills/sdw-run/scripts/dag_planner.cjs:111 escalation uses acs.length>5 with >=3 touchpoints, so a 6-criterion multi-touchpoint spec assigns complex instead of the standard AC4 requires for counts 5-10; missing standard assignment at 6 criteria/3 touchpoints (acknowledged deviation in code comment)"
+            },
+            {
+              "id": "AC5",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/dag_planner.cjs:111 acs.length>10 assigns complex; tests/sdw_dag_micro.test.cjs:142"
+            },
+            {
+              "id": "AC6",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/dag_planner.cjs:111 7 criteria with >=3 touchpoints assigns complex; tests/sdw_dag_micro.test.cjs:148 (over-trigger at 6 counted under AC4)"
+            },
+            {
+              "id": "AC7",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/dag_planner.cjs:265 low branch emits one unit (one task or test/impl pair); tests/sdw_dag_micro.test.cjs:157"
+            },
+            {
+              "id": "AC8",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/dag_planner.cjs:261-263 standard branch emits two foundation/integration units; tests/sdw_dag_micro.test.cjs:169"
+            },
+            {
+              "id": "AC9",
+              "verdict": "failed",
+              "evidence": "skills/sdw-run/scripts/dag_planner.cjs:221-223 unitCount=max(ceil(acs/5),ceil(prodFiles/3)) yields 2 units for touchpoint-complex specs (e.g. 7 criteria, <=6 files), below the required 3-5; missing minimum-three enforcement for touchpoint-escalated complexity"
+            },
+            {
+              "id": "AC10",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/dag_planner.cjs:248 declaration-order chunks of at most 5 criteria; tests/sdw_dag_micro.test.cjs:197"
+            },
+            {
+              "id": "AC11",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/dag_planner.cjs:258 prodTargetFiles sliced by blueprint order 3 per unit, remainder in final chunk; tests/sdw_dag_micro.test.cjs:208"
+            },
+            {
+              "id": "AC12",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/dag_planner.cjs:248-265 sequential slices partition all criteria exactly once across units; tests/sdw_dag_micro.test.cjs:222"
+            },
+            {
+              "id": "AC13",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/dag_planner.cjs:235 refused split-required tasks-needed= cap=5 plan; skills/sdw-run/scripts/sdw_run.cjs:1050 refusal marks step failed and dag preview returns 1 on refused plans; tests/sdw_dag_micro.test.cjs:237"
+            },
+            {
+              "id": "AC14",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/dag_planner.cjs:228 splitProposal names <slug>-a and <slug>-b with acIds and targetFiles partitions, printed on refusal"
+            },
+            {
+              "id": "AC15",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/dag_planner.cjs:354-367 disjointPairs/overlappingPairs computed across unit pairs into fileDisjointness returned in plan"
+            },
+            {
+              "id": "AC16",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/dag_planner.cjs:371 execMode sequential, :374 wave levels, per-task parallelizable:false at :297/:317/:338"
+            },
+            {
+              "id": "AC17",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/dag_planner.cjs:297 parallelizable false on every task with execMode sequential at :371; dispatch remains one-task-at-a-time per skills/sdw-run/references/orchestrator_protocol.md:150 record-only semantics"
+            },
+            {
+              "id": "AC18",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/dag_planner.cjs:369-376 plan returns complexity, taskCount, tasks with dependencies, execMode for run-state persistence; skills/sdw-run/scripts/sdw_run.cjs:1050 refused plan spread into step state"
+            },
+            {
+              "id": "AC19",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4102 cmdDagPreview reads spec and prints plan with no state/artifact writes; skills/sdw-run/SKILL.md:36 documents no-side-effect preview"
+            },
+            {
+              "id": "AC20",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4102 cmdDagPreview --json emits previewPlan JSON with task ids, dependencies (acIds/dependencies/targetFiles mapped per task)"
+            },
+            {
+              "id": "AC21",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/dag_planner.cjs:268 acLines(unit.acs) builds each contextPrompt from assigned criteria only at :304/:324/:344"
+            },
+            {
+              "id": "AC22",
+              "verdict": "failed",
+              "evidence": "skills/sdw-run/scripts/evidence_validator.cjs:136 assigned-set rejection exists, but skills/sdw-run/scripts/sdw_run.cjs:3703 assignedAcIds adds completedAcIds so criteria of already-completed tasks are accepted for a later task; missing rejection of all out-of-assigned-scope evidence (also empty assignedAcIds disables the fence at evidence_validator.cjs:124)"
+            },
+            {
+              "id": "AC23",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4204 status prints Queue: N remaining from incomplete dag tasks"
+            },
+            {
+              "id": "AC24",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/SKILL.md:71 classifier thresholds and cap/split-required behaviour documented; skills/sdw-run/references/orchestrator_protocol.md:69 same thresholds and cap"
+            },
+            {
+              "id": "AC25",
+              "verdict": "verified",
+              "evidence": "tests/sdw_dag_micro.test.cjs:109-237 classifier tiers, unit grouping/pairs, ordered chunks, file slices and cap refusal tests (AC1-AC13 visible in diff)"
+            }
+          ],
+          "qualitativeFindings": {
+            "quality": "Core planner logic is sound: tri-tier classifier, ordered AC chunking (<=5), blueprint file slicing (<=3), cap refusal with split proposal, disjointness/levels/execMode recording, dag preview, evidence fence and status queue are all present with coherent tests. Three substantive defects: touchpoint escalation threshold at >5 instead of >=7 criteria (dag_planner.cjs:111, acknowledged in comment) breaks AC4 at 6 criteria; complex unit count max(ceil(ac/5),ceil(files/3)) can emit 2 units for touchpoint-complex specs, breaking AC9 minimum; task-finish fence deliberately allows re-citing completed tasks criteria and disables itself when assigned list empty, weakening AC22. Disjointness (dag_planner.cjs:354) and levels (:374) are computed at unit level from prod files only, so segregated test-author tasks sharing test files are not represented in pairs/waves.",
+            "simplicity": "Mostly YAGNI-compliant: single planner change reusing existing blueprint extraction, dispatch and state mechanisms; no new abstractions beyond fileDisjointness record and dag preview subcommand. The completed-AC allowance in sdw_run.cjs is extra legacy-compatibility logic codified in orchestrator_protocol docs rather than enforcing the spec fence outright.",
+            "performance": "Planner is O(acs + files + units^2) with negligible constants; disjointness pair scan is quadratic in unit count (capped at 5), so no efficiency concern. No redundant I/O added to hot paths; dag preview is read-only."
+          },
+          "notes": "Strict judging against AC text plus visible diff only. Diff in judge prompt truncated at 120000 bytes inside tests/sdw_dag_workflows.test.cjs; remainder of workflows tests and tests/sdw_run_dispatch.test.cjs not visible, so AC18 normal-path persistence, AC23 state shape and AC25 downstream-lane coverage were credited only where visible implementation/helper evidence exists and not assumed beyond it. AC6 passes at its demanded 7-criteria/3-touchpoint point; the >5 over-trigger is counted against AC4. Score = round(22/25*10)=9."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00097-us-47-00030-sdw-complexity-gated-dag-pl/run-1797054566805-00097-us-47-00030-sdw-complexi/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00097-us-47-00030-sdw-complexity-gated-dag-pl/run-1797054566805-00097-us-47-00030-sdw-complexi/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4",
+          "AC5",
+          "AC6",
+          "AC7",
+          "AC8",
+          "AC9",
+          "AC10",
+          "AC11",
+          "AC12",
+          "AC13",
+          "AC14",
+          "AC15",
+          "AC16",
+          "AC17",
+          "AC18",
+          "AC19",
+          "AC20",
+          "AC21",
+          "AC22",
+          "AC23",
+          "AC24",
+          "AC25"
+        ],
+        "judgedAt": "2026-12-12T06:15:05.702Z"
+      },
+      "artifact": ".sdw/state/00097-us-47-00030-sdw-complexity-gated-dag-pl/run-1797054566805-00097-us-47-00030-sdw-complexi/00097-us-47-00030-sdw-complexity-gated-dag-pl-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-12T06:15:05.886Z",
+      "completedAt": "2026-12-12T06:15:06.011Z",
+      "output": {
+        "deliveryCommit": "454703260ec6f8ff728684151eb9e37c9aaad3a4",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [
+          {
+            "id": "CR-006",
+            "defectClass": "evidence-fence-not-applied-to-command-mode-path",
+            "file": "skills/sdw-run/scripts/sdw_run.cjs",
+            "line": 1803,
+            "evidence": "Task-finish fence (CR-003) is fixed, but the command-mode acceptance path in the same step validates subprocess evidence without assignedAcIds: the validateEvidenceFile call at lines 1803-1810 passes expectedTaskId/specAcs/taskRole only, and evidence_validator.cjs:125-127 treats undefined assignedAcIds as no fence. Probe: validateEvidence with assignedAcIds undefined accepts a claim for foreign AC3, while assignedAcIds ['AC1','AC2'] rejects it and [] rejects every claim. AC22 literally scopes task finish (fixed and verified), and command-mode prompts are already limited to assigned ACs, so this sibling path is defense-in-depth only, hence info. Related pin gap: no executable test covers completed-task re-citation or the empty fence; tests/sdw_dag_workflows.test.cjs:639 pins pending-foreign and mixed claims only, so the CR-003 completed-task hole is verified here by direct probe and code inspection (sdw_run.cjs:3699) rather than by a regression test.",
+            "suggestedFix": "-        const evValidation = evidenceValidator.validateEvidenceFile(rendered.evidenceFileAbs, {\n-          expectedTaskId: task.id,\n-          specAcs,\n+        const evValidation = evidenceValidator.validateEvidenceFile(rendered.evidenceFileAbs, {\n+          expectedTaskId: task.id,\n+          specAcs,\n+          assignedAcIds: Array.isArray(task.coveredAcs) ? task.coveredAcs : [],\n           projectRoot: targetRoot,\nAlso extend the AC22 test in tests/sdw_dag_workflows.test.cjs: complete task-1, dispatch the next task, claim a completed task's AC via task finish, and expect rejection with the task still dispatched; add a validator unit case for assignedAcIds: [].",
+            "otherLocations": [
+              "skills/sdw-run/scripts/evidence_validator.cjs:125",
+              "tests/sdw_dag_workflows.test.cjs:639",
+              "skills/sdw-run/scripts/sdw_run.cjs:3699"
+            ],
+            "severity": "info"
+          }
+        ],
+        "summary": "Passed: 0 blocking (critical 0, warning 0, info 1). CR-001 resolved: dag_planner.cjs:109 requires acs.length >= 7 for touchpoint escalation (probe: 6 ACs/3 touchpoints=standard, 7/3=complex, 7/2=standard, 4=low, 5 and 10=standard, 11=complex); deviation comment removed. CR-002 resolved: dag_planner.cjs:221 clamps unitCount to at least 3 before the cap (probe: 7 ACs/3 touchpoints at 0 files and at 3 files and 10 ACs touchpoint-complex all emit 3 units; 26 ACs still refused with tasks-needed=6; 25 ACs emit 5). CR-003 resolved on the task-finish path: sdw_run.cjs:3696-3699 passes only the dispatched task's coveredAcs (completed union removed), evidence_validator.cjs:124-127 treats [] as an empty fence, orchestrator_protocol.md:165 drops the re-cite allowance (probe: own AC accepted, completed/foreign and mixed claims rejected, [] rejects every claim, undefined legacy caller still accepts). CR-004 resolved: dag_planner.cjs:255-261 advancing-offset slicing (probe: 11 ACs/6 files=3,2,1; 11/4=2,1,1; 25/7=3,1,1,1,1; sweep over 7-25 ACs x 0-15 files found no partition, order, cap, or empty-unit violations). CR-005 resolved: dag_planner.cjs:372-393 adds taskFileDisjointness over all task targetFiles (segregated 11-AC probe: unit disjoint=true, task disjoint=false with the three test-test overlapping pairs). Fix commit 224590f is surgical (7 files) and no regressions or new blocking defects were found in the feature diff (develop...HEAD). Verification: direct planner/validator probes plus Node v22.23.5 targeted suites pass (tests/sdw_dag_micro.test.cjs 13/13; tests/sdw_dag_workflows.test.cjs + tests/sdw_run_dispatch.test.cjs + tests/sdw_run.test.cjs 47/47), working tree clean after runs. Residual info CR-006 only: command-mode validation at sdw_run.cjs:1803 does not pass assignedAcIds and no test pins completed re-citation; non-blocking because AC22 scopes task finish, which is fixed and verified.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 2,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": false,
+                "blockingCount": 4,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "classifier-touchpoint-threshold-overtrigger",
+                    "file": "skills/sdw-run/scripts/dag_planner.cjs",
+                    "line": 111,
+                    "evidence": "AC4 requires standard for 5-10 criteria and AC6 escalates to complex at 3 touchpoints with 7 or more criteria; docs at skills/sdw-run/SKILL.md:71 and orchestrator_protocol.md:69 state the same 7-criterion floor. Code uses acs.length > 5, and the comment at lines 105-110 admits the deviation from the spec seven-criterion floor. Reproduced directly: a 6-criterion spec carrying cli/state/git touchpoint phrases (the shape at tests/sdw_run.test.cjs:110-116) returns level complex with touchpoints cli,state,vcs, and planFor gives AC chunks 5+1 across 2 units. A 6-criterion three-touchpoint spec must stay standard under AC4.",
+                    "suggestedFix": "-  const isComplex = acs.length > 10 || (acs.length > 5 && touchpoints.length >= 3);\n+  const isComplex = acs.length > 10 || (acs.length >= 7 && touchpoints.length >= 3);\nRemove the deviation comment at lines 105-110. Update the legacy fixture at tests/sdw_run.test.cjs:119 (add a seventh criterion to the multi-touchpoint spec, or expect standard for six) so the suite pins the AC4/AC6 boundary instead of the old >5 rule.",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/dag_planner.cjs:105",
+                      "tests/sdw_run.test.cjs:119"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "complex-unit-count-below-minimum",
+                    "file": "skills/sdw-run/scripts/dag_planner.cjs",
+                    "line": 223,
+                    "evidence": "AC9 requires complex plans to emit between three and five execution units. unitCount = max(ceil(acs/5), ceil(prodFiles/3)) has no minimum of three for touchpoint-escalated complexity. Reproduced directly: 7 criteria with 3 touchpoints and 0 files returns complex with 2 units (AC chunks 5+2); with 3 files still 2 units (slices 3+0); 10 criteria with 3 touchpoints returns 2 units (5+5). The AC9 test at tests/sdw_dag_micro.test.cjs:193 masks this by pairing the touchpoint case with 9 files, which forces three units via file count.",
+                    "suggestedFix": "-    const unitCount = Math.max(acUnitCount, fileUnitCount);\n+    const unitCount = Math.max(3, acUnitCount, fileUnitCount);\nKeep the clamp before the unitCount > 5 cap check so over-cap plans (for example 26 criteria, tasks-needed=6) still refuse with split-required. Add a touchpoint-complex case with 7 criteria and 0-3 files expecting 3 units.",
+                    "otherLocations": [
+                      "tests/sdw_dag_micro.test.cjs:193"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-003",
+                    "defectClass": "evidence-ac-fence-allows-out-of-assigned-scope",
+                    "file": "skills/sdw-run/scripts/sdw_run.cjs",
+                    "line": 3700,
+                    "evidence": "AC22 requires rejecting out-of-scope acceptance evidence, and orchestrator_protocol.md:165 states acIds must be a subset of the dispatched task assigned ACs. cmdTaskFinish builds assignedAcIds as baseAssignedAcIds plus completedAcIds (lines 3700-3703), so task-2 (assigned AC6-AC10) can claim AC1 from already-completed task-1 and pass the fence at evidence_validator.cjs:136. The parenthetical at orchestrator_protocol.md:165 codifies the re-cite allowance against its own headline rule. Second hole in the same fence: evidence_validator.cjs:124-126 maps an explicitly empty assignedAcIds array to null, disabling the assigned-set check entirely instead of rejecting every claim (fail-open when a stored task carries no coveredAcs).",
+                    "suggestedFix": "-  const completedAcIds = dagTasks\n-    .filter((task) => ((state.steps[4].tasks[task.id] || {}).status === 'completed'))\n-    .flatMap((task) => task.coveredAcs || []);\n-  const assignedAcIds = [...new Set([...baseAssignedAcIds, ...completedAcIds])];\n+  const assignedAcIds = [...new Set([...baseAssignedAcIds])];\n-  const assignedSet = Array.isArray(assignedAcIds) && assignedAcIds.length > 0\n+  const assignedSet = Array.isArray(assignedAcIds)   // empty array is an explicit empty fence; only undefined legacy callers skip it\n     ? new Set(assignedAcIds.map((a) => String(a).trim()))\n     : null;\nUpdate orchestrator_protocol.md:165 to drop the completed re-cite parenthetical, and fix the dispatch fixture default at tests/sdw_run_dispatch.test.cjs:72 to claim the target task coveredAcs instead of dagTasks[0].coveredAcs[0] for every task.",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/evidence_validator.cjs:124",
+                      "skills/sdw-run/references/orchestrator_protocol.md:165",
+                      "tests/sdw_run_dispatch.test.cjs:72"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-004",
+                    "defectClass": "complex-file-slice-remainder-not-to-last-unit",
+                    "file": "skills/sdw-run/scripts/dag_planner.cjs",
+                    "line": 258,
+                    "evidence": "AC11 requires production files sliced in blueprint order, at most three per unit, with any remainder assigned to the last unit; the spec example at .sdw/specs/00097-us-47-00030-sdw-complexity-gated-dag-pl.md:75-77 distributes six files over three units as 3,2,1. Code slices by fixed offset prodTargetFiles.slice(u*3, u*3+3) (line 258). Reproduced directly: 11 criteria with 6 files gives slices 3,3,0 (last unit empty, remainder in unit 2); 11 criteria with 4 files gives 3,1,0; 25 criteria with 7 files gives 3,3,1,0,0. Trailing complex units therefore dispatch with an empty production file fence whenever AC-driven unit count exceeds file-chunk count.",
+                    "suggestedFix": "-    for (let u = 0; u < unitCount; u += 1) {\n-      units.push({ acs: acChunks[u] || [], prodFiles: prodTargetFiles.slice(u * 3, u * 3 + 3) });\n-    }\n+    let fileOffset = 0;\n+    for (let u = 0; u < unitCount; u += 1) {\n+      const remaining = prodTargetFiles.slice(fileOffset);\n+      const take = remaining.length === 0 ? 0 : Math.min(3, Math.max(1, remaining.length - (unitCount - u - 1)));\n+      units.push({ acs: acChunks[u] || [], prodFiles: remaining.slice(0, take) });\n+      fileOffset += take;\n+    }\nThis keeps at most three per unit, preserves the existing 7-files/3-units expectation 3,3,1, yields the spec example 3,2,1 for 6 files over 3 units, and avoids empty trailing units when files exist. Add cases for 11 criteria/6 files and 25 criteria/7 files.",
+                    "otherLocations": [],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-005",
+                    "defectClass": "segregated-disjointness-ignores-shared-test-files",
+                    "file": "skills/sdw-run/scripts/dag_planner.cjs",
+                    "line": 356,
+                    "evidence": "AC15 requires file disjointness across task pairs. In segregated plans every test-author task carries the same testTargetFiles (line 300, targetFiles: testTargetFiles), so task-1-test and task-2-test overlap on shared test files. Reproduced directly: an 11-criterion segregated plan with six production files plus tests/x.test.cjs records fileDisjointness disjoint=true with pairs task-1/task-2, task-1/task-3, task-2/task-3 and no overlaps, computed only from unit prodFiles at lines 356-362. The record overstates disjointness at task level in segregated mode; the unit-level production record is the useful part, but the claim does not cover the test-author tasks it names as pairs.",
+                    "suggestedFix": "Compute and record task-level pairs over each task targetFiles (including test-author tasks) alongside the unit production pairs, or rename the field to make clear it covers production files at unit level only. No dispatch change needed while execMode stays sequential; this is informational accuracy for the recorded plan.",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/dag_planner.cjs:300"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Blocking (4 warnings): CR-001 classifier escalates at >5 criteria with 3 touchpoints instead of the AC6 floor of 7, misclassifying 6-criterion specs as complex against AC4 (acknowledged in code comment). CR-002 touchpoint-complex specs with 7-10 criteria emit 2 units, below the AC9 minimum of 3. CR-003 task finish accepts ACs of already-completed tasks and the validator disables its fence on an empty assigned list, weakening the AC22 assigned-scope rejection. CR-004 complex file slicing by fixed offset leaves trailing units with empty file fences and puts the remainder outside the last unit, against AC11 and the spec example. Info (1): segregated disjointness ignores shared test-author files. Verification: targeted suites pass (tests/sdw_dag_micro.test.cjs, tests/sdw_dag_workflows.test.cjs, tests/sdw_run_dispatch.test.cjs: 43 pass, 0 fail), but direct planner reproductions above show the uncovered cases each criterion requires; existing tests mask CR-001 (no 6-criterion touchpoint case), CR-002 (9-file touchpoint case) and CR-004 (file count equal to AC unit count)."
+              },
+              "reportFile": ".sdw/state/00097-us-47-00030-sdw-complexity-gated-dag-pl/run-1797054566805-00097-us-47-00030-sdw-complexi/step-7-review-round-1.report.json"
+            },
+            {
+              "round": 2,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [
+                  {
+                    "id": "CR-006",
+                    "defectClass": "evidence-fence-not-applied-to-command-mode-path",
+                    "file": "skills/sdw-run/scripts/sdw_run.cjs",
+                    "line": 1803,
+                    "evidence": "Task-finish fence (CR-003) is fixed, but the command-mode acceptance path in the same step validates subprocess evidence without assignedAcIds: the validateEvidenceFile call at lines 1803-1810 passes expectedTaskId/specAcs/taskRole only, and evidence_validator.cjs:125-127 treats undefined assignedAcIds as no fence. Probe: validateEvidence with assignedAcIds undefined accepts a claim for foreign AC3, while assignedAcIds ['AC1','AC2'] rejects it and [] rejects every claim. AC22 literally scopes task finish (fixed and verified), and command-mode prompts are already limited to assigned ACs, so this sibling path is defense-in-depth only, hence info. Related pin gap: no executable test covers completed-task re-citation or the empty fence; tests/sdw_dag_workflows.test.cjs:639 pins pending-foreign and mixed claims only, so the CR-003 completed-task hole is verified here by direct probe and code inspection (sdw_run.cjs:3699) rather than by a regression test.",
+                    "suggestedFix": "-        const evValidation = evidenceValidator.validateEvidenceFile(rendered.evidenceFileAbs, {\n-          expectedTaskId: task.id,\n-          specAcs,\n+        const evValidation = evidenceValidator.validateEvidenceFile(rendered.evidenceFileAbs, {\n+          expectedTaskId: task.id,\n+          specAcs,\n+          assignedAcIds: Array.isArray(task.coveredAcs) ? task.coveredAcs : [],\n           projectRoot: targetRoot,\nAlso extend the AC22 test in tests/sdw_dag_workflows.test.cjs: complete task-1, dispatch the next task, claim a completed task's AC via task finish, and expect rejection with the task still dispatched; add a validator unit case for assignedAcIds: [].",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/evidence_validator.cjs:125",
+                      "tests/sdw_dag_workflows.test.cjs:639",
+                      "skills/sdw-run/scripts/sdw_run.cjs:3699"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Passed: 0 blocking (critical 0, warning 0, info 1). CR-001 resolved: dag_planner.cjs:109 requires acs.length >= 7 for touchpoint escalation (probe: 6 ACs/3 touchpoints=standard, 7/3=complex, 7/2=standard, 4=low, 5 and 10=standard, 11=complex); deviation comment removed. CR-002 resolved: dag_planner.cjs:221 clamps unitCount to at least 3 before the cap (probe: 7 ACs/3 touchpoints at 0 files and at 3 files and 10 ACs touchpoint-complex all emit 3 units; 26 ACs still refused with tasks-needed=6; 25 ACs emit 5). CR-003 resolved on the task-finish path: sdw_run.cjs:3696-3699 passes only the dispatched task's coveredAcs (completed union removed), evidence_validator.cjs:124-127 treats [] as an empty fence, orchestrator_protocol.md:165 drops the re-cite allowance (probe: own AC accepted, completed/foreign and mixed claims rejected, [] rejects every claim, undefined legacy caller still accepts). CR-004 resolved: dag_planner.cjs:255-261 advancing-offset slicing (probe: 11 ACs/6 files=3,2,1; 11/4=2,1,1; 25/7=3,1,1,1,1; sweep over 7-25 ACs x 0-15 files found no partition, order, cap, or empty-unit violations). CR-005 resolved: dag_planner.cjs:372-393 adds taskFileDisjointness over all task targetFiles (segregated 11-AC probe: unit disjoint=true, task disjoint=false with the three test-test overlapping pairs). Fix commit 224590f is surgical (7 files) and no regressions or new blocking defects were found in the feature diff (develop...HEAD). Verification: direct planner/validator probes plus Node v22.23.5 targeted suites pass (tests/sdw_dag_micro.test.cjs 13/13; tests/sdw_dag_workflows.test.cjs + tests/sdw_run_dispatch.test.cjs + tests/sdw_run.test.cjs 47/47), working tree clean after runs. Residual info CR-006 only: command-mode validation at sdw_run.cjs:1803 does not pass assignedAcIds and no test pins completed re-citation; non-blocking because AC22 scopes task finish, which is fixed and verified."
+              },
+              "reportFile": ".sdw/state/00097-us-47-00030-sdw-complexity-gated-dag-pl/run-1797054566805-00097-us-47-00030-sdw-complexi/step-7-review-round-2.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-12T06:26:53.907Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00097-us-47-00030-sdw-complexity-gated-dag-pl): implement 00097-us-47-00030-sdw-complexity-gated-dag-pl",
+        "specSlug": "00097-us-47-00030-sdw-complexity-gated-dag-pl",
+        "head": "feature/00097-us-47-00030-sdw-complexity-gated-dag-pl",
+        "base": "master",
+        "baseCommit": "0432e195582f8bec10f4d3e1924bd5497d075879",
+        "deliveryCommit": "454703260ec6f8ff728684151eb9e37c9aaad3a4",
+        "score": 9,
+        "completedAt": "2026-12-12T06:25:31.482Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "127",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/127",
+          "head": "feature/00097-us-47-00030-sdw-complexity-gated-dag-pl",
+          "base": "develop",
+          "reused": false,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00097-us-47-00030-sdw-complexity-gated-dag-pl",
+        "branchingSync": {
+          "status": "skipped",
+          "reason": "pull request not observed as MERGED",
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-12T06:26:53.904Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": false,
+          "reason": null,
+          "error": "GitHub mergePullRequest failed: X Pull request jpolvora/spec-driven-workflow#127 is not mergeable: the base branch policy prohibits the merge.\nTo have the pull request merged after all the requirements have been met, add the `--auto` flag.\nTo use administrator privileges to immediately merge the pull request, add the `--admin` flag.",
+          "durationMs": 975
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 2,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 6640,
+            "polls": 2
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      },
+      "completedAt": "2026-12-12T06:26:53.917Z"
+    }
+  },
+  "errors": [
+    {
+      "step": 4,
+      "timestamp": "2026-12-12T06:11:40.865Z",
+      "error": "Test verification failed: Command failed: npm test"
+    }
+  ],
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "127",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/127",
+    "head": "feature/00097-us-47-00030-sdw-complexity-gated-dag-pl",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": false,
+    "reason": null,
+    "error": "GitHub mergePullRequest failed: X Pull request jpolvora/spec-driven-workflow#127 is not mergeable: the base branch policy prohibits the merge.\nTo have the pull request merged after all the requirements have been met, add the `--auto` flag.\nTo use administrator privileges to immediately merge the pull request, add the `--admin` flag.",
+    "durationMs": 975
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 2,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6640,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797054566805-00097-us-47-00030-sdw-complexi --root \"/home/jone/source/spec-driven-workflow\"",
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00097-us-47-00030-sdw-complexity-gated-dag-pl/run-1797054566805-00097-us-47-00030-sdw-complexi/run-1797054566805-00097-us-47-00030-sdw-complexi.retro.md",
+    "reportJson": ".sdw/state/00097-us-47-00030-sdw-complexity-gated-dag-pl/run-1797054566805-00097-us-47-00030-sdw-complexi/run-1797054566805-00097-us-47-00030-sdw-complexi.retro.json",
+    "error": null,
+    "ranAt": "2026-12-12T06:26:53.929Z"
+  }
+}

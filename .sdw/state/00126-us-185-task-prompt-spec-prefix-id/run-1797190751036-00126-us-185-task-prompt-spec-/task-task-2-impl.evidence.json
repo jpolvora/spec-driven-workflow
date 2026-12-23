@@ -1,0 +1,45 @@
+{
+  "taskId": "task-2-impl",
+  "status": "success",
+  "acIds": [
+    "AC4",
+    "AC5",
+    "AC6"
+  ],
+  "filesChanged": [
+    "skills/sdw-run/scripts/artifact_writer.cjs"
+  ],
+  "tests": [
+    {
+      "name": "TDD red: AC5 Step 3 Context Prompt heading before fix",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT; node --test --test-name-pattern=\"00126 US-185 AC5\" tests/sdw_step_artifacts.test.cjs",
+      "result": "2 tests: 1 pass, 1 fail (numeric-prefixed AC5 heading assertion failed, bare fallback passed) before production change"
+    },
+    {
+      "name": "Focused 00126 tests after fix (AC4/AC5/AC6)",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; node --check skills/sdw-run/scripts/artifact_writer.cjs && node --test --test-name-pattern=\"00126 US-185\" tests/sdw_step_artifacts.test.cjs",
+      "result": "exit 0: 9 tests, 9 pass, 0 fail"
+    },
+    {
+      "name": "Differential corpus over in-repo spec slugs",
+      "status": "passed",
+      "command": "node -e \"count .sdw/specs/*.md slugs matching /^(\\d+)(?:-|$)/\"",
+      "result": "113 slug files: 112 prefixed, 1 bare, 0 bare-with-mid-digits; heading changes for 112/113, 0 malformed (no undefined-/leading-dash)"
+    },
+    {
+      "name": "Full test suite before reporting",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; npm test",
+      "result": "exit 0: 1391 tests, 1390 pass, 1 skipped, 0 fail"
+    },
+    {
+      "name": "memo vault check",
+      "status": "skipped",
+      "command": "which memo",
+      "result": "skipped: memo absent from PATH on this host, recorded explicitly per worker-environment block"
+    }
+  ],
+  "summary": "Prefixed the Step 3 artifact Context Prompt heading in writeStep3Artifact with <specNumber>-<taskId> derived from the leading numeric segment of specSlug (same /^\\d+)(?:-|$)/ regex as renderTaskPrompt), falling back to the bare id when the slug has no leading numeric segment. Invariants considered: canonical bare-id surfaces unchanged (run state keys, task finish --task value, evidence taskId, SDW_TASK_ID, prompt/evidence filenames in implementation_runner.cjs, verified by grep and AC4 tests); Step 3 Task Decomposition table and Step 5 list keep bare t.id per spec Out of Scope; legacy on-disk artifacts unchanged (new renders only). Sibling writers checked: sole Context Prompt heading producer is artifact_writer.cjs writeStep3Artifact (caller sdw_run.cjs:1701); renderTaskPrompt in implementation_runner.cjs:71-72 already prefixes heading/Task ID with identical regex, copied verbatim; no shared state file writers touched. Differential diff count: 112 of 113 in-repo spec slugs gain the prefix, 1 bare, 0 mismatches."
+}

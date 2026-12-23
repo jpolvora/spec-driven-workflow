@@ -1,0 +1,1237 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797160717780-00114-us-154-website-dedicated",
+  "specSlug": "00114-us-154-website-dedicated-page-rendering",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00114-us-154-website-dedicated-page-rendering.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-13T11:18:38.591Z",
+  "updatedAt": "2026-12-13T12:02:52.533Z",
+  "baseCommit": "220ae8e5234bfc96ad3b16c886931dd754c6405f",
+  "refineMode": false,
+  "deliveryCommitCreated": true,
+  "branch": "feature/00114-us-154-website-dedicated-page-rendering",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00114-us-154-website-dedicated-page-rendering",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "synced",
+    "reason": null,
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-13T12:05:21.928Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "fbf1cc90868bea0a0e3b1b71342b56c54e140fc7",
+  "reviewCommit": "5c99fd44090ada3137ee9ef33a8622f7b1cb6aff",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "00114-us-154-website-dedicated-page-rendering — Test Authoring (Core Logic & Foundation)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_site.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Website: dedicated page rendering the current constitution, linked from the main page.",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are authoring tests for Task 1 of \"00114-us-154-website-dedicated-page-rendering\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall generate a dedicated constitution page from `.sdw/specs/constitution.md` and `.sdw/specs/constitution/area-*.md` sources during `node scripts/build-site.cjs`, with no hand-maintained copy of constitution content in `docs/`.\n- AC2: The main page shall link to the constitution page, and the constitution page shall link back to the main page, using relative URLs.\n- AC3: The system shall fail site tests when the constitution page is missing, the main-page link does not resolve, or rendered content differs from the constitution sources without regeneration.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Website: dedicated page rendering the current constitution, linked from the main page.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "00114-us-154-website-dedicated-page-rendering — Core Logic & Foundation",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "docs/index.html",
+        "scripts/build-site.cjs",
+        ".sdw/config.json",
+        ".sdw/specs/constitution.md",
+        "docs/constitution.html"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Website: dedicated page rendering the current constitution, linked from the main page.",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are implementing Task 1 for \"00114-us-154-website-dedicated-page-rendering\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The system shall generate a dedicated constitution page from `.sdw/specs/constitution.md` and `.sdw/specs/constitution/area-*.md` sources during `node scripts/build-site.cjs`, with no hand-maintained copy of constitution content in `docs/`.\n- AC2: The main page shall link to the constitution page, and the constitution page shall link back to the main page, using relative URLs.\n- AC3: The system shall fail site tests when the constitution page is missing, the main-page link does not resolve, or rendered content differs from the constitution sources without regeneration.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Website: dedicated page rendering the current constitution, linked from the main page.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    },
+    {
+      "id": "task-2-test",
+      "role": "test_author",
+      "title": "00114-us-154-website-dedicated-page-rendering — Test Authoring (Workflows & Integration)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC4",
+        "AC5"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_site.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Website: dedicated page rendering the current constitution, linked from the main page.",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are authoring tests for Task 2 of \"00114-us-154-website-dedicated-page-rendering\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: The rendered page shall preserve constitution structure (headings, area sections in order, tables, lists) for the Markdown subset present in the generated constitution files.\n- AC5: The system shall add no new runtime npm dependencies and shall pass the full test suite (`npm test` on Node 22).\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Website: dedicated page rendering the current constitution, linked from the main page.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    },
+    {
+      "id": "task-2-impl",
+      "role": "implementation",
+      "title": "00114-us-154-website-dedicated-page-rendering — Workflows & Integration",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC4",
+        "AC5"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "docs/index.html",
+        "scripts/build-site.cjs",
+        ".sdw/config.json",
+        ".sdw/specs/constitution.md",
+        "docs/constitution.html"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Website: dedicated page rendering the current constitution, linked from the main page.",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are implementing Task 2 for \"00114-us-154-website-dedicated-page-rendering\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: The rendered page shall preserve constitution structure (headings, area sections in order, tables, lists) for the Markdown subset present in the generated constitution files.\n- AC5: The system shall add no new runtime npm dependencies and shall pass the full test suite (`npm test` on Node 22).\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Website: dedicated page rendering the current constitution, linked from the main page.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00114-us-154-website-dedicated-page-rendering/run-1797160717780-00114-us-154-website-dedicated",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-13T11:18:38.594Z",
+      "completedAt": "2026-12-13T11:18:38.597Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-13T11:18:38.598Z",
+      "completedAt": "2026-12-13T11:18:38.606Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "concurrency_and_ordering",
+            "question": "How should task execution ordering be scheduled?",
+            "options": [
+              "(Recommended) Execute sequentially by default, parallelizing only independent DAG tasks",
+              "Execute all tasks sequentially without parallelization",
+              "Execute all tasks concurrently with independent workers"
+            ],
+            "defaultChoice": "(Recommended) Execute sequentially by default, parallelizing only independent DAG tasks"
+          },
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "concurrency_and_ordering",
+            "question": "How should task execution ordering be scheduled?",
+            "chosenOption": "(Recommended) Execute sequentially by default, parallelizing only independent DAG tasks"
+          },
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            "docs/index.html",
+            "scripts/build-site.cjs",
+            "tests/sdw_site.test.cjs",
+            ".sdw/config.json",
+            ".sdw/specs/constitution.md",
+            "docs/constitution.html"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Website: dedicated page rendering the current constitution, linked from the main page.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      },
+      "artifact": ".sdw/state/00114-us-154-website-dedicated-page-rendering/run-1797160717780-00114-us-154-website-dedicated/00114-us-154-website-dedicated-page-rendering-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-13T11:18:38.607Z",
+      "completedAt": "2026-12-13T11:18:38.620Z",
+      "output": {
+        "complexity": {
+          "acCount": 5,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "standard",
+          "isComplex": false
+        },
+        "execMode": "sequential",
+        "taskCount": 2,
+        "totalTasks": 4,
+        "levels": [
+          [
+            "task-1-test",
+            "task-1-impl"
+          ],
+          [
+            "task-2-test",
+            "task-2-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": false,
+          "disjointPairs": [],
+          "overlappingPairs": [
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ]
+          ]
+        },
+        "taskFileDisjointness": {
+          "disjoint": false,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ],
+            [
+              "task-1-test",
+              "task-2-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-2-test"
+            ],
+            [
+              "task-2-test",
+              "task-2-impl"
+            ]
+          ],
+          "overlappingPairs": [
+            [
+              "task-1-test",
+              "task-2-test"
+            ],
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ]
+          ]
+        },
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00114-us-154-website-dedicated-page-rendering — Test Authoring (Core Logic & Foundation)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_site.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Website: dedicated page rendering the current constitution, linked from the main page.",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are authoring tests for Task 1 of \"00114-us-154-website-dedicated-page-rendering\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall generate a dedicated constitution page from `.sdw/specs/constitution.md` and `.sdw/specs/constitution/area-*.md` sources during `node scripts/build-site.cjs`, with no hand-maintained copy of constitution content in `docs/`.\n- AC2: The main page shall link to the constitution page, and the constitution page shall link back to the main page, using relative URLs.\n- AC3: The system shall fail site tests when the constitution page is missing, the main-page link does not resolve, or rendered content differs from the constitution sources without regeneration.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Website: dedicated page rendering the current constitution, linked from the main page.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00114-us-154-website-dedicated-page-rendering — Core Logic & Foundation",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "docs/index.html",
+              "scripts/build-site.cjs",
+              ".sdw/config.json",
+              ".sdw/specs/constitution.md",
+              "docs/constitution.html"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Website: dedicated page rendering the current constitution, linked from the main page.",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are implementing Task 1 for \"00114-us-154-website-dedicated-page-rendering\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The system shall generate a dedicated constitution page from `.sdw/specs/constitution.md` and `.sdw/specs/constitution/area-*.md` sources during `node scripts/build-site.cjs`, with no hand-maintained copy of constitution content in `docs/`.\n- AC2: The main page shall link to the constitution page, and the constitution page shall link back to the main page, using relative URLs.\n- AC3: The system shall fail site tests when the constitution page is missing, the main-page link does not resolve, or rendered content differs from the constitution sources without regeneration.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Website: dedicated page rendering the current constitution, linked from the main page.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          },
+          {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00114-us-154-website-dedicated-page-rendering — Test Authoring (Workflows & Integration)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC4",
+              "AC5"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_site.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Website: dedicated page rendering the current constitution, linked from the main page.",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are authoring tests for Task 2 of \"00114-us-154-website-dedicated-page-rendering\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: The rendered page shall preserve constitution structure (headings, area sections in order, tables, lists) for the Markdown subset present in the generated constitution files.\n- AC5: The system shall add no new runtime npm dependencies and shall pass the full test suite (`npm test` on Node 22).\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Website: dedicated page rendering the current constitution, linked from the main page.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          },
+          {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00114-us-154-website-dedicated-page-rendering — Workflows & Integration",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC4",
+              "AC5"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "docs/index.html",
+              "scripts/build-site.cjs",
+              ".sdw/config.json",
+              ".sdw/specs/constitution.md",
+              "docs/constitution.html"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Website: dedicated page rendering the current constitution, linked from the main page.",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are implementing Task 2 for \"00114-us-154-website-dedicated-page-rendering\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: The rendered page shall preserve constitution structure (headings, area sections in order, tables, lists) for the Markdown subset present in the generated constitution files.\n- AC5: The system shall add no new runtime npm dependencies and shall pass the full test suite (`npm test` on Node 22).\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Website: dedicated page rendering the current constitution, linked from the main page.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00114-us-154-website-dedicated-page-rendering/run-1797160717780-00114-us-154-website-dedicated/00114-us-154-website-dedicated-page-rendering-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00114-us-154-website-dedicated-page-rendering — Test Authoring (Core Logic & Foundation)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_site.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Website: dedicated page rendering the current constitution, linked from the main page.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are authoring tests for Task 1 of \"00114-us-154-website-dedicated-page-rendering\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall generate a dedicated constitution page from `.sdw/specs/constitution.md` and `.sdw/specs/constitution/area-*.md` sources during `node scripts/build-site.cjs`, with no hand-maintained copy of constitution content in `docs/`.\n- AC2: The main page shall link to the constitution page, and the constitution page shall link back to the main page, using relative URLs.\n- AC3: The system shall fail site tests when the constitution page is missing, the main-page link does not resolve, or rendered content differs from the constitution sources without regeneration.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Website: dedicated page rendering the current constitution, linked from the main page.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00114-us-154-website-dedicated-page-rendering — Core Logic & Foundation",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "docs/index.html",
+            "scripts/build-site.cjs",
+            ".sdw/config.json",
+            ".sdw/specs/constitution.md",
+            "docs/constitution.html"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Website: dedicated page rendering the current constitution, linked from the main page.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are implementing Task 1 for \"00114-us-154-website-dedicated-page-rendering\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The system shall generate a dedicated constitution page from `.sdw/specs/constitution.md` and `.sdw/specs/constitution/area-*.md` sources during `node scripts/build-site.cjs`, with no hand-maintained copy of constitution content in `docs/`.\n- AC2: The main page shall link to the constitution page, and the constitution page shall link back to the main page, using relative URLs.\n- AC3: The system shall fail site tests when the constitution page is missing, the main-page link does not resolve, or rendered content differs from the constitution sources without regeneration.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Website: dedicated page rendering the current constitution, linked from the main page.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        },
+        {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00114-us-154-website-dedicated-page-rendering — Test Authoring (Workflows & Integration)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC4",
+            "AC5"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_site.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Website: dedicated page rendering the current constitution, linked from the main page.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are authoring tests for Task 2 of \"00114-us-154-website-dedicated-page-rendering\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: The rendered page shall preserve constitution structure (headings, area sections in order, tables, lists) for the Markdown subset present in the generated constitution files.\n- AC5: The system shall add no new runtime npm dependencies and shall pass the full test suite (`npm test` on Node 22).\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Website: dedicated page rendering the current constitution, linked from the main page.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        },
+        {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00114-us-154-website-dedicated-page-rendering — Workflows & Integration",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC4",
+            "AC5"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "docs/index.html",
+            "scripts/build-site.cjs",
+            ".sdw/config.json",
+            ".sdw/specs/constitution.md",
+            "docs/constitution.html"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Website: dedicated page rendering the current constitution, linked from the main page.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are implementing Task 2 for \"00114-us-154-website-dedicated-page-rendering\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: The rendered page shall preserve constitution structure (headings, area sections in order, tables, lists) for the Markdown subset present in the generated constitution files.\n- AC5: The system shall add no new runtime npm dependencies and shall pass the full test suite (`npm test` on Node 22).\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Website: dedicated page rendering the current constitution, linked from the main page.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-13T11:34:01.423Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00114-us-154-website-dedicated-page-rendering — Test Authoring (Core Logic & Foundation)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00114-us-154-website-dedicated-page-rendering/run-1797160717780-00114-us-154-website-dedicated/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00114-us-154-website-dedicated-page-rendering/run-1797160717780-00114-us-154-website-dedicated/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-13T11:18:38.625Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "low",
+            "commitSha": "f551b6f36e009dec302ca44db1aa29370bfa5b78",
+            "checkpointTag": "sdw-checkpoint-run-1797160717780-00114-us-154-website-dedicated-task-1-test",
+            "filesChanged": [
+              "tests/sdw_site.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "Added six 00114 tests to tests/sdw_site.test.cjs asserting AC1-AC3: committed docs/constitution.html freshness against every .sdw/specs/constitution.md and area-*.md source line, reciprocal relative links between index and constitution pages that resolve on disk, scratch-fixture generation of the page from fixture constitution sources, a repeated-attempt regeneration sequence (source change supersedes old token, deleted page recreated), the exact graceful fallback when constitution sources are absent (exit 0, page omitted), and unknown-option input rejection (exit 1 with exact message). No production code was modified; the four generation/freshness/link tests fail red until the implementation task lands, with no collateral failures.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T11:21:48.240Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00114-us-154-website-dedicated-page-rendering — Core Logic & Foundation",
+            "status": "completed",
+            "promptPath": ".sdw/state/00114-us-154-website-dedicated-page-rendering/run-1797160717780-00114-us-154-website-dedicated/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00114-us-154-website-dedicated-page-rendering/run-1797160717780-00114-us-154-website-dedicated/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-13T11:21:48.366Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "high",
+            "commitSha": "125566928a0dca3a84e6f849c137fb4ee58041cc",
+            "checkpointTag": "sdw-checkpoint-run-1797160717780-00114-us-154-website-dedicated-task-1-impl",
+            "filesChanged": [
+              "scripts/build-site.cjs",
+              "docs/index.html",
+              "docs/constitution.html"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "Extended scripts/build-site.cjs with a block-structured Markdown subset renderer (headings, paragraphs, lists, tables, blockquotes, fenced code, hr; inline links/code/emphasis flattened to text per physical line, pipes as separators) that generates docs/constitution.html from .sdw/specs/constitution.md plus sorted .sdw/specs/constitution/area-*.md at build time, omits (and removes stale) page with exit 0 when the main source is absent, preserves pre-existing unknown-option rejection (exit 1, exact message), links docs/index.html footer to ./constitution.html and the generated page back to ./index.html. Invariant sweep: grep found sdw-project as sole producer of constitution sources and scripts/build-site.cjs (run by deploy-site workflow with no args, and by site fixtures with --root on minimal index files lacking any constitution markers) as sole writer of docs/constitution.html; no sibling writers, no other consumers of the page, and no persisted-format change; area order is sorted filenames with main document first, matching the test helper enumeration. Differential corpus check over all 16 constitution sources (819 lines) during design: a joined-line inline simulation missed 5 source lines and a per-line simulation missed 1 (pipe inside a code span); the final per-line-with-pipe-separator rendering misses 0 lines, verified by the AC1/AC3 freshness test.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T11:26:37.672Z"
+          },
+          "task-2-test": {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00114-us-154-website-dedicated-page-rendering — Test Authoring (Workflows & Integration)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00114-us-154-website-dedicated-page-rendering/run-1797160717780-00114-us-154-website-dedicated/task-task-2-test.prompt.md",
+            "evidencePath": ".sdw/state/00114-us-154-website-dedicated-page-rendering/run-1797160717780-00114-us-154-website-dedicated/task-task-2-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "sequence": 3,
+            "dispatchedAt": "2026-12-13T11:26:37.796Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "low",
+            "commitSha": "a52e6868c8fd76c5e55b6f06ba23ea678d93f6ff",
+            "checkpointTag": "sdw-checkpoint-run-1797160717780-00114-us-154-website-dedicated-task-2-test",
+            "filesChanged": [
+              "tests/sdw_site.test.cjs"
+            ],
+            "acIds": [
+              "AC4",
+              "AC5"
+            ],
+            "summary": "Added six 00114 tests to tests/sdw_site.test.cjs. AC4 derives heading level/text/order, area-section producer order (main document first, then sorted sdw-project area files), table header/data cells and row counts, and list group/item counts from the constitution sources and compares them exactly against docs/constitution.html, plus a scratch-fixture test pinning exact h1/h2/li/th/td sequences with the separator row excluded. AC5 pins empty runtime dependencies in package.json and stdlib-only requires in scripts/build-site.cjs; the full suite passes on Node 22.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T11:30:17.383Z"
+          },
+          "task-2-impl": {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00114-us-154-website-dedicated-page-rendering — Workflows & Integration",
+            "status": "completed",
+            "promptPath": ".sdw/state/00114-us-154-website-dedicated-page-rendering/run-1797160717780-00114-us-154-website-dedicated/task-task-2-impl.prompt.md",
+            "evidencePath": ".sdw/state/00114-us-154-website-dedicated-page-rendering/run-1797160717780-00114-us-154-website-dedicated/task-task-2-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "sequence": 4,
+            "dispatchedAt": "2026-12-13T11:30:17.510Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "high",
+            "commitSha": "034a60f319a60cc5effe57f13516c5d6dd41d37a",
+            "checkpointTag": "sdw-checkpoint-run-1797160717780-00114-us-154-website-dedicated-task-2-impl",
+            "filesChanged": [
+              "FEATURES.md",
+              "README.md"
+            ],
+            "acIds": [
+              "AC4",
+              "AC5"
+            ],
+            "summary": "No production code change needed: task-1 scripts/build-site.cjs already satisfies AC4/AC5 (focused site tests 26/26, byte-identical regeneration, full suite green), so this task filled the two genuine remaining documentation sync gaps instead of manufacturing churn: a Website Rendering bullet in FEATURES.md section 19 (sdw-project) and a constitution-page clause in the README presentation-site line. Invariants considered: sdw-project producer order (main constitution.md first, then sorted area-*.md) preserved by the renderer; heading level/text/order, table header/data cells with separator rows excluded, and list group/item counts derived from sources; stdlib-only requires and empty package.json runtime dependencies; graceful page omission when constitution sources are absent. Sibling writers checked: scripts/build-site.cjs is the sole writer of docs/constitution.html (deploy-site.yml invokes it; sdw-project writes only the .md sources; sdw-spec and CI scanners exclude constitution.md, unchanged); .sdw/directory-structure.md left unchanged (inventories the consumer .sdw layout only, constitution sources already listed there) and GLOSSARY.md left unchanged (no concept redefinition); differential diff count n/a because no parsing or mapping logic changed in this task, with the AC4 source-derived corpus tests reporting 0 mismatches.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T11:32:44.783Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 76629
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00114-us-154-website-dedicated-page-rendering — Test Authoring (Core Logic & Foundation)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00114-us-154-website-dedicated-page-rendering/run-1797160717780-00114-us-154-website-dedicated/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00114-us-154-website-dedicated-page-rendering/run-1797160717780-00114-us-154-website-dedicated/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-13T11:18:38.625Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "low",
+          "commitSha": "f551b6f36e009dec302ca44db1aa29370bfa5b78",
+          "checkpointTag": "sdw-checkpoint-run-1797160717780-00114-us-154-website-dedicated-task-1-test",
+          "filesChanged": [
+            "tests/sdw_site.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "Added six 00114 tests to tests/sdw_site.test.cjs asserting AC1-AC3: committed docs/constitution.html freshness against every .sdw/specs/constitution.md and area-*.md source line, reciprocal relative links between index and constitution pages that resolve on disk, scratch-fixture generation of the page from fixture constitution sources, a repeated-attempt regeneration sequence (source change supersedes old token, deleted page recreated), the exact graceful fallback when constitution sources are absent (exit 0, page omitted), and unknown-option input rejection (exit 1 with exact message). No production code was modified; the four generation/freshness/link tests fail red until the implementation task lands, with no collateral failures.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T11:21:48.240Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00114-us-154-website-dedicated-page-rendering — Core Logic & Foundation",
+          "status": "completed",
+          "promptPath": ".sdw/state/00114-us-154-website-dedicated-page-rendering/run-1797160717780-00114-us-154-website-dedicated/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00114-us-154-website-dedicated-page-rendering/run-1797160717780-00114-us-154-website-dedicated/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-13T11:21:48.366Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "high",
+          "commitSha": "125566928a0dca3a84e6f849c137fb4ee58041cc",
+          "checkpointTag": "sdw-checkpoint-run-1797160717780-00114-us-154-website-dedicated-task-1-impl",
+          "filesChanged": [
+            "scripts/build-site.cjs",
+            "docs/index.html",
+            "docs/constitution.html"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "Extended scripts/build-site.cjs with a block-structured Markdown subset renderer (headings, paragraphs, lists, tables, blockquotes, fenced code, hr; inline links/code/emphasis flattened to text per physical line, pipes as separators) that generates docs/constitution.html from .sdw/specs/constitution.md plus sorted .sdw/specs/constitution/area-*.md at build time, omits (and removes stale) page with exit 0 when the main source is absent, preserves pre-existing unknown-option rejection (exit 1, exact message), links docs/index.html footer to ./constitution.html and the generated page back to ./index.html. Invariant sweep: grep found sdw-project as sole producer of constitution sources and scripts/build-site.cjs (run by deploy-site workflow with no args, and by site fixtures with --root on minimal index files lacking any constitution markers) as sole writer of docs/constitution.html; no sibling writers, no other consumers of the page, and no persisted-format change; area order is sorted filenames with main document first, matching the test helper enumeration. Differential corpus check over all 16 constitution sources (819 lines) during design: a joined-line inline simulation missed 5 source lines and a per-line simulation missed 1 (pipe inside a code span); the final per-line-with-pipe-separator rendering misses 0 lines, verified by the AC1/AC3 freshness test.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T11:26:37.672Z"
+        },
+        "task-2-test": {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00114-us-154-website-dedicated-page-rendering — Test Authoring (Workflows & Integration)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00114-us-154-website-dedicated-page-rendering/run-1797160717780-00114-us-154-website-dedicated/task-task-2-test.prompt.md",
+          "evidencePath": ".sdw/state/00114-us-154-website-dedicated-page-rendering/run-1797160717780-00114-us-154-website-dedicated/task-task-2-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "sequence": 3,
+          "dispatchedAt": "2026-12-13T11:26:37.796Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "low",
+          "commitSha": "a52e6868c8fd76c5e55b6f06ba23ea678d93f6ff",
+          "checkpointTag": "sdw-checkpoint-run-1797160717780-00114-us-154-website-dedicated-task-2-test",
+          "filesChanged": [
+            "tests/sdw_site.test.cjs"
+          ],
+          "acIds": [
+            "AC4",
+            "AC5"
+          ],
+          "summary": "Added six 00114 tests to tests/sdw_site.test.cjs. AC4 derives heading level/text/order, area-section producer order (main document first, then sorted sdw-project area files), table header/data cells and row counts, and list group/item counts from the constitution sources and compares them exactly against docs/constitution.html, plus a scratch-fixture test pinning exact h1/h2/li/th/td sequences with the separator row excluded. AC5 pins empty runtime dependencies in package.json and stdlib-only requires in scripts/build-site.cjs; the full suite passes on Node 22.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T11:30:17.383Z"
+        },
+        "task-2-impl": {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00114-us-154-website-dedicated-page-rendering — Workflows & Integration",
+          "status": "completed",
+          "promptPath": ".sdw/state/00114-us-154-website-dedicated-page-rendering/run-1797160717780-00114-us-154-website-dedicated/task-task-2-impl.prompt.md",
+          "evidencePath": ".sdw/state/00114-us-154-website-dedicated-page-rendering/run-1797160717780-00114-us-154-website-dedicated/task-task-2-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "sequence": 4,
+          "dispatchedAt": "2026-12-13T11:30:17.510Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "high",
+          "commitSha": "034a60f319a60cc5effe57f13516c5d6dd41d37a",
+          "checkpointTag": "sdw-checkpoint-run-1797160717780-00114-us-154-website-dedicated-task-2-impl",
+          "filesChanged": [
+            "FEATURES.md",
+            "README.md"
+          ],
+          "acIds": [
+            "AC4",
+            "AC5"
+          ],
+          "summary": "No production code change needed: task-1 scripts/build-site.cjs already satisfies AC4/AC5 (focused site tests 26/26, byte-identical regeneration, full suite green), so this task filled the two genuine remaining documentation sync gaps instead of manufacturing churn: a Website Rendering bullet in FEATURES.md section 19 (sdw-project) and a constitution-page clause in the README presentation-site line. Invariants considered: sdw-project producer order (main constitution.md first, then sorted area-*.md) preserved by the renderer; heading level/text/order, table header/data cells with separator rows excluded, and list group/item counts derived from sources; stdlib-only requires and empty package.json runtime dependencies; graceful page omission when constitution sources are absent. Sibling writers checked: scripts/build-site.cjs is the sole writer of docs/constitution.html (deploy-site.yml invokes it; sdw-project writes only the .md sources; sdw-spec and CI scanners exclude constitution.md, unchanged); .sdw/directory-structure.md left unchanged (inventories the consumer .sdw layout only, constitution sources already listed there) and GLOSSARY.md left unchanged (no concept redefinition); differential diff count n/a because no parsing or mapping logic changed in this task, with the AC4 source-derived corpus tests reporting 0 mismatches.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T11:32:44.783Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 76629
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 4,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {}
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-13T11:34:01.610Z",
+      "completedAt": "2026-12-13T11:34:48.269Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 8,
+        "totalAcs": 5,
+        "verifiedCount": 5,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "The system shall generate a dedicated constitution page from `.sdw/specs/constitution.md` and `.sdw/specs/constitution/area-*.md` sources during `node scripts/build-site.cjs`, with no hand-maintained copy of constitution content in `docs/`.",
+            "evidence": "scripts/build-site.cjs:543-586 (writeConstitutionPage reads constitution.md plus sorted area-*.md and writes docs/constitution.html); tests/sdw_site.test.cjs:814-874 (scratch-tree generation, regeneration, omission fallback)"
+          },
+          {
+            "id": "AC2",
+            "text": "The main page shall link to the constitution page, and the constitution page shall link back to the main page, using relative URLs.",
+            "evidence": "docs/index.html:386 (href=\"./constitution.html\"); scripts/build-site.cjs:576,578 plus docs/constitution.html:73,374 (href=\"./index.html\" back links); tests/sdw_site.test.cjs:801-812 (relative-URL and on-disk resolution assertions)"
+          },
+          {
+            "id": "AC3",
+            "text": "The system shall fail site tests when the constitution page is missing, the main-page link does not resolve, or rendered content differs from the constitution sources without regeneration.",
+            "evidence": "tests/sdw_site.test.cjs:783-799 (freshness: every source line must render), 801-812 (missing page/link resolution failures), 826-857 (regeneration and deleted-page recreation)"
+          },
+          {
+            "id": "AC4",
+            "text": "The rendered page shall preserve constitution structure (headings, area sections in order, tables, lists) for the Markdown subset present in the generated constitution files.",
+            "evidence": "scripts/build-site.cjs:438-541 (markdownToHtml preserves headings, tables, lists, order); tests/sdw_site.test.cjs:918-1104 (heading level/text/order, area order, table cells/rows, list groups/items, exact fixture structure)"
+          },
+          {
+            "id": "AC5",
+            "text": "The system shall add no new runtime npm dependencies and shall pass the full test suite (`npm test` on Node 22).",
+            "evidence": "tests/sdw_site.test.cjs:1106-1124 (empty dependencies assertion plus stdlib-only require scan of scripts/build-site.cjs); touched files list contains no package.json change"
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          "FEATURES.md",
+          "README.md",
+          "docs/constitution.html",
+          "docs/index.html",
+          "scripts/build-site.cjs",
+          "tests/sdw_site.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/muse-spark-1.3-contributor",
+          "provider": null,
+          "effort": "high",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "Diff is complete (6 files, hunks close cleanly); pagination truncation was tool-only, not diff truncation. All criteria verified from visible diff hunks.",
+          "diffBytes": 100230,
+          "diffTruncated": false
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 8/10). 5/5 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "scripts/build-site.cjs:543-586 (writeConstitutionPage reads constitution.md plus sorted area-*.md and writes docs/constitution.html); tests/sdw_site.test.cjs:814-874 (scratch-tree generation, regeneration, omission fallback)"
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "docs/index.html:386 (href=\"./constitution.html\"); scripts/build-site.cjs:576,578 plus docs/constitution.html:73,374 (href=\"./index.html\" back links); tests/sdw_site.test.cjs:801-812 (relative-URL and on-disk resolution assertions)"
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "tests/sdw_site.test.cjs:783-799 (freshness: every source line must render), 801-812 (missing page/link resolution failures), 826-857 (regeneration and deleted-page recreation)"
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": "scripts/build-site.cjs:438-541 (markdownToHtml preserves headings, tables, lists, order); tests/sdw_site.test.cjs:918-1104 (heading level/text/order, area order, table cells/rows, list groups/items, exact fixture structure)"
+            },
+            {
+              "id": "AC5",
+              "verdict": "verified",
+              "evidence": "tests/sdw_site.test.cjs:1106-1124 (empty dependencies assertion plus stdlib-only require scan of scripts/build-site.cjs); touched files list contains no package.json change"
+            }
+          ],
+          "qualitativeFindings": {
+            "performance": "Generator is single-pass line scan with small fixture-only test overhead; no hot-path or scaling concern for site build.",
+            "quality": "Generator implements a bounded Markdown subset (headings, tables, lists, fences, blockquotes) with sorted area file order and graceful omission fallback; tests pin generation, regeneration, deletion-recovery, freshness, link resolution, and exact structure on fixtures and real sources.",
+            "simplicity": "YAGNI-compliant: plain functions in existing build-site.cjs plus focused tests/helpers; no new modules, dependencies, or abstractions."
+          },
+          "notes": "Diff is complete (6 files, hunks close cleanly); pagination truncation was tool-only, not diff truncation. All criteria verified from visible diff hunks."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00114-us-154-website-dedicated-page-rendering/run-1797160717780-00114-us-154-website-dedicated/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00114-us-154-website-dedicated-page-rendering/run-1797160717780-00114-us-154-website-dedicated/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4",
+          "AC5"
+        ],
+        "judgedAt": "2026-12-13T11:34:48.267Z"
+      },
+      "artifact": ".sdw/state/00114-us-154-website-dedicated-page-rendering/run-1797160717780-00114-us-154-website-dedicated/00114-us-154-website-dedicated-page-rendering-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-13T11:34:48.550Z",
+      "completedAt": "2026-12-13T11:34:48.715Z",
+      "output": {
+        "deliveryCommit": "fbf1cc90868bea0a0e3b1b71342b56c54e140fc7",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [
+          {
+            "id": "CR-001",
+            "defectClass": "stale-module-header-comment",
+            "file": "scripts/build-site.cjs",
+            "line": 4,
+            "evidence": "The module header still says the script only regenerates \"the drift-prone regions of docs/index.html: the skills catalog cards, the embedded skill-text data island, and the footer version\". After this delivery the same script also writes (and on absent sources deletes) docs/constitution.html via writeConstitutionPage (line 317, called from main at line 466). The comment now under-describes the script's contract, so a maintainer reading the header will not know a second output file is generated. Non-blocking: behavior is correct and covered by tests; this is documentation drift only.",
+            "suggestedFix": "-// Regenerate the drift-prone regions of docs/index.html: the skills catalog\n-// cards, the embedded skill-text data island, and the footer version.\n+// Regenerate the drift-prone regions of docs/index.html: the skills catalog\n+// cards, the embedded skill-text data island, and the footer version, plus the\n+// dedicated docs/constitution.html page rendered from the constitution sources\n+// (omitted when those sources are absent).",
+            "otherLocations": [
+              "scripts/build-site.cjs:317",
+              "scripts/build-site.cjs:466"
+            ],
+            "severity": "info"
+          }
+        ],
+        "summary": "Round-3 review: no blocking findings; all five acceptance criteria are satisfied with empirical evidence. AC1/AC3: scripts/build-site.cjs:317-359 builds docs/constitution.html from .sdw/specs/constitution.md plus sorted .sdw/specs/constitution/area-*.md at build time and deletes the page when the main source is absent; on a clean `git archive HEAD` copy a fresh `node scripts/build-site.cjs` reproduces both docs/constitution.html and docs/index.html byte-identically (sha256 compare OK), proving the committed page is generated, not hand-maintained, and current. Negative checks on scratch copies: changing a constitution paragraph without regeneration fails the per-line freshness test and the new exact-render test (tests/sdw_site.test.cjs:546 and :587), and removing the footer anchor fails the relative-link resolution test (:606), so AC3's three failure modes are real. AC2: docs/index.html footer nav links `./constitution.html` and the page links back with `./index.html`; both resolve on disk. AC4: heading/area-order/table/list structure is compared exactly against the sources and against a synthetic fixture, including escaped and code-span pipes. AC5: package.json declares no runtime dependencies and the generator requires only fs/path. The round-2 fixes hold: sdw-ship-pr regenerates the page after the sdw-project fold and packs docs/constitution.html into the same delivery commit (skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1290-1295, :864-868), covered by a passing regression test; pipe splitting is confined to genuine table rows. Tests on Node 22: tests/sdw_site.test.cjs 30/30 pass, tests/sdw_site_interactions.test.cjs 14 pass + 1 skipped, tests/sdw_ship_pr.test.cjs 79/79 pass, full `npm test` 1207 pass, 1 skipped, 0 fail. Spec validation (authoring mode) PASS with 5 ACs. Only the informational header-comment drift above remains.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 3,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": false,
+                "blockingCount": 2,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "generated-artifact-staleness-on-delivery",
+                    "file": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+                    "line": 1280,
+                    "evidence": "The new freshness/structure tests (tests/sdw_site.test.cjs:517, 652, 703, 741, 812) pin docs/constitution.html to the current constitution sources, but nothing regenerates the page after the constitution changes. sdw-ship-pr runs `npm test` first and folds the delivered spec into the constitution afterwards (`sdw-project update --spec <slug>` at skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1280), then adds the constitution files to the delivery commit (sdw_ship_pr.cjs:1415). Empirically reproduced on a scratch copy of this working tree: `node skills/sdw-project/scripts/sdw_project.cjs update --spec 00114-us-154-website-dedicated-page-rendering` writes .sdw/specs/constitution.md and .sdw/specs/constitution/area-general.md, after which `node --test tests/sdw_site.test.cjs` reports 5 failures (00114 freshness, AC4 headings, AC4 area order, AC4 tables, AC4 lists) because the pushed docs/constitution.html still lacks the new ledger row. The spec's own Notes require coordination with the host website-sync rule so constitution changes keep the page current; no such regeneration step exists (grep for build-site in skills/ and .github/workflows/ finds only scripts/build-site.cjs and deploy-site.yml). Result: this specification breaks CI on its own pull request, and every later delivery does the same until someone reruns build-site by hand.",
+                    "suggestedFix": "-          const res = spawnSync(process.execPath, [projectScript, 'update', '--spec', specSlug, '--root', projectRoot], { cwd: projectRoot, encoding: 'utf8' });\n-          if (res.status !== 0) throw new Error(`sdw-project update failed with exit code ${res.status}`);\n+          const res = spawnSync(process.execPath, [projectScript, 'update', '--spec', specSlug, '--root', projectRoot], { cwd: projectRoot, encoding: 'utf8' });\n+          if (res.status !== 0) throw new Error(`sdw-project update failed with exit code ${res.status}`);\n+          // Keep the generated constitution page in the same delivery commit.\n+          const siteScript = path.join(projectRoot, 'scripts', 'build-site.cjs');\n+          if (fs.existsSync(siteScript)) {\n+            const site = spawnSync(process.execPath, [siteScript, '--root', projectRoot], { cwd: projectRoot, encoding: 'utf8' });\n+            if (site.status !== 0) throw new Error(`build-site regeneration failed with exit code ${site.status}`);\n+          }",
+                    "otherLocations": [
+                      "scripts/build-site.cjs:443",
+                      "tests/sdw_site.test.cjs:517",
+                      "docs/constitution.html:1"
+                    ],
+                    "severity": "critical"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "inline-text-pipe-flattening",
+                    "file": "scripts/build-site.cjs",
+                    "line": 155,
+                    "evidence": "inlineText() splits every string containing `|` into table cells before handling code spans, and it is used for headings, list items, paragraphs and blockquotes, not only table cells. `.sdw/specs/constitution/area-sdw-spec.md:27` is `- Registry rows round-trip titles containing `|` intact: ...`; the committed page renders it as `<li>Registry rows round-trip titles containing   intact: ...` (docs/constitution.html:310), dropping the literal pipe and collapsing the code span to spaces. The guard tests cannot see this because the test normalizer duplicates the same lossy transform (tests/sdw_site.test.cjs:120), so the freshness and AC4 list assertions compare a corrupted expectation against a corrupted render and still pass. Any heading, list item or paragraph containing a pipe (or an escaped `\\|`) is corrupted the same way; table cells are the only place the split belongs.",
+                    "suggestedFix": "-  if (text.includes('|')) {\n-    text = text.split('|')\n-      .map((cell) => cell.trim())\n-      .filter((cell) => cell && !/^:?-{3,}:?$/.test(cell))\n-      .join(' ');\n-  }\n   text = text\n     .replace(/!\\[([^\\]]*)\\]\\([^)]*\\)/g, '$1')",
+                    "otherLocations": [
+                      "tests/sdw_site.test.cjs:120",
+                      "docs/constitution.html:310"
+                    ],
+                    "severity": "warning"
+                  }
+                ],
+                "summary": "Feature is functionally in place: docs/constitution.html is generated by scripts/build-site.cjs from .sdw/specs/constitution.md plus sorted area-*.md files, the main page links to it relatively and it links back, the site tests cover generation, freshness, link resolution, graceful omission, heading/table/list structure and the zero-dependency gate, and the full suite passes on Node 22 (1202 pass, 1 skipped). Two blocking defects remain. CR-001 (critical): the delivery path mutates the constitution after the test gate and never regenerates the page, so the next constitution fold (starting with this spec's own fold) deterministically red-lines 5 site tests on the pushed branch; reproduced locally. CR-002 (warning): inlineText() flattens literal pipes in list items/headings/paragraphs, so docs/constitution.html:310 renders the sdw-spec pipe example as 'titles containing   intact', and the test normalizer repeats the same loss so the guard tests cannot detect it."
+              },
+              "reportFile": ".sdw/state/00114-us-154-website-dedicated-page-rendering/run-1797160717780-00114-us-154-website-dedicated/step-7-review-round-1.report.json"
+            },
+            {
+              "round": 2,
+              "report": {
+                "passed": false,
+                "blockingCount": 1,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "freshness-check-blind-to-removed-source-content",
+                    "file": "tests/sdw_site.test.cjs",
+                    "line": 544,
+                    "evidence": "The AC1/AC3 freshness test only asserts that every current source line appears somewhere in `htmlToText(page)` (`rendered.includes(expected)`); it never asserts the inverse, so content deleted from the constitution sources stays on the committed page with all site tests green. Reproduced on a scratch copy of HEAD (`git archive HEAD | tar -x -C /tmp/00114-check`), from which I deleted the main-document paragraph `The product is currently delivered by 83 implemented specification(s)...` in `.sdw/specs/constitution.md` without regenerating the page: `env -u NODE_TEST_CONTEXT node --test tests/sdw_site.test.cjs` still reports 28/28 pass, while `docs/constitution.html` still renders the removed paragraph (grep count 1 in the page, 0 in the source). AC3 requires site tests to fail when 'rendered content differs from the constitution sources without regeneration', and sdw-project rewrites superseded prose out of the constitution on later areas, so stale paragraphs/blockquotes are the realistic drift direction. The AC4 exact comparisons (headings, tables, lists) cover structure elements only; paragraphs and blockquotes have no exact comparison, so removed (or extra) prose is invisible to the suite.",
+                    "suggestedFix": "+test('00114 AC3: committed page equals a fresh render of the current sources (no stale content)', (t) => {\n+  const fixtureRoot = makeConstitutionFixture(t);\n+  const specsDir = path.join(fixtureRoot, '.sdw', 'specs');\n+  fs.copyFileSync(constitutionPath, path.join(specsDir, 'constitution.md'));\n+  for (const name of fs.readdirSync(constitutionAreasDir).filter((n) => /^area-.*\\.md$/.test(n))) {\n+    fs.copyFileSync(path.join(constitutionAreasDir, name), path.join(specsDir, 'constitution', name));\n+  }\n+  const proc = runGeneratorOn(fixtureRoot);\n+  assert.equal(proc.status, 0, `generator must exit 0 on the current sources: ${proc.stdout}${proc.stderr}`);\n+  const fresh = htmlToText(fs.readFileSync(path.join(fixtureRoot, 'docs', 'constitution.html'), 'utf8'));\n+  const page = readRequired(constitutionPagePath, 'docs/constitution.html (00114 AC3 no stale content)');\n+  assert.equal(htmlToText(page), fresh, 'committed page must equal a fresh render of the current constitution sources');\n+});",
+                    "otherLocations": [
+                      "docs/constitution.html:1",
+                      "scripts/build-site.cjs:317"
+                    ],
+                    "severity": "warning"
+                  }
+                ],
+                "summary": "Both round-1 findings are verified fixed. CR-001 (regeneration on delivery): skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1290-1295 now runs scripts/build-site.cjs after the sdw-project fold, and constitutionDeliveryFiles pushes docs/constitution.html into the same delivery commit; the CR-001 test passes, and a fresh `node scripts/build-site.cjs` on a clean `git archive HEAD` copy produces docs/constitution.html and docs/index.html byte-identical to the committed files. CR-002 (pipe flattening): inlineText no longer splits on pipes, splitTableRow splits only genuine table rows respecting `\\|` and code spans; docs/constitution.html:310 now renders `titles containing | intact`, and the new fixture regressions cover headings, paragraphs, blockquotes, list continuations and table cells. AC1/AC2/AC4/AC5 are satisfied (page generated from the constitution sources at build time, relative links both ways, structure pinned by exact heading/table/list comparisons, zero runtime dependencies). Remaining blocking issue (warning): the AC3 freshness test only checks that current source lines are present, so content removed from the sources stays on the page and the suite still passes (reproduced: deleted a constitution paragraph, 28/28 site tests passed). Full suite on Node 22: 1205 pass, 1 skipped, 0 fail."
+              },
+              "reportFile": ".sdw/state/00114-us-154-website-dedicated-page-rendering/run-1797160717780-00114-us-154-website-dedicated/step-7-review-round-2.report.json"
+            },
+            {
+              "round": 3,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "stale-module-header-comment",
+                    "file": "scripts/build-site.cjs",
+                    "line": 4,
+                    "evidence": "The module header still says the script only regenerates \"the drift-prone regions of docs/index.html: the skills catalog cards, the embedded skill-text data island, and the footer version\". After this delivery the same script also writes (and on absent sources deletes) docs/constitution.html via writeConstitutionPage (line 317, called from main at line 466). The comment now under-describes the script's contract, so a maintainer reading the header will not know a second output file is generated. Non-blocking: behavior is correct and covered by tests; this is documentation drift only.",
+                    "suggestedFix": "-// Regenerate the drift-prone regions of docs/index.html: the skills catalog\n-// cards, the embedded skill-text data island, and the footer version.\n+// Regenerate the drift-prone regions of docs/index.html: the skills catalog\n+// cards, the embedded skill-text data island, and the footer version, plus the\n+// dedicated docs/constitution.html page rendered from the constitution sources\n+// (omitted when those sources are absent).",
+                    "otherLocations": [
+                      "scripts/build-site.cjs:317",
+                      "scripts/build-site.cjs:466"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Round-3 review: no blocking findings; all five acceptance criteria are satisfied with empirical evidence. AC1/AC3: scripts/build-site.cjs:317-359 builds docs/constitution.html from .sdw/specs/constitution.md plus sorted .sdw/specs/constitution/area-*.md at build time and deletes the page when the main source is absent; on a clean `git archive HEAD` copy a fresh `node scripts/build-site.cjs` reproduces both docs/constitution.html and docs/index.html byte-identically (sha256 compare OK), proving the committed page is generated, not hand-maintained, and current. Negative checks on scratch copies: changing a constitution paragraph without regeneration fails the per-line freshness test and the new exact-render test (tests/sdw_site.test.cjs:546 and :587), and removing the footer anchor fails the relative-link resolution test (:606), so AC3's three failure modes are real. AC2: docs/index.html footer nav links `./constitution.html` and the page links back with `./index.html`; both resolve on disk. AC4: heading/area-order/table/list structure is compared exactly against the sources and against a synthetic fixture, including escaped and code-span pipes. AC5: package.json declares no runtime dependencies and the generator requires only fs/path. The round-2 fixes hold: sdw-ship-pr regenerates the page after the sdw-project fold and packs docs/constitution.html into the same delivery commit (skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1290-1295, :864-868), covered by a passing regression test; pipe splitting is confined to genuine table rows. Tests on Node 22: tests/sdw_site.test.cjs 30/30 pass, tests/sdw_site_interactions.test.cjs 14 pass + 1 skipped, tests/sdw_ship_pr.test.cjs 79/79 pass, full `npm test` 1207 pass, 1 skipped, 0 fail. Spec validation (authoring mode) PASS with 5 ACs. Only the informational header-comment drift above remains."
+              },
+              "reportFile": ".sdw/state/00114-us-154-website-dedicated-page-rendering/run-1797160717780-00114-us-154-website-dedicated/step-7-review-round-3.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-13T12:05:25.007Z",
+      "completedAt": "2026-12-13T12:05:25.007Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00114-us-154-website-dedicated-page-rendering): implement 00114-us-154-website-dedicated-page-rendering",
+        "specSlug": "00114-us-154-website-dedicated-page-rendering",
+        "head": "feature/00114-us-154-website-dedicated-page-rendering",
+        "base": "master",
+        "baseCommit": "220ae8e5234bfc96ad3b16c886931dd754c6405f",
+        "deliveryCommit": "fbf1cc90868bea0a0e3b1b71342b56c54e140fc7",
+        "score": 10,
+        "completedAt": "2026-12-13T12:00:35.798Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "168",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/168",
+          "head": "feature/00114-us-154-website-dedicated-page-rendering",
+          "base": "develop",
+          "reused": true,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00114-us-154-website-dedicated-page-rendering",
+        "branchingSync": {
+          "status": "synced",
+          "reason": null,
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-13T12:05:21.928Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 168,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 4620
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 1,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 652,
+            "polls": 1
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        },
+        "nonBlocking": false,
+        "adaptedActivePr": false,
+        "issueClosure": {
+          "status": "closed",
+          "issueId": "154",
+          "provider": "github",
+          "prNumber": 168,
+          "reason": null
+        }
+      }
+    }
+  },
+  "errors": [],
+  "harnessReload": {
+    "previousSlug": "00112-us-151-after-promoting-a-sandboxed-run",
+    "changedFiles": [
+      "skills/sdw-run/SKILL.md",
+      "skills/sdw-run/references/orchestrator_protocol.md",
+      "skills/sdw-run/scripts/sandbox.cjs",
+      "skills/sdw-run/scripts/sdw_run.cjs"
+    ],
+    "atHead": "220ae8e5234bfc96ad3b16c886931dd754c6405f"
+  },
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "168",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/168",
+    "head": "feature/00114-us-154-website-dedicated-page-rendering",
+    "base": "develop",
+    "reused": true,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": false,
+    "ok": null,
+    "reason": "review did not converge"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": false,
+    "rounds": 3,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6219,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797160717780-00114-us-154-website-dedicated --root \"/home/jone/source/spec-driven-workflow\"",
+  "retro": {
+    "status": "completed",
+    "reportJson": ".sdw/state/00114-us-154-website-dedicated-page-rendering/run-1797160717780-00114-us-154-website-dedicated/run-1797160717780-00114-us-154-website-dedicated.retro.json",
+    "reportMd": ".sdw/state/00114-us-154-website-dedicated-page-rendering/run-1797160717780-00114-us-154-website-dedicated/run-1797160717780-00114-us-154-website-dedicated.retro.md"
+  }
+}

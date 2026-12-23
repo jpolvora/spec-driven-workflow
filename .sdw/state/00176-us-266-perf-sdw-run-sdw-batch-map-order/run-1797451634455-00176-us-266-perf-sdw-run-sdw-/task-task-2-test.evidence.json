@@ -1,0 +1,58 @@
+{
+  "taskId": "task-2-test",
+  "status": "success",
+  "acIds": [
+    "AC3",
+    "AC4"
+  ],
+  "filesChanged": [
+    "tests/sdw_dag_ordered_steps.test.cjs",
+    "tests/sdw_batch_turbo.test.cjs",
+    "tests/sdw_run_turbo.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "first AC3 focused iteration (superseded fixture issue)",
+      "status": "failed",
+      "command": "node --test tests/sdw_dag_ordered_steps.test.cjs",
+      "result": "exit 1; 9 tests, 5 pass, 4 fail; two full-run fixtures used a non-canonical spec and failed at format validation instead of the intended assertion; superseded by the canonical-format fixtures in the final run below"
+    },
+    {
+      "name": "focused AC3 ordered-step suite (TDD red)",
+      "status": "failed",
+      "command": "node --test tests/sdw_dag_ordered_steps.test.cjs",
+      "result": "exit 1; 9 tests, 5 pass, 4 fail; AC1/AC2 stay green; all four AC3 tests fail for intended reasons: no coverage record on the planner plan, on the refusal plan, or on the Step 3 state output, and refuseDagPlan prints only a generic reason without the step deliverable"
+    },
+    {
+      "name": "focused AC4 batch turbo suite (TDD red)",
+      "status": "failed",
+      "command": "node --check tests/sdw_batch_turbo.test.cjs && node --test tests/sdw_batch_turbo.test.cjs",
+      "result": "exit 1; 26 tests, 22 pass, 4 fail; 22 existing tests stay green including the updated Exact-files fixture; new AC4 tests report counts 9/6/6/9 instead of 4/0/1/<=6, so the spec-00175-shape item wrongly selects full"
+    },
+    {
+      "name": "focused AC4 run turbo suite (TDD red)",
+      "status": "failed",
+      "command": "node --check tests/sdw_run_turbo.test.cjs && node --test tests/sdw_run_turbo.test.cjs",
+      "result": "exit 1; 32 tests, 29 pass, 3 fail; 29 existing tests stay green; new AC4 tests fail because Step 3 refuses at a count of 9 and records 4/5 instead of the exact declared counts 0/1"
+    },
+    {
+      "name": "syntax check of all three changed test files",
+      "status": "passed",
+      "command": "node --check tests/sdw_dag_ordered_steps.test.cjs && node --check tests/sdw_batch_turbo.test.cjs && node --check tests/sdw_run_turbo.test.cjs",
+      "result": "exit 0; SYNTAX_OK"
+    },
+    {
+      "name": "combined focused suites",
+      "status": "failed",
+      "command": "node --test tests/sdw_dag_ordered_steps.test.cjs tests/sdw_batch_turbo.test.cjs tests/sdw_run_turbo.test.cjs",
+      "result": "exit 1; 67 tests, 56 pass, 11 fail; the 11 failures are exactly the 4 AC3 and 7 AC4 TDD-red tests, all failing for the intended unimplemented-behavior reasons"
+    },
+    {
+      "name": "neighboring DAG target-file suites unchanged",
+      "status": "passed",
+      "command": "node --test tests/sdw_dag_target_files.test.cjs tests/sdw_dag_spec_named_target_files.test.cjs",
+      "result": "exit 0; 25 tests, 25 pass, 0 fail"
+    }
+  ],
+  "summary": "Authored 11 failing-first tests across three test files. AC3 pins ordered-step coverage on the planner plan, the refusal plan, and the Step 3 state output, plus a refuseDagPlan notice that names the step number and deliverable. AC4 pins declared-only turbo target counts at both the batch auto decision and the sdw-run Step 3 guardrail, including exact-zero negative cases, declared-new-file counting, and spec 00175 turbo eligibility. Updated one pre-existing batch fixture to declare its targets via Exact files so its count assertion remains meaningful under the new semantics. No production, state, prompt, or specification files were modified."
+}

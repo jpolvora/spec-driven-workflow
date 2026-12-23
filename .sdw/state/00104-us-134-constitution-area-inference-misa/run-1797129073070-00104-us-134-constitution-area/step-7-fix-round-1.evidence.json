@@ -1,0 +1,21 @@
+{
+  "modifiedFiles": [
+    "skills/sdw-project/scripts/sdw_project.cjs",
+    "skills/sdw-project/references/constitution_format.md",
+    "skills/sdw-project/SKILL.md",
+    "tests/sdw_project_constitution_area_inference.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001",
+    "CR-002"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "node --test tests/sdw_project_constitution_area_inference.test.cjs",
+      "node --test tests/sdw_project_constitution_core.test.cjs tests/sdw_project_constitution_workflows.test.cjs tests/sdw_project_constitution_area_inference.test.cjs",
+      "npm test"
+    ]
+  },
+  "summary": "Removed the three-token leading cap and skipped numeric/us slug filler so later leading-phrase family words assign their area, added when as a trailing-clause starter to match the docs, updated SKILL.md and constitution_format.md wording, and pinned the general fallback plus later-leading-phrase assignments for the four named specs."
+}

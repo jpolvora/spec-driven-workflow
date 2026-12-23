@@ -1,0 +1,41 @@
+{
+  "score": 10,
+  "verdicts": [
+    {
+      "id": "AC1",
+      "verdict": "verified",
+      "evidence": "package.json:7 declares engines.node '>=22.20.0'; skills/sdw-run/scripts/node_version_check.cjs:21 sets FALLBACK_RANGE='>=22.20.0' and :88-99 resolves the range through findDeclaredRange/satisfiesRange with no host dependence; tests/sdw_node_version_check.test.cjs:70-80 injects v22.20.0/v22.23.5/v22.99.0/v23.0.0/v24.0.0/v24.23.0/v26.0.0/v26.14.0/v99.0.0 and :100-109 verifies the fallback range, with :140-157 child preloads accepting 22.20.0/22.23.5/23.0.0/24.0.0/26.14.0. Passed under Node v22.23.5 and v26.14.0."
+    },
+    {
+      "id": "AC2",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/node_version_check.cjs:80-81 formats one actionable line naming the supported range, actual version, and 'nvm use'; tests/sdw_node_version_check.test.cjs:41-68 rejects v22.19.9/v22.0.0/v21.7.3/v20.20.2 and :111-138/:160-185/:213-229 prove pretest, runVerificationGates, and the sdw_run CLI exit non-zero with exactly one stderr line, empty stdout/CLI output, and zero TAP or gate work. Passed under Node v22.23.5 and v26.14.0."
+    },
+    {
+      "id": "AC3",
+      "verdict": "verified",
+      "evidence": "tests/sdw_retro.test.cjs:779-799 asserts the fixed 5-line count, [1,3] invocation content, and markdown content instead of a zstdDecompressSync-derived baseline; tests/sdw_node_version_check.test.cjs:187-211 and :231-249 exercise runVerificationGates and the sdw_run CLI under mocked 22.23.5/24.0.0/26.14.0; .github/workflows/ci.yml:16-18 adds the 22/24/26 matrix. Step 4 gate record passed at c0a74ab; targeted suites (258 tests, 257 pass, 1 skip, 0 fail) passed under Node v22.23.5 and v26.14.0 after the docs-only 320a553 follow-up, full npm test passes on Node 22 (2627 pass, 1 skip, 0 fail), and the Node 24 leg is delegated to the CI matrix per spec."
+    },
+    {
+      "id": "AC4",
+      "verdict": "verified",
+      "evidence": ".github/workflows/ci.yml:16-18,25-29,63 declares strategy.matrix.node-version [22, 24, 26], passes matrix.node-version to actions/setup-node, and runs npm test; tests/sdw_github_actions.test.cjs:68-97 asserts the matrix, setup-node wiring, and that release.yml/deploy-site.yml/agentic-code-review.yml keep node-version 22 without a matrix or exclusivity wording. Passed under Node v22.23.5 and v26.14.0."
+    },
+    {
+      "id": "AC5",
+      "verdict": "verified",
+      "evidence": ".nvmrc:1 remains '22'; README.md:27,33,593, FEATURES.md:20,151, AGENTS.md:152,227, docs/index.html:64,171,690,694, docs/tutorial.html:35, docs/llms.txt:14, WS-SKILLS.MD:280, skills/sdw-rules/SKILL.md:36, skills/sdw-rules/references/product_guarantees.md:13-14, skills/sdw-security-checks/SKILL.md:14, skills/sdw-code-review/scripts/sdw_code_review.cjs:333, skills/sdw-run/templates/worker-environment.md:2, and skills/sdw-run/references/orchestrator_protocol.md:219 all state Node.js 22.20+/>=22.20.0; .sdw/specs/constitution.md:11 and all 16 area files carry 'Current stack choice: Node.js >=22.20.0'; docs/constitution.html:240-2744 renders all 17 stack claims as >=22.20.0 and is byte-identical to a fresh render (00198 AC6 freshness); docs/index.html is byte-identical to a fresh build-site run (AC8/AC9 freshness); live grep for '22.20.0 <23' and Node-22-only patterns is clean. tests/sdw_site.test.cjs:1783-1881 and tests/sdw_site_interactions.test.cjs:677-708 passed under Node v22.23.5 and v26.14.0; prior stale docs/constitution.html, docs/llms.txt, and WS-SKILLS.MD findings are fixed in 320a553."
+    },
+    {
+      "id": "AC6",
+      "verdict": "verified",
+      "evidence": "package.json:6-19 keeps zero runtime dependencies (only devDependencies @opencode/cli) and deterministic pretest/test anchors; skills/sdw-run/scripts/node_version_check.cjs:24-69 is generic range comparison with no major branching; tests/sdw_site.test.cjs:1882-1993 asserts empty runtime/optional/peer dependencies, deterministic pretest/test commands, 15 skills with .cjs scripts, standard-library/relative-only requires, only sdw_doctor/node_version_check reading process.version, and no node-version config keys; tests/sdw_review_dry_run_parity.test.cjs:495-512 and tests/sdw_project_reverse_specs.test.cjs:576-578 remove host v22 pins. Passed under Node v22.23.5 and v26.14.0."
+    }
+  ],
+  "qualitativeFindings": {
+    "quality": "The compatibility change is sound and complete: package.json is the single range source, node_version_check.cjs keeps one fail-fast path with one actionable error line, injected-version tests avoid host dependence, the retro zstd test asserts fixed expected behavior, and the CI matrix covers 22/24/26 while operational workflows stay on the recommended Node 22. The 320a553 follow-up fixed the remaining live documentation claims and regenerated docs/constitution.html; freshness tests and live greps are clean. Experimental reverse-specs snapshots under .sdw/specs/constitution/reverse-specs still contain historical text but are generated snapshots outside the live surfaces and out of scope per the spec.",
+    "simplicity": "Implementation stays minimal with no per-major branching or new runtime dependencies. Test coverage is thorough; the stale-claim pattern lists are duplicated between tests/sdw_site.test.cjs and tests/sdw_site_interactions.test.cjs. The branch also carries an unrelated .sdw/config.json model-profile swap with matching tests/sdw_llm_profiles.test.cjs expectations plus prompt golden-hash updates required by the worker-environment wording change.",
+    "performance": "No runtime performance concern: the version check performs the same bounded ancestor package.json read and string range comparison, and tests spawn only short-lived child processes for version mocks. Site tests remain generator-based; added sweep tests are linear file scans."
+  },
+  "notes": "Prompt diff was capped at 120000 of 249036 bytes; reviewed the full uncapped diff and current HEAD 320a553 including the 14 post-gate docs/constitution fix files. Targeted suites executed under Node v22.23.5 and v26.14.0 with NODE_TEST_CONTEXT unset: 258 tests, 257 pass, 1 skip, 0 fail each. Full npm test on Node 22 confirmed by host evidence (2627 pass, 1 skip, 0 fail); Node 24 is not installed locally and is carried by the CI matrix per spec. AC5's previous stale claims in docs/constitution.html, docs/llms.txt, and WS-SKILLS.MD are verified fixed in 320a553. 6/6 verified -> score 10."
+}

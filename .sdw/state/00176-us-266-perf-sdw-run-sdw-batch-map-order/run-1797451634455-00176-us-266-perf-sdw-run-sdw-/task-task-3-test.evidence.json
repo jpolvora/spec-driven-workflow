@@ -1,0 +1,36 @@
+{
+  "taskId": "task-3-test",
+  "status": "success",
+  "acIds": ["AC5", "AC6"],
+  "filesChanged": [
+    "tests/sdw_batch_turbo.test.cjs",
+    "tests/sdw_run_turbo.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "AC5 batch exclusion and declared-subset tests (TDD-red)",
+      "status": "failed",
+      "command": "node --test --test-name-pattern \"00176 AC5\" tests/sdw_batch_turbo.test.cjs",
+      "result": "exit 1; 0 pass / 2 fail. Both new AC5 tests fail for the intended reason: command arguments, regeneration scripts and the spec path named in acceptance criteria count as 3 instead of exactly 0, and the declared-subset case resolves 3 paths (extra spec path) instead of exactly the 2 declared."
+    },
+    {
+      "name": "AC5 Step 3 exclusion test (TDD-red) and AC6 agreement tests",
+      "status": "failed",
+      "command": "node --test --test-name-pattern \"00176 AC[56]\" tests/sdw_run_turbo.test.cjs",
+      "result": "exit 1; 2 pass / 1 fail. AC5 Step 3 test fails with targetFileCount 3 !== 0 (intended red for task-3-impl). Both AC6 tests pass: batch auto and Step 3 report the same declared count of 2, and the turbo-eligible item does not fall back to full."
+    },
+    {
+      "name": "Both touched suites in full (regression check)",
+      "status": "failed",
+      "command": "node --test tests/sdw_batch_turbo.test.cjs tests/sdw_run_turbo.test.cjs",
+      "result": "exit 1; 60 pass / 3 fail. The only failures are the three newly authored AC5 tests; all pre-existing tests, including the AC4 and guardrail-limit suites, remain green."
+    },
+    {
+      "name": "Syntax check of both touched test files",
+      "status": "passed",
+      "command": "node --check tests/sdw_batch_turbo.test.cjs && node --check tests/sdw_run_turbo.test.cjs",
+      "result": "exit 0; both files parse cleanly."
+    }
+  ],
+  "summary": "Added three TDD-red tests pinning AC5 (validation-command arguments, regeneration script paths, and the spec file are excluded from the turbo count unless declared) across the batch and Step 3 paths, plus two passing AC6 tests proving batch preflight and the Step 3 guardrail use the same declared target-file count and that a turbo-eligible item does not fall back. Only test files were changed; production code and the specification were untouched."
+}

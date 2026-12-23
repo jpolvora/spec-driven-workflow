@@ -1,0 +1,32 @@
+{
+  "passed": false,
+  "blockingCount": 1,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "ws-memo-query-does-not-exclude-soft-archived-records",
+      "file": "skills/sdw-memory/scripts/backends/wsmemo.cjs",
+      "line": 142,
+      "evidence": "WsMemoBackend.query() runs `memo search --query ... --kinds trap ...` without excluding archived records, and does not filter the returned hits by status. `memo forget` soft-archives (status becomes `archived`, purged=false) rather than deleting, and a real `memo search` still returns archived records (verified: upsert probe-forget-slug, forget it, then search returns it with status `archived`). Therefore a trap forgotten through the ws-memo backend still appears in later queryMemory/queryTraps results, falsifying AC5 ('later queries shall not return the trap') for the ws-memo backend. Traps and files backends remove their rows/lines and are unaffected.",
+      "suggestedFix": "- const hints = list.slice(0, limit).filter(h => h && typeof h === 'object').map(...)\n+ const hints = list.slice(0, limit).filter(h => h && typeof h === 'object' && String(h.status || '').toLowerCase() !== 'archived').map(...)",
+      "otherLocations": [
+        "skills/sdw-memory/scripts/sdw_memory.cjs:589",
+        "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:989"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "spec-step-4-sdw-rules-reconciliation-clause-not-added",
+      "file": "skills/sdw-rules/SKILL.md",
+      "line": 43,
+      "evidence": "Spec 00141 Part 2 step 4 requires an end-of-delivery memory-reconciliation obligation clause in the MEMORY-FIRST section of skills/sdw-rules/SKILL.md (Done when: doctor passes and SKILL.md stays within 80 lines). The file is currently 79 lines and the MEMORY-FIRST section contains no reconciliation/forget clause, so the clause is absent. This does not break AC1-AC7 runtime behavior, but leaves the spec step unfulfilled.",
+      "suggestedFix": "- After any verified fix or newly discovered trap/gap/pattern/error: record it via `sdw-memory`...\n+ ... and at delivery, reconcile traps listed as Fixed by this spec with run evidence through sdw-ship-pr reconcileStep8Memory (fail open).",
+      "otherLocations": [
+        ".sdw/specs/00141-v01-us-211-feat-sdw-spec-sdw-run-sdw-memory.md:49"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Probe counts: validate_spec scoping 9 cases (tracker draft/awaiting fail; ready/implemented/abandoned/local/single-layer/compat pass); forget fan-out 4 backends incl. ws-memo delegation and files/traps/query omission; Step8 reconcile 6 paths (evidenced, declared order, unevidenced, repeat, legacy, backend failure) all pass; AC7 evidence-gating 2 cases pass. Full suite 1693 tests: 1692 pass, 0 fail, 1 skipped. One blocking finding: ws-memo soft-archived traps still appear in later queries because WsMemoBackend.query does not exclude archived status."
+}

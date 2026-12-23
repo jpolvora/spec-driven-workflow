@@ -1,0 +1,41 @@
+{
+  "score": 10,
+  "verdicts": [
+    {
+      "id": "AC1",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/dag_planner.cjs:94 isValidCandidatePath rejects whitespace, parentheses and quotes; applied at :119 extractSpecNamedTargetFiles, :209 resolveDeclaredTargetFiles, :334 extractSpecReferencedTargetFiles, :449/:458/:466 extractOrderedStepFiles, :792/:795/:799 blueprint/declared-new inputs; tests/sdw_dag_exact_files_coverage.test.cjs:97 and :130 assert code expressions and invalid tokens stay out of every write set while the valid path remains"
+    },
+    {
+      "id": "AC2",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/dag_planner.cjs:1189-1275 assigns section-declared Exact files to their ordered-step or AC-matching task, else to one dedicated overflow task when units+orderedStepUnits+1 <= maxUnits; :1347-1365 returns split-required (cap-exceeded) only after overflow exceeds dag.maxUnits; tests/sdw_dag_exact_files_coverage.test.cjs:157 overflow-within-cap and :199 split-required-only-past-cap"
+    },
+    {
+      "id": "AC3",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:6139 dag preview now plans from resolveDeclaredTargetFiles; tests/sdw_dag_exact_files_coverage.test.cjs:319 (00199-shaped: harness_adapters.cjs in AC6 task, sdw_config.cjs in AC11 task, zero uncovered) and :351 (00200-shaped: GLOSSARY.md/README.md/FEATURES.md in AC14 task, sdw_config.cjs in AC2 task, zero uncovered) via real dag preview subprocess at :568"
+    },
+    {
+      "id": "AC4",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/dag_planner.cjs:1366-1381 refuses exact-files-uncovered naming each uncovered path when no assignment or waiver applies; inline-label paths stay outside headingOnly assignment (:1206) and own-spec/state paths remain unassignable (:1207), preserving 00169; tests/sdw_dag_exact_files_coverage.test.cjs:404 and :442 pin reason, message, missingExactFiles and uncovered coverage"
+    },
+    {
+      "id": "AC5",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/dag_planner.cjs:231 isProseOnlyMentionClause filters prose-marked mentions, :277-288 excludes validation commands and architectural-design descriptive prose from the normative scan, :365-385 fallback scan excludes the same sections and prose clauses, and skills/sdw-run/scripts/sdw_run.cjs:6139 applies declared-only resolution in preview; tests/sdw_dag_exact_files_coverage.test.cjs:518, :546, :566, :597 cover planner/preview exclusion plus Exact-file and ordered-step declaration retention"
+    },
+    {
+      "id": "AC6",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/dag_planner.cjs:741 DEFAULT_DAG_THRESHOLDS stays {maxUnits:5, maxAcsPerUnit:5, maxFilesPerUnit:3} and no config file is touched in the diff; tests/sdw_dag_exact_files_coverage.test.cjs:630 pins defaults and :648 plans the 00200-shaped fixture at unmodified caps; Step 4 gate passed on the identical tree (169 tests)"
+    }
+  ],
+  "qualitativeFindings": {
+    "quality": "Sound: one strict validator reused at every extraction ingress, headingOnly keeps inline-label declarations on the pre-existing 00169 fail-closed path, and overflow assignment is deterministic in declaration order. Residual heuristic boundary: prose-only detection is section- and clause-marker-based, so unmarked mentions in sections preserved as normative (Notes, per dag_planner.cjs:284-286) still seed candidates; Exact-file overflow relies on normalizeExactFilePath char rejection (:606) rather than isValidCandidatePath, equivalent for reachable tokens. Overflow tasks may carry more than maxFilesPerUnit files by the grilled design, while dag.maxUnits and the unchanged defaults are enforced.",
+    "simplicity": "Compliant: no new configuration, dependencies, or CLI surface (sdw-rules anti-patterns 1-3 avoided); helpers are plain single-purpose functions reused across extractors rather than speculative abstractions; diff is surgical (dag_planner.cjs, one preview call site in sdw_run.cjs, one new test file, one spec line).",
+    "performance": "Negligible overhead for specification-sized inputs: per-token regex and existsSync checks follow the pre-existing pattern; extractExactFiles is reparsed a few times per plan (already the established pattern), with no quadratic behavior on realistic specs."
+  },
+  "notes": "Step 4 gate passed on the identical tree (status passed, scope affected, 169 tests, 196417 ms) and was relied upon per the prompt; targeted rerun on Node v22.23.5 with NODE_TEST_CONTEXT unset: new suite 14/14 and existing DAG suites (sdw_dag_target_files, sdw_dag_spec_named_target_files, sdw_dag_ordered_steps) 39/39. Diff was complete for all touched files; no production or test code modified by this judge."
+}

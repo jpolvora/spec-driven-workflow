@@ -1,0 +1,62 @@
+{
+  "taskId": "task-4-impl",
+  "status": "success",
+  "acIds": [],
+  "filesChanged": [],
+  "exactFileWaivers": [
+    {
+      "path": "tests/sdw_dag_exact_files_coverage.test.cjs",
+      "reason": "Intentionally unchanged by this implementation task: ordered step 3's regression suite was already authored by task-1-test (commit 5ac2ee2, AC1-AC3) and extended by task-2-test (commit ff6abcb, AC4-AC6), is committed at baseline HEAD b3a0144, and was verified empirically by this task at 14/14 green plus a 00199-shaped preview probe; the implementation-role scope fence forbids test-file edits, and any edit here would be token churn rather than a needed change."
+    },
+    {
+      "path": "tests/sdw_dag_target_files.test.cjs",
+      "reason": "Intentionally unchanged: existing DAG suite kept green untouched (inside the 53/53 four-file spec-validation run); ordered step 3 explicitly permits adding the new tests/sdw_dag_exact_files_coverage.test.cjs file instead of extending this suite, so no assertion change here is required."
+    },
+    {
+      "path": "AGENTS.md",
+      "reason": "Intentionally unchanged: AGENTS.md is a declared-vs-prose fixture path for step 3 (kept when declared under Exact files or an ordered step, excluded when prose/validation-only), not an instruction deliverable; both behaviors are covered by the AC5 tests, so no instruction edit is required."
+    }
+  ],
+  "writeSetDeclarations": [],
+  "noChange": true,
+  "noChangeReason": "Ordered step 3 (add regression tests covering code-expression rejection, declared AGENTS.md kept when declared, 00199-shaped write sets, 00200-shaped completeness without cap raises, overflow-task assignment, and split-required only past cap) is already fully satisfied at baseline HEAD b3a0144 by task-1-test and task-2-test: tests/sdw_dag_exact_files_coverage.test.cjs (14 tests, AC1-AC6) maps one-to-one onto every step-3 element and passes on Node v22.23.5 together with the touched DAG suites and npm test, and this task's 00199-shaped dag-preview probe confirmed harness_adapters.cjs on its AC6 implementation task and sdw_config.cjs, llm_config_migration.md, and orchestrator_protocol.md on the AC11-AC15 implementation task with zero uncovered Exact files and zero invalid tokens. No production or test change was needed and none was made; the implementation-role fence forbids test edits and no production defect remains for this step.",
+  "tests": [
+    {
+      "name": "00199-shaped step-3 probe (dag preview --spec on inline 00199 fixture; carrier tasks for the four named write-set files)",
+      "status": "passed",
+      "command": "env -u NODE_TEST_CONTEXT node /tmp/opencode/probe-00202-task4.cjs (Node v22.23.5 via nvm use)",
+      "result": "exit 0; PROBE PASS; preview not refused, exactFileCoverage.uncovered=[], 0 invalid tokens; harness_adapters.cjs carried by task-2-impl (AC6-AC10), sdw_config.cjs + llm_config_migration.md + orchestrator_protocol.md carried by task-3-impl (AC11-AC15), each exactly one implementation (non-test_author) task"
+    },
+    {
+      "name": "tests/sdw_dag_exact_files_coverage.test.cjs",
+      "status": "passed",
+      "command": "env -u NODE_TEST_CONTEXT node --test tests/sdw_dag_exact_files_coverage.test.cjs",
+      "result": "exit 0; 14 pass, 0 fail on Node v22.23.5 (AC1 code-expression rejection direct + ordered-step, AC2 overflow + split-required-only-past-cap, AC3 00199/00200-shaped previews, AC4 exact-files-uncovered, AC5 prose exclusion + declared AGENTS.md kept, AC6 default caps pinned)"
+    },
+    {
+      "name": "tests/sdw_dag_exact_files_coverage.test.cjs tests/sdw_dag_target_files.test.cjs tests/sdw_dag_spec_named_target_files.test.cjs tests/sdw_dag_ordered_steps.test.cjs",
+      "status": "passed",
+      "command": "env -u NODE_TEST_CONTEXT node --test tests/sdw_dag_exact_files_coverage.test.cjs tests/sdw_dag_target_files.test.cjs tests/sdw_dag_spec_named_target_files.test.cjs tests/sdw_dag_ordered_steps.test.cjs",
+      "result": "exit 0; 53 pass, 0 fail (spec Validation commands selection)"
+    },
+    {
+      "name": "npm test (ordered step 3 Done-when full suite)",
+      "status": "passed",
+      "command": "env -u NODE_TEST_CONTEXT npm test (Node v22.23.5 via nvm use)",
+      "result": "2536 pass, 1 skipped, 0 fail of 2537 tests; no test-assertion changes were made to force any pass"
+    },
+    {
+      "name": "syntax check tests/sdw_dag_exact_files_coverage.test.cjs (Node 22)",
+      "status": "passed",
+      "command": "node --check tests/sdw_dag_exact_files_coverage.test.cjs",
+      "result": "exit 0; file parses cleanly"
+    },
+    {
+      "name": "memo bootstrap",
+      "status": "skipped",
+      "command": "memo bootstrap",
+      "result": "skipped: memo not found on PATH in this worker environment (command -v memo empty under pinned Node v22.23.5); recorded as a skip per the dispatch prompt, no local memory file written"
+    }
+  ],
+  "summary": "No production or test change: ordered step 3 was verified already satisfied at baseline (HEAD b3a0144) because task-1-test (5ac2ee2) authored tests/sdw_dag_exact_files_coverage.test.cjs for AC1-AC3 and task-2-test (ff6abcb) extended it for AC4-AC6, and this task confirmed every step-3 element empirically (14/14 focused, 53/53 spec-validation selection, 2536 pass / 0 fail npm test, plus a 00199-shaped preview probe pinning harness_adapters.cjs to its AC6 task and sdw_config.cjs/llm_config_migration.md/orchestrator_protocol.md to the AC11-AC15 task), so this task records an honest no-change completion with waivers for all three unchanged target files instead of a token edit or a forbidden test-assertion change; no acceptance criteria are claimed because the prompt assigns none to this task (AC1-AC6 are owned by sibling tasks and were not regressed). Invariants considered: code-expression/invalid-token rejection on AC-named and ordered-step surfaces; declared AGENTS.md kept under Exact files or ordered step while prose/validation-only mentions stay out; 00200-shaped completeness at unmodified default caps (maxUnits 5, maxAcsPerUnit 5, maxFilesPerUnit 3 pinned by AC6 tests); overflow assignment in deterministic declared order within dag.maxUnits; split-required only when coverage still exceeds the cap after overflow; exact-files-uncovered preserved for genuinely unassignable paths (00169 contract); legacy recorded dagTasks remain trusted on resume with no extraction re-run. Sibling writers/consumers checked by grep: sdw_run.cjs extractExactFiles seeding (line 859), Step 3 exact-files-uncovered consumption (line 1649), and cmdTaskFinish extractExactFiles use (line 5600); dag_planner.cjs generateDagPlan overflow/split-required/exact-files-uncovered block (lines 1185-1369); existing 00162/00169/dag_workflows suites asserting the same reason strings, all green inside npm test. No inference change was made by this task, so no new differential applies; completeness was instead established by the probe and suites above, complementing the task-1 (25 of 194 specs differ) and task-2 (2 of 196 specs differ) differentials already recorded. memo bootstrap was unavailable on PATH and is recorded as skipped in tests."
+}

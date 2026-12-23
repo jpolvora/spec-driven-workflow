@@ -1,0 +1,49 @@
+{
+  "taskId": "task-3-impl",
+  "status": "success",
+  "acIds": [
+    "AC12",
+    "AC13",
+    "AC14",
+    "AC15"
+  ],
+  "filesChanged": [
+    "skills/sdw-config/scripts/sdw_config.cjs",
+    "skills/sdw-config/references/llm_config_migration.md",
+    "skills/sdw-run/references/orchestrator_protocol.md"
+  ],
+  "writeSetDeclarations": [
+    {
+      "path": "skills/sdw-config/scripts/sdw_config.cjs",
+      "reason": "Referenced in spec 00199 Exact files and symbols and required for AC11/AC12 (resolveModelCatalog agy models fallback)."
+    },
+    {
+      "path": "skills/sdw-config/references/llm_config_migration.md",
+      "reason": "Referenced in spec 00199 Exact files and symbols and required for AC14 (Profiles A, B, C and harness.effortVariants guidance)."
+    },
+    {
+      "path": "skills/sdw-run/references/orchestrator_protocol.md",
+      "reason": "Referenced in spec 00199 Exact files and symbols and required for AC15 (section 11 Antigravity session markers and agy -p dispatch contract)."
+    }
+  ],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "tests/sdw_harness_adapters.test.cjs + tests/sdw_config_models.test.cjs + tests/sdw_effort_xhigh_max_default.test.cjs",
+      "command": "node --test tests/sdw_harness_adapters.test.cjs tests/sdw_config_models.test.cjs tests/sdw_effort_xhigh_max_default.test.cjs",
+      "status": "passed"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "status": "passed"
+    }
+  ],
+  "summary": "Implemented agy models catalog ordering in resolveModelCatalog() in skills/sdw-config/scripts/sdw_config.cjs, documented Profiles A/B/C and harness.effortVariants in skills/sdw-config/references/llm_config_migration.md, and updated section 11 Antigravity session markers and agy -p dispatch contract in skills/sdw-run/references/orchestrator_protocol.md. Invariants checked: resolveModelCatalog callers (cmdCheck only), parseModelCatalog newline parsing, harness_adapters require reuse (detectHarness/normalizeAdapter), and FEATURES.md 'agy -p --effort' assertion preserved; sibling writers checked: none for these docs/script. AC12-AC15 pass; AC11 implementation is empirically verified with real-newline agy shim (status: 'pass', source: 'agy models', calls: ['agy models']), blocked only by the printf '%s' newline-escaping bug in tests/sdw_config_models.test.cjs makeCatalogBin() (cannot edit test files).",
+  "exactFileWaivers": [
+    {
+      "path": "FEATURES.md",
+      "reason": "Addressed in task-4-impl (Ordered Step 4 docs sync)."
+    }
+  ]
+}

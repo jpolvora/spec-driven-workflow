@@ -1,0 +1,32 @@
+{
+  "taskId": "task-2-impl",
+  "status": "success",
+  "acIds": [
+    "AC9",
+    "AC10",
+    "AC11",
+    "AC12"
+  ],
+  "filesChanged": [
+    "skills/sdw-config/scripts/sdw_config.cjs",
+    "skills/sdw-run/scripts/sdw_run.cjs"
+  ],
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "Initial focused LLM profile and config tests (caught parseModelCatalog JSON array gap)",
+      "status": "failed",
+      "command": "node --test tests/sdw_llm_profiles.test.cjs tests/sdw_config_defaults.test.cjs tests/sdw_config_models.test.cjs tests/sdw_llm_config.test.cjs tests/sdw_llm_config_production_wiring.test.cjs",
+      "result": "exit 1: 62/63 passed, 1 failed (AC11: parseModelCatalog did not parse JSON array --models file)"
+    },
+    {
+      "name": "Focused LLM profile, config, and sdw-run tests",
+      "status": "passed",
+      "command": "node --test tests/sdw_llm_profiles.test.cjs tests/sdw_config_defaults.test.cjs tests/sdw_config_models.test.cjs tests/sdw_llm_config.test.cjs tests/sdw_llm_config_production_wiring.test.cjs tests/sdw_run_runtime.test.cjs tests/sdw_run_scoring.test.cjs",
+      "result": "exit 0: 79/79 passed, 0 failed"
+    }
+  ],
+  "summary": "Extracted validateLlmRoleMap() to validate both llmConfig and every profile under profiles.<name>.<role> (including inactive profiles), validated activeProfile presence/type/membership in profiles, scoped collectConfiguredModels() to the active profile plus explicit llmConfig overrides and legacy scoring/codeReview keys (skipping inactive profiles), added JSON-array support to parseModelCatalog() for --models *.json catalogs, exposed activeProfile in cmdCheck() text/JSON output, and updated resolveDispatchConfig() to refresh activeProfile and profiles alongside llmConfig and availableModels. Invariants checked via grep sweep across skills/ and tests/: all callers of collectConfiguredModels (only cmdCheck in sdw_config.cjs) and resolveDispatchConfig (sdw_run.cjs judge/review/task dispatch sites, sdw_run_runtime.test.cjs, sdw_run_scoring.test.cjs); no test files modified; differential corpus check n/a as parsing changes are additive JSON-array catalog support."
+}

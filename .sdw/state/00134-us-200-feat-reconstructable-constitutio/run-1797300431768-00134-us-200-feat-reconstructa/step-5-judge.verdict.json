@@ -1,0 +1,46 @@
+{
+  "score": 10,
+  "verdicts": [
+    {
+      "id": "AC1",
+      "verdict": "verified",
+      "evidence": "skills/sdw-project/scripts/sdw_project.cjs:385 extractSpecDetail captures requirements, acceptance criteria (including invariant/failure headings), config keys, interfaces, and target files; mergedAreaDetail and mergeTextDetail/mergeKeyedDetail apply supersession; areaDetailLines and areaContent fold detail into bootstrap/update output."
+    },
+    {
+      "id": "AC2",
+      "verdict": "verified",
+      "evidence": "skills/sdw-project/scripts/sdw_project.cjs:507 specCodeEvidence reads only spec-named target files; mergedAreaDetail filters unconfirmed config/interfaces/targets; specDiscrepancies reports missing target files, unread config keys, and unexposed interfaces (including exit-code tokens) surfaced by cmdCheck; no code-only scanning exists."
+    },
+    {
+      "id": "AC3",
+      "verdict": "verified",
+      "evidence": "skills/sdw-project/scripts/sdw_project.cjs:296 hasSpecReference drops spec-referencing bullets and sanitizeDetailText strips spec links/paths; extractSpecDetail folds structured bullets from whitelisted headings only, never narrative passages; summaryLead sanitizes; history remains only in ledger and Delivered features rows."
+    },
+    {
+      "id": "AC4",
+      "verdict": "verified",
+      "evidence": "skills/sdw-project/scripts/sdw_project.cjs:696 areaDetailLines emits architecture/stack, business rules, features/behavior, data/state, interfaces, configuration, constraints, vocabulary sections per area; projectArchitectureLines adds ## Project architecture; reconstructiveWarnings with RECONSTRUCTIVE_CONCEPTS and PLACEHOLDER_ONLY_RE warns on missing or placeholder-only sections."
+    },
+    {
+      "id": "AC5",
+      "verdict": "verified",
+      "evidence": "skills/sdw-project/scripts/sdw_project.cjs:634 architectureItemsWithDistinction emits explicit binding observable contracts line and replaceable current stack line (from detectedStackDescriptor when folded bullets lack the distinction) for both area detail and project-level architecture."
+    },
+    {
+      "id": "AC6",
+      "verdict": "verified",
+      "evidence": "skills/sdw-project/scripts/sdw_project.cjs:907 cmdCheck returns code 1 only when drift exists or options.strict && warnings.length > 0; main prints warning: lines without failing non-strict checks and passes --strict through parseArgs."
+    },
+    {
+      "id": "AC7",
+      "verdict": "verified",
+      "evidence": "skills/sdw-project/scripts/sdw_project.cjs:193 resolveThroughSymlinks plus isInsideRoot real-path containment blocks symlink escapes; parseArgs rejects malformed --spec/--root before any write; existing atomic temp+rename writes, standard-library-only requires, and constitution.enabled gating are preserved. tests/sdw_project_constitution_reconstructive_gate_safety.test.cjs is named in the touched files."
+    }
+  ],
+  "qualitativeFindings": {
+    "quality": "Solid implementation: extraction is heading-whitelisted, code evidence only confirms spec-declared surfaces, supersession handles requirement ids and topic overlap, and containment hardens against symlink escapes. Tests cover bootstrap/update capture, supersession, malformed args, discrepancies, and code-only absence.",
+    "simplicity": "Bounded helpers with clear single responsibilities (extract/merge/confirm/warn) and no external dependencies; some regex-based heading/token heuristics are dense but consistent with existing script style and covered by tests.",
+    "performance": "Linear scans over small markdown bundles and spec-named target files with per-spec evidence caching; no meaningful overhead."
+  },
+  "notes": "Diff was truncated at 120000 bytes (tests/sdw_project_constitution_reconstructive_core.test.cjs and the remaining two test files were only partially visible); all seven supplied criteria were judged only from the visible production diff, which contains the complete sdw_project.cjs, SKILL.md, and constitution_format.md changes. This prompt supplied the full AC set rather than a disjoint subset."
+}

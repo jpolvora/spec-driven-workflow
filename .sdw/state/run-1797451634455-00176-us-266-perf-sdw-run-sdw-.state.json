@@ -1,0 +1,2328 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797451634455-00176-us-266-perf-sdw-run-sdw-",
+  "specSlug": "00176-us-266-perf-sdw-run-sdw-batch-map-order",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00176-us-266-perf-sdw-run-sdw-batch-map-order.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-16T20:07:15.499Z",
+  "updatedAt": "2026-12-17T01:11:58.931Z",
+  "baseCommit": "5a699a3f1fac29bd2d23eaeb5fb53e2e6f09eff0",
+  "refineMode": false,
+  "mode": "full",
+  "turboForced": false,
+  "turboAuto": false,
+  "turboFallback": null,
+  "verification": {
+    "testScope": "affected",
+    "affectedTestCommandPresent": true,
+    "fullTests": false
+  },
+  "dag": {
+    "maxUnits": 5,
+    "maxAcsPerUnit": 8,
+    "maxFilesPerUnit": 5
+  },
+  "deliveryCommitCreated": true,
+  "branch": "feature/00176-us-266-perf-sdw-run-sdw-batch-map-order",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00176-us-266-perf-sdw-run-sdw-batch-map-order",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "synced",
+    "reason": null,
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-17T01:11:55.578Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "0e93bec9f6e59b01116990d417586ac9da758b7e",
+  "reviewCommit": "654eabd005dcf15c350cb62e839710e473309032",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "00176-us-266-perf-sdw-run-sdw-batch-map-order — Test Authoring (Core Logic & Foundation)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_dag_spec_named_target_files.test.cjs",
+        "tests/sdw_dag_target_files.test.cjs",
+        "tests/sdw_batch_turbo.test.cjs",
+        "tests/sdw_run_turbo.test.cjs",
+        "tests/sdw_dag_ordered_steps.test.cjs",
+        "tests/sdw_site.test.cjs",
+        "tests/sdw_site_interactions.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Make the `sdw-run` Step 3 DAG planner account for ordered-step deliverables and make the `sdw-batch` turbo auto decision count only declared target files. Ordered-step deliverables that name concrete target files (docs, references, generated assets) become a DAG task unit when no acceptance criterion covers them, or Step 3 stops with an explicit `unmapped-ordered-step` decomposition notice. Turbo auto counts only the files the specification declares as targets, so a one-script-plus-one-test change fits under the default target-file guardrail while over-limit multi-subsystem specifications still take the full path.",
+      "testPlan": "Ordered step names documentation files but no acceptance criterion mentions them: expect a task unit covering those files and a coverage entry, never a silent drop.",
+      "contextPrompt": "You are authoring tests for Task 1 of \"00176-us-266-perf-sdw-run-sdw-batch-map-order\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When the Step 3 DAG planner reads a specification whose ordered steps name concrete target files not covered by any acceptance criterion, the system shall create a task unit assigning those files and the ordered-step deliverable before Step 4 dispatch.\n- AC2: If an ordered-step deliverable cannot be assigned to a DAG task unit, then the system shall fail Step 3 with an explicit `unmapped-ordered-step` decomposition notice naming the step number and deliverable.\n\nArchitectural Approach:\nMake the `sdw-run` Step 3 DAG planner account for ordered-step deliverables and make the `sdw-batch` turbo auto decision count only declared target files. Ordered-step deliverables that name concrete target files (docs, references, generated assets) become a DAG task unit when no acceptance criterion covers them, or Step 3 stops with an explicit `unmapped-ordered-step` decomposition notice. Turbo auto counts only the files the specification declares as targets, so a one-script-plus-one-test change fits under the default target-file guardrail while over-limit multi-subsystem specifications still take the full path.\n\nTest Plan:\nOrdered step names documentation files but no acceptance criterion mentions them: expect a task unit covering those files and a coverage entry, never a silent drop."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "00176-us-266-perf-sdw-run-sdw-batch-map-order — Core Logic & Foundation",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+        "docs/index.html",
+        "skills/sdw-batch/scripts/batch_queue.cjs",
+        ".sdw/config.json",
+        "skills/sdw-run/scripts/dag_planner.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Make the `sdw-run` Step 3 DAG planner account for ordered-step deliverables and make the `sdw-batch` turbo auto decision count only declared target files. Ordered-step deliverables that name concrete target files (docs, references, generated assets) become a DAG task unit when no acceptance criterion covers them, or Step 3 stops with an explicit `unmapped-ordered-step` decomposition notice. Turbo auto counts only the files the specification declares as targets, so a one-script-plus-one-test change fits under the default target-file guardrail while over-limit multi-subsystem specifications still take the full path.",
+      "testPlan": "Ordered step names documentation files but no acceptance criterion mentions them: expect a task unit covering those files and a coverage entry, never a silent drop.",
+      "contextPrompt": "You are implementing Task 1 for \"00176-us-266-perf-sdw-run-sdw-batch-map-order\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When the Step 3 DAG planner reads a specification whose ordered steps name concrete target files not covered by any acceptance criterion, the system shall create a task unit assigning those files and the ordered-step deliverable before Step 4 dispatch.\n- AC2: If an ordered-step deliverable cannot be assigned to a DAG task unit, then the system shall fail Step 3 with an explicit `unmapped-ordered-step` decomposition notice naming the step number and deliverable.\n\nArchitectural Approach:\nMake the `sdw-run` Step 3 DAG planner account for ordered-step deliverables and make the `sdw-batch` turbo auto decision count only declared target files. Ordered-step deliverables that name concrete target files (docs, references, generated assets) become a DAG task unit when no acceptance criterion covers them, or Step 3 stops with an explicit `unmapped-ordered-step` decomposition notice. Turbo auto counts only the files the specification declares as targets, so a one-script-plus-one-test change fits under the default target-file guardrail while over-limit multi-subsystem specifications still take the full path.\n\nTest Plan:\nOrdered step names documentation files but no acceptance criterion mentions them: expect a task unit covering those files and a coverage entry, never a silent drop."
+    },
+    {
+      "id": "task-2-test",
+      "role": "test_author",
+      "title": "00176-us-266-perf-sdw-run-sdw-batch-map-order — Test Authoring (Workflows & Integration)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC3",
+        "AC4"
+      ],
+      "level": 2,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_dag_spec_named_target_files.test.cjs",
+        "tests/sdw_dag_target_files.test.cjs",
+        "tests/sdw_batch_turbo.test.cjs",
+        "tests/sdw_run_turbo.test.cjs",
+        "tests/sdw_dag_ordered_steps.test.cjs",
+        "tests/sdw_site.test.cjs",
+        "tests/sdw_site_interactions.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Make the `sdw-run` Step 3 DAG planner account for ordered-step deliverables and make the `sdw-batch` turbo auto decision count only declared target files. Ordered-step deliverables that name concrete target files (docs, references, generated assets) become a DAG task unit when no acceptance criterion covers them, or Step 3 stops with an explicit `unmapped-ordered-step` decomposition notice. Turbo auto counts only the files the specification declares as targets, so a one-script-plus-one-test change fits under the default target-file guardrail while over-limit multi-subsystem specifications still take the full path.",
+      "testPlan": "Ordered step names documentation files but no acceptance criterion mentions them: expect a task unit covering those files and a coverage entry, never a silent drop.",
+      "contextPrompt": "You are authoring tests for Task 2 of \"00176-us-266-perf-sdw-run-sdw-batch-map-order\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC3: The Step 3 plan output shall record ordered-step coverage mapping each ordered step to its covering task or its `unmapped-ordered-step` notice so judge scoring and Step 7 review are not the first detectors of an uncovered ordered step.\n- AC4: When computing the turbo auto target-file count, the system shall count only declared target files required by acceptance criteria, ordered-step deliverables, declared new files, and exact-file declarations.\n\nArchitectural Approach:\nMake the `sdw-run` Step 3 DAG planner account for ordered-step deliverables and make the `sdw-batch` turbo auto decision count only declared target files. Ordered-step deliverables that name concrete target files (docs, references, generated assets) become a DAG task unit when no acceptance criterion covers them, or Step 3 stops with an explicit `unmapped-ordered-step` decomposition notice. Turbo auto counts only the files the specification declares as targets, so a one-script-plus-one-test change fits under the default target-file guardrail while over-limit multi-subsystem specifications still take the full path.\n\nTest Plan:\nOrdered step names documentation files but no acceptance criterion mentions them: expect a task unit covering those files and a coverage entry, never a silent drop."
+    },
+    {
+      "id": "task-2-impl",
+      "role": "implementation",
+      "title": "00176-us-266-perf-sdw-run-sdw-batch-map-order — Workflows & Integration",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC3",
+        "AC4"
+      ],
+      "level": 3,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-run/scripts/sdw_run.cjs",
+        "skills/sdw-batch/references/batch_protocol.md",
+        "skills/sdw-run/references/orchestrator_protocol.md",
+        "skills/sdw-config/references/config_spec.md",
+        "skills/sdw-batch/SKILL.md",
+        "skills/sdw-batch/scripts/batch_queue.cjs",
+        "skills/sdw-run/scripts/dag_planner.cjs",
+        "skills/sdw-run/scripts/artifact_writer.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Make the `sdw-run` Step 3 DAG planner account for ordered-step deliverables and make the `sdw-batch` turbo auto decision count only declared target files. Ordered-step deliverables that name concrete target files (docs, references, generated assets) become a DAG task unit when no acceptance criterion covers them, or Step 3 stops with an explicit `unmapped-ordered-step` decomposition notice. Turbo auto counts only the files the specification declares as targets, so a one-script-plus-one-test change fits under the default target-file guardrail while over-limit multi-subsystem specifications still take the full path.",
+      "testPlan": "Ordered step names documentation files but no acceptance criterion mentions them: expect a task unit covering those files and a coverage entry, never a silent drop.",
+      "contextPrompt": "You are implementing Task 2 for \"00176-us-266-perf-sdw-run-sdw-batch-map-order\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC3: The Step 3 plan output shall record ordered-step coverage mapping each ordered step to its covering task or its `unmapped-ordered-step` notice so judge scoring and Step 7 review are not the first detectors of an uncovered ordered step.\n- AC4: When computing the turbo auto target-file count, the system shall count only declared target files required by acceptance criteria, ordered-step deliverables, declared new files, and exact-file declarations.\n\nArchitectural Approach:\nMake the `sdw-run` Step 3 DAG planner account for ordered-step deliverables and make the `sdw-batch` turbo auto decision count only declared target files. Ordered-step deliverables that name concrete target files (docs, references, generated assets) become a DAG task unit when no acceptance criterion covers them, or Step 3 stops with an explicit `unmapped-ordered-step` decomposition notice. Turbo auto counts only the files the specification declares as targets, so a one-script-plus-one-test change fits under the default target-file guardrail while over-limit multi-subsystem specifications still take the full path.\n\nTest Plan:\nOrdered step names documentation files but no acceptance criterion mentions them: expect a task unit covering those files and a coverage entry, never a silent drop."
+    },
+    {
+      "id": "task-3-test",
+      "role": "test_author",
+      "title": "00176-us-266-perf-sdw-run-sdw-batch-map-order — Test Authoring (Task 3)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC5",
+        "AC6"
+      ],
+      "level": 4,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_dag_spec_named_target_files.test.cjs",
+        "tests/sdw_dag_target_files.test.cjs",
+        "tests/sdw_batch_turbo.test.cjs",
+        "tests/sdw_run_turbo.test.cjs",
+        "tests/sdw_dag_ordered_steps.test.cjs",
+        "tests/sdw_site.test.cjs",
+        "tests/sdw_site_interactions.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Make the `sdw-run` Step 3 DAG planner account for ordered-step deliverables and make the `sdw-batch` turbo auto decision count only declared target files. Ordered-step deliverables that name concrete target files (docs, references, generated assets) become a DAG task unit when no acceptance criterion covers them, or Step 3 stops with an explicit `unmapped-ordered-step` decomposition notice. Turbo auto counts only the files the specification declares as targets, so a one-script-plus-one-test change fits under the default target-file guardrail while over-limit multi-subsystem specifications still take the full path.",
+      "testPlan": "Ordered step names documentation files but no acceptance criterion mentions them: expect a task unit covering those files and a coverage entry, never a silent drop.",
+      "contextPrompt": "You are authoring tests for Task 3 of \"00176-us-266-perf-sdw-run-sdw-batch-map-order\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC5: The turbo auto target-file count shall exclude validation-command arguments, regeneration script paths, and the specification file itself unless they are declared target files.\n- AC6: When the batch auto decision and the Step 3 turbo guardrail resolve target files for the same specification, the system shall use the same declared target-file count so a turbo-eligible item does not fall back to full at Step 3.\n\nArchitectural Approach:\nMake the `sdw-run` Step 3 DAG planner account for ordered-step deliverables and make the `sdw-batch` turbo auto decision count only declared target files. Ordered-step deliverables that name concrete target files (docs, references, generated assets) become a DAG task unit when no acceptance criterion covers them, or Step 3 stops with an explicit `unmapped-ordered-step` decomposition notice. Turbo auto counts only the files the specification declares as targets, so a one-script-plus-one-test change fits under the default target-file guardrail while over-limit multi-subsystem specifications still take the full path.\n\nTest Plan:\nOrdered step names documentation files but no acceptance criterion mentions them: expect a task unit covering those files and a coverage entry, never a silent drop."
+    },
+    {
+      "id": "task-3-impl",
+      "role": "implementation",
+      "title": "00176-us-266-perf-sdw-run-sdw-batch-map-order — Task 3",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC5",
+        "AC6"
+      ],
+      "level": 5,
+      "parallelizable": false,
+      "dependencies": [
+        "task-3-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-run/SKILL.md",
+        "skills/sdw-config/scripts/sdw_config.cjs",
+        ".sdw/specs/00175-us-265-feat-sdw-ship-pr-include-a-spec.md",
+        "scripts/build-site.cjs",
+        "skills/sdw-run/scripts/spec_grilling.cjs",
+        "skills/sdw-run/scripts/dag_planner.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Make the `sdw-run` Step 3 DAG planner account for ordered-step deliverables and make the `sdw-batch` turbo auto decision count only declared target files. Ordered-step deliverables that name concrete target files (docs, references, generated assets) become a DAG task unit when no acceptance criterion covers them, or Step 3 stops with an explicit `unmapped-ordered-step` decomposition notice. Turbo auto counts only the files the specification declares as targets, so a one-script-plus-one-test change fits under the default target-file guardrail while over-limit multi-subsystem specifications still take the full path.",
+      "testPlan": "Ordered step names documentation files but no acceptance criterion mentions them: expect a task unit covering those files and a coverage entry, never a silent drop.",
+      "contextPrompt": "You are implementing Task 3 for \"00176-us-266-perf-sdw-run-sdw-batch-map-order\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC5: The turbo auto target-file count shall exclude validation-command arguments, regeneration script paths, and the specification file itself unless they are declared target files.\n- AC6: When the batch auto decision and the Step 3 turbo guardrail resolve target files for the same specification, the system shall use the same declared target-file count so a turbo-eligible item does not fall back to full at Step 3.\n\nArchitectural Approach:\nMake the `sdw-run` Step 3 DAG planner account for ordered-step deliverables and make the `sdw-batch` turbo auto decision count only declared target files. Ordered-step deliverables that name concrete target files (docs, references, generated assets) become a DAG task unit when no acceptance criterion covers them, or Step 3 stops with an explicit `unmapped-ordered-step` decomposition notice. Turbo auto counts only the files the specification declares as targets, so a one-script-plus-one-test change fits under the default target-file guardrail while over-limit multi-subsystem specifications still take the full path.\n\nTest Plan:\nOrdered step names documentation files but no acceptance criterion mentions them: expect a task unit covering those files and a coverage entry, never a silent drop."
+    },
+    {
+      "id": "task-4-test",
+      "role": "test_author",
+      "title": "00176-us-266-perf-sdw-run-sdw-batch-map-order — Test Authoring (Task 4)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC7",
+        "AC8"
+      ],
+      "level": 6,
+      "parallelizable": false,
+      "dependencies": [
+        "task-3-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_dag_spec_named_target_files.test.cjs",
+        "tests/sdw_dag_target_files.test.cjs",
+        "tests/sdw_batch_turbo.test.cjs",
+        "tests/sdw_run_turbo.test.cjs",
+        "tests/sdw_dag_ordered_steps.test.cjs",
+        "tests/sdw_site.test.cjs",
+        "tests/sdw_site_interactions.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Make the `sdw-run` Step 3 DAG planner account for ordered-step deliverables and make the `sdw-batch` turbo auto decision count only declared target files. Ordered-step deliverables that name concrete target files (docs, references, generated assets) become a DAG task unit when no acceptance criterion covers them, or Step 3 stops with an explicit `unmapped-ordered-step` decomposition notice. Turbo auto counts only the files the specification declares as targets, so a one-script-plus-one-test change fits under the default target-file guardrail while over-limit multi-subsystem specifications still take the full path.",
+      "testPlan": "Ordered step names documentation files but no acceptance criterion mentions them: expect a task unit covering those files and a coverage entry, never a silent drop.",
+      "contextPrompt": "You are authoring tests for Task 4 of \"00176-us-266-perf-sdw-run-sdw-batch-map-order\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC7: If a multi-subsystem specification's declared target-file count exceeds `turboGuardrailMaxTargetFiles`, then the turbo auto decision shall keep the item on the full path.\n- AC8: The test suite shall pin the spec 00175 shape with a six-criterion specification whose ordered documentation steps yield covering DAG tasks and a one-script-plus-one-test specification whose validation commands name site tests and scripts remains turbo-eligible under the default guardrail.\n\nArchitectural Approach:\nMake the `sdw-run` Step 3 DAG planner account for ordered-step deliverables and make the `sdw-batch` turbo auto decision count only declared target files. Ordered-step deliverables that name concrete target files (docs, references, generated assets) become a DAG task unit when no acceptance criterion covers them, or Step 3 stops with an explicit `unmapped-ordered-step` decomposition notice. Turbo auto counts only the files the specification declares as targets, so a one-script-plus-one-test change fits under the default target-file guardrail while over-limit multi-subsystem specifications still take the full path.\n\nTest Plan:\nOrdered step names documentation files but no acceptance criterion mentions them: expect a task unit covering those files and a coverage entry, never a silent drop."
+    },
+    {
+      "id": "task-4-impl",
+      "role": "implementation",
+      "title": "00176-us-266-perf-sdw-run-sdw-batch-map-order — Task 4",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC7",
+        "AC8"
+      ],
+      "level": 7,
+      "parallelizable": false,
+      "dependencies": [
+        "task-4-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-rules/scripts/sdw_rules.cjs",
+        "skills/sdw-spec/scripts/validate_spec.cjs",
+        ".sdw/specs/00176-us-266-perf-sdw-run-sdw-batch-map-order.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Make the `sdw-run` Step 3 DAG planner account for ordered-step deliverables and make the `sdw-batch` turbo auto decision count only declared target files. Ordered-step deliverables that name concrete target files (docs, references, generated assets) become a DAG task unit when no acceptance criterion covers them, or Step 3 stops with an explicit `unmapped-ordered-step` decomposition notice. Turbo auto counts only the files the specification declares as targets, so a one-script-plus-one-test change fits under the default target-file guardrail while over-limit multi-subsystem specifications still take the full path.",
+      "testPlan": "Ordered step names documentation files but no acceptance criterion mentions them: expect a task unit covering those files and a coverage entry, never a silent drop.",
+      "contextPrompt": "You are implementing Task 4 for \"00176-us-266-perf-sdw-run-sdw-batch-map-order\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC7: If a multi-subsystem specification's declared target-file count exceeds `turboGuardrailMaxTargetFiles`, then the turbo auto decision shall keep the item on the full path.\n- AC8: The test suite shall pin the spec 00175 shape with a six-criterion specification whose ordered documentation steps yield covering DAG tasks and a one-script-plus-one-test specification whose validation commands name site tests and scripts remains turbo-eligible under the default guardrail.\n\nArchitectural Approach:\nMake the `sdw-run` Step 3 DAG planner account for ordered-step deliverables and make the `sdw-batch` turbo auto decision count only declared target files. Ordered-step deliverables that name concrete target files (docs, references, generated assets) become a DAG task unit when no acceptance criterion covers them, or Step 3 stops with an explicit `unmapped-ordered-step` decomposition notice. Turbo auto counts only the files the specification declares as targets, so a one-script-plus-one-test change fits under the default target-file guardrail while over-limit multi-subsystem specifications still take the full path.\n\nTest Plan:\nOrdered step names documentation files but no acceptance criterion mentions them: expect a task unit covering those files and a coverage entry, never a silent drop."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00176-us-266-perf-sdw-run-sdw-batch-map-order/run-1797451634455-00176-us-266-perf-sdw-run-sdw-",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-16T20:07:15.510Z",
+      "completedAt": "2026-12-16T20:07:15.517Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-16T20:07:15.519Z",
+      "completedAt": "2026-12-16T20:07:31.621Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+            "docs/index.html",
+            "skills/sdw-batch/scripts/batch_queue.cjs",
+            ".sdw/config.json",
+            "skills/sdw-run/scripts/dag_planner.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-batch/references/batch_protocol.md",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "skills/sdw-config/references/config_spec.md",
+            "skills/sdw-batch/SKILL.md",
+            "skills/sdw-run/SKILL.md",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "tests/sdw_dag_spec_named_target_files.test.cjs",
+            "tests/sdw_dag_target_files.test.cjs",
+            "tests/sdw_batch_turbo.test.cjs",
+            "tests/sdw_run_turbo.test.cjs",
+            ".sdw/specs/00175-us-265-feat-sdw-ship-pr-include-a-spec.md",
+            "scripts/build-site.cjs",
+            "tests/sdw_dag_ordered_steps.test.cjs",
+            "skills/sdw-run/scripts/spec_grilling.cjs",
+            "skills/sdw-rules/scripts/sdw_rules.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            ".sdw/specs/00176-us-266-perf-sdw-run-sdw-batch-map-order.md",
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs"
+          ],
+          "architecturalApproach": "Make the `sdw-run` Step 3 DAG planner account for ordered-step deliverables and make the `sdw-batch` turbo auto decision count only declared target files. Ordered-step deliverables that name concrete target files (docs, references, generated assets) become a DAG task unit when no acceptance criterion covers them, or Step 3 stops with an explicit `unmapped-ordered-step` decomposition notice. Turbo auto counts only the files the specification declares as targets, so a one-script-plus-one-test change fits under the default target-file guardrail while over-limit multi-subsystem specifications still take the full path.",
+          "testPlan": "Ordered step names documentation files but no acceptance criterion mentions them: expect a task unit covering those files and a coverage entry, never a silent drop."
+        },
+        "advisory": {
+          "signals": [
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00027-llm-judge-conformance-scoring",
+              "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00027-llm-judge-conformance-scoring",
+              "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-batch",
+              "path": ".sdw/specs/constitution/area-sdw-batch.md",
+              "specSlug": "00039-sdw-batch-skill",
+              "snippet": "Current state sdw-batch coordinates a queue of specifications by delegating each item to sdw-run as an independent single-specification run; the batch only queues, waits, and records outcomes. run <specPath...> validates every specification path before creating anything, then writes the queue manifest at .sdw/state/bat"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-batch",
+              "path": ".sdw/specs/constitution/area-sdw-batch.md",
+              "specSlug": "00039-sdw-batch-skill",
+              "snippet": "Prefix Feature --- --- 00039 SDW Batch Skill — Multi-Spec Queue Delegating to Single sdw-orch Runs 00046 Unattended Batch Retro Follow-Up — Queued Specs From Retrospective Candidates 00095 fix: sdw-batch shall await pull-request convergence and merge before starting the next queued spec 00107 Retro RETRO-001: sdw-batch"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "scm",
+              "path": ".sdw/specs/constitution/area-scm.md",
+              "specSlug": "00011-github-actions-integration",
+              "snippet": "Current state scm is the explicit source-control surface: one configured provider drives GitHub or Azure DevOps operations, repository automation runs through GitHub Actions, and imported tracker items close through the delivering pull request. scmProvider in .sdw/config.json selects the active provider ( github or azu"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "scm",
+              "path": ".sdw/specs/constitution/area-scm.md",
+              "specSlug": "00011-github-actions-integration",
+              "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-spec",
+              "path": ".sdw/specs/constitution/area-sdw-spec.md",
+              "specSlug": "00002-sdw-spec-management",
+              "snippet": "Current state sdw-spec owns the specification lifecycle: authoring, validation, registry synchronization, status transitions, import, archival, and drift repair. init bootstraps {specsDir}/index.specs.md ; list shows registered specifications with statuses and validation health; sync reconciles the registry against on-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-spec",
+              "path": ".sdw/specs/constitution/area-sdw-spec.md",
+              "specSlug": "00002-sdw-spec-management",
+              "snippet": "Prefix Feature --- --- 00002 SDW Spec Management Skill 00038 SDW Spec Drift Repair 00077 Bugfix Specification Type and Router Intent Support 00082 sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes) 00131 sdw-spec import: synthesized acceptance criteria are"
+            }
+          ]
+        }
+      },
+      "artifact": ".sdw/state/00176-us-266-perf-sdw-run-sdw-batch-map-order/run-1797451634455-00176-us-266-perf-sdw-run-sdw-/00176-us-266-perf-sdw-run-sdw-batch-map-order-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-16T20:07:31.625Z",
+      "completedAt": "2026-12-16T20:07:31.642Z",
+      "output": {
+        "complexity": {
+          "acCount": 8,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "complex",
+          "isComplex": true
+        },
+        "execMode": "sequential",
+        "taskCount": 4,
+        "totalTasks": 8,
+        "levels": [
+          [
+            "task-1-test"
+          ],
+          [
+            "task-1-impl"
+          ],
+          [
+            "task-2-test"
+          ],
+          [
+            "task-2-impl"
+          ],
+          [
+            "task-3-test"
+          ],
+          [
+            "task-3-impl"
+          ],
+          [
+            "task-4-test"
+          ],
+          [
+            "task-4-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ],
+            [
+              "task-1-test",
+              "task-2-test"
+            ],
+            [
+              "task-1-test",
+              "task-2-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-2-test"
+            ],
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ],
+            [
+              "task-2-test",
+              "task-2-impl"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "taskFileDisjointness": {
+          "disjoint": false,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ],
+            [
+              "task-1-test",
+              "task-2-impl"
+            ],
+            [
+              "task-1-test",
+              "task-3-impl"
+            ],
+            [
+              "task-1-test",
+              "task-4-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-2-test"
+            ],
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-3-test"
+            ],
+            [
+              "task-1-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-4-test"
+            ],
+            [
+              "task-1-impl",
+              "task-4-impl"
+            ],
+            [
+              "task-2-test",
+              "task-2-impl"
+            ],
+            [
+              "task-2-test",
+              "task-3-impl"
+            ],
+            [
+              "task-2-test",
+              "task-4-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-3-test"
+            ],
+            [
+              "task-2-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-4-test"
+            ],
+            [
+              "task-2-impl",
+              "task-4-impl"
+            ],
+            [
+              "task-3-test",
+              "task-3-impl"
+            ],
+            [
+              "task-3-test",
+              "task-4-impl"
+            ],
+            [
+              "task-3-impl",
+              "task-4-test"
+            ],
+            [
+              "task-3-impl",
+              "task-4-impl"
+            ],
+            [
+              "task-4-test",
+              "task-4-impl"
+            ]
+          ],
+          "overlappingPairs": [
+            [
+              "task-1-test",
+              "task-2-test"
+            ],
+            [
+              "task-1-test",
+              "task-3-test"
+            ],
+            [
+              "task-1-test",
+              "task-4-test"
+            ],
+            [
+              "task-2-test",
+              "task-3-test"
+            ],
+            [
+              "task-2-test",
+              "task-4-test"
+            ],
+            [
+              "task-3-test",
+              "task-4-test"
+            ]
+          ]
+        },
+        "exactFileCoverage": {
+          "exactFiles": [],
+          "entries": [],
+          "uncovered": [],
+          "note": "n/a: no Exact files declared"
+        },
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00176-us-266-perf-sdw-run-sdw-batch-map-order — Test Authoring (Core Logic & Foundation)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_dag_spec_named_target_files.test.cjs",
+              "tests/sdw_dag_target_files.test.cjs",
+              "tests/sdw_batch_turbo.test.cjs",
+              "tests/sdw_run_turbo.test.cjs",
+              "tests/sdw_dag_ordered_steps.test.cjs",
+              "tests/sdw_site.test.cjs",
+              "tests/sdw_site_interactions.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Make the `sdw-run` Step 3 DAG planner account for ordered-step deliverables and make the `sdw-batch` turbo auto decision count only declared target files. Ordered-step deliverables that name concrete target files (docs, references, generated assets) become a DAG task unit when no acceptance criterion covers them, or Step 3 stops with an explicit `unmapped-ordered-step` decomposition notice. Turbo auto counts only the files the specification declares as targets, so a one-script-plus-one-test change fits under the default target-file guardrail while over-limit multi-subsystem specifications still take the full path.",
+            "testPlan": "Ordered step names documentation files but no acceptance criterion mentions them: expect a task unit covering those files and a coverage entry, never a silent drop.",
+            "contextPrompt": "You are authoring tests for Task 1 of \"00176-us-266-perf-sdw-run-sdw-batch-map-order\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When the Step 3 DAG planner reads a specification whose ordered steps name concrete target files not covered by any acceptance criterion, the system shall create a task unit assigning those files and the ordered-step deliverable before Step 4 dispatch.\n- AC2: If an ordered-step deliverable cannot be assigned to a DAG task unit, then the system shall fail Step 3 with an explicit `unmapped-ordered-step` decomposition notice naming the step number and deliverable.\n\nArchitectural Approach:\nMake the `sdw-run` Step 3 DAG planner account for ordered-step deliverables and make the `sdw-batch` turbo auto decision count only declared target files. Ordered-step deliverables that name concrete target files (docs, references, generated assets) become a DAG task unit when no acceptance criterion covers them, or Step 3 stops with an explicit `unmapped-ordered-step` decomposition notice. Turbo auto counts only the files the specification declares as targets, so a one-script-plus-one-test change fits under the default target-file guardrail while over-limit multi-subsystem specifications still take the full path.\n\nTest Plan:\nOrdered step names documentation files but no acceptance criterion mentions them: expect a task unit covering those files and a coverage entry, never a silent drop."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00176-us-266-perf-sdw-run-sdw-batch-map-order — Core Logic & Foundation",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+              "docs/index.html",
+              "skills/sdw-batch/scripts/batch_queue.cjs",
+              ".sdw/config.json",
+              "skills/sdw-run/scripts/dag_planner.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Make the `sdw-run` Step 3 DAG planner account for ordered-step deliverables and make the `sdw-batch` turbo auto decision count only declared target files. Ordered-step deliverables that name concrete target files (docs, references, generated assets) become a DAG task unit when no acceptance criterion covers them, or Step 3 stops with an explicit `unmapped-ordered-step` decomposition notice. Turbo auto counts only the files the specification declares as targets, so a one-script-plus-one-test change fits under the default target-file guardrail while over-limit multi-subsystem specifications still take the full path.",
+            "testPlan": "Ordered step names documentation files but no acceptance criterion mentions them: expect a task unit covering those files and a coverage entry, never a silent drop.",
+            "contextPrompt": "You are implementing Task 1 for \"00176-us-266-perf-sdw-run-sdw-batch-map-order\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When the Step 3 DAG planner reads a specification whose ordered steps name concrete target files not covered by any acceptance criterion, the system shall create a task unit assigning those files and the ordered-step deliverable before Step 4 dispatch.\n- AC2: If an ordered-step deliverable cannot be assigned to a DAG task unit, then the system shall fail Step 3 with an explicit `unmapped-ordered-step` decomposition notice naming the step number and deliverable.\n\nArchitectural Approach:\nMake the `sdw-run` Step 3 DAG planner account for ordered-step deliverables and make the `sdw-batch` turbo auto decision count only declared target files. Ordered-step deliverables that name concrete target files (docs, references, generated assets) become a DAG task unit when no acceptance criterion covers them, or Step 3 stops with an explicit `unmapped-ordered-step` decomposition notice. Turbo auto counts only the files the specification declares as targets, so a one-script-plus-one-test change fits under the default target-file guardrail while over-limit multi-subsystem specifications still take the full path.\n\nTest Plan:\nOrdered step names documentation files but no acceptance criterion mentions them: expect a task unit covering those files and a coverage entry, never a silent drop."
+          },
+          {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00176-us-266-perf-sdw-run-sdw-batch-map-order — Test Authoring (Workflows & Integration)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC3",
+              "AC4"
+            ],
+            "level": 2,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_dag_spec_named_target_files.test.cjs",
+              "tests/sdw_dag_target_files.test.cjs",
+              "tests/sdw_batch_turbo.test.cjs",
+              "tests/sdw_run_turbo.test.cjs",
+              "tests/sdw_dag_ordered_steps.test.cjs",
+              "tests/sdw_site.test.cjs",
+              "tests/sdw_site_interactions.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Make the `sdw-run` Step 3 DAG planner account for ordered-step deliverables and make the `sdw-batch` turbo auto decision count only declared target files. Ordered-step deliverables that name concrete target files (docs, references, generated assets) become a DAG task unit when no acceptance criterion covers them, or Step 3 stops with an explicit `unmapped-ordered-step` decomposition notice. Turbo auto counts only the files the specification declares as targets, so a one-script-plus-one-test change fits under the default target-file guardrail while over-limit multi-subsystem specifications still take the full path.",
+            "testPlan": "Ordered step names documentation files but no acceptance criterion mentions them: expect a task unit covering those files and a coverage entry, never a silent drop.",
+            "contextPrompt": "You are authoring tests for Task 2 of \"00176-us-266-perf-sdw-run-sdw-batch-map-order\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC3: The Step 3 plan output shall record ordered-step coverage mapping each ordered step to its covering task or its `unmapped-ordered-step` notice so judge scoring and Step 7 review are not the first detectors of an uncovered ordered step.\n- AC4: When computing the turbo auto target-file count, the system shall count only declared target files required by acceptance criteria, ordered-step deliverables, declared new files, and exact-file declarations.\n\nArchitectural Approach:\nMake the `sdw-run` Step 3 DAG planner account for ordered-step deliverables and make the `sdw-batch` turbo auto decision count only declared target files. Ordered-step deliverables that name concrete target files (docs, references, generated assets) become a DAG task unit when no acceptance criterion covers them, or Step 3 stops with an explicit `unmapped-ordered-step` decomposition notice. Turbo auto counts only the files the specification declares as targets, so a one-script-plus-one-test change fits under the default target-file guardrail while over-limit multi-subsystem specifications still take the full path.\n\nTest Plan:\nOrdered step names documentation files but no acceptance criterion mentions them: expect a task unit covering those files and a coverage entry, never a silent drop."
+          },
+          {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00176-us-266-perf-sdw-run-sdw-batch-map-order — Workflows & Integration",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC3",
+              "AC4"
+            ],
+            "level": 3,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-batch/references/batch_protocol.md",
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              "skills/sdw-config/references/config_spec.md",
+              "skills/sdw-batch/SKILL.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Make the `sdw-run` Step 3 DAG planner account for ordered-step deliverables and make the `sdw-batch` turbo auto decision count only declared target files. Ordered-step deliverables that name concrete target files (docs, references, generated assets) become a DAG task unit when no acceptance criterion covers them, or Step 3 stops with an explicit `unmapped-ordered-step` decomposition notice. Turbo auto counts only the files the specification declares as targets, so a one-script-plus-one-test change fits under the default target-file guardrail while over-limit multi-subsystem specifications still take the full path.",
+            "testPlan": "Ordered step names documentation files but no acceptance criterion mentions them: expect a task unit covering those files and a coverage entry, never a silent drop.",
+            "contextPrompt": "You are implementing Task 2 for \"00176-us-266-perf-sdw-run-sdw-batch-map-order\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC3: The Step 3 plan output shall record ordered-step coverage mapping each ordered step to its covering task or its `unmapped-ordered-step` notice so judge scoring and Step 7 review are not the first detectors of an uncovered ordered step.\n- AC4: When computing the turbo auto target-file count, the system shall count only declared target files required by acceptance criteria, ordered-step deliverables, declared new files, and exact-file declarations.\n\nArchitectural Approach:\nMake the `sdw-run` Step 3 DAG planner account for ordered-step deliverables and make the `sdw-batch` turbo auto decision count only declared target files. Ordered-step deliverables that name concrete target files (docs, references, generated assets) become a DAG task unit when no acceptance criterion covers them, or Step 3 stops with an explicit `unmapped-ordered-step` decomposition notice. Turbo auto counts only the files the specification declares as targets, so a one-script-plus-one-test change fits under the default target-file guardrail while over-limit multi-subsystem specifications still take the full path.\n\nTest Plan:\nOrdered step names documentation files but no acceptance criterion mentions them: expect a task unit covering those files and a coverage entry, never a silent drop."
+          },
+          {
+            "id": "task-3-test",
+            "role": "test_author",
+            "title": "00176-us-266-perf-sdw-run-sdw-batch-map-order — Test Authoring (Task 3)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC5",
+              "AC6"
+            ],
+            "level": 4,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_dag_spec_named_target_files.test.cjs",
+              "tests/sdw_dag_target_files.test.cjs",
+              "tests/sdw_batch_turbo.test.cjs",
+              "tests/sdw_run_turbo.test.cjs",
+              "tests/sdw_dag_ordered_steps.test.cjs",
+              "tests/sdw_site.test.cjs",
+              "tests/sdw_site_interactions.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Make the `sdw-run` Step 3 DAG planner account for ordered-step deliverables and make the `sdw-batch` turbo auto decision count only declared target files. Ordered-step deliverables that name concrete target files (docs, references, generated assets) become a DAG task unit when no acceptance criterion covers them, or Step 3 stops with an explicit `unmapped-ordered-step` decomposition notice. Turbo auto counts only the files the specification declares as targets, so a one-script-plus-one-test change fits under the default target-file guardrail while over-limit multi-subsystem specifications still take the full path.",
+            "testPlan": "Ordered step names documentation files but no acceptance criterion mentions them: expect a task unit covering those files and a coverage entry, never a silent drop.",
+            "contextPrompt": "You are authoring tests for Task 3 of \"00176-us-266-perf-sdw-run-sdw-batch-map-order\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC5: The turbo auto target-file count shall exclude validation-command arguments, regeneration script paths, and the specification file itself unless they are declared target files.\n- AC6: When the batch auto decision and the Step 3 turbo guardrail resolve target files for the same specification, the system shall use the same declared target-file count so a turbo-eligible item does not fall back to full at Step 3.\n\nArchitectural Approach:\nMake the `sdw-run` Step 3 DAG planner account for ordered-step deliverables and make the `sdw-batch` turbo auto decision count only declared target files. Ordered-step deliverables that name concrete target files (docs, references, generated assets) become a DAG task unit when no acceptance criterion covers them, or Step 3 stops with an explicit `unmapped-ordered-step` decomposition notice. Turbo auto counts only the files the specification declares as targets, so a one-script-plus-one-test change fits under the default target-file guardrail while over-limit multi-subsystem specifications still take the full path.\n\nTest Plan:\nOrdered step names documentation files but no acceptance criterion mentions them: expect a task unit covering those files and a coverage entry, never a silent drop."
+          },
+          {
+            "id": "task-3-impl",
+            "role": "implementation",
+            "title": "00176-us-266-perf-sdw-run-sdw-batch-map-order — Task 3",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC5",
+              "AC6"
+            ],
+            "level": 5,
+            "parallelizable": false,
+            "dependencies": [
+              "task-3-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-run/SKILL.md",
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              ".sdw/specs/00175-us-265-feat-sdw-ship-pr-include-a-spec.md",
+              "scripts/build-site.cjs",
+              "skills/sdw-run/scripts/spec_grilling.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Make the `sdw-run` Step 3 DAG planner account for ordered-step deliverables and make the `sdw-batch` turbo auto decision count only declared target files. Ordered-step deliverables that name concrete target files (docs, references, generated assets) become a DAG task unit when no acceptance criterion covers them, or Step 3 stops with an explicit `unmapped-ordered-step` decomposition notice. Turbo auto counts only the files the specification declares as targets, so a one-script-plus-one-test change fits under the default target-file guardrail while over-limit multi-subsystem specifications still take the full path.",
+            "testPlan": "Ordered step names documentation files but no acceptance criterion mentions them: expect a task unit covering those files and a coverage entry, never a silent drop.",
+            "contextPrompt": "You are implementing Task 3 for \"00176-us-266-perf-sdw-run-sdw-batch-map-order\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC5: The turbo auto target-file count shall exclude validation-command arguments, regeneration script paths, and the specification file itself unless they are declared target files.\n- AC6: When the batch auto decision and the Step 3 turbo guardrail resolve target files for the same specification, the system shall use the same declared target-file count so a turbo-eligible item does not fall back to full at Step 3.\n\nArchitectural Approach:\nMake the `sdw-run` Step 3 DAG planner account for ordered-step deliverables and make the `sdw-batch` turbo auto decision count only declared target files. Ordered-step deliverables that name concrete target files (docs, references, generated assets) become a DAG task unit when no acceptance criterion covers them, or Step 3 stops with an explicit `unmapped-ordered-step` decomposition notice. Turbo auto counts only the files the specification declares as targets, so a one-script-plus-one-test change fits under the default target-file guardrail while over-limit multi-subsystem specifications still take the full path.\n\nTest Plan:\nOrdered step names documentation files but no acceptance criterion mentions them: expect a task unit covering those files and a coverage entry, never a silent drop."
+          },
+          {
+            "id": "task-4-test",
+            "role": "test_author",
+            "title": "00176-us-266-perf-sdw-run-sdw-batch-map-order — Test Authoring (Task 4)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC7",
+              "AC8"
+            ],
+            "level": 6,
+            "parallelizable": false,
+            "dependencies": [
+              "task-3-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_dag_spec_named_target_files.test.cjs",
+              "tests/sdw_dag_target_files.test.cjs",
+              "tests/sdw_batch_turbo.test.cjs",
+              "tests/sdw_run_turbo.test.cjs",
+              "tests/sdw_dag_ordered_steps.test.cjs",
+              "tests/sdw_site.test.cjs",
+              "tests/sdw_site_interactions.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Make the `sdw-run` Step 3 DAG planner account for ordered-step deliverables and make the `sdw-batch` turbo auto decision count only declared target files. Ordered-step deliverables that name concrete target files (docs, references, generated assets) become a DAG task unit when no acceptance criterion covers them, or Step 3 stops with an explicit `unmapped-ordered-step` decomposition notice. Turbo auto counts only the files the specification declares as targets, so a one-script-plus-one-test change fits under the default target-file guardrail while over-limit multi-subsystem specifications still take the full path.",
+            "testPlan": "Ordered step names documentation files but no acceptance criterion mentions them: expect a task unit covering those files and a coverage entry, never a silent drop.",
+            "contextPrompt": "You are authoring tests for Task 4 of \"00176-us-266-perf-sdw-run-sdw-batch-map-order\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC7: If a multi-subsystem specification's declared target-file count exceeds `turboGuardrailMaxTargetFiles`, then the turbo auto decision shall keep the item on the full path.\n- AC8: The test suite shall pin the spec 00175 shape with a six-criterion specification whose ordered documentation steps yield covering DAG tasks and a one-script-plus-one-test specification whose validation commands name site tests and scripts remains turbo-eligible under the default guardrail.\n\nArchitectural Approach:\nMake the `sdw-run` Step 3 DAG planner account for ordered-step deliverables and make the `sdw-batch` turbo auto decision count only declared target files. Ordered-step deliverables that name concrete target files (docs, references, generated assets) become a DAG task unit when no acceptance criterion covers them, or Step 3 stops with an explicit `unmapped-ordered-step` decomposition notice. Turbo auto counts only the files the specification declares as targets, so a one-script-plus-one-test change fits under the default target-file guardrail while over-limit multi-subsystem specifications still take the full path.\n\nTest Plan:\nOrdered step names documentation files but no acceptance criterion mentions them: expect a task unit covering those files and a coverage entry, never a silent drop."
+          },
+          {
+            "id": "task-4-impl",
+            "role": "implementation",
+            "title": "00176-us-266-perf-sdw-run-sdw-batch-map-order — Task 4",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC7",
+              "AC8"
+            ],
+            "level": 7,
+            "parallelizable": false,
+            "dependencies": [
+              "task-4-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-rules/scripts/sdw_rules.cjs",
+              "skills/sdw-spec/scripts/validate_spec.cjs",
+              ".sdw/specs/00176-us-266-perf-sdw-run-sdw-batch-map-order.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Make the `sdw-run` Step 3 DAG planner account for ordered-step deliverables and make the `sdw-batch` turbo auto decision count only declared target files. Ordered-step deliverables that name concrete target files (docs, references, generated assets) become a DAG task unit when no acceptance criterion covers them, or Step 3 stops with an explicit `unmapped-ordered-step` decomposition notice. Turbo auto counts only the files the specification declares as targets, so a one-script-plus-one-test change fits under the default target-file guardrail while over-limit multi-subsystem specifications still take the full path.",
+            "testPlan": "Ordered step names documentation files but no acceptance criterion mentions them: expect a task unit covering those files and a coverage entry, never a silent drop.",
+            "contextPrompt": "You are implementing Task 4 for \"00176-us-266-perf-sdw-run-sdw-batch-map-order\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC7: If a multi-subsystem specification's declared target-file count exceeds `turboGuardrailMaxTargetFiles`, then the turbo auto decision shall keep the item on the full path.\n- AC8: The test suite shall pin the spec 00175 shape with a six-criterion specification whose ordered documentation steps yield covering DAG tasks and a one-script-plus-one-test specification whose validation commands name site tests and scripts remains turbo-eligible under the default guardrail.\n\nArchitectural Approach:\nMake the `sdw-run` Step 3 DAG planner account for ordered-step deliverables and make the `sdw-batch` turbo auto decision count only declared target files. Ordered-step deliverables that name concrete target files (docs, references, generated assets) become a DAG task unit when no acceptance criterion covers them, or Step 3 stops with an explicit `unmapped-ordered-step` decomposition notice. Turbo auto counts only the files the specification declares as targets, so a one-script-plus-one-test change fits under the default target-file guardrail while over-limit multi-subsystem specifications still take the full path.\n\nTest Plan:\nOrdered step names documentation files but no acceptance criterion mentions them: expect a task unit covering those files and a coverage entry, never a silent drop."
+          }
+        ],
+        "fallbackReason": "no-worktrees"
+      },
+      "artifact": ".sdw/state/00176-us-266-perf-sdw-run-sdw-batch-map-order/run-1797451634455-00176-us-266-perf-sdw-run-sdw-/00176-us-266-perf-sdw-run-sdw-batch-map-order-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00176-us-266-perf-sdw-run-sdw-batch-map-order — Test Authoring (Core Logic & Foundation)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_dag_spec_named_target_files.test.cjs",
+            "tests/sdw_dag_target_files.test.cjs",
+            "tests/sdw_batch_turbo.test.cjs",
+            "tests/sdw_run_turbo.test.cjs",
+            "tests/sdw_dag_ordered_steps.test.cjs",
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Make the `sdw-run` Step 3 DAG planner account for ordered-step deliverables and make the `sdw-batch` turbo auto decision count only declared target files. Ordered-step deliverables that name concrete target files (docs, references, generated assets) become a DAG task unit when no acceptance criterion covers them, or Step 3 stops with an explicit `unmapped-ordered-step` decomposition notice. Turbo auto counts only the files the specification declares as targets, so a one-script-plus-one-test change fits under the default target-file guardrail while over-limit multi-subsystem specifications still take the full path.",
+          "testPlan": "Ordered step names documentation files but no acceptance criterion mentions them: expect a task unit covering those files and a coverage entry, never a silent drop.",
+          "contextPrompt": "You are authoring tests for Task 1 of \"00176-us-266-perf-sdw-run-sdw-batch-map-order\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When the Step 3 DAG planner reads a specification whose ordered steps name concrete target files not covered by any acceptance criterion, the system shall create a task unit assigning those files and the ordered-step deliverable before Step 4 dispatch.\n- AC2: If an ordered-step deliverable cannot be assigned to a DAG task unit, then the system shall fail Step 3 with an explicit `unmapped-ordered-step` decomposition notice naming the step number and deliverable.\n\nArchitectural Approach:\nMake the `sdw-run` Step 3 DAG planner account for ordered-step deliverables and make the `sdw-batch` turbo auto decision count only declared target files. Ordered-step deliverables that name concrete target files (docs, references, generated assets) become a DAG task unit when no acceptance criterion covers them, or Step 3 stops with an explicit `unmapped-ordered-step` decomposition notice. Turbo auto counts only the files the specification declares as targets, so a one-script-plus-one-test change fits under the default target-file guardrail while over-limit multi-subsystem specifications still take the full path.\n\nTest Plan:\nOrdered step names documentation files but no acceptance criterion mentions them: expect a task unit covering those files and a coverage entry, never a silent drop."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00176-us-266-perf-sdw-run-sdw-batch-map-order — Core Logic & Foundation",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+            "docs/index.html",
+            "skills/sdw-batch/scripts/batch_queue.cjs",
+            ".sdw/config.json",
+            "skills/sdw-run/scripts/dag_planner.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Make the `sdw-run` Step 3 DAG planner account for ordered-step deliverables and make the `sdw-batch` turbo auto decision count only declared target files. Ordered-step deliverables that name concrete target files (docs, references, generated assets) become a DAG task unit when no acceptance criterion covers them, or Step 3 stops with an explicit `unmapped-ordered-step` decomposition notice. Turbo auto counts only the files the specification declares as targets, so a one-script-plus-one-test change fits under the default target-file guardrail while over-limit multi-subsystem specifications still take the full path.",
+          "testPlan": "Ordered step names documentation files but no acceptance criterion mentions them: expect a task unit covering those files and a coverage entry, never a silent drop.",
+          "contextPrompt": "You are implementing Task 1 for \"00176-us-266-perf-sdw-run-sdw-batch-map-order\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When the Step 3 DAG planner reads a specification whose ordered steps name concrete target files not covered by any acceptance criterion, the system shall create a task unit assigning those files and the ordered-step deliverable before Step 4 dispatch.\n- AC2: If an ordered-step deliverable cannot be assigned to a DAG task unit, then the system shall fail Step 3 with an explicit `unmapped-ordered-step` decomposition notice naming the step number and deliverable.\n\nArchitectural Approach:\nMake the `sdw-run` Step 3 DAG planner account for ordered-step deliverables and make the `sdw-batch` turbo auto decision count only declared target files. Ordered-step deliverables that name concrete target files (docs, references, generated assets) become a DAG task unit when no acceptance criterion covers them, or Step 3 stops with an explicit `unmapped-ordered-step` decomposition notice. Turbo auto counts only the files the specification declares as targets, so a one-script-plus-one-test change fits under the default target-file guardrail while over-limit multi-subsystem specifications still take the full path.\n\nTest Plan:\nOrdered step names documentation files but no acceptance criterion mentions them: expect a task unit covering those files and a coverage entry, never a silent drop."
+        },
+        {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00176-us-266-perf-sdw-run-sdw-batch-map-order — Test Authoring (Workflows & Integration)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC3",
+            "AC4"
+          ],
+          "level": 2,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_dag_spec_named_target_files.test.cjs",
+            "tests/sdw_dag_target_files.test.cjs",
+            "tests/sdw_batch_turbo.test.cjs",
+            "tests/sdw_run_turbo.test.cjs",
+            "tests/sdw_dag_ordered_steps.test.cjs",
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Make the `sdw-run` Step 3 DAG planner account for ordered-step deliverables and make the `sdw-batch` turbo auto decision count only declared target files. Ordered-step deliverables that name concrete target files (docs, references, generated assets) become a DAG task unit when no acceptance criterion covers them, or Step 3 stops with an explicit `unmapped-ordered-step` decomposition notice. Turbo auto counts only the files the specification declares as targets, so a one-script-plus-one-test change fits under the default target-file guardrail while over-limit multi-subsystem specifications still take the full path.",
+          "testPlan": "Ordered step names documentation files but no acceptance criterion mentions them: expect a task unit covering those files and a coverage entry, never a silent drop.",
+          "contextPrompt": "You are authoring tests for Task 2 of \"00176-us-266-perf-sdw-run-sdw-batch-map-order\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC3: The Step 3 plan output shall record ordered-step coverage mapping each ordered step to its covering task or its `unmapped-ordered-step` notice so judge scoring and Step 7 review are not the first detectors of an uncovered ordered step.\n- AC4: When computing the turbo auto target-file count, the system shall count only declared target files required by acceptance criteria, ordered-step deliverables, declared new files, and exact-file declarations.\n\nArchitectural Approach:\nMake the `sdw-run` Step 3 DAG planner account for ordered-step deliverables and make the `sdw-batch` turbo auto decision count only declared target files. Ordered-step deliverables that name concrete target files (docs, references, generated assets) become a DAG task unit when no acceptance criterion covers them, or Step 3 stops with an explicit `unmapped-ordered-step` decomposition notice. Turbo auto counts only the files the specification declares as targets, so a one-script-plus-one-test change fits under the default target-file guardrail while over-limit multi-subsystem specifications still take the full path.\n\nTest Plan:\nOrdered step names documentation files but no acceptance criterion mentions them: expect a task unit covering those files and a coverage entry, never a silent drop."
+        },
+        {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00176-us-266-perf-sdw-run-sdw-batch-map-order — Workflows & Integration",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC3",
+            "AC4"
+          ],
+          "level": 3,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-batch/references/batch_protocol.md",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "skills/sdw-config/references/config_spec.md",
+            "skills/sdw-batch/SKILL.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Make the `sdw-run` Step 3 DAG planner account for ordered-step deliverables and make the `sdw-batch` turbo auto decision count only declared target files. Ordered-step deliverables that name concrete target files (docs, references, generated assets) become a DAG task unit when no acceptance criterion covers them, or Step 3 stops with an explicit `unmapped-ordered-step` decomposition notice. Turbo auto counts only the files the specification declares as targets, so a one-script-plus-one-test change fits under the default target-file guardrail while over-limit multi-subsystem specifications still take the full path.",
+          "testPlan": "Ordered step names documentation files but no acceptance criterion mentions them: expect a task unit covering those files and a coverage entry, never a silent drop.",
+          "contextPrompt": "You are implementing Task 2 for \"00176-us-266-perf-sdw-run-sdw-batch-map-order\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC3: The Step 3 plan output shall record ordered-step coverage mapping each ordered step to its covering task or its `unmapped-ordered-step` notice so judge scoring and Step 7 review are not the first detectors of an uncovered ordered step.\n- AC4: When computing the turbo auto target-file count, the system shall count only declared target files required by acceptance criteria, ordered-step deliverables, declared new files, and exact-file declarations.\n\nArchitectural Approach:\nMake the `sdw-run` Step 3 DAG planner account for ordered-step deliverables and make the `sdw-batch` turbo auto decision count only declared target files. Ordered-step deliverables that name concrete target files (docs, references, generated assets) become a DAG task unit when no acceptance criterion covers them, or Step 3 stops with an explicit `unmapped-ordered-step` decomposition notice. Turbo auto counts only the files the specification declares as targets, so a one-script-plus-one-test change fits under the default target-file guardrail while over-limit multi-subsystem specifications still take the full path.\n\nTest Plan:\nOrdered step names documentation files but no acceptance criterion mentions them: expect a task unit covering those files and a coverage entry, never a silent drop."
+        },
+        {
+          "id": "task-3-test",
+          "role": "test_author",
+          "title": "00176-us-266-perf-sdw-run-sdw-batch-map-order — Test Authoring (Task 3)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC5",
+            "AC6"
+          ],
+          "level": 4,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_dag_spec_named_target_files.test.cjs",
+            "tests/sdw_dag_target_files.test.cjs",
+            "tests/sdw_batch_turbo.test.cjs",
+            "tests/sdw_run_turbo.test.cjs",
+            "tests/sdw_dag_ordered_steps.test.cjs",
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Make the `sdw-run` Step 3 DAG planner account for ordered-step deliverables and make the `sdw-batch` turbo auto decision count only declared target files. Ordered-step deliverables that name concrete target files (docs, references, generated assets) become a DAG task unit when no acceptance criterion covers them, or Step 3 stops with an explicit `unmapped-ordered-step` decomposition notice. Turbo auto counts only the files the specification declares as targets, so a one-script-plus-one-test change fits under the default target-file guardrail while over-limit multi-subsystem specifications still take the full path.",
+          "testPlan": "Ordered step names documentation files but no acceptance criterion mentions them: expect a task unit covering those files and a coverage entry, never a silent drop.",
+          "contextPrompt": "You are authoring tests for Task 3 of \"00176-us-266-perf-sdw-run-sdw-batch-map-order\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC5: The turbo auto target-file count shall exclude validation-command arguments, regeneration script paths, and the specification file itself unless they are declared target files.\n- AC6: When the batch auto decision and the Step 3 turbo guardrail resolve target files for the same specification, the system shall use the same declared target-file count so a turbo-eligible item does not fall back to full at Step 3.\n\nArchitectural Approach:\nMake the `sdw-run` Step 3 DAG planner account for ordered-step deliverables and make the `sdw-batch` turbo auto decision count only declared target files. Ordered-step deliverables that name concrete target files (docs, references, generated assets) become a DAG task unit when no acceptance criterion covers them, or Step 3 stops with an explicit `unmapped-ordered-step` decomposition notice. Turbo auto counts only the files the specification declares as targets, so a one-script-plus-one-test change fits under the default target-file guardrail while over-limit multi-subsystem specifications still take the full path.\n\nTest Plan:\nOrdered step names documentation files but no acceptance criterion mentions them: expect a task unit covering those files and a coverage entry, never a silent drop."
+        },
+        {
+          "id": "task-3-impl",
+          "role": "implementation",
+          "title": "00176-us-266-perf-sdw-run-sdw-batch-map-order — Task 3",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC5",
+            "AC6"
+          ],
+          "level": 5,
+          "parallelizable": false,
+          "dependencies": [
+            "task-3-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-run/SKILL.md",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            ".sdw/specs/00175-us-265-feat-sdw-ship-pr-include-a-spec.md",
+            "scripts/build-site.cjs",
+            "skills/sdw-run/scripts/spec_grilling.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Make the `sdw-run` Step 3 DAG planner account for ordered-step deliverables and make the `sdw-batch` turbo auto decision count only declared target files. Ordered-step deliverables that name concrete target files (docs, references, generated assets) become a DAG task unit when no acceptance criterion covers them, or Step 3 stops with an explicit `unmapped-ordered-step` decomposition notice. Turbo auto counts only the files the specification declares as targets, so a one-script-plus-one-test change fits under the default target-file guardrail while over-limit multi-subsystem specifications still take the full path.",
+          "testPlan": "Ordered step names documentation files but no acceptance criterion mentions them: expect a task unit covering those files and a coverage entry, never a silent drop.",
+          "contextPrompt": "You are implementing Task 3 for \"00176-us-266-perf-sdw-run-sdw-batch-map-order\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC5: The turbo auto target-file count shall exclude validation-command arguments, regeneration script paths, and the specification file itself unless they are declared target files.\n- AC6: When the batch auto decision and the Step 3 turbo guardrail resolve target files for the same specification, the system shall use the same declared target-file count so a turbo-eligible item does not fall back to full at Step 3.\n\nArchitectural Approach:\nMake the `sdw-run` Step 3 DAG planner account for ordered-step deliverables and make the `sdw-batch` turbo auto decision count only declared target files. Ordered-step deliverables that name concrete target files (docs, references, generated assets) become a DAG task unit when no acceptance criterion covers them, or Step 3 stops with an explicit `unmapped-ordered-step` decomposition notice. Turbo auto counts only the files the specification declares as targets, so a one-script-plus-one-test change fits under the default target-file guardrail while over-limit multi-subsystem specifications still take the full path.\n\nTest Plan:\nOrdered step names documentation files but no acceptance criterion mentions them: expect a task unit covering those files and a coverage entry, never a silent drop."
+        },
+        {
+          "id": "task-4-test",
+          "role": "test_author",
+          "title": "00176-us-266-perf-sdw-run-sdw-batch-map-order — Test Authoring (Task 4)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC7",
+            "AC8"
+          ],
+          "level": 6,
+          "parallelizable": false,
+          "dependencies": [
+            "task-3-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_dag_spec_named_target_files.test.cjs",
+            "tests/sdw_dag_target_files.test.cjs",
+            "tests/sdw_batch_turbo.test.cjs",
+            "tests/sdw_run_turbo.test.cjs",
+            "tests/sdw_dag_ordered_steps.test.cjs",
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Make the `sdw-run` Step 3 DAG planner account for ordered-step deliverables and make the `sdw-batch` turbo auto decision count only declared target files. Ordered-step deliverables that name concrete target files (docs, references, generated assets) become a DAG task unit when no acceptance criterion covers them, or Step 3 stops with an explicit `unmapped-ordered-step` decomposition notice. Turbo auto counts only the files the specification declares as targets, so a one-script-plus-one-test change fits under the default target-file guardrail while over-limit multi-subsystem specifications still take the full path.",
+          "testPlan": "Ordered step names documentation files but no acceptance criterion mentions them: expect a task unit covering those files and a coverage entry, never a silent drop.",
+          "contextPrompt": "You are authoring tests for Task 4 of \"00176-us-266-perf-sdw-run-sdw-batch-map-order\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC7: If a multi-subsystem specification's declared target-file count exceeds `turboGuardrailMaxTargetFiles`, then the turbo auto decision shall keep the item on the full path.\n- AC8: The test suite shall pin the spec 00175 shape with a six-criterion specification whose ordered documentation steps yield covering DAG tasks and a one-script-plus-one-test specification whose validation commands name site tests and scripts remains turbo-eligible under the default guardrail.\n\nArchitectural Approach:\nMake the `sdw-run` Step 3 DAG planner account for ordered-step deliverables and make the `sdw-batch` turbo auto decision count only declared target files. Ordered-step deliverables that name concrete target files (docs, references, generated assets) become a DAG task unit when no acceptance criterion covers them, or Step 3 stops with an explicit `unmapped-ordered-step` decomposition notice. Turbo auto counts only the files the specification declares as targets, so a one-script-plus-one-test change fits under the default target-file guardrail while over-limit multi-subsystem specifications still take the full path.\n\nTest Plan:\nOrdered step names documentation files but no acceptance criterion mentions them: expect a task unit covering those files and a coverage entry, never a silent drop."
+        },
+        {
+          "id": "task-4-impl",
+          "role": "implementation",
+          "title": "00176-us-266-perf-sdw-run-sdw-batch-map-order — Task 4",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC7",
+            "AC8"
+          ],
+          "level": 7,
+          "parallelizable": false,
+          "dependencies": [
+            "task-4-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-rules/scripts/sdw_rules.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            ".sdw/specs/00176-us-266-perf-sdw-run-sdw-batch-map-order.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Make the `sdw-run` Step 3 DAG planner account for ordered-step deliverables and make the `sdw-batch` turbo auto decision count only declared target files. Ordered-step deliverables that name concrete target files (docs, references, generated assets) become a DAG task unit when no acceptance criterion covers them, or Step 3 stops with an explicit `unmapped-ordered-step` decomposition notice. Turbo auto counts only the files the specification declares as targets, so a one-script-plus-one-test change fits under the default target-file guardrail while over-limit multi-subsystem specifications still take the full path.",
+          "testPlan": "Ordered step names documentation files but no acceptance criterion mentions them: expect a task unit covering those files and a coverage entry, never a silent drop.",
+          "contextPrompt": "You are implementing Task 4 for \"00176-us-266-perf-sdw-run-sdw-batch-map-order\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC7: If a multi-subsystem specification's declared target-file count exceeds `turboGuardrailMaxTargetFiles`, then the turbo auto decision shall keep the item on the full path.\n- AC8: The test suite shall pin the spec 00175 shape with a six-criterion specification whose ordered documentation steps yield covering DAG tasks and a one-script-plus-one-test specification whose validation commands name site tests and scripts remains turbo-eligible under the default guardrail.\n\nArchitectural Approach:\nMake the `sdw-run` Step 3 DAG planner account for ordered-step deliverables and make the `sdw-batch` turbo auto decision count only declared target files. Ordered-step deliverables that name concrete target files (docs, references, generated assets) become a DAG task unit when no acceptance criterion covers them, or Step 3 stops with an explicit `unmapped-ordered-step` decomposition notice. Turbo auto counts only the files the specification declares as targets, so a one-script-plus-one-test change fits under the default target-file guardrail while over-limit multi-subsystem specifications still take the full path.\n\nTest Plan:\nOrdered step names documentation files but no acceptance criterion mentions them: expect a task unit covering those files and a coverage entry, never a silent drop."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-16T21:42:25.393Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00176-us-266-perf-sdw-run-sdw-batch-map-order — Test Authoring (Core Logic & Foundation)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00176-us-266-perf-sdw-run-sdw-batch-map-order/run-1797451634455-00176-us-266-perf-sdw-run-sdw-/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00176-us-266-perf-sdw-run-sdw-batch-map-order/run-1797451634455-00176-us-266-perf-sdw-run-sdw-/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-16T20:07:31.648Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/hy4-flash",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "9518b07b6c17168d95e234d70937b815a53cbd52",
+            "checkpointTag": "sdw-checkpoint-run-1797451634455-00176-us-266-perf-sdw-run-sdw-task-1-test",
+            "filesChanged": [
+              "tests/sdw_dag_ordered_steps.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2"
+            ],
+            "summary": "Created tests/sdw_dag_ordered_steps.test.cjs with 5 failing-first tests pinning AC1 (uncovered ordered-step file deliverables reach a task write set, the step text travels in the brief, and spec 00175 step 5 files are assigned) and AC2 (an unassignable ordered-step deliverable refuses Step 3 with reason 'unmapped-ordered-step' naming step number and deliverable, plus a corrected-spec re-plan sequence). No production code, specification, or other task files were modified; the two neighboring DAG suites remain green.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-16T20:11:10.460Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00176-us-266-perf-sdw-run-sdw-batch-map-order — Core Logic & Foundation",
+            "status": "completed",
+            "promptPath": ".sdw/state/00176-us-266-perf-sdw-run-sdw-batch-map-order/run-1797451634455-00176-us-266-perf-sdw-run-sdw-/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00176-us-266-perf-sdw-run-sdw-batch-map-order/run-1797451634455-00176-us-266-perf-sdw-run-sdw-/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-16T20:11:13.012Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/muse-ember-1.1",
+            "effort": "max",
+            "requestedEffort": "max",
+            "effectiveEffort": "max",
+            "commitSha": "b18a36d06d5706adb87eca7ebe0d20f0bf17c07b",
+            "checkpointTag": "sdw-checkpoint-run-1797451634455-00176-us-266-perf-sdw-run-sdw-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-run/scripts/dag_planner.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2"
+            ],
+            "summary": "dag_planner.cjs now parses `### Ordered steps` entries, extracts each step's assignable files from the pre-`Done when:` clause (command spans and the spec file itself excluded, bare root docs included when present), appends one task unit per step with uncovered files carrying the full step text in its brief after the AC units in step order, and refuses with reason `unmapped-ordered-step` naming step number and deliverable when an output-deliverable step names no assignable file. Invariants considered: AC-unit ids, levels, waves, coveredAcs ordering and targetFiles are unchanged for specs without uncovered ordered steps (ordered units append as new sequential waves chained on the previous task, including segregated and parallel modes spot-checked); exact-file coverage now sees ordered-task assignments; `resolveDeclaredTargetFiles` turbo counting is deliberately unchanged (AC4-AC6 belong to later tasks). Sibling writers/consumers checked by grep: sdw_run.cjs Step 3 and `dag preview` consume generateDagPlan output generically (its refuseDagPlan/step-output surface is AC3); batch_queue.cjs counts targets separately and was not touched; index.cjs re-export needs no change. Differential diff count: 11 of 175 in-repo specs differ under no-blueprint planning as itemized in the corpus check, 0 became refused (refusals 30 -> 29). Fixture conflict flagged explicitly: the AC2 fixture treats a regeneration-only step (`node scripts/build-site.cjs`, no other file changed) as unassignable even though the skills-data island lives in docs/index.html, and spec 00175 step 5 never names docs/index.html yet the test expects it assigned; resolved without weakening assertions by adding docs/index.html as the generated asset only when the same step already names assignable files, while a command-only output step refuses. This assumes the test-pinned reading over the broader spec wording that island regeneration alone is an assignable generated-asset deliverable.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-16T20:14:40.575Z"
+          },
+          "task-2-test": {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00176-us-266-perf-sdw-run-sdw-batch-map-order — Test Authoring (Workflows & Integration)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00176-us-266-perf-sdw-run-sdw-batch-map-order/run-1797451634455-00176-us-266-perf-sdw-run-sdw-/task-task-2-test.prompt.md",
+            "evidencePath": ".sdw/state/00176-us-266-perf-sdw-run-sdw-batch-map-order/run-1797451634455-00176-us-266-perf-sdw-run-sdw-/task-task-2-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC3",
+              "AC4"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "sequence": 3,
+            "dispatchedAt": "2026-12-16T20:14:40.727Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/hy4-flash",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "e70d43ae5d551ff568bed47facc82488177e5335",
+            "checkpointTag": "sdw-checkpoint-run-1797451634455-00176-us-266-perf-sdw-run-sdw-task-2-test",
+            "filesChanged": [
+              "tests/sdw_dag_ordered_steps.test.cjs",
+              "tests/sdw_batch_turbo.test.cjs",
+              "tests/sdw_run_turbo.test.cjs"
+            ],
+            "acIds": [
+              "AC3",
+              "AC4"
+            ],
+            "summary": "Authored 11 failing-first tests across three test files. AC3 pins ordered-step coverage on the planner plan, the refusal plan, and the Step 3 state output, plus a refuseDagPlan notice that names the step number and deliverable. AC4 pins declared-only turbo target counts at both the batch auto decision and the sdw-run Step 3 guardrail, including exact-zero negative cases, declared-new-file counting, and spec 00175 turbo eligibility. Updated one pre-existing batch fixture to declare its targets via Exact files so its count assertion remains meaningful under the new semantics. No production, state, prompt, or specification files were modified.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-16T20:23:40.038Z"
+          },
+          "task-2-impl": {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00176-us-266-perf-sdw-run-sdw-batch-map-order — Workflows & Integration",
+            "status": "completed",
+            "promptPath": ".sdw/state/00176-us-266-perf-sdw-run-sdw-batch-map-order/run-1797451634455-00176-us-266-perf-sdw-run-sdw-/task-task-2-impl.prompt.md",
+            "evidencePath": ".sdw/state/00176-us-266-perf-sdw-run-sdw-batch-map-order/run-1797451634455-00176-us-266-perf-sdw-run-sdw-/task-task-2-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC3",
+              "AC4"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "sequence": 5,
+            "dispatchedAt": "2026-12-16T20:23:52.408Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/muse-ember-1.1",
+            "effort": "max",
+            "requestedEffort": "max",
+            "effectiveEffort": "max",
+            "abandonedAt": "2026-12-16T20:23:52.248Z",
+            "abandonmentReason": "DAG target-file extraction omitted batch_queue.cjs/dag_planner.cjs/artifact_writer.cjs; AC3/AC4 require batch declared-count fix and Step 3 refusal coverage formatting; re-dispatch with corrected write set",
+            "commitSha": "ceb5b53abb207dff605eb56ddfea1af791b2d1b2",
+            "checkpointTag": "sdw-checkpoint-run-1797451634455-00176-us-266-perf-sdw-run-sdw-task-2-impl",
+            "filesChanged": [
+              "skills/sdw-run/scripts/dag_planner.cjs",
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-run/scripts/artifact_writer.cjs",
+              "skills/sdw-batch/scripts/batch_queue.cjs"
+            ],
+            "acIds": [
+              "AC3",
+              "AC4"
+            ],
+            "summary": "AC3: generateDagPlan now records orderedStepCoverage (one {step, taskId} or {step, reason:'unmapped-ordered-step'} entry per ordered step) on success, exact-files refusal, and the predicted-coverage unmapped-ordered-step refusal; refuseDagPlan prints 'DAG plan refused (unmapped-ordered-step): ordered step N deliverable ... <deliverable>' and writes the Step 3 artifact; artifact_writer renders an Ordered-step Coverage section; Step 3 state output/top-level carries the record. AC4: resolveDeclaredTargetFiles counts only AC-named, exact-file, ordered-step deliverable, and declared-new files (plus explicit caller targets; Step 2 whole-spec blueprint no longer seeds the count), and batch_queue.countNamedExistingTargetFiles delegates to the same shared resolver so batch preflight and Step 3 agree. Invariants considered: orderedStepCoverage is additive (legacy states/plans without it stay readable; missing-target and cap refusals unchanged; specs without ordered steps get an empty array); specification files remain read-only; turbo snapshot limits and modeDecision fields untouched; declared new files count without existence checks. Sibling writers/producers checked by grep: resolveDeclaredTargetFiles has one production caller (sdw_run Step 3 turbo slot); countNamedExistingTargetFiles is consumed only by resolveBatchTurboDecision and one direct test; spec_grilling blueprint generation intentionally untouched (outside fence) and now ignored by the declared resolver; generateDagPlan full-path fallback scan intentionally untouched (fence behavior for full path unchanged). Differential diff count: 158 of 175 in-repo specs differ between whole-spec scan and declared-only counts. RESOLVED host-side (not production): tests/sdw_batch_turbo.test.cjs:906 originally asserted the generated fixture spec content includes the bare substring '`scripts/build-site.cjs`', but every fixture mention is '`node scripts/build-site.cjs`' (verified by extracting and running the fixture builder: bare false, node-prefixed true); the host corrected the expected substring host-side with intent unchanged, host reran the suite at 26 pass / 0 fail, and this worker reran it at 26 pass / 0 fail. Docs files in the write set were not edited (docs/site-island task owns them; editing SKILL text here would break site-island tests since docs/index.html is outside this fence).",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-16T20:28:06.338Z"
+          },
+          "task-3-test": {
+            "id": "task-3-test",
+            "role": "test_author",
+            "title": "00176-us-266-perf-sdw-run-sdw-batch-map-order — Test Authoring (Task 3)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00176-us-266-perf-sdw-run-sdw-batch-map-order/run-1797451634455-00176-us-266-perf-sdw-run-sdw-/task-task-3-test.prompt.md",
+            "evidencePath": ".sdw/state/00176-us-266-perf-sdw-run-sdw-batch-map-order/run-1797451634455-00176-us-266-perf-sdw-run-sdw-/task-task-3-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC5",
+              "AC6"
+            ],
+            "dependencies": [
+              "task-2-impl"
+            ],
+            "sequence": 6,
+            "dispatchedAt": "2026-12-16T20:28:06.505Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/hy4-flash",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "2ac0d0e131ad624baf1e09868aac59dcbae0548c",
+            "checkpointTag": "sdw-checkpoint-run-1797451634455-00176-us-266-perf-sdw-run-sdw-task-3-test",
+            "filesChanged": [
+              "tests/sdw_batch_turbo.test.cjs",
+              "tests/sdw_run_turbo.test.cjs"
+            ],
+            "acIds": [
+              "AC5",
+              "AC6"
+            ],
+            "summary": "Added three TDD-red tests pinning AC5 (validation-command arguments, regeneration script paths, and the spec file are excluded from the turbo count unless declared) across the batch and Step 3 paths, plus two passing AC6 tests proving batch preflight and the Step 3 guardrail use the same declared target-file count and that a turbo-eligible item does not fall back. Only test files were changed; production code and the specification were untouched.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-16T20:34:15.556Z"
+          },
+          "task-3-impl": {
+            "id": "task-3-impl",
+            "role": "implementation",
+            "title": "00176-us-266-perf-sdw-run-sdw-batch-map-order — Task 3",
+            "status": "completed",
+            "promptPath": ".sdw/state/00176-us-266-perf-sdw-run-sdw-batch-map-order/run-1797451634455-00176-us-266-perf-sdw-run-sdw-/task-task-3-impl.prompt.md",
+            "evidencePath": ".sdw/state/00176-us-266-perf-sdw-run-sdw-batch-map-order/run-1797451634455-00176-us-266-perf-sdw-run-sdw-/task-task-3-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC5",
+              "AC6"
+            ],
+            "dependencies": [
+              "task-3-test"
+            ],
+            "sequence": 7,
+            "dispatchedAt": "2026-12-16T20:34:15.725Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/muse-ember-1.1",
+            "effort": "max",
+            "requestedEffort": "max",
+            "effectiveEffort": "max",
+            "commitSha": "0953a227cc28ef8dfe6755b77361b8d1ae98e500",
+            "checkpointTag": "sdw-checkpoint-run-1797451634455-00176-us-266-perf-sdw-run-sdw-task-3-impl",
+            "filesChanged": [
+              "skills/sdw-run/scripts/spec_grilling.cjs",
+              "skills/sdw-run/scripts/dag_planner.cjs"
+            ],
+            "acIds": [
+              "AC5",
+              "AC6"
+            ],
+            "summary": "AC5: spec_grilling.extractTargetFiles now skips command-like backtick spans whole (first token in node/npm/npx/yarn/pnpm/bash/sh/git/gh/az/curl/jq or containing a -- flag token) and never seeds .sdw/specs/*.md paths, while dag_planner.extractExactFiles backtick parsing is untouched so Exact-declared command/script/spec paths still count via resolveDeclaredTargetFiles; AC6 needed no new production work (batch and Step 3 already share resolveDeclaredTargetFiles) and stays green (63/63 turbo suites). FENCE DEVIATION FLAGGED FOR HOST: skills/sdw-run/scripts/dag_planner.cjs is outside this task's listed targetFiles (but inside spec 00176 Exact files); a 9-line token scan in extractOrderedStepFiles records span path tokens in namedFiles via the newly exported specGrilling.looksLikeProjectPath, because the identical `node scripts/build-site.cjs` span feeds ordered-step namedFiles for the AC2 unmapped-ordered-step refusal and a spec_grilling-only skip would regress AC2 (verified green: ordered suites 34/34). No SKILL.md edit made, so no site island regeneration is owed by this task; spec 00175 file untouched and its AC4 regression passes inside the batch suite. Invariants considered: ordered-step named vs target separation, Exact-files declaration bypass, declared-new-files untouched, blueprint/fallback/dag-preview whole-spec consumers, fenced-block handling unchanged apart from spec-path exclusion; sibling writers checked: dag_planner (extractSpecNamedTargetFiles, extractOrderedStepFiles, fallback line 524), batch_queue countNamedExistingTargetFiles, sdw_run Step 3 turbo slot and dag preview, spec_grilling blueprint. Differential diff count: 133 of 191 corpus files changed, 379 paths removed, 0 added. Memo not re-run in this subagent turn; parent-supplied vault context was used.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-16T20:36:42.185Z"
+          },
+          "task-4-test": {
+            "id": "task-4-test",
+            "role": "test_author",
+            "title": "00176-us-266-perf-sdw-run-sdw-batch-map-order — Test Authoring (Task 4)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00176-us-266-perf-sdw-run-sdw-batch-map-order/run-1797451634455-00176-us-266-perf-sdw-run-sdw-/task-task-4-test.prompt.md",
+            "evidencePath": ".sdw/state/00176-us-266-perf-sdw-run-sdw-batch-map-order/run-1797451634455-00176-us-266-perf-sdw-run-sdw-/task-task-4-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC7",
+              "AC8"
+            ],
+            "dependencies": [
+              "task-3-impl"
+            ],
+            "sequence": 8,
+            "dispatchedAt": "2026-12-16T20:36:42.341Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/hy4-flash",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "300d6ee1233f8a2349763d7e4b7c20d65553fd6f",
+            "checkpointTag": "sdw-checkpoint-run-1797451634455-00176-us-266-perf-sdw-run-sdw-task-4-test",
+            "filesChanged": [
+              "tests/sdw_batch_turbo.test.cjs",
+              "tests/sdw_dag_ordered_steps.test.cjs",
+              "tests/sdw_run_turbo.test.cjs"
+            ],
+            "acIds": [
+              "AC7",
+              "AC8"
+            ],
+            "summary": "Added six pinning tests for AC7 and AC8 across the batch-turbo, run-turbo, and dag-ordered-steps suites; all pass because tasks 1-3 already implemented the declared-target counting and ordered-step coverage behavior, so no TDD-red is owed (task-4-impl owns only validation scripts and the spec file). Memo status healthy and search returned no matching records; parent-supplied vault context used. No production code, state, or spec files touched.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-16T20:40:49.544Z"
+          },
+          "task-4-impl": {
+            "id": "task-4-impl",
+            "role": "implementation",
+            "title": "00176-us-266-perf-sdw-run-sdw-batch-map-order — Task 4",
+            "status": "completed",
+            "promptPath": ".sdw/state/00176-us-266-perf-sdw-run-sdw-batch-map-order/run-1797451634455-00176-us-266-perf-sdw-run-sdw-/task-task-4-impl.prompt.md",
+            "evidencePath": ".sdw/state/00176-us-266-perf-sdw-run-sdw-batch-map-order/run-1797451634455-00176-us-266-perf-sdw-run-sdw-/task-task-4-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC7",
+              "AC8"
+            ],
+            "dependencies": [
+              "task-4-test"
+            ],
+            "sequence": 9,
+            "dispatchedAt": "2026-12-16T20:40:49.702Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/muse-ember-1.1",
+            "effort": "max",
+            "requestedEffort": "max",
+            "effectiveEffort": "max",
+            "commitSha": "300d6ee1233f8a2349763d7e4b7c20d65553fd6f",
+            "checkpointTag": null,
+            "filesChanged": [],
+            "acIds": [
+              "AC7",
+              "AC8"
+            ],
+            "summary": "No production change was needed inside the fence: AC7/AC8 behavior is already delivered by tasks 1-3 (declared-target counting in dag_planner/batch_queue and Step 3 guardrail in sdw_run), the AC7/AC8 pinning tests from task-4-test pass green (78/78), and the 00176 spec validates (PASS, 8 ACs) with sdw-rules doctor at 0 violations, so editing sdw_rules.cjs or validate_spec.cjs would be invented churn. Invariant sweep: grepped the fence files for turboGuardrailMaxTargetFiles, countNamedExistingTargetFiles, resolveBatchTurboDecision, unmapped-ordered-step, and Ordered steps (zero matches in both; they are generic skill/spec validators) and swept skills/ producers and consumers of resolveDeclaredTargetFiles, countNamedExistingTargetFiles, resolveBatchTurboDecision, and unmapped-ordered-step (batch_queue.cjs, dag_planner.cjs, sdw_run.cjs), confirming the shared counted-set invariant and the Step 3 refusal surface are already aligned; sibling writers are those three modules plus spec files as read-only input, none inside this fence. Differential/corpus check not applicable because no inference, mapping, parsing, or classification logic was changed in this task (diff count 0). The prompt forbids editing the specification and no spec change is needed (validation passes as authored).",
+            "evidenceStatus": "success",
+            "noChange": true,
+            "noChangeReason": "AC7/AC8 behavior was already delivered by tasks 1-3 (declared-target counting in dag_planner/batch_queue and the Step 3 guardrail in sdw_run), confirmed by the task-4-test pinning tests passing green (78/78 across sdw_batch_turbo, sdw_run_turbo, and sdw_dag_ordered_steps). The fence files skills/sdw-rules/scripts/sdw_rules.cjs and skills/sdw-spec/scripts/validate_spec.cjs carry no turbo/ordered-step coupling (0 grep matches for turboGuardrailMaxTargetFiles, countNamedExistingTargetFiles, resolveBatchTurboDecision, unmapped-ordered-step, Ordered steps) and both already pass against spec 00176 (validator PASS, doctor 0 violations), so no honest edit exists inside the fence; any change there would be invented churn.",
+            "completedAt": "2026-12-16T20:42:08.798Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 204833,
+            "scope": "affected",
+            "fallbackReason": "shared-delta",
+            "selected": [],
+            "total": 161,
+            "selectorMs": 853
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00176-us-266-perf-sdw-run-sdw-batch-map-order — Test Authoring (Core Logic & Foundation)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00176-us-266-perf-sdw-run-sdw-batch-map-order/run-1797451634455-00176-us-266-perf-sdw-run-sdw-/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00176-us-266-perf-sdw-run-sdw-batch-map-order/run-1797451634455-00176-us-266-perf-sdw-run-sdw-/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-16T20:07:31.648Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/hy4-flash",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "9518b07b6c17168d95e234d70937b815a53cbd52",
+          "checkpointTag": "sdw-checkpoint-run-1797451634455-00176-us-266-perf-sdw-run-sdw-task-1-test",
+          "filesChanged": [
+            "tests/sdw_dag_ordered_steps.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2"
+          ],
+          "summary": "Created tests/sdw_dag_ordered_steps.test.cjs with 5 failing-first tests pinning AC1 (uncovered ordered-step file deliverables reach a task write set, the step text travels in the brief, and spec 00175 step 5 files are assigned) and AC2 (an unassignable ordered-step deliverable refuses Step 3 with reason 'unmapped-ordered-step' naming step number and deliverable, plus a corrected-spec re-plan sequence). No production code, specification, or other task files were modified; the two neighboring DAG suites remain green.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-16T20:11:10.460Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00176-us-266-perf-sdw-run-sdw-batch-map-order — Core Logic & Foundation",
+          "status": "completed",
+          "promptPath": ".sdw/state/00176-us-266-perf-sdw-run-sdw-batch-map-order/run-1797451634455-00176-us-266-perf-sdw-run-sdw-/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00176-us-266-perf-sdw-run-sdw-batch-map-order/run-1797451634455-00176-us-266-perf-sdw-run-sdw-/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-16T20:11:13.012Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/muse-ember-1.1",
+          "effort": "max",
+          "requestedEffort": "max",
+          "effectiveEffort": "max",
+          "commitSha": "b18a36d06d5706adb87eca7ebe0d20f0bf17c07b",
+          "checkpointTag": "sdw-checkpoint-run-1797451634455-00176-us-266-perf-sdw-run-sdw-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-run/scripts/dag_planner.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2"
+          ],
+          "summary": "dag_planner.cjs now parses `### Ordered steps` entries, extracts each step's assignable files from the pre-`Done when:` clause (command spans and the spec file itself excluded, bare root docs included when present), appends one task unit per step with uncovered files carrying the full step text in its brief after the AC units in step order, and refuses with reason `unmapped-ordered-step` naming step number and deliverable when an output-deliverable step names no assignable file. Invariants considered: AC-unit ids, levels, waves, coveredAcs ordering and targetFiles are unchanged for specs without uncovered ordered steps (ordered units append as new sequential waves chained on the previous task, including segregated and parallel modes spot-checked); exact-file coverage now sees ordered-task assignments; `resolveDeclaredTargetFiles` turbo counting is deliberately unchanged (AC4-AC6 belong to later tasks). Sibling writers/consumers checked by grep: sdw_run.cjs Step 3 and `dag preview` consume generateDagPlan output generically (its refuseDagPlan/step-output surface is AC3); batch_queue.cjs counts targets separately and was not touched; index.cjs re-export needs no change. Differential diff count: 11 of 175 in-repo specs differ under no-blueprint planning as itemized in the corpus check, 0 became refused (refusals 30 -> 29). Fixture conflict flagged explicitly: the AC2 fixture treats a regeneration-only step (`node scripts/build-site.cjs`, no other file changed) as unassignable even though the skills-data island lives in docs/index.html, and spec 00175 step 5 never names docs/index.html yet the test expects it assigned; resolved without weakening assertions by adding docs/index.html as the generated asset only when the same step already names assignable files, while a command-only output step refuses. This assumes the test-pinned reading over the broader spec wording that island regeneration alone is an assignable generated-asset deliverable.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-16T20:14:40.575Z"
+        },
+        "task-2-test": {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00176-us-266-perf-sdw-run-sdw-batch-map-order — Test Authoring (Workflows & Integration)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00176-us-266-perf-sdw-run-sdw-batch-map-order/run-1797451634455-00176-us-266-perf-sdw-run-sdw-/task-task-2-test.prompt.md",
+          "evidencePath": ".sdw/state/00176-us-266-perf-sdw-run-sdw-batch-map-order/run-1797451634455-00176-us-266-perf-sdw-run-sdw-/task-task-2-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC3",
+            "AC4"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "sequence": 3,
+          "dispatchedAt": "2026-12-16T20:14:40.727Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/hy4-flash",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "e70d43ae5d551ff568bed47facc82488177e5335",
+          "checkpointTag": "sdw-checkpoint-run-1797451634455-00176-us-266-perf-sdw-run-sdw-task-2-test",
+          "filesChanged": [
+            "tests/sdw_dag_ordered_steps.test.cjs",
+            "tests/sdw_batch_turbo.test.cjs",
+            "tests/sdw_run_turbo.test.cjs"
+          ],
+          "acIds": [
+            "AC3",
+            "AC4"
+          ],
+          "summary": "Authored 11 failing-first tests across three test files. AC3 pins ordered-step coverage on the planner plan, the refusal plan, and the Step 3 state output, plus a refuseDagPlan notice that names the step number and deliverable. AC4 pins declared-only turbo target counts at both the batch auto decision and the sdw-run Step 3 guardrail, including exact-zero negative cases, declared-new-file counting, and spec 00175 turbo eligibility. Updated one pre-existing batch fixture to declare its targets via Exact files so its count assertion remains meaningful under the new semantics. No production, state, prompt, or specification files were modified.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-16T20:23:40.038Z"
+        },
+        "task-2-impl": {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00176-us-266-perf-sdw-run-sdw-batch-map-order — Workflows & Integration",
+          "status": "completed",
+          "promptPath": ".sdw/state/00176-us-266-perf-sdw-run-sdw-batch-map-order/run-1797451634455-00176-us-266-perf-sdw-run-sdw-/task-task-2-impl.prompt.md",
+          "evidencePath": ".sdw/state/00176-us-266-perf-sdw-run-sdw-batch-map-order/run-1797451634455-00176-us-266-perf-sdw-run-sdw-/task-task-2-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC3",
+            "AC4"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "sequence": 5,
+          "dispatchedAt": "2026-12-16T20:23:52.408Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/muse-ember-1.1",
+          "effort": "max",
+          "requestedEffort": "max",
+          "effectiveEffort": "max",
+          "abandonedAt": "2026-12-16T20:23:52.248Z",
+          "abandonmentReason": "DAG target-file extraction omitted batch_queue.cjs/dag_planner.cjs/artifact_writer.cjs; AC3/AC4 require batch declared-count fix and Step 3 refusal coverage formatting; re-dispatch with corrected write set",
+          "commitSha": "ceb5b53abb207dff605eb56ddfea1af791b2d1b2",
+          "checkpointTag": "sdw-checkpoint-run-1797451634455-00176-us-266-perf-sdw-run-sdw-task-2-impl",
+          "filesChanged": [
+            "skills/sdw-run/scripts/dag_planner.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/scripts/artifact_writer.cjs",
+            "skills/sdw-batch/scripts/batch_queue.cjs"
+          ],
+          "acIds": [
+            "AC3",
+            "AC4"
+          ],
+          "summary": "AC3: generateDagPlan now records orderedStepCoverage (one {step, taskId} or {step, reason:'unmapped-ordered-step'} entry per ordered step) on success, exact-files refusal, and the predicted-coverage unmapped-ordered-step refusal; refuseDagPlan prints 'DAG plan refused (unmapped-ordered-step): ordered step N deliverable ... <deliverable>' and writes the Step 3 artifact; artifact_writer renders an Ordered-step Coverage section; Step 3 state output/top-level carries the record. AC4: resolveDeclaredTargetFiles counts only AC-named, exact-file, ordered-step deliverable, and declared-new files (plus explicit caller targets; Step 2 whole-spec blueprint no longer seeds the count), and batch_queue.countNamedExistingTargetFiles delegates to the same shared resolver so batch preflight and Step 3 agree. Invariants considered: orderedStepCoverage is additive (legacy states/plans without it stay readable; missing-target and cap refusals unchanged; specs without ordered steps get an empty array); specification files remain read-only; turbo snapshot limits and modeDecision fields untouched; declared new files count without existence checks. Sibling writers/producers checked by grep: resolveDeclaredTargetFiles has one production caller (sdw_run Step 3 turbo slot); countNamedExistingTargetFiles is consumed only by resolveBatchTurboDecision and one direct test; spec_grilling blueprint generation intentionally untouched (outside fence) and now ignored by the declared resolver; generateDagPlan full-path fallback scan intentionally untouched (fence behavior for full path unchanged). Differential diff count: 158 of 175 in-repo specs differ between whole-spec scan and declared-only counts. RESOLVED host-side (not production): tests/sdw_batch_turbo.test.cjs:906 originally asserted the generated fixture spec content includes the bare substring '`scripts/build-site.cjs`', but every fixture mention is '`node scripts/build-site.cjs`' (verified by extracting and running the fixture builder: bare false, node-prefixed true); the host corrected the expected substring host-side with intent unchanged, host reran the suite at 26 pass / 0 fail, and this worker reran it at 26 pass / 0 fail. Docs files in the write set were not edited (docs/site-island task owns them; editing SKILL text here would break site-island tests since docs/index.html is outside this fence).",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-16T20:28:06.338Z"
+        },
+        "task-3-test": {
+          "id": "task-3-test",
+          "role": "test_author",
+          "title": "00176-us-266-perf-sdw-run-sdw-batch-map-order — Test Authoring (Task 3)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00176-us-266-perf-sdw-run-sdw-batch-map-order/run-1797451634455-00176-us-266-perf-sdw-run-sdw-/task-task-3-test.prompt.md",
+          "evidencePath": ".sdw/state/00176-us-266-perf-sdw-run-sdw-batch-map-order/run-1797451634455-00176-us-266-perf-sdw-run-sdw-/task-task-3-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC5",
+            "AC6"
+          ],
+          "dependencies": [
+            "task-2-impl"
+          ],
+          "sequence": 6,
+          "dispatchedAt": "2026-12-16T20:28:06.505Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/hy4-flash",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "2ac0d0e131ad624baf1e09868aac59dcbae0548c",
+          "checkpointTag": "sdw-checkpoint-run-1797451634455-00176-us-266-perf-sdw-run-sdw-task-3-test",
+          "filesChanged": [
+            "tests/sdw_batch_turbo.test.cjs",
+            "tests/sdw_run_turbo.test.cjs"
+          ],
+          "acIds": [
+            "AC5",
+            "AC6"
+          ],
+          "summary": "Added three TDD-red tests pinning AC5 (validation-command arguments, regeneration script paths, and the spec file are excluded from the turbo count unless declared) across the batch and Step 3 paths, plus two passing AC6 tests proving batch preflight and the Step 3 guardrail use the same declared target-file count and that a turbo-eligible item does not fall back. Only test files were changed; production code and the specification were untouched.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-16T20:34:15.556Z"
+        },
+        "task-3-impl": {
+          "id": "task-3-impl",
+          "role": "implementation",
+          "title": "00176-us-266-perf-sdw-run-sdw-batch-map-order — Task 3",
+          "status": "completed",
+          "promptPath": ".sdw/state/00176-us-266-perf-sdw-run-sdw-batch-map-order/run-1797451634455-00176-us-266-perf-sdw-run-sdw-/task-task-3-impl.prompt.md",
+          "evidencePath": ".sdw/state/00176-us-266-perf-sdw-run-sdw-batch-map-order/run-1797451634455-00176-us-266-perf-sdw-run-sdw-/task-task-3-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC5",
+            "AC6"
+          ],
+          "dependencies": [
+            "task-3-test"
+          ],
+          "sequence": 7,
+          "dispatchedAt": "2026-12-16T20:34:15.725Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/muse-ember-1.1",
+          "effort": "max",
+          "requestedEffort": "max",
+          "effectiveEffort": "max",
+          "commitSha": "0953a227cc28ef8dfe6755b77361b8d1ae98e500",
+          "checkpointTag": "sdw-checkpoint-run-1797451634455-00176-us-266-perf-sdw-run-sdw-task-3-impl",
+          "filesChanged": [
+            "skills/sdw-run/scripts/spec_grilling.cjs",
+            "skills/sdw-run/scripts/dag_planner.cjs"
+          ],
+          "acIds": [
+            "AC5",
+            "AC6"
+          ],
+          "summary": "AC5: spec_grilling.extractTargetFiles now skips command-like backtick spans whole (first token in node/npm/npx/yarn/pnpm/bash/sh/git/gh/az/curl/jq or containing a -- flag token) and never seeds .sdw/specs/*.md paths, while dag_planner.extractExactFiles backtick parsing is untouched so Exact-declared command/script/spec paths still count via resolveDeclaredTargetFiles; AC6 needed no new production work (batch and Step 3 already share resolveDeclaredTargetFiles) and stays green (63/63 turbo suites). FENCE DEVIATION FLAGGED FOR HOST: skills/sdw-run/scripts/dag_planner.cjs is outside this task's listed targetFiles (but inside spec 00176 Exact files); a 9-line token scan in extractOrderedStepFiles records span path tokens in namedFiles via the newly exported specGrilling.looksLikeProjectPath, because the identical `node scripts/build-site.cjs` span feeds ordered-step namedFiles for the AC2 unmapped-ordered-step refusal and a spec_grilling-only skip would regress AC2 (verified green: ordered suites 34/34). No SKILL.md edit made, so no site island regeneration is owed by this task; spec 00175 file untouched and its AC4 regression passes inside the batch suite. Invariants considered: ordered-step named vs target separation, Exact-files declaration bypass, declared-new-files untouched, blueprint/fallback/dag-preview whole-spec consumers, fenced-block handling unchanged apart from spec-path exclusion; sibling writers checked: dag_planner (extractSpecNamedTargetFiles, extractOrderedStepFiles, fallback line 524), batch_queue countNamedExistingTargetFiles, sdw_run Step 3 turbo slot and dag preview, spec_grilling blueprint. Differential diff count: 133 of 191 corpus files changed, 379 paths removed, 0 added. Memo not re-run in this subagent turn; parent-supplied vault context was used.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-16T20:36:42.185Z"
+        },
+        "task-4-test": {
+          "id": "task-4-test",
+          "role": "test_author",
+          "title": "00176-us-266-perf-sdw-run-sdw-batch-map-order — Test Authoring (Task 4)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00176-us-266-perf-sdw-run-sdw-batch-map-order/run-1797451634455-00176-us-266-perf-sdw-run-sdw-/task-task-4-test.prompt.md",
+          "evidencePath": ".sdw/state/00176-us-266-perf-sdw-run-sdw-batch-map-order/run-1797451634455-00176-us-266-perf-sdw-run-sdw-/task-task-4-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC7",
+            "AC8"
+          ],
+          "dependencies": [
+            "task-3-impl"
+          ],
+          "sequence": 8,
+          "dispatchedAt": "2026-12-16T20:36:42.341Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/hy4-flash",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "300d6ee1233f8a2349763d7e4b7c20d65553fd6f",
+          "checkpointTag": "sdw-checkpoint-run-1797451634455-00176-us-266-perf-sdw-run-sdw-task-4-test",
+          "filesChanged": [
+            "tests/sdw_batch_turbo.test.cjs",
+            "tests/sdw_dag_ordered_steps.test.cjs",
+            "tests/sdw_run_turbo.test.cjs"
+          ],
+          "acIds": [
+            "AC7",
+            "AC8"
+          ],
+          "summary": "Added six pinning tests for AC7 and AC8 across the batch-turbo, run-turbo, and dag-ordered-steps suites; all pass because tasks 1-3 already implemented the declared-target counting and ordered-step coverage behavior, so no TDD-red is owed (task-4-impl owns only validation scripts and the spec file). Memo status healthy and search returned no matching records; parent-supplied vault context used. No production code, state, or spec files touched.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-16T20:40:49.544Z"
+        },
+        "task-4-impl": {
+          "id": "task-4-impl",
+          "role": "implementation",
+          "title": "00176-us-266-perf-sdw-run-sdw-batch-map-order — Task 4",
+          "status": "completed",
+          "promptPath": ".sdw/state/00176-us-266-perf-sdw-run-sdw-batch-map-order/run-1797451634455-00176-us-266-perf-sdw-run-sdw-/task-task-4-impl.prompt.md",
+          "evidencePath": ".sdw/state/00176-us-266-perf-sdw-run-sdw-batch-map-order/run-1797451634455-00176-us-266-perf-sdw-run-sdw-/task-task-4-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC7",
+            "AC8"
+          ],
+          "dependencies": [
+            "task-4-test"
+          ],
+          "sequence": 9,
+          "dispatchedAt": "2026-12-16T20:40:49.702Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/muse-ember-1.1",
+          "effort": "max",
+          "requestedEffort": "max",
+          "effectiveEffort": "max",
+          "commitSha": "300d6ee1233f8a2349763d7e4b7c20d65553fd6f",
+          "checkpointTag": null,
+          "filesChanged": [],
+          "acIds": [
+            "AC7",
+            "AC8"
+          ],
+          "summary": "No production change was needed inside the fence: AC7/AC8 behavior is already delivered by tasks 1-3 (declared-target counting in dag_planner/batch_queue and Step 3 guardrail in sdw_run), the AC7/AC8 pinning tests from task-4-test pass green (78/78), and the 00176 spec validates (PASS, 8 ACs) with sdw-rules doctor at 0 violations, so editing sdw_rules.cjs or validate_spec.cjs would be invented churn. Invariant sweep: grepped the fence files for turboGuardrailMaxTargetFiles, countNamedExistingTargetFiles, resolveBatchTurboDecision, unmapped-ordered-step, and Ordered steps (zero matches in both; they are generic skill/spec validators) and swept skills/ producers and consumers of resolveDeclaredTargetFiles, countNamedExistingTargetFiles, resolveBatchTurboDecision, and unmapped-ordered-step (batch_queue.cjs, dag_planner.cjs, sdw_run.cjs), confirming the shared counted-set invariant and the Step 3 refusal surface are already aligned; sibling writers are those three modules plus spec files as read-only input, none inside this fence. Differential/corpus check not applicable because no inference, mapping, parsing, or classification logic was changed in this task (diff count 0). The prompt forbids editing the specification and no spec change is needed (validation passes as authored).",
+          "evidenceStatus": "success",
+          "noChange": true,
+          "noChangeReason": "AC7/AC8 behavior was already delivered by tasks 1-3 (declared-target counting in dag_planner/batch_queue and the Step 3 guardrail in sdw_run), confirmed by the task-4-test pinning tests passing green (78/78 across sdw_batch_turbo, sdw_run_turbo, and sdw_dag_ordered_steps). The fence files skills/sdw-rules/scripts/sdw_rules.cjs and skills/sdw-spec/scripts/validate_spec.cjs carry no turbo/ordered-step coupling (0 grep matches for turboGuardrailMaxTargetFiles, countNamedExistingTargetFiles, resolveBatchTurboDecision, unmapped-ordered-step, Ordered steps) and both already pass against spec 00176 (validator PASS, doctor 0 violations), so no honest edit exists inside the fence; any change there would be invented churn.",
+          "completedAt": "2026-12-16T20:42:08.798Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 204833,
+          "scope": "affected",
+          "fallbackReason": "shared-delta",
+          "selected": [],
+          "total": 161,
+          "selectorMs": 853
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "activeTaskIds": [],
+        "sequence": 9,
+        "dispatchedAt": null,
+        "abandonments": [
+          {
+            "taskId": "task-2-impl",
+            "reason": "DAG target-file extraction omitted batch_queue.cjs/dag_planner.cjs/artifact_writer.cjs; AC3/AC4 require batch declared-count fix and Step 3 refusal coverage formatting; re-dispatch with corrected write set",
+            "at": "2026-12-16T20:23:52.248Z"
+          }
+        ],
+        "baseline": {
+          "dirty": [],
+          "hashes": {},
+          "head": "300d6ee1233f8a2349763d7e4b7c20d65553fd6f"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-16T21:42:25.463Z",
+      "completedAt": "2026-12-17T00:34:27.724Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 9,
+        "totalAcs": 8,
+        "verifiedCount": 8,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "When the Step 3 DAG planner reads a specification whose ordered steps name concrete target files not covered by any acceptance criterion, the system shall create a task unit assigning those files and the ordered-step deliverable before Step 4 dispatch.",
+            "evidence": "skills/sdw-run/scripts/dag_planner.cjs:619 judges ordered-step coverage against acDerivedTargetFiles (specNamedFiles + extractExactFiles), not defaultTargetFiles, and lines 647-660 / 875-903 create an ordered-step task unit carrying every step file and the whole step text in contextPrompt. Reproduced independently: spec with ACs naming only src/widget.cjs, ordered step 2 'Update docs/index.html to describe the widget reference page', real specGrilling.generateRefinementBlueprint (targetFiles ['src/widget.cjs','docs/index.html']): plan refused=false, tasks task-1 (AC unit) and task-2 (orderedStepNumber 2, targetFiles ['docs/index.html'], contextPrompt contains 'widget reference page'), coverage {step:2,taskId:'task-2'}. cmdRun on a canonical temp repo exited 4, Step 3 completed, state.dagTasks contained that ordered unit and state.orderedStepCoverage mapped step 2 to task-2. tests/sdw_dag_ordered_steps.test.cjs:134 pins this regression."
+          },
+          {
+            "id": "AC2",
+            "text": "If an ordered-step deliverable cannot be assigned to a DAG task unit, then the system shall fail Step 3 with an explicit `unmapped-ordered-step` decomposition notice naming the step number and deliverable.",
+            "evidence": "skills/sdw-run/scripts/dag_planner.cjs:316 isUnassignableOrderedStep no longer exempts run/execute/verify/validate/check-led steps: it refuses output verbs leading the step or following a purpose clause ('to regenerate/update/create/...'), and generateDagPlan returns refused:true reason 'unmapped-ordered-step' with stepNumber, deliverable, error text and tasks:[]; skills/sdw-run/scripts/sdw_run.cjs:1504-1526 maps that refusal into the DAG plan refused message. Reproduced independently: ordered step 'Run `node scripts/build-site.cjs` to regenerate the skills-data island for the operator.' yielded planner plan refused=true, reason='unmapped-ordered-step', stepNumber=2, error naming 'ordered step 2' and 'skills-data island', tasks=[]; cmdRun on temp canonical repo exited 1 with '[Step 3: DAG Generation] DAG plan refused (unmapped-ordered-step): ordered step 2 deliverable cannot be assigned to a DAG task unit: Run `node scripts/build-site.cjs` to regenerate the skills-data island...', state.steps[3].status='failed', dagTasks=[]. tests/sdw_dag_ordered_steps.test.cjs:399 pins it."
+          },
+          {
+            "id": "AC3",
+            "text": "The Step 3 plan output shall record ordered-step coverage mapping each ordered step to its covering task or its `unmapped-ordered-step` notice so judge scoring and Step 7 review are not the first detectors of an uncovered ordered step.",
+            "evidence": "skills/sdw-run/scripts/dag_planner.cjs:333 orderedCoverageFromTasks prefers the task with matching orderedStepNumber, then a single owner of all wanted files, then a collective owner across tasks whose union covers wanted files, else returns reason 'unmapped-ordered-step' with deliverable; no task-1/targetFiles:[] fallback for file-bearing steps (only pathless/validation steps map to the first impl unit). Plan surfaces expose orderedStepCoverage at dag_planner.cjs:974/1002 and refusal path at 636; state carries it at sdw_run.cjs:2426 and 1546-1547; artifact_writer.cjs:189 renders the Ordered-step Coverage table. Reproduced: normal AC1 plan recorded [{step:1,taskId:'task-1'},{step:2,taskId:'task-2'}]; refused AC2 plan recorded step 1 -> task-1 and step 2 -> {reason:'unmapped-ordered-step',deliverable:...}; cmdRun state orderedStepCoverage matched both."
+          },
+          {
+            "id": "AC4",
+            "text": "When computing the turbo auto target-file count, the system shall count only declared target files required by acceptance criteria, ordered-step deliverables, declared new files, and exact-file declarations.",
+            "evidence": "skills/sdw-run/scripts/dag_planner.cjs:182 resolveDeclaredTargetFiles unions extractSpecNamedTargetFiles (acceptance criteria), extractExactFiles (exact-file declarations), extractOrderedStepFiles (ordered-step deliverables), readDeclaredNewFiles (declared new files, no existence check), and explicit opts.targetFiles; skills/sdw-batch/scripts/batch_queue.cjs:153 delegates countNamedExistingTargetFiles to it. tests/sdw_batch_turbo.test.cjs:742-805 and tests/sdw_run_turbo.test.cjs:1686-1759 pass (declared count four, zero without declarations, declared new file counted before existence)."
+          },
+          {
+            "id": "AC5",
+            "text": "The turbo auto target-file count shall exclude validation-command arguments, regeneration script paths, and the specification file itself unless they are declared target files.",
+            "evidence": "skills/sdw-run/scripts/spec_grilling.cjs:92 extractTargetFiles skips command-like spans by default (isCommandLikeSpan) and skips .sdw/specs/*.md via isSpecFilePath, while declared-target consumers use the default; planning surfaces pass includeCommandSpans:true (spec_grilling.cjs:230 blueprint, dag_planner.cjs:553 fallback, sdw_run.cjs:5767 preview). tests/sdw_batch_turbo.test.cjs:856-907 and tests/sdw_run_turbo.test.cjs:1768-1790 pass: command arguments, scripts/build-site.cjs and spec path named in ACs count zero unless declared, and declare-then-count yields exactly the declared subset. Independent 00175 check: declared set excluded validation paths and counted only declared targets (3 for the real 00175 spec, turbo)."
+          },
+          {
+            "id": "AC6",
+            "text": "When the batch auto decision and the Step 3 turbo guardrail resolve target files for the same specification, the system shall use the same declared target-file count so a turbo-eligible item does not fall back to full at Step 3.",
+            "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:153-159 and skills/sdw-run/scripts/sdw_run.cjs Step 3 turbo guardrail both use dag_planner.resolveDeclaredTargetFiles. tests/sdw_run_turbo.test.cjs:1849-1910 pass, asserting batch preflight targetFileCount equals Step 3 output.targetFileCount (2), mode stays turbo, turboFallback absent, and the spec file is unchanged."
+          },
+          {
+            "id": "AC7",
+            "text": "If a multi-subsystem specification's declared target-file count exceeds `turboGuardrailMaxTargetFiles`, then the turbo auto decision shall keep the item on the full path.",
+            "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:181-196 computes maxTargetFileCount via shared resolver and returns mode 'full' when targetFileCount exceeds targetFileLimit; skills/sdw-run/scripts/sdw_run.cjs Step 3 auto guardrail falls back to full with turboFallback basis auto-fallback. tests/sdw_batch_turbo.test.cjs:953-1010 and tests/sdw_run_turbo.test.cjs:1919-1959 pass: 7 declared files over default limit 6 keep mode full (6 at boundary stays turbo), raised limit admits under auto, forced path bypasses."
+          },
+          {
+            "id": "AC8",
+            "text": "The test suite shall pin the spec 00175 shape with a six-criterion specification whose ordered documentation steps yield covering DAG tasks and a one-script-plus-one-test specification whose validation commands name site tests and scripts remains turbo-eligible under the default guardrail.",
+            "evidence": "tests/sdw_dag_ordered_steps.test.cjs:585 pins the six-criterion spec 00175 shape (real .sdw/specs/00175-us-265-feat-sdw-ship-pr-include-a-spec.md) mapping all five ordered steps to covering tasks and step 5 owning skills/sdw-ship-pr/references/ship_protocol.md, FEATURES.md and docs/index.html; tests/sdw_batch_turbo.test.cjs:1161 pins the one-script-plus-one-test six-AC shape with validation commands naming tests/sdw_site.test.cjs, tests/sdw_site_interactions.test.cjs and scripts/build-site.cjs: targetFileCount 2, mode turbo under default guardrail. Both pass; independent planner run on 00175 gave coverage steps 1-4 -> task-1 and step 5 -> task-3 owning the three docs files."
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          "docs/index.html",
+          "skills/sdw-batch/SKILL.md",
+          "skills/sdw-batch/references/batch_protocol.md",
+          "skills/sdw-batch/scripts/batch_queue.cjs",
+          "skills/sdw-run/scripts/artifact_writer.cjs",
+          "skills/sdw-run/scripts/dag_planner.cjs",
+          "skills/sdw-run/scripts/sdw_run.cjs",
+          "skills/sdw-run/scripts/spec_grilling.cjs",
+          "tests/sdw_batch.test.cjs",
+          "tests/sdw_batch_status_step.test.cjs",
+          "tests/sdw_batch_turbo.test.cjs",
+          "tests/sdw_dag_ordered_steps.test.cjs",
+          "tests/sdw_run_turbo.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/deepseek-v4.1-flash",
+          "provider": null,
+          "effort": "high",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "Judge inspected the CURRENT tree including the uncommitted remediation (skills/sdw-run/scripts/dag_planner.cjs, sdw_run.cjs, spec_grilling.cjs, tests/sdw_dag_ordered_steps.test.cjs) plus the already-committed 00176 delivery files. Targeted suites (sdw_dag_ordered_steps, sdw_batch_turbo, sdw_run_turbo, sdw_dag_target_files, sdw_dag_spec_named_target_files): 105 tests, 105 pass, 0 fail. Full npm test on Node 22.23.5 with NODE_TEST_CONTEXT unset: 2335 tests, 2334 pass, 0 fail, 1 skip (matches engineer report/baseline). Reproduced all three judge shapes independently: AC1 dedicated ordered task-2 owning docs/index.html with 'widget reference page' brief and coverage step2->task-2; AC2 planner refusal and cmdRun exit 1 at Step 3 with unmapped-ordered-step naming step 2 and 'skills-data island'; AC3 coverage records truthful task ids on normal/refused plans and in Step 3 state. Verified 8/8, score round(8/8*10)=10. Judge modified no production code and did not commit.",
+          "diffBytes": 86487,
+          "diffTruncated": false
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 9/10). 8/8 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/dag_planner.cjs:619 judges ordered-step coverage against acDerivedTargetFiles (specNamedFiles + extractExactFiles), not defaultTargetFiles, and lines 647-660 / 875-903 create an ordered-step task unit carrying every step file and the whole step text in contextPrompt. Reproduced independently: spec with ACs naming only src/widget.cjs, ordered step 2 'Update docs/index.html to describe the widget reference page', real specGrilling.generateRefinementBlueprint (targetFiles ['src/widget.cjs','docs/index.html']): plan refused=false, tasks task-1 (AC unit) and task-2 (orderedStepNumber 2, targetFiles ['docs/index.html'], contextPrompt contains 'widget reference page'), coverage {step:2,taskId:'task-2'}. cmdRun on a canonical temp repo exited 4, Step 3 completed, state.dagTasks contained that ordered unit and state.orderedStepCoverage mapped step 2 to task-2. tests/sdw_dag_ordered_steps.test.cjs:134 pins this regression."
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/dag_planner.cjs:316 isUnassignableOrderedStep no longer exempts run/execute/verify/validate/check-led steps: it refuses output verbs leading the step or following a purpose clause ('to regenerate/update/create/...'), and generateDagPlan returns refused:true reason 'unmapped-ordered-step' with stepNumber, deliverable, error text and tasks:[]; skills/sdw-run/scripts/sdw_run.cjs:1504-1526 maps that refusal into the DAG plan refused message. Reproduced independently: ordered step 'Run `node scripts/build-site.cjs` to regenerate the skills-data island for the operator.' yielded planner plan refused=true, reason='unmapped-ordered-step', stepNumber=2, error naming 'ordered step 2' and 'skills-data island', tasks=[]; cmdRun on temp canonical repo exited 1 with '[Step 3: DAG Generation] DAG plan refused (unmapped-ordered-step): ordered step 2 deliverable cannot be assigned to a DAG task unit: Run `node scripts/build-site.cjs` to regenerate the skills-data island...', state.steps[3].status='failed', dagTasks=[]. tests/sdw_dag_ordered_steps.test.cjs:399 pins it."
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/dag_planner.cjs:333 orderedCoverageFromTasks prefers the task with matching orderedStepNumber, then a single owner of all wanted files, then a collective owner across tasks whose union covers wanted files, else returns reason 'unmapped-ordered-step' with deliverable; no task-1/targetFiles:[] fallback for file-bearing steps (only pathless/validation steps map to the first impl unit). Plan surfaces expose orderedStepCoverage at dag_planner.cjs:974/1002 and refusal path at 636; state carries it at sdw_run.cjs:2426 and 1546-1547; artifact_writer.cjs:189 renders the Ordered-step Coverage table. Reproduced: normal AC1 plan recorded [{step:1,taskId:'task-1'},{step:2,taskId:'task-2'}]; refused AC2 plan recorded step 1 -> task-1 and step 2 -> {reason:'unmapped-ordered-step',deliverable:...}; cmdRun state orderedStepCoverage matched both."
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/dag_planner.cjs:182 resolveDeclaredTargetFiles unions extractSpecNamedTargetFiles (acceptance criteria), extractExactFiles (exact-file declarations), extractOrderedStepFiles (ordered-step deliverables), readDeclaredNewFiles (declared new files, no existence check), and explicit opts.targetFiles; skills/sdw-batch/scripts/batch_queue.cjs:153 delegates countNamedExistingTargetFiles to it. tests/sdw_batch_turbo.test.cjs:742-805 and tests/sdw_run_turbo.test.cjs:1686-1759 pass (declared count four, zero without declarations, declared new file counted before existence)."
+            },
+            {
+              "id": "AC5",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/spec_grilling.cjs:92 extractTargetFiles skips command-like spans by default (isCommandLikeSpan) and skips .sdw/specs/*.md via isSpecFilePath, while declared-target consumers use the default; planning surfaces pass includeCommandSpans:true (spec_grilling.cjs:230 blueprint, dag_planner.cjs:553 fallback, sdw_run.cjs:5767 preview). tests/sdw_batch_turbo.test.cjs:856-907 and tests/sdw_run_turbo.test.cjs:1768-1790 pass: command arguments, scripts/build-site.cjs and spec path named in ACs count zero unless declared, and declare-then-count yields exactly the declared subset. Independent 00175 check: declared set excluded validation paths and counted only declared targets (3 for the real 00175 spec, turbo)."
+            },
+            {
+              "id": "AC6",
+              "verdict": "verified",
+              "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:153-159 and skills/sdw-run/scripts/sdw_run.cjs Step 3 turbo guardrail both use dag_planner.resolveDeclaredTargetFiles. tests/sdw_run_turbo.test.cjs:1849-1910 pass, asserting batch preflight targetFileCount equals Step 3 output.targetFileCount (2), mode stays turbo, turboFallback absent, and the spec file is unchanged."
+            },
+            {
+              "id": "AC7",
+              "verdict": "verified",
+              "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:181-196 computes maxTargetFileCount via shared resolver and returns mode 'full' when targetFileCount exceeds targetFileLimit; skills/sdw-run/scripts/sdw_run.cjs Step 3 auto guardrail falls back to full with turboFallback basis auto-fallback. tests/sdw_batch_turbo.test.cjs:953-1010 and tests/sdw_run_turbo.test.cjs:1919-1959 pass: 7 declared files over default limit 6 keep mode full (6 at boundary stays turbo), raised limit admits under auto, forced path bypasses."
+            },
+            {
+              "id": "AC8",
+              "verdict": "verified",
+              "evidence": "tests/sdw_dag_ordered_steps.test.cjs:585 pins the six-criterion spec 00175 shape (real .sdw/specs/00175-us-265-feat-sdw-ship-pr-include-a-spec.md) mapping all five ordered steps to covering tasks and step 5 owning skills/sdw-ship-pr/references/ship_protocol.md, FEATURES.md and docs/index.html; tests/sdw_batch_turbo.test.cjs:1161 pins the one-script-plus-one-test six-AC shape with validation commands naming tests/sdw_site.test.cjs, tests/sdw_site_interactions.test.cjs and scripts/build-site.cjs: targetFileCount 2, mode turbo under default guardrail. Both pass; independent planner run on 00175 gave coverage steps 1-4 -> task-1 and step 5 -> task-3 owning the three docs files."
+            }
+          ],
+          "qualitativeFindings": {
+            "quality": "Remediation closes all three prior gaps and reproduces cleanly through both planner and cmdRun surfaces: AC-derived coverage forces a dedicated ordered unit with the full step brief even when the Step 2 blueprint already swept the file in, command-led output deliverables are refused fail-closed with step number and deliverable text, and coverage reports either a truthful owner or the refusal notice. Regression pins were added to tests/sdw_dag_ordered_steps.test.cjs. Remaining minor quality tension: ordered-step units assign the step's full targetFiles slice, which overlaps the AC unit's fence (task-1 and task-2 both own docs/index.html in the AC1 repro) and the SITE_ISLAND_ASSET insertion remains a heuristic.",
+            "simplicity": "The remediation is focused and removes the previous Run-led exemption rather than layering more exceptions. Some heuristic duplication persists across extractOrderedStepFiles and isUnassignableOrderedStep (parallel verb lists and path classification) plus separate predictedOrderedCoverage/orderedCoverageFromTasks implementations; acceptable at this scale but a simplification candidate later.",
+            "performance": "No material overhead: ordered steps parsed once per plan, declared targets resolved in one pass, and batch/Step 3 share the same resolver. Fine for specification-sized inputs."
+          },
+          "notes": "Judge inspected the CURRENT tree including the uncommitted remediation (skills/sdw-run/scripts/dag_planner.cjs, sdw_run.cjs, spec_grilling.cjs, tests/sdw_dag_ordered_steps.test.cjs) plus the already-committed 00176 delivery files. Targeted suites (sdw_dag_ordered_steps, sdw_batch_turbo, sdw_run_turbo, sdw_dag_target_files, sdw_dag_spec_named_target_files): 105 tests, 105 pass, 0 fail. Full npm test on Node 22.23.5 with NODE_TEST_CONTEXT unset: 2335 tests, 2334 pass, 0 fail, 1 skip (matches engineer report/baseline). Reproduced all three judge shapes independently: AC1 dedicated ordered task-2 owning docs/index.html with 'widget reference page' brief and coverage step2->task-2; AC2 planner refusal and cmdRun exit 1 at Step 3 with unmapped-ordered-step naming step 2 and 'skills-data island'; AC3 coverage records truthful task ids on normal/refused plans and in Step 3 state. Verified 8/8, score round(8/8*10)=10. Judge modified no production code and did not commit."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00176-us-266-perf-sdw-run-sdw-batch-map-order/run-1797451634455-00176-us-266-perf-sdw-run-sdw-/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00176-us-266-perf-sdw-run-sdw-batch-map-order/run-1797451634455-00176-us-266-perf-sdw-run-sdw-/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4",
+          "AC5",
+          "AC6",
+          "AC7",
+          "AC8"
+        ],
+        "judgedAt": "2026-12-17T00:34:27.720Z"
+      },
+      "artifact": ".sdw/state/00176-us-266-perf-sdw-run-sdw-batch-map-order/run-1797451634455-00176-us-266-perf-sdw-run-sdw-/00176-us-266-perf-sdw-run-sdw-batch-map-order-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-17T00:34:28.257Z",
+      "completedAt": "2026-12-17T00:34:28.518Z",
+      "output": {
+        "deliveryCommit": "0e93bec9f6e59b01116990d417586ac9da758b7e",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [],
+        "summary": "Round 2 re-review: CR-001 anchored classifier and CR-002 documentation drift both resolved in commit b93b8ca (host island commit 654eabd). No new findings. Sweep of siblings found no additional same-class defects. Verdict: passed, 0 blocking.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 2,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": false,
+                "blockingCount": 2,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "ordered-step-classifier",
+                    "file": "skills/sdw-run/scripts/dag_planner.cjs",
+                    "line": 322,
+                    "evidence": "isUnassignableOrderedStep falls back to a whole-mainText regex containing `generate\\w*`, which matches the adjective \"generated\". Verified on Node 22: an ordered step `2. **Run site tests.** Run \\`node --test tests/sdw_site.test.cjs\\` to verify the generated skills data island.` makes generateDagPlan return {refused:true, reason:'unmapped-ordered-step', tasks:[]} even though it is a pure validation step naming only a command path (the code comment says pure validation steps keep the pre-existing plan). Conversely `2. **Build the island.** Build the site island with \\`node scripts/build-site.cjs\\`.` returns refused:false and maps step 2 to task-1 owning only src/widget.cjs, so no task owns the promised output and AC2 is missed. No test pins the validation-only exemption or these verb shapes.",
+                    "suggestedFix": "-  if (/^(?:regenerat\\w*|refresh\\w*|rebuild\\w*|publish\\w*|generate\\w*|update\\w*|create\\w*|write\\w*|produce\\w*)\\b/i.test(cleaned)) return true;\n-  if (/\\bto\\s+(?:regenerat\\w*|refresh\\w*|rebuild\\w*|publish\\w*|generate\\w*|update\\w*|create\\w*|write\\w*|produce\\w*)\\b/i.test(mainText)) return true;\n-  return /\\b(?:regenerat\\w*|refresh\\w*|rebuild\\w*|publish\\w*|generate\\w*)\\b/i.test(mainText);\n+  // Include build/sync/emit output verbs in the directive and purpose checks,\n+  // and drop broad `generate` anywhere-matching that also matches \"generated\"\n+  // inside validation prose.\n+  if (/^(?:regenerat\\w*|refresh\\w*|rebuild\\w*|build\\w*|sync\\w*|emit\\w*|publish\\w*|generate\\w*|update\\w*|create\\w*|write\\w*|produce\\w*)\\b/i.test(cleaned)) return true;\n+  if (/\\bto\\s+(?:regenerat\\w*|refresh\\w*|rebuild\\w*|build\\w*|sync\\w*|emit\\w*|publish\\w*|generate\\w*|update\\w*|create\\w*|write\\w*|produce\\w*)\\b/i.test(mainText)) return true;\n+  return /\\b(?:regenerat\\w*|refresh\\w*|rebuild\\w*|publish\\w*)\\b/i.test(mainText);\n   // Add regressions in tests/sdw_dag_ordered_steps.test.cjs: validation-only step mentioning \"generated\" stays planned; command-only \"Build ... with `node scripts/build-site.cjs`\" refuses.",
+                    "otherLocations": [
+                      "tests/sdw_dag_ordered_steps.test.cjs:395"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "documentation-drift",
+                    "file": "skills/sdw-run/references/orchestrator_protocol.md",
+                    "line": 399,
+                    "evidence": "Spec 00176 Scope and ordered step 7 require orchestrator_protocol.md, config_spec.md, batch_protocol.md, sdw-batch/SKILL.md, sdw-run/SKILL.md, and FEATURES.md to describe ordered-step coverage, unmapped-ordered-step, and declared target-file counting. The branch diff updates none of them for 00176 (batch_protocol.md and sdw-batch/SKILL.md only carry the 1cae9c9 status-table edit). orchestrator_protocol.md:399 still says resolveDeclaredTargetFiles uses \"Step 2 blueprint, then spec-named paths plus declared new files\", but dag_planner.cjs:182-204 now ignores blueprint.targetFiles, excludes command spans/regeneration scripts/the spec file, and adds AC-named targets, Exact-file declarations, ordered-step deliverables, and declared new files; lines 156-162 also omit ordered-step mapping and unmapped-ordered-step. config_spec.md:389 still says \"6 named target files\"; batch_protocol.md:163 still says \"named existing target paths\" although declared new files now count; FEATURES.md:266 still claims wall-clock Start/End status columns removed by 1cae9c9; sdw-run/SKILL.md:60 and sdw-batch/SKILL.md:38 do not document ordered-step coverage or unmapped-ordered-step. The 00176 run's task-4 fence named only sdw_rules.cjs and validate_spec.cjs, so no task implemented the required doc updates.",
+                    "suggestedFix": "- `skills/sdw-run/references/orchestrator_protocol.md:399` (`resolveDeclaredTargetFiles`: Step 2 blueprint, then spec-named paths plus declared new files)\n+ declared resolution: AC-named targets, Exact-file declarations, ordered-step deliverables, and declared new files; validation-command arguments, regeneration scripts, and the spec file are excluded; never a slug fallback; document ordered-step coverage and `unmapped-ordered-step` in the Target-File Resolution (Step 3) section\n- `skills/sdw-config/references/config_spec.md:389` (6 named target files)\n+ 6 declared target files (AC-named, Exact-file, ordered-step, and declared-new targets)\n- `skills/sdw-batch/references/batch_protocol.md:163` (named existing target paths)\n+ declared target files from the shared resolver (declared new files count before they exist)\n- `FEATURES.md:266` (Start/End/Elapsed columns)\n+ Elapsed column only (queue timing lines unchanged)\n+ Update `skills/sdw-run/SKILL.md` and `skills/sdw-batch/SKILL.md` with ordered-step coverage, `unmapped-ordered-step`, and declared-target counting; regenerate `docs/index.html` with `node scripts/build-site.cjs` and run `tests/sdw_site.test.cjs` plus `tests/sdw_site_interactions.test.cjs`.",
+                    "otherLocations": [
+                      "skills/sdw-run/references/orchestrator_protocol.md:156",
+                      "skills/sdw-config/references/config_spec.md:389",
+                      "skills/sdw-batch/references/batch_protocol.md:163",
+                      "FEATURES.md:266",
+                      "skills/sdw-run/SKILL.md:60",
+                      "skills/sdw-batch/SKILL.md:38"
+                    ],
+                    "severity": "warning"
+                  }
+                ],
+                "summary": "Targeted suites (189 tests incl. DAG ordered-step, batch-turbo, run-turbo, batch status, batch) and site tests (79 pass, 1 skip) pass, full npm test passes (2334 pass, 0 fail, 1 skip), spec validation PASS, sdw-rules doctor 0 violations. Two blocking findings: (1) the ordered-step unassignability classifier misclassifies pure validation steps containing \"generated\" as unassignable and misses command-only output verbs such as \"Build\", breaking AC2 both ways; (2) spec 00176's required protocol/config/skill/FEATURES documentation updates are missing and several shipped docs now contradict the delivered declared-target counting, ordered-step coverage, and 7-column status table."
+              },
+              "reportFile": ".sdw/state/00176-us-266-perf-sdw-run-sdw-batch-map-order/run-1797451634455-00176-us-266-perf-sdw-run-sdw-/step-7-review-round-1.report.json"
+            },
+            {
+              "round": 2,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [],
+                "summary": "Round 2 re-review: CR-001 anchored classifier and CR-002 documentation drift both resolved in commit b93b8ca (host island commit 654eabd). No new findings. Sweep of siblings found no additional same-class defects. Verdict: passed, 0 blocking."
+              },
+              "reportFile": ".sdw/state/00176-us-266-perf-sdw-run-sdw-batch-map-order/run-1797451634455-00176-us-266-perf-sdw-run-sdw-/step-7-review-round-2.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-17T01:11:58.561Z",
+      "completedAt": "2026-12-17T01:11:58.701Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00176-us-266-perf-sdw-run-sdw-batch-map-order): implement 00176-us-266-perf-sdw-run-sdw-batch-map-order",
+        "specSlug": "00176-us-266-perf-sdw-run-sdw-batch-map-order",
+        "head": "feature/00176-us-266-perf-sdw-run-sdw-batch-map-order",
+        "base": "master",
+        "baseCommit": "5a699a3f1fac29bd2d23eaeb5fb53e2e6f09eff0",
+        "deliveryCommit": "0e93bec9f6e59b01116990d417586ac9da758b7e",
+        "score": 10,
+        "mode": "full",
+        "completedAt": "2026-12-17T01:05:36.247Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "275",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/275",
+          "head": "feature/00176-us-266-perf-sdw-run-sdw-batch-map-order",
+          "base": "develop",
+          "reused": false,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00176-us-266-perf-sdw-run-sdw-batch-map-order",
+        "branchingSync": {
+          "status": "synced",
+          "reason": null,
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-17T01:11:55.578Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 275,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 7001,
+          "branchCleanup": {
+            "enabled": true,
+            "remoteDeleted": true,
+            "localDeleted": false,
+            "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00176-us-266-perf-sdw-run-sdw-batch-map-order\nerror: branch 'feature/00176-us-266-perf-sdw-run-sdw-batch-map-order' not found\n"
+          }
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 2,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 6243,
+            "polls": 2
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "enableParallelDAG": true,
+  "parallelDag": {
+    "enabled": true,
+    "execMode": "sequential",
+    "fallbackReason": "no-worktrees"
+  },
+  "worktreeDecision": {
+    "effective": false,
+    "source": "parallel-dag",
+    "fallbackReason": "no-worktrees"
+  },
+  "harnessReload": {
+    "previousSlug": "00166-us-246-spec-template-full-title-on-top",
+    "changedFiles": [
+      "skills/sdw-batch/SKILL.md",
+      "skills/sdw-batch/references/batch_protocol.md",
+      "skills/sdw-batch/scripts/batch_queue.cjs",
+      "skills/sdw-batch/scripts/sdw_batch.cjs",
+      "skills/sdw-doctor/scripts/sdw_doctor.cjs",
+      "skills/sdw-project/SKILL.md",
+      "skills/sdw-project/references/constitution_format.md",
+      "skills/sdw-project/scripts/sdw_project.cjs",
+      "skills/sdw-router/references/routing_table.md",
+      "skills/sdw-run/scripts/sdw_run.cjs",
+      "skills/sdw-run/scripts/spec_derivation.cjs",
+      "skills/sdw-run/scripts/spec_grilling.cjs",
+      "skills/sdw-ship-pr/references/ship_protocol.md",
+      "skills/sdw-spec/SKILL.md",
+      "skills/sdw-spec/references/scm_contract.md",
+      "skills/sdw-spec/references/spec_standard.md",
+      "skills/sdw-spec/scripts/sdw_spec.cjs",
+      "skills/sdw-spec/scripts/spec_creator.cjs",
+      "skills/sdw-spec/scripts/validate_spec.cjs"
+    ],
+    "atHead": "5a699a3f1fac29bd2d23eaeb5fb53e2e6f09eff0"
+  },
+  "step2": {
+    "advisory": {
+      "signals": [
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00027-llm-judge-conformance-scoring",
+          "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00027-llm-judge-conformance-scoring",
+          "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-batch",
+          "path": ".sdw/specs/constitution/area-sdw-batch.md",
+          "specSlug": "00039-sdw-batch-skill",
+          "snippet": "Current state sdw-batch coordinates a queue of specifications by delegating each item to sdw-run as an independent single-specification run; the batch only queues, waits, and records outcomes. run <specPath...> validates every specification path before creating anything, then writes the queue manifest at .sdw/state/bat"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-batch",
+          "path": ".sdw/specs/constitution/area-sdw-batch.md",
+          "specSlug": "00039-sdw-batch-skill",
+          "snippet": "Prefix Feature --- --- 00039 SDW Batch Skill — Multi-Spec Queue Delegating to Single sdw-orch Runs 00046 Unattended Batch Retro Follow-Up — Queued Specs From Retrospective Candidates 00095 fix: sdw-batch shall await pull-request convergence and merge before starting the next queued spec 00107 Retro RETRO-001: sdw-batch"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "scm",
+          "path": ".sdw/specs/constitution/area-scm.md",
+          "specSlug": "00011-github-actions-integration",
+          "snippet": "Current state scm is the explicit source-control surface: one configured provider drives GitHub or Azure DevOps operations, repository automation runs through GitHub Actions, and imported tracker items close through the delivering pull request. scmProvider in .sdw/config.json selects the active provider ( github or azu"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "scm",
+          "path": ".sdw/specs/constitution/area-scm.md",
+          "specSlug": "00011-github-actions-integration",
+          "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-spec",
+          "path": ".sdw/specs/constitution/area-sdw-spec.md",
+          "specSlug": "00002-sdw-spec-management",
+          "snippet": "Current state sdw-spec owns the specification lifecycle: authoring, validation, registry synchronization, status transitions, import, archival, and drift repair. init bootstraps {specsDir}/index.specs.md ; list shows registered specifications with statuses and validation health; sync reconciles the registry against on-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-spec",
+          "path": ".sdw/specs/constitution/area-sdw-spec.md",
+          "specSlug": "00002-sdw-spec-management",
+          "snippet": "Prefix Feature --- --- 00002 SDW Spec Management Skill 00038 SDW Spec Drift Repair 00077 Bugfix Specification Type and Router Intent Support 00082 sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes) 00131 sdw-spec import: synthesized acceptance criteria are"
+        }
+      ]
+    }
+  },
+  "exactFileCoverage": {
+    "exactFiles": [],
+    "entries": [],
+    "uncovered": [],
+    "note": "n/a: no Exact files declared"
+  },
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "275",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/275",
+    "head": "feature/00176-us-266-perf-sdw-run-sdw-batch-map-order",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 275,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 7001,
+    "branchCleanup": {
+      "enabled": true,
+      "remoteDeleted": true,
+      "localDeleted": false,
+      "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00176-us-266-perf-sdw-run-sdw-batch-map-order\nerror: branch 'feature/00176-us-266-perf-sdw-run-sdw-batch-map-order' not found\n"
+    }
+  },
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00176-us-266-perf-sdw-run-sdw-batch-map-order/run-1797451634455-00176-us-266-perf-sdw-run-sdw-/run-1797451634455-00176-us-266-perf-sdw-run-sdw-.retro.md",
+    "reportJson": ".sdw/state/00176-us-266-perf-sdw-run-sdw-batch-map-order/run-1797451634455-00176-us-266-perf-sdw-run-sdw-/run-1797451634455-00176-us-266-perf-sdw-run-sdw-.retro.json",
+    "error": null,
+    "ranAt": "2026-12-17T01:11:58.720Z"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 2,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6243,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797451634455-00176-us-266-perf-sdw-run-sdw- --root \"/home/jone/source/spec-driven-workflow\""
+}

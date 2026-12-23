@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "gate": "test",
+  "status": "passed",
+  "runId": "run-1797838920280-00194-us-315-sdw-run-dag-plann",
+  "specSlug": "00194-us-315-sdw-run-dag-planner-task-write-s",
+  "treeHash": "4b62c0279c48eb885ca6ea1ae403ddad1bb59c3ce64e888b484ed17845180461",
+  "head": "d9fe6de8d6f20a20e140dc513d47772762e77a1b",
+  "generatedAt": "2026-12-21T07:59:15.426Z",
+  "evidence": {
+    "scope": "affected",
+    "fallbackReason": "shared-delta",
+    "selected": [],
+    "total": 164,
+    "durationMs": 170675,
+    "selectorMs": 422
+  }
+}

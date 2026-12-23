@@ -1,0 +1,97 @@
+{
+  "passed": false,
+  "blockingCount": 6,
+  "findings": [
+    {
+      "id": "CR-201",
+      "defectClass": "prose-only-clause-guard-drops-affirmative-siblings-without-comma-boundary",
+      "file": "skills/sdw-run/scripts/dag_planner.cjs",
+      "line": 251,
+      "evidence": "Round-2 CR-102 fix added comma segment boundaries, but isProseOnlyMentionClause (:233-267) still tests its patterns (:262-266) against the whole clause segment and opens no segment at conjunctions without a comma, at imperative verbs absent from the :251 starter list, or at list-item lines. Probes on Node v22.23.5: (a) AC text 'The system shall update `skills/sdw-config/scripts/sdw_config.cjs` and never update `skills/sdw-rules/scripts/sdw_rules.cjs`.' yields extractSpecNamedTargetFiles [] and extractSpecReferencedTargetFiles [], and generateDagPlan produces an empty file fence even with an explicit blueprint {targetFiles:[T]} because the declared set at :860-867 inherits the drop and the ingress gate at :880-884 filters the mentioned-but-undeclared target out; (b) ordered step 'Update `T` and never update `R`.' yields extractOrderedStepFiles targetFiles [] and namedFiles []; (c) Notes 'Update `README.md` and prose-only mentions of `AGENTS.md` stay out of write sets.' and 'Prose-only mentions of `AGENTS.md` stay out of write sets, add `README.md` with the guide.' both drop README.md from referenced/declared/write sets; (d) period-less bullet lines '- Prose mention of `AGENTS.md`' / '- Update `README.md` with the guide' form one clause (only '.'/';'/'\\n\\n' bound at :240) and drop README.md. The affirmative declaration loss is the CR-003/CR-102 harm persisting for conjunction, unlisted-verb, and list shapes.",
+      "suggestedFix": "-  for (const match of masked.matchAll(/,\\s+(?=(?:(?:and|but)\\s+)?(?:prose(?:[- ]only)?|historical|update|modify|edit|touch|change|delete|write|never|do|shall|must|will|should)\\b)/gi)) {\n+  // Open a segment at list-item starts and at conjunctions (with or without a\n+  // preceding comma) that introduce a prose-only marker or a fresh imperative/\n+  // modal clause, and widen the verb starters (add/create/document/...), so a\n+  // marker governs only its own segment.\n+  for (const match of masked.matchAll(/(?:^|\\n\\s*(?:[-*+]|\\d+[.)])\\s+|\\b(?:and|but)\\s*,?\\s+|,)\\s*(?=(?:prose(?:[- ]only)?|historical|update|modify|edit|touch|change|delete|write|add|create|document|remove|rename|extend|never|do|shall|must|will|should)\\b)/gim)) {",
+      "otherLocations": [
+        "skills/sdw-run/scripts/dag_planner.cjs:240",
+        "skills/sdw-run/scripts/dag_planner.cjs:262",
+        "skills/sdw-run/scripts/dag_planner.cjs:367",
+        "skills/sdw-run/scripts/dag_planner.cjs:505",
+        "skills/sdw-run/scripts/dag_planner.cjs:880"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-202",
+      "defectClass": "prose-and-negation-marker-lexicon-gaps-leak-mention-only-paths",
+      "file": "skills/sdw-run/scripts/dag_planner.cjs",
+      "line": 262,
+      "evidence": "The mention/negation marker vocabulary at :262-266 (isProseOnlyMentionClause) and :177/:183/:186 (isProhibitedByClause) misses common phrasings, and leaked paths enter the declared set, so the blueprint ingress gate at :880-884 also passes them. Probes on Node v22.23.5 (referenced, declared, and fallback write sets all include the path): (a) Notes 'Historical mentions of `AGENTS.md` appear in earlier specifications.' (no 'prose' word) and 'Mentions of `AGENTS.md` are for context only.'; (b) Notes '`README.md` is never updated by this specification.' (passive participle: 'never update\\b' at :264 misses 'updated', and the fronted-subject check at :186 requires a modal); (c) Notes 'Never add `skills/sdw-rules/scripts/sdw_rules.cjs` to a task write set.' and 'Do not create `skills/sdw-rules/scripts/sdw_rules.cjs` from this specification.' (add/create absent from both verb lists); (d) AC-scoped: 'The system shall update `T`. Do not add `R` to this plan.' yields extractSpecNamedTargetFiles [T, R], and 'Historical mentions of `AGENTS.md` are context only.' inside an AC yields AGENTS.md in named targets. Sibling shapes probed: modal forms ('shall never be updated') are correctly excluded, so the gap is the bare passive and imperative verb sets.",
+      "suggestedFix": "-  if (matches(/\\bnever\\s+(?:load|update|modify|edit|touch|change|delete|write|duplicate|read)\\b/i)) return true;\n+  if (matches(/\\bnever\\s+(?:be\\s+)?(?:load|update|modify|edit|touch|change|delete|write|duplicate|read|add|create|document)\\w*\\b/i)) return true;\n+  if (matches(/\\b(?:historical|prior)\\b/i) && matches(/\\bmention|reference/i)) return true;\n+  if (matches(/\\bmention/i) && matches(/\\bcontext[- ]only\\b|\\bfor context\\b/i)) return true;\nApply the same widened verb set (add|create|document|remove|rename|extend) to the imperative-negation pattern at :177.",
+      "otherLocations": [
+        "skills/sdw-run/scripts/dag_planner.cjs:177",
+        "skills/sdw-run/scripts/dag_planner.cjs:264",
+        "skills/sdw-run/scripts/dag_planner.cjs:265",
+        "skills/sdw-run/scripts/dag_planner.cjs:880"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-203",
+      "defectClass": "descriptive-heading-and-evidence-label-exclusions-incomplete",
+      "file": "skills/sdw-run/scripts/dag_planner.cjs",
+      "line": 269,
+      "evidence": "Descriptive-section exclusion relies on the enumerated COMMON_NON_NORMATIVE_TITLES (:269-280) prefix-matched at :285-289 plus the line classifier at :291, and sibling shapes escape both, entering referenced, declared, and fallback write sets (so the ingress gate passes them as declared). Probes on Node v22.23.5: (a) canonical closure section '### Prior Work Sweep' (skills/sdw-spec/references/spec_standard.md:74) listing existing files as consulted history ('Existing suites: `skills/sdw-rules/scripts/sdw_rules.cjs` and `tests/sdw_dag_target_files.test.cjs` were consulted.') leaks both paths; 'prior work sweep' is absent from :269-280. (b) Standalone '### Negative & Failing Test Scenarios' normalizes to 'negative failing test scenarios', which fails the prefix match against 'negative scenarios' at :288 when the heading is not nested under Validation & Observation Notes, and leaks its paths; a generic '### Background' heading leaks likewise (probed sibling). (c) Evidence-label variants escape isDescriptiveEvidenceLine (:291), which round-2 widened only to bold 'Evidence sources:' with the colon inside the bold span: '**Evidence:** `R` shaped the approach.', '**Evidence sources** \\u2014 `R` shaped the design.', and blockquote '> Evidence sources: `R`' all leak into referenced/declared/write sets.",
+      "suggestedFix": "-  'architectural design', 'assumptions open questions', 'definition of ready',\n+  'architectural design', 'assumptions open questions', 'definition of ready', 'prior work sweep',\n+  'negative failing test scenarios', 'negative test scenarios',\n-const isDescriptiveEvidenceLine = (line) => /^\\s*(?:[-*+]\\s+)?\\*{0,2}evidence sources?\\*{0,2}:\\*{0,2}/i.test(line);\n+const isDescriptiveEvidenceLine = (line) => /^\\s*(?:[-*+>]\\s+)?\\*{0,2}evidence(?:\\s+sources?)?\\*{0,2}\\s*(?::|\\u2014|-)\\*{0,2}/i.test(line);",
+      "otherLocations": [
+        "skills/sdw-run/scripts/dag_planner.cjs:285",
+        "skills/sdw-run/scripts/dag_planner.cjs:291",
+        "skills/sdw-run/scripts/dag_planner.cjs:349",
+        "skills/sdw-run/scripts/dag_planner.cjs:429"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-204",
+      "defectClass": "fence-and-heading-boundary-handling-diverges-between-referenced-and-fallback-scans",
+      "file": "skills/sdw-run/scripts/dag_planner.cjs",
+      "line": 328,
+      "evidence": "The referenced scan splits sections by heading (:327-345) before any fence tracking, then toggles fence state per section (:354-356, starting false), while the fallback scan tracks fences in a single pass before headings (:409-410) and the canonical parser ignores heading-like lines inside fences (skills/sdw-spec/references/spec_standard.md:71). Probe on Node v22.23.5: a Notes fenced block (```markdown) containing a '## Example' heading line and a backticked path, followed after the closing fence by 'Update `README.md` with the guide.', yields referenced/declared/write sets containing the fenced path and missing README.md: the in-fence heading opens a new section whose fence toggle starts false, so the closing fence toggles it ON and drops the post-fence affirmative, and the referenced union at :928-930 re-seeds the fenced path into the fallback plan. Sibling shape in the fallback scan: heading lines fall through to kept.push at :429, so a normative heading carrying a path ('### About `skills/sdw-rules/scripts/sdw_rules.cjs`' under Notes) leaks that path into fallback write sets while referenced/declared correctly exclude it.",
+      "suggestedFix": "-    const heading = line.match(/^\\s{0,3}(#{1,6})\\s+(.+?)\\s*$/);\n+    // Mirror the fallback scan: track fences during the split and ignore\n+    // heading-like lines while inside a fenced block.\n+    if (/^\\s*(?:```|~~~)/.test(line)) { splitInFence = !splitInFence; current.lines.push(line); continue; }\n+    if (splitInFence) { current.lines.push(line); continue; }\n+    const heading = line.match(/^\\s{0,3}(#{1,6})\\s+(.+?)\\s*$/);\nAnd in extractFallbackTargetFiles, do not push heading lines into kept text (continue after the heading handling at :411-428 instead of falling through to :429), so paths carried only by heading text never seed the fallback scan.",
+      "otherLocations": [
+        "skills/sdw-run/scripts/dag_planner.cjs:355",
+        "skills/sdw-run/scripts/dag_planner.cjs:409",
+        "skills/sdw-run/scripts/dag_planner.cjs:411",
+        "skills/sdw-run/scripts/dag_planner.cjs:429",
+        "skills/sdw-run/scripts/dag_planner.cjs:928"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-205",
+      "defectClass": "exact-test-file-assigned-to-first-test-task-not-matching-task",
+      "file": "skills/sdw-run/scripts/dag_planner.cjs",
+      "line": 1301,
+      "evidence": "New exact-assignment code for segregated test files picks tasks.find(role === 'test_author') (:1301), i.e. always the first test-author task, regardless of which unit's criteria name the file. Probe on Node v22.23.5: a 6-AC standard spec (2 units) whose AC6 names `tests/widget_ac6.test.cjs`, with Exact files [sdw_config.cjs, GLOSSARY.md, tests/widget_ac6.test.cjs, tests/widget_ac1.test.cjs], assigns BOTH test files to task-1-test (covers AC1-AC3) while task-2-test (covers AC4-AC6, briefed to author tests for AC6) carries an empty targetFiles list. AC2 requires assignment to a covering/matching task; the implementation-task branch at :1313-1321 already implements AC matching, but the test branch does not reuse it. The round-1 CR-002 regression test codifies the current behavior (tests/sdw_dag_review_fix_round1.test.cjs:205 asserts the AC6 test file is owned by testTasks[0]), so the fixer must update that expectation to the matching unit.",
+      "suggestedFix": "-        const testTask = tasks.find((task) => task.role === 'test_author');\n+        let testTask = null;\n+        for (const ac of acs) {\n+          if (!acNamedFilesById.get(ac.id).has(filePath)) continue;\n+          testTask = tasks.find((task) => task.role === 'test_author' && (task.coveredAcs || []).includes(ac.id)) || null;\n+          if (testTask) break;\n+        }\n+        testTask = testTask || tasks.find((task) => task.role === 'test_author');",
+      "otherLocations": [
+        "skills/sdw-run/scripts/dag_planner.cjs:1285",
+        "skills/sdw-run/scripts/dag_planner.cjs:1313",
+        "tests/sdw_dag_review_fix_round1.test.cjs:205"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-206",
+      "defectClass": "exact-files-extractor-blind-to-fenced-examples",
+      "file": "skills/sdw-run/scripts/dag_planner.cjs",
+      "line": 686,
+      "evidence": "extractExactFiles (invoked with the new headingOnly source tagging at :693-714) scans lines with no fence tracking, unlike the referenced scan (:355), the fallback scan (:409), and the canonical parser (skills/sdw-spec/references/spec_standard.md:71). Probes on Node v22.23.5: (a) a fenced ```markdown example under Notes containing a '### Exact files and symbols' heading listing the spec's own path yields extractExactFiles [`.sdw/specs/<slug>.md`] (also under headingOnly) and generateDagPlan refuses exact-files-uncovered naming that path, although the declaration exists only inside an illustrative fence; (b) the same fenced example listing assignable `GLOSSARY.md` lands GLOSSARY.md in a task write set via the new overflow assignment with coverage uncovered [], i.e. an example-only path becomes a deliverable. Sibling shape probed: an Exact section nested under an excluded '### Why' heading is likewise extracted and refuses the plan; the fence case is the direct inconsistency with the other three scanners.",
+      "suggestedFix": "-  for (let i = 0; i < lines.length; i += 1) {\n-    const line = lines[i];\n+  let inFence = false;\n+  for (let i = 0; i < lines.length; i += 1) {\n+    const line = lines[i];\n+    if (/^\\s*(?:```|~~~)/.test(line)) { inFence = !inFence; continue; }\n+    if (inFence) continue;",
+      "otherLocations": [
+        "skills/sdw-run/scripts/dag_planner.cjs:693",
+        "skills/sdw-run/scripts/dag_planner.cjs:734",
+        "skills/sdw-run/scripts/dag_planner.cjs:1282"
+      ],
+      "severity": "warning"
+    }
+  ],
+  "summary": "Not passed: 6 warnings block. Verified on Node v22.23.5 (NODE_TEST_CONTEXT unset): full npm test 2547 pass, 1 skipped, 0 fail (2548 tests); round-1/round-2 covered shapes (semicolon and listed-verb comma clauses, H1 titles, plain and bold-colon evidence sources, plain fences) still behave, and every finding above was reproduced with in-memory probes against the current dag_planner.cjs (no workspace files changed). Remaining defects are sibling shapes in the same classes the prior rounds fixed: CR-201 the prose-only clause guard still drops affirmative siblings joined by conjunctions, unlisted imperative verbs, or period-less list lines (one probe empties the AC write set and the blueprint gate amplifies the drop); CR-202 marker-lexicon gaps (historical/context-only mentions, bare passive 'never updated', imperative 'never add'/'do not create') leak mention-only paths into named, referenced, declared, and fallback write sets; CR-203 canonical descriptive headings (Prior Work Sweep, intervening-word Negative headings) and evidence-label variants escape the exclusion lists; CR-204 the referenced scan splits sections fence-blind (in-fence heading leaks the fenced path and drops the post-fence affirmative) and the fallback scan keeps heading-line paths; CR-205 segregated exact test files always land in the first test-author task instead of the covering unit's; CR-206 the Exact-files extractor ignores fences, so fenced examples become declarations (refusal or overflow leak). Memo step skipped and recorded here: memo is absent from PATH on this host."
+}

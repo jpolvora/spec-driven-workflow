@@ -1,0 +1,31 @@
+{
+  "passed": false,
+  "blockingCount": 1,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "evidence-binding-schema-mismatch",
+      "file": "skills/sdw-run/scripts/review_evaluator.cjs",
+      "line": 551,
+      "evidence": "buildFixerPrompt renders the evidence example (evidenceExample at lines 551-559) with only modifiedFiles, findingsFixed, verification, and summary. It omits runId and iteration. The AC1 binding gate in cmdReviewFixFinish (skills/sdw-run/scripts/sdw_run.cjs, around lines 5556-5563) refuses any evidence whose runId is not state.runId or whose iteration is not the current round, and it refuses evidence with no iteration. A fixer that follows the rendered schema therefore produces evidence that fix-finish always rejects, so every Step 7 review-fix round fails at fix-finish. The tests do not catch this: tests/sdw_fixer_brief_evidence_schema.test.cjs:20-21 injects runId and iteration into its own fixture, not into the rendered prompt, and no test asserts that the rendered brief's evidence example contains them.",
+      "suggestedFix": "In skills/sdw-run/scripts/review_evaluator.cjs buildFixerPrompt, the options destructuring at line 488-489 already provides runId and iteration. Add them to the example:\n  const evidenceExample = {\n+   runId,\n+   iteration,\n    modifiedFiles: ['path/to/modified-file.js'],\n    findingsFixed: exampleFindingIds.length > 0 ? exampleFindingIds : ['CR-001'],\n    verification: {\n      passed: true,\n      commands: ['<exact verification command you ran>']\n    },\n    summary: '<one-sentence remediation summary>'\n  };\nAdd a regression test that renders buildFixerPrompt for a runId and iteration 2 and asserts the rendered fixer-evidence-schema JSON contains both fields with those values.",
+      "otherLocations": [
+        "skills/sdw-run/templates/fixer-evidence-schema.md:4",
+        "skills/sdw-run/scripts/sdw_run.cjs:5556",
+        "tests/sdw_fixer_brief_evidence_schema.test.cjs:20"
+      ],
+      "severity": "critical"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "unowned-working-tree-change",
+      "file": ".sdw/config.json",
+      "line": 92,
+      "evidence": "The working tree has an uncommitted modification to .sdw/config.json: model and effort reordering in the step blocks, reverted values (for example implement, test, reviewer, ship, retro), and a changed end-of-file newline. It is not part of commit ab526d8, 76ffd40, 50cfc17, b1720f9, or ab9acef, and spec 00167 does not list it in scope. It is unowned WIP and must not be staged or committed in the delivery (AGENTS.md section 2.4, surgical commits). It is not a defect in the committed code.",
+      "suggestedFix": "Leave the file unstaged. Ship by path with `sdw_ship_pr.cjs` (or stage only the spec 00167 files). Stash or preserve the change with `git stash push -- .sdw/config.json` if the tree must be clean, and report it to the operator.",
+      "otherLocations": [],
+      "severity": "info"
+    }
+  ],
+  "summary": "Reviewed spec 00167 commits ab526d8, 76ffd40, 50cfc17, b1720f9. Verified: sdw-rules doctor passes with 0 violations on the current tree and the purity scan is in place (AC3). fix-finish runs the configured verification before committing and refuses on red (AC1 verification part), applies shared-delta widening to full (AC2), captures the stageAndCommitOnly result and checks membership before advancing the round (AC5), and the purity, fixer-prompt, fence-regression, and site tests pass (69/69 focused, 51/51 site, Node 22.23.5). Blocking: CR-001. The fixer evidence schema rendered to fixers omits runId and iteration, so the new binding gate refuses every conforming fixer evidence file. Non-blocking: CR-002, an unowned uncommitted .sdw/config.json change that must stay out of the delivery."
+}

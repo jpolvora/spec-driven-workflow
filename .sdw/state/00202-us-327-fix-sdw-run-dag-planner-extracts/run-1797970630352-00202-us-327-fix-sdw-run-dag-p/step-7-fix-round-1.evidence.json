@@ -1,0 +1,25 @@
+{
+  "runId": "run-1797970630352-00202-us-327-fix-sdw-run-dag-p",
+  "iteration": 1,
+  "modifiedFiles": [
+    "skills/sdw-run/scripts/dag_planner.cjs",
+    "skills/sdw-run/scripts/sdw_run.cjs",
+    "tests/sdw_dag_review_fix_round1.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001",
+    "CR-002",
+    "CR-003",
+    "CR-004"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node --check skills/sdw-run/scripts/dag_planner.cjs && node --check skills/sdw-run/scripts/sdw_run.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node --test tests/sdw_dag_review_fix_round1.test.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node --test tests/sdw_dag_exact_files_coverage.test.cjs tests/sdw_dag_target_files.test.cjs tests/sdw_dag_spec_named_target_files.test.cjs tests/sdw_dag_ordered_steps.test.cjs tests/sdw_dag_micro.test.cjs tests/sdw_dag_workflows.test.cjs tests/sdw_315_write_set_extension.test.cjs tests/sdw_00169_dag_config_fixture.test.cjs tests/sdw_00169_write_set_coverage.test.cjs tests/sdw_00161_parallel_dag_dispatch.test.cjs tests/sdw_00161_parallel_dag_fallback_surfaces.test.cjs tests/sdw_00161_parallel_dag_independence.test.cjs tests/sdw_00161_parallel_dag_resume.test.cjs tests/sdw_00161_parallel_dag_sandbox.test.cjs tests/sdw_00161_parallel_dag_small_work.test.cjs tests/sdw_00161_parallel_dag_worktree_cleanup.test.cjs tests/sdw_00161_parallel_dag_worktrees.test.cjs tests/sdw_refinement_gates.test.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; npm test"
+    ]
+  },
+  "summary": "Fixed CR-001 by gating blueprint/opts.targetFiles ingress against declared targets while dropping spec-mentioned undeclared paths, adding heading-ancestor and descriptive-section/evidence-line exclusions to extractSpecReferencedTargetFiles and extractFallbackTargetFiles, and honoring prohibited clauses in extractOrderedStepFiles; fixed CR-002 with copy-on-write task.targetFiles assignment and exact-file append/filter; fixed CR-003 with clause-only prose-only haystacks plus backtick punctuation masking and per-span fallback filtering; fixed CR-004 by returning exact-files-uncovered ahead of cap-exceeded when unassignable Exact files remain; post-fix re-audit re-checked producers/consumers of the delta (spec_grilling.generateRefinementBlueprint Step 2 whole-spec blueprint, sdw_run Step 3 generateDagPlan calls, cmdDagPreview declared-target preview parity, refuseDagPlan reason handling, artifact_writer Step 3 coverage, evidence_validator/task-finish specReferencedFiles consumption in cmdTaskFinish, and resolveDeclaredTargetFiles turbo/preview consumers), swept same-class shapes (shared write-set mutation sites, inline prose markers, ancestor headings/evidence lines, prohibited ordered-step paths, mixed refusal precedence), and recorded a memo skip because memo is not on PATH."
+}

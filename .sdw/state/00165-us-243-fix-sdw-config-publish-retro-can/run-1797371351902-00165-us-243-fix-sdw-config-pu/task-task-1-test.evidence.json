@@ -1,0 +1,53 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": [
+    "AC1",
+    "AC2",
+    "AC3",
+    "AC4"
+  ],
+  "filesChanged": [
+    "tests/sdw_config.test.cjs",
+    "tests/sdw_config_defaults.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "syntax check of authored test files",
+      "status": "passed",
+      "command": "node --check tests/sdw_config.test.cjs && node --check tests/sdw_config_defaults.test.cjs",
+      "result": "exit 0; SYNTAX_OK (Node v22.23.5, NODE_TEST_CONTEXT unset)"
+    },
+    {
+      "name": "00165 discriminating tests in isolation",
+      "status": "failed",
+      "command": "node --test --test-name-pattern='00165' tests/sdw_config.test.cjs tests/sdw_config_defaults.test.cjs",
+      "result": "exit 1; 5 tests, 2 passed, 3 failed. PASS: AC2 check-accepts key, AC3-negative fail-closed. TDD RED (expected, defect present): AC1 published copies omit retro.candidateMode; AC3 sync leaves candidateMode undefined; AC3 legacy sync leaves candidateModel undefined."
+    },
+    {
+      "name": "00165 AC1 failure detail",
+      "status": "failed",
+      "command": "node --test --test-name-pattern='00165 AC1' tests/sdw_config.test.cjs",
+      "result": "exit 1; 1 test, 0 passed, 1 failed. Assertion: '.sdw/config.schema.json must declare retro.candidateMode (both published copies omit it today)'."
+    },
+    {
+      "name": "full sdw_config and sdw_config_defaults suites",
+      "status": "failed",
+      "command": "node --test tests/sdw_config.test.cjs tests/sdw_config_defaults.test.cjs",
+      "result": "exit 1; 95 tests, 92 passed, 3 failed (exactly the three intentional 00165 TDD reds)."
+    },
+    {
+      "name": "AC4 named retro autonomous candidates suite",
+      "status": "passed",
+      "command": "node --test tests/sdw_retro_autonomous_candidates.test.cjs",
+      "result": "exit 0; 14 tests, 14 passed, 0 failed, 0 skipped."
+    },
+    {
+      "name": "AC4 full npm test suite on Node 22",
+      "status": "failed",
+      "command": "npm test",
+      "result": "exit 1; 1907 tests, 1903 passed, 3 failed, 1 skipped (pre-existing). The 3 failures are the same intentional 00165 TDD reds; no unrelated failures."
+    }
+  ],
+  "summary": "Authored TDD-red regression tests for AC1 (both published config.schema.json copies declare retro.candidateMode/Model/Effort with exact type/enum/default and stay byte-identical), AC2 (sdw-config check accepts retro.candidateMode, no error naming it), and AC3 (sync materializes the three keys from the published schema, preserves configured values, and is idempotent/fail-closed). Authoring is complete; the three reds are the discriminators for the publishing defect and turn green when both schema copies are fixed."
+}

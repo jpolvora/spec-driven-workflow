@@ -1,0 +1,58 @@
+{
+  "taskId": "task-4-impl",
+  "status": "success",
+  "acIds": [],
+  "filesChanged": [],
+  "exactFileWaivers": [
+    {
+      "path": "docs/constitution.html",
+      "reason": "Regenerated with node scripts/build-site.cjs; the output is byte-identical to the committed baseline (prior tasks already landed the generator and generated page), so regeneration produced no file modification."
+    },
+    {
+      "path": "docs/index.html",
+      "reason": "Constitution-page generation does not touch docs/index.html; the spec forbids altering other pages in step 3 and step 7, and node scripts/build-site.cjs left docs/index.html byte-identical."
+    }
+  ],
+  "writeSetDeclarations": [],
+  "noChange": true,
+  "noChangeReason": "Ordered step 7 (regenerate and verify) needed no production edit: scripts/build-site.cjs and docs/constitution.html were already aligned by the prior tasks, node scripts/build-site.cjs exited 0 with no diff, and site tests, the full suite, and authoring validation all passed.",
+  "tests": [
+    {
+      "name": "Regenerate docs/constitution.html with build-site generator",
+      "status": "passed",
+      "command": "node scripts/build-site.cjs",
+      "result": "exit 0; build-site: generated 15 skill cards across 6 groups; stamped version 0.16.10 in docs/index.html; generated docs/constitution.html from constitution sources; git status clean (byte-identical output)"
+    },
+    {
+      "name": "Constitution and site guardrail tests",
+      "status": "passed",
+      "command": "node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "exit 0; tests 108, pass 107, fail 0, skipped 1"
+    },
+    {
+      "name": "Full test suite npm test",
+      "status": "passed",
+      "command": "npm test",
+      "result": "exit 0; tests 2644, pass 2643, fail 0, skipped 1 (prior tests/sdw_llm_profiles.test.cjs failure fixed by commit 575e5dc)"
+    },
+    {
+      "name": "Authoring validation for spec 00207",
+      "status": "passed",
+      "command": "node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring .sdw/specs/00207-us-333-enhance-docs-sticky-constitution.md",
+      "result": "exit 0; PASS: .sdw/specs/00207-us-333-enhance-docs-sticky-constitution.md (8 ACs)"
+    },
+    {
+      "name": "Spec scope audit for spec 00207",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs audit-spec .sdw/specs/00207-us-333-enhance-docs-sticky-constitution.md",
+      "result": "exit 0; scope audit passed with 4 advisory warnings"
+    },
+    {
+      "name": "Memory bootstrap query",
+      "status": "passed",
+      "command": "memo bootstrap",
+      "result": "exit 0; bootstrap brief returned (active traps, decisions, truncated context warning); memo binary present"
+    }
+  ],
+  "summary": "Executed ordered step 7 for 00207: ran node scripts/build-site.cjs (exit 0, output byte-identical, no working-tree changes), site test files tests/sdw_site.test.cjs and tests/sdw_site_interactions.test.cjs (108 tests, 107 pass, 1 skipped), full npm test suite (2644 tests, 2643 pass, 1 skipped), authoring validation (PASS, 8 ACs), and sdw_rules audit-spec (exit 0, 4 advisory warnings). Invariants considered: scripts/build-site.cjs writeConstitutionPage() as sole producer of docs/constitution.html; markdownToHtml()/slugifyHeading()/usedIds/topics unchanged; deterministic byte-for-byte output and single go-to-top control in template; docs/index.html generated regions untouched; docs/assets/css/style.css overflow-x clip and reduced-motion rules intact; sibling writers checked: scripts/build-site.cjs, sdw-ship-pr constitution regeneration hook, and site test consumers; no inference/mapping logic changed, so no differential corpus diff applies."
+}

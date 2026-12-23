@@ -1,0 +1,684 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797166167546-00122-us-173-retro-retro-104-p",
+  "specSlug": "00122-us-173-retro-retro-104-pin-worker-envir",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00122-us-173-retro-retro-104-pin-worker-envir.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-13T12:49:28.324Z",
+  "updatedAt": "2026-12-13T13:04:38.777Z",
+  "baseCommit": "d39cfb8b5230e5cff71f37b4e221c191cc5c0a54",
+  "refineMode": false,
+  "deliveryCommitCreated": true,
+  "branch": "feature/00122-us-173-retro-retro-104-pin-worker-envir",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00122-us-173-retro-retro-104-pin-worker-envir",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "synced",
+    "reason": null,
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-13T13:07:08.203Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "ef8ee255be2bafa77c975160103e95617fb3ebf4",
+  "reviewCommit": "ef8ee255be2bafa77c975160103e95617fb3ebf4",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "Author Tests for 00122-us-173-retro-retro-104-pin-worker-envir",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "contextPrompt": "You are authoring tests for the feature \"00122-us-173-retro-retro-104-pin-worker-envir\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall deliver requirements for remote work item #173: Retro RETRO-104: pin worker environment determinism (Node 22, clean NODE_TEST_CONTEXT, memo PATH) in dispatch prompts"
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "Implement 00122-us-173-retro-retro-104-pin-worker-envir",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "contextPrompt": "You are implementing the feature \"00122-us-173-retro-retro-104-pin-worker-envir\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: The system shall deliver requirements for remote work item #173: Retro RETRO-104: pin worker environment determinism (Node 22, clean NODE_TEST_CONTEXT, memo PATH) in dispatch prompts"
+    }
+  ],
+  "artifactsDir": ".sdw/state/00122-us-173-retro-retro-104-pin-worker-envir/run-1797166167546-00122-us-173-retro-retro-104-p",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-13T12:49:28.326Z",
+      "completedAt": "2026-12-13T12:49:28.329Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-13T12:49:28.330Z",
+      "completedAt": "2026-12-13T12:49:28.336Z",
+      "output": {
+        "hasGaps": false,
+        "gaps": [],
+        "gapsResolved": [],
+        "blueprint": {
+          "targetFiles": [],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-104: pin worker environment determinism (Node 22, clean NODE_TEST_CONTEXT, memo PATH) in dispatch prompts.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      },
+      "artifact": ".sdw/state/00122-us-173-retro-retro-104-pin-worker-envir/run-1797166167546-00122-us-173-retro-retro-104-p/00122-us-173-retro-retro-104-pin-worker-envir-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-13T12:49:28.338Z",
+      "completedAt": "2026-12-13T12:49:28.347Z",
+      "output": {
+        "complexity": {
+          "acCount": 1,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "low",
+          "isComplex": false
+        },
+        "execMode": "sequential",
+        "taskCount": 1,
+        "totalTasks": 2,
+        "levels": [
+          [
+            "task-1-test",
+            "task-1-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [],
+          "overlappingPairs": []
+        },
+        "taskFileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00122-us-173-retro-retro-104-pin-worker-envir",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "contextPrompt": "You are authoring tests for the feature \"00122-us-173-retro-retro-104-pin-worker-envir\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall deliver requirements for remote work item #173: Retro RETRO-104: pin worker environment determinism (Node 22, clean NODE_TEST_CONTEXT, memo PATH) in dispatch prompts"
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00122-us-173-retro-retro-104-pin-worker-envir",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "contextPrompt": "You are implementing the feature \"00122-us-173-retro-retro-104-pin-worker-envir\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: The system shall deliver requirements for remote work item #173: Retro RETRO-104: pin worker environment determinism (Node 22, clean NODE_TEST_CONTEXT, memo PATH) in dispatch prompts"
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00122-us-173-retro-retro-104-pin-worker-envir/run-1797166167546-00122-us-173-retro-retro-104-p/00122-us-173-retro-retro-104-pin-worker-envir-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00122-us-173-retro-retro-104-pin-worker-envir",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "contextPrompt": "You are authoring tests for the feature \"00122-us-173-retro-retro-104-pin-worker-envir\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall deliver requirements for remote work item #173: Retro RETRO-104: pin worker environment determinism (Node 22, clean NODE_TEST_CONTEXT, memo PATH) in dispatch prompts"
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00122-us-173-retro-retro-104-pin-worker-envir",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "contextPrompt": "You are implementing the feature \"00122-us-173-retro-retro-104-pin-worker-envir\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: The system shall deliver requirements for remote work item #173: Retro RETRO-104: pin worker environment determinism (Node 22, clean NODE_TEST_CONTEXT, memo PATH) in dispatch prompts"
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-13T12:57:40.245Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00122-us-173-retro-retro-104-pin-worker-envir",
+            "status": "completed",
+            "promptPath": ".sdw/state/00122-us-173-retro-retro-104-pin-worker-envir/run-1797166167546-00122-us-173-retro-retro-104-p/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00122-us-173-retro-retro-104-pin-worker-envir/run-1797166167546-00122-us-173-retro-retro-104-p/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-13T12:49:28.353Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "low",
+            "commitSha": "77086a8a30f29c61f0ae048091685678ccad06a1",
+            "checkpointTag": "sdw-checkpoint-run-1797166167546-00122-us-173-retro-retro-104-p-task-1-test",
+            "filesChanged": [
+              "tests/sdw_worker_environment.test.cjs"
+            ],
+            "acIds": [
+              "AC1"
+            ],
+            "summary": "Added failing prompt-content regression tests asserting AC1 across all four prompt producers (renderTaskPrompt test-author and implementation roles, buildJudgePrompt, buildReviewerPrompt, buildFixerPrompt) and the orchestrator_protocol.md Step 4 section: Node 22 pinned via .nvmrc/nvm, NODE_TEST_CONTEXT stripped for nested runs, and memo absence as a recorded skip.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T12:52:13.991Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00122-us-173-retro-retro-104-pin-worker-envir",
+            "status": "completed",
+            "promptPath": ".sdw/state/00122-us-173-retro-retro-104-pin-worker-envir/run-1797166167546-00122-us-173-retro-retro-104-p/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00122-us-173-retro-retro-104-pin-worker-envir/run-1797166167546-00122-us-173-retro-retro-104-p/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-13T12:52:14.118Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "high",
+            "commitSha": "5aba24185b8c11c7bf72ed0170f243d80c781962",
+            "checkpointTag": "sdw-checkpoint-run-1797166167546-00122-us-173-retro-retro-104-p-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-run/scripts/worker_environment.cjs",
+              "skills/sdw-run/scripts/implementation_runner.cjs",
+              "skills/sdw-run/scripts/score_evaluator.cjs",
+              "skills/sdw-run/scripts/review_evaluator.cjs",
+              "skills/sdw-run/references/orchestrator_protocol.md"
+            ],
+            "acIds": [
+              "AC1"
+            ],
+            "summary": "Added one shared worker-environment determinism block (skills/sdw-run/scripts/worker_environment.cjs, mirroring the sandbox-fence shared-renderer pattern; dependency-free) and emitted it from all four prompt producers: renderTaskPrompt (both test-author and implementation roles) in implementation_runner.cjs, buildJudgePrompt in score_evaluator.cjs, and buildReviewerPrompt/buildFixerPrompt in review_evaluator.cjs, each placed after the sandbox fence text when present; plus one contract paragraph and the new section in the section-order list in orchestrator_protocol.md Step 4 (Dispatch Prompt Contract). The block pins repo Node 22 via .nvmrc/nvm use (NVM_DIR/nvm.sh), requires stripping inherited NODE_TEST_CONTEXT for nested test invocations, and requires memo absence (missing/not on PATH) to be recorded as a skip, never silent. Invariants considered: Node >=22.20 <23 pin unchanged (.nvmrc/engines untouched); nested-test environment unchanged (fault_injection.cjs already strips NODE_TEST_CONTEXT for child runs); judge fresh-context isolation preserved (block carries no transcript/evidence content and avoids the word transcript; sdw_fresh_context_judge isolation assertion passes); sandbox fence ordering preserved (block follows fence text in every builder; sdw_sandbox fence comparisons pass); ordering keys n/a (no persisted formats, timestamps, or sequences touched); legacy data n/a (prompt text only, no on-disk format change). Sibling writers checked: grep over skills/ for build*Prompt/renderTaskPrompt/subagentBrief found only the four named producers; consumers sdw_run.cjs (task next/resume, judge, reviewer, fixer dispatch) and sandbox.cjs (promote judge/reviewer replay) call those builders, so the builder-level fix covers every dispatch path and no other prompt writers exist. Differential/corpus check n/a because no inference, mapping, parsing, or classification logic changed (static prompt text only).",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T12:56:21.979Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 78256
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00122-us-173-retro-retro-104-pin-worker-envir",
+          "status": "completed",
+          "promptPath": ".sdw/state/00122-us-173-retro-retro-104-pin-worker-envir/run-1797166167546-00122-us-173-retro-retro-104-p/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00122-us-173-retro-retro-104-pin-worker-envir/run-1797166167546-00122-us-173-retro-retro-104-p/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-13T12:49:28.353Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "low",
+          "commitSha": "77086a8a30f29c61f0ae048091685678ccad06a1",
+          "checkpointTag": "sdw-checkpoint-run-1797166167546-00122-us-173-retro-retro-104-p-task-1-test",
+          "filesChanged": [
+            "tests/sdw_worker_environment.test.cjs"
+          ],
+          "acIds": [
+            "AC1"
+          ],
+          "summary": "Added failing prompt-content regression tests asserting AC1 across all four prompt producers (renderTaskPrompt test-author and implementation roles, buildJudgePrompt, buildReviewerPrompt, buildFixerPrompt) and the orchestrator_protocol.md Step 4 section: Node 22 pinned via .nvmrc/nvm, NODE_TEST_CONTEXT stripped for nested runs, and memo absence as a recorded skip.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T12:52:13.991Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00122-us-173-retro-retro-104-pin-worker-envir",
+          "status": "completed",
+          "promptPath": ".sdw/state/00122-us-173-retro-retro-104-pin-worker-envir/run-1797166167546-00122-us-173-retro-retro-104-p/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00122-us-173-retro-retro-104-pin-worker-envir/run-1797166167546-00122-us-173-retro-retro-104-p/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-13T12:52:14.118Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "high",
+          "commitSha": "5aba24185b8c11c7bf72ed0170f243d80c781962",
+          "checkpointTag": "sdw-checkpoint-run-1797166167546-00122-us-173-retro-retro-104-p-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-run/scripts/worker_environment.cjs",
+            "skills/sdw-run/scripts/implementation_runner.cjs",
+            "skills/sdw-run/scripts/score_evaluator.cjs",
+            "skills/sdw-run/scripts/review_evaluator.cjs",
+            "skills/sdw-run/references/orchestrator_protocol.md"
+          ],
+          "acIds": [
+            "AC1"
+          ],
+          "summary": "Added one shared worker-environment determinism block (skills/sdw-run/scripts/worker_environment.cjs, mirroring the sandbox-fence shared-renderer pattern; dependency-free) and emitted it from all four prompt producers: renderTaskPrompt (both test-author and implementation roles) in implementation_runner.cjs, buildJudgePrompt in score_evaluator.cjs, and buildReviewerPrompt/buildFixerPrompt in review_evaluator.cjs, each placed after the sandbox fence text when present; plus one contract paragraph and the new section in the section-order list in orchestrator_protocol.md Step 4 (Dispatch Prompt Contract). The block pins repo Node 22 via .nvmrc/nvm use (NVM_DIR/nvm.sh), requires stripping inherited NODE_TEST_CONTEXT for nested test invocations, and requires memo absence (missing/not on PATH) to be recorded as a skip, never silent. Invariants considered: Node >=22.20 <23 pin unchanged (.nvmrc/engines untouched); nested-test environment unchanged (fault_injection.cjs already strips NODE_TEST_CONTEXT for child runs); judge fresh-context isolation preserved (block carries no transcript/evidence content and avoids the word transcript; sdw_fresh_context_judge isolation assertion passes); sandbox fence ordering preserved (block follows fence text in every builder; sdw_sandbox fence comparisons pass); ordering keys n/a (no persisted formats, timestamps, or sequences touched); legacy data n/a (prompt text only, no on-disk format change). Sibling writers checked: grep over skills/ for build*Prompt/renderTaskPrompt/subagentBrief found only the four named producers; consumers sdw_run.cjs (task next/resume, judge, reviewer, fixer dispatch) and sandbox.cjs (promote judge/reviewer replay) call those builders, so the builder-level fix covers every dispatch path and no other prompt writers exist. Differential/corpus check n/a because no inference, mapping, parsing, or classification logic changed (static prompt text only).",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T12:56:21.979Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 78256
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 2,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {}
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-13T12:57:40.412Z",
+      "completedAt": "2026-12-13T12:58:04.262Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 9,
+        "totalAcs": 1,
+        "verifiedCount": 1,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "The system shall deliver requirements for remote work item #173: Retro RETRO-104: pin worker environment determinism (Node 22, clean NODE_TEST_CONTEXT, memo PATH) in dispatch prompts",
+            "evidence": "skills/sdw-run/scripts/worker_environment.cjs:13-17 defines block (Node 22 via .nvmrc/nvm use; unset NODE_TEST_CONTEXT for nested runs; memo absence as recorded skip); wired into skills/sdw-run/scripts/implementation_runner.cjs:55+63, skills/sdw-run/scripts/score_evaluator.cjs:106+114, skills/sdw-run/scripts/review_evaluator.cjs:76+84 and :93, documented in skills/sdw-run/references/orchestrator_protocol.md:36+42"
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          "skills/sdw-run/references/orchestrator_protocol.md",
+          "skills/sdw-run/scripts/implementation_runner.cjs",
+          "skills/sdw-run/scripts/review_evaluator.cjs",
+          "skills/sdw-run/scripts/score_evaluator.cjs",
+          "skills/sdw-run/scripts/worker_environment.cjs",
+          "tests/sdw_worker_environment.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/muse-spark-1.3-contributor",
+          "provider": null,
+          "effort": "high",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "Diff not truncated (6 files, 15282 bytes fully visible). AC1 verified: shared block plus all five prompt producers carry Node 22, NODE_TEST_CONTEXT, and memo recorded-skip clauses.",
+          "diffBytes": 15282,
+          "diffTruncated": false
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 9/10). 1/1 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/worker_environment.cjs:13-17 defines block (Node 22 via .nvmrc/nvm use; unset NODE_TEST_CONTEXT for nested runs; memo absence as recorded skip); wired into skills/sdw-run/scripts/implementation_runner.cjs:55+63, skills/sdw-run/scripts/score_evaluator.cjs:106+114, skills/sdw-run/scripts/review_evaluator.cjs:76+84 and :93, documented in skills/sdw-run/references/orchestrator_protocol.md:36+42"
+            }
+          ],
+          "qualitativeFindings": {
+            "performance": "Negligible overhead: one small string constant import and concatenation per prompt render; no extra I/O or computation.",
+            "quality": "Correct and sound: single shared WORKER_ENVIRONMENT_BLOCK in worker_environment.cjs rendered verbatim by renderTaskPrompt, buildJudgePrompt, buildReviewerPrompt, buildFixerPrompt; protocol documents section order and contract.",
+            "simplicity": "YAGNI-compliant: one 18-line shared module reuses existing prompt builders; no new config, CLI, or abstractions; no adjacent refactors."
+          },
+          "notes": "Diff not truncated (6 files, 15282 bytes fully visible). AC1 verified: shared block plus all five prompt producers carry Node 22, NODE_TEST_CONTEXT, and memo recorded-skip clauses."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00122-us-173-retro-retro-104-pin-worker-envir/run-1797166167546-00122-us-173-retro-retro-104-p/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00122-us-173-retro-retro-104-pin-worker-envir/run-1797166167546-00122-us-173-retro-retro-104-p/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1"
+        ],
+        "judgedAt": "2026-12-13T12:58:04.261Z"
+      },
+      "artifact": ".sdw/state/00122-us-173-retro-retro-104-pin-worker-envir/run-1797166167546-00122-us-173-retro-retro-104-p/00122-us-173-retro-retro-104-pin-worker-envir-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-13T12:58:04.548Z",
+      "completedAt": "2026-12-13T12:58:04.717Z",
+      "output": {
+        "deliveryCommit": "ef8ee255be2bafa77c975160103e95617fb3ebf4",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [
+          {
+            "id": "CR-001",
+            "defectClass": "dangling-instruction-reference",
+            "file": "skills/sdw-run/scripts/worker_environment.cjs",
+            "line": 13,
+            "evidence": "The shared block says: \"If `memo` is absent (missing or not on PATH), record a skip for the memo step instead of silently skipping it\". That sentence references a \"memo step\", but the task/test prompts rendered by implementation_runner.cjs and the judge prompt rendered by score_evaluator.cjs contain no memo or memory step at all (grep for memo/memory/traps in those two producers returns nothing). In those envelopes the clause points at a step that does not exist, so a worker can either invent an unrequested memory step or silently treat the sentence as inapplicable, which is close to the silent-skip behaviour RETRO-104 wanted to eliminate. The reviewer/fixer prompts do carry an sdw-memory section, so the wording only fits their case.",
+            "suggestedFix": "- '- If `memo` is absent (missing or not on PATH), record a skip for the memo step instead of silently skipping it; a silent skip is never acceptable.'\n+ '- If your instructions require `memo` recall and the CLI is absent (missing or not on PATH), record that skip explicitly instead of silently skipping it; a silent skip is never acceptable.'",
+            "otherLocations": [
+              "skills/sdw-run/scripts/implementation_runner.cjs:90",
+              "skills/sdw-run/scripts/score_evaluator.cjs:322"
+            ],
+            "severity": "info"
+          }
+        ],
+        "summary": "Reviewed the cumulative delivery for spec 00122 (worker_environment.cjs shared block, wiring into renderTaskPrompt/buildReviewerPrompt/buildFixerPrompt/buildJudgePrompt, orchestrator_protocol.md dispatch contract, and tests). All four producers emit the block with the three required clauses; the protocol lists the new section and documents the contract; the new regression test asserts the block per producer plus the protocol section. Verified under repo-pinned Node 22: focused test tests/sdw_worker_environment.test.cjs passes 6/6, sdw-rules doctor passes (15 skills, 0 violations), and the full npm test suite passes (1224 pass, 1 pre-existing skip, 0 fail). Spec/index status writes match the sdw-run Step 6 scripted transitions. No blocking findings; one informational wording nit about the memo clause referencing a memo step that task/judge prompts do not define.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 1,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "dangling-instruction-reference",
+                    "file": "skills/sdw-run/scripts/worker_environment.cjs",
+                    "line": 13,
+                    "evidence": "The shared block says: \"If `memo` is absent (missing or not on PATH), record a skip for the memo step instead of silently skipping it\". That sentence references a \"memo step\", but the task/test prompts rendered by implementation_runner.cjs and the judge prompt rendered by score_evaluator.cjs contain no memo or memory step at all (grep for memo/memory/traps in those two producers returns nothing). In those envelopes the clause points at a step that does not exist, so a worker can either invent an unrequested memory step or silently treat the sentence as inapplicable, which is close to the silent-skip behaviour RETRO-104 wanted to eliminate. The reviewer/fixer prompts do carry an sdw-memory section, so the wording only fits their case.",
+                    "suggestedFix": "- '- If `memo` is absent (missing or not on PATH), record a skip for the memo step instead of silently skipping it; a silent skip is never acceptable.'\n+ '- If your instructions require `memo` recall and the CLI is absent (missing or not on PATH), record that skip explicitly instead of silently skipping it; a silent skip is never acceptable.'",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/implementation_runner.cjs:90",
+                      "skills/sdw-run/scripts/score_evaluator.cjs:322"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Reviewed the cumulative delivery for spec 00122 (worker_environment.cjs shared block, wiring into renderTaskPrompt/buildReviewerPrompt/buildFixerPrompt/buildJudgePrompt, orchestrator_protocol.md dispatch contract, and tests). All four producers emit the block with the three required clauses; the protocol lists the new section and documents the contract; the new regression test asserts the block per producer plus the protocol section. Verified under repo-pinned Node 22: focused test tests/sdw_worker_environment.test.cjs passes 6/6, sdw-rules doctor passes (15 skills, 0 violations), and the full npm test suite passes (1224 pass, 1 pre-existing skip, 0 fail). Spec/index status writes match the sdw-run Step 6 scripted transitions. No blocking findings; one informational wording nit about the memo clause referencing a memo step that task/judge prompts do not define."
+              },
+              "reportFile": ".sdw/state/00122-us-173-retro-retro-104-pin-worker-envir/run-1797166167546-00122-us-173-retro-retro-104-p/step-7-review-round-1.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-13T13:07:11.606Z",
+      "completedAt": "2026-12-13T13:07:11.606Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00122-us-173-retro-retro-104-pin-worker-envir): implement 00122-us-173-retro-retro-104-pin-worker-envir",
+        "specSlug": "00122-us-173-retro-retro-104-pin-worker-envir",
+        "head": "feature/00122-us-173-retro-retro-104-pin-worker-envir",
+        "base": "master",
+        "baseCommit": "d39cfb8b5230e5cff71f37b4e221c191cc5c0a54",
+        "deliveryCommit": "ef8ee255be2bafa77c975160103e95617fb3ebf4",
+        "score": 10,
+        "completedAt": "2026-12-13T13:02:22.410Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "175",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/175",
+          "head": "feature/00122-us-173-retro-retro-104-pin-worker-envir",
+          "base": "develop",
+          "reused": true,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00122-us-173-retro-retro-104-pin-worker-envir",
+        "branchingSync": {
+          "status": "synced",
+          "reason": null,
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-13T13:07:08.203Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 175,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 4715
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 1,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 574,
+            "polls": 1
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        },
+        "nonBlocking": false,
+        "adaptedActivePr": false,
+        "issueClosure": {
+          "status": "closed",
+          "issueId": "173",
+          "provider": "github",
+          "prNumber": 175,
+          "reason": null
+        }
+      }
+    }
+  },
+  "errors": [],
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "175",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/175",
+    "head": "feature/00122-us-173-retro-retro-104-pin-worker-envir",
+    "base": "develop",
+    "reused": true,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": false,
+    "ok": null,
+    "reason": "review did not converge"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": false,
+    "rounds": 3,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6193,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797166167546-00122-us-173-retro-retro-104-p --root \"/home/jone/source/spec-driven-workflow\"",
+  "retro": {
+    "status": "completed",
+    "reportJson": ".sdw/state/00122-us-173-retro-retro-104-pin-worker-envir/run-1797166167546-00122-us-173-retro-retro-104-p/run-1797166167546-00122-us-173-retro-retro-104-p.retro.json",
+    "reportMd": ".sdw/state/00122-us-173-retro-retro-104-pin-worker-envir/run-1797166167546-00122-us-173-retro-retro-104-p/run-1797166167546-00122-us-173-retro-retro-104-p.retro.md"
+  }
+}

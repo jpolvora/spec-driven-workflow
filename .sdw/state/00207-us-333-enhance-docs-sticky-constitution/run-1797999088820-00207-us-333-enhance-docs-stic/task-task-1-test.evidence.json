@@ -1,0 +1,41 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3"],
+  "filesChanged": ["tests/sdw_site.test.cjs"],
+  "exactFileWaivers": [
+    {
+      "path": "tests/sdw_site_interactions.test.cjs",
+      "reason": "All AC1-AC3 assertions were placed in tests/sdw_site.test.cjs, where the existing 00114/00198 constitution-page tests and their helpers (makeConstitutionFixture, runGeneratorOn) already live; adding duplicates to the interactions file would only restate the same checks."
+    }
+  ],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "00207 AC1 sticky-safe cascade",
+      "status": "failed",
+      "command": "node --test --test-name-pattern='00207 AC1' tests/sdw_site.test.cjs",
+      "result": "exit 1; 2 tests failed as intended: effective html overflow-x is \"hidden\" (scroll container defeats sticky), on both the committed page and the generator-emitted fixture page"
+    },
+    {
+      "name": "00207 AC2 viewport-bounded internally scrolling sidebar",
+      "status": "failed",
+      "command": "node --test --test-name-pattern='00207 AC2' tests/sdw_site.test.cjs",
+      "result": "exit 1; 1 test failed as intended: .constitution-sidebar declares no viewport-height max-height bound (got null)"
+    },
+    {
+      "name": "00207 AC3 back-to-top control",
+      "status": "failed",
+      "command": "node --test --test-name-pattern='00207 AC3' tests/sdw_site.test.cjs",
+      "result": "exit 1; 2 tests failed as intended: page contains 0 labeled back-to-top controls (expected exactly 1)"
+    },
+    {
+      "name": "existing 00198 AC1 in tests/sdw_site.test.cjs (untouched regression sample)",
+      "status": "passed",
+      "command": "node --test --test-name-pattern='00198 AC1' tests/sdw_site.test.cjs",
+      "result": "exit 0; 1 test passed, confirming existing assertions were not weakened or broken"
+    }
+  ],
+  "summary": "Added five failing-first tests in tests/sdw_site.test.cjs pinning 00207 AC1 (sticky-safe effective html/body overflow cascade on committed and generator-emitted pages), AC2 (viewport-height bound plus internal scrolling with every topic link retained for a tall fixture menu), and AC3 (exactly one keyboard-focusable labeled back-to-top control with upward arrow, fixed bottom-right and rounded, sidebar/main clearance on desktop and mobile). All five fail on the pre-change page for the intended reasons; no production code was modified."
+}

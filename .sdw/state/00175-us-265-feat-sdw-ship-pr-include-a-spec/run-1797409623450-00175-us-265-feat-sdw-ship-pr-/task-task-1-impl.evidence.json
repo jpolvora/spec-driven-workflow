@@ -1,0 +1,33 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3"],
+  "filesChanged": ["skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs"],
+  "tests": [
+    {
+      "name": "spec syntax and 00175 delivery summary tests",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --check skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs && node --test tests/sdw_ship_pr_delivery_summary.test.cjs",
+      "result": "exit 0; node --check passed; 5/5 tests passed"
+    },
+    {
+      "name": "sdw_ship_pr regression suite",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_ship_pr.test.cjs",
+      "result": "exit 0; 90/90 tests passed"
+    },
+    {
+      "name": "corpus spec delivery summary parse check",
+      "status": "passed",
+      "command": "node stdin script calling readSpecDeliverySummary over .sdw/specs/*.md",
+      "result": "exit 0; 170 specs scanned, 0 parse errors, 3 sectionless specs returned no summary parts, 4/4 split children resolved parent specification and AC range"
+    },
+    {
+      "name": "missing spec body check",
+      "status": "passed",
+      "command": "node stdin script calling buildPrBody with a missing spec slug and no projectRoot spec file",
+      "result": "exit 0; no ## Delivery summary heading; ## Summary and ## Commits remain"
+    }
+  ],
+  "summary": "Added readSpecDeliverySummary() and delivery-summary rendering in skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs so generated PR bodies without an explicit body show the spec goal, up to five user-visible bullets, acceptance-criteria count with compact range/list, tracker item id when linked, and split-child parent provenance between ## Summary and ## Commits. Invariants checked: buildPrBody callers (runShipPr passes projectRoot; direct buildPrBody callers without it omit the section), provider createPullRequest/updatePullRequest body handling (GitHub --body-file and Azure DevOps --description consume the same assembled body), the only other PR-body writer is the reused-PR amendment path (left unchanged and verified by sdw_ship_pr.test.cjs), section ordering is fixed with no new state files or mtime dependence; corpus parse over 170 in-repo specs had 0 parse errors and 4/4 split children resolved parent and range (3 sectionless specs omitted as expected, differential diff count 0)."
+}

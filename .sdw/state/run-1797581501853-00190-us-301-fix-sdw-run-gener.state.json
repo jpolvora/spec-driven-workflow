@@ -1,0 +1,1410 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797581501853-00190-us-301-fix-sdw-run-gener",
+  "specSlug": "00190-us-301-fix-sdw-run-generated-task-promp",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00190-us-301-fix-sdw-run-generated-task-promp.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-18T08:11:42.980Z",
+  "updatedAt": "2026-12-18T09:08:49.487Z",
+  "baseCommit": "80acb07c2884842861b37aa2a0220e34519363d8",
+  "refineMode": false,
+  "mode": "full",
+  "turboForced": false,
+  "turboAuto": false,
+  "turboFallback": null,
+  "verification": {
+    "testScope": "affected",
+    "affectedTestCommandPresent": true,
+    "fullTests": false
+  },
+  "dag": {
+    "maxUnits": 5,
+    "maxAcsPerUnit": 8,
+    "maxFilesPerUnit": 5
+  },
+  "deliveryCommitCreated": true,
+  "branch": "feature/00190-us-301-fix-sdw-run-generated-task-promp",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00190-us-301-fix-sdw-run-generated-task-promp",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "synced",
+    "reason": null,
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-18T09:08:45.918Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "8131713d3d082e734cda7b71d98c05851c8db9c3",
+  "reviewCommit": "8131713d3d082e734cda7b71d98c05851c8db9c3",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "00190-us-301-fix-sdw-run-generated-task-promp — Test Authoring (Core Logic & Foundation)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_run_evidence_schema.test.cjs",
+        "tests/sdw_run_implementation.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Generated task prompts shall agree with the dispatch mode they were rendered for: in subagent mode the prompt shall not instruct the worker to run `task finish`; the host owns submission. The prompt must be internally consistent and executable exactly as written without a parent override.",
+      "testPlan": "Worker follows a subagent prompt that still contains a runnable finish command: mitigated by AC1; the regression test asserts the command's absence from worker-addressed sections.",
+      "contextPrompt": "You are authoring tests for Task 1 of \"00190-us-301-fix-sdw-run-generated-task-promp\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall not instruct a subagent-mode worker to run `task finish` in its generated prompt; the prompt shall state that the parent/host submits `task finish` from the evidence path after the worker report.\n- AC2: The system shall render command-mode prompt submission instructions matching the audited command-mode contract, with the owning submitter named explicitly.\n- AC3: The system shall keep generated prompts internally consistent: the Report Contract and the terminal submission section shall name the same submitter and the same next action.\n\nArchitectural Approach:\nGenerated task prompts shall agree with the dispatch mode they were rendered for: in subagent mode the prompt shall not instruct the worker to run `task finish`; the host owns submission. The prompt must be internally consistent and executable exactly as written without a parent override.\n\nTest Plan:\nWorker follows a subagent prompt that still contains a runnable finish command: mitigated by AC1; the regression test asserts the command's absence from worker-addressed sections."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "00190-us-301-fix-sdw-run-generated-task-promp — Core Logic & Foundation",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-run/SKILL.md",
+        "skills/sdw-run/scripts/implementation_runner.cjs",
+        "skills/sdw-run/scripts/sdw_run.cjs",
+        "skills/sdw-run/references/orchestrator_protocol.md",
+        "skills/sdw-spec/scripts/validate_spec.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Generated task prompts shall agree with the dispatch mode they were rendered for: in subagent mode the prompt shall not instruct the worker to run `task finish`; the host owns submission. The prompt must be internally consistent and executable exactly as written without a parent override.",
+      "testPlan": "Worker follows a subagent prompt that still contains a runnable finish command: mitigated by AC1; the regression test asserts the command's absence from worker-addressed sections.",
+      "contextPrompt": "You are implementing Task 1 for \"00190-us-301-fix-sdw-run-generated-task-promp\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The system shall not instruct a subagent-mode worker to run `task finish` in its generated prompt; the prompt shall state that the parent/host submits `task finish` from the evidence path after the worker report.\n- AC2: The system shall render command-mode prompt submission instructions matching the audited command-mode contract, with the owning submitter named explicitly.\n- AC3: The system shall keep generated prompts internally consistent: the Report Contract and the terminal submission section shall name the same submitter and the same next action.\n\nArchitectural Approach:\nGenerated task prompts shall agree with the dispatch mode they were rendered for: in subagent mode the prompt shall not instruct the worker to run `task finish`; the host owns submission. The prompt must be internally consistent and executable exactly as written without a parent override.\n\nTest Plan:\nWorker follows a subagent prompt that still contains a runnable finish command: mitigated by AC1; the regression test asserts the command's absence from worker-addressed sections."
+    },
+    {
+      "id": "task-2-test",
+      "role": "test_author",
+      "title": "00190-us-301-fix-sdw-run-generated-task-promp — Test Authoring (Workflows & Integration)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC4",
+        "AC5",
+        "AC6"
+      ],
+      "level": 2,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_run_evidence_schema.test.cjs",
+        "tests/sdw_run_implementation.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Generated task prompts shall agree with the dispatch mode they were rendered for: in subagent mode the prompt shall not instruct the worker to run `task finish`; the host owns submission. The prompt must be internally consistent and executable exactly as written without a parent override.",
+      "testPlan": "Worker follows a subagent prompt that still contains a runnable finish command: mitigated by AC1; the regression test asserts the command's absence from worker-addressed sections.",
+      "contextPrompt": "You are authoring tests for Task 2 of \"00190-us-301-fix-sdw-run-generated-task-promp\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: When a subagent worker writes evidence and reports, the host-submitted `task finish` shall accept and checkpoint exactly once, as today.\n- AC5: The system shall keep prompt rendering deterministic per mode, and prompt-hash pin tests shall pass with pins updated only where the ownership wording intentionally changed.\n- AC6: The system shall pass the full `npm test` suite on Node 22.\n\nArchitectural Approach:\nGenerated task prompts shall agree with the dispatch mode they were rendered for: in subagent mode the prompt shall not instruct the worker to run `task finish`; the host owns submission. The prompt must be internally consistent and executable exactly as written without a parent override.\n\nTest Plan:\nWorker follows a subagent prompt that still contains a runnable finish command: mitigated by AC1; the regression test asserts the command's absence from worker-addressed sections."
+    },
+    {
+      "id": "task-2-impl",
+      "role": "implementation",
+      "title": "00190-us-301-fix-sdw-run-generated-task-promp — Workflows & Integration",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC4",
+        "AC5",
+        "AC6"
+      ],
+      "level": 3,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-run/SKILL.md",
+        "skills/sdw-run/scripts/implementation_runner.cjs",
+        "skills/sdw-run/scripts/sdw_run.cjs",
+        "skills/sdw-run/references/orchestrator_protocol.md",
+        "skills/sdw-spec/scripts/validate_spec.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Generated task prompts shall agree with the dispatch mode they were rendered for: in subagent mode the prompt shall not instruct the worker to run `task finish`; the host owns submission. The prompt must be internally consistent and executable exactly as written without a parent override.",
+      "testPlan": "Worker follows a subagent prompt that still contains a runnable finish command: mitigated by AC1; the regression test asserts the command's absence from worker-addressed sections.",
+      "contextPrompt": "You are implementing Task 2 for \"00190-us-301-fix-sdw-run-generated-task-promp\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: When a subagent worker writes evidence and reports, the host-submitted `task finish` shall accept and checkpoint exactly once, as today.\n- AC5: The system shall keep prompt rendering deterministic per mode, and prompt-hash pin tests shall pass with pins updated only where the ownership wording intentionally changed.\n- AC6: The system shall pass the full `npm test` suite on Node 22.\n\nArchitectural Approach:\nGenerated task prompts shall agree with the dispatch mode they were rendered for: in subagent mode the prompt shall not instruct the worker to run `task finish`; the host owns submission. The prompt must be internally consistent and executable exactly as written without a parent override.\n\nTest Plan:\nWorker follows a subagent prompt that still contains a runnable finish command: mitigated by AC1; the regression test asserts the command's absence from worker-addressed sections."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-18T08:11:42.991Z",
+      "completedAt": "2026-12-18T08:11:42.995Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-18T08:11:42.996Z",
+      "completedAt": "2026-12-18T08:11:52.439Z",
+      "output": {
+        "hasGaps": false,
+        "gaps": [],
+        "gapsResolved": [],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-run/SKILL.md",
+            "tests/sdw_run_evidence_schema.test.cjs",
+            "skills/sdw-run/scripts/implementation_runner.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "tests/sdw_run_implementation.test.cjs",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "skills/sdw-spec/scripts/validate_spec.cjs"
+          ],
+          "architecturalApproach": "Generated task prompts shall agree with the dispatch mode they were rendered for: in subagent mode the prompt shall not instruct the worker to run `task finish`; the host owns submission. The prompt must be internally consistent and executable exactly as written without a parent override.",
+          "testPlan": "Worker follows a subagent prompt that still contains a runnable finish command: mitigated by AC1; the regression test asserts the command's absence from worker-addressed sections."
+        },
+        "advisory": {
+          "signals": [
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00040-sdw-branching-strategy",
+              "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00040-sdw-branching-strategy",
+              "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-spec",
+              "path": ".sdw/specs/constitution/area-sdw-spec.md",
+              "specSlug": "00002-sdw-spec-management",
+              "snippet": "Current state sdw-spec owns the specification lifecycle: authoring, validation, registry synchronization, status transitions, import, archival, and drift repair. init bootstraps {specsDir}/index.specs.md ; list shows registered specifications with statuses and validation health; sync reconciles the registry against on-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-spec",
+              "path": ".sdw/specs/constitution/area-sdw-spec.md",
+              "specSlug": "00002-sdw-spec-management",
+              "snippet": "Prefix Feature --- --- 00002 SDW Spec Management Skill 00038 SDW Spec Drift Repair 00077 Bugfix Specification Type and Router Intent Support 00082 sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes) 00131 sdw-spec import: synthesized acceptance criteria are"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-retro",
+              "path": ".sdw/specs/constitution/area-sdw-retro.md",
+              "specSlug": "00045-sdw-retro-auto-run",
+              "snippet": "Current state sdw-retro reviews one completed sdw-run run after delivery, reporting deterministic friction signals and evidence-bound improvement candidates from run state, step artifacts, and named transcripts. When retro.enabled is true , sdw-run runs the retrospective automatically and records the outcome in state.r"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-retro",
+              "path": ".sdw/specs/constitution/area-sdw-retro.md",
+              "specSlug": "00045-sdw-retro-auto-run",
+              "snippet": "Prefix Feature --- --- 00045 Automatic Retrospective After Delivery and Operational-Slip Detection 00047 Host-Aware Session Transcript Discovery and Context Fallback for Retrospectives 00048 Transcript Signal Precision — Command Shape and Repeated Invocation Matching 00049 Agent-Agnostic Transcript Discovery — Environm"
+            }
+          ]
+        }
+      },
+      "artifact": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/00190-us-301-fix-sdw-run-generated-task-promp-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-18T08:11:52.443Z",
+      "completedAt": "2026-12-18T08:11:52.461Z",
+      "output": {
+        "complexity": {
+          "acCount": 6,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "standard",
+          "isComplex": false
+        },
+        "execMode": "sequential",
+        "taskCount": 2,
+        "totalTasks": 4,
+        "levels": [
+          [
+            "task-1-test"
+          ],
+          [
+            "task-1-impl"
+          ],
+          [
+            "task-2-test"
+          ],
+          [
+            "task-2-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": false,
+          "disjointPairs": [],
+          "overlappingPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ]
+          ]
+        },
+        "taskFileDisjointness": {
+          "disjoint": false,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ],
+            [
+              "task-1-test",
+              "task-2-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-2-test"
+            ],
+            [
+              "task-2-test",
+              "task-2-impl"
+            ]
+          ],
+          "overlappingPairs": [
+            [
+              "task-1-test",
+              "task-2-test"
+            ],
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ]
+          ]
+        },
+        "exactFileCoverage": {
+          "exactFiles": [],
+          "entries": [],
+          "uncovered": [],
+          "note": "n/a: no Exact files declared"
+        },
+        "orderedStepCoverage": [],
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00190-us-301-fix-sdw-run-generated-task-promp — Test Authoring (Core Logic & Foundation)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_run_evidence_schema.test.cjs",
+              "tests/sdw_run_implementation.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Generated task prompts shall agree with the dispatch mode they were rendered for: in subagent mode the prompt shall not instruct the worker to run `task finish`; the host owns submission. The prompt must be internally consistent and executable exactly as written without a parent override.",
+            "testPlan": "Worker follows a subagent prompt that still contains a runnable finish command: mitigated by AC1; the regression test asserts the command's absence from worker-addressed sections.",
+            "contextPrompt": "You are authoring tests for Task 1 of \"00190-us-301-fix-sdw-run-generated-task-promp\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall not instruct a subagent-mode worker to run `task finish` in its generated prompt; the prompt shall state that the parent/host submits `task finish` from the evidence path after the worker report.\n- AC2: The system shall render command-mode prompt submission instructions matching the audited command-mode contract, with the owning submitter named explicitly.\n- AC3: The system shall keep generated prompts internally consistent: the Report Contract and the terminal submission section shall name the same submitter and the same next action.\n\nArchitectural Approach:\nGenerated task prompts shall agree with the dispatch mode they were rendered for: in subagent mode the prompt shall not instruct the worker to run `task finish`; the host owns submission. The prompt must be internally consistent and executable exactly as written without a parent override.\n\nTest Plan:\nWorker follows a subagent prompt that still contains a runnable finish command: mitigated by AC1; the regression test asserts the command's absence from worker-addressed sections."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00190-us-301-fix-sdw-run-generated-task-promp — Core Logic & Foundation",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-run/SKILL.md",
+              "skills/sdw-run/scripts/implementation_runner.cjs",
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              "skills/sdw-spec/scripts/validate_spec.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Generated task prompts shall agree with the dispatch mode they were rendered for: in subagent mode the prompt shall not instruct the worker to run `task finish`; the host owns submission. The prompt must be internally consistent and executable exactly as written without a parent override.",
+            "testPlan": "Worker follows a subagent prompt that still contains a runnable finish command: mitigated by AC1; the regression test asserts the command's absence from worker-addressed sections.",
+            "contextPrompt": "You are implementing Task 1 for \"00190-us-301-fix-sdw-run-generated-task-promp\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The system shall not instruct a subagent-mode worker to run `task finish` in its generated prompt; the prompt shall state that the parent/host submits `task finish` from the evidence path after the worker report.\n- AC2: The system shall render command-mode prompt submission instructions matching the audited command-mode contract, with the owning submitter named explicitly.\n- AC3: The system shall keep generated prompts internally consistent: the Report Contract and the terminal submission section shall name the same submitter and the same next action.\n\nArchitectural Approach:\nGenerated task prompts shall agree with the dispatch mode they were rendered for: in subagent mode the prompt shall not instruct the worker to run `task finish`; the host owns submission. The prompt must be internally consistent and executable exactly as written without a parent override.\n\nTest Plan:\nWorker follows a subagent prompt that still contains a runnable finish command: mitigated by AC1; the regression test asserts the command's absence from worker-addressed sections."
+          },
+          {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00190-us-301-fix-sdw-run-generated-task-promp — Test Authoring (Workflows & Integration)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "level": 2,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_run_evidence_schema.test.cjs",
+              "tests/sdw_run_implementation.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Generated task prompts shall agree with the dispatch mode they were rendered for: in subagent mode the prompt shall not instruct the worker to run `task finish`; the host owns submission. The prompt must be internally consistent and executable exactly as written without a parent override.",
+            "testPlan": "Worker follows a subagent prompt that still contains a runnable finish command: mitigated by AC1; the regression test asserts the command's absence from worker-addressed sections.",
+            "contextPrompt": "You are authoring tests for Task 2 of \"00190-us-301-fix-sdw-run-generated-task-promp\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: When a subagent worker writes evidence and reports, the host-submitted `task finish` shall accept and checkpoint exactly once, as today.\n- AC5: The system shall keep prompt rendering deterministic per mode, and prompt-hash pin tests shall pass with pins updated only where the ownership wording intentionally changed.\n- AC6: The system shall pass the full `npm test` suite on Node 22.\n\nArchitectural Approach:\nGenerated task prompts shall agree with the dispatch mode they were rendered for: in subagent mode the prompt shall not instruct the worker to run `task finish`; the host owns submission. The prompt must be internally consistent and executable exactly as written without a parent override.\n\nTest Plan:\nWorker follows a subagent prompt that still contains a runnable finish command: mitigated by AC1; the regression test asserts the command's absence from worker-addressed sections."
+          },
+          {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00190-us-301-fix-sdw-run-generated-task-promp — Workflows & Integration",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "level": 3,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-run/SKILL.md",
+              "skills/sdw-run/scripts/implementation_runner.cjs",
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              "skills/sdw-spec/scripts/validate_spec.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Generated task prompts shall agree with the dispatch mode they were rendered for: in subagent mode the prompt shall not instruct the worker to run `task finish`; the host owns submission. The prompt must be internally consistent and executable exactly as written without a parent override.",
+            "testPlan": "Worker follows a subagent prompt that still contains a runnable finish command: mitigated by AC1; the regression test asserts the command's absence from worker-addressed sections.",
+            "contextPrompt": "You are implementing Task 2 for \"00190-us-301-fix-sdw-run-generated-task-promp\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: When a subagent worker writes evidence and reports, the host-submitted `task finish` shall accept and checkpoint exactly once, as today.\n- AC5: The system shall keep prompt rendering deterministic per mode, and prompt-hash pin tests shall pass with pins updated only where the ownership wording intentionally changed.\n- AC6: The system shall pass the full `npm test` suite on Node 22.\n\nArchitectural Approach:\nGenerated task prompts shall agree with the dispatch mode they were rendered for: in subagent mode the prompt shall not instruct the worker to run `task finish`; the host owns submission. The prompt must be internally consistent and executable exactly as written without a parent override.\n\nTest Plan:\nWorker follows a subagent prompt that still contains a runnable finish command: mitigated by AC1; the regression test asserts the command's absence from worker-addressed sections."
+          }
+        ],
+        "fallbackReason": "no-worktrees"
+      },
+      "artifact": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/00190-us-301-fix-sdw-run-generated-task-promp-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00190-us-301-fix-sdw-run-generated-task-promp — Test Authoring (Core Logic & Foundation)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_run_evidence_schema.test.cjs",
+            "tests/sdw_run_implementation.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Generated task prompts shall agree with the dispatch mode they were rendered for: in subagent mode the prompt shall not instruct the worker to run `task finish`; the host owns submission. The prompt must be internally consistent and executable exactly as written without a parent override.",
+          "testPlan": "Worker follows a subagent prompt that still contains a runnable finish command: mitigated by AC1; the regression test asserts the command's absence from worker-addressed sections.",
+          "contextPrompt": "You are authoring tests for Task 1 of \"00190-us-301-fix-sdw-run-generated-task-promp\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall not instruct a subagent-mode worker to run `task finish` in its generated prompt; the prompt shall state that the parent/host submits `task finish` from the evidence path after the worker report.\n- AC2: The system shall render command-mode prompt submission instructions matching the audited command-mode contract, with the owning submitter named explicitly.\n- AC3: The system shall keep generated prompts internally consistent: the Report Contract and the terminal submission section shall name the same submitter and the same next action.\n\nArchitectural Approach:\nGenerated task prompts shall agree with the dispatch mode they were rendered for: in subagent mode the prompt shall not instruct the worker to run `task finish`; the host owns submission. The prompt must be internally consistent and executable exactly as written without a parent override.\n\nTest Plan:\nWorker follows a subagent prompt that still contains a runnable finish command: mitigated by AC1; the regression test asserts the command's absence from worker-addressed sections."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00190-us-301-fix-sdw-run-generated-task-promp — Core Logic & Foundation",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-run/SKILL.md",
+            "skills/sdw-run/scripts/implementation_runner.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "skills/sdw-spec/scripts/validate_spec.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Generated task prompts shall agree with the dispatch mode they were rendered for: in subagent mode the prompt shall not instruct the worker to run `task finish`; the host owns submission. The prompt must be internally consistent and executable exactly as written without a parent override.",
+          "testPlan": "Worker follows a subagent prompt that still contains a runnable finish command: mitigated by AC1; the regression test asserts the command's absence from worker-addressed sections.",
+          "contextPrompt": "You are implementing Task 1 for \"00190-us-301-fix-sdw-run-generated-task-promp\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The system shall not instruct a subagent-mode worker to run `task finish` in its generated prompt; the prompt shall state that the parent/host submits `task finish` from the evidence path after the worker report.\n- AC2: The system shall render command-mode prompt submission instructions matching the audited command-mode contract, with the owning submitter named explicitly.\n- AC3: The system shall keep generated prompts internally consistent: the Report Contract and the terminal submission section shall name the same submitter and the same next action.\n\nArchitectural Approach:\nGenerated task prompts shall agree with the dispatch mode they were rendered for: in subagent mode the prompt shall not instruct the worker to run `task finish`; the host owns submission. The prompt must be internally consistent and executable exactly as written without a parent override.\n\nTest Plan:\nWorker follows a subagent prompt that still contains a runnable finish command: mitigated by AC1; the regression test asserts the command's absence from worker-addressed sections."
+        },
+        {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00190-us-301-fix-sdw-run-generated-task-promp — Test Authoring (Workflows & Integration)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "level": 2,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_run_evidence_schema.test.cjs",
+            "tests/sdw_run_implementation.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Generated task prompts shall agree with the dispatch mode they were rendered for: in subagent mode the prompt shall not instruct the worker to run `task finish`; the host owns submission. The prompt must be internally consistent and executable exactly as written without a parent override.",
+          "testPlan": "Worker follows a subagent prompt that still contains a runnable finish command: mitigated by AC1; the regression test asserts the command's absence from worker-addressed sections.",
+          "contextPrompt": "You are authoring tests for Task 2 of \"00190-us-301-fix-sdw-run-generated-task-promp\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: When a subagent worker writes evidence and reports, the host-submitted `task finish` shall accept and checkpoint exactly once, as today.\n- AC5: The system shall keep prompt rendering deterministic per mode, and prompt-hash pin tests shall pass with pins updated only where the ownership wording intentionally changed.\n- AC6: The system shall pass the full `npm test` suite on Node 22.\n\nArchitectural Approach:\nGenerated task prompts shall agree with the dispatch mode they were rendered for: in subagent mode the prompt shall not instruct the worker to run `task finish`; the host owns submission. The prompt must be internally consistent and executable exactly as written without a parent override.\n\nTest Plan:\nWorker follows a subagent prompt that still contains a runnable finish command: mitigated by AC1; the regression test asserts the command's absence from worker-addressed sections."
+        },
+        {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00190-us-301-fix-sdw-run-generated-task-promp — Workflows & Integration",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "level": 3,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-run/SKILL.md",
+            "skills/sdw-run/scripts/implementation_runner.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "skills/sdw-spec/scripts/validate_spec.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Generated task prompts shall agree with the dispatch mode they were rendered for: in subagent mode the prompt shall not instruct the worker to run `task finish`; the host owns submission. The prompt must be internally consistent and executable exactly as written without a parent override.",
+          "testPlan": "Worker follows a subagent prompt that still contains a runnable finish command: mitigated by AC1; the regression test asserts the command's absence from worker-addressed sections.",
+          "contextPrompt": "You are implementing Task 2 for \"00190-us-301-fix-sdw-run-generated-task-promp\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: When a subagent worker writes evidence and reports, the host-submitted `task finish` shall accept and checkpoint exactly once, as today.\n- AC5: The system shall keep prompt rendering deterministic per mode, and prompt-hash pin tests shall pass with pins updated only where the ownership wording intentionally changed.\n- AC6: The system shall pass the full `npm test` suite on Node 22.\n\nArchitectural Approach:\nGenerated task prompts shall agree with the dispatch mode they were rendered for: in subagent mode the prompt shall not instruct the worker to run `task finish`; the host owns submission. The prompt must be internally consistent and executable exactly as written without a parent override.\n\nTest Plan:\nWorker follows a subagent prompt that still contains a runnable finish command: mitigated by AC1; the regression test asserts the command's absence from worker-addressed sections."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-18T08:44:49.715Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00190-us-301-fix-sdw-run-generated-task-promp — Test Authoring (Core Logic & Foundation)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-18T08:11:52.467Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/hy4-flash",
+            "effort": "default",
+            "requestedEffort": "default",
+            "effectiveEffort": "default",
+            "commitSha": "391c6bf3b72842ec517bed6f05c9ce164d8477f1",
+            "checkpointTag": "sdw-checkpoint-run-1797581501853-00190-us-301-fix-sdw-run-gener-task-1-test",
+            "filesChanged": [
+              "tests/sdw_run_implementation.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "Added five failing-first black-box tests to tests/sdw_run_implementation.test.cjs that render prompts through both real call sites: subagent prompts must carry no worker-addressed runnable `task finish` and must state the parent/host submits from the evidence path after the worker report, command-mode prompts must name the owning submitter explicitly, and both modes must keep the Report Contract and terminal submission section on the same submitter and next action. Production code and pre-existing assertions are untouched; tests are red by design.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-18T08:16:58.823Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00190-us-301-fix-sdw-run-generated-task-promp — Core Logic & Foundation",
+            "status": "completed",
+            "promptPath": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-18T08:16:58.997Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/hy4-flash",
+            "effort": "default",
+            "requestedEffort": "default",
+            "effectiveEffort": "default",
+            "commitSha": "54ce7ff54a3fb8874ebbbb4807b80c4a304ea7fc",
+            "checkpointTag": "sdw-checkpoint-run-1797581501853-00190-us-301-fix-sdw-run-gener-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-run/scripts/implementation_runner.cjs",
+              "skills/sdw-run/scripts/sdw_run.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "Added an explicit dispatchMode option to renderTaskPrompt and passed it from both sdw_run.cjs render call sites: subagent prompts now tell the worker not to run `task finish` and name the parent/host as submitter after the report, command prompts name the CLI as submitter after subprocess exit, and the Report Contract next-action line uses the same owner in both modes. Invariants checked: renderTaskPrompt is the sole producer of the submission section with exactly two consumers (command dispatch line 2750, task-next/subagent dispatch line 4896); the report-contract template has one consumer; envelope finishCommand lines are host-addressed and untouched; no shared state file, checkpoint, wave-integration order, or ordering metadata was modified; legacy no-mode rendering is byte-identical (all golden hash pins pass), so the differential diff count for non-mode renders is 0 and only the intended submission section differs per mode; sdw-memory context was supplied by the dispatch, and the memo CLI was available but its remote daemon was unreachable. Known conflict: the pre-existing Spec 028 assertion at tests/sdw_run_implementation.test.cjs:155 requires the runnable `task finish --run-id` string that AC1 forbids; that stale pin is owned by task-2-test per spec step 3.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-18T08:25:14.864Z"
+          },
+          "task-2-test": {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00190-us-301-fix-sdw-run-generated-task-promp — Test Authoring (Workflows & Integration)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/task-task-2-test.prompt.md",
+            "evidencePath": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/task-task-2-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "sequence": 3,
+            "dispatchedAt": "2026-12-18T08:25:15.024Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/hy4-flash",
+            "effort": "default",
+            "requestedEffort": "default",
+            "effectiveEffort": "default",
+            "commitSha": "036ed844e9b11cfed562dd123b246f51238a9ab2",
+            "checkpointTag": "sdw-checkpoint-run-1797581501853-00190-us-301-fix-sdw-run-gener-task-2-test",
+            "filesChanged": [
+              "tests/sdw_run_implementation.test.cjs",
+              "tests/sdw_run_evidence_schema.test.cjs"
+            ],
+            "acIds": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "summary": "Updated the stale Spec 028 subagent-prompt assertion to the mode-aware host-submission contract and added AC4 (host task finish accepts and checkpoints exactly once; second submission rejected) and AC5 (per-mode byte determinism, ownership wording confined to the submission tail, no-mode golden render unchanged) coverage in the two target test files. Golden hash pins needed no reconciliation. The AC6 blocker from the out-of-fence spec 00126 assertion was resolved by host reconciliation commit f29f0c1 (`test(00190-...): update command-mode prompt assertion to mode-aware submission contract`); the final npm test on Node 22 is fully green, so AC4, AC5, and AC6 are all satisfied.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-18T08:37:56.440Z"
+          },
+          "task-2-impl": {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00190-us-301-fix-sdw-run-generated-task-promp — Workflows & Integration",
+            "status": "completed",
+            "promptPath": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/task-task-2-impl.prompt.md",
+            "evidencePath": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/task-task-2-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "sequence": 4,
+            "dispatchedAt": "2026-12-18T08:37:56.610Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/hy4-flash",
+            "effort": "default",
+            "requestedEffort": "default",
+            "effectiveEffort": "default",
+            "commitSha": "036ed844e9b11cfed562dd123b246f51238a9ab2",
+            "checkpointTag": null,
+            "filesChanged": [],
+            "acIds": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "summary": "No production change was made: the mode-aware finish-ownership renderer and both dispatchMode call sites were already in place from task-1-impl (54ce7ff), and all assigned criteria are satisfied and verified green. Invariants considered: renderTaskPrompt is the sole producer of the terminal submission section (subagent = parent submits and worker must not run finish, command = CLI accepts the evidence file, no-mode golden keeps the command-shaped section for hash pins), both sdw_run.cjs call sites pass the mode explicitly, finish-invocation order stays host-serialized with a single accepted checkpoint, legacy prompt files under .sdw/state are historical and never re-rendered, and turbo/refine/sandbox paths share the same renderer. Sibling writers checked: task-1-impl (54ce7ff), task-2-test (036ed84), and reconciliation commit f29f0c1; no other writer touches the target files and the working tree was clean. Differential/corpus check is not applicable because no inference, mapping, parsing, or classification logic changed.",
+            "evidenceStatus": "success",
+            "noChange": true,
+            "noChangeReason": "All assigned criteria are already satisfied by the baseline: task-1-impl (commit 54ce7ff) implemented mode-aware finish ownership in implementation_runner.cjs and wired dispatchMode at both sdw_run.cjs call sites, and task-2-test plus reconciliation commit f29f0c1 made the suite green. Verified on Node 22: focused suite 34/34, prompt hash pins 31/31, spec validation PASS, full npm test 2428 passed / 0 failed / 1 skipped, so inventing a token edit would add risk without satisfying any unmet criterion.",
+            "completedAt": "2026-12-18T08:42:15.723Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 153698,
+            "scope": "affected",
+            "fallbackReason": "shared-delta",
+            "selected": [],
+            "total": 164,
+            "selectorMs": 312,
+            "treeFingerprint": "71affebd8c3dbf57da5c1fa33ef2c348f0c80ba014964dc2eaffd2f0b2c7c5fb",
+            "treeHash": "6cd6b5690c87c188a58b809ae742e9b34b3813f3efcd3a76cb093453fe812b70",
+            "head": "036ed844e9b11cfed562dd123b246f51238a9ab2",
+            "recordedAt": "2026-12-18T08:44:49.708Z",
+            "gateRecordFile": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp.gate-record.json"
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00190-us-301-fix-sdw-run-generated-task-promp — Test Authoring (Core Logic & Foundation)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-18T08:11:52.467Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/hy4-flash",
+          "effort": "default",
+          "requestedEffort": "default",
+          "effectiveEffort": "default",
+          "commitSha": "391c6bf3b72842ec517bed6f05c9ce164d8477f1",
+          "checkpointTag": "sdw-checkpoint-run-1797581501853-00190-us-301-fix-sdw-run-gener-task-1-test",
+          "filesChanged": [
+            "tests/sdw_run_implementation.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "Added five failing-first black-box tests to tests/sdw_run_implementation.test.cjs that render prompts through both real call sites: subagent prompts must carry no worker-addressed runnable `task finish` and must state the parent/host submits from the evidence path after the worker report, command-mode prompts must name the owning submitter explicitly, and both modes must keep the Report Contract and terminal submission section on the same submitter and next action. Production code and pre-existing assertions are untouched; tests are red by design.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-18T08:16:58.823Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00190-us-301-fix-sdw-run-generated-task-promp — Core Logic & Foundation",
+          "status": "completed",
+          "promptPath": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-18T08:16:58.997Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/hy4-flash",
+          "effort": "default",
+          "requestedEffort": "default",
+          "effectiveEffort": "default",
+          "commitSha": "54ce7ff54a3fb8874ebbbb4807b80c4a304ea7fc",
+          "checkpointTag": "sdw-checkpoint-run-1797581501853-00190-us-301-fix-sdw-run-gener-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-run/scripts/implementation_runner.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "Added an explicit dispatchMode option to renderTaskPrompt and passed it from both sdw_run.cjs render call sites: subagent prompts now tell the worker not to run `task finish` and name the parent/host as submitter after the report, command prompts name the CLI as submitter after subprocess exit, and the Report Contract next-action line uses the same owner in both modes. Invariants checked: renderTaskPrompt is the sole producer of the submission section with exactly two consumers (command dispatch line 2750, task-next/subagent dispatch line 4896); the report-contract template has one consumer; envelope finishCommand lines are host-addressed and untouched; no shared state file, checkpoint, wave-integration order, or ordering metadata was modified; legacy no-mode rendering is byte-identical (all golden hash pins pass), so the differential diff count for non-mode renders is 0 and only the intended submission section differs per mode; sdw-memory context was supplied by the dispatch, and the memo CLI was available but its remote daemon was unreachable. Known conflict: the pre-existing Spec 028 assertion at tests/sdw_run_implementation.test.cjs:155 requires the runnable `task finish --run-id` string that AC1 forbids; that stale pin is owned by task-2-test per spec step 3.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-18T08:25:14.864Z"
+        },
+        "task-2-test": {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00190-us-301-fix-sdw-run-generated-task-promp — Test Authoring (Workflows & Integration)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/task-task-2-test.prompt.md",
+          "evidencePath": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/task-task-2-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "sequence": 3,
+          "dispatchedAt": "2026-12-18T08:25:15.024Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/hy4-flash",
+          "effort": "default",
+          "requestedEffort": "default",
+          "effectiveEffort": "default",
+          "commitSha": "036ed844e9b11cfed562dd123b246f51238a9ab2",
+          "checkpointTag": "sdw-checkpoint-run-1797581501853-00190-us-301-fix-sdw-run-gener-task-2-test",
+          "filesChanged": [
+            "tests/sdw_run_implementation.test.cjs",
+            "tests/sdw_run_evidence_schema.test.cjs"
+          ],
+          "acIds": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "summary": "Updated the stale Spec 028 subagent-prompt assertion to the mode-aware host-submission contract and added AC4 (host task finish accepts and checkpoints exactly once; second submission rejected) and AC5 (per-mode byte determinism, ownership wording confined to the submission tail, no-mode golden render unchanged) coverage in the two target test files. Golden hash pins needed no reconciliation. The AC6 blocker from the out-of-fence spec 00126 assertion was resolved by host reconciliation commit f29f0c1 (`test(00190-...): update command-mode prompt assertion to mode-aware submission contract`); the final npm test on Node 22 is fully green, so AC4, AC5, and AC6 are all satisfied.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-18T08:37:56.440Z"
+        },
+        "task-2-impl": {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00190-us-301-fix-sdw-run-generated-task-promp — Workflows & Integration",
+          "status": "completed",
+          "promptPath": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/task-task-2-impl.prompt.md",
+          "evidencePath": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/task-task-2-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "sequence": 4,
+          "dispatchedAt": "2026-12-18T08:37:56.610Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/hy4-flash",
+          "effort": "default",
+          "requestedEffort": "default",
+          "effectiveEffort": "default",
+          "commitSha": "036ed844e9b11cfed562dd123b246f51238a9ab2",
+          "checkpointTag": null,
+          "filesChanged": [],
+          "acIds": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "summary": "No production change was made: the mode-aware finish-ownership renderer and both dispatchMode call sites were already in place from task-1-impl (54ce7ff), and all assigned criteria are satisfied and verified green. Invariants considered: renderTaskPrompt is the sole producer of the terminal submission section (subagent = parent submits and worker must not run finish, command = CLI accepts the evidence file, no-mode golden keeps the command-shaped section for hash pins), both sdw_run.cjs call sites pass the mode explicitly, finish-invocation order stays host-serialized with a single accepted checkpoint, legacy prompt files under .sdw/state are historical and never re-rendered, and turbo/refine/sandbox paths share the same renderer. Sibling writers checked: task-1-impl (54ce7ff), task-2-test (036ed84), and reconciliation commit f29f0c1; no other writer touches the target files and the working tree was clean. Differential/corpus check is not applicable because no inference, mapping, parsing, or classification logic changed.",
+          "evidenceStatus": "success",
+          "noChange": true,
+          "noChangeReason": "All assigned criteria are already satisfied by the baseline: task-1-impl (commit 54ce7ff) implemented mode-aware finish ownership in implementation_runner.cjs and wired dispatchMode at both sdw_run.cjs call sites, and task-2-test plus reconciliation commit f29f0c1 made the suite green. Verified on Node 22: focused suite 34/34, prompt hash pins 31/31, spec validation PASS, full npm test 2428 passed / 0 failed / 1 skipped, so inventing a token edit would add risk without satisfying any unmet criterion.",
+          "completedAt": "2026-12-18T08:42:15.723Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 153698,
+          "scope": "affected",
+          "fallbackReason": "shared-delta",
+          "selected": [],
+          "total": 164,
+          "selectorMs": 312,
+          "treeFingerprint": "71affebd8c3dbf57da5c1fa33ef2c348f0c80ba014964dc2eaffd2f0b2c7c5fb",
+          "treeHash": "6cd6b5690c87c188a58b809ae742e9b34b3813f3efcd3a76cb093453fe812b70",
+          "head": "036ed844e9b11cfed562dd123b246f51238a9ab2",
+          "recordedAt": "2026-12-18T08:44:49.708Z",
+          "gateRecordFile": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp.gate-record.json"
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "activeTaskIds": [],
+        "sequence": 4,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {},
+          "head": "036ed844e9b11cfed562dd123b246f51238a9ab2"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-18T08:44:53.041Z",
+      "completedAt": "2026-12-18T08:47:24.810Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 9,
+        "totalAcs": 6,
+        "verifiedCount": 6,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "The system shall not instruct a subagent-mode worker to run `task finish` in its generated prompt; the prompt shall state that the parent/host submits `task finish` from the evidence path after the worker report.",
+            "evidence": "skills/sdw-run/scripts/implementation_runner.cjs:352-368 (subagent mode renders 'The parent submits `task finish` from the evidence file path after the worker reports; do not run it yourself.' and a Finish Command section with no runnable command); skills/sdw-run/scripts/sdw_run.cjs:4911 passes dispatchMode: 'subagent'; tests/sdw_run_implementation.test.cjs:960-989 assert the absence of a runnable finish command and the parent/host submitter wording"
+          },
+          {
+            "id": "AC2",
+            "text": "The system shall render command-mode prompt submission instructions matching the audited command-mode contract, with the owning submitter named explicitly.",
+            "evidence": "skills/sdw-run/scripts/implementation_runner.cjs:354-358,367-368 name the CLI as owner ('The CLI accepts the evidence file and submits the task after the subprocess exits; do not run `task finish` from the subprocess.'); skills/sdw-run/scripts/sdw_run.cjs:2759 passes dispatchMode: 'command'; the audit of the command path (skills/sdw-run/scripts/sdw_run.cjs:2789-2912) shows the CLI validates the evidence file, corroborates changes, integrates the worktree and checkpoints after executeTaskCommand returns, so subprocess submission is not load-bearing; tests/sdw_run_implementation.test.cjs:991 pins the command-mode contract"
+          },
+          {
+            "id": "AC3",
+            "text": "The system shall keep generated prompts internally consistent: the Report Contract and the terminal submission section shall name the same submitter and the same next action.",
+            "evidence": "skills/sdw-run/scripts/implementation_runner.cjs:350-361 keeps the Report Contract and the terminal submission section on one owner per mode: subagent -> parent/host ('Reply to the parent agent', 'parent submits `task finish`'), command -> CLI ('Reply to the CLI', 'CLI accepts the evidence file and submits'); tests/sdw_run_implementation.test.cjs:1007-1036 assert the shared submitter and next action in both modes"
+          },
+          {
+            "id": "AC4",
+            "text": "When a subagent worker writes evidence and reports, the host-submitted `task finish` shall accept and checkpoint exactly once, as today.",
+            "evidence": "tests/sdw_run_implementation.test.cjs:1044 exercises a subagent-dispatched task: the first host cmdTaskFinish is accepted, completes the task and creates one checkpoint tag, a second submission is rejected and leaves the checkpoint tag and completedAt unchanged; skills/sdw-run/scripts/sdw_run.cjs:5216 cmdTaskFinish is untouched by the diff (host flow unchanged); the test passes in the targeted run"
+          },
+          {
+            "id": "AC5",
+            "text": "The system shall keep prompt rendering deterministic per mode, and prompt-hash pin tests shall pass with pins updated only where the ownership wording intentionally changed.",
+            "evidence": "tests/sdw_run_evidence_schema.test.cjs:295 asserts two renders per mode are byte-identical, modes differ, the shared brief is stable, and the no-mode golden render keeps the legacy section; no prompt-hash pins were changed in the diff (tests/sdw_run_prompt_templates.test.cjs untouched and 31/31 passing)"
+          },
+          {
+            "id": "AC6",
+            "text": "The system shall pass the full `npm test` suite on Node 22.",
+            "evidence": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp.gate-record.json records gate 'test' passed at head 036ed844e9b11cfed562dd123b246f51238a9ab2 on the identical tree; the judge envelope declares this Step 4 record reusable, so the full suite was not rerun"
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          "skills/sdw-run/scripts/implementation_runner.cjs",
+          "skills/sdw-run/scripts/sdw_run.cjs",
+          "tests/sdw_run_evidence_schema.test.cjs",
+          "tests/sdw_run_implementation.test.cjs",
+          "tests/sdw_step_artifacts.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/subq-savant-1.4-free",
+          "provider": null,
+          "effort": "high",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "AC6 judged from the reusable Step 4 gate record (status passed, head 036ed84, clean tree); the full npm test suite was not rerun per the judge envelope. Targeted suites (tests/sdw_run_implementation.test.cjs, tests/sdw_run_evidence_schema.test.cjs, tests/sdw_run_prompt_templates.test.cjs) were run on Node 22 with NODE_TEST_CONTEXT unset: 65/65 pass. Command-mode ownership was audited in sdw_run.cjs: the CLI corroborates the evidence file and integrates the worktree after executeTaskCommand returns, so the CLI is the owning submitter and the prompt wording matches the contract.",
+          "diffBytes": 23243,
+          "diffTruncated": false
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 9/10). 6/6 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/implementation_runner.cjs:352-368 (subagent mode renders 'The parent submits `task finish` from the evidence file path after the worker reports; do not run it yourself.' and a Finish Command section with no runnable command); skills/sdw-run/scripts/sdw_run.cjs:4911 passes dispatchMode: 'subagent'; tests/sdw_run_implementation.test.cjs:960-989 assert the absence of a runnable finish command and the parent/host submitter wording"
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/implementation_runner.cjs:354-358,367-368 name the CLI as owner ('The CLI accepts the evidence file and submits the task after the subprocess exits; do not run `task finish` from the subprocess.'); skills/sdw-run/scripts/sdw_run.cjs:2759 passes dispatchMode: 'command'; the audit of the command path (skills/sdw-run/scripts/sdw_run.cjs:2789-2912) shows the CLI validates the evidence file, corroborates changes, integrates the worktree and checkpoints after executeTaskCommand returns, so subprocess submission is not load-bearing; tests/sdw_run_implementation.test.cjs:991 pins the command-mode contract"
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/implementation_runner.cjs:350-361 keeps the Report Contract and the terminal submission section on one owner per mode: subagent -> parent/host ('Reply to the parent agent', 'parent submits `task finish`'), command -> CLI ('Reply to the CLI', 'CLI accepts the evidence file and submits'); tests/sdw_run_implementation.test.cjs:1007-1036 assert the shared submitter and next action in both modes"
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": "tests/sdw_run_implementation.test.cjs:1044 exercises a subagent-dispatched task: the first host cmdTaskFinish is accepted, completes the task and creates one checkpoint tag, a second submission is rejected and leaves the checkpoint tag and completedAt unchanged; skills/sdw-run/scripts/sdw_run.cjs:5216 cmdTaskFinish is untouched by the diff (host flow unchanged); the test passes in the targeted run"
+            },
+            {
+              "id": "AC5",
+              "verdict": "verified",
+              "evidence": "tests/sdw_run_evidence_schema.test.cjs:295 asserts two renders per mode are byte-identical, modes differ, the shared brief is stable, and the no-mode golden render keeps the legacy section; no prompt-hash pins were changed in the diff (tests/sdw_run_prompt_templates.test.cjs untouched and 31/31 passing)"
+            },
+            {
+              "id": "AC6",
+              "verdict": "verified",
+              "evidence": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp.gate-record.json records gate 'test' passed at head 036ed844e9b11cfed562dd123b246f51238a9ab2 on the identical tree; the judge envelope declares this Step 4 record reusable, so the full suite was not rerun"
+            }
+          ],
+          "qualitativeFindings": {
+            "quality": "The mode branch is localized in renderTaskPrompt and both call sites pass the mode explicitly (implementation_runner.cjs:349-374, sdw_run.cjs:2759,4911); the finish/checkpoint path is untouched and the new AC4 test proves single acceptance with a rejected retry. Minor weaknesses: the ownership sentence is duplicated between the Report Contract tail and the Finish Command section; the command-mode Report Contract is rewritten with string .replace on template prose (implementation_runner.cjs:355-357), which would silently no-op if the template wording changes (a template parameter would be safer); and the '## Finish Command' heading is retained even where no command is addressed to the reader, though no runnable command is emitted.",
+            "simplicity": "YAGNI-compliant: one explicit option threaded through two call sites, no new abstraction, no compatibility shim; the legacy no-mode branch preserves existing golden renders byte-for-byte.",
+            "performance": "No runtime cost: pure string rendering, no extra process or I/O; the targeted suites completed in 4.6 s on Node 22."
+          },
+          "notes": "AC6 judged from the reusable Step 4 gate record (status passed, head 036ed84, clean tree); the full npm test suite was not rerun per the judge envelope. Targeted suites (tests/sdw_run_implementation.test.cjs, tests/sdw_run_evidence_schema.test.cjs, tests/sdw_run_prompt_templates.test.cjs) were run on Node 22 with NODE_TEST_CONTEXT unset: 65/65 pass. Command-mode ownership was audited in sdw_run.cjs: the CLI corroborates the evidence file and integrates the worktree after executeTaskCommand returns, so the CLI is the owning submitter and the prompt wording matches the contract."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4",
+          "AC5",
+          "AC6"
+        ],
+        "judgedAt": "2026-12-18T08:47:24.808Z"
+      },
+      "artifact": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/00190-us-301-fix-sdw-run-generated-task-promp-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-18T08:47:25.324Z",
+      "completedAt": "2026-12-18T08:47:25.643Z",
+      "output": {
+        "deliveryCommit": "8131713d3d082e734cda7b71d98c05851c8db9c3",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [],
+        "summary": "Clean review: all 6 acceptance criteria satisfied. Full npm test suite passes on Node 22 (2429 tests, 2428 pass, 1 skip, 0 fail). Mode-aware prompt rendering is deterministic per mode; subagent prompts carry no runnable task finish command and name the parent/host as submitter; command-mode prompts name the CLI as submitter and retain internal consistency between Report Contract and terminal submission section. Host-submitted task finish accepts and checkpoints exactly once. No correctness, safety, or maintainability defects found.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 1,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [],
+                "summary": "Clean review: all 6 acceptance criteria satisfied. Full npm test suite passes on Node 22 (2429 tests, 2428 pass, 1 skip, 0 fail). Mode-aware prompt rendering is deterministic per mode; subagent prompts carry no runnable task finish command and name the parent/host as submitter; command-mode prompts name the CLI as submitter and retain internal consistency between Report Contract and terminal submission section. Host-submitted task finish accepts and checkpoints exactly once. No correctness, safety, or maintainability defects found."
+              },
+              "reportFile": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/step-7-review-round-1.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-18T09:08:49.081Z",
+      "completedAt": "2026-12-18T09:08:49.239Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00190-us-301-fix-sdw-run-generated-task-promp): implement 00190-us-301-fix-sdw-run-generated-task-promp",
+        "specSlug": "00190-us-301-fix-sdw-run-generated-task-promp",
+        "head": "feature/00190-us-301-fix-sdw-run-generated-task-promp",
+        "base": "master",
+        "baseCommit": "80acb07c2884842861b37aa2a0220e34519363d8",
+        "deliveryCommit": "8131713d3d082e734cda7b71d98c05851c8db9c3",
+        "score": 10,
+        "mode": "full",
+        "completedAt": "2026-12-18T09:02:55.495Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "305",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/305",
+          "head": "feature/00190-us-301-fix-sdw-run-generated-task-promp",
+          "base": "develop",
+          "reused": false,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00190-us-301-fix-sdw-run-generated-task-promp",
+        "branchingSync": {
+          "status": "synced",
+          "reason": null,
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-18T09:08:45.918Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 305,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 7385,
+          "branchCleanup": {
+            "enabled": true,
+            "remoteDeleted": true,
+            "localDeleted": false,
+            "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00190-us-301-fix-sdw-run-generated-task-promp\nerror: branch 'feature/00190-us-301-fix-sdw-run-generated-task-promp' not found\n"
+          }
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 2,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 6312,
+            "polls": 2
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "enableParallelDAG": true,
+  "parallelDag": {
+    "enabled": true,
+    "execMode": "sequential",
+    "fallbackReason": "no-worktrees"
+  },
+  "worktreeDecision": {
+    "effective": false,
+    "source": "parallel-dag",
+    "fallbackReason": "no-worktrees"
+  },
+  "harnessReload": {
+    "previousSlug": "00189-us-300-fix-sdw-run-task-prompt-evidence",
+    "changedFiles": [
+      "skills/sdw-run/scripts/implementation_runner.cjs",
+      "skills/sdw-run/templates/evidence-notes.md"
+    ],
+    "atHead": "80acb07c2884842861b37aa2a0220e34519363d8"
+  },
+  "step2": {
+    "advisory": {
+      "signals": [
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00040-sdw-branching-strategy",
+          "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00040-sdw-branching-strategy",
+          "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-spec",
+          "path": ".sdw/specs/constitution/area-sdw-spec.md",
+          "specSlug": "00002-sdw-spec-management",
+          "snippet": "Current state sdw-spec owns the specification lifecycle: authoring, validation, registry synchronization, status transitions, import, archival, and drift repair. init bootstraps {specsDir}/index.specs.md ; list shows registered specifications with statuses and validation health; sync reconciles the registry against on-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-spec",
+          "path": ".sdw/specs/constitution/area-sdw-spec.md",
+          "specSlug": "00002-sdw-spec-management",
+          "snippet": "Prefix Feature --- --- 00002 SDW Spec Management Skill 00038 SDW Spec Drift Repair 00077 Bugfix Specification Type and Router Intent Support 00082 sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes) 00131 sdw-spec import: synthesized acceptance criteria are"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-retro",
+          "path": ".sdw/specs/constitution/area-sdw-retro.md",
+          "specSlug": "00045-sdw-retro-auto-run",
+          "snippet": "Current state sdw-retro reviews one completed sdw-run run after delivery, reporting deterministic friction signals and evidence-bound improvement candidates from run state, step artifacts, and named transcripts. When retro.enabled is true , sdw-run runs the retrospective automatically and records the outcome in state.r"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-retro",
+          "path": ".sdw/specs/constitution/area-sdw-retro.md",
+          "specSlug": "00045-sdw-retro-auto-run",
+          "snippet": "Prefix Feature --- --- 00045 Automatic Retrospective After Delivery and Operational-Slip Detection 00047 Host-Aware Session Transcript Discovery and Context Fallback for Retrospectives 00048 Transcript Signal Precision — Command Shape and Repeated Invocation Matching 00049 Agent-Agnostic Transcript Discovery — Environm"
+        }
+      ]
+    }
+  },
+  "exactFileCoverage": {
+    "exactFiles": [],
+    "entries": [],
+    "uncovered": [],
+    "note": "n/a: no Exact files declared"
+  },
+  "orderedStepCoverage": [],
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "305",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/305",
+    "head": "feature/00190-us-301-fix-sdw-run-generated-task-promp",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 305,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 7385,
+    "branchCleanup": {
+      "enabled": true,
+      "remoteDeleted": true,
+      "localDeleted": false,
+      "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00190-us-301-fix-sdw-run-generated-task-promp\nerror: branch 'feature/00190-us-301-fix-sdw-run-generated-task-promp' not found\n"
+    }
+  },
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/run-1797581501853-00190-us-301-fix-sdw-run-gener.retro.md",
+    "reportJson": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp/run-1797581501853-00190-us-301-fix-sdw-run-gener/run-1797581501853-00190-us-301-fix-sdw-run-gener.retro.json",
+    "error": null,
+    "ranAt": "2026-12-18T09:08:49.262Z"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 2,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6312,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797581501853-00190-us-301-fix-sdw-run-gener --root \"/home/jone/source/spec-driven-workflow\""
+}

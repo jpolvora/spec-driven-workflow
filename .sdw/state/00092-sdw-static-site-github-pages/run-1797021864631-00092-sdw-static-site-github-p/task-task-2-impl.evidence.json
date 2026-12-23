@@ -1,0 +1,45 @@
+{
+  "taskId": "task-2-impl",
+  "status": "success",
+  "acIds": ["AC9", "AC10", "AC11", "AC12", "AC13", "AC14", "AC15"],
+  "filesChanged": [
+    ".github/workflows/deploy-site.yml",
+    "docs/assets/js/site.js",
+    "docs/index.html",
+    "package-lock.json",
+    "package.json"
+  ],
+  "tests": [
+    {
+      "name": "syntax checks for generator and site script",
+      "command": "node --check scripts/build-site.cjs && node --check docs/assets/js/site.js",
+      "status": "passed",
+      "detail": "Both files parse under Node v22.23.5 (PATH prefixed with $HOME/.nvm/versions/node/v22.23.5/bin)."
+    },
+    {
+      "name": "generator twice, byte-identical with v0.9.0 footer stamp (AC12, AC15)",
+      "command": "node scripts/build-site.cjs (run twice, sha256sum docs/index.html between runs)",
+      "status": "passed",
+      "detail": "Both runs generated 15 skill cards across 6 groups and stamped version 0.9.0; SHA-256 of docs/index.html identical after each run: d33fe34c760553d9493e09a12cc5dd544b2772ef7c8c48cb4b12c02de4c48cc1. Footer span reads v0.9.0."
+    },
+    {
+      "name": "focused AC1-AC15 site suites",
+      "command": "node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "status": "passed",
+      "detail": "29 tests: 28 pass, 0 fail, 1 skipped. The skipped test is AC14, manual post-deploy verification only (orchestrator sets repo homepage after live deploy), not CI-assertable and not faked."
+    },
+    {
+      "name": "serve sanity: no runtime skill fetching, local assets plus Google Fonts only",
+      "command": "grep -c 'fetch(' docs/assets/js/site.js; grep -nE '<(script|link|img)[^>]*(src|href)=' docs/index.html",
+      "status": "passed",
+      "detail": "fetch( count is 0 in site.js (skill text comes only from the embedded skills-data island via textContent). Asset references are the local assets/css/style.css and assets/js/site.js plus Google Fonts (fonts.googleapis.com/fonts.gstatic.com, display=swap); canonical/llms.txt links are metadata URLs for the Pages site itself, and remaining https links are ordinary hyperlinks."
+    },
+    {
+      "name": "full suite",
+      "command": "npm test",
+      "status": "passed",
+      "detail": "813 tests: 812 pass, 0 fail, 1 skipped (the AC14 manual-only test), under Node v22.23.5. Run once before reporting per Test Discipline."
+    }
+  ],
+  "summary": "Final integration for AC9-AC15: audited the modal against the spec Notes and fixed the one real gap in docs/assets/js/site.js (explicit body scroll lock while the dialog is open, restored on close, plus a native dialog close-event listener so browser Escape still restores scroll and returns focus to the invoking View-skill button; dialog markup, embedded textContent rendering, Copy Raw, per-skill View-on-GitHub link, and search/group filtering with visible-count readout and no-results state were already correct and unchanged). Added the AC14 one-time post-deploy homepage operator comment to .github/workflows/deploy-site.yml (gh repo edit --homepage https://jpolvora.github.io/spec-driven-workflow/ after first successful deploy; not run here, orchestrator post-merge action), and bumped version 0.8.0 to 0.9.0 in package.json and both mirrored package-lock.json fields, then regenerated docs/index.html so the footer stamps v0.9.0 (only footer line changed)."
+}

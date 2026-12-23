@@ -1,0 +1,24 @@
+{
+  "runId": "run-1797970630352-00202-us-327-fix-sdw-run-dag-p",
+  "iteration": 7,
+  "modifiedFiles": [
+    "skills/sdw-run/scripts/spec_grilling.cjs",
+    "skills/sdw-run/scripts/dag_planner.cjs",
+    "tests/sdw_dag_review_fix_round9.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-709",
+    "CR-710"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node --check skills/sdw-run/scripts/spec_grilling.cjs && node --check skills/sdw-run/scripts/dag_planner.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node --test tests/sdw_dag_review_fix_round9.test.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node --test tests/sdw_dag_review_fix_round1.test.cjs tests/sdw_dag_review_fix_round2.test.cjs tests/sdw_dag_review_fix_round3.test.cjs tests/sdw_dag_review_fix_round4.test.cjs tests/sdw_dag_review_fix_round5.test.cjs tests/sdw_dag_review_fix_round6.test.cjs tests/sdw_dag_review_fix_round7.test.cjs tests/sdw_dag_review_fix_round8.test.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node --test tests/sdw_dag_exact_files_coverage.test.cjs tests/sdw_dag_micro.test.cjs tests/sdw_dag_ordered_steps.test.cjs tests/sdw_dag_spec_named_target_files.test.cjs tests/sdw_dag_target_files.test.cjs tests/sdw_dag_workflows.test.cjs tests/sdw_00169_dag_config_fixture.test.cjs tests/sdw_00166_consumers.test.cjs tests/sdw_spec_dual_layer_consumers.test.cjs tests/sdw_enable_testing_features.test.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; npm test"
+    ]
+  },
+  "summary": "Fixed CR-709 by aligning looksLikeProjectPath with the sibling candidate validators (reject interior parentheses, single/double quotes, backtick, closing brace alongside the existing angle/brace/glob/whitespace checks) and adding the missing backtick to normalizeExactFilePath so all three validators share one union character set; fixed CR-710 by recognizing `as reference only` in the before-token trailing check, the after-token adjacent check, a reference-only-scoped passive be-verb-plus-participle allowance (is/was loaded as reference only), the passive be+(for|as)+(context|reference) only check, and the clause-wide fallback, plus a sole-qualifier boundary exemption so a sentence-initial `For/As reference only, load X` keeps its qualifier in the token clause. Post-fix re-audit re-checked the producers and consumers of the delta: spec_grilling extractTargetFiles (default and includeCommandSpans), extractDeclaredNewFiles, and generateRefinementBlueprint (Step 2 blueprint); dag_planner isValidCandidatePath and normalizeExactFilePath, extractSpecNamedTargetFiles AC ingress, extractSpecReferencedTargetFiles, extractFallbackTargetFiles per-span filtering, extractOrderedStepFiles named/target files, extractExactFiles heading gate and bare-path segment regex, generateDagPlan mentioned-target scan and filterDeclaredIngress, and resolveDeclaredTargetFiles declared-new ingress, all of which delegate prose classification to isProseOnlyMentionClause with no second classifier to patch. Same-class sweep shapes considered: CR-709 interior (, ), ', \", backtick, {, }-leading, <>, *, and whitespace tokens (closing brace was leaking), bracket segments (left aligned because both sibling validators accept them and tokenizers strip leading/trailing brackets), caller-supplied blueprint targetFiles passthrough (trusted caller input, still filtered by validCandidatePaths at planner ingress), and Exact-files parenthetical symbol hints; CR-710 active Load/Consider/Treat/Use X as reference only, passive is/was/should/has-been/to-be loaded, is only loaded, loaded only, is shown/used as reference only, fronted As/For reference only with colon, comma-plus-imperative, and bare forms, mentions-comma-qualifier-before-token, shared-list Load A and B as reference only, and kept parity for Update X as/for reference only (CR-602 affirmative edit wins) and `X` is updated for context/in the guide (passive edit stays declared because the intervening-word allowance is scoped to the reference-only family); passive for-context variants (is loaded for context) were considered and left unchanged as a distinct qualifier family under the passive-edit kept precedent. Regression coverage added in tests/sdw_dag_review_fix_round9.test.cjs; verification: round 9 tests pass, prior round1-8 suites pass (42 tests), focused DAG/consumer suites pass (138 tests), and full npm test passes (2580 pass, 1 skip). Recorded a memo skip because memo is not on PATH."
+}

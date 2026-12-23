@@ -1,0 +1,29 @@
+{
+  "modifiedFiles": [
+    "skills/sdw-run/scripts/fault_injection.cjs",
+    "skills/sdw-run/references/orchestrator_protocol.md",
+    "skills/sdw-run/SKILL.md",
+    "docs/index.html",
+    "tests/sdw_fault_injection_governance.test.cjs",
+    "tests/sdw_fault_injection_workflows.test.cjs",
+    "tests/sdw_fault_injection.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001",
+    "CR-002",
+    "CR-003",
+    "CR-004",
+    "CR-005"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --version; node scripts/build-site.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --check skills/sdw-run/scripts/fault_injection.cjs && node --test tests/sdw_fault_injection.test.cjs tests/sdw_fault_injection_governance.test.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --test --test-name-pattern='CR-004|AC4|AC5' tests/sdw_fault_injection_workflows.test.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node skills/sdw-rules/scripts/sdw_rules.cjs doctor; node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --version; npm test"
+    ]
+  },
+  "summary": "CR-001 module-resolution failures in the isolated copy are now undetected (never detected) with the node_modules/.git/.sdw exclusions documented in CLI help and orchestrator_protocol.md, CR-002 moves the fault-injection bullet from Subcommands to a new Standalone Tools section naming the direct fault_injection.cjs anchor (docs/index.html island regenerated via scripts/build-site.cjs), CR-003 replaces the nested npm test in governance AC7 with the package.json scripts.test wiring assertion plus a doctor run, CR-004 makes replacement literal via a function replacer and counts overlapping anchor occurrences (idx+1), and CR-005 tightens faultEntries/summaryCounts to read only report.faults/report.summary; post-fix re-audit re-checked the neighboring writers/consumers for the delta: all faultEntries/report.summary consumers in tests/sdw_fault_injection.test.cjs and tests/sdw_fault_injection_workflows.test.cjs (including dogfood AC6 summary readers), the sole content.replace mutation site and both countOccurrences implementations (production plus the workflows dogfood sanity helper), the detected/status/summary/exit-code derivation and emitReport consumers, the sdw-rules doctor sibling AC7 test, the orchestrator_protocol.md direct-CLI anchor, FEATURES.md (already names the direct CLI, unchanged and correct), and the docs site island freshness consumers in the site tests."
+}

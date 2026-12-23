@@ -1,0 +1,61 @@
+{
+  "taskId": "task-2-test",
+  "status": "success",
+  "acIds": ["AC4"],
+  "filesChanged": [
+    "tests/sdw_scm_provider.test.cjs",
+    "tests/sdw_ship_pr.test.cjs"
+  ],
+  "exactFileWaivers": [
+    {
+      "path": "tests/sdw_ship_pr_merge_settle.test.cjs",
+      "reason": "That suite owns spec 00108 merge-settlement behavior (auto-merge, check rollup settle, awaiting_merge) and contains no 00193 already-merged observation or GitHub adapter cases. AC4 pins belong in the adapter suite (findMergedPullRequest selection/headRefOid) and the ship-pr observation suite (named consumer); task-1-test waived this same file for the same reason. No assertion there needed change."
+    }
+  ],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "memo bootstrap and targeted recall (sdw-memory)",
+      "status": "passed",
+      "command": "memo bootstrap; memo search \"findMergedPullRequest latest mergedAt headRefOid multiple merged rows\"",
+      "result": "exit 0 for both; bootstrap rendered the brief (4 active decisions, 0 active traps, truncated at 8192-byte budget); search reported 'No matching records found'. memo is on PATH, so no skip was recorded."
+    },
+    {
+      "name": "syntax check: both edited test files",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use 22; unset NODE_TEST_CONTEXT; node --check tests/sdw_scm_provider.test.cjs && node --check tests/sdw_ship_pr.test.cjs",
+      "result": "exit 0: SYNTAX_OK_NODE_v22.23.5, NODE_TEST_CONTEXT unset"
+    },
+    {
+      "name": "focused adapter tests: 00193 AC4 (TDD red)",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use 22; unset NODE_TEST_CONTEXT; node --test --test-name-pattern='00193 AC4' tests/sdw_scm_provider.test.cjs",
+      "result": "exit 1 (intended red): 4 tests, 2 pass, 2 fail. Fails: latest-merged row returns first array entry #298 instead of #306 ('298' !== '306'), in both the three-row case and the other-base/array-position case. Passing pins: legacy merged row without headRefOid maps to exactly null; no matching MERGED row returns exactly null."
+    },
+    {
+      "name": "focused consumer test: 00193 AC4 consumer (TDD red)",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use 22; unset NODE_TEST_CONTEXT; node --test --test-name-pattern='00193 AC4 consumer' tests/sdw_ship_pr.test.cjs",
+      "result": "exit 1 (intended red): 1 test, 0 pass, 1 fail. Baseline log: '[sdw-ship-pr] Pull request #298 is already MERGED (https://github.com/fake-owner/fake-repo/pull/298); reporting it without pre-PR gates or createPullRequest.' The older first row is read instead of the latest merged row, so the pre-PR gate marker never runs."
+    },
+    {
+      "name": "full tests/sdw_scm_provider.test.cjs after authoring",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use 22; unset NODE_TEST_CONTEXT; node --test tests/sdw_scm_provider.test.cjs",
+      "result": "exit 1 (intended red): 40 tests, 38 pass, 2 fail. Only failures are the two new AC4 latest-merged selection assertions; all 36 pre-existing tests and the two new exact-fallback pins pass, confirming no existing assertion was weakened."
+    },
+    {
+      "name": "full tests/sdw_ship_pr.test.cjs after authoring",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use 22; unset NODE_TEST_CONTEXT; node --test tests/sdw_ship_pr.test.cjs",
+      "result": "exit 1 (intended red): 102 tests, 101 pass, 1 fail. The only failure is the new 00193 AC4 consumer assertion; all 101 pre-existing tests including the task-1 00193 AC1/AC2/AC3/legacy/sequence tests pass."
+    },
+    {
+      "name": "AC5 gate: full npm test suite on Node 22",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use 22; unset NODE_TEST_CONTEXT; npm test",
+      "result": "exit 1 (intended red): 2460 tests, 2456 pass, 3 fail, 1 skip. The only 3 failures are the authored AC4 reds (2 adapter selection tests, 1 consumer test); no unrelated test failed. AC5 becomes green only after task-2-impl implements latest-merged selection in skills/sdw-spec/scripts/providers/github.cjs."
+    }
+  ],
+  "summary": "Authored five AC4 tests without touching production code: four in tests/sdw_scm_provider.test.cjs pinning that GitHub findMergedPullRequest selects the MERGED row with the latest mergedAt among several head/base matches and returns that row's headRefOid (plus exact-null fallback pins for legacy/no-match rows), and one in tests/sdw_ship_pr.test.cjs pinning the named consumer (the ship-pr observation block) honoring that selection. The three selection assertions are honest TDD reds against baseline (first-match instead of latest-merged); the two fallback pins pass. Existing assertions are untouched. AC5 (full npm test green) is a post-implementation gate: it is red by design here and is owned by task-2-impl; tests/sdw_ship_pr_merge_settle.test.cjs is waived because it carries no 00193 cases."
+}

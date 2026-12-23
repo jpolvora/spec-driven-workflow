@@ -1,0 +1,368 @@
+{
+  "runId": "run-1797356177251-00155-harness-autoload-refusal",
+  "specSlug": "00155-harness-autoload-refusals-doctor-warning",
+  "status": "completed",
+  "statePath": ".sdw/state/run-1797356177251-00155-harness-autoload-refusal.state.json",
+  "artifactsDir": ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal",
+  "generatedAt": "2026-12-15T18:19:20.611Z",
+  "transcriptMode": "host",
+  "inputs": [
+    ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/00155-harness-autoload-refusals-doctor-warning-step-2.md",
+    ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/00155-harness-autoload-refusals-doctor-warning-step-3.md",
+    ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/00155-harness-autoload-refusals-doctor-warning-step-5.md",
+    ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/task-task-1-test.prompt.md",
+    ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/task-task-1-test.evidence.json",
+    ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/task-task-1-impl.prompt.md",
+    ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/task-task-1-impl.evidence.json",
+    ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/task-task-2-test.prompt.md",
+    ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/task-task-2-test.evidence.json",
+    ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/task-task-2-impl.prompt.md",
+    ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/task-task-2-impl.evidence.json",
+    ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/step-5-judge.prompt.md",
+    ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/step-5-judge.verdict.json"
+  ],
+  "transcripts": [],
+  "excludedInputs": [],
+  "artifacts": [
+    {
+      "path": ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/00155-harness-autoload-refusals-doctor-warning-step-2.md",
+      "expectedBy": "steps.2.artifact",
+      "exists": true,
+      "bytes": 27568,
+      "lines": 226
+    },
+    {
+      "path": ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/00155-harness-autoload-refusals-doctor-warning-step-3.md",
+      "expectedBy": "steps.3.artifact",
+      "exists": true,
+      "bytes": 9199,
+      "lines": 86
+    },
+    {
+      "path": ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/00155-harness-autoload-refusals-doctor-warning-step-5.md",
+      "expectedBy": "steps.5.artifact",
+      "exists": true,
+      "bytes": 3295,
+      "lines": 54
+    },
+    {
+      "path": ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/task-task-1-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-1-test.promptPath",
+      "exists": true,
+      "bytes": 12786,
+      "lines": 131
+    },
+    {
+      "path": ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/task-task-1-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-1-test.evidencePath",
+      "exists": true,
+      "bytes": 4180,
+      "lines": 1
+    },
+    {
+      "path": ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/task-task-1-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-1-impl.promptPath",
+      "exists": true,
+      "bytes": 14219,
+      "lines": 150
+    },
+    {
+      "path": ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/task-task-1-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-1-impl.evidencePath",
+      "exists": true,
+      "bytes": 5565,
+      "lines": 71
+    },
+    {
+      "path": ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/task-task-2-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-2-test.promptPath",
+      "exists": true,
+      "bytes": 15134,
+      "lines": 135
+    },
+    {
+      "path": ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/task-task-2-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-2-test.evidencePath",
+      "exists": true,
+      "bytes": 2338,
+      "lines": 1
+    },
+    {
+      "path": ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/task-task-2-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-2-impl.promptPath",
+      "exists": true,
+      "bytes": 14394,
+      "lines": 150
+    },
+    {
+      "path": ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/task-task-2-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-2-impl.evidencePath",
+      "exists": true,
+      "bytes": 4510,
+      "lines": 52
+    },
+    {
+      "path": ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/step-5-judge.prompt.md",
+      "expectedBy": "steps.5.output.judgePromptPath",
+      "exists": true,
+      "bytes": 49092,
+      "lines": 796
+    },
+    {
+      "path": ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/step-5-judge.verdict.json",
+      "expectedBy": "steps.5.output.judgeVerdictPath",
+      "exists": true,
+      "bytes": 1598,
+      "lines": 1
+    }
+  ],
+  "inspection": {
+    "artifacts": [
+      {
+        "path": ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/00155-harness-autoload-refusals-doctor-warning-step-2.md",
+        "expectedBy": "steps.2.artifact",
+        "exists": true,
+        "bytes": 27568,
+        "lines": 226
+      },
+      {
+        "path": ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/00155-harness-autoload-refusals-doctor-warning-step-3.md",
+        "expectedBy": "steps.3.artifact",
+        "exists": true,
+        "bytes": 9199,
+        "lines": 86
+      },
+      {
+        "path": ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/00155-harness-autoload-refusals-doctor-warning-step-5.md",
+        "expectedBy": "steps.5.artifact",
+        "exists": true,
+        "bytes": 3295,
+        "lines": 54
+      },
+      {
+        "path": ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/task-task-1-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-1-test.promptPath",
+        "exists": true,
+        "bytes": 12786,
+        "lines": 131
+      },
+      {
+        "path": ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/task-task-1-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-1-test.evidencePath",
+        "exists": true,
+        "bytes": 4180,
+        "lines": 1
+      },
+      {
+        "path": ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/task-task-1-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-1-impl.promptPath",
+        "exists": true,
+        "bytes": 14219,
+        "lines": 150
+      },
+      {
+        "path": ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/task-task-1-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-1-impl.evidencePath",
+        "exists": true,
+        "bytes": 5565,
+        "lines": 71
+      },
+      {
+        "path": ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/task-task-2-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-2-test.promptPath",
+        "exists": true,
+        "bytes": 15134,
+        "lines": 135
+      },
+      {
+        "path": ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/task-task-2-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-2-test.evidencePath",
+        "exists": true,
+        "bytes": 2338,
+        "lines": 1
+      },
+      {
+        "path": ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/task-task-2-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-2-impl.promptPath",
+        "exists": true,
+        "bytes": 14394,
+        "lines": 150
+      },
+      {
+        "path": ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/task-task-2-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-2-impl.evidencePath",
+        "exists": true,
+        "bytes": 4510,
+        "lines": 52
+      },
+      {
+        "path": ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/step-5-judge.prompt.md",
+        "expectedBy": "steps.5.output.judgePromptPath",
+        "exists": true,
+        "bytes": 49092,
+        "lines": 796
+      },
+      {
+        "path": ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/step-5-judge.verdict.json",
+        "expectedBy": "steps.5.output.judgeVerdictPath",
+        "exists": true,
+        "bytes": 1598,
+        "lines": 1
+      }
+    ],
+    "missingArtifacts": [],
+    "excludedInputs": [],
+    "inputs": [
+      ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/00155-harness-autoload-refusals-doctor-warning-step-2.md",
+      ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/00155-harness-autoload-refusals-doctor-warning-step-3.md",
+      ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/00155-harness-autoload-refusals-doctor-warning-step-5.md",
+      ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/task-task-1-test.prompt.md",
+      ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/task-task-1-test.evidence.json",
+      ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/task-task-1-impl.prompt.md",
+      ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/task-task-1-impl.evidence.json",
+      ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/task-task-2-test.prompt.md",
+      ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/task-task-2-test.evidence.json",
+      ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/task-task-2-impl.prompt.md",
+      ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/task-task-2-impl.evidence.json",
+      ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/step-5-judge.prompt.md",
+      ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/step-5-judge.verdict.json"
+    ]
+  },
+  "signals": {
+    "runId": "run-1797356177251-00155-harness-autoload-refusal",
+    "timestamps": {
+      "createdAt": "2026-12-15T17:36:18.178Z",
+      "updatedAt": "2026-12-15T18:19:20.459Z",
+      "durationMs": 2582281,
+      "steps": [
+        {
+          "step": 1,
+          "name": "derivation",
+          "status": "skipped",
+          "startedAt": "2026-12-15T17:36:18.181Z",
+          "completedAt": "2026-12-15T17:36:18.185Z"
+        },
+        {
+          "step": 2,
+          "name": "refinement",
+          "status": "completed",
+          "startedAt": "2026-12-15T17:36:18.186Z",
+          "completedAt": "2026-12-15T17:36:18.198Z"
+        },
+        {
+          "step": 3,
+          "name": "dag_generation",
+          "status": "completed",
+          "startedAt": "2026-12-15T17:36:18.200Z",
+          "completedAt": "2026-12-15T17:36:18.216Z"
+        },
+        {
+          "step": 4,
+          "name": "implementation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-15T18:02:53.498Z"
+        },
+        {
+          "step": 5,
+          "name": "scoring",
+          "status": "completed",
+          "startedAt": "2026-12-15T18:02:56.230Z",
+          "completedAt": "2026-12-15T18:03:44.400Z"
+        },
+        {
+          "step": 6,
+          "name": "delivery_commit",
+          "status": "completed",
+          "startedAt": "2026-12-15T18:03:44.828Z",
+          "completedAt": "2026-12-15T18:03:45.170Z"
+        },
+        {
+          "step": 7,
+          "name": "code_review",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": null
+        },
+        {
+          "step": 8,
+          "name": "pr_preparation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-15T18:19:20.446Z"
+        }
+      ]
+    },
+    "retries": {
+      "scoreIterations": 2,
+      "reviewIterations": 0,
+      "reviewRounds": 2,
+      "dispatchAbandonments": 0,
+      "total": 4
+    },
+    "abandonedDispatches": [],
+    "scoreIterations": {
+      "score": 10,
+      "minScore": 9,
+      "passed": true,
+      "judgeScore": 10,
+      "iteration": 2,
+      "ref": "#steps.5.output"
+    },
+    "gateRepairs": [],
+    "reviewFindings": {
+      "total": 0,
+      "open": 0,
+      "bySeverity": {},
+      "blockingCount": 0,
+      "findings": []
+    },
+    "unresolvedThreads": {
+      "available": true,
+      "active": 0,
+      "resolved": 0,
+      "pending": []
+    },
+    "missingArtifacts": [],
+    "leftover_run": [],
+    "repeated_run_invocation": [],
+    "transcript_unreadable": []
+  },
+  "candidates": [],
+  "candidateContract": {
+    "fields": [
+      "id",
+      "title",
+      "severity",
+      "category",
+      "evidence",
+      "proposedChange"
+    ],
+    "severity": [
+      "critical",
+      "high",
+      "medium",
+      "low"
+    ],
+    "category": [
+      "memory",
+      "harness-directive",
+      "reviewer-standard",
+      "automated-check",
+      "navigation-pointer",
+      "no-op-deletion"
+    ],
+    "targetScope": [
+      "upstream",
+      "consumer"
+    ]
+  },
+  "candidateMode": null,
+  "suggestedSpecifications": [],
+  "upstreamIssues": [],
+  "warnings": [],
+  "outputs": {
+    "markdown": ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/run-1797356177251-00155-harness-autoload-refusal.retro.md",
+    "json": ".sdw/state/00155-harness-autoload-refusals-doctor-warning/run-1797356177251-00155-harness-autoload-refusal/run-1797356177251-00155-harness-autoload-refusal.retro.json"
+  }
+}

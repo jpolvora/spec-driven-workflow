@@ -1,0 +1,81 @@
+{
+  "passed": false,
+  "blockingCount": 1,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "missing-ordered-step-deliverable",
+      "file": ".sdw/specs/00175-us-265-feat-sdw-ship-pr-include-a-spec.md",
+      "line": 78,
+      "evidence": "Ordered step 5 requires updating skills/sdw-ship-pr/references/ship_protocol.md and FEATURES.md, regenerating the docs/index.html skills-data island via node scripts/build-site.cjs, and running site tests. git diff 480c5b2..96324a9 touches only .sdw/config.json, .sdw/specs/00175-us-265-feat-sdw-ship-pr-include-a-spec.md, .sdw/specs/index.specs.md, skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs and two test files; none of ship_protocol.md, FEATURES.md or docs/index.html changed. The spec frontmatter already says status: implemented (line 10) and index.specs.md:175 says completed, so the run marks an ordered step done that was never delivered. The spec Scope section (line 34) names this documentation as part of the contracted surface.",
+      "suggestedFix": "Add the Delivery summary contract to skills/sdw-ship-pr/references/ship_protocol.md and FEATURES.md, mirror the claims in docs/index.html, regenerate the skills-data island with `node scripts/build-site.cjs`, and run `node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs`.",
+      "otherLocations": [
+        "skills/sdw-ship-pr/references/ship_protocol.md:1",
+        "FEATURES.md:1",
+        "docs/index.html:1",
+        ".sdw/specs/index.specs.md:175"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "size-bound-verification-gap",
+      "file": "tests/sdw_ship_pr_delivery_summary_integration.test.cjs",
+      "line": 274,
+      "evidence": "The AC5 test asserts only content.length <= 800 and lineCount <= 12 on deliveryContent (text after the '## Delivery summary' heading). It never asserts that a non-empty, spec-derived summary survived bounding, so a heading with empty or truncated-away content passes. The rendered section title is appended at skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:488 after boundDeliverySummaryLines (:197-219) computed the 800-char bound. Probe with an oversized spec measured 798 content characters but 819 characters for the section including heading, above the AC5 800-character bound.",
+      "suggestedFix": "Measure from '## Delivery summary' to '## Commits' in the AC5 assertion, and add an assertion that the bounded content still contains goal prose (e.g. /delivery/) so an empty summary fails.",
+      "otherLocations": [
+        "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:197",
+        "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:488"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "weak-test-assertion",
+      "file": "tests/sdw_ship_pr_delivery_summary.test.cjs",
+      "line": 155,
+      "evidence": "The AC2 test asserts renderedBullets.length >= 1 && renderedBullets.length <= 5 against a fixture that supplies five bullets. A regression that renders only one bullet passes. The two doesNotMatch assertions cover only the sixth and seventh bullets, so the upper cap is pinned but the intended five bullets are not.",
+      "suggestedFix": "Change the lower bound to === 5 for this five-bullet fixture, or assert each intended bullet is individually present.",
+      "otherLocations": [
+        "tests/sdw_ship_pr_delivery_summary.test.cjs:140"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-004",
+      "defectClass": "output-formatting-defect",
+      "file": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+      "line": 129,
+      "evidence": "firstTwoSentences joins regex matches with a single space, but the second match retains its leading separator space because the lookahead (?=\\s|$) does not consume it. readSpecDeliverySummary on the real specs 00175 and 00173 returned goal text containing 'child.  Commit hashes...' and 'contract.  This split...' with two spaces. This double space is emitted in every generated PR body whose goal spans more than one sentence.",
+      "suggestedFix": "Normalize each match before joining, e.g. `sentences.slice(0, 2).map((s) => s.trim()).join(' ')`. Alternatively consume the separator in the regex: `/[^.!?]+[.!?]+\\s*|[^.!?]+$/g`.",
+      "otherLocations": [],
+      "severity": "info"
+    },
+    {
+      "id": "CR-005",
+      "defectClass": "edge-case-path-gap",
+      "file": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+      "line": 468,
+      "evidence": "buildPrBody returns early at :468-472 when both commits and files are empty, before buildDeliverySummaryLines is called at :485, so the delivery summary is omitted on that path. A probe with spec 00175 and empty commits/files produced only 'Automated delivery for specification <slug>.' plus the closing keyword and no '## Delivery summary'. AC1 requires a spec-derived summary on any body generated without an explicit body.",
+      "suggestedFix": "Build the delivery lines before the no-commits fallback and append them to the fallback body, or remove the early return so the normal renderer handles the empty case.",
+      "otherLocations": [
+        "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:485"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-006",
+      "defectClass": "truncation-semantics",
+      "file": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+      "line": 213,
+      "evidence": "boundDeliverySummaryLines truncates the longest line with truncateDeliveryLine, which cuts at the last word boundary. For an oversized single-sentence goal the rendered line ends as 'delivery delivery ... delivery…', a mid-sentence fragment, so AC2's 'goal in one or two sentences' is not preserved after bounding. The probe confirmed the rendered goal is cut mid-sentence while only the content (not the heading) is bounded.",
+      "suggestedFix": "Drop whole trailing sentences/bullets before truncating a sentence, or document that the size bound may end the goal with an ellipsis fragment.",
+      "otherLocations": [
+        "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:188"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Normal and explicit paths satisfy AC1-AC6: 14 new tests pass, absent sections omit empty headings, explicit bodies are byte-identical, a missing spec returns null without throwing, and production edits stay inside sdw_ship_pr.cjs. One blocking warning: ordered step 5 documentation (ship_protocol.md, FEATURES.md, site copy and island regen) was skipped while the spec and index were marked implemented/completed. The remaining caveats are informational: AC5's test checks only upper bounds on content without the heading, AC2's bullet assertion accepts one bullet, firstTwoSentences emits a double space between goal sentences, the no-commits fallback skips the summary, and truncation can cut the goal mid-sentence. The 2b968fa llmConfig chore was explicitly user-approved and is not a defect. Island freshness is not applicable because no island file changed."
+}

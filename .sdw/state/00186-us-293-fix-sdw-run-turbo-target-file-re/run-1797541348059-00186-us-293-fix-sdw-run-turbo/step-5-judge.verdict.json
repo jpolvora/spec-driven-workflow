@@ -1,0 +1,31 @@
+{
+  "score": 10,
+  "verdicts": [
+    {
+      "id": "AC1",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/dag_planner.cjs:455-468: the heading branch now accepts a bare root file when it exists under targetRoot, consumed by the turbo task at skills/sdw-run/scripts/sdw_run.cjs:2455. Probe with targetRoot at the repo root on a heading paragraph declaring `package.json` (`scripts`), `GLOSSARY.md`, `DEFAULT_SCHEMA.retro`, and `node --test tests/foo.test.cjs` resolved ['package.json','GLOSSARY.md']: both root files counted, the symbol token and command span excluded, and a following Validation commands section not read. tests/sdw_run_turbo.test.cjs 00186 AC1 passes (all five declared files enter task.targetFiles, the Step 3 count, and the prompt Target Files). Residual: a declared root file that does not exist under targetRoot is dropped (empty-root probe returned []), and extensionless root tokens stay excluded by normalizeExactFilePath, matching full-mode coverage."
+    },
+    {
+      "id": "AC2",
+      "verdict": "verified",
+      "evidence": "tests/sdw_run_turbo.test.cjs 00186 AC2 and AC2 sequence pass: task finish returns 0 for evidence limited to the declared write set, records a checkpoint, and stores no writeSetViolations; an undeclared src/rogue.cjs is still rejected with the task left dispatched."
+    },
+    {
+      "id": "AC3",
+      "verdict": "verified",
+      "evidence": "tests/sdw_run_turbo.test.cjs 00186 AC3 passes: a no-declaration spec resolves ['src/app.cjs'] with targetFileCount 1 and no declaredTestFiles, and today's evidence finishes. The heading loop in skills/sdw-run/scripts/dag_planner.cjs:478-486 only runs when an Exact files heading exists, and the inline branch is unchanged."
+    },
+    {
+      "id": "AC4",
+      "verdict": "verified",
+      "evidence": "tests/sdw_run_runtime.test.cjs 00186 AC4 passes: skills/sdw-batch/scripts/batch_queue.cjs:161 and skills/sdw-run/scripts/sdw_run.cjs:2455 both call dagPlanner.resolveDeclaredTargetFiles with targetRoot, and the test asserts item.modeDecision.targetFileCount equals steps[3].output.targetFileCount."
+    }
+  ],
+  "qualitativeFindings": {
+    "quality": "e35df98 adds an existence-gated root-file allowance to the heading branch, mirroring the ordered-step root-file handling, and keeps the symbol and command-span exclusions. Residual gaps: skills/sdw-run/scripts/sdw_run.cjs:859 (declaredRegressionTestFiles) and :5446 (write-set exact-file gate) still call extractExactFiles without targetRoot, so root-file existence is checked against process.cwd there; no test covers root-level declarations since e35df98 touched only dag_planner.cjs.",
+    "simplicity": "YAGNI-compliant: one small local helper in the existing function, no new abstraction, module, or configuration.",
+    "performance": "One fs.existsSync per root-like backticked token in a heading paragraph; negligible cost."
+  },
+  "notes": "Current tree is e35df98 on checkpoint cb47b0c. The Step 4 gate predates e35df98, so I ran the focused suites myself: node --test tests/sdw_run_turbo.test.cjs tests/sdw_run_runtime.test.cjs, 50/50 pass under Node 22.23.5 with NODE_TEST_CONTEXT unset. The uncommitted .sdw/config.json harness.adapter change is a host change and was ignored."
+}

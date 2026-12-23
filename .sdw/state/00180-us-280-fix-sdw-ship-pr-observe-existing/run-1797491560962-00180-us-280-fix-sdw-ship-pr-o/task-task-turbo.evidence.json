@@ -1,0 +1,50 @@
+{
+  "taskId": "task-turbo",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3"],
+  "filesChanged": [
+    "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+    "skills/sdw-ship-pr/references/ship_protocol.md",
+    "skills/sdw-spec/scripts/providers/base.cjs",
+    "skills/sdw-spec/scripts/providers/github.cjs",
+    "skills/sdw-spec/scripts/providers/ado.cjs"
+  ],
+  "acEvidence": {
+    "AC1": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs::1661 pre-gate all-states merged-PR observation and early exit; no prePr gates, no createPullRequest",
+    "AC2": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs::1713 no-PR / OPEN / CLOSED paths continue into unchanged Step 1 gates and Step 3 create-reuse",
+    "AC3": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs::1556 persistShipState shared Step 8 writer, called from the merged path at line 1708"
+  },
+  "tests": [
+    {
+      "name": "baseline focused ship suites (pre-change)",
+      "status": "passed",
+      "command": "node --test tests/sdw_ship_pr.test.cjs tests/sdw_ship_pr_merge_settle.test.cjs",
+      "result": "exit 0; 107 tests, 107 pass, 0 fail"
+    },
+    {
+      "name": "syntax checks of changed scripts",
+      "status": "passed",
+      "command": "node --check skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs && node --check skills/sdw-spec/scripts/providers/github.cjs && node --check skills/sdw-spec/scripts/providers/ado.cjs && node --check skills/sdw-spec/scripts/providers/base.cjs",
+      "result": "exit 0; SYNTAX OK"
+    },
+    {
+      "name": "00180 focused verification (AC1/AC2/AC3 + negative and dry-run cases)",
+      "status": "passed",
+      "command": "node --test /tmp/opencode/00180-verify.test.cjs",
+      "result": "exit 0; 7 tests, 7 pass, 0 fail (merged exit, no-PR gates/create, CLOSED path, OPEN reuse, Step 8 state, missing-state fail-closed, dry-run)"
+    },
+    {
+      "name": "focused ship suites (post-change)",
+      "status": "passed",
+      "command": "node --test tests/sdw_ship_pr.test.cjs tests/sdw_ship_pr_merge_settle.test.cjs",
+      "result": "exit 0; 107 tests, 107 pass, 0 fail"
+    },
+    {
+      "name": "full test suite",
+      "status": "passed",
+      "command": "npm test",
+      "result": "exit 0; 2375 tests, 2374 pass, 0 fail, 1 skipped"
+    }
+  ],
+  "summary": "Added provider-level all-states PR lookup (gh pr list --state all / az repos pr list --status all) and a pre-gate early exit in sdw-ship-pr that reports an already-MERGED PR and succeeds without running gates or createPullRequest. Reused the normal Step 8 state writer so --run-id records the merged PR identity; no-PR, OPEN, and CLOSED-unmerged paths remain unchanged, and missing run state still fails closed."
+}

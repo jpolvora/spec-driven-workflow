@@ -1,0 +1,61 @@
+{
+  "passed": false,
+  "blockingCount": 1,
+  "errorCount": 0,
+  "criticalCount": 0,
+  "warningCount": 1,
+  "suggestionCount": 1,
+  "base": "develop",
+  "baseCommit": "68a1c1f0eb1f32eb7c095ad7d093b4fda83c684d",
+  "head": "c049b919716ac9f8fb61cb4d850d3f4f9214a141",
+  "targetBranch": "feature/00092-sdw-static-site-github-pages",
+  "reviewedFiles": [
+    ".github/workflows/deploy-site.yml",
+    ".sdw/specs/00092-sdw-static-site-github-pages.md",
+    ".sdw/specs/index.specs.md",
+    "docs/.nojekyll",
+    "docs/assets/css/style.css",
+    "docs/assets/js/site.js",
+    "docs/index.html",
+    "docs/llms.txt",
+    "package-lock.json",
+    "package.json",
+    "scripts/build-site.cjs",
+    "tests/sdw_site.test.cjs",
+    "tests/sdw_site_interactions.test.cjs"
+  ],
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "unrequested-version-bump-doc-drift",
+      "file": "package.json",
+      "line": 3,
+      "evidence": "The delivery bumps the package version 0.8.0 -> 0.9.0 (package.json:3 and both package-lock.json version fields), but the specification ACs and Step 3 target files do not ask for a version change, and the spec Notes 'Release generation contract' says version bumps land through the normal release flow. README.md:591 still declares the packaging version as 0.8.0, README.md:598-599 still tag v0.8.0, and CHANGELOG.md has no 0.9.0 entry. The bump also forces docs/index.html:690 to display v0.9.0, so the new site and the documented release state disagree. AC12 only requires the footer to match package.json, which held at 0.8.0 before the bump.",
+      "suggestedFix": "Minimal surgical fix: revert the unrequested bump and regenerate the footer.\n- \"version\": \"0.9.0\",\n+ \"version\": \"0.8.0\",\nApply the same revert at package-lock.json:3 and package-lock.json:9, then run `node scripts/build-site.cjs` so docs/index.html:690 stamps v0.8.0. If 0.9.0 is intended, complete the release documentation in the same change instead: update README.md:591 and the tagging example at README.md:598-599, and add the sdw-changelog entry.",
+      "otherLocations": [
+        "package-lock.json:3",
+        "package-lock.json:9",
+        "docs/index.html:690",
+        "README.md:591",
+        "README.md:598"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "speculative-generator-fallbacks",
+      "file": "scripts/build-site.cjs",
+      "line": 154,
+      "evidence": "replaceCatalog, replaceDataIsland, and replaceFooterVersion each implement several fallback strategies beyond the single marker pair used by docs/index.html: a generic `<!-- BEGIN GENERATED: skills -->` pair, an arbitrary marker regex with a <footer>/</body> boundary scan, insertion before </body>, and append-to-end. The spec generator contract names only the three generated regions in docs/index.html. The fixture at tests/sdw_site.test.cjs:321-325 was written to exercise invented marker variants, so the tests lock in speculative behavior rather than an acceptance criterion. Non-blocking YAGNI debt.",
+      "suggestedFix": "Keep only the exact marker pairs the template uses (CATALOG_BEGIN/CATALOG_END, DATA_BEGIN/DATA_END, VERSION_BEGIN/VERSION_END plus the existing id-based span/script replacements), delete the generic-pair, marker-regex, boundary-scan, and append fallbacks in scripts/build-site.cjs:149-208, and simplify the fixture at tests/sdw_site.test.cjs:321-325 to the real markers.",
+      "otherLocations": [
+        "scripts/build-site.cjs:157",
+        "scripts/build-site.cjs:166",
+        "scripts/build-site.cjs:196",
+        "tests/sdw_site.test.cjs:321"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "AC1-AC13 and AC15 are met; AC14 remains the known manual post-deploy step and is not re-scored as a code defect (the workflow documents the one-time `gh repo edit --homepage` command). Verification on Node 22.23.5: site suites 28 pass + 1 intentional AC14 skip, full `npm test` 812 pass + 1 skip, spec authoring validation PASS with 15 ACs, generator on a temp copy is byte-identical to the committed docs/index.html and idempotent, generator fail-closed paths exit non-zero naming the skill, YAML parses, JSON-LD and skills-data JSON parse, no duplicate ids, and no debugger/TODO/secret markers. One blocking warning: the unrequested 0.8.0 -> 0.9.0 package bump leaves README.md and CHANGELOG stale while the site footer shows v0.9.0. One informational finding: speculative marker-fallback branches in the generator."
+}

@@ -1,0 +1,51 @@
+{
+  "taskId": "task-3-impl",
+  "status": "success",
+  "acIds": [
+    "AC7",
+    "AC8",
+    "AC9"
+  ],
+  "filesChanged": [
+    "skills/sdw-run/scripts/sdw_run.cjs"
+  ],
+  "tests": [
+    {
+      "name": "00161 task-3 TDD red baseline (AC7-AC9 new fixtures)",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_00161_parallel_dag_resume.test.cjs tests/sdw_00161_parallel_dag_sandbox.test.cjs tests/sdw_00161_parallel_dag_worktrees.test.cjs",
+      "result": "exit 1; tests 8, pass 3, fail 5 (expected red baseline before implementation)"
+    },
+    {
+      "name": "00161 AC7-AC9 focused fixtures plus syntax check",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --check skills/sdw-run/scripts/sdw_run.cjs && node --test tests/sdw_00161_parallel_dag_resume.test.cjs tests/sdw_00161_parallel_dag_sandbox.test.cjs tests/sdw_00161_parallel_dag_worktrees.test.cjs",
+      "result": "exit 0; tests 8, pass 8, fail 0"
+    },
+    {
+      "name": "00161 all parallel DAG fixtures (AC1-AC9)",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_00161_parallel_dag_config.test.cjs tests/sdw_00161_parallel_dag_dispatch.test.cjs tests/sdw_00161_parallel_dag_independence.test.cjs tests/sdw_00161_parallel_dag_finish.test.cjs tests/sdw_00161_parallel_dag_turbo.test.cjs tests/sdw_00161_parallel_dag_resume.test.cjs tests/sdw_00161_parallel_dag_sandbox.test.cjs tests/sdw_00161_parallel_dag_worktrees.test.cjs",
+      "result": "exit 0; tests 25, pass 25, fail 0"
+    },
+    {
+      "name": "related dispatch, DAG workflow, worktree, and config suites",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_run_dispatch.test.cjs tests/sdw_run_dispatch_envelope_visibility.test.cjs tests/sdw_run_dispatch_sandbox_root.test.cjs tests/sdw_dag_workflows.test.cjs tests/sdw_branch_worktree.test.cjs tests/sdw_config.test.cjs tests/sdw_config_defaults.test.cjs",
+      "result": "exit 0; tests 179, pass 179, fail 0"
+    },
+    {
+      "name": "related resume and sandbox suites",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_run_resume_review_pending.test.cjs tests/sdw_sandbox.test.cjs tests/sdw_batch_resume_reconcile.test.cjs",
+      "result": "exit 0; tests 126, pass 126, fail 0"
+    },
+    {
+      "name": "sdw-config check and sdw-rules doctor",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node skills/sdw-config/scripts/sdw_config.cjs check && node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0; config check Status: PASS; sdw-rules doctor passed: 15 skills verified with 0 violations"
+    }
+  ],
+  "summary": "Updated sdw_run.cjs for AC7-AC9: cmdResume re-emits every active wave envelope read-only from dispatch.activeTaskIds and honors the run's recorded enableParallelDAG snapshot; cmdRun records the parallel setting/worktree decision at creation (effective with source parallel-dag when eligible) and keeps subagent parallel worktrees alive; cmdDagPreview and dispatchNextTask resolve --sandbox to sequential with fallback reason sandbox. Invariants considered: default/absent/false enableParallelDAG stays byte-identical sequential; legacy activeTaskId migrates on read; resume never saves state; sandbox/turbo force sequential; worktree creation/binding stays in dispatchNextTask. Sibling writers/consumers checked: state_manager createRunState dispatch record, getDispatchRecord, cmdTaskNext, cmdTaskFinish, cmdTaskAbandon, cmdStatus, loadProjectConfig/applySandboxIsolation, sandbox.readMarker, implementation_runner.createTaskWorktree, dag_planner.generateDagPlan; host-applied uncommitted config/schema/spec-doc edits remain intact in the working tree for the branch. No inference/classification logic changed, so differential corpus check is not applicable (0 fixture diffs)."
+}

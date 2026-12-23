@@ -1,0 +1,34 @@
+{
+  "passed": false,
+  "blockingCount": 1,
+  "findings": [
+    {
+      "id": "CR-002",
+      "defectClass": "speculative-abstraction",
+      "file": "skills/sdw-config/scripts/sdw_config.cjs",
+      "line": 1321,
+      "evidence": "resolveTurboGuardrailLimits adds a nested alias surface that no spec AC, schema property, or doc requires: it reads source.turboGuardrailLimits and accepts nested keys acLimit/targetFileLimit as fallbacks (pick() branches at lines 1321-1331). batch_queue.cjs loadConfig (lines 83, 94-96) then re-exports the resolved object as a new turboGuardrailLimits field, and sdw_run.cjs turboGuardrailLimitsOf (lines 692-703) accepts a limits-or-config union to serve the same purpose. The undeclared nested keys bypass validateConfigSchema, which only checks top-level keys, and no test pins them. Under the strict-YAGNI rule this is speculative generality; the flat turboGuardrailMaxAcs/turboGuardrailMaxTargetFiles keys alone satisfy AC1-AC4. The zero-limit fix itself is verified correct: resolver keeps acLimit 0 without clamping, and the 134 turbo/config tests pass under Node 22.23.5.",
+      "suggestedFix": "- const nested = source.turboGuardrailLimits && typeof source.turboGuardrailLimits === 'object' && !Array.isArray(source.turboGuardrailLimits)\n-   ? source.turboGuardrailLimits\n-   : {};\n- ...nested-key fallback branches (lines 1328-1331)...\n+ // pick(key) reads only the flat top-level key, falling back to DEFAULT_CONFIG[key]\n  (and drop turboGuardrailLimits from batch_queue loadConfig and the limits-or-config union in sdw_run turboGuardrailLimitsOf)",
+      "otherLocations": [
+        "skills/sdw-batch/scripts/batch_queue.cjs:96",
+        "skills/sdw-run/scripts/sdw_run.cjs:692",
+        "skills/sdw-config/scripts/sdw_config.cjs:1330"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "duplicated-default-literal",
+      "file": "skills/sdw-run/scripts/sdw_run.cjs",
+      "line": 1142,
+      "evidence": "The degraded-branch fallback in loadProjectConfig hardcodes turboGuardrailMaxAcs: 15 and turboGuardrailMaxTargetFiles: 6, a second copy of the default that sdw_config.cjs DEFAULT_CONFIG (lines 537-538) owns. The comment at lines 1140-1141 and the test at tests/sdw_config_defaults.test.cjs pin the mirror values, so the current values agree and behavior is 15/6. This is an intentional, documented mirror, so it is informational only, but it departs from the 'no second default literal lives here' claim made at sdw_run.cjs lines 688-690 and batch_queue.cjs lines 41-43.",
+      "suggestedFix": "No change required for this spec. Optionally, when the degraded branch is next touched, drop the mirror and let the degraded path omit these keys so that resolveTurboGuardrailLimits fills defaults from DEFAULT_CONFIG.",
+      "otherLocations": [
+        "skills/sdw-config/scripts/sdw_config.cjs:537",
+        "skills/sdw-config/scripts/sdw_config.cjs:538"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Round 2 re-review: CR-001 (zero-limit test pin) is resolved. The new zero-limit tests in sdw_batch_turbo and sdw_run_turbo pin batch-auto exclusion and unforced refusal at limit 0, and the resolver keeps acLimit 0 without clamping. Node 22.23.5 run: node --test over sdw_batch_turbo, sdw_run_turbo, sdw_config, and sdw_config_defaults passes 134/134 with no failures. One warning blocks: the nested turboGuardrailLimits alias surface is unrequested by any AC and violates the strict-YAGNI rule. One info finding is non-blocking."
+}

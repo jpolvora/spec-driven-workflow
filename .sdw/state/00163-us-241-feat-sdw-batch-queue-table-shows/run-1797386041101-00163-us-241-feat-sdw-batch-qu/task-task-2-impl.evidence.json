@@ -1,0 +1,33 @@
+{
+  "taskId": "task-2-impl",
+  "status": "success",
+  "acIds": ["AC3", "AC4"],
+  "filesChanged": ["skills/sdw-batch/scripts/batch_queue.cjs"],
+  "tests": [
+    {
+      "name": "TDD red: 00163 AC3/AC4 before implementation",
+      "status": "failed",
+      "command": "node --test --test-name-pattern='00163 AC3|00163 AC4' tests/sdw_batch.test.cjs",
+      "result": "exit non-zero; 0 pass / 8 fail, all 'expected a queue Started: timing line after Status:'"
+    },
+    {
+      "name": "syntax + 00163 AC3/AC4 after implementation",
+      "status": "passed",
+      "command": "node --check skills/sdw-batch/scripts/batch_queue.cjs && node --test --test-name-pattern='00163 AC3|00163 AC4' tests/sdw_batch.test.cjs",
+      "result": "exit 0; 8 pass / 0 fail"
+    },
+    {
+      "name": "00163 all (AC1-AC4 regression)",
+      "status": "passed",
+      "command": "node --test --test-name-pattern='00163' tests/sdw_batch.test.cjs",
+      "result": "exit 0; 13 pass / 0 fail"
+    },
+    {
+      "name": "full sdw_batch test file (expected superseded pins)",
+      "status": "failed",
+      "command": "node --test tests/sdw_batch.test.cjs",
+      "result": "47 pass / 14 fail; the 14 failures are the pre-existing superseded 00146 Duration pins owned by later tasks (per dispatch baseline), not chased here"
+    }
+  ],
+  "summary": "formatStatus now renders a queue timing line after Status:: Started from manifest.startedAt (legacy fallback createdAt), Ended+fixed Elapsed for terminal completed/completed_with_errors (both exactly '-' when endedAt/start absent), or live Elapsed from injected now plus (queue running|paused|halted) for non-terminal queues; queue and item elapsed both reuse the single task-1 formatDurationMs human formatter (Ns/NmNNs/NhNNm, negative clamped to 0s). Invariants considered: renderer purity (no manifest writes, injectable now reused), legacy manifests without startedAt/endedAt, terminal vs resumable (paused/halted) statuses, clock skew. Sibling writers/consumers checked by grep: sdw_batch.cjs status case and renderQueueTable/printSummary in batch_queue.cjs are the only formatStatus callers; createManifest/executeQueue/finishFailure/resumeBatch are the timing producers and were left untouched (task-1); no other skill writes the batch manifest. No inference/mapping/parsing logic changed, so no differential corpus check applies (0 fixtures affected beyond the pinned renderer tests)."
+}

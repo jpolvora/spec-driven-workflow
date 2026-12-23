@@ -1,0 +1,39 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": ["AC1", "AC2"],
+  "filesChanged": ["skills/sdw-batch/scripts/batch_queue.cjs"],
+  "tests": [
+    {
+      "name": "00163 AC1/AC2 targeted baseline (TDD red, before implementation)",
+      "status": "failed",
+      "command": "node --test --test-name-pattern=\"00163 AC[12]\" tests/sdw_batch.test.cjs",
+      "result": "exit 1; 0 pass, 5 fail (Duration column, no injected now)"
+    },
+    {
+      "name": "00163 AC1/AC2 targeted after implementation",
+      "status": "passed",
+      "command": "node --check skills/sdw-batch/scripts/batch_queue.cjs && node --test --test-name-pattern=\"00163 AC[12]\" tests/sdw_batch.test.cjs",
+      "result": "exit 0; 5 pass, 0 fail"
+    },
+    {
+      "name": "Full sdw_batch.test.cjs file",
+      "status": "failed",
+      "command": "node --test tests/sdw_batch.test.cjs",
+      "result": "exit 1; 39 pass, 14 fail. All 14 are pre-existing 00146 Duration-column/cell pins superseded by Start/End/Elapsed, owned by later tasks' test updates (test files forbidden here); no other assertions regressed"
+    },
+    {
+      "name": "Inline formatStatus sanity (clock skew, legacy fallback, no manifest)",
+      "status": "passed",
+      "command": "node -e inline formatStatus checks with injected now before start, legacy durationMs-only item, and null manifest",
+      "result": "exit 0; skew renders 0s, legacy renders -/- /1s, no-manifest output unchanged"
+    },
+    {
+      "name": "memo recall before change",
+      "status": "passed",
+      "command": "memo bootstrap; memo search \"00163 sdw-batch queue timing duration startedAt\"",
+      "result": "memo present on PATH; bootstrap ok, search returned no matching records (no relevant trap)"
+    }
+  ],
+  "summary": "formatStatus now accepts options.now (default Date.now()) and renders Start/End/Elapsed replacing Duration: start stamp YYYY-MM-DD HH:MMZ (UTC) or -, end is the stamp or running when startedAt exists without endedAt or -, elapsed is end-start for terminal items, now-start for running items, or the durationMs fallback when no timestamps exist, formatted Ns/NmNNs/NhNNm floored and clamped at 0s; createManifest and appendFollowUpQueueEntry now persist startedAt/endedAt null fields (manifest level startedAt=now, endedAt=null in createManifest). AC3-AC7 surfaces deliberately not implemented (no queue timing header lines, no executeQueue stamping transitions, no docs/site sync); invariants checked: producers createManifest/appendFollowUpQueueEntry/saveManifest/executeQueue transitions/resumeBatch and consumers formatStatus via sdw_batch.cjs status case, renderQueueTable/printSummary, --json raw path, and retro/issue-closure readers (timing fields never select, order, or gate work; ordering stays index/currentIndex/total and discovery stays newest batch-*.json by mtime); renderer stays pure (never writes the manifest, missing/invalid timestamps render -, legacy items without fields fall back to durationMs); no inference/mapping/classification logic changed so no corpus differential applies (formatting values are pinned by the five AC1/AC2 tests and the inline sanity check)."
+}

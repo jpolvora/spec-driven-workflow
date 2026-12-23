@@ -1,0 +1,66 @@
+{
+  "score": 10,
+  "verdicts": [
+    {
+      "id": "AC1",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4217 (spawnSync stdio changed from ['ignore','pipe','pipe'] to ['ignore','pipe','inherit'], so child stderr reaches the operator terminal as produced)"
+    },
+    {
+      "id": "AC2",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4181 (delegation line announces shipPrLogPath, computed from stateManager.resolveStateDir at :4176-4179, before spawnSync at :4214)"
+    },
+    {
+      "id": "AC3",
+      "verdict": "verified",
+      "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1576-1597 (identity = runId else specSlug; logFilePath via resolveShipPrLogPath when not dryRun; both log and warn wrappers append each line through appendToLogFile; template defined at :612-616)"
+    },
+    {
+      "id": "AC4",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4213-4224 (shipStartedAt before spawn, elapsed measured after, completion line carries elapsed and `exit <status>` or `signal <signal>`)"
+    },
+    {
+      "id": "AC5",
+      "verdict": "verified",
+      "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1605-1617 (runLoggedExecutor logs finished-after or failed-after with elapsed and rethrows), routed at :1947 (test gate), :2853 (reviewFixCommand), :2857 and :2946 (review-fix test commands), :2940 (effective fix / sdw-fixer delegation)"
+    },
+    {
+      "id": "AC6",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4217 (stderr inherited) plus skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:2241, :2453, :2494 (native watch, poll sleep and checks-start progress lines all go through log, which under --json routes to console.error/stderr)"
+    },
+    {
+      "id": "AC7",
+      "verdict": "verified",
+      "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1570-1597 (baseLog/baseWarn keep --json routing to console.error; wrappers only add file appends, no stdout writes); tests/sdw_00197_ship_pr_live_progress.test.cjs:716-729 parses CLI --json stdout"
+    },
+    {
+      "id": "AC8",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4219-4230 (exit-code handling and stdout JSON parse unchanged); skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs diff only wraps logging and executor calls, report/rounds/settle code untouched; tests/sdw_00197_ship_pr_live_progress.test.cjs:732-743 asserts report core fields"
+    },
+    {
+      "id": "AC9",
+      "verdict": "verified",
+      "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1579-1588 (mkdirSync and appendFileSync inside try/catch that swallows failures; baseLog runs before the append so console routing is unchanged); tests/sdw_00197_ship_pr_live_progress.test.cjs:531-550 covers unwritable state dir"
+    },
+    {
+      "id": "AC10",
+      "verdict": "verified",
+      "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1574-1577 (logFilePath is null when dryRun or no identity, so appendToLogFile returns early at :1580)"
+    },
+    {
+      "id": "AC11",
+      "verdict": "verified",
+      "evidence": "Step 4 test gate record in the judge prompt: status passed on the identical tree, total tests 167, duration 172485 ms; full suite not rerun per the judge prompt instruction (targeted tests/sdw_00197_ship_pr_live_progress.test.cjs rerun here: 11/11 pass on Node 22)"
+    }
+  ],
+  "qualitativeFindings": {
+    "quality": "The change is coherent and minimal: OS-level stderr inheritance in sdw-run fixes live visibility without touching the synchronous stdout-JSON contract, and ship-pr keeps a single producer of progress lines by wrapping log/warn. The logged-executor helper correctly rethrows unchanged and sits inside the existing test-gate try so board rows still record failures. Gaps are in test strength rather than behaviour: the AC10 dry-run test asserts a path (ship-pr-run-dry.log) that the dry-run identity could never produce, the AC3 runId test asserts only the opening line instead of the waiting/convergence lines named in the spec, and AC5 coverage exercises only the test gate, not the three review-fix/fixer call sites.",
+    "simplicity": "YAGNI-compliant. One exported path resolver, one tee wrapper around the existing log/warn pair, and one logged-executor helper reused at five call sites; no new config keys, no async rewrite of cmdRun, no duplicate per-site logging helpers.",
+    "performance": "Negligible overhead: one mkdirSync/appendFileSync per log line, both inside try/catch, and Date.now deltas around executor calls. Inheriting stderr removes pipe buffering rather than adding cost."
+  },
+  "notes": "Judge prompt diff was truncated at 120000 bytes; criteria were judged against the same change set read from the uncapped step-5-judge-uncapped.diff.txt and the working tree. Targeted suite rerun on Node 22: 11/11 pass. Full npm test was not rerun per the Step 4 gate reuse instruction."
+}

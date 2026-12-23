@@ -1,0 +1,395 @@
+{
+  "runId": "run-1796850562291-00087-repair-skill-eval-gate",
+  "specSlug": "00087-repair-skill-eval-gate",
+  "status": "completed",
+  "statePath": ".sdw/state/run-1796850562291-00087-repair-skill-eval-gate.state.json",
+  "artifactsDir": ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate",
+  "generatedAt": "2026-12-09T21:49:30.394Z",
+  "transcriptMode": "host",
+  "inputs": [
+    ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/00087-repair-skill-eval-gate-step-2.md",
+    ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/00087-repair-skill-eval-gate-step-3.md",
+    ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/00087-repair-skill-eval-gate-step-5.md",
+    ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/task-task-1-test.prompt.md",
+    ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/task-task-1-test.evidence.json",
+    ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/task-task-1-impl.prompt.md",
+    ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/task-task-1-impl.evidence.json",
+    ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/task-task-2-test.prompt.md",
+    ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/task-task-2-test.evidence.json",
+    ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/task-task-2-impl.prompt.md",
+    ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/task-task-2-impl.evidence.json",
+    ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/step-5-judge.prompt.md",
+    ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/step-5-judge.verdict.json"
+  ],
+  "transcripts": [],
+  "excludedInputs": [],
+  "artifacts": [
+    {
+      "path": ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/00087-repair-skill-eval-gate-step-2.md",
+      "expectedBy": "steps.2.artifact",
+      "exists": true,
+      "bytes": 14060,
+      "lines": 230
+    },
+    {
+      "path": ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/00087-repair-skill-eval-gate-step-3.md",
+      "expectedBy": "steps.3.artifact",
+      "exists": true,
+      "bytes": 7842,
+      "lines": 83
+    },
+    {
+      "path": ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/00087-repair-skill-eval-gate-step-5.md",
+      "expectedBy": "steps.5.artifact",
+      "exists": true,
+      "bytes": 3758,
+      "lines": 71
+    },
+    {
+      "path": ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/task-task-1-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-1-test.promptPath",
+      "exists": true,
+      "bytes": 7154,
+      "lines": 109
+    },
+    {
+      "path": ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/task-task-1-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-1-test.evidencePath",
+      "exists": true,
+      "bytes": 2186,
+      "lines": 43
+    },
+    {
+      "path": ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/task-task-1-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-1-impl.promptPath",
+      "exists": true,
+      "bytes": 8196,
+      "lines": 126
+    },
+    {
+      "path": ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/task-task-1-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-1-impl.evidencePath",
+      "exists": true,
+      "bytes": 2238,
+      "lines": 57
+    },
+    {
+      "path": ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/task-task-2-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-2-test.promptPath",
+      "exists": true,
+      "bytes": 7454,
+      "lines": 109
+    },
+    {
+      "path": ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/task-task-2-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-2-test.evidencePath",
+      "exists": true,
+      "bytes": 1410,
+      "lines": 26
+    },
+    {
+      "path": ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/task-task-2-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-2-impl.promptPath",
+      "exists": true,
+      "bytes": 7758,
+      "lines": 125
+    },
+    {
+      "path": ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/task-task-2-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-2-impl.evidencePath",
+      "exists": true,
+      "bytes": 2374,
+      "lines": 55
+    },
+    {
+      "path": ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/step-5-judge.prompt.md",
+      "expectedBy": "steps.5.output.judgePromptPath",
+      "exists": true,
+      "bytes": 71130,
+      "lines": 1541
+    },
+    {
+      "path": ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/step-5-judge.verdict.json",
+      "expectedBy": "steps.5.output.judgeVerdictPath",
+      "exists": true,
+      "bytes": 2192,
+      "lines": 21
+    }
+  ],
+  "inspection": {
+    "artifacts": [
+      {
+        "path": ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/00087-repair-skill-eval-gate-step-2.md",
+        "expectedBy": "steps.2.artifact",
+        "exists": true,
+        "bytes": 14060,
+        "lines": 230
+      },
+      {
+        "path": ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/00087-repair-skill-eval-gate-step-3.md",
+        "expectedBy": "steps.3.artifact",
+        "exists": true,
+        "bytes": 7842,
+        "lines": 83
+      },
+      {
+        "path": ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/00087-repair-skill-eval-gate-step-5.md",
+        "expectedBy": "steps.5.artifact",
+        "exists": true,
+        "bytes": 3758,
+        "lines": 71
+      },
+      {
+        "path": ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/task-task-1-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-1-test.promptPath",
+        "exists": true,
+        "bytes": 7154,
+        "lines": 109
+      },
+      {
+        "path": ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/task-task-1-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-1-test.evidencePath",
+        "exists": true,
+        "bytes": 2186,
+        "lines": 43
+      },
+      {
+        "path": ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/task-task-1-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-1-impl.promptPath",
+        "exists": true,
+        "bytes": 8196,
+        "lines": 126
+      },
+      {
+        "path": ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/task-task-1-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-1-impl.evidencePath",
+        "exists": true,
+        "bytes": 2238,
+        "lines": 57
+      },
+      {
+        "path": ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/task-task-2-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-2-test.promptPath",
+        "exists": true,
+        "bytes": 7454,
+        "lines": 109
+      },
+      {
+        "path": ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/task-task-2-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-2-test.evidencePath",
+        "exists": true,
+        "bytes": 1410,
+        "lines": 26
+      },
+      {
+        "path": ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/task-task-2-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-2-impl.promptPath",
+        "exists": true,
+        "bytes": 7758,
+        "lines": 125
+      },
+      {
+        "path": ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/task-task-2-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-2-impl.evidencePath",
+        "exists": true,
+        "bytes": 2374,
+        "lines": 55
+      },
+      {
+        "path": ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/step-5-judge.prompt.md",
+        "expectedBy": "steps.5.output.judgePromptPath",
+        "exists": true,
+        "bytes": 71130,
+        "lines": 1541
+      },
+      {
+        "path": ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/step-5-judge.verdict.json",
+        "expectedBy": "steps.5.output.judgeVerdictPath",
+        "exists": true,
+        "bytes": 2192,
+        "lines": 21
+      }
+    ],
+    "missingArtifacts": [],
+    "excludedInputs": [],
+    "inputs": [
+      ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/00087-repair-skill-eval-gate-step-2.md",
+      ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/00087-repair-skill-eval-gate-step-3.md",
+      ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/00087-repair-skill-eval-gate-step-5.md",
+      ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/task-task-1-test.prompt.md",
+      ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/task-task-1-test.evidence.json",
+      ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/task-task-1-impl.prompt.md",
+      ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/task-task-1-impl.evidence.json",
+      ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/task-task-2-test.prompt.md",
+      ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/task-task-2-test.evidence.json",
+      ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/task-task-2-impl.prompt.md",
+      ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/task-task-2-impl.evidence.json",
+      ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/step-5-judge.prompt.md",
+      ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/step-5-judge.verdict.json"
+    ]
+  },
+  "signals": {
+    "runId": "run-1796850562291-00087-repair-skill-eval-gate",
+    "timestamps": {
+      "createdAt": "2026-12-09T21:09:22.985Z",
+      "updatedAt": "2026-12-09T21:49:30.311Z",
+      "durationMs": 2407326,
+      "steps": [
+        {
+          "step": 1,
+          "name": "derivation",
+          "status": "skipped",
+          "startedAt": "2026-12-09T21:09:22.987Z",
+          "completedAt": "2026-12-09T21:09:22.990Z"
+        },
+        {
+          "step": 2,
+          "name": "refinement",
+          "status": "completed",
+          "startedAt": "2026-12-09T21:09:22.991Z",
+          "completedAt": "2026-12-09T21:09:22.998Z"
+        },
+        {
+          "step": 3,
+          "name": "dag_generation",
+          "status": "completed",
+          "startedAt": "2026-12-09T21:09:22.999Z",
+          "completedAt": "2026-12-09T21:09:23.006Z"
+        },
+        {
+          "step": 4,
+          "name": "implementation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-09T21:29:22.095Z"
+        },
+        {
+          "step": 5,
+          "name": "scoring",
+          "status": "completed",
+          "startedAt": "2026-12-09T21:29:30.335Z",
+          "completedAt": "2026-12-09T21:31:32.440Z"
+        },
+        {
+          "step": 6,
+          "name": "delivery_commit",
+          "status": "completed",
+          "startedAt": "2026-12-09T21:31:32.595Z",
+          "completedAt": "2026-12-09T21:31:32.802Z"
+        },
+        {
+          "step": 7,
+          "name": "code_review",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": null
+        },
+        {
+          "step": 8,
+          "name": "pr_preparation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-09T21:49:28.544Z"
+        }
+      ]
+    },
+    "retries": {
+      "scoreIterations": 2,
+      "reviewIterations": 0,
+      "reviewRounds": 2,
+      "dispatchAbandonments": 0,
+      "total": 4
+    },
+    "abandonedDispatches": [],
+    "scoreIterations": {
+      "score": 10,
+      "minScore": 8,
+      "passed": true,
+      "judgeScore": 10,
+      "iteration": 2,
+      "ref": "#steps.5.output"
+    },
+    "gateRepairs": [],
+    "reviewFindings": {
+      "total": 3,
+      "open": 0,
+      "bySeverity": {
+        "info": 3
+      },
+      "blockingCount": 0,
+      "findings": [
+        {
+          "id": "CR-005",
+          "severity": "info",
+          "path": null,
+          "line": 2036,
+          "status": null,
+          "ref": "#steps.7.output.findings[0]"
+        },
+        {
+          "id": "CR-006",
+          "severity": "info",
+          "path": null,
+          "line": 11,
+          "status": null,
+          "ref": "#steps.7.output.findings[1]"
+        },
+        {
+          "id": "CR-007",
+          "severity": "info",
+          "path": null,
+          "line": 187,
+          "status": null,
+          "ref": "#steps.7.output.findings[2]"
+        }
+      ]
+    },
+    "unresolvedThreads": {
+      "available": true,
+      "active": 0,
+      "resolved": 0,
+      "pending": []
+    },
+    "missingArtifacts": [],
+    "leftover_run": [],
+    "repeated_run_invocation": [],
+    "transcript_unreadable": []
+  },
+  "candidates": [],
+  "candidateContract": {
+    "fields": [
+      "id",
+      "title",
+      "severity",
+      "category",
+      "evidence",
+      "proposedChange"
+    ],
+    "severity": [
+      "critical",
+      "high",
+      "medium",
+      "low"
+    ],
+    "category": [
+      "memory",
+      "harness-directive",
+      "reviewer-standard",
+      "automated-check",
+      "navigation-pointer",
+      "no-op-deletion"
+    ],
+    "targetScope": [
+      "upstream",
+      "consumer"
+    ]
+  },
+  "candidateMode": null,
+  "suggestedSpecifications": [],
+  "upstreamIssues": [],
+  "warnings": [],
+  "outputs": {
+    "markdown": ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate.retro.md",
+    "json": ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate.retro.json"
+  }
+}

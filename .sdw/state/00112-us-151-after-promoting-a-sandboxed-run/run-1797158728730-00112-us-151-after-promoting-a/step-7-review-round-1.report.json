@@ -1,0 +1,45 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "misleading-log-ordering",
+      "file": "skills/sdw-run/scripts/sdw_run.cjs",
+      "line": 5010,
+      "evidence": "cmdSandbox prints promoteSandbox's success message (which ends with `Clone kept at <cloneRoot>. Proposed cleanup: node ... sandbox clean --run-id <id>`, built at sandbox.cjs:1377 and sandbox.cjs:1294) immediately before writing the removal prompt. When the developer answers `y`, line 5031 then deletes the clone that the preceding line just reported as kept, so one transcript asserts both 'clone kept at <path>' and 'removed clone for run <id>', and the 'Proposed cleanup' command it prints is already satisfied.",
+      "suggestedFix": "1. In the ship-ready branch (sdw-run.cjs:5017-5035), write the removal prompt before `console.log(result.message || result.plan)` (move the message print inside the branches that follow the answer), or\n2. strip the trailing `Clone kept at ...`/`Proposed cleanup: ...` clause from the printed message when a prompt will be shown (add a `result.messageWithoutCleanup` or rebuild the summary after the answer), and\n3. reprint the final state (`Removed clone` / `Kept clone`) once, as the last line for that run.\nNo test change required; existing 00112 tests assert only the presence of the removal and follow-up lines.",
+      "otherLocations": [
+        "skills/sdw-run/scripts/sdw_run.cjs:5031",
+        "skills/sdw-run/scripts/sandbox.cjs:1294",
+        "skills/sdw-run/scripts/sandbox.cjs:1377"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "sequence-abort-without-outcome-lines",
+      "file": "skills/sdw-run/scripts/sdw_run.cjs",
+      "line": 5029,
+      "evidence": "A failing sandbox.cleanSandbox after a confirmed `y` returns 1 from inside the promote loop. In a multi-promote that discards the remaining runIds without the documented `not-attempted` outcome lines, and it prints no `Promotion outcome ... : ship-ready` line for the run that was actually promoted (the ship-ready branch never calls printOutcome). The documented stop rule (skills/sdw-run/references/orchestrator_protocol.md, Multi-promote) names only refusal, conflict, and pending-eval, so a local cleanup error silently changes the sequence contract.",
+      "suggestedFix": "1. Treat cleanup failure as non-fatal: log `[sandbox] <err.message>` to stderr, keep the clone, print the `sandbox clean --run-id <id>` follow-up, and continue the loop (record the failure and keep the final exit code non-zero only if desired).\n2. Alternatively, before `return 1`, call `printOutcome(runId, 'ship-ready', result)` and emit `printOutcome(laterRunId, 'not-attempted')` for `runIds.slice(index + 1)`, matching the refusal path.\n3. Add a regression test that forces cleanSandbox to fail (e.g. read-only clone parent) and asserts the documented outcome lines.",
+      "otherLocations": [
+        "skills/sdw-run/references/orchestrator_protocol.md:325"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "repeated-prompt-on-idempotent-promote",
+      "file": "skills/sdw-run/scripts/sandbox.cjs",
+      "line": 992,
+      "evidence": "The already-promoted short-circuit returns `{ alreadyPromoted: true, status: 'ship-ready', promoteStatus: 'ship-ready' }`. The new consumer in sdw_run.cjs:5017 keys off `promoteStatus === 'ship-ready'` only, so re-running `sandbox promote --run-id <id>` for an already ship-ready run asks the removal question again, even right after the developer explicitly declined it. The prompt is harmless (default no) but the repeat contradicts the operator's earlier answer and adds noise to idempotent re-promotes.",
+      "suggestedFix": "1. In the ship-ready branch, skip the prompt when `result.alreadyPromoted` is true and print the `sandbox clean --run-id <id>` follow-up instead.\n2. Add one assertion to the 00112 suite: a second interactive promote of an already ship-ready run does not repeat the `[y/N]` prompt (or, if the repeat is intended, document it in skills/sdw-run/SKILL.md and pin it with a test).",
+      "otherLocations": [
+        "skills/sdw-run/scripts/sdw_run.cjs:5017"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Diff matches spec 00112 AC1-AC5. Verified: prompt text and default `no` match the spec and FEATURES.md/SKILL.md wording; confirmation routes through sandbox.cleanSandbox, so metadata/report retention is identical to `sandbox clean`; non-TTY and `--unattended` contexts never read stdin and print the exact `sandbox clean --run-id <id>` follow-up; refused, conflicted, and pending-eval promotions never reach the prompt because they throw before the ship-ready branch; readStdinLine reads fd 0 byte-by-byte so piped multi-promote answers are consumed one prompt at a time. Empirical: `npm test` on Node 22 = 1183 pass / 0 fail / 1 skipped (includes 12 new 00112 tests in tests/sdw_sandbox.test.cjs, all passing), tests/sdw_site.test.cjs and tests/sdw_site_interactions.test.cjs pass, `node skills/sdw-rules/scripts/sdw_rules.cjs doctor` passes with 15 skills and 0 violations, and the docs/index.html skills-data island is byte-identical to skills/sdw-run/SKILL.md. Three non-blocking (info) findings: output claims 'Clone kept' right before deleting it, a cleanup failure aborts multi-promote without the documented outcome lines, and an already-promoted run re-prompts for removal."
+}

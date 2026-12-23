@@ -1,0 +1,59 @@
+{
+  "passed": false,
+  "blockingCount": 2,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "doc-ac-target-accepted-without-doc-maintenance-mandate",
+      "file": "skills/sdw-run/scripts/dag_planner.cjs",
+      "line": 103,
+      "evidence": "extractSpecNamedTargetFiles accepts any bare `.md` token in an acceptance criterion as a repo-root target as soon as the file exists; it never checks that the criterion mandates updating that file. The spec's own suggested fix is narrower: documentation files are planned 'when an AC mandates documentation'. Minimal repro with the real criterion text from .sdw/specs/00042-us-18-reduce-repeated-full-test-suite-r.md AC5 ('shall document ... in the `skills/sdw-run/references/orchestrator_protocol.md` Step 4 verification section and shall not duplicate it in `AGENTS.md`'), blueprint targetFiles ['skills/sdw-run/references/orchestrator_protocol.md']: generateDagPlan returns task-1 targetFiles ['skills/sdw-run/references/orchestrator_protocol.md','AGENTS.md']. The same spec's checklist line 40 ('Docs updated: `orchestrator_protocol.md` only, no duplicate in `AGENTS.md`') is contradicted, so the scope fence now authorizes editing a file the AC explicitly forbids. Against the committed corpus the same mechanism injects AGENTS.md into specs 00003, 00043, 00044, 00045 and 00050 and is indistinguishable from a legitimate doc requirement, so a worker following the fence can violate the AC unnoticed. Round 1 asked only for an existence check on the ambiguous basename; that check fixed the placeholder/nonexistent case (`SKILL.md`, `000NN-v01-slug.md`) but leaves the prohibition case open.",
+      "suggestedFix": "-        // A bare `.md` name is ambiguous: it only names a root doc when that\n-        // doc exists. New docs still arrive through the `New files` declaration.\n-        if (/^[A-Za-z0-9][A-Za-z0-9._-]*\\.md$/i.test(candidate)\n-          && fs.existsSync(path.join(targetRoot, candidate))) files.add(candidate);\n+        // A bare `.md` name is ambiguous: it names a root doc only when that doc\n+        // exists and the clause mandates updating it. A prohibition such as\n+        // \"shall not duplicate it in `AGENTS.md`\" names the file to leave alone.\n+        if (/^[A-Za-z0-9][A-Za-z0-9._-]*\\.md$/i.test(candidate)\n+          && fs.existsSync(path.join(targetRoot, candidate))\n+          && !isProhibitedByClause(ac.text, match.index)) files.add(candidate);\n+\n+/** True when the clause ending at the token negates the edit (\"not ... `AGENTS.md`\"). */\n+function isProhibitedByClause(text, tokenIndex) {\n+  const clause = text.slice(Math.max(0, text.lastIndexOf(';', tokenIndex) + 1), tokenIndex);\n+  return /\\b(not|never|avoid|without|no)\\b/i.test(clause);\n+}\n\nAdd a regression test asserting the 00042 AC5 criterion yields no AGENTS.md target.",
+      "otherLocations": [
+        "skills/sdw-run/scripts/dag_planner.cjs:198",
+        "skills/sdw-run/scripts/dag_planner.cjs:87-93",
+        "tests/sdw_dag_spec_named_target_files.test.cjs:181"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "undocumented-target-resolution-contract-change",
+      "file": "skills/sdw-run/references/orchestrator_protocol.md",
+      "line": 147,
+      "evidence": "The reference states 'Resolution order: the Step 2 blueprint `targetFiles`, an explicit `targetFiles` option, the paths the specification names in backticks plus its `New files` declaration, then a known real-file bucket'. After this change the sources are unioned, not ordered: whatever source resolves first is still unioned with every backticked slash path in the whole specification (`specGrilling.extractTargetFiles`) and with existing root `.md` files named in an AC (dag_planner.cjs:195-201). The blueprint therefore no longer bounds the fence, and the new AC-named documentation behaviour appears in no reference at all. Repository rule AGENTS.md §7 requires references to stay current when behaviour changes, and this sentence is the documented Step 3 contract that agents and the orchestrator read. Verified by reading the shipped code path generateDagPlan -> extractSpecNamedTargetFiles.",
+      "suggestedFix": "- - Resolution order: the Step 2 blueprint `targetFiles`, an explicit `targetFiles` option, the paths the specification names in backticks plus its `New files` declaration, then a known real-file bucket named by the skill it describes (`run`, `config`, `router`, `spec`).\n+ - Resolution order: the Step 2 blueprint `targetFiles`, an explicit `targetFiles` option, the paths the specification names in backticks plus its `New files` declaration, then a known real-file bucket named by the skill it describes (`run`, `config`, `router`, `spec`).\n+ - The resolved set is then unioned with every backticked path the specification text names and with a repo-root `*.md` file an acceptance criterion names and that already exists, so an explicitly named production or documentation file is never missing from the fence.",
+      "otherLocations": [
+        "skills/sdw-run/scripts/dag_planner.cjs:195-201"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "documentation-union-inflates-unit-count-to-cap-refusal",
+      "file": "skills/sdw-run/scripts/dag_planner.cjs",
+      "line": 200,
+      "evidence": "The union runs before the complexity decomposition, so documentation targets count as production files toward the spec 00097 cap of five execution units (dag_planner.cjs:254-276). With the real pipeline (blueprint = specGrilling.generateRefinementBlueprint, segregateTests: false) committed spec .sdw/specs/00070-rename-sdw-orch-to-sdw-run.md changes from plannable to refused: blueprint carries 16 paths, the union adds the four root docs its AC14 mandates (`AGENTS.md`, `README.md`, `FEATURES.md`, `GLOSSARY.md`), production files go 13 -> 17, units go ceil(13/3)=5 -> ceil(17/3)=6, and generateDagPlan returns refused=true reason=cap-exceeded 'tasks-needed=6 cap=5: decomposition exceeds the cap of five execution units; split the specification'. The other documented targets in that spec are legitimate, so the refusal is the interaction of an intended doc fix with an intended cap, not a code error, but Step 3 now hard-stops a specification it planned before this change and nothing in the spec or the reference records that consequence. Reproduction: node -e with generateRefinementBlueprint + generateDagPlan over that file.",
+      "suggestedFix": "- (no code change required) Record the interaction in `orchestrator_protocol.md` Target-File Resolution: documentation targets join the same production-file budget, so a documentation-heavy specification can reach the five-unit cap and be refused with a split proposal.",
+      "otherLocations": [
+        "skills/sdw-run/scripts/dag_planner.cjs:243-244",
+        "skills/sdw-run/scripts/dag_planner.cjs:252-277",
+        "skills/sdw-run/references/orchestrator_protocol.md:147"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-004",
+      "defectClass": "missing-negative-test-for-prohibited-doc-token",
+      "file": "tests/sdw_dag_spec_named_target_files.test.cjs",
+      "line": 181,
+      "evidence": "The added negative test only proves that a nonexistent or placeholder basename is not fenced (`SKILL.md`, `000NN-v01-slug.md`). No test exercises an existing root doc named inside a prohibiting clause, which is exactly the case the heuristic now accepts and the only introduced failure mode that survives the round-1 fix. The suite is therefore green (1011 pass / 1 skipped under Node 22) while CR-001 reproduces. The documentation tests also never assert the negative side of the mandate rule (an AC that mentions an existing root doc without requiring an update must not add it), so the test name 'documentation files named by a doc AC' overstates what is verified.",
+      "suggestedFix": "+test('AC1 negative: a prohibited root doc named by an AC is not fenced', () => {\n+  const content = buildSpec([\n+    '- AC1: The system shall add `fetchGroupParticipants` in `chatbots/evolutionService.js`.',\n+    '- AC2: The system shall document the rule in the `skills/sdw-run/references/orchestrator_protocol.md` section and shall not duplicate it in `AGENTS.md`.'\n+  ]);\n+  const plan = dagPlanner.generateDagPlan(content, {\n+    slug: SLUG,\n+    blueprint: { targetFiles: ['skills/sdw-run/references/orchestrator_protocol.md'] },\n+    targetRoot: REPO_ROOT,\n+    segregateTests: false\n+  });\n+  const files = implTargetFiles(plan);\n+  assert.ok(!files.includes('AGENTS.md'), 'prohibited root doc is not a target');\n+});",
+      "otherLocations": [
+        "tests/sdw_dag_spec_named_target_files.test.cjs:160"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Round-1 fixes are in place and verified: the bare `.md` candidate is existence-checked (placeholders and nonexistent basenames no longer enter the fence) and the matching negative test exists; all 7 new tests pass, the full suite passes (1011 pass / 1 skipped under Node 22), and .sdw/specs/00084... validates (PASS) with spec status `implemented` matching index row `completed`. The change still ships two blocking defects. CR-001: AC-named documentation targets are accepted on file existence alone, so an AC that forbids touching a root doc ('shall not duplicate it in `AGENTS.md`', spec 00042 AC5, reproduced minimally) puts that doc in the task fence, contradicting the spec and the narrower 'when an AC mandates documentation' intent. CR-002: the documented Step 3 resolution order in orchestrator_protocol.md:147 was not updated, and the union plus the new doc-AC behaviour are undocumented contract changes (repo rule §7). Two non-blocking findings: the documentation union counts toward the five-unit cap and flips spec 00070 from plannable to `cap-exceeded` (production files 13 -> 17, units 5 -> 6), and the test suite has no negative coverage for a prohibited doc token or for a doc mention without an update mandate. Scope, style, and dependency rules hold (CommonJS, Node standard library only, no new dependency, no unrelated files touched)."
+}

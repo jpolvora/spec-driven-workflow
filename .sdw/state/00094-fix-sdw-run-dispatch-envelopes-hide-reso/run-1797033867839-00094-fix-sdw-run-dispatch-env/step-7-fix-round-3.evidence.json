@@ -1,0 +1,105 @@
+{
+  "runId": "run-1797033867839-00094-fix-sdw-run-dispatch-env",
+  "spec": "00094-fix-sdw-run-dispatch-envelopes-hide-reso",
+  "step": "7",
+  "role": "review_fixer",
+  "round": 3,
+  "status": "completed",
+  "filesChanged": [
+    "skills/sdw-run/scripts/sdw_run.cjs",
+    "tests/sdw_run_dispatch_envelope_visibility.test.cjs"
+  ],
+  "findings": [
+    {
+      "id": "CR-001",
+      "severity": "warning",
+      "title": "out-of-scope-resolution-change",
+      "outcome": "fixed",
+      "files": ["skills/sdw-run/scripts/sdw_run.cjs", "tests/sdw_run_dispatch_envelope_visibility.test.cjs"],
+      "summary": "Removed the bare `task-<n>` id-shape clause from dispatch role inference at both dispatch sites (dispatchNextTask and the resume redispatch in cmdResume), replacing the duplicated inline expressions with one shared inferTaskRoleFromId helper that only maps legacy `-impl`/`-test` suffixes (and explicit ready.role/activeRecord.role/activeTask.role still win). Bare non-segregated planner tasks therefore resolve with role undefined again, so formatDispatch yields the pre-spec already-resolved default (flash/low) instead of the `implement` llmConfig role, restoring the spec boundary that llmConfig resolution is unchanged. AC1 and resume tests now assert the already-resolved flash/low for bare task-1 (their configs still set implement impl-model-94x/high, so reintroducing the inference would fail them); explicit-role implement surfacing remains covered by the AC2/AC3 dispatchDirect tests and the new on-disk AC2 test."
+    },
+    {
+      "id": "CR-002",
+      "severity": "info",
+      "title": "duplicated-sandbox-root-path",
+      "outcome": "fixed",
+      "files": ["skills/sdw-run/scripts/sdw_run.cjs"],
+      "summary": "Resume envelope finishCommand now appends followUpRootFlag(targetRoot) (the sdw_run wrapper delegating to harness_adapters.followUpRootFlag) instead of its inline second sandbox.readMarker(targetRoot) check with normalizePath; the evidence-path quoting readMarker check is unchanged, matching the suggested fix."
+    },
+    {
+      "id": "CR-003",
+      "severity": "info",
+      "title": "acceptance-test-coverage-gap",
+      "outcome": "fixed",
+      "files": ["tests/sdw_run_dispatch_envelope_visibility.test.cjs"],
+      "summary": "Added an AC2 on-disk persistence test in the permitted visibility suite: it writes a run state with an explicit task-1-impl (role implementation), drives the real sdwRun.cmdTaskNext (which saves via stateManager.saveRunState), then reloads with stateManager.loadRunState(ws.tmpDir, 'run-94-ac2') and asserts the persisted record carries harnessAdapter 'generic', model 'impl-model-94x', and effort 'high'. Adapted the reviewer's AC7-fixture snippet to this suite's fixtures/values because tests/sdw_run_dispatch_sandbox_root.test.cjs is outside this round's permitted target files."
+    }
+  ],
+  "tests": [
+    {
+      "name": "syntax check for edited production script",
+      "status": "passed",
+      "command": "node --check skills/sdw-run/scripts/sdw_run.cjs",
+      "result": "exit 0 (SYNTAX_OK), node v22.23.5"
+    },
+    {
+      "name": "syntax check for edited test file",
+      "status": "passed",
+      "command": "node --check tests/sdw_run_dispatch_envelope_visibility.test.cjs",
+      "result": "exit 0 (TEST_SYNTAX_OK)"
+    },
+    {
+      "name": "spec 00094 dispatch envelope visibility suite (CR-001 AC1/resume flash/low expectations, CR-003 on-disk AC2 persistence)",
+      "status": "passed",
+      "command": "node --test tests/sdw_run_dispatch_envelope_visibility.test.cjs",
+      "result": "9 tests passed, 0 failed (was 8; +1 new on-disk persistence test)"
+    },
+    {
+      "name": "spec 00094 sandbox-root dispatch suite (CR-002 followUpRootFlag delegation)",
+      "status": "passed",
+      "command": "node --test tests/sdw_run_dispatch_sandbox_root.test.cjs",
+      "result": "15 tests passed, 0 failed"
+    },
+    {
+      "name": "dispatch and harness adapter suites",
+      "status": "passed",
+      "command": "node --test tests/sdw_run_dispatch.test.cjs tests/sdw_harness_adapters.test.cjs",
+      "result": "42 tests passed, 0 failed"
+    },
+    {
+      "name": "full test suite",
+      "status": "passed",
+      "command": "npm test",
+      "result": "837 tests: 836 passed, 1 skipped, 0 failed, exit 0"
+    }
+  ],
+  "verification": {
+    "passed": true,
+    "status": "passed",
+    "exitCode": 0,
+    "commands": [
+      {
+        "command": "node --test tests/sdw_run_dispatch_envelope_visibility.test.cjs",
+        "exitCode": 0,
+        "result": "9 tests passed, 0 failed"
+      },
+      {
+        "command": "node --test tests/sdw_run_dispatch_sandbox_root.test.cjs",
+        "exitCode": 0,
+        "result": "15 tests passed, 0 failed"
+      },
+      {
+        "command": "node --test tests/sdw_run_dispatch.test.cjs tests/sdw_harness_adapters.test.cjs",
+        "exitCode": 0,
+        "result": "42 tests passed, 0 failed"
+      },
+      {
+        "command": "npm test",
+        "exitCode": 0,
+        "result": "837 tests: 836 passed, 1 skipped, 0 failed"
+      }
+    ]
+  },
+  "blockers": [],
+  "notes": "Only permitted target files edited (skills/sdw-run/scripts/sdw_run.cjs, tests/sdw_run_dispatch_envelope_visibility.test.cjs); dag_planner.cjs, harness_adapters.cjs, and the spec file needed no change. No git commit/push/branch/checkout/tag was run, and the review fix-finish command was not run; the orchestrator submits it. All node/npm commands ran with Node v22.23.5 via PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH from /home/jone/source/spec-driven-workflow."
+}

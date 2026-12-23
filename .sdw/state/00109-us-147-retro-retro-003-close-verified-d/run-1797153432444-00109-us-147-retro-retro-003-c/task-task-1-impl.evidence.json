@@ -1,0 +1,65 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": [
+    "AC1"
+  ],
+  "filesChanged": [
+    "skills/sdw-spec/scripts/providers/base.cjs",
+    "skills/sdw-spec/scripts/providers/github.cjs",
+    "skills/sdw-spec/scripts/providers/ado.cjs",
+    "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+    "skills/sdw-batch/scripts/batch_queue.cjs"
+  ],
+  "tests": [
+    {
+      "name": "red-phase focused close-delivered suite before implementation",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --test tests/sdw_close_delivered_issues.test.cjs",
+      "result": "0 pass / 16 fail (expected red: no closeIssue, no issueClosure)"
+    },
+    {
+      "name": "provider closeIssue tests",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --test --test-name-pattern=\"closeIssue\" tests/sdw_close_delivered_issues.test.cjs",
+      "result": "4 pass / 0 fail"
+    },
+    {
+      "name": "focused close-delivered suite after ship-pr, before batch",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --test tests/sdw_close_delivered_issues.test.cjs",
+      "result": "14 pass / 2 fail (the two sdw-batch reconciliation cases, implemented next)"
+    },
+    {
+      "name": "syntax checks plus focused close-delivered suite",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --check skills/sdw-batch/scripts/batch_queue.cjs && node --check skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs && node --check skills/sdw-spec/scripts/providers/base.cjs && node --check skills/sdw-spec/scripts/providers/github.cjs && node --check skills/sdw-spec/scripts/providers/ado.cjs && node --test tests/sdw_close_delivered_issues.test.cjs",
+      "result": "16 pass / 0 fail"
+    },
+    {
+      "name": "neighbouring merge-settle and batch awaiting-merge suites",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --test tests/sdw_ship_pr_merge_settle.test.cjs tests/sdw_batch_awaiting_merge.test.cjs",
+      "result": "32 pass / 0 fail"
+    },
+    {
+      "name": "ship-pr and spec provider suites",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --test tests/sdw_ship_pr.test.cjs tests/sdw_spec.test.cjs",
+      "result": "98 pass / 0 fail"
+    },
+    {
+      "name": "differential corpus: ship resolveIssueLink vs batch frontmatter parsing over in-repo specs",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node -e \"<compare resolveIssueLink vs sourceIssue/id/provider parse for every .sdw/specs/*.md>\"",
+      "result": "checked=103 diffs=0"
+    },
+    {
+      "name": "full test suite",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; npm test",
+      "result": "1144 pass / 0 fail / 1 skipped (1145 tests)"
+    }
+  ],
+  "summary": "AC1 implemented: SCM base contract gains validated closeIssue (GitHub gh issue close with optional --repo/comment, Azure az boards work-item update --state Closed with discussion comment; dry-run never executes; validation rejects missing/non-numeric issueId, malformed repo, blank comment before any CLI call; CLI failures surface via cliFailure; base throws 'closeIssue must be implemented by provider.'). sdw-ship-pr records report.issueClosure (and Step 8 output) after Step 4.6 using only already-observed MERGED facts (own --merge observation or sync observer for a later maintainer merge): closed/already_closed with reason null, skipped with exact reasons (specification has no tracker-backed source issue / dry-run / pull request not observed as MERGED), missing/failed named without rewriting delivered status; fetch-before-close prevents duplicate closes, legacy specs close via persisted id with no invented --repo. sdw-batch awaiting-merge reconciliation records the same shape on the manifest item (skipped while open; closed via synchronous gh/az on MERGED after the work-branch sync gate), resolving the tracker link from run/item issueLink with spec-frontmatter fallback. Invariants considered: closure only on observed MERGED (never on accepted merge command), exactly-once/idempotent retry semantics, no tracker mutation on dry-run/not-merged/local, delivery success never rewritten by closure failure, legacy id-only specs, cross-repo sourceRepo, provider label normalization (github/gh, ado/azure-devops/az), ordering after merge observation and batch sync gate before persistence/completion. Sibling writers checked by grep: sdw-ship-pr is the sole writer of report.issueClosure and Step 8 issueClosure; batch_queue is the sole writer of manifest item.issueClosure; GitHub/Azure providers are the sole closeIssue implementers over the base stub; resolveIssueLink producers/consumers (PR body closing keyword, closing-reference gate) unchanged. Differential corpus diff count: 0 (103 in-repo specs checked, ship vs batch issue-link parsing agree). Note: prompt target file .sdw/specs/00107-close-delivered-issues-on-integration-merge.md does not exist in this workspace; the five production files above are exactly those exercised by the red-phase tests. No test files, spec, or run state modified; no git commit/push and no task finish run (host owns submission)."
+}

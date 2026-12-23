@@ -1,0 +1,165 @@
+{
+  "batchId": "batch-1797958293310",
+  "createdAt": "2026-12-22T16:51:33.310Z",
+  "startedAt": "2026-12-22T16:51:33.310Z",
+  "endedAt": null,
+  "updatedAt": "2026-12-22T17:25:04.349Z",
+  "status": "halted",
+  "policy": {
+    "continueOnError": false,
+    "syncIndex": true,
+    "autoMerge": true,
+    "turboBatch": "off",
+    "turboBatchPresent": true,
+    "turboCli": false,
+    "acLimit": 20,
+    "targetFileLimit": 12
+  },
+  "total": 2,
+  "currentIndex": 1,
+  "queue": [
+    {
+      "index": 0,
+      "spec": ".sdw/specs/00199-evaluate-gemini-helium-and-hydrogen-mode.md",
+      "slug": "00199-evaluate-gemini-helium-and-hydrogen-mode",
+      "status": "completed",
+      "skipReason": null,
+      "runId": "run-1797958293345-00199-evaluate-gemini-helium-a",
+      "deliveryCommit": "63f6a4ca012e61cdabd53c060787af352e97b832",
+      "branch": "feature/00199-evaluate-gemini-helium-and-hydrogen-mode",
+      "durationMs": 19402,
+      "startedAt": "2026-12-22T16:51:33.345Z",
+      "endedAt": "2026-12-22T17:24:50.812Z",
+      "error": null,
+      "modeDecision": {
+        "mode": "full",
+        "basis": "config-off",
+        "forced": false,
+        "acCount": 15,
+        "targetFileCount": 11,
+        "acLimit": 20,
+        "targetFileLimit": 12
+      },
+      "harnessDigest": "e5ba1a3c4f5b3aca429a4931ae0193a0737f9ab6157ef231716a254ac23fb2e4",
+      "harnessHead": "c76331d83ce3045b534fdadab7255e70bfb4ec9b",
+      "pullRequest": {
+        "number": 325,
+        "url": "https://github.com/jpolvora/spec-driven-workflow/pull/325",
+        "head": "feature/00199-evaluate-gemini-helium-and-hydrogen-mode",
+        "base": "develop",
+        "reused": false,
+        "dryRun": false,
+        "state": "MERGED",
+        "merged": true,
+        "mergedAt": "2026-12-22T17:24:34Z"
+      },
+      "prNumber": 325,
+      "pullRequestNumber": 325,
+      "merge": {
+        "requested": true,
+        "attempted": true,
+        "ok": true,
+        "reason": null,
+        "settled": true,
+        "result": {
+          "merged": true,
+          "dryRun": false,
+          "prNumber": 325,
+          "method": "merge",
+          "auto": true
+        },
+        "status": "merged",
+        "durationMs": 8993,
+        "branchCleanup": {
+          "enabled": true,
+          "remoteDeleted": false,
+          "localDeleted": false,
+          "skippedReason": "branch sync did not succeed (status: blocked)"
+        }
+      },
+      "reviewConvergence": {
+        "enabled": true,
+        "converged": true,
+        "rounds": 2,
+        "resolvedThreads": 0,
+        "activeThreads": 0,
+        "pendingThreads": [],
+        "failingChecks": [],
+        "checksStart": {
+          "detected": true,
+          "waitedMs": 6802,
+          "polls": 2
+        },
+        "issuesFixed": [],
+        "preemptions": 0,
+        "supersededChecks": []
+      },
+      "branchingSync": {
+        "status": "blocked",
+        "reason": "working tree is dirty",
+        "integrationBranch": "develop",
+        "workBranch": "develop",
+        "at": "2026-12-22T17:24:38.557Z"
+      },
+      "prState": "MERGED",
+      "pullRequestState": "MERGED",
+      "observedPrState": "MERGED",
+      "merged": true,
+      "prMerged": true,
+      "retroFollowUp": {
+        "status": "skipped"
+      },
+      "workBranchSync": {
+        "status": "synced",
+        "workBranch": "develop",
+        "integrationBranch": "develop",
+        "sha": "dd83da8deaae3ac949c425c689333be94f934816",
+        "target": "dd83da8deaae3ac949c425c689333be94f934816"
+      },
+      "syncedWorkBranchTip": "dd83da8deaae3ac949c425c689333be94f934816",
+      "issueClosure": {
+        "status": "skipped",
+        "issueId": null,
+        "provider": null,
+        "prNumber": 325,
+        "reason": "specification has no tracker-backed source issue"
+      },
+      "blockingReason": null
+    },
+    {
+      "index": 1,
+      "spec": ".sdw/specs/00200-add-named-llm-configuration-profiles-def.md",
+      "slug": "00200-add-named-llm-configuration-profiles-def",
+      "status": "failed",
+      "skipReason": null,
+      "runId": "run-1797960291252-00200-add-named-llm-configurat",
+      "deliveryCommit": null,
+      "branch": "feature/00200-add-named-llm-configuration-profiles-def",
+      "durationMs": 13097,
+      "startedAt": "2026-12-22T17:24:51.252Z",
+      "endedAt": "2026-12-22T17:25:04.349Z",
+      "error": "sdw-run exited with code 1",
+      "modeDecision": {
+        "mode": "full",
+        "basis": "config-off",
+        "forced": false,
+        "acCount": 15,
+        "targetFileCount": 18,
+        "acLimit": 20,
+        "targetFileLimit": 12
+      },
+      "harnessDigest": "08d4ca52dc06306d1d86d921e383728eea07cdbd8879dccb630b84dfa89595eb",
+      "harnessHead": "dd83da8deaae3ac949c425c689333be94f934816",
+      "harnessReload": {
+        "previousSlug": "00199-evaluate-gemini-helium-and-hydrogen-mode",
+        "changedFiles": [
+          "skills/sdw-config/references/llm_config_migration.md",
+          "skills/sdw-config/scripts/sdw_config.cjs",
+          "skills/sdw-run/references/orchestrator_protocol.md",
+          "skills/sdw-run/scripts/harness_adapters.cjs"
+        ],
+        "atHead": "dd83da8deaae3ac949c425c689333be94f934816"
+      }
+    }
+  ]
+}

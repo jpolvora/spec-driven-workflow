@@ -1,0 +1,27 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3"],
+  "filesChanged": ["tests/sdw_ship_pr_wait_progress.test.cjs"],
+  "tests": [
+    {
+      "name": "00132 wait-progress tests (TDD red run)",
+      "status": "failed",
+      "command": "nvm use && unset NODE_TEST_CONTEXT && node --test tests/sdw_ship_pr_wait_progress.test.cjs",
+      "result": "exit 1; 8 tests, 4 pass, 4 fail. Failing as intended against unmodified production code: poll-sleep progress line missing (AC1), native-watch budget line missing (AC1), pre-PR test-gate expected-duration line missing (AC2). The three AC3 settle-bound tests pass (bounds already preserved)."
+    },
+    {
+      "name": "existing sdw-ship-pr suites (regression)",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT && node --test tests/sdw_ship_pr.test.cjs tests/sdw_ship_pr_convergence_checks.test.cjs tests/sdw_ship_pr_merge_settle.test.cjs",
+      "result": "exit 0; 107 tests, 107 pass, 0 fail"
+    },
+    {
+      "name": "full suite npm test",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT && npm test",
+      "result": "exit 1; 1427 tests, 1422 pass, 4 fail, 1 skipped. The only 4 failures are this task's intentional TDD red tests in tests/sdw_ship_pr_wait_progress.test.cjs (AC1 x3, AC2 x1); no pre-existing test regressed."
+    }
+  ],
+  "summary": "Added tests/sdw_ship_pr_wait_progress.test.cjs asserting AC1 convergence-wait progress lines (elapsed time plus check summary, poll cadence, no line without a wait, native-watch budget) and AC2 pre-PR test-gate expected-duration announcement, plus AC3 settle-bound preservation (max rounds, confirmation settle, merge settle timeout). No production code was modified; the AC1/AC2 tests are intentionally red until the feature task implements the logging."
+}

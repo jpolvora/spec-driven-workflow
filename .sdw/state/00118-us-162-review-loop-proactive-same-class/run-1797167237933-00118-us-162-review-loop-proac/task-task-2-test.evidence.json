@@ -1,0 +1,26 @@
+{
+  "taskId": "task-2-test",
+  "status": "success",
+  "acIds": [
+    "AC4",
+    "AC5"
+  ],
+  "filesChanged": [
+    "tests/sdw_review_loop_same_class_sweep.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "Focused sweep test file (AC4 fence clauses, exact validateFixScope outcomes, no-config/CLI/scoring changes, AC5 cross-surface wording and sandbox consumer)",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; unset NODE_TEST_CONTEXT; node --test tests/sdw_review_loop_same_class_sweep.test.cjs",
+      "result": "Node v22.23.5: 18 tests, 18 pass, 0 fail, 0 skipped"
+    },
+    {
+      "name": "Full test suite (AC5)",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; unset NODE_TEST_CONTEXT; npm test",
+      "result": "Node v22.23.5: 1243 tests, 1242 pass, 0 fail, 1 skipped"
+    }
+  ],
+  "summary": "Extended tests/sdw_review_loop_same_class_sweep.test.cjs with AC4 tests pinning fence-bound sweep clauses in the generated fixer prompt and both protocol docs, exact validateFixScope allowed/violations outcomes, no sweep config keys in config.json or either schema, no sweep CLI flags in sdw_run --help, and exact scoring defaults (scoreMin 9, judgeCriticity strict, maxIterations 5); plus AC5 tests asserting sweep wording across generated fixer/reviewer prompts, ship/orchestrator protocols and the CI prompt, sandbox-consumer inheritance via sandbox.cjs/sdw_run.cjs callers, and the exact npm test wiring. No production code modified."
+}

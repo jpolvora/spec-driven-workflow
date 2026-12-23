@@ -1,0 +1,52 @@
+{
+  "taskId": "task-2-impl",
+  "status": "success",
+  "acIds": [
+    "AC4",
+    "AC5",
+    "AC6"
+  ],
+  "filesChanged": [
+    "skills/sdw-project/SKILL.md",
+    "docs/index.html"
+  ],
+  "tests": [
+    {
+      "name": "baseline focused core suite before fix (TDD red)",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_project_constitution_core.test.cjs",
+      "result": "exit 1: 41 pass / 1 fail / 0 skipped (00148 AC6 SKILL.md review-gate wording missing)"
+    },
+    {
+      "name": "focused core suite after SKILL.md fix",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_project_constitution_core.test.cjs",
+      "result": "exit 0: 42 pass / 0 fail / 0 skipped"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0: 15 skills verified with 0 violations; SKILL.md remains 88 lines"
+    },
+    {
+      "name": "full suite first run (stale site island)",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; npm test",
+      "result": "exit 1: 1868 pass / 1 fail / 1 skipped of 1870; sole failure was sdw_site AC8/AC9 freshness (docs/index.html island stale after SKILL.md change), fixed by regenerating with node scripts/build-site.cjs"
+    },
+    {
+      "name": "site and focused core suites after island regeneration",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs tests/sdw_project_constitution_core.test.cjs",
+      "result": "exit 0: 93 pass / 0 fail / 1 skipped of 94"
+    },
+    {
+      "name": "full suite final run",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; npm test",
+      "result": "exit 0: 1869 pass / 0 fail / 1 skipped of 1870"
+    }
+  ],
+  "summary": "Added the PRD review gate to guided-init step 5 of skills/sdw-project/SKILL.md: present the PROJECT.PRD.md draft for user review, break down only the approved PRD content into first specifications through sdw-spec, and implement only on a separate explicit sdw-run order; regenerated docs/index.html via scripts/build-site.cjs so the skills-data island matches. Invariants considered: consumers of the step-5 section (INIT_SKILL_SECTION slice to Agent synthesis, AC3 whole-skill grilling patterns, AC4 host-agent/script/draft-stub anchors, AC5 sdw-spec anchor, workflows AC11 patterns) all preserved verbatim. Sibling writers checked: sdw_project.cjs renderInitPrd/writeSkeletonFile is the sole PROJECT.PRD.md stub writer and already carries presents-for-review wording (no script change needed), sdw-config init via spawnSync remains sole config writer, and no other writer of the step-5 SKILL.md text exists; no shared state format or legacy PRD handling changed. Differential check not applicable (prose-only change, no parsing/classification logic touched), diff count 0 parsing outcomes."
+}

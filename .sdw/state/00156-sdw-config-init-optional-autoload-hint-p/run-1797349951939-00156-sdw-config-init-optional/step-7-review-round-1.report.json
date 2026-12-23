@@ -1,0 +1,59 @@
+{
+  "passed": false,
+  "blockingCount": 2,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "autoload-ranking-ignores-root-and-harness-evidence",
+      "file": "skills/sdw-config/scripts/sdw_config.cjs",
+      "line": 1856,
+      "evidence": "buildAutoloadPlan selects the clean-file recommendation with candidates.find((c) => c.exists) in fixed candidate-list order, and selects the duplicate primary with configured[0].path. Reproduction in a temp root with the local skills fixture: (1) .agents/AGENTS.md plus CLAUDE.md present, AGENTS.md absent -> recommendation.file is '.agents/AGENTS.md', a nested file beating the root CLAUDE.md; (2) .cursor/rules/x.mdc plus root .cursorrules present -> recommendation.file is '.cursor/rules/x.mdc', nested beating root; (3) .claude/ directory plus existing AGENTS.md and CLAUDE.md -> recommendation.file is 'AGENTS.md', ignoring the current-harness evidence. Spec 00156 ordering keys require existence, demonstrable harness evidence (.claude/, .cursor/), and root-over-nested priority; SKILL.md lines 48 and 50 instruct the skill to present root-over-nested and current-harness ranking. The returned recommendation and its reason contradict both, and the duplicate branch has the same fixed-order defect.",
+      "suggestedFix": "- const existing = candidates.find((c) => c.exists);\n+ const ranked = rankAutoloadCandidates(candidates, targetRoot); // root depth before nested, .claude/ or .cursor/ harness evidence before generic\n+ const existing = ranked.find((c) => c.exists);\n...\n- file: configured[0].path,\n- path: configured[0].path,\n+ file: rankAutoloadCandidates(configured, targetRoot)[0].path,\n+ path: rankAutoloadCandidates(configured, targetRoot)[0].path,",
+      "otherLocations": [
+        "skills/sdw-config/scripts/sdw_config.cjs:1849",
+        "skills/sdw-config/scripts/sdw_config.cjs:1860",
+        "skills/sdw-config/SKILL.md:48",
+        "skills/sdw-config/SKILL.md:50"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "marker-detection-matches-partial-or-prose-tokens",
+      "file": "skills/sdw-config/scripts/sdw_config.cjs",
+      "line": 1795,
+      "evidence": "scanAutoloadCandidate classifies a file as alreadyConfigured 'marker' when any single line matches the unanchored regex /sdw-autoload:(start|end)/, without requiring an HTML comment marker block or pairing start and end. Reproduction: AGENTS.md containing only '# x\\n<!-- sdw-autoload:start -->\\nno end marker\\n' returns {alreadyConfigured:'marker', lineNumbers:[2]}; AGENTS.md containing '# x\\nthe sdw-autoload:started flag is unrelated\\n' also returns {alreadyConfigured:'marker', lineNumbers:[2]}. AC3 requires an sdw-autoload marker block to count as configured; a lone marker or prose substring is not a block, yet autoload-plan reports marker and the skill is told to propose no block, so the real router configuration never gets offered.",
+      "suggestedFix": "- if (/sdw-autoload:(start|end)/.test(norm)) markerLines.push(index + 1);\n+ if (/^\\s*<!--\\s*sdw-autoload:(start|end)\\s*-->\\s*$/.test(norm)) markerLines.push(index + 1);\nAfter scanning, classify as 'marker' only when both a start line and an end line are present; otherwise fall through to semantic/none.",
+      "otherLocations": [
+        "skills/sdw-config/scripts/sdw_config.cjs:1798"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "init-hint-gate-fails-open-on-unreadable-candidate",
+      "file": "skills/sdw-config/scripts/sdw_config.cjs",
+      "line": 1816,
+      "evidence": "candidateReferencesRouter swallows readFileSync errors and treats the candidate as having no reference, and scanAutoloadCandidate likewise returns alreadyConfigured 'none' on read failure. Reproduction: an AGENTS.md containing 'Load @.agents/skills/sdw-router/SKILL.md' made unreadable with chmod 000; running init --root <dir> --json returns autoloadHint 'Optional: run autoload-plan to route skills at session start (skippable).'. AC1 says the hint is printed only when no candidate already references sdw-router, so an unreadable candidate should not be treated as a confirmed no-reference state (and plan would also recommend it as an existing clean target).",
+      "suggestedFix": "Track read errors separately instead of returning none/no-reference: suppress the init hint (or fail with a diagnostic) when a candidate exists but cannot be read, and expose the unreadable state in autoload-plan rather than reporting alreadyConfigured 'none'.",
+      "otherLocations": [
+        "skills/sdw-config/scripts/sdw_config.cjs:1788",
+        "skills/sdw-config/scripts/sdw_config.cjs:1775"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-004",
+      "defectClass": "duplicate-warning-misreports-sdw-rules-references",
+      "file": "skills/sdw-config/scripts/sdw_config.cjs",
+      "line": 1853,
+      "evidence": "duplicateWarning/reason assumes every configured candidate references sdw-router, but AC3 also classifies sdw-rules/SKILL.md references as configured. Reproduction: AGENTS.md and CLAUDE.md each containing 'Load skills/sdw-rules/SKILL.md' (no router reference) yields duplicateWarning true and recommendation.reason 'Duplicate sdw-router references across 2 files; keep AGENTS.md as the single primary file.'; the text output at line 1903 repeats the same claim. The duplicate warning is truthful about configured files but misnames the referenced skill.",
+      "suggestedFix": "Use neutral wording such as 'Duplicate SDW autoload references across ${configured.length} files; keep ${primary} as the single primary file.' in both the JSON recommendation reason and the text warning, or compute the referenced skill names per candidate.",
+      "otherLocations": [
+        "skills/sdw-config/scripts/sdw_config.cjs:1903"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Reviewed the 00156 diff and runtime behavior under Node 22. Tests pass (tests/sdw_config.test.cjs 26/26; site tests 49 with 1 skip), and plan/init zero-write behavior held in temp probes. Two blocking correctness defects: autoload-plan recommendation ranking contradicts root-over-nested and harness-evidence ordering (nested .agents/AGENTS.md or .cursor/rules/*.mdc recommended over root candidates, .claude/ evidence ignored), and marker detection overmatches partial markers or prose substrings as alreadyConfigured marker. Two non-blocking notes cover fail-open unreadable-candidate handling in the init hint gate and mislabeled duplicate warning text for sdw-rules-only references."
+}

@@ -1,0 +1,5 @@
+- AC1: When an OPEN pull request and a MERGED pull request both exist for the same head and base, the system shall reuse and converge the OPEN pull request instead of reporting the MERGED pull request as delivered.
+- AC2: When no OPEN pull request exists and the merged pull request head commit equals current HEAD, the system shall report the merged delivery and exit 0 without calling createPullRequest.
+- AC3: When current HEAD differs from the merged pull request head commit, the system shall continue through the pre-PR gates and the create/reuse flow instead of reporting delivered.
+- AC4: When multiple MERGED rows match the head and base, the GitHub adapter `findMergedPullRequest` shall return the row with the latest `mergedAt`, including its `headRefOid`.
+- AC5: The full `npm test` suite shall pass on Node 22.

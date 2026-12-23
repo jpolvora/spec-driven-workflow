@@ -1,0 +1,43 @@
+{
+  "taskId": "task-2-test",
+  "status": "success",
+  "acIds": ["AC5", "AC6", "AC7"],
+  "filesChanged": ["tests/sdw_llm_profiles.test.cjs"],
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "noChangeReason": "",
+  "tests": [
+    {
+      "name": "syntax check tests/sdw_llm_profiles.test.cjs",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; node --check tests/sdw_llm_profiles.test.cjs",
+      "result": "exit 0; syntax OK on Node v22.23.5"
+    },
+    {
+      "name": "focused new 00201 AC5-AC7 tests in tests/sdw_llm_profiles.test.cjs (TDD red)",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; unset NODE_TEST_CONTEXT; node --test --test-name-pattern='00201 AC[5-7]' tests/sdw_llm_profiles.test.cjs",
+      "result": "non-zero exit; 6 tests: 4 pass, 2 fail. Intended reds: AC5 schema-copy pin fails 'DEFAULT_SCHEMA profiles.properties must not define an \"opencode\" builtin' (task-2-impl DEFAULT_SCHEMA seed patch pending); AC6 availableModels test fails because opencode-go/kimi-k3.1-pro-fast is absent from repository availableModels for profiles.opencode-max judge/fixer (repo availableModels sync pending). Green: AC5 opencode activeProfile check rejection and custom-key contrast, AC6 live opencode models catalog check, both AC7 tests."
+    },
+    {
+      "name": "focused 00201 AC7 tests in tests/sdw_llm_profiles.test.cjs",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; unset NODE_TEST_CONTEXT; node --test --test-name-pattern='00201 AC7' tests/sdw_llm_profiles.test.cjs",
+      "result": "exit 0; 2 tests, 2 pass, 0 fail (closed effort enum rejection in validator/schema/check; opencode-max builtin efforts are members of harness.effortVariants)"
+    },
+    {
+      "name": "full tests/sdw_llm_profiles.test.cjs after adding AC5-AC7 tests",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; unset NODE_TEST_CONTEXT; node --test tests/sdw_llm_profiles.test.cjs",
+      "result": "exit 1; 24 tests: 15 pass, 9 fail. New AC5-AC7 tests: 4 pass, 2 intended TDD reds. Remaining 7 failures are pre-existing baseline: 5 untouched 00200 pins expecting the removed opencode builtin, plus task-1-test's 00201 AC2/AC3/AC4 schema-default pins awaiting the DEFAULT_SCHEMA seed hunk owned by task-2-impl. No existing assertion was modified."
+    },
+    {
+      "name": "memo bootstrap targeted recall (sdw-memory)",
+      "status": "skipped",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; command -v memo; memo bootstrap",
+      "result": "skipped: memo is not on PATH under the repo-pinned Node 22 ('memo: command not found'); no local memory file written."
+    }
+  ],
+  "summary": "Appended six failing-first 00201 AC5-AC7 tests and their focused fixtures to tests/sdw_llm_profiles.test.cjs without modifying production code or any existing assertion: opencode activeProfile loud failure plus custom-key pass, absence of any opencode builtin in BUILTIN_PROFILES and all three schema copies, canonical check validation for opencode-cheaper and opencode-max against repository availableModels and the live opencode models catalog, closed effort-enum rejection with schema-copy enum checks, and effortVariants membership for opencode-max. Focused run yields 4 pass and 2 TDD reds pinning the pending task-2-impl DEFAULT_SCHEMA seed patch and repository availableModels sync; remaining full-file failures are pre-existing baseline pins owned by later tasks."
+}

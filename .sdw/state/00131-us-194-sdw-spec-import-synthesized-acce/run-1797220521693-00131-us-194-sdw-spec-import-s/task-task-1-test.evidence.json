@@ -1,0 +1,69 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3"],
+  "filesChanged": ["tests/sdw_spec_import_synthesized_ac.test.cjs"],
+  "tests": [
+    {
+      "name": "AC1: synthesized criteria from checklist text are EARS-valid shall-form or flagged scaffold",
+      "status": "failed",
+      "command": "source $NVM_DIR/nvm.sh; nvm use; unset NODE_TEST_CONTEXT; node --test tests/sdw_spec_import_synthesized_ac.test.cjs",
+      "result": "exit 1; red by design: noun-phrase checklist items synthesize to 'The system shall baseline table reproduced with ...', neither EARS-valid shall-form nor flagged scaffold"
+    },
+    {
+      "name": "AC2: noun-phrase checklist item wrapped in a shall-clause, never concatenated after the shall prefix",
+      "status": "failed",
+      "command": "source $NVM_DIR/nvm.sh; nvm use; unset NODE_TEST_CONTEXT; node --test tests/sdw_spec_import_synthesized_ac.test.cjs",
+      "result": "exit 1; red by design: output equals the exact pinned concatenation 'The system shall baseline table reproduced with a documented, rerunnable method'"
+    },
+    {
+      "name": "AC3: imported spec from an acceptance-sketch checklist passes authoring validation without grammar repair",
+      "status": "failed",
+      "command": "source $NVM_DIR/nvm.sh; nvm use; unset NODE_TEST_CONTEXT; node --test tests/sdw_spec_import_synthesized_ac.test.cjs",
+      "result": "exit 1; red by design: validateFile authoring ok===true passes, but imported AC1 'The system shall imported spec for a checklist-style issue validates ...' still needs grammar repair (not well-formed shall-form, no scaffold flag)"
+    },
+    {
+      "name": "Invariant: re-synthesis of identical checklist input is deterministic",
+      "status": "passed",
+      "command": "source $NVM_DIR/nvm.sh; nvm use; unset NODE_TEST_CONTEXT; node --test tests/sdw_spec_import_synthesized_ac.test.cjs",
+      "result": "exit 0 for this case; two syntheses of identical checklist input are deepEqual"
+    },
+    {
+      "name": "Negative: empty-checklist import pins the exact fallback criterion",
+      "status": "passed",
+      "command": "source $NVM_DIR/nvm.sh; nvm use; unset NODE_TEST_CONTEXT; node --test tests/sdw_spec_import_synthesized_ac.test.cjs",
+      "result": "exit 0 for this case; AC1 equals exactly 'The system shall deliver requirements for remote work item #195: <title>'"
+    },
+    {
+      "name": "Input rejection: import without an item id fails with a descriptive error",
+      "status": "passed",
+      "command": "source $NVM_DIR/nvm.sh; nvm use; unset NODE_TEST_CONTEXT; node --test tests/sdw_spec_import_synthesized_ac.test.cjs",
+      "result": "exit 0 for this case; rejects with 'Item identifier (--id <itemId>) is required for import.'"
+    },
+    {
+      "name": "Focused run summary (new test file)",
+      "status": "failed",
+      "command": "source $NVM_DIR/nvm.sh; nvm use; unset NODE_TEST_CONTEXT; node --test tests/sdw_spec_import_synthesized_ac.test.cjs",
+      "result": "exit 1; tests 6, pass 3, fail 3 (AC1/AC2/AC3 red by design)"
+    },
+    {
+      "name": "Full suite before reporting",
+      "status": "failed",
+      "command": "source $NVM_DIR/nvm.sh; nvm use; unset NODE_TEST_CONTEXT; node --test tests/*.test.cjs",
+      "result": "exit 1; tests 1425, pass 1421, fail 3, skipped 1; the 3 failures are exactly the new AC1/AC2/AC3 tests in tests/sdw_spec_import_synthesized_ac.test.cjs"
+    },
+    {
+      "name": "memo bootstrap (session memory recall)",
+      "status": "passed",
+      "command": "memo bootstrap",
+      "result": "exit 0; context brief returned (0 active traps, 3 active decisions, no records on synthesized acceptance criteria)"
+    },
+    {
+      "name": "memo search before change",
+      "status": "passed",
+      "command": "memo search \"sdw-spec import synthesized acceptance criteria\"",
+      "result": "exit 0; 'No matching records found'"
+    }
+  ],
+  "summary": "Added tests/sdw_spec_import_synthesized_ac.test.cjs with six cases asserting AC1-AC3 against spec_creator.toEarsCriterion, importRemoteSpec, providers/base.extractAcceptanceCriteria, and validate_spec authoring validation; the three AC tests fail red by design on current production code while determinism, exact-fallback, and input-rejection cases pass."
+}

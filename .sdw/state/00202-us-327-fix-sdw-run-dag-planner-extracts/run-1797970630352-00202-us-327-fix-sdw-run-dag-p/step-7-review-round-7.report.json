@@ -1,0 +1,32 @@
+{
+  "passed": false,
+  "blockingCount": 2,
+  "findings": [
+    {
+      "id": "CR-709",
+      "defectClass": "candidate-validity-leak-in-looksLikeProjectPath",
+      "file": "skills/sdw-run/scripts/spec_grilling.cjs",
+      "line": 732,
+      "evidence": "`looksLikeProjectPath` rejects whitespace, `*`, `{`, `<`, `>` but not parentheses or quotes, so invalid path tokens such as `skills/sdw-config/scripts/(paren).cjs` and `skills/sdw-config/scripts/'quoted'.cjs` survive the Step 2 blueprint and direct `spec_grilling` consumers. `generateRefinementBlueprint` returns them verbatim in `targetFiles` (verified), even though `dag_planner` later filters them via `isValidCandidatePath`. This diverges from `isValidCandidatePath` (dag_planner.cjs) and `normalizeExactFilePath`, leaving a dirty intermediate that can reach persisted blueprint/state or any consumer that trusts `spec_grilling` output.",
+      "suggestedFix": "- if (/\\s/.test(token)) return null;\n- if (token.includes('*') || token.includes('{') || token.includes('<') || token.includes('>')) return null;\n+ if (/\\s/.test(token)) return null;\n+ if (/[() '\"`<>{}*]/.test(token)) return null;",
+      "otherLocations": [
+        "skills/sdw-run/scripts/dag_planner.cjs:131",
+        "skills/sdw-run/scripts/dag_planner.cjs:618"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-710",
+      "defectClass": "prose-only-trailing-qualifier-as-reference-only",
+      "file": "skills/sdw-run/scripts/spec_grilling.cjs",
+      "line": 622,
+      "evidence": "The trailing-qualifier prose-only checks recognize `for reference only` but not the equivalent `as reference only`, and the passive-predicate check does not cover `loaded as reference only`. Verified: `Load `README.md` as reference only.` returns proseOnly=false/prohibited=false, and `README.md` is loaded as reference only.` returns proseOnly=false, so such context-only paths can be treated as declarations and added to task write sets, violating AC5. `for reference only` (line 622/662) is handled, but the `as`-form and the intervening passive verb `loaded` are not.",
+      "suggestedFix": "- if (/\\b(?:for\\s+reference\\s+only|informational(?:\\s+only)?|context\\s+only|only\\s+as\\s+context|prose[- ]only|in\\s+passing|incidental(?:ly)?)\\s*:?\\s*$/i.test(beforeToken)) return true;\n+ if (/\\b(?:for\\s+reference\\s+only|as\\s+reference\\s+only|informational(?:\\s+only)?|context\\s+only|only\\s+as\\s+context|prose[- ]only|in\\s+passing|incidental(?:ly)?)\\s*:?\\s*$/i.test(beforeToken)) return true;\n- if (!affirmativeEditBefore && /^\\s*,?\\s*(?:only\\s+as\\s+context|context\\s+only|incidental(?:ly)?\\b|in\\s+passing\\b|in\\s+prose\\s+only\\b|for\\s+context\\b|for\\s+reference\\s+only\\b)/i.test(afterToken)) return true;\n+ if (!affirmativeEditBefore && /^\\s*,?\\s*(?:(?:is|are|was|were|be|been)\\s+(?:\\w+\\s+){0,2})?(?:only\\s+as\\s+context|context\\s+only|incidental(?:ly)?\\b|in\\s+passing\\b|in\\s+prose\\s+only\\b|for\\s+context\\b|for\\s+reference\\s+only\\b|as\\s+reference\\s+only\\b)/i.test(afterToken)) return true;",
+      "otherLocations": [
+        "skills/sdw-run/scripts/spec_grilling.cjs:662"
+      ],
+      "severity": "warning"
+    }
+  ],
+  "summary": "CR-706..CR-708 verified fixed (round 8 tests green). Full suite passes (2578 pass, 1 skip). Two new same-class defects remain: (1) `looksLikeProjectPath` leaks paren/quote path tokens through the Step 2 blueprint and direct consumers, and (2) the `as reference only` prose-only qualifier (active and passive) is not recognized, so context-only paths can enter task write sets."
+}

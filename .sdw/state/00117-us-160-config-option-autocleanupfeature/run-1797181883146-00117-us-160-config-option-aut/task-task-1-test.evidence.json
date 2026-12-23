@@ -1,0 +1,51 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3"],
+  "filesChanged": ["tests/sdw_auto_cleanup_feature_branches.test.cjs"],
+  "tests": [
+    {
+      "name": "00117 AC1: repo .sdw/config.json and config.schema.json seed autoCleanUpFeatureBranchesAfterMergedPR defaulting to false",
+      "status": "failed",
+      "command": "node --test tests/sdw_auto_cleanup_feature_branches.test.cjs",
+      "result": "exit 1, TDD red: the option is not yet present in .sdw/config.json or .sdw/config.schema.json (production seed task pending)"
+    },
+    {
+      "name": "00117 AC1: sdw-config init seeds the option and sync restores it when absent, with check passing",
+      "status": "failed",
+      "command": "node --test tests/sdw_auto_cleanup_feature_branches.test.cjs",
+      "result": "exit 1, TDD red: sdw-config init/sync do not yet seed the key; check does not yet pass with the option"
+    },
+    {
+      "name": "00117 AC1: a non-boolean option value is rejected with a descriptive error (input rejection)",
+      "status": "failed",
+      "command": "node --test tests/sdw_auto_cleanup_feature_branches.test.cjs",
+      "result": "exit 1, TDD red: provider mergePullRequest accepts a string deleteBranch without validation; runShipPr does not reject a non-boolean config value"
+    },
+    {
+      "name": "00117 AC2: with the option false, post-merge behavior is byte-identical: no branch deletion attempted",
+      "status": "passed",
+      "command": "node --test tests/sdw_auto_cleanup_feature_branches.test.cjs",
+      "result": "exit 0: merge command carries no --delete-branch and no deletion command is issued"
+    },
+    {
+      "name": "00117 AC2: with the option absent, legacy configs keep the branch (no deletion, identical merge command)",
+      "status": "passed",
+      "command": "node --test tests/sdw_auto_cleanup_feature_branches.test.cjs",
+      "result": "exit 0: absent option keeps today's behavior byte-identical"
+    },
+    {
+      "name": "00117 AC3: with the option true, after observed MERGED plus branch sync the remote and local head branches are deleted and the outcome recorded",
+      "status": "failed",
+      "command": "node --test tests/sdw_auto_cleanup_feature_branches.test.cjs",
+      "result": "exit 1, TDD red: ship-pr does not pass deleteBranch at merge time and issues no remote/local branch deletion; branchCleanup outcome is not recorded"
+    },
+    {
+      "name": "full suite (npm test on Node 22)",
+      "status": "failed",
+      "command": "npm test",
+      "result": "exit 1: 1338 tests, 1333 pass, 4 fail (only the 4 new red tests above), 1 pre-existing skip; no unrelated regressions"
+    }
+  ],
+  "summary": "Authored tests/sdw_auto_cleanup_feature_branches.test.cjs pinning AC1 (config seed + schema default false, init/sync/check, non-boolean rejection), AC2 (false/absent keep post-merge behavior byte-identical, both passing today), and AC3 (true deletes remote+local head branches after observed MERGED plus sync and records branchCleanup). Production code was not touched per the scope fence; AC1 and AC3 are intentionally TDD red awaiting the implementation task. Full suite run confirms the only failures are the new red tests."
+}

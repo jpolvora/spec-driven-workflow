@@ -1,0 +1,2477 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797427767468-00161-us-234-feat-sdw-run-para",
+  "specSlug": "00161-us-234-feat-sdw-run-parallel-dag-dispat",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00161-us-234-feat-sdw-run-parallel-dag-dispat.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-16T13:29:28.455Z",
+  "updatedAt": "2026-12-16T15:53:49.390Z",
+  "baseCommit": "68f88516c98ffd8f9431afcce1fb919c3fa709cc",
+  "refineMode": false,
+  "mode": "full",
+  "turboForced": false,
+  "turboAuto": false,
+  "turboFallback": null,
+  "verification": {
+    "testScope": "affected",
+    "affectedTestCommandPresent": true,
+    "fullTests": false
+  },
+  "dag": {
+    "maxUnits": 5,
+    "maxAcsPerUnit": 8,
+    "maxFilesPerUnit": 5
+  },
+  "deliveryCommitCreated": true,
+  "branch": "feature/00161-us-234-feat-sdw-run-parallel-dag-dispat",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00161-us-234-feat-sdw-run-parallel-dag-dispat",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "synced",
+    "reason": null,
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-16T15:53:45.187Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "1a6b65cb9c0d103329004ab624a77cb679b9268e",
+  "reviewCommit": "9d0fb506c3929754b2d2a5aa5fa957a566af41d6",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "00161-us-234-feat-sdw-run-parallel-dag-dispat — Test Authoring (Core Logic & Foundation)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_site.test.cjs",
+        "tests/sdw_site_interactions.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Add parallel DAG dispatch to `sdw-run` Step 4: when the Step 3 plan proves a wave of tasks cannot affect each other, dispatch them concurrently to multiple subagents and join (integrate) all of their work before the next wave starts. The behavior is gated by a new top-level config key `enableParallelDAG` (boolean, default `false`); an absent or `false` key preserves today's sequential behavior exactly.",
+      "testPlan": "`enableParallelDAG: \"yes\"` in config: `sdw-config check` exits non-zero naming `enableParallelDAG`, and no run starts.",
+      "contextPrompt": "You are authoring tests for Task 1 of \"00161-us-234-feat-sdw-run-parallel-dag-dispat\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When `enableParallelDAG` is absent or `false`, the system shall dispatch exactly one task at a time with `execMode: sequential`, byte-identical to today.\n- AC2: When `enableParallelDAG` holds a non-boolean value, the `sdw-config check` command shall fail naming the key.\n- AC3: When `enableParallelDAG` is `true` and a wave holds tasks with pairwise disjoint files, the `task next` command shall emit one envelope per task in the wave, each bound to its own worktree.\n\nArchitectural Approach:\nAdd parallel DAG dispatch to `sdw-run` Step 4: when the Step 3 plan proves a wave of tasks cannot affect each other, dispatch them concurrently to multiple subagents and join (integrate) all of their work before the next wave starts. The behavior is gated by a new top-level config key `enableParallelDAG` (boolean, default `false`); an absent or `false` key preserves today's sequential behavior exactly.\n\nTest Plan:\n`enableParallelDAG: \"yes\"` in config: `sdw-config check` exits non-zero naming `enableParallelDAG`, and no run starts."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "00161-us-234-feat-sdw-run-parallel-dag-dispat — Core Logic & Foundation",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-run/scripts/dag_planner.cjs",
+        "skills/sdw-run/scripts/state_manager.cjs",
+        "skills/sdw-run/scripts/sdw_run.cjs",
+        "skills/sdw-run/scripts/implementation_runner.cjs",
+        "skills/sdw-config/scripts/sdw_config.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Add parallel DAG dispatch to `sdw-run` Step 4: when the Step 3 plan proves a wave of tasks cannot affect each other, dispatch them concurrently to multiple subagents and join (integrate) all of their work before the next wave starts. The behavior is gated by a new top-level config key `enableParallelDAG` (boolean, default `false`); an absent or `false` key preserves today's sequential behavior exactly.",
+      "testPlan": "`enableParallelDAG: \"yes\"` in config: `sdw-config check` exits non-zero naming `enableParallelDAG`, and no run starts.",
+      "contextPrompt": "You are implementing Task 1 for \"00161-us-234-feat-sdw-run-parallel-dag-dispat\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When `enableParallelDAG` is absent or `false`, the system shall dispatch exactly one task at a time with `execMode: sequential`, byte-identical to today.\n- AC2: When `enableParallelDAG` holds a non-boolean value, the `sdw-config check` command shall fail naming the key.\n- AC3: When `enableParallelDAG` is `true` and a wave holds tasks with pairwise disjoint files, the `task next` command shall emit one envelope per task in the wave, each bound to its own worktree.\n\nArchitectural Approach:\nAdd parallel DAG dispatch to `sdw-run` Step 4: when the Step 3 plan proves a wave of tasks cannot affect each other, dispatch them concurrently to multiple subagents and join (integrate) all of their work before the next wave starts. The behavior is gated by a new top-level config key `enableParallelDAG` (boolean, default `false`); an absent or `false` key preserves today's sequential behavior exactly.\n\nTest Plan:\n`enableParallelDAG: \"yes\"` in config: `sdw-config check` exits non-zero naming `enableParallelDAG`, and no run starts."
+    },
+    {
+      "id": "task-2-test",
+      "role": "test_author",
+      "title": "00161-us-234-feat-sdw-run-parallel-dag-dispat — Test Authoring (Workflows & Integration)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC4",
+        "AC5",
+        "AC6"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_site.test.cjs",
+        "tests/sdw_site_interactions.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Add parallel DAG dispatch to `sdw-run` Step 4: when the Step 3 plan proves a wave of tasks cannot affect each other, dispatch them concurrently to multiple subagents and join (integrate) all of their work before the next wave starts. The behavior is gated by a new top-level config key `enableParallelDAG` (boolean, default `false`); an absent or `false` key preserves today's sequential behavior exactly.",
+      "testPlan": "`enableParallelDAG: \"yes\"` in config: `sdw-config check` exits non-zero naming `enableParallelDAG`, and no run starts.",
+      "contextPrompt": "You are authoring tests for Task 2 of \"00161-us-234-feat-sdw-run-parallel-dag-dispat\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: The system shall never co-dispatch tasks whose `targetFiles` overlap, whose dependencies relate them, or that form a test/impl pair.\n- AC5: When `task finish` runs for a wave task, the system shall accept any active wave task, reject non-active ids, and serialize cherry-pick integration plus checkpoint tagging in deterministic order; a conflict shall halt preserving the worktree.\n- AC6: When a turbo run records `enableParallelDAG: true`, the Step 4 dispatcher shall still execute the single synthetic task sequentially.\n\nArchitectural Approach:\nAdd parallel DAG dispatch to `sdw-run` Step 4: when the Step 3 plan proves a wave of tasks cannot affect each other, dispatch them concurrently to multiple subagents and join (integrate) all of their work before the next wave starts. The behavior is gated by a new top-level config key `enableParallelDAG` (boolean, default `false`); an absent or `false` key preserves today's sequential behavior exactly.\n\nTest Plan:\n`enableParallelDAG: \"yes\"` in config: `sdw-config check` exits non-zero naming `enableParallelDAG`, and no run starts."
+    },
+    {
+      "id": "task-2-impl",
+      "role": "implementation",
+      "title": "00161-us-234-feat-sdw-run-parallel-dag-dispat — Workflows & Integration",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC4",
+        "AC5",
+        "AC6"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-config/references/config_spec.md",
+        ".sdw/config.json",
+        "skills/sdw-config/references/config.schema.json",
+        ".sdw/config.schema.json",
+        ".sdw/specs/index.specs.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Add parallel DAG dispatch to `sdw-run` Step 4: when the Step 3 plan proves a wave of tasks cannot affect each other, dispatch them concurrently to multiple subagents and join (integrate) all of their work before the next wave starts. The behavior is gated by a new top-level config key `enableParallelDAG` (boolean, default `false`); an absent or `false` key preserves today's sequential behavior exactly.",
+      "testPlan": "`enableParallelDAG: \"yes\"` in config: `sdw-config check` exits non-zero naming `enableParallelDAG`, and no run starts.",
+      "contextPrompt": "You are implementing Task 2 for \"00161-us-234-feat-sdw-run-parallel-dag-dispat\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: The system shall never co-dispatch tasks whose `targetFiles` overlap, whose dependencies relate them, or that form a test/impl pair.\n- AC5: When `task finish` runs for a wave task, the system shall accept any active wave task, reject non-active ids, and serialize cherry-pick integration plus checkpoint tagging in deterministic order; a conflict shall halt preserving the worktree.\n- AC6: When a turbo run records `enableParallelDAG: true`, the Step 4 dispatcher shall still execute the single synthetic task sequentially.\n\nArchitectural Approach:\nAdd parallel DAG dispatch to `sdw-run` Step 4: when the Step 3 plan proves a wave of tasks cannot affect each other, dispatch them concurrently to multiple subagents and join (integrate) all of their work before the next wave starts. The behavior is gated by a new top-level config key `enableParallelDAG` (boolean, default `false`); an absent or `false` key preserves today's sequential behavior exactly.\n\nTest Plan:\n`enableParallelDAG: \"yes\"` in config: `sdw-config check` exits non-zero naming `enableParallelDAG`, and no run starts."
+    },
+    {
+      "id": "task-3-test",
+      "role": "test_author",
+      "title": "00161-us-234-feat-sdw-run-parallel-dag-dispat — Test Authoring (Task 3)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC7",
+        "AC8",
+        "AC9"
+      ],
+      "level": 2,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_site.test.cjs",
+        "tests/sdw_site_interactions.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Add parallel DAG dispatch to `sdw-run` Step 4: when the Step 3 plan proves a wave of tasks cannot affect each other, dispatch them concurrently to multiple subagents and join (integrate) all of their work before the next wave starts. The behavior is gated by a new top-level config key `enableParallelDAG` (boolean, default `false`); an absent or `false` key preserves today's sequential behavior exactly.",
+      "testPlan": "`enableParallelDAG: \"yes\"` in config: `sdw-config check` exits non-zero naming `enableParallelDAG`, and no run starts.",
+      "contextPrompt": "You are authoring tests for Task 3 of \"00161-us-234-feat-sdw-run-parallel-dag-dispat\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC7: When a run resumes, the system shall preserve the recorded parallel setting and any in-flight wave, and `dag preview --json` shall report resolved `execMode`, waves, and per-task `parallelizable` flags.\n- AC8: When a run executes under `--sandbox` with `enableParallelDAG: true`, the Step 4 dispatcher shall dispatch sequentially (`execMode: sequential`, reason `sandbox`) exactly as when the key is `false`.\n- AC9: When `enableParallelDAG` is `true` and no scope forbids worktrees, the run shall record worktrees effective with source `parallel-dag` and dispatch each parallel task inside its own worktree; parallel dispatch shall never occur in the primary tree.\n\nArchitectural Approach:\nAdd parallel DAG dispatch to `sdw-run` Step 4: when the Step 3 plan proves a wave of tasks cannot affect each other, dispatch them concurrently to multiple subagents and join (integrate) all of their work before the next wave starts. The behavior is gated by a new top-level config key `enableParallelDAG` (boolean, default `false`); an absent or `false` key preserves today's sequential behavior exactly.\n\nTest Plan:\n`enableParallelDAG: \"yes\"` in config: `sdw-config check` exits non-zero naming `enableParallelDAG`, and no run starts."
+    },
+    {
+      "id": "task-3-impl",
+      "role": "implementation",
+      "title": "00161-us-234-feat-sdw-run-parallel-dag-dispat — Task 3",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC7",
+        "AC8",
+        "AC9"
+      ],
+      "level": 2,
+      "parallelizable": false,
+      "dependencies": [
+        "task-3-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-run/scripts/sdw_run.cjs",
+        "skills/sdw-run/scripts/state_manager.cjs",
+        "skills/sdw-run/scripts/dag_planner.cjs",
+        "skills/sdw-run/scripts/sandbox.cjs",
+        "skills/sdw-run/scripts/implementation_runner.cjs",
+        "skills/sdw-run/SKILL.md",
+        "skills/sdw-run/references/orchestrator_protocol.md",
+        "docs/index.html",
+        "scripts/build-site.cjs",
+        "skills/sdw-rules/scripts/sdw_rules.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Add parallel DAG dispatch to `sdw-run` Step 4: when the Step 3 plan proves a wave of tasks cannot affect each other, dispatch them concurrently to multiple subagents and join (integrate) all of their work before the next wave starts. The behavior is gated by a new top-level config key `enableParallelDAG` (boolean, default `false`); an absent or `false` key preserves today's sequential behavior exactly.",
+      "testPlan": "`enableParallelDAG: \"yes\"` in config: `sdw-config check` exits non-zero naming `enableParallelDAG`, and no run starts.",
+      "contextPrompt": "You are implementing Task 3 for \"00161-us-234-feat-sdw-run-parallel-dag-dispat\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC7: When a run resumes, the system shall preserve the recorded parallel setting and any in-flight wave, and `dag preview --json` shall report resolved `execMode`, waves, and per-task `parallelizable` flags.\n- AC8: When a run executes under `--sandbox` with `enableParallelDAG: true`, the Step 4 dispatcher shall dispatch sequentially (`execMode: sequential`, reason `sandbox`) exactly as when the key is `false`.\n- AC9: When `enableParallelDAG` is `true` and no scope forbids worktrees, the run shall record worktrees effective with source `parallel-dag` and dispatch each parallel task inside its own worktree; parallel dispatch shall never occur in the primary tree.\n\nArchitectural Approach:\nAdd parallel DAG dispatch to `sdw-run` Step 4: when the Step 3 plan proves a wave of tasks cannot affect each other, dispatch them concurrently to multiple subagents and join (integrate) all of their work before the next wave starts. The behavior is gated by a new top-level config key `enableParallelDAG` (boolean, default `false`); an absent or `false` key preserves today's sequential behavior exactly.\n\nTest Plan:\n`enableParallelDAG: \"yes\"` in config: `sdw-config check` exits non-zero naming `enableParallelDAG`, and no run starts."
+    },
+    {
+      "id": "task-4-test",
+      "role": "test_author",
+      "title": "00161-us-234-feat-sdw-run-parallel-dag-dispat — Test Authoring (Task 4)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC10",
+        "AC11",
+        "AC12"
+      ],
+      "level": 3,
+      "parallelizable": false,
+      "dependencies": [
+        "task-3-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_site.test.cjs",
+        "tests/sdw_site_interactions.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Add parallel DAG dispatch to `sdw-run` Step 4: when the Step 3 plan proves a wave of tasks cannot affect each other, dispatch them concurrently to multiple subagents and join (integrate) all of their work before the next wave starts. The behavior is gated by a new top-level config key `enableParallelDAG` (boolean, default `false`); an absent or `false` key preserves today's sequential behavior exactly.",
+      "testPlan": "`enableParallelDAG: \"yes\"` in config: `sdw-config check` exits non-zero naming `enableParallelDAG`, and no run starts.",
+      "contextPrompt": "You are authoring tests for Task 4 of \"00161-us-234-feat-sdw-run-parallel-dag-dispat\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC10: When `enableParallelDAG` is `true` but worktrees are not effective (explicit `--no-worktrees`, sandbox, turbo, non-git workspace) or worktree creation fails, the system shall fall back to sequential dispatch and name the fallback reason on the run/dry-run console, `dag preview` text and `--json`, the Step 3 artifact, `status`, and the next dispatch output.\n- AC11: When `enableParallelDAG` is `true` and the spec has fewer ACs than resolved `parallelDagMinAcs` (default 6), the planner shall skip parallel calculation, record `execMode: sequential` with reason `small-work`, mark every task `parallelizable: false`, and announce the fallback on the AC10 surfaces; at the threshold it shall evaluate normally, and a changed `parallelDagMinAcs` shall move the boundary without code change.\n- AC12: When `parallelDagMinAcs` holds a non-integer or negative value, the `sdw-config check` command shall fail naming the key; when the key is absent, the resolved threshold shall be 6.\n\nArchitectural Approach:\nAdd parallel DAG dispatch to `sdw-run` Step 4: when the Step 3 plan proves a wave of tasks cannot affect each other, dispatch them concurrently to multiple subagents and join (integrate) all of their work before the next wave starts. The behavior is gated by a new top-level config key `enableParallelDAG` (boolean, default `false`); an absent or `false` key preserves today's sequential behavior exactly.\n\nTest Plan:\n`enableParallelDAG: \"yes\"` in config: `sdw-config check` exits non-zero naming `enableParallelDAG`, and no run starts."
+    },
+    {
+      "id": "task-4-impl",
+      "role": "implementation",
+      "title": "00161-us-234-feat-sdw-run-parallel-dag-dispat — Task 4",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC10",
+        "AC11",
+        "AC12"
+      ],
+      "level": 3,
+      "parallelizable": false,
+      "dependencies": [
+        "task-4-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-config/scripts/sdw_config.cjs",
+        ".sdw/config.schema.json",
+        "skills/sdw-config/references/config.schema.json",
+        ".sdw/config.json",
+        "skills/sdw-config/references/config_spec.md",
+        "skills/sdw-run/scripts/dag_planner.cjs",
+        "skills/sdw-run/scripts/sdw_run.cjs",
+        "skills/sdw-run/scripts/state_manager.cjs",
+        "skills/sdw-run/scripts/artifact_writer.cjs",
+        "skills/sdw-run/scripts/sandbox.cjs",
+        "skills/sdw-run/references/orchestrator_protocol.md",
+        "skills/sdw-run/SKILL.md",
+        "docs/index.html",
+        "scripts/build-site.cjs",
+        "skills/sdw-rules/scripts/sdw_rules.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Add parallel DAG dispatch to `sdw-run` Step 4: when the Step 3 plan proves a wave of tasks cannot affect each other, dispatch them concurrently to multiple subagents and join (integrate) all of their work before the next wave starts. The behavior is gated by a new top-level config key `enableParallelDAG` (boolean, default `false`); an absent or `false` key preserves today's sequential behavior exactly.",
+      "testPlan": "`enableParallelDAG: \"yes\"` in config: `sdw-config check` exits non-zero naming `enableParallelDAG`, and no run starts.",
+      "contextPrompt": "You are implementing Task 4 for \"00161-us-234-feat-sdw-run-parallel-dag-dispat\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC10: When `enableParallelDAG` is `true` but worktrees are not effective (explicit `--no-worktrees`, sandbox, turbo, non-git workspace) or worktree creation fails, the system shall fall back to sequential dispatch and name the fallback reason on the run/dry-run console, `dag preview` text and `--json`, the Step 3 artifact, `status`, and the next dispatch output.\n- AC11: When `enableParallelDAG` is `true` and the spec has fewer ACs than resolved `parallelDagMinAcs` (default 6), the planner shall skip parallel calculation, record `execMode: sequential` with reason `small-work`, mark every task `parallelizable: false`, and announce the fallback on the AC10 surfaces; at the threshold it shall evaluate normally, and a changed `parallelDagMinAcs` shall move the boundary without code change.\n- AC12: When `parallelDagMinAcs` holds a non-integer or negative value, the `sdw-config check` command shall fail naming the key; when the key is absent, the resolved threshold shall be 6.\n\nArchitectural Approach:\nAdd parallel DAG dispatch to `sdw-run` Step 4: when the Step 3 plan proves a wave of tasks cannot affect each other, dispatch them concurrently to multiple subagents and join (integrate) all of their work before the next wave starts. The behavior is gated by a new top-level config key `enableParallelDAG` (boolean, default `false`); an absent or `false` key preserves today's sequential behavior exactly.\n\nTest Plan:\n`enableParallelDAG: \"yes\"` in config: `sdw-config check` exits non-zero naming `enableParallelDAG`, and no run starts."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-16T13:29:28.460Z",
+      "completedAt": "2026-12-16T13:29:28.464Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-16T13:29:28.466Z",
+      "completedAt": "2026-12-16T13:29:37.440Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-run/scripts/dag_planner.cjs",
+            "skills/sdw-run/scripts/state_manager.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/scripts/implementation_runner.cjs",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-config/references/config_spec.md",
+            ".sdw/config.json",
+            "skills/sdw-config/references/config.schema.json",
+            ".sdw/config.schema.json",
+            ".sdw/specs/index.specs.md",
+            "skills/sdw-run/SKILL.md",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "docs/index.html",
+            "scripts/build-site.cjs",
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs",
+            "skills/sdw-rules/scripts/sdw_rules.cjs",
+            "skills/sdw-run/scripts/sandbox.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            ".sdw/specs/00161-us-234-feat-sdw-run-parallel-dag-dispat.md",
+            "skills/sdw-memory/scripts/sdw_memory.cjs"
+          ],
+          "architecturalApproach": "Add parallel DAG dispatch to `sdw-run` Step 4: when the Step 3 plan proves a wave of tasks cannot affect each other, dispatch them concurrently to multiple subagents and join (integrate) all of their work before the next wave starts. The behavior is gated by a new top-level config key `enableParallelDAG` (boolean, default `false`); an absent or `false` key preserves today's sequential behavior exactly.",
+          "testPlan": "`enableParallelDAG: \"yes\"` in config: `sdw-config check` exits non-zero naming `enableParallelDAG`, and no run starts."
+        },
+        "advisory": {
+          "signals": [
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00027-llm-judge-conformance-scoring",
+              "snippet": "general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane repositories,"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00027-llm-judge-conformance-scoring",
+              "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates the configured"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-batch",
+              "path": ".sdw/specs/constitution/area-sdw-batch.md",
+              "specSlug": "00039-sdw-batch-skill",
+              "snippet": "sdw-batch coordinates a queue of specifications by delegating each item to sdw-run as an independent single-specification run; the batch only queues, waits, and records outcomes. run <specPath...> validates every specification path before creating anything, then writes the queue manifest at .sdw/state/batch-{batchId}.j"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-batch",
+              "path": ".sdw/specs/constitution/area-sdw-batch.md",
+              "specSlug": "00039-sdw-batch-skill",
+              "snippet": "Prefix Feature --- --- 00039 SDW Batch Skill — Multi-Spec Queue Delegating to Single sdw-orch Runs 00046 Unattended Batch Retro Follow-Up — Queued Specs From Retrospective Candidates 00095 fix: sdw-batch shall await pull-request convergence and merge before starting the next queued spec 00107 Retro RETRO-001: sdw-batch"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-spec",
+              "path": ".sdw/specs/constitution/area-sdw-spec.md",
+              "specSlug": "00002-sdw-spec-management",
+              "snippet": "sdw-spec owns the specification lifecycle: authoring, validation, registry synchronization, status transitions, import, archival, and drift repair. init bootstraps {specsDir}/index.specs.md ; list shows registered specifications with statuses and validation health; sync reconciles the registry against on-disk specifica"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-spec",
+              "path": ".sdw/specs/constitution/area-sdw-spec.md",
+              "specSlug": "00002-sdw-spec-management",
+              "snippet": "Prefix Feature --- --- 00002 SDW Spec Management Skill 00038 SDW Spec Drift Repair 00077 Bugfix Specification Type and Router Intent Support 00082 sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes) 00131 sdw-spec import: synthesized acceptance criteria are"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence. Pre-PR gates"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+            }
+          ]
+        }
+      },
+      "artifact": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/00161-us-234-feat-sdw-run-parallel-dag-dispat-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-16T13:29:37.448Z",
+      "completedAt": "2026-12-16T13:29:37.465Z",
+      "output": {
+        "complexity": {
+          "acCount": 12,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "complex",
+          "isComplex": true
+        },
+        "execMode": "sequential",
+        "taskCount": 4,
+        "totalTasks": 8,
+        "levels": [
+          [
+            "task-1-test",
+            "task-1-impl"
+          ],
+          [
+            "task-2-test",
+            "task-2-impl"
+          ],
+          [
+            "task-3-test",
+            "task-3-impl"
+          ],
+          [
+            "task-4-test",
+            "task-4-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-4-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-4-impl"
+            ],
+            [
+              "task-3-impl",
+              "task-4-impl"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "taskFileDisjointness": {
+          "disjoint": false,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ],
+            [
+              "task-1-test",
+              "task-2-impl"
+            ],
+            [
+              "task-1-test",
+              "task-3-impl"
+            ],
+            [
+              "task-1-test",
+              "task-4-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-2-test"
+            ],
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-3-test"
+            ],
+            [
+              "task-1-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-4-test"
+            ],
+            [
+              "task-1-impl",
+              "task-4-impl"
+            ],
+            [
+              "task-2-test",
+              "task-2-impl"
+            ],
+            [
+              "task-2-test",
+              "task-3-impl"
+            ],
+            [
+              "task-2-test",
+              "task-4-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-3-test"
+            ],
+            [
+              "task-2-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-4-test"
+            ],
+            [
+              "task-2-impl",
+              "task-4-impl"
+            ],
+            [
+              "task-3-test",
+              "task-3-impl"
+            ],
+            [
+              "task-3-test",
+              "task-4-impl"
+            ],
+            [
+              "task-3-impl",
+              "task-4-test"
+            ],
+            [
+              "task-3-impl",
+              "task-4-impl"
+            ],
+            [
+              "task-4-test",
+              "task-4-impl"
+            ]
+          ],
+          "overlappingPairs": [
+            [
+              "task-1-test",
+              "task-2-test"
+            ],
+            [
+              "task-1-test",
+              "task-3-test"
+            ],
+            [
+              "task-1-test",
+              "task-4-test"
+            ],
+            [
+              "task-2-test",
+              "task-3-test"
+            ],
+            [
+              "task-2-test",
+              "task-4-test"
+            ],
+            [
+              "task-3-test",
+              "task-4-test"
+            ]
+          ]
+        },
+        "exactFileCoverage": {
+          "exactFiles": [],
+          "entries": [],
+          "uncovered": [],
+          "note": "n/a: no Exact files declared"
+        },
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00161-us-234-feat-sdw-run-parallel-dag-dispat — Test Authoring (Core Logic & Foundation)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_site.test.cjs",
+              "tests/sdw_site_interactions.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Add parallel DAG dispatch to `sdw-run` Step 4: when the Step 3 plan proves a wave of tasks cannot affect each other, dispatch them concurrently to multiple subagents and join (integrate) all of their work before the next wave starts. The behavior is gated by a new top-level config key `enableParallelDAG` (boolean, default `false`); an absent or `false` key preserves today's sequential behavior exactly.",
+            "testPlan": "`enableParallelDAG: \"yes\"` in config: `sdw-config check` exits non-zero naming `enableParallelDAG`, and no run starts.",
+            "contextPrompt": "You are authoring tests for Task 1 of \"00161-us-234-feat-sdw-run-parallel-dag-dispat\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When `enableParallelDAG` is absent or `false`, the system shall dispatch exactly one task at a time with `execMode: sequential`, byte-identical to today.\n- AC2: When `enableParallelDAG` holds a non-boolean value, the `sdw-config check` command shall fail naming the key.\n- AC3: When `enableParallelDAG` is `true` and a wave holds tasks with pairwise disjoint files, the `task next` command shall emit one envelope per task in the wave, each bound to its own worktree.\n\nArchitectural Approach:\nAdd parallel DAG dispatch to `sdw-run` Step 4: when the Step 3 plan proves a wave of tasks cannot affect each other, dispatch them concurrently to multiple subagents and join (integrate) all of their work before the next wave starts. The behavior is gated by a new top-level config key `enableParallelDAG` (boolean, default `false`); an absent or `false` key preserves today's sequential behavior exactly.\n\nTest Plan:\n`enableParallelDAG: \"yes\"` in config: `sdw-config check` exits non-zero naming `enableParallelDAG`, and no run starts."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00161-us-234-feat-sdw-run-parallel-dag-dispat — Core Logic & Foundation",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-run/scripts/dag_planner.cjs",
+              "skills/sdw-run/scripts/state_manager.cjs",
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-run/scripts/implementation_runner.cjs",
+              "skills/sdw-config/scripts/sdw_config.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Add parallel DAG dispatch to `sdw-run` Step 4: when the Step 3 plan proves a wave of tasks cannot affect each other, dispatch them concurrently to multiple subagents and join (integrate) all of their work before the next wave starts. The behavior is gated by a new top-level config key `enableParallelDAG` (boolean, default `false`); an absent or `false` key preserves today's sequential behavior exactly.",
+            "testPlan": "`enableParallelDAG: \"yes\"` in config: `sdw-config check` exits non-zero naming `enableParallelDAG`, and no run starts.",
+            "contextPrompt": "You are implementing Task 1 for \"00161-us-234-feat-sdw-run-parallel-dag-dispat\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When `enableParallelDAG` is absent or `false`, the system shall dispatch exactly one task at a time with `execMode: sequential`, byte-identical to today.\n- AC2: When `enableParallelDAG` holds a non-boolean value, the `sdw-config check` command shall fail naming the key.\n- AC3: When `enableParallelDAG` is `true` and a wave holds tasks with pairwise disjoint files, the `task next` command shall emit one envelope per task in the wave, each bound to its own worktree.\n\nArchitectural Approach:\nAdd parallel DAG dispatch to `sdw-run` Step 4: when the Step 3 plan proves a wave of tasks cannot affect each other, dispatch them concurrently to multiple subagents and join (integrate) all of their work before the next wave starts. The behavior is gated by a new top-level config key `enableParallelDAG` (boolean, default `false`); an absent or `false` key preserves today's sequential behavior exactly.\n\nTest Plan:\n`enableParallelDAG: \"yes\"` in config: `sdw-config check` exits non-zero naming `enableParallelDAG`, and no run starts."
+          },
+          {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00161-us-234-feat-sdw-run-parallel-dag-dispat — Test Authoring (Workflows & Integration)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_site.test.cjs",
+              "tests/sdw_site_interactions.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Add parallel DAG dispatch to `sdw-run` Step 4: when the Step 3 plan proves a wave of tasks cannot affect each other, dispatch them concurrently to multiple subagents and join (integrate) all of their work before the next wave starts. The behavior is gated by a new top-level config key `enableParallelDAG` (boolean, default `false`); an absent or `false` key preserves today's sequential behavior exactly.",
+            "testPlan": "`enableParallelDAG: \"yes\"` in config: `sdw-config check` exits non-zero naming `enableParallelDAG`, and no run starts.",
+            "contextPrompt": "You are authoring tests for Task 2 of \"00161-us-234-feat-sdw-run-parallel-dag-dispat\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: The system shall never co-dispatch tasks whose `targetFiles` overlap, whose dependencies relate them, or that form a test/impl pair.\n- AC5: When `task finish` runs for a wave task, the system shall accept any active wave task, reject non-active ids, and serialize cherry-pick integration plus checkpoint tagging in deterministic order; a conflict shall halt preserving the worktree.\n- AC6: When a turbo run records `enableParallelDAG: true`, the Step 4 dispatcher shall still execute the single synthetic task sequentially.\n\nArchitectural Approach:\nAdd parallel DAG dispatch to `sdw-run` Step 4: when the Step 3 plan proves a wave of tasks cannot affect each other, dispatch them concurrently to multiple subagents and join (integrate) all of their work before the next wave starts. The behavior is gated by a new top-level config key `enableParallelDAG` (boolean, default `false`); an absent or `false` key preserves today's sequential behavior exactly.\n\nTest Plan:\n`enableParallelDAG: \"yes\"` in config: `sdw-config check` exits non-zero naming `enableParallelDAG`, and no run starts."
+          },
+          {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00161-us-234-feat-sdw-run-parallel-dag-dispat — Workflows & Integration",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-config/references/config_spec.md",
+              ".sdw/config.json",
+              "skills/sdw-config/references/config.schema.json",
+              ".sdw/config.schema.json",
+              ".sdw/specs/index.specs.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Add parallel DAG dispatch to `sdw-run` Step 4: when the Step 3 plan proves a wave of tasks cannot affect each other, dispatch them concurrently to multiple subagents and join (integrate) all of their work before the next wave starts. The behavior is gated by a new top-level config key `enableParallelDAG` (boolean, default `false`); an absent or `false` key preserves today's sequential behavior exactly.",
+            "testPlan": "`enableParallelDAG: \"yes\"` in config: `sdw-config check` exits non-zero naming `enableParallelDAG`, and no run starts.",
+            "contextPrompt": "You are implementing Task 2 for \"00161-us-234-feat-sdw-run-parallel-dag-dispat\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: The system shall never co-dispatch tasks whose `targetFiles` overlap, whose dependencies relate them, or that form a test/impl pair.\n- AC5: When `task finish` runs for a wave task, the system shall accept any active wave task, reject non-active ids, and serialize cherry-pick integration plus checkpoint tagging in deterministic order; a conflict shall halt preserving the worktree.\n- AC6: When a turbo run records `enableParallelDAG: true`, the Step 4 dispatcher shall still execute the single synthetic task sequentially.\n\nArchitectural Approach:\nAdd parallel DAG dispatch to `sdw-run` Step 4: when the Step 3 plan proves a wave of tasks cannot affect each other, dispatch them concurrently to multiple subagents and join (integrate) all of their work before the next wave starts. The behavior is gated by a new top-level config key `enableParallelDAG` (boolean, default `false`); an absent or `false` key preserves today's sequential behavior exactly.\n\nTest Plan:\n`enableParallelDAG: \"yes\"` in config: `sdw-config check` exits non-zero naming `enableParallelDAG`, and no run starts."
+          },
+          {
+            "id": "task-3-test",
+            "role": "test_author",
+            "title": "00161-us-234-feat-sdw-run-parallel-dag-dispat — Test Authoring (Task 3)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC7",
+              "AC8",
+              "AC9"
+            ],
+            "level": 2,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_site.test.cjs",
+              "tests/sdw_site_interactions.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Add parallel DAG dispatch to `sdw-run` Step 4: when the Step 3 plan proves a wave of tasks cannot affect each other, dispatch them concurrently to multiple subagents and join (integrate) all of their work before the next wave starts. The behavior is gated by a new top-level config key `enableParallelDAG` (boolean, default `false`); an absent or `false` key preserves today's sequential behavior exactly.",
+            "testPlan": "`enableParallelDAG: \"yes\"` in config: `sdw-config check` exits non-zero naming `enableParallelDAG`, and no run starts.",
+            "contextPrompt": "You are authoring tests for Task 3 of \"00161-us-234-feat-sdw-run-parallel-dag-dispat\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC7: When a run resumes, the system shall preserve the recorded parallel setting and any in-flight wave, and `dag preview --json` shall report resolved `execMode`, waves, and per-task `parallelizable` flags.\n- AC8: When a run executes under `--sandbox` with `enableParallelDAG: true`, the Step 4 dispatcher shall dispatch sequentially (`execMode: sequential`, reason `sandbox`) exactly as when the key is `false`.\n- AC9: When `enableParallelDAG` is `true` and no scope forbids worktrees, the run shall record worktrees effective with source `parallel-dag` and dispatch each parallel task inside its own worktree; parallel dispatch shall never occur in the primary tree.\n\nArchitectural Approach:\nAdd parallel DAG dispatch to `sdw-run` Step 4: when the Step 3 plan proves a wave of tasks cannot affect each other, dispatch them concurrently to multiple subagents and join (integrate) all of their work before the next wave starts. The behavior is gated by a new top-level config key `enableParallelDAG` (boolean, default `false`); an absent or `false` key preserves today's sequential behavior exactly.\n\nTest Plan:\n`enableParallelDAG: \"yes\"` in config: `sdw-config check` exits non-zero naming `enableParallelDAG`, and no run starts."
+          },
+          {
+            "id": "task-3-impl",
+            "role": "implementation",
+            "title": "00161-us-234-feat-sdw-run-parallel-dag-dispat — Task 3",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC7",
+              "AC8",
+              "AC9"
+            ],
+            "level": 2,
+            "parallelizable": false,
+            "dependencies": [
+              "task-3-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-run/SKILL.md",
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              "docs/index.html",
+              "scripts/build-site.cjs",
+              "skills/sdw-rules/scripts/sdw_rules.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Add parallel DAG dispatch to `sdw-run` Step 4: when the Step 3 plan proves a wave of tasks cannot affect each other, dispatch them concurrently to multiple subagents and join (integrate) all of their work before the next wave starts. The behavior is gated by a new top-level config key `enableParallelDAG` (boolean, default `false`); an absent or `false` key preserves today's sequential behavior exactly.",
+            "testPlan": "`enableParallelDAG: \"yes\"` in config: `sdw-config check` exits non-zero naming `enableParallelDAG`, and no run starts.",
+            "contextPrompt": "You are implementing Task 3 for \"00161-us-234-feat-sdw-run-parallel-dag-dispat\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC7: When a run resumes, the system shall preserve the recorded parallel setting and any in-flight wave, and `dag preview --json` shall report resolved `execMode`, waves, and per-task `parallelizable` flags.\n- AC8: When a run executes under `--sandbox` with `enableParallelDAG: true`, the Step 4 dispatcher shall dispatch sequentially (`execMode: sequential`, reason `sandbox`) exactly as when the key is `false`.\n- AC9: When `enableParallelDAG` is `true` and no scope forbids worktrees, the run shall record worktrees effective with source `parallel-dag` and dispatch each parallel task inside its own worktree; parallel dispatch shall never occur in the primary tree.\n\nArchitectural Approach:\nAdd parallel DAG dispatch to `sdw-run` Step 4: when the Step 3 plan proves a wave of tasks cannot affect each other, dispatch them concurrently to multiple subagents and join (integrate) all of their work before the next wave starts. The behavior is gated by a new top-level config key `enableParallelDAG` (boolean, default `false`); an absent or `false` key preserves today's sequential behavior exactly.\n\nTest Plan:\n`enableParallelDAG: \"yes\"` in config: `sdw-config check` exits non-zero naming `enableParallelDAG`, and no run starts."
+          },
+          {
+            "id": "task-4-test",
+            "role": "test_author",
+            "title": "00161-us-234-feat-sdw-run-parallel-dag-dispat — Test Authoring (Task 4)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC10",
+              "AC11",
+              "AC12"
+            ],
+            "level": 3,
+            "parallelizable": false,
+            "dependencies": [
+              "task-3-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_site.test.cjs",
+              "tests/sdw_site_interactions.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Add parallel DAG dispatch to `sdw-run` Step 4: when the Step 3 plan proves a wave of tasks cannot affect each other, dispatch them concurrently to multiple subagents and join (integrate) all of their work before the next wave starts. The behavior is gated by a new top-level config key `enableParallelDAG` (boolean, default `false`); an absent or `false` key preserves today's sequential behavior exactly.",
+            "testPlan": "`enableParallelDAG: \"yes\"` in config: `sdw-config check` exits non-zero naming `enableParallelDAG`, and no run starts.",
+            "contextPrompt": "You are authoring tests for Task 4 of \"00161-us-234-feat-sdw-run-parallel-dag-dispat\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC10: When `enableParallelDAG` is `true` but worktrees are not effective (explicit `--no-worktrees`, sandbox, turbo, non-git workspace) or worktree creation fails, the system shall fall back to sequential dispatch and name the fallback reason on the run/dry-run console, `dag preview` text and `--json`, the Step 3 artifact, `status`, and the next dispatch output.\n- AC11: When `enableParallelDAG` is `true` and the spec has fewer ACs than resolved `parallelDagMinAcs` (default 6), the planner shall skip parallel calculation, record `execMode: sequential` with reason `small-work`, mark every task `parallelizable: false`, and announce the fallback on the AC10 surfaces; at the threshold it shall evaluate normally, and a changed `parallelDagMinAcs` shall move the boundary without code change.\n- AC12: When `parallelDagMinAcs` holds a non-integer or negative value, the `sdw-config check` command shall fail naming the key; when the key is absent, the resolved threshold shall be 6.\n\nArchitectural Approach:\nAdd parallel DAG dispatch to `sdw-run` Step 4: when the Step 3 plan proves a wave of tasks cannot affect each other, dispatch them concurrently to multiple subagents and join (integrate) all of their work before the next wave starts. The behavior is gated by a new top-level config key `enableParallelDAG` (boolean, default `false`); an absent or `false` key preserves today's sequential behavior exactly.\n\nTest Plan:\n`enableParallelDAG: \"yes\"` in config: `sdw-config check` exits non-zero naming `enableParallelDAG`, and no run starts."
+          },
+          {
+            "id": "task-4-impl",
+            "role": "implementation",
+            "title": "00161-us-234-feat-sdw-run-parallel-dag-dispat — Task 4",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC10",
+              "AC11",
+              "AC12"
+            ],
+            "level": 3,
+            "parallelizable": false,
+            "dependencies": [
+              "task-4-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-run/scripts/sandbox.cjs",
+              "skills/sdw-spec/scripts/validate_spec.cjs",
+              ".sdw/specs/00161-us-234-feat-sdw-run-parallel-dag-dispat.md",
+              "skills/sdw-memory/scripts/sdw_memory.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Add parallel DAG dispatch to `sdw-run` Step 4: when the Step 3 plan proves a wave of tasks cannot affect each other, dispatch them concurrently to multiple subagents and join (integrate) all of their work before the next wave starts. The behavior is gated by a new top-level config key `enableParallelDAG` (boolean, default `false`); an absent or `false` key preserves today's sequential behavior exactly.",
+            "testPlan": "`enableParallelDAG: \"yes\"` in config: `sdw-config check` exits non-zero naming `enableParallelDAG`, and no run starts.",
+            "contextPrompt": "You are implementing Task 4 for \"00161-us-234-feat-sdw-run-parallel-dag-dispat\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC10: When `enableParallelDAG` is `true` but worktrees are not effective (explicit `--no-worktrees`, sandbox, turbo, non-git workspace) or worktree creation fails, the system shall fall back to sequential dispatch and name the fallback reason on the run/dry-run console, `dag preview` text and `--json`, the Step 3 artifact, `status`, and the next dispatch output.\n- AC11: When `enableParallelDAG` is `true` and the spec has fewer ACs than resolved `parallelDagMinAcs` (default 6), the planner shall skip parallel calculation, record `execMode: sequential` with reason `small-work`, mark every task `parallelizable: false`, and announce the fallback on the AC10 surfaces; at the threshold it shall evaluate normally, and a changed `parallelDagMinAcs` shall move the boundary without code change.\n- AC12: When `parallelDagMinAcs` holds a non-integer or negative value, the `sdw-config check` command shall fail naming the key; when the key is absent, the resolved threshold shall be 6.\n\nArchitectural Approach:\nAdd parallel DAG dispatch to `sdw-run` Step 4: when the Step 3 plan proves a wave of tasks cannot affect each other, dispatch them concurrently to multiple subagents and join (integrate) all of their work before the next wave starts. The behavior is gated by a new top-level config key `enableParallelDAG` (boolean, default `false`); an absent or `false` key preserves today's sequential behavior exactly.\n\nTest Plan:\n`enableParallelDAG: \"yes\"` in config: `sdw-config check` exits non-zero naming `enableParallelDAG`, and no run starts."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/00161-us-234-feat-sdw-run-parallel-dag-dispat-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00161-us-234-feat-sdw-run-parallel-dag-dispat — Test Authoring (Core Logic & Foundation)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Add parallel DAG dispatch to `sdw-run` Step 4: when the Step 3 plan proves a wave of tasks cannot affect each other, dispatch them concurrently to multiple subagents and join (integrate) all of their work before the next wave starts. The behavior is gated by a new top-level config key `enableParallelDAG` (boolean, default `false`); an absent or `false` key preserves today's sequential behavior exactly.",
+          "testPlan": "`enableParallelDAG: \"yes\"` in config: `sdw-config check` exits non-zero naming `enableParallelDAG`, and no run starts.",
+          "contextPrompt": "You are authoring tests for Task 1 of \"00161-us-234-feat-sdw-run-parallel-dag-dispat\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When `enableParallelDAG` is absent or `false`, the system shall dispatch exactly one task at a time with `execMode: sequential`, byte-identical to today.\n- AC2: When `enableParallelDAG` holds a non-boolean value, the `sdw-config check` command shall fail naming the key.\n- AC3: When `enableParallelDAG` is `true` and a wave holds tasks with pairwise disjoint files, the `task next` command shall emit one envelope per task in the wave, each bound to its own worktree.\n\nArchitectural Approach:\nAdd parallel DAG dispatch to `sdw-run` Step 4: when the Step 3 plan proves a wave of tasks cannot affect each other, dispatch them concurrently to multiple subagents and join (integrate) all of their work before the next wave starts. The behavior is gated by a new top-level config key `enableParallelDAG` (boolean, default `false`); an absent or `false` key preserves today's sequential behavior exactly.\n\nTest Plan:\n`enableParallelDAG: \"yes\"` in config: `sdw-config check` exits non-zero naming `enableParallelDAG`, and no run starts."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00161-us-234-feat-sdw-run-parallel-dag-dispat — Core Logic & Foundation",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-run/scripts/dag_planner.cjs",
+            "skills/sdw-run/scripts/state_manager.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/scripts/implementation_runner.cjs",
+            "skills/sdw-config/scripts/sdw_config.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Add parallel DAG dispatch to `sdw-run` Step 4: when the Step 3 plan proves a wave of tasks cannot affect each other, dispatch them concurrently to multiple subagents and join (integrate) all of their work before the next wave starts. The behavior is gated by a new top-level config key `enableParallelDAG` (boolean, default `false`); an absent or `false` key preserves today's sequential behavior exactly.",
+          "testPlan": "`enableParallelDAG: \"yes\"` in config: `sdw-config check` exits non-zero naming `enableParallelDAG`, and no run starts.",
+          "contextPrompt": "You are implementing Task 1 for \"00161-us-234-feat-sdw-run-parallel-dag-dispat\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When `enableParallelDAG` is absent or `false`, the system shall dispatch exactly one task at a time with `execMode: sequential`, byte-identical to today.\n- AC2: When `enableParallelDAG` holds a non-boolean value, the `sdw-config check` command shall fail naming the key.\n- AC3: When `enableParallelDAG` is `true` and a wave holds tasks with pairwise disjoint files, the `task next` command shall emit one envelope per task in the wave, each bound to its own worktree.\n\nArchitectural Approach:\nAdd parallel DAG dispatch to `sdw-run` Step 4: when the Step 3 plan proves a wave of tasks cannot affect each other, dispatch them concurrently to multiple subagents and join (integrate) all of their work before the next wave starts. The behavior is gated by a new top-level config key `enableParallelDAG` (boolean, default `false`); an absent or `false` key preserves today's sequential behavior exactly.\n\nTest Plan:\n`enableParallelDAG: \"yes\"` in config: `sdw-config check` exits non-zero naming `enableParallelDAG`, and no run starts."
+        },
+        {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00161-us-234-feat-sdw-run-parallel-dag-dispat — Test Authoring (Workflows & Integration)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Add parallel DAG dispatch to `sdw-run` Step 4: when the Step 3 plan proves a wave of tasks cannot affect each other, dispatch them concurrently to multiple subagents and join (integrate) all of their work before the next wave starts. The behavior is gated by a new top-level config key `enableParallelDAG` (boolean, default `false`); an absent or `false` key preserves today's sequential behavior exactly.",
+          "testPlan": "`enableParallelDAG: \"yes\"` in config: `sdw-config check` exits non-zero naming `enableParallelDAG`, and no run starts.",
+          "contextPrompt": "You are authoring tests for Task 2 of \"00161-us-234-feat-sdw-run-parallel-dag-dispat\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: The system shall never co-dispatch tasks whose `targetFiles` overlap, whose dependencies relate them, or that form a test/impl pair.\n- AC5: When `task finish` runs for a wave task, the system shall accept any active wave task, reject non-active ids, and serialize cherry-pick integration plus checkpoint tagging in deterministic order; a conflict shall halt preserving the worktree.\n- AC6: When a turbo run records `enableParallelDAG: true`, the Step 4 dispatcher shall still execute the single synthetic task sequentially.\n\nArchitectural Approach:\nAdd parallel DAG dispatch to `sdw-run` Step 4: when the Step 3 plan proves a wave of tasks cannot affect each other, dispatch them concurrently to multiple subagents and join (integrate) all of their work before the next wave starts. The behavior is gated by a new top-level config key `enableParallelDAG` (boolean, default `false`); an absent or `false` key preserves today's sequential behavior exactly.\n\nTest Plan:\n`enableParallelDAG: \"yes\"` in config: `sdw-config check` exits non-zero naming `enableParallelDAG`, and no run starts."
+        },
+        {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00161-us-234-feat-sdw-run-parallel-dag-dispat — Workflows & Integration",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-config/references/config_spec.md",
+            ".sdw/config.json",
+            "skills/sdw-config/references/config.schema.json",
+            ".sdw/config.schema.json",
+            ".sdw/specs/index.specs.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Add parallel DAG dispatch to `sdw-run` Step 4: when the Step 3 plan proves a wave of tasks cannot affect each other, dispatch them concurrently to multiple subagents and join (integrate) all of their work before the next wave starts. The behavior is gated by a new top-level config key `enableParallelDAG` (boolean, default `false`); an absent or `false` key preserves today's sequential behavior exactly.",
+          "testPlan": "`enableParallelDAG: \"yes\"` in config: `sdw-config check` exits non-zero naming `enableParallelDAG`, and no run starts.",
+          "contextPrompt": "You are implementing Task 2 for \"00161-us-234-feat-sdw-run-parallel-dag-dispat\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: The system shall never co-dispatch tasks whose `targetFiles` overlap, whose dependencies relate them, or that form a test/impl pair.\n- AC5: When `task finish` runs for a wave task, the system shall accept any active wave task, reject non-active ids, and serialize cherry-pick integration plus checkpoint tagging in deterministic order; a conflict shall halt preserving the worktree.\n- AC6: When a turbo run records `enableParallelDAG: true`, the Step 4 dispatcher shall still execute the single synthetic task sequentially.\n\nArchitectural Approach:\nAdd parallel DAG dispatch to `sdw-run` Step 4: when the Step 3 plan proves a wave of tasks cannot affect each other, dispatch them concurrently to multiple subagents and join (integrate) all of their work before the next wave starts. The behavior is gated by a new top-level config key `enableParallelDAG` (boolean, default `false`); an absent or `false` key preserves today's sequential behavior exactly.\n\nTest Plan:\n`enableParallelDAG: \"yes\"` in config: `sdw-config check` exits non-zero naming `enableParallelDAG`, and no run starts."
+        },
+        {
+          "id": "task-3-test",
+          "role": "test_author",
+          "title": "00161-us-234-feat-sdw-run-parallel-dag-dispat — Test Authoring (Task 3)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC7",
+            "AC8",
+            "AC9"
+          ],
+          "level": 2,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Add parallel DAG dispatch to `sdw-run` Step 4: when the Step 3 plan proves a wave of tasks cannot affect each other, dispatch them concurrently to multiple subagents and join (integrate) all of their work before the next wave starts. The behavior is gated by a new top-level config key `enableParallelDAG` (boolean, default `false`); an absent or `false` key preserves today's sequential behavior exactly.",
+          "testPlan": "`enableParallelDAG: \"yes\"` in config: `sdw-config check` exits non-zero naming `enableParallelDAG`, and no run starts.",
+          "contextPrompt": "You are authoring tests for Task 3 of \"00161-us-234-feat-sdw-run-parallel-dag-dispat\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC7: When a run resumes, the system shall preserve the recorded parallel setting and any in-flight wave, and `dag preview --json` shall report resolved `execMode`, waves, and per-task `parallelizable` flags.\n- AC8: When a run executes under `--sandbox` with `enableParallelDAG: true`, the Step 4 dispatcher shall dispatch sequentially (`execMode: sequential`, reason `sandbox`) exactly as when the key is `false`.\n- AC9: When `enableParallelDAG` is `true` and no scope forbids worktrees, the run shall record worktrees effective with source `parallel-dag` and dispatch each parallel task inside its own worktree; parallel dispatch shall never occur in the primary tree.\n\nArchitectural Approach:\nAdd parallel DAG dispatch to `sdw-run` Step 4: when the Step 3 plan proves a wave of tasks cannot affect each other, dispatch them concurrently to multiple subagents and join (integrate) all of their work before the next wave starts. The behavior is gated by a new top-level config key `enableParallelDAG` (boolean, default `false`); an absent or `false` key preserves today's sequential behavior exactly.\n\nTest Plan:\n`enableParallelDAG: \"yes\"` in config: `sdw-config check` exits non-zero naming `enableParallelDAG`, and no run starts."
+        },
+        {
+          "id": "task-3-impl",
+          "role": "implementation",
+          "title": "00161-us-234-feat-sdw-run-parallel-dag-dispat — Task 3",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC7",
+            "AC8",
+            "AC9"
+          ],
+          "level": 2,
+          "parallelizable": false,
+          "dependencies": [
+            "task-3-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-run/SKILL.md",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "docs/index.html",
+            "scripts/build-site.cjs",
+            "skills/sdw-rules/scripts/sdw_rules.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Add parallel DAG dispatch to `sdw-run` Step 4: when the Step 3 plan proves a wave of tasks cannot affect each other, dispatch them concurrently to multiple subagents and join (integrate) all of their work before the next wave starts. The behavior is gated by a new top-level config key `enableParallelDAG` (boolean, default `false`); an absent or `false` key preserves today's sequential behavior exactly.",
+          "testPlan": "`enableParallelDAG: \"yes\"` in config: `sdw-config check` exits non-zero naming `enableParallelDAG`, and no run starts.",
+          "contextPrompt": "You are implementing Task 3 for \"00161-us-234-feat-sdw-run-parallel-dag-dispat\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC7: When a run resumes, the system shall preserve the recorded parallel setting and any in-flight wave, and `dag preview --json` shall report resolved `execMode`, waves, and per-task `parallelizable` flags.\n- AC8: When a run executes under `--sandbox` with `enableParallelDAG: true`, the Step 4 dispatcher shall dispatch sequentially (`execMode: sequential`, reason `sandbox`) exactly as when the key is `false`.\n- AC9: When `enableParallelDAG` is `true` and no scope forbids worktrees, the run shall record worktrees effective with source `parallel-dag` and dispatch each parallel task inside its own worktree; parallel dispatch shall never occur in the primary tree.\n\nArchitectural Approach:\nAdd parallel DAG dispatch to `sdw-run` Step 4: when the Step 3 plan proves a wave of tasks cannot affect each other, dispatch them concurrently to multiple subagents and join (integrate) all of their work before the next wave starts. The behavior is gated by a new top-level config key `enableParallelDAG` (boolean, default `false`); an absent or `false` key preserves today's sequential behavior exactly.\n\nTest Plan:\n`enableParallelDAG: \"yes\"` in config: `sdw-config check` exits non-zero naming `enableParallelDAG`, and no run starts."
+        },
+        {
+          "id": "task-4-test",
+          "role": "test_author",
+          "title": "00161-us-234-feat-sdw-run-parallel-dag-dispat — Test Authoring (Task 4)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC10",
+            "AC11",
+            "AC12"
+          ],
+          "level": 3,
+          "parallelizable": false,
+          "dependencies": [
+            "task-3-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Add parallel DAG dispatch to `sdw-run` Step 4: when the Step 3 plan proves a wave of tasks cannot affect each other, dispatch them concurrently to multiple subagents and join (integrate) all of their work before the next wave starts. The behavior is gated by a new top-level config key `enableParallelDAG` (boolean, default `false`); an absent or `false` key preserves today's sequential behavior exactly.",
+          "testPlan": "`enableParallelDAG: \"yes\"` in config: `sdw-config check` exits non-zero naming `enableParallelDAG`, and no run starts.",
+          "contextPrompt": "You are authoring tests for Task 4 of \"00161-us-234-feat-sdw-run-parallel-dag-dispat\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC10: When `enableParallelDAG` is `true` but worktrees are not effective (explicit `--no-worktrees`, sandbox, turbo, non-git workspace) or worktree creation fails, the system shall fall back to sequential dispatch and name the fallback reason on the run/dry-run console, `dag preview` text and `--json`, the Step 3 artifact, `status`, and the next dispatch output.\n- AC11: When `enableParallelDAG` is `true` and the spec has fewer ACs than resolved `parallelDagMinAcs` (default 6), the planner shall skip parallel calculation, record `execMode: sequential` with reason `small-work`, mark every task `parallelizable: false`, and announce the fallback on the AC10 surfaces; at the threshold it shall evaluate normally, and a changed `parallelDagMinAcs` shall move the boundary without code change.\n- AC12: When `parallelDagMinAcs` holds a non-integer or negative value, the `sdw-config check` command shall fail naming the key; when the key is absent, the resolved threshold shall be 6.\n\nArchitectural Approach:\nAdd parallel DAG dispatch to `sdw-run` Step 4: when the Step 3 plan proves a wave of tasks cannot affect each other, dispatch them concurrently to multiple subagents and join (integrate) all of their work before the next wave starts. The behavior is gated by a new top-level config key `enableParallelDAG` (boolean, default `false`); an absent or `false` key preserves today's sequential behavior exactly.\n\nTest Plan:\n`enableParallelDAG: \"yes\"` in config: `sdw-config check` exits non-zero naming `enableParallelDAG`, and no run starts."
+        },
+        {
+          "id": "task-4-impl",
+          "role": "implementation",
+          "title": "00161-us-234-feat-sdw-run-parallel-dag-dispat — Task 4",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC10",
+            "AC11",
+            "AC12"
+          ],
+          "level": 3,
+          "parallelizable": false,
+          "dependencies": [
+            "task-4-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-run/scripts/sandbox.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            ".sdw/specs/00161-us-234-feat-sdw-run-parallel-dag-dispat.md",
+            "skills/sdw-memory/scripts/sdw_memory.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Add parallel DAG dispatch to `sdw-run` Step 4: when the Step 3 plan proves a wave of tasks cannot affect each other, dispatch them concurrently to multiple subagents and join (integrate) all of their work before the next wave starts. The behavior is gated by a new top-level config key `enableParallelDAG` (boolean, default `false`); an absent or `false` key preserves today's sequential behavior exactly.",
+          "testPlan": "`enableParallelDAG: \"yes\"` in config: `sdw-config check` exits non-zero naming `enableParallelDAG`, and no run starts.",
+          "contextPrompt": "You are implementing Task 4 for \"00161-us-234-feat-sdw-run-parallel-dag-dispat\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC10: When `enableParallelDAG` is `true` but worktrees are not effective (explicit `--no-worktrees`, sandbox, turbo, non-git workspace) or worktree creation fails, the system shall fall back to sequential dispatch and name the fallback reason on the run/dry-run console, `dag preview` text and `--json`, the Step 3 artifact, `status`, and the next dispatch output.\n- AC11: When `enableParallelDAG` is `true` and the spec has fewer ACs than resolved `parallelDagMinAcs` (default 6), the planner shall skip parallel calculation, record `execMode: sequential` with reason `small-work`, mark every task `parallelizable: false`, and announce the fallback on the AC10 surfaces; at the threshold it shall evaluate normally, and a changed `parallelDagMinAcs` shall move the boundary without code change.\n- AC12: When `parallelDagMinAcs` holds a non-integer or negative value, the `sdw-config check` command shall fail naming the key; when the key is absent, the resolved threshold shall be 6.\n\nArchitectural Approach:\nAdd parallel DAG dispatch to `sdw-run` Step 4: when the Step 3 plan proves a wave of tasks cannot affect each other, dispatch them concurrently to multiple subagents and join (integrate) all of their work before the next wave starts. The behavior is gated by a new top-level config key `enableParallelDAG` (boolean, default `false`); an absent or `false` key preserves today's sequential behavior exactly.\n\nTest Plan:\n`enableParallelDAG: \"yes\"` in config: `sdw-config check` exits non-zero naming `enableParallelDAG`, and no run starts."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-16T14:33:13.852Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00161-us-234-feat-sdw-run-parallel-dag-dispat — Test Authoring (Core Logic & Foundation)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-16T13:29:45.521Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/hy4-flash",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "6c68f68ecdccb70bb37b566bca3e0a40c92105d1",
+            "checkpointTag": "sdw-checkpoint-run-1797427767468-00161-us-234-feat-sdw-run-para-task-1-test",
+            "filesChanged": [
+              "tests/sdw_00161_parallel_dag_config.test.cjs",
+              "tests/sdw_00161_parallel_dag_dispatch.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "Added two hermetic test files pinning AC1-AC3 without touching production code, docs, site island, or the spec. Tests are intentionally TDD-red today (config key unknown, no validation, single sequential envelope with no worktree) and will turn green once implementation lands; existing tests and prompt golden hashes are untouched.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-16T13:38:40.476Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00161-us-234-feat-sdw-run-parallel-dag-dispat — Core Logic & Foundation",
+            "status": "completed",
+            "promptPath": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-16T13:38:51.039Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/deepseek-v4.1-flash",
+            "effort": "default",
+            "requestedEffort": "default",
+            "effectiveEffort": "default",
+            "commitSha": "30ed3bebc6dc14d5d7f04dc8119c10acc0a9abcf",
+            "checkpointTag": "sdw-checkpoint-run-1797427767468-00161-us-234-feat-sdw-run-para-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              "skills/sdw-run/scripts/dag_planner.cjs",
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-run/scripts/state_manager.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "Added enableParallelDAG boolean config default/schema/validation, planner opt-in wave independence (only when enableParallelDAG=true; default plans byte-identical), and task next parallel envelope emission with per-task worktrees plus activeTaskIds dispatch tracking. AC1/AC2/AC3 all satisfied and focused tests pass 5/5 after the host applied the out-of-fence schema copies (.sdw/config.schema.json, skills/sdw-config/references/config.schema.json), .sdw/config.json template default, and skills/sdw-config/references/config_spec.md documentation; those host-owned files are not claimed in filesChanged. Invariants considered: legacy dispatch.activeTaskId migrates on read to activeTaskIds; resume/status still consume activeTaskId; absent config keys resolve false; default planner output unchanged. Sibling writers checked: sdw_config.cjs DEFAULT_CONFIG/DEFAULT_SCHEMA/validateConfigSchema/loadConfig, sdw_run.cjs loadProjectConfig/getDispatchRecord/dispatchNextTask/cmdTaskNext/cmdTaskFinish/cmdTaskAbandon, state_manager.cjs createRunState dispatch; plan independence gate is opt-in and sandbox/turbo/no-worktrees stay sequential. Differential plan check over in-repo specs: 342 plans compared, 0 diffs.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-16T13:45:07.787Z"
+          },
+          "task-2-test": {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00161-us-234-feat-sdw-run-parallel-dag-dispat — Test Authoring (Workflows & Integration)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-2-test.prompt.md",
+            "evidencePath": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-2-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "sequence": 3,
+            "dispatchedAt": "2026-12-16T13:45:13.953Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/hy4-flash",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "0f6c75a92d95ad6fecbc9e1a1ad09e51732e3c87",
+            "checkpointTag": "sdw-checkpoint-run-1797427767468-00161-us-234-feat-sdw-run-para-task-2-test",
+            "filesChanged": [
+              "tests/sdw_00161_parallel_dag_independence.test.cjs",
+              "tests/sdw_00161_parallel_dag_finish.test.cjs",
+              "tests/sdw_00161_parallel_dag_turbo.test.cjs"
+            ],
+            "acIds": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "summary": "Added three focused hermetic test files pinning AC4, AC5, and AC6; the three original red iterations were fixture bugs corrected in-test, and the final 12 new tests plus 5 task-1 tests all pass. memo search for related traps returned no matching records; no production code, spec, docs, or task-1 files were modified.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-16T13:51:57.463Z"
+          },
+          "task-2-impl": {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00161-us-234-feat-sdw-run-parallel-dag-dispat — Workflows & Integration",
+            "status": "completed",
+            "promptPath": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-2-impl.prompt.md",
+            "evidencePath": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-2-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "sequence": 4,
+            "dispatchedAt": "2026-12-16T13:51:57.623Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/deepseek-v4.1-flash",
+            "effort": "default",
+            "requestedEffort": "default",
+            "effectiveEffort": "default",
+            "commitSha": "0f6c75a92d95ad6fecbc9e1a1ad09e51732e3c87",
+            "checkpointTag": null,
+            "filesChanged": [],
+            "acIds": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "summary": "No production change required: AC4 (co-dispatch exclusion for overlapping targetFiles, dependencies, test/impl pairs), AC5 (active wave task finish, non-active rejection, deterministic cherry-pick/tag ordering, conflict halt preserving worktree), and AC6 (turbo single synthetic task sequential under enableParallelDAG:true) are already satisfied by task-1 changes in sdw_run.cjs, state_manager.cjs, and dag_planner.cjs, verified by 17/17 focused tests. Invariants considered: planner is the sole producer of execMode/parallelizable/waves, dispatchNextTask is the sole producer of the active-task set/envelopes/sequence, task finish is the sole producer of integration commits/checkpoints/tags, legacy single activeTaskId migration, and turbo/worktree fallback forcing sequential; sibling writers checked: config defaults/schema/spec and template config (host-applied enableParallelDAG entries) and task-2-test fixtures (unmodified); no inference/classification logic changed so differential corpus check is not applicable (0 fixture diffs).",
+            "evidenceStatus": "success",
+            "noChange": true,
+            "noChangeReason": "AC4, AC5, and AC6 are already satisfied by the production implementation in skills/sdw-run/scripts/sdw_run.cjs, state_manager.cjs, and dag_planner.cjs delivered by task-1; the focused AC4-AC6 and task-1 fixtures pass 17/17 with no production edits needed.",
+            "completedAt": "2026-12-16T13:52:57.566Z"
+          },
+          "task-3-test": {
+            "id": "task-3-test",
+            "role": "test_author",
+            "title": "00161-us-234-feat-sdw-run-parallel-dag-dispat — Test Authoring (Task 3)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-3-test.prompt.md",
+            "evidencePath": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-3-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC7",
+              "AC8",
+              "AC9"
+            ],
+            "dependencies": [
+              "task-2-impl"
+            ],
+            "sequence": 5,
+            "dispatchedAt": "2026-12-16T13:52:57.714Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/hy4-flash",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "28eb9a2b41e5d817ebe0f3f7473e6dbc17c36a58",
+            "checkpointTag": "sdw-checkpoint-run-1797427767468-00161-us-234-feat-sdw-run-para-task-3-test",
+            "filesChanged": [
+              "tests/sdw_00161_parallel_dag_resume.test.cjs",
+              "tests/sdw_00161_parallel_dag_sandbox.test.cjs",
+              "tests/sdw_00161_parallel_dag_worktrees.test.cjs"
+            ],
+            "acIds": [
+              "AC7",
+              "AC8",
+              "AC9"
+            ],
+            "summary": "Added three focused, hermetic test files pinning AC7 (resume keeps the recorded parallel setting and re-emits every in-flight wave envelope; dag preview --json reports execMode, waves, parallelizable), AC8 (sandbox forces sequential dispatch and reports reason sandbox on preview and next dispatch), and AC9 (run creation records worktrees effective with source parallel-dag; recorded decision drives per-task worktrees, never the primary tree). All three criteria have green guard assertions plus intended TDD-red pins: production currently lacks the resume wave/setting snapshot, the sandbox reason reporting, and the run-creation worktree decision (8 tests: 3 pass, 5 fail). Two early failures were corrected in-test fixture bugs and are recorded above. memo search returned no matching trap records; no production code, spec, docs, or other tasks' test files were modified.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-16T14:00:46.849Z"
+          },
+          "task-3-impl": {
+            "id": "task-3-impl",
+            "role": "implementation",
+            "title": "00161-us-234-feat-sdw-run-parallel-dag-dispat — Task 3",
+            "status": "completed",
+            "promptPath": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-3-impl.prompt.md",
+            "evidencePath": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-3-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC7",
+              "AC8",
+              "AC9"
+            ],
+            "dependencies": [
+              "task-3-test"
+            ],
+            "sequence": 7,
+            "dispatchedAt": "2026-12-16T14:01:51.190Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/deepseek-v4.1-flash",
+            "effort": "default",
+            "requestedEffort": "default",
+            "effectiveEffort": "default",
+            "abandonedAt": "2026-12-16T14:01:50.938Z",
+            "abandonmentReason": "DAG target-file extraction assigned docs/site files; AC7-AC9 require sdw-run scripts; re-dispatch with corrected production write set",
+            "commitSha": "dd2ece1f19e95b1c66451ea541bf301256307742",
+            "checkpointTag": "sdw-checkpoint-run-1797427767468-00161-us-234-feat-sdw-run-para-task-3-impl",
+            "filesChanged": [
+              "skills/sdw-run/scripts/sdw_run.cjs"
+            ],
+            "acIds": [
+              "AC7",
+              "AC8",
+              "AC9"
+            ],
+            "summary": "Updated sdw_run.cjs for AC7-AC9: cmdResume re-emits every active wave envelope read-only from dispatch.activeTaskIds and honors the run's recorded enableParallelDAG snapshot; cmdRun records the parallel setting/worktree decision at creation (effective with source parallel-dag when eligible) and keeps subagent parallel worktrees alive; cmdDagPreview and dispatchNextTask resolve --sandbox to sequential with fallback reason sandbox. Invariants considered: default/absent/false enableParallelDAG stays byte-identical sequential; legacy activeTaskId migrates on read; resume never saves state; sandbox/turbo force sequential; worktree creation/binding stays in dispatchNextTask. Sibling writers/consumers checked: state_manager createRunState dispatch record, getDispatchRecord, cmdTaskNext, cmdTaskFinish, cmdTaskAbandon, cmdStatus, loadProjectConfig/applySandboxIsolation, sandbox.readMarker, implementation_runner.createTaskWorktree, dag_planner.generateDagPlan; host-applied uncommitted config/schema/spec-doc edits remain intact in the working tree for the branch. No inference/classification logic changed, so differential corpus check is not applicable (0 fixture diffs).",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-16T14:09:14.053Z"
+          },
+          "task-4-test": {
+            "id": "task-4-test",
+            "role": "test_author",
+            "title": "00161-us-234-feat-sdw-run-parallel-dag-dispat — Test Authoring (Task 4)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-4-test.prompt.md",
+            "evidencePath": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-4-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC10",
+              "AC11",
+              "AC12"
+            ],
+            "dependencies": [
+              "task-3-impl"
+            ],
+            "sequence": 8,
+            "dispatchedAt": "2026-12-16T14:09:14.216Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/hy4-flash",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "c39cf9609bbed7631ac80847885d6adfedf74392",
+            "checkpointTag": "sdw-checkpoint-run-1797427767468-00161-us-234-feat-sdw-run-para-task-4-test",
+            "filesChanged": [
+              "tests/sdw_00161_parallel_dag_min_acs_config.test.cjs",
+              "tests/sdw_00161_parallel_dag_small_work.test.cjs",
+              "tests/sdw_00161_parallel_dag_fallback_surfaces.test.cjs"
+            ],
+            "acIds": [
+              "AC10",
+              "AC11",
+              "AC12"
+            ],
+            "summary": "Authored three hermetic TDD-red test files pinning AC10 (fallback reason on all six surfaces for no-worktrees/turbo/no-git/worktree-creation-failed, with sandbox as control), AC11 (small-work threshold, config-driven boundary, all surfaces), and AC12 (parallelDagMinAcs validation and absent-key default 6). No production code, docs, spec, or other tasks' tests were touched; the 12 failures are the intended red signals because parallelDagMinAcs and the non-sandbox fallback plumbing are not implemented yet, while the existing 25 00161 tests stay green.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-16T14:20:15.559Z"
+          },
+          "task-4-impl": {
+            "id": "task-4-impl",
+            "role": "implementation",
+            "title": "00161-us-234-feat-sdw-run-parallel-dag-dispat — Task 4",
+            "status": "completed",
+            "promptPath": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-4-impl.prompt.md",
+            "evidencePath": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-4-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC10",
+              "AC11",
+              "AC12"
+            ],
+            "dependencies": [
+              "task-4-test"
+            ],
+            "sequence": 10,
+            "dispatchedAt": "2026-12-16T14:20:37.054Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/deepseek-v4.1-flash",
+            "effort": "default",
+            "requestedEffort": "default",
+            "effectiveEffort": "default",
+            "abandonedAt": "2026-12-16T14:20:36.845Z",
+            "abandonmentReason": "DAG target-file extraction assigned sandbox/validate_spec/spec/sdw_memory; AC10-AC12 require config/planner/run/artifact scripts; re-dispatch with corrected write set",
+            "commitSha": "e84386c0ca7dd541d4b81ce9eb6e72ec6da7d19b",
+            "checkpointTag": "sdw-checkpoint-run-1797427767468-00161-us-234-feat-sdw-run-para-task-4-impl",
+            "filesChanged": [
+              ".sdw/config.json",
+              ".sdw/config.schema.json",
+              "skills/sdw-config/references/config.schema.json",
+              "skills/sdw-config/references/config_spec.md",
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              "skills/sdw-run/scripts/artifact_writer.cjs",
+              "skills/sdw-run/scripts/dag_planner.cjs",
+              "skills/sdw-run/scripts/sdw_run.cjs"
+            ],
+            "acIds": [
+              "AC10",
+              "AC11",
+              "AC12"
+            ],
+            "summary": "Implemented AC10-AC12: added parallelDagMinAcs (default 6, non-negative integer validation naming the key) to config defaults/schema/validator/docs/template and added the planner small-work threshold; propagated named sequential fallback reasons (small-work, sandbox, turbo, no-worktrees, no-git, worktree-creation-failed) to run/dry-run console, dag preview text and JSON, Step 3 state and artifact, status text and JSON, and dispatch envelopes while preserving absent/false sequential behavior. Invariants considered and sibling writers checked: both config schema copies remain byte-identical; DEFAULT_CONFIG/DEFAULT_SCHEMA/init/sync/loadConfig/loadProjectConfig read sites aligned; planner execMode/parallelizable/levels remain single producer; sdw-config validateConfig/cmdInit/cmdSync/loadConfig, sdw-run cmdRun Step 3/dispatchNextTask/cmdDagPreview/cmdStatus/printRunDryRunPlan, and artifact_writer writeStep3Artifact were the sibling writers/consumers reviewed; no inference/classification logic change, so differential/corpus diff count is n/a.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-16T14:29:47.287Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 206547,
+            "scope": "affected",
+            "fallbackReason": "shared-delta",
+            "selected": [],
+            "total": 146,
+            "selectorMs": 117
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00161-us-234-feat-sdw-run-parallel-dag-dispat — Test Authoring (Core Logic & Foundation)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-16T13:29:45.521Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/hy4-flash",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "6c68f68ecdccb70bb37b566bca3e0a40c92105d1",
+          "checkpointTag": "sdw-checkpoint-run-1797427767468-00161-us-234-feat-sdw-run-para-task-1-test",
+          "filesChanged": [
+            "tests/sdw_00161_parallel_dag_config.test.cjs",
+            "tests/sdw_00161_parallel_dag_dispatch.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "Added two hermetic test files pinning AC1-AC3 without touching production code, docs, site island, or the spec. Tests are intentionally TDD-red today (config key unknown, no validation, single sequential envelope with no worktree) and will turn green once implementation lands; existing tests and prompt golden hashes are untouched.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-16T13:38:40.476Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00161-us-234-feat-sdw-run-parallel-dag-dispat — Core Logic & Foundation",
+          "status": "completed",
+          "promptPath": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-16T13:38:51.039Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/deepseek-v4.1-flash",
+          "effort": "default",
+          "requestedEffort": "default",
+          "effectiveEffort": "default",
+          "commitSha": "30ed3bebc6dc14d5d7f04dc8119c10acc0a9abcf",
+          "checkpointTag": "sdw-checkpoint-run-1797427767468-00161-us-234-feat-sdw-run-para-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-run/scripts/dag_planner.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/scripts/state_manager.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "Added enableParallelDAG boolean config default/schema/validation, planner opt-in wave independence (only when enableParallelDAG=true; default plans byte-identical), and task next parallel envelope emission with per-task worktrees plus activeTaskIds dispatch tracking. AC1/AC2/AC3 all satisfied and focused tests pass 5/5 after the host applied the out-of-fence schema copies (.sdw/config.schema.json, skills/sdw-config/references/config.schema.json), .sdw/config.json template default, and skills/sdw-config/references/config_spec.md documentation; those host-owned files are not claimed in filesChanged. Invariants considered: legacy dispatch.activeTaskId migrates on read to activeTaskIds; resume/status still consume activeTaskId; absent config keys resolve false; default planner output unchanged. Sibling writers checked: sdw_config.cjs DEFAULT_CONFIG/DEFAULT_SCHEMA/validateConfigSchema/loadConfig, sdw_run.cjs loadProjectConfig/getDispatchRecord/dispatchNextTask/cmdTaskNext/cmdTaskFinish/cmdTaskAbandon, state_manager.cjs createRunState dispatch; plan independence gate is opt-in and sandbox/turbo/no-worktrees stay sequential. Differential plan check over in-repo specs: 342 plans compared, 0 diffs.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-16T13:45:07.787Z"
+        },
+        "task-2-test": {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00161-us-234-feat-sdw-run-parallel-dag-dispat — Test Authoring (Workflows & Integration)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-2-test.prompt.md",
+          "evidencePath": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-2-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "sequence": 3,
+          "dispatchedAt": "2026-12-16T13:45:13.953Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/hy4-flash",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "0f6c75a92d95ad6fecbc9e1a1ad09e51732e3c87",
+          "checkpointTag": "sdw-checkpoint-run-1797427767468-00161-us-234-feat-sdw-run-para-task-2-test",
+          "filesChanged": [
+            "tests/sdw_00161_parallel_dag_independence.test.cjs",
+            "tests/sdw_00161_parallel_dag_finish.test.cjs",
+            "tests/sdw_00161_parallel_dag_turbo.test.cjs"
+          ],
+          "acIds": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "summary": "Added three focused hermetic test files pinning AC4, AC5, and AC6; the three original red iterations were fixture bugs corrected in-test, and the final 12 new tests plus 5 task-1 tests all pass. memo search for related traps returned no matching records; no production code, spec, docs, or task-1 files were modified.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-16T13:51:57.463Z"
+        },
+        "task-2-impl": {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00161-us-234-feat-sdw-run-parallel-dag-dispat — Workflows & Integration",
+          "status": "completed",
+          "promptPath": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-2-impl.prompt.md",
+          "evidencePath": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-2-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "sequence": 4,
+          "dispatchedAt": "2026-12-16T13:51:57.623Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/deepseek-v4.1-flash",
+          "effort": "default",
+          "requestedEffort": "default",
+          "effectiveEffort": "default",
+          "commitSha": "0f6c75a92d95ad6fecbc9e1a1ad09e51732e3c87",
+          "checkpointTag": null,
+          "filesChanged": [],
+          "acIds": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "summary": "No production change required: AC4 (co-dispatch exclusion for overlapping targetFiles, dependencies, test/impl pairs), AC5 (active wave task finish, non-active rejection, deterministic cherry-pick/tag ordering, conflict halt preserving worktree), and AC6 (turbo single synthetic task sequential under enableParallelDAG:true) are already satisfied by task-1 changes in sdw_run.cjs, state_manager.cjs, and dag_planner.cjs, verified by 17/17 focused tests. Invariants considered: planner is the sole producer of execMode/parallelizable/waves, dispatchNextTask is the sole producer of the active-task set/envelopes/sequence, task finish is the sole producer of integration commits/checkpoints/tags, legacy single activeTaskId migration, and turbo/worktree fallback forcing sequential; sibling writers checked: config defaults/schema/spec and template config (host-applied enableParallelDAG entries) and task-2-test fixtures (unmodified); no inference/classification logic changed so differential corpus check is not applicable (0 fixture diffs).",
+          "evidenceStatus": "success",
+          "noChange": true,
+          "noChangeReason": "AC4, AC5, and AC6 are already satisfied by the production implementation in skills/sdw-run/scripts/sdw_run.cjs, state_manager.cjs, and dag_planner.cjs delivered by task-1; the focused AC4-AC6 and task-1 fixtures pass 17/17 with no production edits needed.",
+          "completedAt": "2026-12-16T13:52:57.566Z"
+        },
+        "task-3-test": {
+          "id": "task-3-test",
+          "role": "test_author",
+          "title": "00161-us-234-feat-sdw-run-parallel-dag-dispat — Test Authoring (Task 3)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-3-test.prompt.md",
+          "evidencePath": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-3-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC7",
+            "AC8",
+            "AC9"
+          ],
+          "dependencies": [
+            "task-2-impl"
+          ],
+          "sequence": 5,
+          "dispatchedAt": "2026-12-16T13:52:57.714Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/hy4-flash",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "28eb9a2b41e5d817ebe0f3f7473e6dbc17c36a58",
+          "checkpointTag": "sdw-checkpoint-run-1797427767468-00161-us-234-feat-sdw-run-para-task-3-test",
+          "filesChanged": [
+            "tests/sdw_00161_parallel_dag_resume.test.cjs",
+            "tests/sdw_00161_parallel_dag_sandbox.test.cjs",
+            "tests/sdw_00161_parallel_dag_worktrees.test.cjs"
+          ],
+          "acIds": [
+            "AC7",
+            "AC8",
+            "AC9"
+          ],
+          "summary": "Added three focused, hermetic test files pinning AC7 (resume keeps the recorded parallel setting and re-emits every in-flight wave envelope; dag preview --json reports execMode, waves, parallelizable), AC8 (sandbox forces sequential dispatch and reports reason sandbox on preview and next dispatch), and AC9 (run creation records worktrees effective with source parallel-dag; recorded decision drives per-task worktrees, never the primary tree). All three criteria have green guard assertions plus intended TDD-red pins: production currently lacks the resume wave/setting snapshot, the sandbox reason reporting, and the run-creation worktree decision (8 tests: 3 pass, 5 fail). Two early failures were corrected in-test fixture bugs and are recorded above. memo search returned no matching trap records; no production code, spec, docs, or other tasks' test files were modified.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-16T14:00:46.849Z"
+        },
+        "task-3-impl": {
+          "id": "task-3-impl",
+          "role": "implementation",
+          "title": "00161-us-234-feat-sdw-run-parallel-dag-dispat — Task 3",
+          "status": "completed",
+          "promptPath": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-3-impl.prompt.md",
+          "evidencePath": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-3-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC7",
+            "AC8",
+            "AC9"
+          ],
+          "dependencies": [
+            "task-3-test"
+          ],
+          "sequence": 7,
+          "dispatchedAt": "2026-12-16T14:01:51.190Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/deepseek-v4.1-flash",
+          "effort": "default",
+          "requestedEffort": "default",
+          "effectiveEffort": "default",
+          "abandonedAt": "2026-12-16T14:01:50.938Z",
+          "abandonmentReason": "DAG target-file extraction assigned docs/site files; AC7-AC9 require sdw-run scripts; re-dispatch with corrected production write set",
+          "commitSha": "dd2ece1f19e95b1c66451ea541bf301256307742",
+          "checkpointTag": "sdw-checkpoint-run-1797427767468-00161-us-234-feat-sdw-run-para-task-3-impl",
+          "filesChanged": [
+            "skills/sdw-run/scripts/sdw_run.cjs"
+          ],
+          "acIds": [
+            "AC7",
+            "AC8",
+            "AC9"
+          ],
+          "summary": "Updated sdw_run.cjs for AC7-AC9: cmdResume re-emits every active wave envelope read-only from dispatch.activeTaskIds and honors the run's recorded enableParallelDAG snapshot; cmdRun records the parallel setting/worktree decision at creation (effective with source parallel-dag when eligible) and keeps subagent parallel worktrees alive; cmdDagPreview and dispatchNextTask resolve --sandbox to sequential with fallback reason sandbox. Invariants considered: default/absent/false enableParallelDAG stays byte-identical sequential; legacy activeTaskId migrates on read; resume never saves state; sandbox/turbo force sequential; worktree creation/binding stays in dispatchNextTask. Sibling writers/consumers checked: state_manager createRunState dispatch record, getDispatchRecord, cmdTaskNext, cmdTaskFinish, cmdTaskAbandon, cmdStatus, loadProjectConfig/applySandboxIsolation, sandbox.readMarker, implementation_runner.createTaskWorktree, dag_planner.generateDagPlan; host-applied uncommitted config/schema/spec-doc edits remain intact in the working tree for the branch. No inference/classification logic changed, so differential corpus check is not applicable (0 fixture diffs).",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-16T14:09:14.053Z"
+        },
+        "task-4-test": {
+          "id": "task-4-test",
+          "role": "test_author",
+          "title": "00161-us-234-feat-sdw-run-parallel-dag-dispat — Test Authoring (Task 4)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-4-test.prompt.md",
+          "evidencePath": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-4-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC10",
+            "AC11",
+            "AC12"
+          ],
+          "dependencies": [
+            "task-3-impl"
+          ],
+          "sequence": 8,
+          "dispatchedAt": "2026-12-16T14:09:14.216Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/hy4-flash",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "c39cf9609bbed7631ac80847885d6adfedf74392",
+          "checkpointTag": "sdw-checkpoint-run-1797427767468-00161-us-234-feat-sdw-run-para-task-4-test",
+          "filesChanged": [
+            "tests/sdw_00161_parallel_dag_min_acs_config.test.cjs",
+            "tests/sdw_00161_parallel_dag_small_work.test.cjs",
+            "tests/sdw_00161_parallel_dag_fallback_surfaces.test.cjs"
+          ],
+          "acIds": [
+            "AC10",
+            "AC11",
+            "AC12"
+          ],
+          "summary": "Authored three hermetic TDD-red test files pinning AC10 (fallback reason on all six surfaces for no-worktrees/turbo/no-git/worktree-creation-failed, with sandbox as control), AC11 (small-work threshold, config-driven boundary, all surfaces), and AC12 (parallelDagMinAcs validation and absent-key default 6). No production code, docs, spec, or other tasks' tests were touched; the 12 failures are the intended red signals because parallelDagMinAcs and the non-sandbox fallback plumbing are not implemented yet, while the existing 25 00161 tests stay green.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-16T14:20:15.559Z"
+        },
+        "task-4-impl": {
+          "id": "task-4-impl",
+          "role": "implementation",
+          "title": "00161-us-234-feat-sdw-run-parallel-dag-dispat — Task 4",
+          "status": "completed",
+          "promptPath": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-4-impl.prompt.md",
+          "evidencePath": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-4-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC10",
+            "AC11",
+            "AC12"
+          ],
+          "dependencies": [
+            "task-4-test"
+          ],
+          "sequence": 10,
+          "dispatchedAt": "2026-12-16T14:20:37.054Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/deepseek-v4.1-flash",
+          "effort": "default",
+          "requestedEffort": "default",
+          "effectiveEffort": "default",
+          "abandonedAt": "2026-12-16T14:20:36.845Z",
+          "abandonmentReason": "DAG target-file extraction assigned sandbox/validate_spec/spec/sdw_memory; AC10-AC12 require config/planner/run/artifact scripts; re-dispatch with corrected write set",
+          "commitSha": "e84386c0ca7dd541d4b81ce9eb6e72ec6da7d19b",
+          "checkpointTag": "sdw-checkpoint-run-1797427767468-00161-us-234-feat-sdw-run-para-task-4-impl",
+          "filesChanged": [
+            ".sdw/config.json",
+            ".sdw/config.schema.json",
+            "skills/sdw-config/references/config.schema.json",
+            "skills/sdw-config/references/config_spec.md",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-run/scripts/artifact_writer.cjs",
+            "skills/sdw-run/scripts/dag_planner.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs"
+          ],
+          "acIds": [
+            "AC10",
+            "AC11",
+            "AC12"
+          ],
+          "summary": "Implemented AC10-AC12: added parallelDagMinAcs (default 6, non-negative integer validation naming the key) to config defaults/schema/validator/docs/template and added the planner small-work threshold; propagated named sequential fallback reasons (small-work, sandbox, turbo, no-worktrees, no-git, worktree-creation-failed) to run/dry-run console, dag preview text and JSON, Step 3 state and artifact, status text and JSON, and dispatch envelopes while preserving absent/false sequential behavior. Invariants considered and sibling writers checked: both config schema copies remain byte-identical; DEFAULT_CONFIG/DEFAULT_SCHEMA/init/sync/loadConfig/loadProjectConfig read sites aligned; planner execMode/parallelizable/levels remain single producer; sdw-config validateConfig/cmdInit/cmdSync/loadConfig, sdw-run cmdRun Step 3/dispatchNextTask/cmdDagPreview/cmdStatus/printRunDryRunPlan, and artifact_writer writeStep3Artifact were the sibling writers/consumers reviewed; no inference/classification logic change, so differential/corpus diff count is n/a.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-16T14:29:47.287Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 206547,
+          "scope": "affected",
+          "fallbackReason": "shared-delta",
+          "selected": [],
+          "total": 146,
+          "selectorMs": 117
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 10,
+        "dispatchedAt": null,
+        "abandonments": [
+          {
+            "taskId": "task-3-impl",
+            "reason": "DAG target-file extraction assigned docs/site files; AC7-AC9 require sdw-run scripts; re-dispatch with corrected production write set",
+            "at": "2026-12-16T14:01:50.938Z"
+          },
+          {
+            "taskId": "task-4-impl",
+            "reason": "DAG target-file extraction assigned sandbox/validate_spec/spec/sdw_memory; AC10-AC12 require config/planner/run/artifact scripts; re-dispatch with corrected write set",
+            "at": "2026-12-16T14:20:36.845Z"
+          }
+        ],
+        "baseline": {
+          "dirty": [
+            ".sdw/config.json",
+            ".sdw/config.schema.json",
+            "skills/sdw-config/references/config.schema.json",
+            "skills/sdw-config/references/config_spec.md"
+          ],
+          "hashes": {
+            ".sdw/config.json": "8d8938adb5e49f1027eae38544c5387674c58585c4ae9687fae2da7cce36c1b5",
+            ".sdw/config.schema.json": "7d00a23e588835a0aefada6699e00b80b0f4d4311e72e0632a1250c5fd7661fe",
+            "skills/sdw-config/references/config.schema.json": "7d00a23e588835a0aefada6699e00b80b0f4d4311e72e0632a1250c5fd7661fe",
+            "skills/sdw-config/references/config_spec.md": "6abefdd8f5d5f9e28d4da9becce13a67e82dda260226252f29b3cf2f04f68fc0"
+          },
+          "head": "c39cf9609bbed7631ac80847885d6adfedf74392"
+        },
+        "activeTaskIds": []
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-16T14:33:19.498Z",
+      "completedAt": "2026-12-16T14:42:52.881Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 9,
+        "totalAcs": 12,
+        "verifiedCount": 12,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "When `enableParallelDAG` is absent or `false`, the system shall dispatch exactly one task at a time with `execMode: sequential`, byte-identical to today.",
+            "evidence": "skills/sdw-run/scripts/dag_planner.cjs:558-562 (parallel branch gated on enableParallelDAG; execMode initialized 'sequential'); skills/sdw-run/scripts/sdw_run.cjs:4453-4493 (single ready task selected unless parallel is requested and worktrees are effective); tests/sdw_00161_parallel_dag_dispatch.test.cjs:206 (absent vs false produces byte-identical prompt, one envelope, primary tree, no worktree); tests/sdw_00161_parallel_dag_dispatch.test.cjs:265 (second dispatch refused one-at-a-time); full-suite prompt golden pins in tests/sdw_run_prompt_templates.test.cjs pass"
+          },
+          {
+            "id": "AC2",
+            "text": "When `enableParallelDAG` holds a non-boolean value, the `sdw-config check` command shall fail naming the key.",
+            "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1557-1561 (non-boolean enableParallelDAG pushes an error naming the key); tests/sdw_00161_parallel_dag_config.test.cjs:120 drives the real `sdw-config check` CLI for 'yes', 1, and an object, in plain and --json output, and accepts true/false"
+          },
+          {
+            "id": "AC3",
+            "text": "When `enableParallelDAG` is `true` and a wave holds tasks with pairwise disjoint files, the `task next` command shall emit one envelope per task in the wave, each bound to its own worktree.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4494 (parallel wave admitted only when ready.parallelizable), :4509-4527 (wave built from pairwise-independent tasks, one worktree created per task), :4687 (worktree/fallback fields on each envelope); tests/sdw_00161_parallel_dag_dispatch.test.cjs:286 asserts one envelope per disjoint wave task, each bound to a distinct existing worktree directory"
+          },
+          {
+            "id": "AC4",
+            "text": "The system shall never co-dispatch tasks whose `targetFiles` overlap, whose dependencies relate them, or that form a test/impl pair.",
+            "evidence": "skills/sdw-run/scripts/dag_planner.cjs:575-600 (targetFiles overlap, shared coveredAcs, test/impl pair excluded; wave index derives from real dependencies); skills/sdw-run/scripts/sdw_run.cjs:4496-4508 (same fences at dispatch); tests/sdw_00161_parallel_dag_independence.test.cjs:134,159 (planner) and :216,229,241,256 (dispatcher: overlapping files, shared ACs, test/impl, dependency all collapse to one envelope)"
+          },
+          {
+            "id": "AC5",
+            "text": "When `task finish` runs for a wave task, the system shall accept any active wave task, reject non-active ids, and serialize cherry-pick integration plus checkpoint tagging in deterministic order; a conflict shall halt preserving the worktree.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4955-4966 (finish accepts any id in the active set and names the set on refusal), :5273-5296 (one cherry-pick integration per finish; conflict returns 1 without removing the worktree), :5337-5340 (finished id removed from the active set, tags keyed per task); tests/sdw_00161_parallel_dag_finish.test.cjs:150 (non-primary active accepted, non-active rejected, per-task checkpoint tags, retry rejected), :218 (legacy single activeTaskId), :245 (conflict halts, worktree preserved, no checkpoint)"
+          },
+          {
+            "id": "AC6",
+            "text": "When a turbo run records `enableParallelDAG: true`, the Step 4 dispatcher shall still execute the single synthetic task sequentially.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4471 (turbo run forces the sequential fallback before parallel selection); tests/sdw_00161_parallel_dag_turbo.test.cjs:87 (turbo plan is one synthetic non-parallelizable task dispatched in the primary tree, no worktree, second dispatch refused) and :119 (adversarial worktrees-effective state still yields one primary-tree envelope)"
+          },
+          {
+            "id": "AC7",
+            "text": "When a run resumes, the system shall preserve the recorded parallel setting and any in-flight wave, and `dag preview --json` shall report resolved `execMode`, waves, and per-task `parallelizable` flags.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4150-4157 (recorded enableParallelDAG snapshot wins over on-disk config), :5494-5510 (resume re-emits every in-flight wave envelope, read-only), :5668 (dag preview resolves execMode/waves/parallelizable and fallback reason); tests/sdw_00161_parallel_dag_resume.test.cjs:188 (preview --json execMode, levels, per-task parallelizable), :217 (whole active set re-emitted), :243 (recorded setting honored when config disables it)"
+          },
+          {
+            "id": "AC8",
+            "text": "When a run executes under `--sandbox` with `enableParallelDAG: true`, the Step 4 dispatcher shall dispatch sequentially (`execMode: sequential`, reason `sandbox`) exactly as when the key is `false`.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4474-4477 (sandbox reason forces sequential'), :5668-5673 (preview marks sandbox sequential); tests/sdw_00161_parallel_dag_sandbox.test.cjs:150 (key-on sandbox dispatches the same single primary-tree envelope as key-off, no worktree), :200 (preview --json execMode sequential reason sandbox), :236 (task next names sandbox)"
+          },
+          {
+            "id": "AC9",
+            "text": "When `enableParallelDAG` is `true` and no scope forbids worktrees, the run shall record worktrees effective with source `parallel-dag` and dispatch each parallel task inside its own worktree; parallel dispatch shall never occur in the primary tree.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:2064-2072 (run creation records the worktree decision) and :4160-4176 (effective true with source 'parallel-dag' when nothing forbids worktrees), :4526-4560 (per-task worktree binding, workingDir inside the worktree); tests/sdw_00161_parallel_dag_worktrees.test.cjs:147 (run state records effective/parallel-dag) and :173 (each task dispatched in its own existing worktree, workingDir never '.', distinct paths)"
+          },
+          {
+            "id": "AC10",
+            "text": "When `enableParallelDAG` is `true` but worktrees are not effective (explicit `--no-worktrees`, sandbox, turbo, non-git workspace) or worktree creation fails, the system shall fall back to sequential dispatch and name the fallback reason on the run/dry-run console, `dag preview` text and `--json`, the Step 3 artifact, `status`, and the next dispatch output.",
+            "evidence": "Named reasons reach every surface: dispatch envelope skills/sdw-run/scripts/sdw_run.cjs:4687,4714; run/dry-run console :1484, :2362; dag preview text and --json :5668-5704; Step 3 artifact skills/sdw-run/scripts/artifact_writer.cjs:141-145; status text and --json skills/sdw-run/scripts/sdw_run.cjs:5783-5807. tests/sdw_00161_parallel_dag_fallback_surfaces.test.cjs:154 (no-worktrees, turbo, no-git, worktree-creation-failed, sandbox on the dispatch envelope), :232 (preview text/--json), :267 (status text/--json), :309 (dry-run console), :332 (Step 3 artifact and run state)"
+          },
+          {
+            "id": "AC11",
+            "text": "When `enableParallelDAG` is `true` and the spec has fewer ACs than resolved `parallelDagMinAcs` (default 6), the planner shall skip parallel calculation, record `execMode: sequential` with reason `small-work`, mark every task `parallelizable: false`, and announce the fallback on the AC10 surfaces; at the threshold it shall evaluate normally, and a changed `parallelDagMinAcs` shall move the boundary without code change.",
+            "evidence": "skills/sdw-run/scripts/dag_planner.cjs:567-573 (below resolved threshold: skip parallel calculation, fallbackReason small-work, every task parallelizable false), :282-286 (config-driven threshold, default 6); skills/sdw-run/scripts/sdw_run.cjs:4471-4473 and :5668 (small-work on dispatch and preview surfaces); tests/sdw_00161_parallel_dag_small_work.test.cjs:120 (below threshold), :132 (at threshold evaluates), :142 (threshold moves boundary, no code change), :157 (absent defaults to 6), :170,195 (preview/next/status announce it)"
+          },
+          {
+            "id": "AC12",
+            "text": "When `parallelDagMinAcs` holds a non-integer or negative value, the `sdw-config check` command shall fail naming the key; when the key is absent, the resolved threshold shall be 6.",
+            "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1564-1569 (non-integer or negative parallelDagMinAcs rejected naming the key); skills/sdw-run/scripts/dag_planner.cjs:282-286 (absent/invalid resolves to DEFAULT_PARALLEL_DAG_MIN_ACS = 6); .sdw/config.schema.json:296 and skills/sdw-config/references/config.schema.json:296 (integer, minimum 0, default 6, byte-identical copies); tests/sdw_00161_parallel_dag_min_acs_config.test.cjs:78 (-1, -0.5, 1.5, '3' rejected by the real CLI, plain and --json), :119 (absent resolves to exactly 6 at every read site)"
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          ".sdw/config.json",
+          ".sdw/config.schema.json",
+          "skills/sdw-config/references/config.schema.json",
+          "skills/sdw-config/references/config_spec.md",
+          "skills/sdw-config/scripts/sdw_config.cjs",
+          "skills/sdw-run/scripts/artifact_writer.cjs",
+          "skills/sdw-run/scripts/dag_planner.cjs",
+          "skills/sdw-run/scripts/sdw_run.cjs",
+          "skills/sdw-run/scripts/state_manager.cjs",
+          "tests/sdw_00161_parallel_dag_config.test.cjs",
+          "tests/sdw_00161_parallel_dag_dispatch.test.cjs",
+          "tests/sdw_00161_parallel_dag_fallback_surfaces.test.cjs",
+          "tests/sdw_00161_parallel_dag_finish.test.cjs",
+          "tests/sdw_00161_parallel_dag_independence.test.cjs",
+          "tests/sdw_00161_parallel_dag_min_acs_config.test.cjs",
+          "tests/sdw_00161_parallel_dag_resume.test.cjs",
+          "tests/sdw_00161_parallel_dag_sandbox.test.cjs",
+          "tests/sdw_00161_parallel_dag_small_work.test.cjs",
+          "tests/sdw_00161_parallel_dag_turbo.test.cjs",
+          "tests/sdw_00161_parallel_dag_worktrees.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/subq-savant-1.4-free",
+          "provider": null,
+          "effort": "low",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "Prompt diff was truncated at 120000 bytes; verdicts were verified against the checked-out branch (git diff develop...HEAD, 20 files) and the actual tests, not task reports. Full suite: 2255 tests, 2254 pass, 0 fail, 1 skipped (pre-existing environment skip); all 38 new 00161 tests pass; sdw_rules doctor reports 15 skills, 0 violations; spec validates (12 ACs); both config.schema.json copies are byte-identical; prompt golden hashes are intact (tests/sdw_run_prompt_templates.test.cjs green). Caveats that do not fail an AC: (1) the spec's Ordered step 5 docs were not delivered: skills/sdw-run/SKILL.md, references/orchestrator_protocol.md (still documents a single activeTaskId dispatch record), GLOSSARY.md, README.md/FEATURES.md and docs/index.html are untouched; only config_spec.md was updated. (2) AC5 serialization is inherent to single-process finish calls, but integration order follows invocation order, not the planner's recorded wave order; the finish test deliberately accepts task-2 before task-1. (3) worktree-creation-failed can only appear on dispatch/status surfaces, not on pre-dispatch ones (dag preview, dry-run, Step 3 artifact), by chronology. (4) task-2-impl delivered no commit (no production change was needed because AC4-AC6 were already satisfied by task-1 code); its evidence is the passing AC4-AC6 tests, which I re-ran and confirmed. (5) The Step 3 planned targetFiles (e.g. tests/sdw_site.test.cjs, sandbox.cjs, SKILL.md) do not match the delivered files, though the actual 20-file delivery stays feature-scoped with no unrelated edits. (6) Run structure matches scope discipline: 4 units, 8 tasks (4 test + 4 impl).",
+          "diffBytes": 183952,
+          "diffTruncated": true
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 9/10). 12/12 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/dag_planner.cjs:558-562 (parallel branch gated on enableParallelDAG; execMode initialized 'sequential'); skills/sdw-run/scripts/sdw_run.cjs:4453-4493 (single ready task selected unless parallel is requested and worktrees are effective); tests/sdw_00161_parallel_dag_dispatch.test.cjs:206 (absent vs false produces byte-identical prompt, one envelope, primary tree, no worktree); tests/sdw_00161_parallel_dag_dispatch.test.cjs:265 (second dispatch refused one-at-a-time); full-suite prompt golden pins in tests/sdw_run_prompt_templates.test.cjs pass"
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1557-1561 (non-boolean enableParallelDAG pushes an error naming the key); tests/sdw_00161_parallel_dag_config.test.cjs:120 drives the real `sdw-config check` CLI for 'yes', 1, and an object, in plain and --json output, and accepts true/false"
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4494 (parallel wave admitted only when ready.parallelizable), :4509-4527 (wave built from pairwise-independent tasks, one worktree created per task), :4687 (worktree/fallback fields on each envelope); tests/sdw_00161_parallel_dag_dispatch.test.cjs:286 asserts one envelope per disjoint wave task, each bound to a distinct existing worktree directory"
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/dag_planner.cjs:575-600 (targetFiles overlap, shared coveredAcs, test/impl pair excluded; wave index derives from real dependencies); skills/sdw-run/scripts/sdw_run.cjs:4496-4508 (same fences at dispatch); tests/sdw_00161_parallel_dag_independence.test.cjs:134,159 (planner) and :216,229,241,256 (dispatcher: overlapping files, shared ACs, test/impl, dependency all collapse to one envelope)"
+            },
+            {
+              "id": "AC5",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4955-4966 (finish accepts any id in the active set and names the set on refusal), :5273-5296 (one cherry-pick integration per finish; conflict returns 1 without removing the worktree), :5337-5340 (finished id removed from the active set, tags keyed per task); tests/sdw_00161_parallel_dag_finish.test.cjs:150 (non-primary active accepted, non-active rejected, per-task checkpoint tags, retry rejected), :218 (legacy single activeTaskId), :245 (conflict halts, worktree preserved, no checkpoint)"
+            },
+            {
+              "id": "AC6",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4471 (turbo run forces the sequential fallback before parallel selection); tests/sdw_00161_parallel_dag_turbo.test.cjs:87 (turbo plan is one synthetic non-parallelizable task dispatched in the primary tree, no worktree, second dispatch refused) and :119 (adversarial worktrees-effective state still yields one primary-tree envelope)"
+            },
+            {
+              "id": "AC7",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4150-4157 (recorded enableParallelDAG snapshot wins over on-disk config), :5494-5510 (resume re-emits every in-flight wave envelope, read-only), :5668 (dag preview resolves execMode/waves/parallelizable and fallback reason); tests/sdw_00161_parallel_dag_resume.test.cjs:188 (preview --json execMode, levels, per-task parallelizable), :217 (whole active set re-emitted), :243 (recorded setting honored when config disables it)"
+            },
+            {
+              "id": "AC8",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4474-4477 (sandbox reason forces sequential'), :5668-5673 (preview marks sandbox sequential); tests/sdw_00161_parallel_dag_sandbox.test.cjs:150 (key-on sandbox dispatches the same single primary-tree envelope as key-off, no worktree), :200 (preview --json execMode sequential reason sandbox), :236 (task next names sandbox)"
+            },
+            {
+              "id": "AC9",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:2064-2072 (run creation records the worktree decision) and :4160-4176 (effective true with source 'parallel-dag' when nothing forbids worktrees), :4526-4560 (per-task worktree binding, workingDir inside the worktree); tests/sdw_00161_parallel_dag_worktrees.test.cjs:147 (run state records effective/parallel-dag) and :173 (each task dispatched in its own existing worktree, workingDir never '.', distinct paths)"
+            },
+            {
+              "id": "AC10",
+              "verdict": "verified",
+              "evidence": "Named reasons reach every surface: dispatch envelope skills/sdw-run/scripts/sdw_run.cjs:4687,4714; run/dry-run console :1484, :2362; dag preview text and --json :5668-5704; Step 3 artifact skills/sdw-run/scripts/artifact_writer.cjs:141-145; status text and --json skills/sdw-run/scripts/sdw_run.cjs:5783-5807. tests/sdw_00161_parallel_dag_fallback_surfaces.test.cjs:154 (no-worktrees, turbo, no-git, worktree-creation-failed, sandbox on the dispatch envelope), :232 (preview text/--json), :267 (status text/--json), :309 (dry-run console), :332 (Step 3 artifact and run state)"
+            },
+            {
+              "id": "AC11",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/dag_planner.cjs:567-573 (below resolved threshold: skip parallel calculation, fallbackReason small-work, every task parallelizable false), :282-286 (config-driven threshold, default 6); skills/sdw-run/scripts/sdw_run.cjs:4471-4473 and :5668 (small-work on dispatch and preview surfaces); tests/sdw_00161_parallel_dag_small_work.test.cjs:120 (below threshold), :132 (at threshold evaluates), :142 (threshold moves boundary, no code change), :157 (absent defaults to 6), :170,195 (preview/next/status announce it)"
+            },
+            {
+              "id": "AC12",
+              "verdict": "verified",
+              "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1564-1569 (non-integer or negative parallelDagMinAcs rejected naming the key); skills/sdw-run/scripts/dag_planner.cjs:282-286 (absent/invalid resolves to DEFAULT_PARALLEL_DAG_MIN_ACS = 6); .sdw/config.schema.json:296 and skills/sdw-config/references/config.schema.json:296 (integer, minimum 0, default 6, byte-identical copies); tests/sdw_00161_parallel_dag_min_acs_config.test.cjs:78 (-1, -0.5, 1.5, '3' rejected by the real CLI, plain and --json), :119 (absent resolves to exactly 6 at every read site)"
+            }
+          ],
+          "qualitativeFindings": {
+            "quality": "Solid and mostly surgical: the active-task set migrates a legacy single activeTaskId on read, every finish/abandon path updates the set, parallel envelopes are bound to real per-task worktrees, and each fallback cause is threaded to the reporting surfaces. Weak spots: the independence rules are duplicated between dag_planner.cjs:575 and sdw_run.cjs:4496 (drift risk); the comment at sdw_run.cjs:4955 still claims finish rules out out-of-order acceptance, which is no longer true for wave tasks; resolveStateParallelFallbackReason has an empty catch that silently drops errors; and the three fallback resolvers (resolveWorktreeFallbackReason/resolveRunParallelFallbackReason/resolveStateParallelFallbackReason) use different precedence, so when two causes overlap (e.g. sandbox plus small-work) dispatch/preview can report small-work while dry-run/run creation report sandbox.",
+            "simplicity": "Mostly YAGNI-clean: no new abstraction layers, one dispatch-record field and one planner threshold helper. The fallback plumbing is the over-built part: three near-parallel resolvers plus repeated reason waterfalls in dispatchNextTask could collapse into one resolver with an explicit precedence order. Duplicated independence predicates in planner and dispatcher should be shared.",
+            "performance": "Negligible overhead: wave pairing is O(n^2) over at most the five-unit cap, worktrees are created only for the selected wave, and config/spec reads are unchanged. No hot-path regressions observed."
+          },
+          "notes": "Prompt diff was truncated at 120000 bytes; verdicts were verified against the checked-out branch (git diff develop...HEAD, 20 files) and the actual tests, not task reports. Full suite: 2255 tests, 2254 pass, 0 fail, 1 skipped (pre-existing environment skip); all 38 new 00161 tests pass; sdw_rules doctor reports 15 skills, 0 violations; spec validates (12 ACs); both config.schema.json copies are byte-identical; prompt golden hashes are intact (tests/sdw_run_prompt_templates.test.cjs green). Caveats that do not fail an AC: (1) the spec's Ordered step 5 docs were not delivered: skills/sdw-run/SKILL.md, references/orchestrator_protocol.md (still documents a single activeTaskId dispatch record), GLOSSARY.md, README.md/FEATURES.md and docs/index.html are untouched; only config_spec.md was updated. (2) AC5 serialization is inherent to single-process finish calls, but integration order follows invocation order, not the planner's recorded wave order; the finish test deliberately accepts task-2 before task-1. (3) worktree-creation-failed can only appear on dispatch/status surfaces, not on pre-dispatch ones (dag preview, dry-run, Step 3 artifact), by chronology. (4) task-2-impl delivered no commit (no production change was needed because AC4-AC6 were already satisfied by task-1 code); its evidence is the passing AC4-AC6 tests, which I re-ran and confirmed. (5) The Step 3 planned targetFiles (e.g. tests/sdw_site.test.cjs, sandbox.cjs, SKILL.md) do not match the delivered files, though the actual 20-file delivery stays feature-scoped with no unrelated edits. (6) Run structure matches scope discipline: 4 units, 8 tasks (4 test + 4 impl)."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/step-5-judge.verdict.json",
+        "judgeUncappedDiffPath": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/step-5-judge-uncapped.diff.txt",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4",
+          "AC5",
+          "AC6",
+          "AC7",
+          "AC8",
+          "AC9",
+          "AC10",
+          "AC11",
+          "AC12"
+        ],
+        "judgedAt": "2026-12-16T14:42:52.876Z"
+      },
+      "artifact": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/00161-us-234-feat-sdw-run-parallel-dag-dispat-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-16T14:42:53.366Z",
+      "completedAt": "2026-12-16T14:42:53.584Z",
+      "output": {
+        "deliveryCommit": "1a6b65cb9c0d103329004ab624a77cb679b9268e",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [
+          {
+            "id": "CR-005",
+            "defectClass": "spec-invariant-ordering-mismatch",
+            "file": ".sdw/specs/00161-us-234-feat-sdw-run-parallel-dag-dispat.md",
+            "line": 117,
+            "evidence": "Round-1 info CR-005 was reconciled in the behavior docs but not in the spec. Fix commit 9d0fb50 updated orchestrator_protocol.md, SKILL.md, FEATURES.md, README.md, and GLOSSARY.md to state that parallel wave integration is serialized one cherry-pick at a time in finish-invocation order. The spec still says at :104 AC5 'serialize cherry-pick integration plus checkpoint tagging in deterministic order' and at :117 'tasks inside a wave integrate in the planner's deterministic task order (the order recorded in levels)'. cmdTaskFinish integrates whichever active task the host finishes first, so the spec invariant contradicts the documented and implemented order. Because admitted wave tasks are file- and AC-disjoint, the final tree is order-independent, so this has no correctness or safety impact; it is residual non-blocking documentation drift.",
+            "suggestedFix": "Reconcile spec 00161 :104 and :117 to state that integration is serialized in finish-invocation order and that wave disjointness makes the final tree order-independent, or enforce planner-level order at the join point.",
+            "otherLocations": [
+              ".sdw/specs/00161-us-234-feat-sdw-run-parallel-dag-dispat.md:104",
+              "skills/sdw-run/references/orchestrator_protocol.md:219",
+              "skills/sdw-run/SKILL.md:100",
+              "GLOSSARY.md:48",
+              "FEATURES.md:475"
+            ],
+            "severity": "info"
+          }
+        ],
+        "summary": "Verdict: passed, 0 blocking findings. All three round-1 blocking warnings are fixed and independently verified against the actual diff of fix commit 9d0fb50 (based on delivery 1a6b65c): (CR-001) authoritative docs now describe enableParallelDAG/parallelDagMinAcs, execMode parallel/sequential, named fallbacks, active-task set, and parallel-DAG worktrees; docs/index.html regenerated with node scripts/build-site.cjs and byte-identical to a fresh generator run in a clean copy, so the island is not hand-edited. (CR-002) cmdTaskFinish now deletes the branch actually created (recorded worktreeBranch or task/{runId}/{taskId}) in both the integrated and no-change paths and records that same value in state.worktrees; createTaskWorktree (implementation_runner.cjs:431) creates exactly that branch. (CR-003) partial parallel worktree creation failure now force-removes each created worktree, deletes each created task branch, records state.parallelDag.worktreeCleanup, and falls back sequentially with worktree-creation-failed. Cleanup safety: git branch -D is applied only to run-owned task/{runId}/{taskId} branches (or the recorded worktreeBranch) and git worktree remove --force only to worktrees created moments earlier in the same dispatch; no unowned or long-lived branch/worktree is targeted. Regressions in tests/sdw_00161_parallel_dag_worktree_cleanup.test.cjs exercise both flows in isolated temp git repos and pass 2/2. Verified gates (pinned Node 22.23.5, NODE_TEST_CONTEXT unset): focused 2 pass/0 fail; site tests 79 pass/0 fail/1 skip; full npm test 2256 pass/0 fail/1 skip in a git-enabled copy of HEAD; spec authoring validation PASS (12 ACs); sdw-config check exit 0; sdw-rules doctor 15 skills, 0 violations. A full run in a git-archive copy initially showed 1 failure only because that copy lacked .git and sdw_rename_guard.test.cjs AC12 calls git ls-files; the git-enabled copy passes. One residual info finding (CR-005): the spec still encodes planner-level deterministic integration order while docs and implementation use finish-invocation order; no impact because wave tasks are disjoint. No new cleanup defect found; all 12 ACs still hold.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 2,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": false,
+                "blockingCount": 3,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "documentation-contract-drift",
+                    "file": "skills/sdw-run/references/orchestrator_protocol.md",
+                    "line": 71,
+                    "evidence": "Ordered step 5 of spec 00161 was not delivered. git diff 68f8851..HEAD is empty for skills/sdw-run/SKILL.md, orchestrator_protocol.md, GLOSSARY.md, README.md, FEATURES.md, and docs/index.html (only config_spec.md was updated). orchestrator_protocol.md:71 still says every plan records execMode: sequential and parallelizable is record-only, :50 still models dispatch as one activeTaskId, and :164 still says dag preview prints execMode: sequential. SKILL.md:85 still says dispatch stays one task at a time and :89 still says worktrees are command-mode only and subagent mode uses the primary tree. GLOSSARY.md:83 still defines Worktree as command-mode only. README.md:136, FEATURES.md:78/95, and docs/index.html never mention enableParallelDAG or parallelDagMinAcs, and the embedded skills-data island at docs/index.html:745 copies the stale SKILL.md. These are the authoritative behavior docs (AGENTS.md section 7), so users cannot discover or correctly drive the shipped parallel-DAG behavior.",
+                    "suggestedFix": "Update the named docs for enableParallelDAG/parallelDagMinAcs, execMode parallel vs sequential with named fallbacks, the activeTaskIds set, and subagent parallel-dag worktrees; then regenerate the site island with node scripts/build-site.cjs and run tests/sdw_site.test.cjs and tests/sdw_site_interactions.test.cjs.",
+                    "otherLocations": [
+                      "skills/sdw-run/SKILL.md:85",
+                      "skills/sdw-run/SKILL.md:89",
+                      "GLOSSARY.md:83",
+                      "README.md:136",
+                      "FEATURES.md:78",
+                      "docs/index.html:745"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "worktree-branch-cleanup",
+                    "file": "skills/sdw-run/scripts/sdw_run.cjs",
+                    "line": 5281,
+                    "evidence": "cmdTaskFinish integrates a task worktree with taskBranch `sdw-${runId}-${taskId}`, but createTaskWorktree (implementation_runner.cjs:427-448) creates the branch as `task/${runId}/${taskId}`. integrateTaskWorktree uses taskBranch only for `git branch -D` (implementation_runner.cjs:696), and the failure is swallowed by the catch at :698 with a warning. Verified in an isolated /tmp git repo: createTaskWorktree created `task/run-x/task-1`, integration printed '[sdw-run] Warning: Failed to cleanly remove worktree ... git branch delete failed', and the stale branch `task/run-x/task-1` remained. This path is newly reachable because parallel DAG is the first time subagent mode uses worktrees. A later abandon and re-dispatch of the same task then fails createTaskWorktree with 'branch already exists', forcing the worktree-creation-failed fallback.",
+                    "suggestedFix": "Pass the branch actually created: taskBranch: (state.steps[4].tasks[taskId] && state.steps[4].tasks[taskId].worktreeBranch) || `task/${state.runId}/${taskId}`; record the same value at sdw_run.cjs:5288, and align branch cleanup at :5260.",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/implementation_runner.cjs:431",
+                      "skills/sdw-run/scripts/sdw_run.cjs:5288",
+                      "skills/sdw-run/scripts/sdw_run.cjs:5260"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-003",
+                    "defectClass": "worktree-partial-creation-cleanup",
+                    "file": "skills/sdw-run/scripts/sdw_run.cjs",
+                    "line": 4528,
+                    "evidence": "When createTaskWorktree succeeds for an earlier task in the wave and fails for a later one, the catch sets parallelFallbackReason='worktree-creation-failed', resets selected to [ready] and worktrees to a new empty Map without removing the already-created worktree(s) or deleting their branches. Those orphan worktrees persist under .sdw/worktrees/{runId}/{taskId}. cmdTaskFinish derives worktreeExists solely from that path (sdw_run.cjs:5175-5179), so a later finish of the orphaned task takes effectiveUseWorktrees=true and calls integrateTaskWorktree on an unused, unchanged worktree; integrateTaskWorktree's `git commit` (implementation_runner.cjs:664-670) fails with 'Failed to commit changes', and finish returns 1 with no retry path. The partial-cleanup shape was probed against the single-worktree loop and the no-change cleanup at sdw_run.cjs:5255-5272; only the success path cleans up.",
+                    "suggestedFix": "In the catch at sdw_run.cjs:4528, iterate the worktrees Map built so far and remove each worktree and branch (git worktree remove --force and git branch -D) before resetting selected/worktrees; record the cleanup outcome on state.parallelDag.",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/sdw_run.cjs:4526",
+                      "skills/sdw-run/scripts/sdw_run.cjs:5175",
+                      "skills/sdw-run/scripts/implementation_runner.cjs:664"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-004",
+                    "defectClass": "fallback-surface-inconsistency",
+                    "file": ".sdw/specs/00161-us-234-feat-sdw-run-parallel-dag-dispat.md",
+                    "line": 109,
+                    "evidence": "AC10 requires the worktree-creation-failed reason on the run/dry-run console, dag preview text and --json, the Step 3 artifact, status, and the next dispatch output. The reason is only knowable at dispatch time after createTaskWorktree throws (sdw_run.cjs:4528-4529); preview, dry-run, and Step 3 are computed before any worktree exists, so they cannot report it, and cmdDagPreview recomputes from config (sdw_run.cjs:5688-5702) rather than recorded state, so a dispatch-time failure is not visible there either. This part of AC10 is inherent to the design rather than a functional defect, so it is informational, not blocking.",
+                    "suggestedFix": "Either scope AC10 so worktree-creation-failed is reported only on dispatch/status/envelope surfaces (where it is actually known), or persist the dispatch-time reason into state and have dag preview read it in --json.",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/sdw_run.cjs:4528",
+                      "skills/sdw-run/scripts/sdw_run.cjs:5688",
+                      "skills/sdw-run/scripts/sdw_run.cjs:5803"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-005",
+                    "defectClass": "spec-invariant-ordering-mismatch",
+                    "file": "tests/sdw_00161_parallel_dag_finish.test.cjs",
+                    "line": 169,
+                    "evidence": "The spec invariant (spec 00161:117) says tasks in a wave integrate in the planner's deterministic order recorded in levels, but cmdTaskFinish integrates on whichever task the host finishes first. The regression test explicitly finishes task-2 before task-1 (lines 167-182) and asserts task-2 is integrated and tagged first. Because the planner only admits file-disjoint, AC-disjoint tasks, the final tree is order-independent, so this does not corrupt work; it is a documented-behavior mismatch, not a safety bug. AC5's 'accept any active wave task' also conflicts with forcing planner order.",
+                    "suggestedFix": "Reconcile the spec: state that integration is serialized at finish time in finish-invocation order (and that wave membership guarantees order independence), or enforce planner order by integrating all finished wave tasks at the join point.",
+                    "otherLocations": [
+                      ".sdw/specs/00161-us-234-feat-sdw-run-parallel-dag-dispat.md:104",
+                      ".sdw/specs/00161-us-234-feat-sdw-run-parallel-dag-dispat.md:117",
+                      "skills/sdw-run/scripts/sdw_run.cjs:5273"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-006",
+                    "defectClass": "delivery-process-observation",
+                    "file": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/00161-us-234-feat-sdw-run-parallel-dag-dispat.state.json",
+                    "line": 1,
+                    "evidence": "Non-code delivery observations from the judge caveats: task-2-impl produced no commit because AC4-AC6 were already satisfied by task-1 code (passing tests are the only evidence), and Step 3 planned target sets did not match delivered files (the host corrected task-3/task-4 target sets after a DAG misassignment; task-1 touched schema/config/docs via host edits). These are orchestration/evidence-hygiene issues, not defects in the delivered source, and do not block correctness; recorded here for completeness.",
+                    "suggestedFix": "No source fix required; keep the run evidence and delivery record explicit about host-corrected target sets and no-change task lanes.",
+                    "otherLocations": [
+                      "skills/sdw-run/SKILL.md:1"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Verdict: 3 blocking findings (all warning severity). Verified gates are green: npm test 2254 pass / 0 fail / 1 skip, spec authoring validation PASS (12 ACs), sdw-config check PASS, sdw-rules doctor PASS. Blocking: (1) ordered step 5 docs were not delivered and authoritative docs still describe the old single-task/command-only-worktree behavior; (2) cmdTaskFinish deletes the wrong worktree branch name, leaving a stale branch that can disable a later re-dispatch (reproduced in an isolated /tmp repo); (3) partial worktree-creation failure leaves orphan worktrees that make a later task finish fail. Non-blocking info: worktree-creation-failed cannot appear on pre-dispatch surfaces (AC10 over-reach), integration order follows finish invocation rather than planner levels, and two process-only caveats (no task-2-impl commit; Step 3 target-set corrections). Judge caveats 1-6 were classified as warning/info accordingly."
+              },
+              "reportFile": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/step-7-review-round-1.report.json"
+            },
+            {
+              "round": 2,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [
+                  {
+                    "id": "CR-005",
+                    "defectClass": "spec-invariant-ordering-mismatch",
+                    "file": ".sdw/specs/00161-us-234-feat-sdw-run-parallel-dag-dispat.md",
+                    "line": 117,
+                    "evidence": "Round-1 info CR-005 was reconciled in the behavior docs but not in the spec. Fix commit 9d0fb50 updated orchestrator_protocol.md, SKILL.md, FEATURES.md, README.md, and GLOSSARY.md to state that parallel wave integration is serialized one cherry-pick at a time in finish-invocation order. The spec still says at :104 AC5 'serialize cherry-pick integration plus checkpoint tagging in deterministic order' and at :117 'tasks inside a wave integrate in the planner's deterministic task order (the order recorded in levels)'. cmdTaskFinish integrates whichever active task the host finishes first, so the spec invariant contradicts the documented and implemented order. Because admitted wave tasks are file- and AC-disjoint, the final tree is order-independent, so this has no correctness or safety impact; it is residual non-blocking documentation drift.",
+                    "suggestedFix": "Reconcile spec 00161 :104 and :117 to state that integration is serialized in finish-invocation order and that wave disjointness makes the final tree order-independent, or enforce planner-level order at the join point.",
+                    "otherLocations": [
+                      ".sdw/specs/00161-us-234-feat-sdw-run-parallel-dag-dispat.md:104",
+                      "skills/sdw-run/references/orchestrator_protocol.md:219",
+                      "skills/sdw-run/SKILL.md:100",
+                      "GLOSSARY.md:48",
+                      "FEATURES.md:475"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Verdict: passed, 0 blocking findings. All three round-1 blocking warnings are fixed and independently verified against the actual diff of fix commit 9d0fb50 (based on delivery 1a6b65c): (CR-001) authoritative docs now describe enableParallelDAG/parallelDagMinAcs, execMode parallel/sequential, named fallbacks, active-task set, and parallel-DAG worktrees; docs/index.html regenerated with node scripts/build-site.cjs and byte-identical to a fresh generator run in a clean copy, so the island is not hand-edited. (CR-002) cmdTaskFinish now deletes the branch actually created (recorded worktreeBranch or task/{runId}/{taskId}) in both the integrated and no-change paths and records that same value in state.worktrees; createTaskWorktree (implementation_runner.cjs:431) creates exactly that branch. (CR-003) partial parallel worktree creation failure now force-removes each created worktree, deletes each created task branch, records state.parallelDag.worktreeCleanup, and falls back sequentially with worktree-creation-failed. Cleanup safety: git branch -D is applied only to run-owned task/{runId}/{taskId} branches (or the recorded worktreeBranch) and git worktree remove --force only to worktrees created moments earlier in the same dispatch; no unowned or long-lived branch/worktree is targeted. Regressions in tests/sdw_00161_parallel_dag_worktree_cleanup.test.cjs exercise both flows in isolated temp git repos and pass 2/2. Verified gates (pinned Node 22.23.5, NODE_TEST_CONTEXT unset): focused 2 pass/0 fail; site tests 79 pass/0 fail/1 skip; full npm test 2256 pass/0 fail/1 skip in a git-enabled copy of HEAD; spec authoring validation PASS (12 ACs); sdw-config check exit 0; sdw-rules doctor 15 skills, 0 violations. A full run in a git-archive copy initially showed 1 failure only because that copy lacked .git and sdw_rename_guard.test.cjs AC12 calls git ls-files; the git-enabled copy passes. One residual info finding (CR-005): the spec still encodes planner-level deterministic integration order while docs and implementation use finish-invocation order; no impact because wave tasks are disjoint. No new cleanup defect found; all 12 ACs still hold."
+              },
+              "reportFile": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/step-7-review-round-2.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-16T15:53:49.031Z",
+      "completedAt": "2026-12-16T15:53:49.162Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00161-us-234-feat-sdw-run-parallel-dag-dispat): implement 00161-us-234-feat-sdw-run-parallel-dag-dispat",
+        "specSlug": "00161-us-234-feat-sdw-run-parallel-dag-dispat",
+        "head": "feature/00161-us-234-feat-sdw-run-parallel-dag-dispat",
+        "base": "master",
+        "baseCommit": "68f88516c98ffd8f9431afcce1fb919c3fa709cc",
+        "deliveryCommit": "1a6b65cb9c0d103329004ab624a77cb679b9268e",
+        "score": 10,
+        "mode": "full",
+        "completedAt": "2026-12-16T15:46:27.499Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "271",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/271",
+          "head": "feature/00161-us-234-feat-sdw-run-parallel-dag-dispat",
+          "base": "develop",
+          "reused": true,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00161-us-234-feat-sdw-run-parallel-dag-dispat",
+        "branchingSync": {
+          "status": "synced",
+          "reason": null,
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-16T15:53:45.187Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 271,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 7079,
+          "branchCleanup": {
+            "enabled": true,
+            "remoteDeleted": true,
+            "localDeleted": false,
+            "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00161-us-234-feat-sdw-run-parallel-dag-dispat\nerror: branch 'feature/00161-us-234-feat-sdw-run-parallel-dag-dispat' not found\n"
+          }
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 2,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 825,
+            "polls": 1
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "harnessReload": {
+    "previousSlug": "00168-us-251-feat-sdw-run-pre-flight-stalenes",
+    "changedFiles": [
+      "skills/sdw-batch/references/batch_protocol.md",
+      "skills/sdw-batch/scripts/batch_queue.cjs",
+      "skills/sdw-run/references/orchestrator_protocol.md",
+      "skills/sdw-run/scripts/sdw_run.cjs"
+    ],
+    "atHead": "68f88516c98ffd8f9431afcce1fb919c3fa709cc"
+  },
+  "step2": {
+    "advisory": {
+      "signals": [
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00027-llm-judge-conformance-scoring",
+          "snippet": "general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane repositories,"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00027-llm-judge-conformance-scoring",
+          "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates the configured"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-batch",
+          "path": ".sdw/specs/constitution/area-sdw-batch.md",
+          "specSlug": "00039-sdw-batch-skill",
+          "snippet": "sdw-batch coordinates a queue of specifications by delegating each item to sdw-run as an independent single-specification run; the batch only queues, waits, and records outcomes. run <specPath...> validates every specification path before creating anything, then writes the queue manifest at .sdw/state/batch-{batchId}.j"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-batch",
+          "path": ".sdw/specs/constitution/area-sdw-batch.md",
+          "specSlug": "00039-sdw-batch-skill",
+          "snippet": "Prefix Feature --- --- 00039 SDW Batch Skill — Multi-Spec Queue Delegating to Single sdw-orch Runs 00046 Unattended Batch Retro Follow-Up — Queued Specs From Retrospective Candidates 00095 fix: sdw-batch shall await pull-request convergence and merge before starting the next queued spec 00107 Retro RETRO-001: sdw-batch"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-spec",
+          "path": ".sdw/specs/constitution/area-sdw-spec.md",
+          "specSlug": "00002-sdw-spec-management",
+          "snippet": "sdw-spec owns the specification lifecycle: authoring, validation, registry synchronization, status transitions, import, archival, and drift repair. init bootstraps {specsDir}/index.specs.md ; list shows registered specifications with statuses and validation health; sync reconciles the registry against on-disk specifica"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-spec",
+          "path": ".sdw/specs/constitution/area-sdw-spec.md",
+          "specSlug": "00002-sdw-spec-management",
+          "snippet": "Prefix Feature --- --- 00002 SDW Spec Management Skill 00038 SDW Spec Drift Repair 00077 Bugfix Specification Type and Router Intent Support 00082 sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes) 00131 sdw-spec import: synthesized acceptance criteria are"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence. Pre-PR gates"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+        }
+      ]
+    }
+  },
+  "exactFileCoverage": {
+    "exactFiles": [],
+    "entries": [],
+    "uncovered": [],
+    "note": "n/a: no Exact files declared"
+  },
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "271",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/271",
+    "head": "feature/00161-us-234-feat-sdw-run-parallel-dag-dispat",
+    "base": "develop",
+    "reused": true,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 271,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 7079,
+    "branchCleanup": {
+      "enabled": true,
+      "remoteDeleted": true,
+      "localDeleted": false,
+      "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00161-us-234-feat-sdw-run-parallel-dag-dispat\nerror: branch 'feature/00161-us-234-feat-sdw-run-parallel-dag-dispat' not found\n"
+    }
+  },
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/run-1797427767468-00161-us-234-feat-sdw-run-para.retro.md",
+    "reportJson": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/run-1797427767468-00161-us-234-feat-sdw-run-para.retro.json",
+    "error": null,
+    "ranAt": "2026-12-16T15:53:49.184Z"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 2,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 825,
+      "polls": 1
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797427767468-00161-us-234-feat-sdw-run-para --root \"/home/jone/source/spec-driven-workflow\""
+}

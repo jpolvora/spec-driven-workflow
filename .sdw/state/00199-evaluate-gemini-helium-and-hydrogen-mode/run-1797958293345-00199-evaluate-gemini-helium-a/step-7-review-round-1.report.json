@@ -1,0 +1,43 @@
+{
+  "passed": false,
+  "blockingCount": 3,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "empty-string-precedence-regression",
+      "file": "skills/sdw-run/scripts/harness_adapters.cjs",
+      "line": 308,
+      "evidence": "Changing resolveDispatchModel() from logical OR (||) to !== undefined && !== null makes empty-string taskContext.effort or taskContext.requestedEffort (\"\") suppress llmConfig.<role>.effort, harness.subagent.defaultEffort, and the \"low\" fallback for every adapter. Verified: formatDispatch('opencode', { role: 'implement', promptFile: 'p.md', model: 'm', effort: '' }, { config: { llmConfig: { implement: { model: 'm', effort: 'high' } } } }) returns effort: null and omits --variant high; muse likewise drops --reasoning-effort high. This violates AC13 for non-Antigravity adapters, while AC4 only asks to omit --effort when the resolved effort is default or invalid. Sibling shapes probed: taskContext.requestedEffort: '', taskContext.effort: '', opencode, muse, antigravity, and sdw_run.cjs call sites (5024, 5092, 6004).",
+      "suggestedFix": "-  const requestedEffort = taskContext.requestedEffort !== undefined && taskContext.requestedEffort !== null\n-    ? taskContext.requestedEffort\n-    : (taskContext.effort !== undefined && taskContext.effort !== null\n-      ? taskContext.effort\n-      : (resolvedEffort || subagentDefaults.defaultEffort || 'low'));\n+  const requestedEffort = taskContext.requestedEffort\n+    || taskContext.effort\n+    || resolvedEffort\n+    || subagentDefaults.defaultEffort\n+    || 'low';\n(And remove '' from invalidEfforts in tests/sdw_harness_adapters.test.cjs:1787, or handle explicit empty-string effort only inside the antigravity case if that input must omit --effort without regressing other adapters.)",
+      "otherLocations": [
+        "tests/sdw_harness_adapters.test.cjs:1787"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "nonexistent-module-export",
+      "file": "skills/sdw-config/scripts/sdw_config.cjs",
+      "line": 2591,
+      "evidence": "detectActiveHarnessForCatalog() checks and calls harnessAdaptersModule.normalizeAdapter(configured), which does not exist on skills/sdw-run/scripts/harness_adapters.cjs (verified: typeof ha.normalizeAdapter === 'undefined', typeof ha.resolveCanonicalAdapter === 'function', exported at harness_adapters.cjs:540). The registry lookup branch is dead and falls back to the hardcoded ternary (configured === 'agy' ? 'antigravity' : configured), diverging from the single adapter registry contract. Sibling shapes probed: git grep normalizeAdapter/resolveCanonicalAdapter across skills/ and tests/ (prompt_templates.cjs:290-297 uses resolveCanonicalAdapter correctly).",
+      "suggestedFix": "-    if (harnessAdaptersModule && typeof harnessAdaptersModule.normalizeAdapter === 'function') {\n-      return harnessAdaptersModule.normalizeAdapter(configured) || configured;\n+    if (harnessAdaptersModule && typeof harnessAdaptersModule.resolveCanonicalAdapter === 'function') {\n+      return harnessAdaptersModule.resolveCanonicalAdapter(configured) || configured;",
+      "otherLocations": [
+        "skills/sdw-config/scripts/sdw_config.cjs:2592"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "out-of-scope-config-mutation",
+      "file": ".sdw/config.json",
+      "line": 124,
+      "evidence": "The reviewed diff against develop includes an unstaged working-tree modification to .sdw/config.json changing llmConfig.ship.model (line 124) and llmConfig.retro.model (line 128) from \"gemini-helium-low\" to \"gemini-4-hydrogen-low\". Spec 00199 explicitly marks editing .sdw/config.json out of scope (Out of scope: \"Modifying llmConfig in this repository's live .sdw/config.json\"; Step 4: \"Do not edit .sdw/config.json\"). Verified via git status --short: .sdw/config.json is modified only in the working tree (M .sdw/config.json), outside delivery commit 63f6a4c. Sibling shapes probed: git diff develop --stat and git show --stat 63f6a4c confirm the other 10 files are scoped to spec 00199.",
+      "suggestedFix": "-    \"ship\": {\n-      \"model\": \"gemini-4-hydrogen-low\",\n+    \"ship\": {\n+      \"model\": \"gemini-helium-low\",\n-    \"retro\": {\n-      \"model\": \"gemini-4-hydrogen-low\",\n+    \"retro\": {\n+      \"model\": \"gemini-helium-low\",\n(Confirm ownership before changing: if this edit belongs to the user or another concurrent task, preserve it outside the 00199 branch/delivery rather than reverting.)",
+      "otherLocations": [
+        ".sdw/config.json:128"
+      ],
+      "severity": "warning"
+    }
+  ],
+  "summary": "Round 1 code review of 00199-evaluate-gemini-helium-and-hydrogen-mode found 3 blocking warnings (0 critical, 3 warning, 0 info): (1) resolveDispatchModel() changed || to !== undefined && !== null so empty-string effort suppresses configured/default effort across non-Antigravity adapters (opencode/muse), violating AC13; (2) detectActiveHarnessForCatalog() calls nonexistent harnessAdaptersModule.normalizeAdapter instead of resolveCanonicalAdapter; (3) unstaged .sdw/config.json edit changes ship/retro models despite spec 00199 prohibiting .sdw/config.json edits (confirm ownership before touching). Verification: Node v22.23.5 targeted suite passed (97/97 tests across sdw_harness_adapters, sdw_config_models, sdw_effort_xhigh_max_default), sdw_rules.cjs doctor passed (15 skills, 0 violations), and memo search returned no matching records."
+}

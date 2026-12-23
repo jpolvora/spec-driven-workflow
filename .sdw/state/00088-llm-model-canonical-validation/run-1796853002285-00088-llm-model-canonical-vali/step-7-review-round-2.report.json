@@ -1,0 +1,48 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "findings": [
+    {
+      "id": "CR-201",
+      "defectClass": "config-defaults-multiple-sources",
+      "file": "skills/sdw-config/scripts/sdw_config.cjs",
+      "line": 1563,
+      "evidence": "The delivery declares .sdw/config.schema.json the single source of defaults (AC12, spec design note). In practice three copies still diverge. init writes the embedded DEFAULT_SCHEMA to the consumer schema and derives scaffold defaults by walking that same embedded copy, yet the embedded copy differs from both canonical files. Verified with a fresh init: the scaffolded .sdw/config.schema.json declares retro properties enabled/followUp/candidateMode/candidateModel/candidateEffort/transcripts, while .sdw/config.schema.json:124 and skills/sdw-config/references/config.schema.json:124 declare only enabled/followUp/transcripts under retro with additionalProperties:false; prePrDiscovery and useWorktrees descriptions also differ. Separately DEFAULT_CONFIG.retro.followUp is 'none' (line 448) while the schema default is 'queue', so the runtime fallback used by loadConfig disagrees with what init and sync write. Impact is self-consistency only: the check's validator does not enforce nested additionalProperties (validateConfigSchema({specsDir:'x',retro:{bogus:1}}) returns no errors), so no check currently fails.",
+      "suggestedFix": "-const DEFAULT_SCHEMA = { /* hand-maintained copy */ };\n+// load the packaged schema instead of keeping a second copy in code\n+const DEFAULT_SCHEMA = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'references', 'config.schema.json'), 'utf8'));\n...\n-  retro: { followUp: 'none', ... }\n+  retro: { followUp: 'queue', ... }  // match .sdw/config.schema.json default",
+      "otherLocations": [
+        ".sdw/config.schema.json:124",
+        "skills/sdw-config/references/config.schema.json:124",
+        "skills/sdw-config/scripts/sdw_config.cjs:448"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-202",
+      "defectClass": "documentation-drift",
+      "file": "skills/sdw-config/references/config_spec.md",
+      "line": 412,
+      "evidence": "cmdCheck now returns a top-level warnings array (skills/sdw-config/scripts/sdw_config.cjs:2110) for the AC6 catalog skip and the AC11 absent-defaults notice, but the documented check --json schema still lists only valid, root, skillsRoot, skillsMode, checks, and errors. The same reference file is touched by this delivery and its new section 3.4 documents sync exit code as 1 only for missing or invalid JSON, while cmdSync now also exits 1 for a valid-JSON non-object config (guard at skills/sdw-config/scripts/sdw_config.cjs:1656). Verified: sync on a config containing [1,2,3] exits 1 with a 'must contain a JSON object' message.",
+      "suggestedFix": "-  - `--json`: Emits `{ \"valid\": boolean, \"root\": string, \"skillsRoot\": string, \"skillsMode\": string, \"checks\": [...], \"errors\": [...] }`.\n+  - `--json`: Emits `{ \"valid\": boolean, \"root\": string, \"skillsRoot\": string, \"skillsMode\": string, \"checks\": [...], \"warnings\": [...], \"errors\": [...] }`.\n...\n-- **Exit Code**: `0` on success; `1` when `config.json` or `config.schema.json` is missing or invalid JSON.\n+- **Exit Code**: `0` on success; `1` when `config.json` or `config.schema.json` is missing or invalid JSON, or when `config.json` is valid JSON but not an object.",
+      "otherLocations": [
+        "skills/sdw-config/references/config_spec.md:429",
+        "skills/sdw-config/scripts/sdw_config.cjs:2110"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-203",
+      "defectClass": "missing-regression-tests",
+      "file": "skills/sdw-config/scripts/sdw_config.cjs",
+      "line": 1656,
+      "evidence": "Both round-1 blocking fixes add new failure branches with no automated coverage. The non-object sync guard (line 1656) and the unreadable explicit --models failure (readExplicitCatalog, line 1699) are verified only by the round-1 fixer's manual checks (step-7-fix-round-1.evidence.json tests list 'manual CR-001' and 'manual CR-002'); tests/sdw_config_defaults.test.cjs and tests/sdw_config_models.test.cjs do not exercise either branch. A later edit can silently reintroduce the data-loss path or the validation bypass while the 701-test suite stays green.",
+      "suggestedFix": "+test('AC10: sync refuses a non-object config and leaves it byte-identical', (t) => {\n+  const root = makeProject(t);\n+  const file = configPath(root);\n+  const before = '[\n 1,\n 2\n ]';\n+  fs.writeFileSync(file, before, 'utf8');\n+  const proc = run(root, 'sync');\n+  assert.equal(proc.status, 1);\n+  assert.equal(fs.readFileSync(file, 'utf8'), before);\n+});\n+\n+test('CR-002: an unreadable explicit --models file fails check', (t) => {\n+  const root = makeProject(t);\n+  writeConfig(root, { llmConfig: { test: 'current' } });\n+  const proc = runCheck(root, ['--models', path.join(root, 'missing.txt')]);\n+  assert.equal(proc.status, 1);\n+  assert.match(output(proc), /unreadable/);\n+});",
+      "otherLocations": [
+        "tests/sdw_config_defaults.test.cjs",
+        "tests/sdw_config_models.test.cjs",
+        "skills/sdw-config/scripts/sdw_config.cjs:1699"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Round 2: all five round-1 findings are closed and verified against the committed branch. CR-001: cmdSync rejects null/array/string config with exit 1 and leaves the file byte-identical. CR-002: an unreadable explicit --models file now fails the llm_models_canonical check with exit 1, including when every role is current. CR-003: an all-current config with PATH='' exits 0, reports [PASS] llm_models_canonical (no non-current models), and emits no catalog-skip warning. CR-004: skills/sdw-config/references/config.schema.json is byte-identical to .sdw/config.schema.json. CR-005: README, FEATURES, SKILL.md invocation_names, and CLI help document sync and check --models. Verification: npm test 701/701, targeted sdw-config suites 27/27, sdw-rules doctor 0 violations, sdw-spec authoring validation PASS. Three informational findings only: divergent schema copies and a DEFAULT_CONFIG.retro.followUp value that disagrees with the schema default, config_spec.md drift for the new warnings field and sync exit code, and missing automated regression tests for the two round-1 fixes. No regressions or blockers found. Operator-owned observation, not a finding: the committed .sdw/config.json still lists model IDs missing from this host catalog, so check fails on it here; the operator's uncommitted all-current change resolves that and was excluded from this review."
+}

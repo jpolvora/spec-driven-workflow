@@ -1,0 +1,816 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797186987870-00124-us-179-llmconfig-xhigh-m",
+  "specSlug": "00124-us-179-llmconfig-xhigh-max-default-effort",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00124-us-179-llmconfig-xhigh-max-default-effort.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-13T18:36:28.635Z",
+  "updatedAt": "2026-12-13T19:15:52.039Z",
+  "baseCommit": "abd8705b65b3547c402813d6ffb67c1c90f97a05",
+  "refineMode": false,
+  "deliveryCommitCreated": true,
+  "branch": "feature/00124-us-179-llmconfig-xhigh-max-default-effort",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00124-us-179-llmconfig-xhigh-max-default-effort",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "synced",
+    "reason": null,
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-13T19:15:48.507Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "b8ef6978b4c42c4b3bd2f2587cf98f123ba048d7",
+  "reviewCommit": "b8ef6978b4c42c4b3bd2f2587cf98f123ba048d7",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "Author Tests for 00124-us-179-llmconfig-xhigh-max-default-effort",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Let users select the full effort vocabulary their models actually expose, per role, without framework enums silently narrowing model capabilities.",
+      "testPlan": "Input rejection test case: an unknown effort value (e.g. `ultra`) must fail `sdw-config check` with a descriptive error.",
+      "contextPrompt": "You are authoring tests for the feature \"00124-us-179-llmconfig-xhigh-max-default-effort\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall accept `effort` values `low`, `medium`, `high`, `xhigh`, `max`, and `default` for every `llmConfig` role and for `harness.subagent.defaultEffort` in `sdw-config check`, and shall reject any other value.\n- AC2: The system shall carry the configured effort verbatim into dispatch envelopes for judge, reviewer, fixer, implement, and test roles, with no clamping to `high` or silent translation, so `xhigh`/`max`/`default` reach the harness adapter unchanged.\n- AC3: The system shall keep `skills/sdw-config/references/config.schema.json` byte-identical to `.sdw/config.schema.json`, and both shall enumerate the full effort set in sync with `sdw_config.cjs` validation and `config_spec.md`.\n- AC4: The system shall leave legacy free-form effort keys (`scoring.judgeEffort`, `codeReview.effort`) behaving exactly as today.\n\nArchitectural Approach:\nLet users select the full effort vocabulary their models actually expose, per role, without framework enums silently narrowing model capabilities.\n\nTest Plan:\nInput rejection test case: an unknown effort value (e.g. `ultra`) must fail `sdw-config check` with a descriptive error."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "Implement 00124-us-179-llmconfig-xhigh-max-default-effort",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-config/scripts/sdw_config.cjs",
+        "skills/sdw-config/references/config.schema.json",
+        ".sdw/config.schema.json",
+        "skills/sdw-config/references/config_spec.md",
+        "skills/sdw-run/scripts/sdw_run.cjs",
+        "skills/sdw-run/scripts/score_evaluator.cjs",
+        "skills/sdw-run/scripts/review_evaluator.cjs",
+        "skills/sdw-run/scripts/harness_adapters.cjs",
+        ".sdw/config.json"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Let users select the full effort vocabulary their models actually expose, per role, without framework enums silently narrowing model capabilities.",
+      "testPlan": "Input rejection test case: an unknown effort value (e.g. `ultra`) must fail `sdw-config check` with a descriptive error.",
+      "contextPrompt": "You are implementing the feature \"00124-us-179-llmconfig-xhigh-max-default-effort\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: The system shall accept `effort` values `low`, `medium`, `high`, `xhigh`, `max`, and `default` for every `llmConfig` role and for `harness.subagent.defaultEffort` in `sdw-config check`, and shall reject any other value.\n- AC2: The system shall carry the configured effort verbatim into dispatch envelopes for judge, reviewer, fixer, implement, and test roles, with no clamping to `high` or silent translation, so `xhigh`/`max`/`default` reach the harness adapter unchanged.\n- AC3: The system shall keep `skills/sdw-config/references/config.schema.json` byte-identical to `.sdw/config.schema.json`, and both shall enumerate the full effort set in sync with `sdw_config.cjs` validation and `config_spec.md`.\n- AC4: The system shall leave legacy free-form effort keys (`scoring.judgeEffort`, `codeReview.effort`) behaving exactly as today.\n\nArchitectural Approach:\nLet users select the full effort vocabulary their models actually expose, per role, without framework enums silently narrowing model capabilities.\n\nTest Plan:\nInput rejection test case: an unknown effort value (e.g. `ultra`) must fail `sdw-config check` with a descriptive error."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00124-us-179-llmconfig-xhigh-max-default-effort/run-1797186987870-00124-us-179-llmconfig-xhigh-m",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-13T18:36:28.638Z",
+      "completedAt": "2026-12-13T18:36:28.641Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-13T18:36:28.643Z",
+      "completedAt": "2026-12-13T18:36:28.650Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-config/references/config.schema.json",
+            ".sdw/config.schema.json",
+            "skills/sdw-config/references/config_spec.md",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/scripts/score_evaluator.cjs",
+            "skills/sdw-run/scripts/review_evaluator.cjs",
+            "skills/sdw-run/scripts/harness_adapters.cjs",
+            ".sdw/config.json"
+          ],
+          "architecturalApproach": "Let users select the full effort vocabulary their models actually expose, per role, without framework enums silently narrowing model capabilities.",
+          "testPlan": "Input rejection test case: an unknown effort value (e.g. `ultra`) must fail `sdw-config check` with a descriptive error."
+        }
+      },
+      "artifact": ".sdw/state/00124-us-179-llmconfig-xhigh-max-default-effort/run-1797186987870-00124-us-179-llmconfig-xhigh-m/00124-us-179-llmconfig-xhigh-max-default-effort-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-13T18:36:28.651Z",
+      "completedAt": "2026-12-13T18:36:28.666Z",
+      "output": {
+        "complexity": {
+          "acCount": 4,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "low",
+          "isComplex": false
+        },
+        "execMode": "sequential",
+        "taskCount": 1,
+        "totalTasks": 2,
+        "levels": [
+          [
+            "task-1-test",
+            "task-1-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [],
+          "overlappingPairs": []
+        },
+        "taskFileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00124-us-179-llmconfig-xhigh-max-default-effort",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Let users select the full effort vocabulary their models actually expose, per role, without framework enums silently narrowing model capabilities.",
+            "testPlan": "Input rejection test case: an unknown effort value (e.g. `ultra`) must fail `sdw-config check` with a descriptive error.",
+            "contextPrompt": "You are authoring tests for the feature \"00124-us-179-llmconfig-xhigh-max-default-effort\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall accept `effort` values `low`, `medium`, `high`, `xhigh`, `max`, and `default` for every `llmConfig` role and for `harness.subagent.defaultEffort` in `sdw-config check`, and shall reject any other value.\n- AC2: The system shall carry the configured effort verbatim into dispatch envelopes for judge, reviewer, fixer, implement, and test roles, with no clamping to `high` or silent translation, so `xhigh`/`max`/`default` reach the harness adapter unchanged.\n- AC3: The system shall keep `skills/sdw-config/references/config.schema.json` byte-identical to `.sdw/config.schema.json`, and both shall enumerate the full effort set in sync with `sdw_config.cjs` validation and `config_spec.md`.\n- AC4: The system shall leave legacy free-form effort keys (`scoring.judgeEffort`, `codeReview.effort`) behaving exactly as today.\n\nArchitectural Approach:\nLet users select the full effort vocabulary their models actually expose, per role, without framework enums silently narrowing model capabilities.\n\nTest Plan:\nInput rejection test case: an unknown effort value (e.g. `ultra`) must fail `sdw-config check` with a descriptive error."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00124-us-179-llmconfig-xhigh-max-default-effort",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              "skills/sdw-config/references/config.schema.json",
+              ".sdw/config.schema.json",
+              "skills/sdw-config/references/config_spec.md",
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-run/scripts/score_evaluator.cjs",
+              "skills/sdw-run/scripts/review_evaluator.cjs",
+              "skills/sdw-run/scripts/harness_adapters.cjs",
+              ".sdw/config.json"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Let users select the full effort vocabulary their models actually expose, per role, without framework enums silently narrowing model capabilities.",
+            "testPlan": "Input rejection test case: an unknown effort value (e.g. `ultra`) must fail `sdw-config check` with a descriptive error.",
+            "contextPrompt": "You are implementing the feature \"00124-us-179-llmconfig-xhigh-max-default-effort\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: The system shall accept `effort` values `low`, `medium`, `high`, `xhigh`, `max`, and `default` for every `llmConfig` role and for `harness.subagent.defaultEffort` in `sdw-config check`, and shall reject any other value.\n- AC2: The system shall carry the configured effort verbatim into dispatch envelopes for judge, reviewer, fixer, implement, and test roles, with no clamping to `high` or silent translation, so `xhigh`/`max`/`default` reach the harness adapter unchanged.\n- AC3: The system shall keep `skills/sdw-config/references/config.schema.json` byte-identical to `.sdw/config.schema.json`, and both shall enumerate the full effort set in sync with `sdw_config.cjs` validation and `config_spec.md`.\n- AC4: The system shall leave legacy free-form effort keys (`scoring.judgeEffort`, `codeReview.effort`) behaving exactly as today.\n\nArchitectural Approach:\nLet users select the full effort vocabulary their models actually expose, per role, without framework enums silently narrowing model capabilities.\n\nTest Plan:\nInput rejection test case: an unknown effort value (e.g. `ultra`) must fail `sdw-config check` with a descriptive error."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00124-us-179-llmconfig-xhigh-max-default-effort/run-1797186987870-00124-us-179-llmconfig-xhigh-m/00124-us-179-llmconfig-xhigh-max-default-effort-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00124-us-179-llmconfig-xhigh-max-default-effort",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Let users select the full effort vocabulary their models actually expose, per role, without framework enums silently narrowing model capabilities.",
+          "testPlan": "Input rejection test case: an unknown effort value (e.g. `ultra`) must fail `sdw-config check` with a descriptive error.",
+          "contextPrompt": "You are authoring tests for the feature \"00124-us-179-llmconfig-xhigh-max-default-effort\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall accept `effort` values `low`, `medium`, `high`, `xhigh`, `max`, and `default` for every `llmConfig` role and for `harness.subagent.defaultEffort` in `sdw-config check`, and shall reject any other value.\n- AC2: The system shall carry the configured effort verbatim into dispatch envelopes for judge, reviewer, fixer, implement, and test roles, with no clamping to `high` or silent translation, so `xhigh`/`max`/`default` reach the harness adapter unchanged.\n- AC3: The system shall keep `skills/sdw-config/references/config.schema.json` byte-identical to `.sdw/config.schema.json`, and both shall enumerate the full effort set in sync with `sdw_config.cjs` validation and `config_spec.md`.\n- AC4: The system shall leave legacy free-form effort keys (`scoring.judgeEffort`, `codeReview.effort`) behaving exactly as today.\n\nArchitectural Approach:\nLet users select the full effort vocabulary their models actually expose, per role, without framework enums silently narrowing model capabilities.\n\nTest Plan:\nInput rejection test case: an unknown effort value (e.g. `ultra`) must fail `sdw-config check` with a descriptive error."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00124-us-179-llmconfig-xhigh-max-default-effort",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-config/references/config.schema.json",
+            ".sdw/config.schema.json",
+            "skills/sdw-config/references/config_spec.md",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/scripts/score_evaluator.cjs",
+            "skills/sdw-run/scripts/review_evaluator.cjs",
+            "skills/sdw-run/scripts/harness_adapters.cjs",
+            ".sdw/config.json"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Let users select the full effort vocabulary their models actually expose, per role, without framework enums silently narrowing model capabilities.",
+          "testPlan": "Input rejection test case: an unknown effort value (e.g. `ultra`) must fail `sdw-config check` with a descriptive error.",
+          "contextPrompt": "You are implementing the feature \"00124-us-179-llmconfig-xhigh-max-default-effort\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: The system shall accept `effort` values `low`, `medium`, `high`, `xhigh`, `max`, and `default` for every `llmConfig` role and for `harness.subagent.defaultEffort` in `sdw-config check`, and shall reject any other value.\n- AC2: The system shall carry the configured effort verbatim into dispatch envelopes for judge, reviewer, fixer, implement, and test roles, with no clamping to `high` or silent translation, so `xhigh`/`max`/`default` reach the harness adapter unchanged.\n- AC3: The system shall keep `skills/sdw-config/references/config.schema.json` byte-identical to `.sdw/config.schema.json`, and both shall enumerate the full effort set in sync with `sdw_config.cjs` validation and `config_spec.md`.\n- AC4: The system shall leave legacy free-form effort keys (`scoring.judgeEffort`, `codeReview.effort`) behaving exactly as today.\n\nArchitectural Approach:\nLet users select the full effort vocabulary their models actually expose, per role, without framework enums silently narrowing model capabilities.\n\nTest Plan:\nInput rejection test case: an unknown effort value (e.g. `ultra`) must fail `sdw-config check` with a descriptive error."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-13T18:58:20.981Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00124-us-179-llmconfig-xhigh-max-default-effort",
+            "status": "completed",
+            "promptPath": ".sdw/state/00124-us-179-llmconfig-xhigh-max-default-effort/run-1797186987870-00124-us-179-llmconfig-xhigh-m/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00124-us-179-llmconfig-xhigh-max-default-effort/run-1797186987870-00124-us-179-llmconfig-xhigh-m/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-13T18:36:28.674Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/mimo-v2.6-flash",
+            "effort": "medium",
+            "commitSha": "b19d968ad5473b6337ef354bb7b74dd16b776143",
+            "checkpointTag": "sdw-checkpoint-run-1797186987870-00124-us-179-llmconfig-xhigh-m-task-1-test",
+            "filesChanged": [
+              "tests/sdw_effort_xhigh_max_default.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "summary": "Authored tests/sdw_effort_xhigh_max_default.test.cjs with 14 tests strictly asserting AC1-AC4 (full effort set accepted/rejected by sdw-config check with fail-closed write protection, verbatim effort in judge/reviewer/fixer and implement/test dispatch envelopes across all harness adapters with exact-fallback pins, schema/validator/config_spec.md sync plus byte-identity, and legacy free-form scoring.judgeEffort/codeReview.effort unchanged) without touching production code; 10 tests are red against the current clamped implementation as required for TDD.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T18:52:52.696Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00124-us-179-llmconfig-xhigh-max-default-effort",
+            "status": "completed",
+            "promptPath": ".sdw/state/00124-us-179-llmconfig-xhigh-max-default-effort/run-1797186987870-00124-us-179-llmconfig-xhigh-m/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00124-us-179-llmconfig-xhigh-max-default-effort/run-1797186987870-00124-us-179-llmconfig-xhigh-m/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-13T18:52:52.819Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1-free",
+            "effort": "high",
+            "commitSha": "21e586e7625600356017d82af4c2d9a84c5582a8",
+            "checkpointTag": "sdw-checkpoint-run-1797186987870-00124-us-179-llmconfig-xhigh-m-task-1-impl",
+            "filesChanged": [
+              ".sdw/config.schema.json",
+              "skills/sdw-config/references/config.schema.json",
+              "skills/sdw-config/references/config_spec.md",
+              "skills/sdw-config/scripts/llm_config.cjs",
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              "skills/sdw-run/scripts/harness_adapters.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "summary": "Expanded the effort vocabulary to low|medium|high|xhigh|max|default in llm_config.cjs VALID_EFFORTS (used by resolveLlmConfig, so judge/reviewer/fixer/implement/test envelopes carry it verbatim), harness_adapters.cjs VALID_EFFORTS (so opencode --variant / antigravity --effort flags receive it; unknown values like ultra remain omitted from flags), sdw_config.cjs VALID_LLM_EFFORTS fallback, DEFAULT_SCHEMA role and defaultEffort enums, both byte-identical config.schema.json copies (9 roles + defaultEffort), and config_spec.md; validation errors for llmConfig.<role>.effort and harness.subagent.defaultEffort now quote the offending value and list the full set, and defaultEffort validation now reuses VALID_LLM_EFFORTS to stay in sync. Invariants considered: legacy free-form scoring.judgeEffort/codeReview.effort unchanged (AC4, still verbatim 'ultra'), absent-effort fallbacks pinned (dispatch 'low', judge null), invalid 'ultra' still fails sdw-config check fail-closed, retro.candidateEffort left at its existing enum (outside AC1), existing low|medium|high configs remain valid, schema validation is order-independent. Sibling writers/producers/consumers checked by grep across skills/: llm_config.cjs, sdw_config.cjs (validator, DEFAULT_SCHEMA, cmdCheck reporting), config_defaults.cjs (derives defaults from schema at runtime, no change needed), score_evaluator.cjs and review_evaluator.cjs (delegate to resolveLlmConfig, no own clamp), harness_adapters.cjs (flag gating), sdw_run.cjs (no effort clamp found), both schema JSON copies, and config_spec.md. Differential/corpus check: grep sweep after the change shows 0 remaining old-set effort enums for llmConfig roles/defaultEffort (only the out-of-scope retro.candidateEffort enum remains); diff count = 3 new values accepted verbatim at every role/adapter formerly dropped to null/low. skills/sdw-run/scripts/sdw_run.cjs, score_evaluator.cjs, review_evaluator.cjs and .sdw/config.json needed no changes because they delegate to resolveLlmConfig and existing config values remain valid.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T18:56:24.298Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 116673
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00124-us-179-llmconfig-xhigh-max-default-effort",
+          "status": "completed",
+          "promptPath": ".sdw/state/00124-us-179-llmconfig-xhigh-max-default-effort/run-1797186987870-00124-us-179-llmconfig-xhigh-m/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00124-us-179-llmconfig-xhigh-max-default-effort/run-1797186987870-00124-us-179-llmconfig-xhigh-m/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-13T18:36:28.674Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/mimo-v2.6-flash",
+          "effort": "medium",
+          "commitSha": "b19d968ad5473b6337ef354bb7b74dd16b776143",
+          "checkpointTag": "sdw-checkpoint-run-1797186987870-00124-us-179-llmconfig-xhigh-m-task-1-test",
+          "filesChanged": [
+            "tests/sdw_effort_xhigh_max_default.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "summary": "Authored tests/sdw_effort_xhigh_max_default.test.cjs with 14 tests strictly asserting AC1-AC4 (full effort set accepted/rejected by sdw-config check with fail-closed write protection, verbatim effort in judge/reviewer/fixer and implement/test dispatch envelopes across all harness adapters with exact-fallback pins, schema/validator/config_spec.md sync plus byte-identity, and legacy free-form scoring.judgeEffort/codeReview.effort unchanged) without touching production code; 10 tests are red against the current clamped implementation as required for TDD.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T18:52:52.696Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00124-us-179-llmconfig-xhigh-max-default-effort",
+          "status": "completed",
+          "promptPath": ".sdw/state/00124-us-179-llmconfig-xhigh-max-default-effort/run-1797186987870-00124-us-179-llmconfig-xhigh-m/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00124-us-179-llmconfig-xhigh-max-default-effort/run-1797186987870-00124-us-179-llmconfig-xhigh-m/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-13T18:52:52.819Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1-free",
+          "effort": "high",
+          "commitSha": "21e586e7625600356017d82af4c2d9a84c5582a8",
+          "checkpointTag": "sdw-checkpoint-run-1797186987870-00124-us-179-llmconfig-xhigh-m-task-1-impl",
+          "filesChanged": [
+            ".sdw/config.schema.json",
+            "skills/sdw-config/references/config.schema.json",
+            "skills/sdw-config/references/config_spec.md",
+            "skills/sdw-config/scripts/llm_config.cjs",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-run/scripts/harness_adapters.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "summary": "Expanded the effort vocabulary to low|medium|high|xhigh|max|default in llm_config.cjs VALID_EFFORTS (used by resolveLlmConfig, so judge/reviewer/fixer/implement/test envelopes carry it verbatim), harness_adapters.cjs VALID_EFFORTS (so opencode --variant / antigravity --effort flags receive it; unknown values like ultra remain omitted from flags), sdw_config.cjs VALID_LLM_EFFORTS fallback, DEFAULT_SCHEMA role and defaultEffort enums, both byte-identical config.schema.json copies (9 roles + defaultEffort), and config_spec.md; validation errors for llmConfig.<role>.effort and harness.subagent.defaultEffort now quote the offending value and list the full set, and defaultEffort validation now reuses VALID_LLM_EFFORTS to stay in sync. Invariants considered: legacy free-form scoring.judgeEffort/codeReview.effort unchanged (AC4, still verbatim 'ultra'), absent-effort fallbacks pinned (dispatch 'low', judge null), invalid 'ultra' still fails sdw-config check fail-closed, retro.candidateEffort left at its existing enum (outside AC1), existing low|medium|high configs remain valid, schema validation is order-independent. Sibling writers/producers/consumers checked by grep across skills/: llm_config.cjs, sdw_config.cjs (validator, DEFAULT_SCHEMA, cmdCheck reporting), config_defaults.cjs (derives defaults from schema at runtime, no change needed), score_evaluator.cjs and review_evaluator.cjs (delegate to resolveLlmConfig, no own clamp), harness_adapters.cjs (flag gating), sdw_run.cjs (no effort clamp found), both schema JSON copies, and config_spec.md. Differential/corpus check: grep sweep after the change shows 0 remaining old-set effort enums for llmConfig roles/defaultEffort (only the out-of-scope retro.candidateEffort enum remains); diff count = 3 new values accepted verbatim at every role/adapter formerly dropped to null/low. skills/sdw-run/scripts/sdw_run.cjs, score_evaluator.cjs, review_evaluator.cjs and .sdw/config.json needed no changes because they delegate to resolveLlmConfig and existing config values remain valid.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T18:56:24.298Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 116673
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 2,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {},
+          "head": "b19d968ad5473b6337ef354bb7b74dd16b776143"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-13T18:58:26.678Z",
+      "completedAt": "2026-12-13T18:59:10.648Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 9,
+        "totalAcs": 4,
+        "verifiedCount": 4,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "The system shall accept `effort` values `low`, `medium`, `high`, `xhigh`, `max`, and `default` for every `llmConfig` role and for `harness.subagent.defaultEffort` in `sdw-config check`, and shall reject any other value.",
+            "evidence": "skills/sdw-config/scripts/llm_config.cjs:4; skills/sdw-config/scripts/sdw_config.cjs:19,965-1037,1240-1243,1588-1589. All nine role enums and defaultEffort use low|medium|high|xhigh|max|default; invalid values fail with the full allowed set. Node 22 targeted tests 1-3 passed, including rejection and unchanged config bytes."
+          },
+          {
+            "id": "AC2",
+            "text": "The system shall carry the configured effort verbatim into dispatch envelopes for judge, reviewer, fixer, implement, and test roles, with no clamping to `high` or silent translation, so `xhigh`/`max`/`default` reach the harness adapter unchanged.",
+            "evidence": "skills/sdw-config/scripts/llm_config.cjs:86-90; skills/sdw-run/scripts/harness_adapters.cjs:9,87-120,157-184. Resolution accepts the new values verbatim, every adapter returns them in the envelope, and OpenCode/Antigravity emit their flags unchanged. Node 22 targeted tests 4-8 passed for all five roles and all six concrete adapters."
+          },
+          {
+            "id": "AC3",
+            "text": "The system shall keep `skills/sdw-config/references/config.schema.json` byte-identical to `.sdw/config.schema.json`, and both shall enumerate the full effort set in sync with `sdw_config.cjs` validation and `config_spec.md`.",
+            "evidence": ".sdw/config.schema.json:527-876; skills/sdw-config/references/config.schema.json:527-876; skills/sdw-config/scripts/sdw_config.cjs:19,965-1037; skills/sdw-config/references/config_spec.md:318. cmp confirmed byte-identical schemas; Node 22 targeted tests 9-12 passed enum, validator, and documentation synchronization checks."
+          },
+          {
+            "id": "AC4",
+            "text": "The system shall leave legacy free-form effort keys (`scoring.judgeEffort`, `codeReview.effort`) behaving exactly as today.",
+            "evidence": "skills/sdw-config/scripts/llm_config.cjs:26-37,87-89,97-102. Legacy free-form effort resolution remains separate from VALID_EFFORTS and preserves values such as ultra; the diff does not alter legacy schema validation. Node 22 targeted tests 13-14 passed validation, resolution, and sdw-config check reporting."
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          ".sdw/config.schema.json",
+          "skills/sdw-config/references/config.schema.json",
+          "skills/sdw-config/references/config_spec.md",
+          "skills/sdw-config/scripts/llm_config.cjs",
+          "skills/sdw-config/scripts/sdw_config.cjs",
+          "skills/sdw-run/scripts/harness_adapters.cjs",
+          "tests/sdw_effort_xhigh_max_default.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/step-5",
+          "provider": null,
+          "effort": "high",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "All 14 targeted tests passed on repo-pinned Node v22.23.5 with NODE_TEST_CONTEXT unset. The provided diff was not truncated. No other files were modified and score submit was not run.",
+          "diffBytes": 35199,
+          "diffTruncated": false
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 9/10). 4/4 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-config/scripts/llm_config.cjs:4; skills/sdw-config/scripts/sdw_config.cjs:19,965-1037,1240-1243,1588-1589. All nine role enums and defaultEffort use low|medium|high|xhigh|max|default; invalid values fail with the full allowed set. Node 22 targeted tests 1-3 passed, including rejection and unchanged config bytes."
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "skills/sdw-config/scripts/llm_config.cjs:86-90; skills/sdw-run/scripts/harness_adapters.cjs:9,87-120,157-184. Resolution accepts the new values verbatim, every adapter returns them in the envelope, and OpenCode/Antigravity emit their flags unchanged. Node 22 targeted tests 4-8 passed for all five roles and all six concrete adapters."
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": ".sdw/config.schema.json:527-876; skills/sdw-config/references/config.schema.json:527-876; skills/sdw-config/scripts/sdw_config.cjs:19,965-1037; skills/sdw-config/references/config_spec.md:318. cmp confirmed byte-identical schemas; Node 22 targeted tests 9-12 passed enum, validator, and documentation synchronization checks."
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": "skills/sdw-config/scripts/llm_config.cjs:26-37,87-89,97-102. Legacy free-form effort resolution remains separate from VALID_EFFORTS and preserves values such as ultra; the diff does not alter legacy schema validation. Node 22 targeted tests 13-14 passed validation, resolution, and sdw-config check reporting."
+            }
+          ],
+          "qualitativeFindings": {
+            "quality": "Correct and narrowly scoped. The implementation expands the shared effort vocabulary and removes the separate defaultEffort allowlist without adding translation or clamping. Regression tests cover success and failure paths, adapter propagation, schema byte identity, and legacy behavior.",
+            "simplicity": "YAGNI compliant. No new abstractions or machinery. The effort list is repeated across schema and adapter boundaries, following existing structure; this creates future synchronization responsibility but is not a blocking defect for the current scope.",
+            "performance": "Negligible overhead. Validation uses small array membership checks, and dispatch resolution is unchanged apart from the expanded list. Tests use bounded temporary fixtures and clean them up."
+          },
+          "notes": "All 14 targeted tests passed on repo-pinned Node v22.23.5 with NODE_TEST_CONTEXT unset. The provided diff was not truncated. No other files were modified and score submit was not run."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00124-us-179-llmconfig-xhigh-max-default-effort/run-1797186987870-00124-us-179-llmconfig-xhigh-m/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00124-us-179-llmconfig-xhigh-max-default-effort/run-1797186987870-00124-us-179-llmconfig-xhigh-m/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4"
+        ],
+        "judgedAt": "2026-12-13T18:59:10.647Z"
+      },
+      "artifact": ".sdw/state/00124-us-179-llmconfig-xhigh-max-default-effort/run-1797186987870-00124-us-179-llmconfig-xhigh-m/00124-us-179-llmconfig-xhigh-max-default-effort-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-13T18:59:10.998Z",
+      "completedAt": "2026-12-13T18:59:11.190Z",
+      "output": {
+        "deliveryCommit": "b8ef6978b4c42c4b3bd2f2587cf98f123ba048d7",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [],
+        "summary": "PASS. All 4 acceptance criteria verified empirically: focused suite tests/sdw_effort_xhigh_max_default.test.cjs passes 14/14 on pinned Node 22; full suite passes (1382 tests, 1381 pass, 0 fail, 1 skipped, exit 0; one transient sdw_retro zstd-frame assertion seen in a first full run passed on rerun 30/30 in isolation and in the final full run). AC1: VALID_EFFORTS extended to low|medium|high|xhigh|max|default in llm_config.cjs, sdw_config.cjs (VALID_LLM_EFFORTS + all 9 role branches of DEFAULT_SCHEMA), both config.schema.json copies; unknown value 'ultra' fails sdw-config check fail-closed. AC2: no clamping logic remains (score_evaluator, review_evaluator, sdw_run carry effort verbatim; harness_adapters VALID_EFFORTS extended so --variant/--effort flags pass xhigh/max/default through); dispatch fallbacks pinned (low/null). AC3: skill and workspace schemas byte-identical, DEFAULT_SCHEMA in sync, config_spec.md documents the full set. AC4: legacy scoring.judgeEffort/codeReview.effort remain free-form and verbatim. Scope is surgical (9 files, enum-only plus one doc row and error-message quoting); no speculative abstractions. Note (non-finding, out of scope): sdw_config.cjs DEFAULT_SCHEMA retro.candidateEffort enum stays [low,medium,high,null]; it is a distinct key outside AC1 and correctly untouched.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 1,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [],
+                "summary": "PASS. All 4 acceptance criteria verified empirically: focused suite tests/sdw_effort_xhigh_max_default.test.cjs passes 14/14 on pinned Node 22; full suite passes (1382 tests, 1381 pass, 0 fail, 1 skipped, exit 0; one transient sdw_retro zstd-frame assertion seen in a first full run passed on rerun 30/30 in isolation and in the final full run). AC1: VALID_EFFORTS extended to low|medium|high|xhigh|max|default in llm_config.cjs, sdw_config.cjs (VALID_LLM_EFFORTS + all 9 role branches of DEFAULT_SCHEMA), both config.schema.json copies; unknown value 'ultra' fails sdw-config check fail-closed. AC2: no clamping logic remains (score_evaluator, review_evaluator, sdw_run carry effort verbatim; harness_adapters VALID_EFFORTS extended so --variant/--effort flags pass xhigh/max/default through); dispatch fallbacks pinned (low/null). AC3: skill and workspace schemas byte-identical, DEFAULT_SCHEMA in sync, config_spec.md documents the full set. AC4: legacy scoring.judgeEffort/codeReview.effort remain free-form and verbatim. Scope is surgical (9 files, enum-only plus one doc row and error-message quoting); no speculative abstractions. Note (non-finding, out of scope): sdw_config.cjs DEFAULT_SCHEMA retro.candidateEffort enum stays [low,medium,high,null]; it is a distinct key outside AC1 and correctly untouched."
+              },
+              "reportFile": ".sdw/state/00124-us-179-llmconfig-xhigh-max-default-effort/run-1797186987870-00124-us-179-llmconfig-xhigh-m/step-7-review-round-1.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-13T19:15:51.797Z",
+      "completedAt": "2026-12-13T19:15:51.875Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00124-us-179-llmconfig-xhigh-max-default-effort): implement 00124-us-179-llmconfig-xhigh-max-default-effort",
+        "specSlug": "00124-us-179-llmconfig-xhigh-max-default-effort",
+        "head": "feature/00124-us-179-llmconfig-xhigh-max-default-effort",
+        "base": "master",
+        "baseCommit": "abd8705b65b3547c402813d6ffb67c1c90f97a05",
+        "deliveryCommit": "b8ef6978b4c42c4b3bd2f2587cf98f123ba048d7",
+        "score": 10,
+        "completedAt": "2026-12-13T19:13:16.789Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "186",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/186",
+          "head": "feature/00124-us-179-llmconfig-xhigh-max-default-effort",
+          "base": "develop",
+          "reused": true,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00124-us-179-llmconfig-xhigh-max-default-effort",
+        "branchingSync": {
+          "status": "synced",
+          "reason": null,
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-13T19:15:48.507Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 186,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 4416
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 1,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 647,
+            "polls": 1
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "harnessReload": {
+    "previousSlug": "00125-us-182-ship-pr-resolution-llm-model-attribution",
+    "changedFiles": [
+      "skills/sdw-ship-pr/SKILL.md",
+      "skills/sdw-ship-pr/references/ship_protocol.md",
+      "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs"
+    ],
+    "atHead": "abd8705b65b3547c402813d6ffb67c1c90f97a05"
+  },
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "186",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/186",
+    "head": "feature/00124-us-179-llmconfig-xhigh-max-default-effort",
+    "base": "develop",
+    "reused": true,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 186,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 4416
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 1,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 647,
+      "polls": 1
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797186987870-00124-us-179-llmconfig-xhigh-m --root \"/home/jone/source/spec-driven-workflow\"",
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00124-us-179-llmconfig-xhigh-max-default-effort/run-1797186987870-00124-us-179-llmconfig-xhigh-m/run-1797186987870-00124-us-179-llmconfig-xhigh-m.retro.md",
+    "reportJson": ".sdw/state/00124-us-179-llmconfig-xhigh-max-default-effort/run-1797186987870-00124-us-179-llmconfig-xhigh-m/run-1797186987870-00124-us-179-llmconfig-xhigh-m.retro.json",
+    "error": null,
+    "ranAt": "2026-12-13T19:15:51.888Z"
+  }
+}

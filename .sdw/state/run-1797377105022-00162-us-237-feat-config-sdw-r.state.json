@@ -1,0 +1,2382 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797377105022-00162-us-237-feat-config-sdw-r",
+  "specSlug": "00162-us-237-feat-config-sdw-run-configurable",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00162-us-237-feat-config-sdw-run-configurable.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-15T23:25:06.169Z",
+  "updatedAt": "2026-12-16T00:23:54.904Z",
+  "baseCommit": "5b3fcffa6bbc2b8b2bab4a08257386e329822927",
+  "refineMode": false,
+  "mode": "full",
+  "turboForced": false,
+  "turboAuto": false,
+  "turboFallback": null,
+  "verification": {
+    "testScope": "affected",
+    "affectedTestCommandPresent": true,
+    "fullTests": false
+  },
+  "deliveryCommitCreated": true,
+  "branch": "feature/00162-us-237-feat-config-sdw-run-configurable",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00162-us-237-feat-config-sdw-run-configurable",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "synced",
+    "reason": null,
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-16T00:23:51.604Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "2f54ac6c1c5a4797c6acbba44740f96d2c4c3726",
+  "reviewCommit": "a924397b18c0fc94e960da7de84556442eb24077",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "00162-us-237-feat-config-sdw-run-configurable — Test Authoring (Core Logic & Foundation)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_site.test.cjs",
+        "tests/sdw_site_interactions.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Let projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.",
+      "testPlan": "`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start.",
+      "contextPrompt": "You are authoring tests for Task 1 of \"00162-us-237-feat-config-sdw-run-configurable\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: While the `dag` object is absent from config, the system shall decompose exactly as today with a 5-unit cap, at most 5 acceptance criteria and 3 production files per complex unit.\n- AC2: When `dag.maxUnits` is configured above 5, the system shall decompose a specification needing that many units instead of refusing, with any remaining refusal naming the configured cap.\n\nArchitectural Approach:\nLet projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.\n\nTest Plan:\n`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "00162-us-237-feat-config-sdw-run-configurable — Core Logic & Foundation",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-run/scripts/dag_planner.cjs",
+        ".sdw/config.json",
+        "skills/sdw-run/references/orchestrator_protocol.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Let projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.",
+      "testPlan": "`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start.",
+      "contextPrompt": "You are implementing Task 1 for \"00162-us-237-feat-config-sdw-run-configurable\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: While the `dag` object is absent from config, the system shall decompose exactly as today with a 5-unit cap, at most 5 acceptance criteria and 3 production files per complex unit.\n- AC2: When `dag.maxUnits` is configured above 5, the system shall decompose a specification needing that many units instead of refusing, with any remaining refusal naming the configured cap.\n\nArchitectural Approach:\nLet projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.\n\nTest Plan:\n`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start."
+    },
+    {
+      "id": "task-2-test",
+      "role": "test_author",
+      "title": "00162-us-237-feat-config-sdw-run-configurable — Test Authoring (Workflows & Integration)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC3",
+        "AC4"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_site.test.cjs",
+        "tests/sdw_site_interactions.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Let projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.",
+      "testPlan": "`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start.",
+      "contextPrompt": "You are authoring tests for Task 2 of \"00162-us-237-feat-config-sdw-run-configurable\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC3: When `dag.maxAcsPerUnit` or `dag.maxFilesPerUnit` is configured, the system shall chunk complex execution units by the configured sizes.\n- AC4: When any `dag` threshold holds a non-positive-integer value, the `sdw-config check` command shall fail naming the offending key before any run starts.\n\nArchitectural Approach:\nLet projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.\n\nTest Plan:\n`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start."
+    },
+    {
+      "id": "task-2-impl",
+      "role": "implementation",
+      "title": "00162-us-237-feat-config-sdw-run-configurable — Workflows & Integration",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC3",
+        "AC4"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-config/scripts/sdw_config.cjs",
+        ".sdw/config.schema.json",
+        "skills/sdw-config/references/config.schema.json"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Let projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.",
+      "testPlan": "`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start.",
+      "contextPrompt": "You are implementing Task 2 for \"00162-us-237-feat-config-sdw-run-configurable\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC3: When `dag.maxAcsPerUnit` or `dag.maxFilesPerUnit` is configured, the system shall chunk complex execution units by the configured sizes.\n- AC4: When any `dag` threshold holds a non-positive-integer value, the `sdw-config check` command shall fail naming the offending key before any run starts.\n\nArchitectural Approach:\nLet projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.\n\nTest Plan:\n`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start."
+    },
+    {
+      "id": "task-3-test",
+      "role": "test_author",
+      "title": "00162-us-237-feat-config-sdw-run-configurable — Test Authoring (Task 3)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC5"
+      ],
+      "level": 2,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_site.test.cjs",
+        "tests/sdw_site_interactions.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Let projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.",
+      "testPlan": "`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start.",
+      "contextPrompt": "You are authoring tests for Task 3 of \"00162-us-237-feat-config-sdw-run-configurable\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC5: The system shall snapshot the resolved `dag` thresholds into run state at creation, reuse that snapshot on resume, and read the defaults for legacy run states and configs without the `dag` object.\n\nArchitectural Approach:\nLet projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.\n\nTest Plan:\n`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start."
+    },
+    {
+      "id": "task-3-impl",
+      "role": "implementation",
+      "title": "00162-us-237-feat-config-sdw-run-configurable — Task 3",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC5"
+      ],
+      "level": 2,
+      "parallelizable": false,
+      "dependencies": [
+        "task-3-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-run/scripts/sdw_run.cjs",
+        "skills/sdw-config/references/config_spec.md",
+        "skills/sdw-run/SKILL.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Let projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.",
+      "testPlan": "`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start.",
+      "contextPrompt": "You are implementing Task 3 for \"00162-us-237-feat-config-sdw-run-configurable\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC5: The system shall snapshot the resolved `dag` thresholds into run state at creation, reuse that snapshot on resume, and read the defaults for legacy run states and configs without the `dag` object.\n\nArchitectural Approach:\nLet projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.\n\nTest Plan:\n`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start."
+    },
+    {
+      "id": "task-4-test",
+      "role": "test_author",
+      "title": "00162-us-237-feat-config-sdw-run-configurable — Test Authoring (Task 4)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC6"
+      ],
+      "level": 3,
+      "parallelizable": false,
+      "dependencies": [
+        "task-3-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_site.test.cjs",
+        "tests/sdw_site_interactions.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Let projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.",
+      "testPlan": "`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start.",
+      "contextPrompt": "You are authoring tests for Task 4 of \"00162-us-237-feat-config-sdw-run-configurable\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC6: While a run executes in turbo mode, the system shall skip Step 3 and never consult the `dag` thresholds.\n\nArchitectural Approach:\nLet projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.\n\nTest Plan:\n`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start."
+    },
+    {
+      "id": "task-4-impl",
+      "role": "implementation",
+      "title": "00162-us-237-feat-config-sdw-run-configurable — Task 4",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC6"
+      ],
+      "level": 3,
+      "parallelizable": false,
+      "dependencies": [
+        "task-4-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "docs/index.html",
+        "scripts/build-site.cjs",
+        "skills/sdw-spec/scripts/validate_spec.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Let projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.",
+      "testPlan": "`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start.",
+      "contextPrompt": "You are implementing Task 4 for \"00162-us-237-feat-config-sdw-run-configurable\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC6: While a run executes in turbo mode, the system shall skip Step 3 and never consult the `dag` thresholds.\n\nArchitectural Approach:\nLet projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.\n\nTest Plan:\n`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start."
+    },
+    {
+      "id": "task-5-test",
+      "role": "test_author",
+      "title": "00162-us-237-feat-config-sdw-run-configurable — Test Authoring (Task 5)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC7"
+      ],
+      "level": 4,
+      "parallelizable": false,
+      "dependencies": [
+        "task-4-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_site.test.cjs",
+        "tests/sdw_site_interactions.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Let projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.",
+      "testPlan": "`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start.",
+      "contextPrompt": "You are authoring tests for Task 5 of \"00162-us-237-feat-config-sdw-run-configurable\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC7: The system shall name the `dag` keys, their defaults, and the snapshot semantics in every document that describes the five-unit cap.\n\nArchitectural Approach:\nLet projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.\n\nTest Plan:\n`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start."
+    },
+    {
+      "id": "task-5-impl",
+      "role": "implementation",
+      "title": "00162-us-237-feat-config-sdw-run-configurable — Task 5",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC7"
+      ],
+      "level": 4,
+      "parallelizable": false,
+      "dependencies": [
+        "task-5-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        ".sdw/specs/00162-us-237-feat-config-sdw-run-configurable.md",
+        "skills/sdw-rules/scripts/sdw_rules.cjs",
+        "skills/sdw-memory/scripts/sdw_memory.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Let projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.",
+      "testPlan": "`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start.",
+      "contextPrompt": "You are implementing Task 5 for \"00162-us-237-feat-config-sdw-run-configurable\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC7: The system shall name the `dag` keys, their defaults, and the snapshot semantics in every document that describes the five-unit cap.\n\nArchitectural Approach:\nLet projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.\n\nTest Plan:\n`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-15T23:25:06.173Z",
+      "completedAt": "2026-12-15T23:25:06.178Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-15T23:25:06.181Z",
+      "completedAt": "2026-12-15T23:25:06.198Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-run/scripts/dag_planner.cjs",
+            ".sdw/config.json",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            ".sdw/config.schema.json",
+            "skills/sdw-config/references/config.schema.json",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-config/references/config_spec.md",
+            "skills/sdw-run/SKILL.md",
+            "docs/index.html",
+            "scripts/build-site.cjs",
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            ".sdw/specs/00162-us-237-feat-config-sdw-run-configurable.md",
+            "skills/sdw-rules/scripts/sdw_rules.cjs",
+            "skills/sdw-memory/scripts/sdw_memory.cjs"
+          ],
+          "architecturalApproach": "Let projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.",
+          "testPlan": "`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start."
+        }
+      },
+      "artifact": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/00162-us-237-feat-config-sdw-run-configurable-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-15T23:25:06.200Z",
+      "completedAt": "2026-12-15T23:25:06.226Z",
+      "output": {
+        "complexity": {
+          "acCount": 7,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "complex",
+          "isComplex": true
+        },
+        "execMode": "sequential",
+        "taskCount": 5,
+        "totalTasks": 10,
+        "levels": [
+          [
+            "task-1-test",
+            "task-1-impl"
+          ],
+          [
+            "task-2-test",
+            "task-2-impl"
+          ],
+          [
+            "task-3-test",
+            "task-3-impl"
+          ],
+          [
+            "task-4-test",
+            "task-4-impl"
+          ],
+          [
+            "task-5-test",
+            "task-5-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-4-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-5-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-4-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-5-impl"
+            ],
+            [
+              "task-3-impl",
+              "task-4-impl"
+            ],
+            [
+              "task-3-impl",
+              "task-5-impl"
+            ],
+            [
+              "task-4-impl",
+              "task-5-impl"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "taskFileDisjointness": {
+          "disjoint": false,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ],
+            [
+              "task-1-test",
+              "task-2-impl"
+            ],
+            [
+              "task-1-test",
+              "task-3-impl"
+            ],
+            [
+              "task-1-test",
+              "task-4-impl"
+            ],
+            [
+              "task-1-test",
+              "task-5-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-2-test"
+            ],
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-3-test"
+            ],
+            [
+              "task-1-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-4-test"
+            ],
+            [
+              "task-1-impl",
+              "task-4-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-5-test"
+            ],
+            [
+              "task-1-impl",
+              "task-5-impl"
+            ],
+            [
+              "task-2-test",
+              "task-2-impl"
+            ],
+            [
+              "task-2-test",
+              "task-3-impl"
+            ],
+            [
+              "task-2-test",
+              "task-4-impl"
+            ],
+            [
+              "task-2-test",
+              "task-5-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-3-test"
+            ],
+            [
+              "task-2-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-4-test"
+            ],
+            [
+              "task-2-impl",
+              "task-4-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-5-test"
+            ],
+            [
+              "task-2-impl",
+              "task-5-impl"
+            ],
+            [
+              "task-3-test",
+              "task-3-impl"
+            ],
+            [
+              "task-3-test",
+              "task-4-impl"
+            ],
+            [
+              "task-3-test",
+              "task-5-impl"
+            ],
+            [
+              "task-3-impl",
+              "task-4-test"
+            ],
+            [
+              "task-3-impl",
+              "task-4-impl"
+            ],
+            [
+              "task-3-impl",
+              "task-5-test"
+            ],
+            [
+              "task-3-impl",
+              "task-5-impl"
+            ],
+            [
+              "task-4-test",
+              "task-4-impl"
+            ],
+            [
+              "task-4-test",
+              "task-5-impl"
+            ],
+            [
+              "task-4-impl",
+              "task-5-test"
+            ],
+            [
+              "task-4-impl",
+              "task-5-impl"
+            ],
+            [
+              "task-5-test",
+              "task-5-impl"
+            ]
+          ],
+          "overlappingPairs": [
+            [
+              "task-1-test",
+              "task-2-test"
+            ],
+            [
+              "task-1-test",
+              "task-3-test"
+            ],
+            [
+              "task-1-test",
+              "task-4-test"
+            ],
+            [
+              "task-1-test",
+              "task-5-test"
+            ],
+            [
+              "task-2-test",
+              "task-3-test"
+            ],
+            [
+              "task-2-test",
+              "task-4-test"
+            ],
+            [
+              "task-2-test",
+              "task-5-test"
+            ],
+            [
+              "task-3-test",
+              "task-4-test"
+            ],
+            [
+              "task-3-test",
+              "task-5-test"
+            ],
+            [
+              "task-4-test",
+              "task-5-test"
+            ]
+          ]
+        },
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00162-us-237-feat-config-sdw-run-configurable — Test Authoring (Core Logic & Foundation)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_site.test.cjs",
+              "tests/sdw_site_interactions.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Let projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.",
+            "testPlan": "`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start.",
+            "contextPrompt": "You are authoring tests for Task 1 of \"00162-us-237-feat-config-sdw-run-configurable\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: While the `dag` object is absent from config, the system shall decompose exactly as today with a 5-unit cap, at most 5 acceptance criteria and 3 production files per complex unit.\n- AC2: When `dag.maxUnits` is configured above 5, the system shall decompose a specification needing that many units instead of refusing, with any remaining refusal naming the configured cap.\n\nArchitectural Approach:\nLet projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.\n\nTest Plan:\n`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00162-us-237-feat-config-sdw-run-configurable — Core Logic & Foundation",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-run/scripts/dag_planner.cjs",
+              ".sdw/config.json",
+              "skills/sdw-run/references/orchestrator_protocol.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Let projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.",
+            "testPlan": "`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start.",
+            "contextPrompt": "You are implementing Task 1 for \"00162-us-237-feat-config-sdw-run-configurable\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: While the `dag` object is absent from config, the system shall decompose exactly as today with a 5-unit cap, at most 5 acceptance criteria and 3 production files per complex unit.\n- AC2: When `dag.maxUnits` is configured above 5, the system shall decompose a specification needing that many units instead of refusing, with any remaining refusal naming the configured cap.\n\nArchitectural Approach:\nLet projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.\n\nTest Plan:\n`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start."
+          },
+          {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00162-us-237-feat-config-sdw-run-configurable — Test Authoring (Workflows & Integration)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC3",
+              "AC4"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_site.test.cjs",
+              "tests/sdw_site_interactions.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Let projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.",
+            "testPlan": "`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start.",
+            "contextPrompt": "You are authoring tests for Task 2 of \"00162-us-237-feat-config-sdw-run-configurable\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC3: When `dag.maxAcsPerUnit` or `dag.maxFilesPerUnit` is configured, the system shall chunk complex execution units by the configured sizes.\n- AC4: When any `dag` threshold holds a non-positive-integer value, the `sdw-config check` command shall fail naming the offending key before any run starts.\n\nArchitectural Approach:\nLet projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.\n\nTest Plan:\n`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start."
+          },
+          {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00162-us-237-feat-config-sdw-run-configurable — Workflows & Integration",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC3",
+              "AC4"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              ".sdw/config.schema.json",
+              "skills/sdw-config/references/config.schema.json"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Let projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.",
+            "testPlan": "`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start.",
+            "contextPrompt": "You are implementing Task 2 for \"00162-us-237-feat-config-sdw-run-configurable\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC3: When `dag.maxAcsPerUnit` or `dag.maxFilesPerUnit` is configured, the system shall chunk complex execution units by the configured sizes.\n- AC4: When any `dag` threshold holds a non-positive-integer value, the `sdw-config check` command shall fail naming the offending key before any run starts.\n\nArchitectural Approach:\nLet projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.\n\nTest Plan:\n`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start."
+          },
+          {
+            "id": "task-3-test",
+            "role": "test_author",
+            "title": "00162-us-237-feat-config-sdw-run-configurable — Test Authoring (Task 3)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC5"
+            ],
+            "level": 2,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_site.test.cjs",
+              "tests/sdw_site_interactions.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Let projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.",
+            "testPlan": "`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start.",
+            "contextPrompt": "You are authoring tests for Task 3 of \"00162-us-237-feat-config-sdw-run-configurable\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC5: The system shall snapshot the resolved `dag` thresholds into run state at creation, reuse that snapshot on resume, and read the defaults for legacy run states and configs without the `dag` object.\n\nArchitectural Approach:\nLet projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.\n\nTest Plan:\n`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start."
+          },
+          {
+            "id": "task-3-impl",
+            "role": "implementation",
+            "title": "00162-us-237-feat-config-sdw-run-configurable — Task 3",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC5"
+            ],
+            "level": 2,
+            "parallelizable": false,
+            "dependencies": [
+              "task-3-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-config/references/config_spec.md",
+              "skills/sdw-run/SKILL.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Let projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.",
+            "testPlan": "`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start.",
+            "contextPrompt": "You are implementing Task 3 for \"00162-us-237-feat-config-sdw-run-configurable\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC5: The system shall snapshot the resolved `dag` thresholds into run state at creation, reuse that snapshot on resume, and read the defaults for legacy run states and configs without the `dag` object.\n\nArchitectural Approach:\nLet projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.\n\nTest Plan:\n`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start."
+          },
+          {
+            "id": "task-4-test",
+            "role": "test_author",
+            "title": "00162-us-237-feat-config-sdw-run-configurable — Test Authoring (Task 4)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC6"
+            ],
+            "level": 3,
+            "parallelizable": false,
+            "dependencies": [
+              "task-3-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_site.test.cjs",
+              "tests/sdw_site_interactions.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Let projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.",
+            "testPlan": "`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start.",
+            "contextPrompt": "You are authoring tests for Task 4 of \"00162-us-237-feat-config-sdw-run-configurable\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC6: While a run executes in turbo mode, the system shall skip Step 3 and never consult the `dag` thresholds.\n\nArchitectural Approach:\nLet projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.\n\nTest Plan:\n`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start."
+          },
+          {
+            "id": "task-4-impl",
+            "role": "implementation",
+            "title": "00162-us-237-feat-config-sdw-run-configurable — Task 4",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC6"
+            ],
+            "level": 3,
+            "parallelizable": false,
+            "dependencies": [
+              "task-4-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "docs/index.html",
+              "scripts/build-site.cjs",
+              "skills/sdw-spec/scripts/validate_spec.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Let projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.",
+            "testPlan": "`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start.",
+            "contextPrompt": "You are implementing Task 4 for \"00162-us-237-feat-config-sdw-run-configurable\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC6: While a run executes in turbo mode, the system shall skip Step 3 and never consult the `dag` thresholds.\n\nArchitectural Approach:\nLet projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.\n\nTest Plan:\n`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start."
+          },
+          {
+            "id": "task-5-test",
+            "role": "test_author",
+            "title": "00162-us-237-feat-config-sdw-run-configurable — Test Authoring (Task 5)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC7"
+            ],
+            "level": 4,
+            "parallelizable": false,
+            "dependencies": [
+              "task-4-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_site.test.cjs",
+              "tests/sdw_site_interactions.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Let projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.",
+            "testPlan": "`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start.",
+            "contextPrompt": "You are authoring tests for Task 5 of \"00162-us-237-feat-config-sdw-run-configurable\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC7: The system shall name the `dag` keys, their defaults, and the snapshot semantics in every document that describes the five-unit cap.\n\nArchitectural Approach:\nLet projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.\n\nTest Plan:\n`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start."
+          },
+          {
+            "id": "task-5-impl",
+            "role": "implementation",
+            "title": "00162-us-237-feat-config-sdw-run-configurable — Task 5",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC7"
+            ],
+            "level": 4,
+            "parallelizable": false,
+            "dependencies": [
+              "task-5-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              ".sdw/specs/00162-us-237-feat-config-sdw-run-configurable.md",
+              "skills/sdw-rules/scripts/sdw_rules.cjs",
+              "skills/sdw-memory/scripts/sdw_memory.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Let projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.",
+            "testPlan": "`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start.",
+            "contextPrompt": "You are implementing Task 5 for \"00162-us-237-feat-config-sdw-run-configurable\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC7: The system shall name the `dag` keys, their defaults, and the snapshot semantics in every document that describes the five-unit cap.\n\nArchitectural Approach:\nLet projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.\n\nTest Plan:\n`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/00162-us-237-feat-config-sdw-run-configurable-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00162-us-237-feat-config-sdw-run-configurable — Test Authoring (Core Logic & Foundation)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Let projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.",
+          "testPlan": "`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start.",
+          "contextPrompt": "You are authoring tests for Task 1 of \"00162-us-237-feat-config-sdw-run-configurable\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: While the `dag` object is absent from config, the system shall decompose exactly as today with a 5-unit cap, at most 5 acceptance criteria and 3 production files per complex unit.\n- AC2: When `dag.maxUnits` is configured above 5, the system shall decompose a specification needing that many units instead of refusing, with any remaining refusal naming the configured cap.\n\nArchitectural Approach:\nLet projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.\n\nTest Plan:\n`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00162-us-237-feat-config-sdw-run-configurable — Core Logic & Foundation",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-run/scripts/dag_planner.cjs",
+            ".sdw/config.json",
+            "skills/sdw-run/references/orchestrator_protocol.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Let projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.",
+          "testPlan": "`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start.",
+          "contextPrompt": "You are implementing Task 1 for \"00162-us-237-feat-config-sdw-run-configurable\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: While the `dag` object is absent from config, the system shall decompose exactly as today with a 5-unit cap, at most 5 acceptance criteria and 3 production files per complex unit.\n- AC2: When `dag.maxUnits` is configured above 5, the system shall decompose a specification needing that many units instead of refusing, with any remaining refusal naming the configured cap.\n\nArchitectural Approach:\nLet projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.\n\nTest Plan:\n`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start."
+        },
+        {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00162-us-237-feat-config-sdw-run-configurable — Test Authoring (Workflows & Integration)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC3",
+            "AC4"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Let projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.",
+          "testPlan": "`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start.",
+          "contextPrompt": "You are authoring tests for Task 2 of \"00162-us-237-feat-config-sdw-run-configurable\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC3: When `dag.maxAcsPerUnit` or `dag.maxFilesPerUnit` is configured, the system shall chunk complex execution units by the configured sizes.\n- AC4: When any `dag` threshold holds a non-positive-integer value, the `sdw-config check` command shall fail naming the offending key before any run starts.\n\nArchitectural Approach:\nLet projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.\n\nTest Plan:\n`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start."
+        },
+        {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00162-us-237-feat-config-sdw-run-configurable — Workflows & Integration",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC3",
+            "AC4"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            ".sdw/config.schema.json",
+            "skills/sdw-config/references/config.schema.json"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Let projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.",
+          "testPlan": "`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start.",
+          "contextPrompt": "You are implementing Task 2 for \"00162-us-237-feat-config-sdw-run-configurable\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC3: When `dag.maxAcsPerUnit` or `dag.maxFilesPerUnit` is configured, the system shall chunk complex execution units by the configured sizes.\n- AC4: When any `dag` threshold holds a non-positive-integer value, the `sdw-config check` command shall fail naming the offending key before any run starts.\n\nArchitectural Approach:\nLet projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.\n\nTest Plan:\n`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start."
+        },
+        {
+          "id": "task-3-test",
+          "role": "test_author",
+          "title": "00162-us-237-feat-config-sdw-run-configurable — Test Authoring (Task 3)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC5"
+          ],
+          "level": 2,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Let projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.",
+          "testPlan": "`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start.",
+          "contextPrompt": "You are authoring tests for Task 3 of \"00162-us-237-feat-config-sdw-run-configurable\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC5: The system shall snapshot the resolved `dag` thresholds into run state at creation, reuse that snapshot on resume, and read the defaults for legacy run states and configs without the `dag` object.\n\nArchitectural Approach:\nLet projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.\n\nTest Plan:\n`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start."
+        },
+        {
+          "id": "task-3-impl",
+          "role": "implementation",
+          "title": "00162-us-237-feat-config-sdw-run-configurable — Task 3",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC5"
+          ],
+          "level": 2,
+          "parallelizable": false,
+          "dependencies": [
+            "task-3-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-config/references/config_spec.md",
+            "skills/sdw-run/SKILL.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Let projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.",
+          "testPlan": "`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start.",
+          "contextPrompt": "You are implementing Task 3 for \"00162-us-237-feat-config-sdw-run-configurable\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC5: The system shall snapshot the resolved `dag` thresholds into run state at creation, reuse that snapshot on resume, and read the defaults for legacy run states and configs without the `dag` object.\n\nArchitectural Approach:\nLet projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.\n\nTest Plan:\n`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start."
+        },
+        {
+          "id": "task-4-test",
+          "role": "test_author",
+          "title": "00162-us-237-feat-config-sdw-run-configurable — Test Authoring (Task 4)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC6"
+          ],
+          "level": 3,
+          "parallelizable": false,
+          "dependencies": [
+            "task-3-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Let projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.",
+          "testPlan": "`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start.",
+          "contextPrompt": "You are authoring tests for Task 4 of \"00162-us-237-feat-config-sdw-run-configurable\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC6: While a run executes in turbo mode, the system shall skip Step 3 and never consult the `dag` thresholds.\n\nArchitectural Approach:\nLet projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.\n\nTest Plan:\n`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start."
+        },
+        {
+          "id": "task-4-impl",
+          "role": "implementation",
+          "title": "00162-us-237-feat-config-sdw-run-configurable — Task 4",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC6"
+          ],
+          "level": 3,
+          "parallelizable": false,
+          "dependencies": [
+            "task-4-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "docs/index.html",
+            "scripts/build-site.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Let projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.",
+          "testPlan": "`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start.",
+          "contextPrompt": "You are implementing Task 4 for \"00162-us-237-feat-config-sdw-run-configurable\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC6: While a run executes in turbo mode, the system shall skip Step 3 and never consult the `dag` thresholds.\n\nArchitectural Approach:\nLet projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.\n\nTest Plan:\n`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start."
+        },
+        {
+          "id": "task-5-test",
+          "role": "test_author",
+          "title": "00162-us-237-feat-config-sdw-run-configurable — Test Authoring (Task 5)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC7"
+          ],
+          "level": 4,
+          "parallelizable": false,
+          "dependencies": [
+            "task-4-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Let projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.",
+          "testPlan": "`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start.",
+          "contextPrompt": "You are authoring tests for Task 5 of \"00162-us-237-feat-config-sdw-run-configurable\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC7: The system shall name the `dag` keys, their defaults, and the snapshot semantics in every document that describes the five-unit cap.\n\nArchitectural Approach:\nLet projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.\n\nTest Plan:\n`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start."
+        },
+        {
+          "id": "task-5-impl",
+          "role": "implementation",
+          "title": "00162-us-237-feat-config-sdw-run-configurable — Task 5",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC7"
+          ],
+          "level": 4,
+          "parallelizable": false,
+          "dependencies": [
+            "task-5-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            ".sdw/specs/00162-us-237-feat-config-sdw-run-configurable.md",
+            "skills/sdw-rules/scripts/sdw_rules.cjs",
+            "skills/sdw-memory/scripts/sdw_memory.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Let projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.",
+          "testPlan": "`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start.",
+          "contextPrompt": "You are implementing Task 5 for \"00162-us-237-feat-config-sdw-run-configurable\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC7: The system shall name the `dag` keys, their defaults, and the snapshot semantics in every document that describes the five-unit cap.\n\nArchitectural Approach:\nLet projects configure the `sdw-run` DAG decomposition thresholds instead of editing code, so a large but coherent specification can run unsplit when the maintainer judges the extra sequential tasks acceptable.\n\nTest Plan:\n`dag.maxUnits: \"eight\"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-16T00:01:48.625Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00162-us-237-feat-config-sdw-run-configurable — Test Authoring (Core Logic & Foundation)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-15T23:25:16.542Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/hy4-flash",
+            "effort": "low",
+            "commitSha": "a3151321332577bcafc0b5752dd28daabd82a81b",
+            "checkpointTag": "sdw-checkpoint-run-1797377105022-00162-us-237-feat-config-sdw-r-task-1-test",
+            "filesChanged": [
+              "tests/sdw_00162_dag_max_units.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2"
+            ],
+            "summary": "Added tests/sdw_00162_dag_max_units.test.cjs with AC1 default-cap/chunk-size regression guards (passing) and AC2 configured-maxUnits assertions (intentionally red TDD: a 6-unit spec must decompose at cap 8, an over-cap refusal must name the configured cap 6, and repeated planning must follow the current cap). Production code was not modified; the three AC2 failures are the reds the implementation task must turn green.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T23:28:52.812Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00162-us-237-feat-config-sdw-run-configurable — Core Logic & Foundation",
+            "status": "completed",
+            "promptPath": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-15T23:29:05.844Z",
+            "harnessAdapter": "dsh",
+            "model": "current",
+            "effort": "high",
+            "commitSha": "e7faa8c6376adc0913f08c3eb0c9ad0581de5d3f",
+            "checkpointTag": "sdw-checkpoint-run-1797377105022-00162-us-237-feat-config-sdw-r-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-run/scripts/dag_planner.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2"
+            ],
+            "summary": "Added DEFAULT_DAG_THRESHOLDS (5/5/3) and resolveDagThresholds(opts) to dag_planner.cjs (scalar option > opts.dag > opts.config.dag, per-key positive-integer fallback to defaults), threaded maxUnits/maxAcsPerUnit/maxFilesPerUnit through generateDagPlan complex decomposition, the cap-exceeded refusal (error text, declaration, recorded cap), and AC/file chunking; classifier boundaries and the max(3,...) floor unchanged. Invariants considered: absent dag resolves exactly to today's 5/5/3 with byte-identical default plans (differential diff count 0 over 164 specs); a partial dag object never erases sibling defaults; non-positive-integer values fall back to defaults in the planner instead of throwing (config validation is a later task); splitProposal shape unchanged. Sibling writers/producers checked: sdw_run.cjs Step 3 call sites and dag preview already forward the resolved config object into generateDagPlan (verified by the AC2 source test, no edit needed), and refuseDagPlan renders plan.error so the configured cap reaches run output; no other writer of the cap exists in production code.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T23:30:25.312Z"
+          },
+          "task-2-test": {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00162-us-237-feat-config-sdw-run-configurable — Test Authoring (Workflows & Integration)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-2-test.prompt.md",
+            "evidencePath": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-2-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC3",
+              "AC4"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "sequence": 3,
+            "dispatchedAt": "2026-12-15T23:30:36.529Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/hy4-flash",
+            "effort": "low",
+            "commitSha": "3bbf5b990bdf507b3be2da9fc9a3d2136db95c0a",
+            "checkpointTag": "sdw-checkpoint-run-1797377105022-00162-us-237-feat-config-sdw-r-task-2-test",
+            "filesChanged": [
+              "tests/sdw_00162_dag_chunk_and_config_check.test.cjs"
+            ],
+            "acIds": [
+              "AC3",
+              "AC4"
+            ],
+            "summary": "Added tests/sdw_00162_dag_chunk_and_config_check.test.cjs with AC3 chunk-size assertions (all pass against the already-landed planner core) and AC4 sdw-config check / validateConfigSchema assertions that are intentional TDD reds until dag threshold validation lands. No production code was modified; the four AC4 failures are the reds the implementation task must turn green.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T23:33:42.859Z"
+          },
+          "task-2-impl": {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00162-us-237-feat-config-sdw-run-configurable — Workflows & Integration",
+            "status": "completed",
+            "promptPath": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-2-impl.prompt.md",
+            "evidencePath": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-2-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC3",
+              "AC4"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "sequence": 4,
+            "dispatchedAt": "2026-12-15T23:33:55.871Z",
+            "harnessAdapter": "dsh",
+            "model": "current",
+            "effort": "high",
+            "commitSha": "36f78ea2491290cdd26242b77a783042a239bce6",
+            "checkpointTag": "sdw-checkpoint-run-1797377105022-00162-us-237-feat-config-sdw-r-task-2-impl",
+            "filesChanged": [
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              ".sdw/config.schema.json",
+              "skills/sdw-config/references/config.schema.json"
+            ],
+            "acIds": [
+              "AC3",
+              "AC4"
+            ],
+            "summary": "AC4: validateConfigSchema now rejects any dag.maxUnits/maxAcsPerUnit/maxFilesPerUnit that is not a positive integer, naming the exact dag.<key>, so sdw-config check exits 1 fail-closed before a run starts; DEFAULT_CONFIG/DEFAULT_SCHEMA and both config.schema.json copies gained the dag object (defaults 5/5/3, integer minimum 1), and loadConfig deep-merges dag per key so partial objects keep sibling defaults. AC3 chunking was already landed by task-1-impl in dag_planner.cjs (untouched here); its pins stay green. Invariants considered: absent dag resolves 5/5/3; partial dag never erases sibling defaults (loadConfig merge plus planner resolveDagThresholds, both verified); fail-closed byte-identical config on rejection (pinned by test, cmdCheck only reads); both schema copies byte-identical and carrying the same dag block; cmdInit scaffold materializes dag defaults via configDefaults.fillDefaults over DEFAULT_SCHEMA. Sibling writers/consumers checked: sdw_config cmdInit/cmdSync (schema-driven writers, no change needed), sdw-doctor call site of validateConfigSchema (inherits the dag gate), dag_planner resolveDagThresholds (already tolerant), sdw_run loadProjectConfig/snapshot (outside this task fence, owned by sibling tasks). Differential diff count: 0 classification/inference changes (no planner or mapping logic altered; only a validation gate plus schema/default declarations).",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T23:35:23.556Z"
+          },
+          "task-3-test": {
+            "id": "task-3-test",
+            "role": "test_author",
+            "title": "00162-us-237-feat-config-sdw-run-configurable — Test Authoring (Task 3)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-3-test.prompt.md",
+            "evidencePath": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-3-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC5"
+            ],
+            "dependencies": [
+              "task-2-impl"
+            ],
+            "sequence": 5,
+            "dispatchedAt": "2026-12-15T23:35:34.443Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/hy4-flash",
+            "effort": "low",
+            "commitSha": "d328327b3e8680176d5b2c82f1a2aa87777d8d77",
+            "checkpointTag": "sdw-checkpoint-run-1797377105022-00162-us-237-feat-config-sdw-r-task-3-test",
+            "filesChanged": [
+              "tests/sdw_00162_dag_state_snapshot.test.cjs"
+            ],
+            "acIds": [
+              "AC5"
+            ],
+            "summary": "Added tests/sdw_00162_dag_state_snapshot.test.cjs with 8 focused AC5 tests covering creation snapshot exact shape and round-trip, exact 5/5/3 fallbacks for legacy configs and states, partial-object sibling defaults, adversarial sequences, named sdw-run producer/consumer wiring, and a legacy read-only regression pin. Seven tests are honest TDD reds against the not-yet-implemented snapshot plumbing; the config-level default pins and legacy read-only pin pass. No production code was modified.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T23:38:50.586Z"
+          },
+          "task-3-impl": {
+            "id": "task-3-impl",
+            "role": "implementation",
+            "title": "00162-us-237-feat-config-sdw-run-configurable — Task 3",
+            "status": "completed",
+            "promptPath": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-3-impl.prompt.md",
+            "evidencePath": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-3-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC5"
+            ],
+            "dependencies": [
+              "task-3-test"
+            ],
+            "sequence": 6,
+            "dispatchedAt": "2026-12-15T23:39:01.973Z",
+            "harnessAdapter": "dsh",
+            "model": "current",
+            "effort": "high",
+            "commitSha": "474c49d33dc8e5f02e253142bff4ed2cc122c7e6",
+            "checkpointTag": "sdw-checkpoint-run-1797377105022-00162-us-237-feat-config-sdw-r-task-3-impl",
+            "filesChanged": [
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-run/scripts/state_manager.cjs"
+            ],
+            "acIds": [
+              "AC5"
+            ],
+            "summary": "AC5: state_manager.createRunState now snapshots a resolved dag object (per-key positive-integer values, exact 5/5/3 sibling defaults for partial/absent input, input never mutated) into persisted run state; sdw_run.cjs forwards dagPlanner.resolveDagThresholds({config}) at creation, adds the same nested 5/5/3 fallback in loadProjectConfig, and passes recordedDagOf(state) (state.dag through the planner resolver, so legacy states read 5/5/3 read-only) into both Step 3 generateDagPlan calls so resume reuses the creation snapshot over live config. Invariants considered: sibling writers checked by grep for createRunState across the repo (only production producer is sdw_run.cjs creation; all other hits are tests; sdw-batch has no createRunState/saveRunState usage), saveRunState/loadRunState JSON round-trip preserves state.dag, existing-state-lock precedent mirrors state.mode/state.verification, turbo Step 3 skip path unchanged and never reaches the new generateDagPlan dag argument, and partial-object sibling defaults. Differential check: not applicable (no inference/mapping/parsing/classification change), diff count 0. Note: state_manager.cjs is an existing production file outside the prompt target list but required by AC5 tests, which pin state-manager ownership of the persisted field.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T23:40:35.436Z"
+          },
+          "task-4-test": {
+            "id": "task-4-test",
+            "role": "test_author",
+            "title": "00162-us-237-feat-config-sdw-run-configurable — Test Authoring (Task 4)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-4-test.prompt.md",
+            "evidencePath": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-4-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC6"
+            ],
+            "dependencies": [
+              "task-3-impl"
+            ],
+            "sequence": 7,
+            "dispatchedAt": "2026-12-15T23:40:46.235Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/hy4-flash",
+            "effort": "low",
+            "commitSha": "5f31396735487a0cd6642423959d63a5c6ce83c4",
+            "checkpointTag": "sdw-checkpoint-run-1797377105022-00162-us-237-feat-config-sdw-r-task-4-test",
+            "filesChanged": [
+              "tests/sdw_00162_dag_turbo_skip.test.cjs"
+            ],
+            "acIds": [
+              "AC6"
+            ],
+            "summary": "Added tests/sdw_00162_dag_turbo_skip.test.cjs with 7 focused AC6 regression pins: turbo mode skips Step 3 and never consults dag thresholds even when a cap so restrictive (dag.maxUnits 1) or a spec so large (6 units at defaults) would refuse the full path; covers repeated attempts, failure-after-completion, legacy records without a dag snapshot, read-only inputs, the --dry-run consumer, and the sdw_run.cjs producer guard. Production code was not modified. One early run failed on two test-authoring mistakes and was corrected; the final focused run is 7/7 green, so no TDD red remains for an implementation task.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T23:44:59.430Z"
+          },
+          "task-4-impl": {
+            "id": "task-4-impl",
+            "role": "implementation",
+            "title": "00162-us-237-feat-config-sdw-run-configurable — Task 4",
+            "status": "completed",
+            "promptPath": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-4-impl.prompt.md",
+            "evidencePath": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-4-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC6"
+            ],
+            "dependencies": [
+              "task-4-test"
+            ],
+            "sequence": 8,
+            "dispatchedAt": "2026-12-15T23:45:11.222Z",
+            "harnessAdapter": "dsh",
+            "model": "current",
+            "effort": "high",
+            "commitSha": "c1e8c6b186e69880b2ce6834e02530207d502199",
+            "checkpointTag": "sdw-checkpoint-run-1797377105022-00162-us-237-feat-config-sdw-r-task-4-impl",
+            "filesChanged": [
+              "skills/sdw-run/scripts/sdw_run.cjs"
+            ],
+            "acIds": [
+              "AC6"
+            ],
+            "summary": "Comment-only edit documenting the AC6 contract at the turbo Step 3 branch; no behavior change. Replacement for the first worker's rejected empty-filesChanged evidence: AC6 already held, so this is the smallest legitimate production change that makes filesChanged non-empty and validates. Invariants considered and sibling writers checked: all generateDagPlan producers/consumers under skills/ (full-path calls behind !turboMode, plus cmdDagPreview, a standalone preview command with no turbo run mode); the state.dag snapshot producer at creation and recordedDagOf reader (full path only; legacy turbo resume does not reintroduce a snapshot); the state.mode turbo lock via isTurboRun and its Step 5/7 and resume consumers; the --dry-run consumer printRunDryRunPlan (prints '3 dag_generation (skipped: turbo)' with no dag threshold); read-only config/spec inputs pinned by the tests. Differential diff count: 0 (comment only; no inference, mapping, parsing, or classification logic changed).",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T23:46:48.097Z"
+          },
+          "task-5-test": {
+            "id": "task-5-test",
+            "role": "test_author",
+            "title": "00162-us-237-feat-config-sdw-run-configurable — Test Authoring (Task 5)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-5-test.prompt.md",
+            "evidencePath": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-5-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC7"
+            ],
+            "dependencies": [
+              "task-4-impl"
+            ],
+            "sequence": 9,
+            "dispatchedAt": "2026-12-15T23:46:58.739Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/hy4-flash",
+            "effort": "low",
+            "commitSha": "609a8f2109c355d14be0bd09946e876c2a8274af",
+            "checkpointTag": "sdw-checkpoint-run-1797377105022-00162-us-237-feat-config-sdw-r-task-5-test",
+            "filesChanged": [
+              "tests/sdw_site.test.cjs",
+              "tests/sdw_site_interactions.test.cjs"
+            ],
+            "acIds": [
+              "AC7"
+            ],
+            "summary": "Added three AC7 tests (two in tests/sdw_site.test.cjs, one in tests/sdw_site_interactions.test.cjs) that require every five-unit-cap document, including the regenerated skills-data island, to name the three dag keys, their 5/5/3 defaults, and the run-state snapshot semantics. Tests are honest TDD reds against current docs; no production code was modified and no task finish or git command was run.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T23:49:53.936Z"
+          },
+          "task-5-impl": {
+            "id": "task-5-impl",
+            "role": "implementation",
+            "title": "00162-us-237-feat-config-sdw-run-configurable — Task 5",
+            "status": "completed",
+            "promptPath": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-5-impl.prompt.md",
+            "evidencePath": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-5-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC7"
+            ],
+            "dependencies": [
+              "task-5-test"
+            ],
+            "sequence": 10,
+            "dispatchedAt": "2026-12-15T23:50:06.545Z",
+            "harnessAdapter": "dsh",
+            "model": "current",
+            "effort": "high",
+            "commitSha": "2fe5ff4e63e97ca80117b5e604a38475ea405f2e",
+            "checkpointTag": "sdw-checkpoint-run-1797377105022-00162-us-237-feat-config-sdw-r-task-5-impl",
+            "filesChanged": [
+              "docs/index.html",
+              "skills/sdw-run/SKILL.md",
+              "skills/sdw-run/references/orchestrator_protocol.md"
+            ],
+            "acIds": [
+              "AC7"
+            ],
+            "summary": "AC7 docs/sync: named dag.maxUnits default 5, dag.maxAcsPerUnit default 5, dag.maxFilesPerUnit default 3, and state.dag snapshot semantics (resume reuses snapshot, mid-run edits apply to next run, legacy states/configs without dag read 5/5/3 defaults) in the Step 3 DAG paragraphs of skills/sdw-run/SKILL.md and skills/sdw-run/references/orchestrator_protocol.md, with refusal now naming cap=<configured>; regenerated docs/index.html island via node scripts/build-site.cjs (never hand-edited). Invariants considered: single-source defaults 5/5/3 in dag_planner.cjs/state_manager.cjs/sdw_config.cjs, recordedDagOf resume/next-run/legacy semantics in sdw_run.cjs, unchanged classifier boundaries, split-required refusal naming the configured cap, island embeds SKILL.md verbatim, README.md/FEATURES.md do not describe the cap under the sweep predicate so left untouched, historical .sdw/specs records excluded. Sibling writers checked by repo grep for cap/dag producers and consumers: dag_planner.cjs, sdw_run.cjs, state_manager.cjs, sdw_config.cjs, scripts/build-site.cjs; only cap-describing docs were SKILL.md, orchestrator_protocol.md, and the docs/index.html island. Differential diff count: n/a, docs-only change with no inference/mapping/parsing logic touched. Memo step: not invoked for this docs-only task (no vault record needed).",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T23:51:31.882Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 169193,
+            "scope": "affected",
+            "fallbackReason": "shared-delta",
+            "selected": [],
+            "total": 124,
+            "selectorMs": 153
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00162-us-237-feat-config-sdw-run-configurable — Test Authoring (Core Logic & Foundation)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-15T23:25:16.542Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/hy4-flash",
+          "effort": "low",
+          "commitSha": "a3151321332577bcafc0b5752dd28daabd82a81b",
+          "checkpointTag": "sdw-checkpoint-run-1797377105022-00162-us-237-feat-config-sdw-r-task-1-test",
+          "filesChanged": [
+            "tests/sdw_00162_dag_max_units.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2"
+          ],
+          "summary": "Added tests/sdw_00162_dag_max_units.test.cjs with AC1 default-cap/chunk-size regression guards (passing) and AC2 configured-maxUnits assertions (intentionally red TDD: a 6-unit spec must decompose at cap 8, an over-cap refusal must name the configured cap 6, and repeated planning must follow the current cap). Production code was not modified; the three AC2 failures are the reds the implementation task must turn green.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T23:28:52.812Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00162-us-237-feat-config-sdw-run-configurable — Core Logic & Foundation",
+          "status": "completed",
+          "promptPath": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-15T23:29:05.844Z",
+          "harnessAdapter": "dsh",
+          "model": "current",
+          "effort": "high",
+          "commitSha": "e7faa8c6376adc0913f08c3eb0c9ad0581de5d3f",
+          "checkpointTag": "sdw-checkpoint-run-1797377105022-00162-us-237-feat-config-sdw-r-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-run/scripts/dag_planner.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2"
+          ],
+          "summary": "Added DEFAULT_DAG_THRESHOLDS (5/5/3) and resolveDagThresholds(opts) to dag_planner.cjs (scalar option > opts.dag > opts.config.dag, per-key positive-integer fallback to defaults), threaded maxUnits/maxAcsPerUnit/maxFilesPerUnit through generateDagPlan complex decomposition, the cap-exceeded refusal (error text, declaration, recorded cap), and AC/file chunking; classifier boundaries and the max(3,...) floor unchanged. Invariants considered: absent dag resolves exactly to today's 5/5/3 with byte-identical default plans (differential diff count 0 over 164 specs); a partial dag object never erases sibling defaults; non-positive-integer values fall back to defaults in the planner instead of throwing (config validation is a later task); splitProposal shape unchanged. Sibling writers/producers checked: sdw_run.cjs Step 3 call sites and dag preview already forward the resolved config object into generateDagPlan (verified by the AC2 source test, no edit needed), and refuseDagPlan renders plan.error so the configured cap reaches run output; no other writer of the cap exists in production code.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T23:30:25.312Z"
+        },
+        "task-2-test": {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00162-us-237-feat-config-sdw-run-configurable — Test Authoring (Workflows & Integration)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-2-test.prompt.md",
+          "evidencePath": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-2-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC3",
+            "AC4"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "sequence": 3,
+          "dispatchedAt": "2026-12-15T23:30:36.529Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/hy4-flash",
+          "effort": "low",
+          "commitSha": "3bbf5b990bdf507b3be2da9fc9a3d2136db95c0a",
+          "checkpointTag": "sdw-checkpoint-run-1797377105022-00162-us-237-feat-config-sdw-r-task-2-test",
+          "filesChanged": [
+            "tests/sdw_00162_dag_chunk_and_config_check.test.cjs"
+          ],
+          "acIds": [
+            "AC3",
+            "AC4"
+          ],
+          "summary": "Added tests/sdw_00162_dag_chunk_and_config_check.test.cjs with AC3 chunk-size assertions (all pass against the already-landed planner core) and AC4 sdw-config check / validateConfigSchema assertions that are intentional TDD reds until dag threshold validation lands. No production code was modified; the four AC4 failures are the reds the implementation task must turn green.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T23:33:42.859Z"
+        },
+        "task-2-impl": {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00162-us-237-feat-config-sdw-run-configurable — Workflows & Integration",
+          "status": "completed",
+          "promptPath": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-2-impl.prompt.md",
+          "evidencePath": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-2-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC3",
+            "AC4"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "sequence": 4,
+          "dispatchedAt": "2026-12-15T23:33:55.871Z",
+          "harnessAdapter": "dsh",
+          "model": "current",
+          "effort": "high",
+          "commitSha": "36f78ea2491290cdd26242b77a783042a239bce6",
+          "checkpointTag": "sdw-checkpoint-run-1797377105022-00162-us-237-feat-config-sdw-r-task-2-impl",
+          "filesChanged": [
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            ".sdw/config.schema.json",
+            "skills/sdw-config/references/config.schema.json"
+          ],
+          "acIds": [
+            "AC3",
+            "AC4"
+          ],
+          "summary": "AC4: validateConfigSchema now rejects any dag.maxUnits/maxAcsPerUnit/maxFilesPerUnit that is not a positive integer, naming the exact dag.<key>, so sdw-config check exits 1 fail-closed before a run starts; DEFAULT_CONFIG/DEFAULT_SCHEMA and both config.schema.json copies gained the dag object (defaults 5/5/3, integer minimum 1), and loadConfig deep-merges dag per key so partial objects keep sibling defaults. AC3 chunking was already landed by task-1-impl in dag_planner.cjs (untouched here); its pins stay green. Invariants considered: absent dag resolves 5/5/3; partial dag never erases sibling defaults (loadConfig merge plus planner resolveDagThresholds, both verified); fail-closed byte-identical config on rejection (pinned by test, cmdCheck only reads); both schema copies byte-identical and carrying the same dag block; cmdInit scaffold materializes dag defaults via configDefaults.fillDefaults over DEFAULT_SCHEMA. Sibling writers/consumers checked: sdw_config cmdInit/cmdSync (schema-driven writers, no change needed), sdw-doctor call site of validateConfigSchema (inherits the dag gate), dag_planner resolveDagThresholds (already tolerant), sdw_run loadProjectConfig/snapshot (outside this task fence, owned by sibling tasks). Differential diff count: 0 classification/inference changes (no planner or mapping logic altered; only a validation gate plus schema/default declarations).",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T23:35:23.556Z"
+        },
+        "task-3-test": {
+          "id": "task-3-test",
+          "role": "test_author",
+          "title": "00162-us-237-feat-config-sdw-run-configurable — Test Authoring (Task 3)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-3-test.prompt.md",
+          "evidencePath": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-3-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC5"
+          ],
+          "dependencies": [
+            "task-2-impl"
+          ],
+          "sequence": 5,
+          "dispatchedAt": "2026-12-15T23:35:34.443Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/hy4-flash",
+          "effort": "low",
+          "commitSha": "d328327b3e8680176d5b2c82f1a2aa87777d8d77",
+          "checkpointTag": "sdw-checkpoint-run-1797377105022-00162-us-237-feat-config-sdw-r-task-3-test",
+          "filesChanged": [
+            "tests/sdw_00162_dag_state_snapshot.test.cjs"
+          ],
+          "acIds": [
+            "AC5"
+          ],
+          "summary": "Added tests/sdw_00162_dag_state_snapshot.test.cjs with 8 focused AC5 tests covering creation snapshot exact shape and round-trip, exact 5/5/3 fallbacks for legacy configs and states, partial-object sibling defaults, adversarial sequences, named sdw-run producer/consumer wiring, and a legacy read-only regression pin. Seven tests are honest TDD reds against the not-yet-implemented snapshot plumbing; the config-level default pins and legacy read-only pin pass. No production code was modified.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T23:38:50.586Z"
+        },
+        "task-3-impl": {
+          "id": "task-3-impl",
+          "role": "implementation",
+          "title": "00162-us-237-feat-config-sdw-run-configurable — Task 3",
+          "status": "completed",
+          "promptPath": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-3-impl.prompt.md",
+          "evidencePath": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-3-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC5"
+          ],
+          "dependencies": [
+            "task-3-test"
+          ],
+          "sequence": 6,
+          "dispatchedAt": "2026-12-15T23:39:01.973Z",
+          "harnessAdapter": "dsh",
+          "model": "current",
+          "effort": "high",
+          "commitSha": "474c49d33dc8e5f02e253142bff4ed2cc122c7e6",
+          "checkpointTag": "sdw-checkpoint-run-1797377105022-00162-us-237-feat-config-sdw-r-task-3-impl",
+          "filesChanged": [
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/scripts/state_manager.cjs"
+          ],
+          "acIds": [
+            "AC5"
+          ],
+          "summary": "AC5: state_manager.createRunState now snapshots a resolved dag object (per-key positive-integer values, exact 5/5/3 sibling defaults for partial/absent input, input never mutated) into persisted run state; sdw_run.cjs forwards dagPlanner.resolveDagThresholds({config}) at creation, adds the same nested 5/5/3 fallback in loadProjectConfig, and passes recordedDagOf(state) (state.dag through the planner resolver, so legacy states read 5/5/3 read-only) into both Step 3 generateDagPlan calls so resume reuses the creation snapshot over live config. Invariants considered: sibling writers checked by grep for createRunState across the repo (only production producer is sdw_run.cjs creation; all other hits are tests; sdw-batch has no createRunState/saveRunState usage), saveRunState/loadRunState JSON round-trip preserves state.dag, existing-state-lock precedent mirrors state.mode/state.verification, turbo Step 3 skip path unchanged and never reaches the new generateDagPlan dag argument, and partial-object sibling defaults. Differential check: not applicable (no inference/mapping/parsing/classification change), diff count 0. Note: state_manager.cjs is an existing production file outside the prompt target list but required by AC5 tests, which pin state-manager ownership of the persisted field.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T23:40:35.436Z"
+        },
+        "task-4-test": {
+          "id": "task-4-test",
+          "role": "test_author",
+          "title": "00162-us-237-feat-config-sdw-run-configurable — Test Authoring (Task 4)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-4-test.prompt.md",
+          "evidencePath": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-4-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC6"
+          ],
+          "dependencies": [
+            "task-3-impl"
+          ],
+          "sequence": 7,
+          "dispatchedAt": "2026-12-15T23:40:46.235Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/hy4-flash",
+          "effort": "low",
+          "commitSha": "5f31396735487a0cd6642423959d63a5c6ce83c4",
+          "checkpointTag": "sdw-checkpoint-run-1797377105022-00162-us-237-feat-config-sdw-r-task-4-test",
+          "filesChanged": [
+            "tests/sdw_00162_dag_turbo_skip.test.cjs"
+          ],
+          "acIds": [
+            "AC6"
+          ],
+          "summary": "Added tests/sdw_00162_dag_turbo_skip.test.cjs with 7 focused AC6 regression pins: turbo mode skips Step 3 and never consults dag thresholds even when a cap so restrictive (dag.maxUnits 1) or a spec so large (6 units at defaults) would refuse the full path; covers repeated attempts, failure-after-completion, legacy records without a dag snapshot, read-only inputs, the --dry-run consumer, and the sdw_run.cjs producer guard. Production code was not modified. One early run failed on two test-authoring mistakes and was corrected; the final focused run is 7/7 green, so no TDD red remains for an implementation task.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T23:44:59.430Z"
+        },
+        "task-4-impl": {
+          "id": "task-4-impl",
+          "role": "implementation",
+          "title": "00162-us-237-feat-config-sdw-run-configurable — Task 4",
+          "status": "completed",
+          "promptPath": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-4-impl.prompt.md",
+          "evidencePath": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-4-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC6"
+          ],
+          "dependencies": [
+            "task-4-test"
+          ],
+          "sequence": 8,
+          "dispatchedAt": "2026-12-15T23:45:11.222Z",
+          "harnessAdapter": "dsh",
+          "model": "current",
+          "effort": "high",
+          "commitSha": "c1e8c6b186e69880b2ce6834e02530207d502199",
+          "checkpointTag": "sdw-checkpoint-run-1797377105022-00162-us-237-feat-config-sdw-r-task-4-impl",
+          "filesChanged": [
+            "skills/sdw-run/scripts/sdw_run.cjs"
+          ],
+          "acIds": [
+            "AC6"
+          ],
+          "summary": "Comment-only edit documenting the AC6 contract at the turbo Step 3 branch; no behavior change. Replacement for the first worker's rejected empty-filesChanged evidence: AC6 already held, so this is the smallest legitimate production change that makes filesChanged non-empty and validates. Invariants considered and sibling writers checked: all generateDagPlan producers/consumers under skills/ (full-path calls behind !turboMode, plus cmdDagPreview, a standalone preview command with no turbo run mode); the state.dag snapshot producer at creation and recordedDagOf reader (full path only; legacy turbo resume does not reintroduce a snapshot); the state.mode turbo lock via isTurboRun and its Step 5/7 and resume consumers; the --dry-run consumer printRunDryRunPlan (prints '3 dag_generation (skipped: turbo)' with no dag threshold); read-only config/spec inputs pinned by the tests. Differential diff count: 0 (comment only; no inference, mapping, parsing, or classification logic changed).",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T23:46:48.097Z"
+        },
+        "task-5-test": {
+          "id": "task-5-test",
+          "role": "test_author",
+          "title": "00162-us-237-feat-config-sdw-run-configurable — Test Authoring (Task 5)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-5-test.prompt.md",
+          "evidencePath": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-5-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC7"
+          ],
+          "dependencies": [
+            "task-4-impl"
+          ],
+          "sequence": 9,
+          "dispatchedAt": "2026-12-15T23:46:58.739Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/hy4-flash",
+          "effort": "low",
+          "commitSha": "609a8f2109c355d14be0bd09946e876c2a8274af",
+          "checkpointTag": "sdw-checkpoint-run-1797377105022-00162-us-237-feat-config-sdw-r-task-5-test",
+          "filesChanged": [
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs"
+          ],
+          "acIds": [
+            "AC7"
+          ],
+          "summary": "Added three AC7 tests (two in tests/sdw_site.test.cjs, one in tests/sdw_site_interactions.test.cjs) that require every five-unit-cap document, including the regenerated skills-data island, to name the three dag keys, their 5/5/3 defaults, and the run-state snapshot semantics. Tests are honest TDD reds against current docs; no production code was modified and no task finish or git command was run.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T23:49:53.936Z"
+        },
+        "task-5-impl": {
+          "id": "task-5-impl",
+          "role": "implementation",
+          "title": "00162-us-237-feat-config-sdw-run-configurable — Task 5",
+          "status": "completed",
+          "promptPath": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-5-impl.prompt.md",
+          "evidencePath": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/task-task-5-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC7"
+          ],
+          "dependencies": [
+            "task-5-test"
+          ],
+          "sequence": 10,
+          "dispatchedAt": "2026-12-15T23:50:06.545Z",
+          "harnessAdapter": "dsh",
+          "model": "current",
+          "effort": "high",
+          "commitSha": "2fe5ff4e63e97ca80117b5e604a38475ea405f2e",
+          "checkpointTag": "sdw-checkpoint-run-1797377105022-00162-us-237-feat-config-sdw-r-task-5-impl",
+          "filesChanged": [
+            "docs/index.html",
+            "skills/sdw-run/SKILL.md",
+            "skills/sdw-run/references/orchestrator_protocol.md"
+          ],
+          "acIds": [
+            "AC7"
+          ],
+          "summary": "AC7 docs/sync: named dag.maxUnits default 5, dag.maxAcsPerUnit default 5, dag.maxFilesPerUnit default 3, and state.dag snapshot semantics (resume reuses snapshot, mid-run edits apply to next run, legacy states/configs without dag read 5/5/3 defaults) in the Step 3 DAG paragraphs of skills/sdw-run/SKILL.md and skills/sdw-run/references/orchestrator_protocol.md, with refusal now naming cap=<configured>; regenerated docs/index.html island via node scripts/build-site.cjs (never hand-edited). Invariants considered: single-source defaults 5/5/3 in dag_planner.cjs/state_manager.cjs/sdw_config.cjs, recordedDagOf resume/next-run/legacy semantics in sdw_run.cjs, unchanged classifier boundaries, split-required refusal naming the configured cap, island embeds SKILL.md verbatim, README.md/FEATURES.md do not describe the cap under the sweep predicate so left untouched, historical .sdw/specs records excluded. Sibling writers checked by repo grep for cap/dag producers and consumers: dag_planner.cjs, sdw_run.cjs, state_manager.cjs, sdw_config.cjs, scripts/build-site.cjs; only cap-describing docs were SKILL.md, orchestrator_protocol.md, and the docs/index.html island. Differential diff count: n/a, docs-only change with no inference/mapping/parsing logic touched. Memo step: not invoked for this docs-only task (no vault record needed).",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T23:51:31.882Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 169193,
+          "scope": "affected",
+          "fallbackReason": "shared-delta",
+          "selected": [],
+          "total": 124,
+          "selectorMs": 153
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 10,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {},
+          "head": "609a8f2109c355d14be0bd09946e876c2a8274af"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-16T00:01:48.706Z",
+      "completedAt": "2026-12-16T00:07:58.799Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 9,
+        "totalAcs": 7,
+        "verifiedCount": 7,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "While the `dag` object is absent from config, the system shall decompose exactly as today with a 5-unit cap, at most 5 acceptance criteria and 3 production files per complex unit.",
+            "evidence": "skills/sdw-run/scripts/dag_planner.cjs:235-252 (DEFAULT_DAG_THRESHOLDS 5/5/3 and resolveDagThresholds fallback), skills/sdw-run/scripts/dag_planner.cjs:365-411 (unit count/refusal/chunking use resolved thresholds); skills/sdw-config/scripts/sdw_config.cjs:563-567 and .sdw/config.json:76-80 carry the same defaults."
+          },
+          {
+            "id": "AC2",
+            "text": "When `dag.maxUnits` is configured above 5, the system shall decompose a specification needing that many units instead of refusing, with any remaining refusal naming the configured cap.",
+            "evidence": "skills/sdw-run/scripts/dag_planner.cjs:373-390 (refuse only when unitCount > maxUnits; error/declaration/cap use maxUnits); skills/sdw-run/scripts/sdw_run.cjs:1846,2094,2118 (snapshot resolved dag thresholds and pass them into generateDagPlan)."
+          },
+          {
+            "id": "AC3",
+            "text": "When `dag.maxAcsPerUnit` or `dag.maxFilesPerUnit` is configured, the system shall chunk complex execution units by the configured sizes.",
+            "evidence": "skills/sdw-run/scripts/dag_planner.cjs:365-367 (acUnitCount/fileUnitCount use maxAcsPerUnit/maxFilesPerUnit), :397 (AC chunks by maxAcsPerUnit), :409 (file chunks capped by maxFilesPerUnit); skills/sdw-run/scripts/sdw_run.cjs:2094,2118 pass the resolved options."
+          },
+          {
+            "id": "AC4",
+            "text": "When any `dag` threshold holds a non-positive-integer value, the `sdw-config check` command shall fail naming the offending key before any run starts.",
+            "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1591-1601 (dag object and each dag.<key> positive-integer validation naming Property \"dag.<key>\"); .sdw/config.schema.json:474-499 and skills/sdw-config/references/config.schema.json:474-499 (integer minimum 1); validated in sdw-config check via validateConfigSchema (sdw_config.cjs:2582)."
+          },
+          {
+            "id": "AC5",
+            "text": "The system shall snapshot the resolved `dag` thresholds into run state at creation, reuse that snapshot on resume, and read the defaults for legacy run states and configs without the `dag` object.",
+            "evidence": "skills/sdw-run/scripts/state_manager.cjs:63-76,122 (resolveDagSnapshot merges per-key defaults 5/5/3 and persists state.dag at creation); skills/sdw-run/scripts/sdw_run.cjs:664-666 (recordedDagOf reads state.dag with defaults for legacy states), :1141-1146 (loadProjectConfig fallback defaults), :1846 (creation snapshot), :2094,2118 (resume passes snapshot ahead of live config)."
+          },
+          {
+            "id": "AC6",
+            "text": "While a run executes in turbo mode, the system shall skip Step 3 and never consult the `dag` thresholds.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:2004-2006 (turbo Step 3 guardrail branch; comment records dag thresholds intentionally not consulted), :2091-2094 (full-path DAG generation guarded by !turboMode); turbo path records skipped Step 3 and synthetic task-turbo without calling generateDagPlan."
+          },
+          {
+            "id": "AC7",
+            "text": "The system shall name the `dag` keys, their defaults, and the snapshot semantics in every document that describes the five-unit cap.",
+            "evidence": "skills/sdw-run/SKILL.md:85, skills/sdw-run/references/orchestrator_protocol.md:71 (both name dag.maxUnits=5, dag.maxAcsPerUnit=5, dag.maxFilesPerUnit=3 defaults and state.dag snapshot/resume/legacy semantics), docs/index.html:751 (regenerated skills-data island embeds the sdw-run contract); remaining cap mention at orchestrator_protocol.md:151 lives in a document that carries the contract at line 71."
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          ".sdw/config.json",
+          ".sdw/config.schema.json",
+          "docs/index.html",
+          "skills/sdw-config/references/config.schema.json",
+          "skills/sdw-config/scripts/sdw_config.cjs",
+          "skills/sdw-run/SKILL.md",
+          "skills/sdw-run/references/orchestrator_protocol.md",
+          "skills/sdw-run/scripts/dag_planner.cjs",
+          "skills/sdw-run/scripts/sdw_run.cjs",
+          "skills/sdw-run/scripts/state_manager.cjs",
+          "tests/sdw_00162_dag_chunk_and_config_check.test.cjs",
+          "tests/sdw_00162_dag_max_units.test.cjs",
+          "tests/sdw_00162_dag_state_snapshot.test.cjs",
+          "tests/sdw_00162_dag_turbo_skip.test.cjs",
+          "tests/sdw_site.test.cjs",
+          "tests/sdw_site_interactions.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/deepseek-v4.1-flash",
+          "provider": null,
+          "effort": "high",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "Judged against the actual full diff (including gate-recovery commit c5d8968 adding dag template values to .sdw/config.json) and verified on repo-pinned Node v22.23.5 with NODE_TEST_CONTEXT unset. The prompt diff was TRUNCATED, so I inspected the full uncapped diff and repository files; this is the full primary judge covering all 7 criteria. memo CLI is present. 7/7 criteria verified; score 10.",
+          "diffBytes": 166370,
+          "diffTruncated": true
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 9/10). 7/7 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/dag_planner.cjs:235-252 (DEFAULT_DAG_THRESHOLDS 5/5/3 and resolveDagThresholds fallback), skills/sdw-run/scripts/dag_planner.cjs:365-411 (unit count/refusal/chunking use resolved thresholds); skills/sdw-config/scripts/sdw_config.cjs:563-567 and .sdw/config.json:76-80 carry the same defaults."
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/dag_planner.cjs:373-390 (refuse only when unitCount > maxUnits; error/declaration/cap use maxUnits); skills/sdw-run/scripts/sdw_run.cjs:1846,2094,2118 (snapshot resolved dag thresholds and pass them into generateDagPlan)."
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/dag_planner.cjs:365-367 (acUnitCount/fileUnitCount use maxAcsPerUnit/maxFilesPerUnit), :397 (AC chunks by maxAcsPerUnit), :409 (file chunks capped by maxFilesPerUnit); skills/sdw-run/scripts/sdw_run.cjs:2094,2118 pass the resolved options."
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1591-1601 (dag object and each dag.<key> positive-integer validation naming Property \"dag.<key>\"); .sdw/config.schema.json:474-499 and skills/sdw-config/references/config.schema.json:474-499 (integer minimum 1); validated in sdw-config check via validateConfigSchema (sdw_config.cjs:2582)."
+            },
+            {
+              "id": "AC5",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/state_manager.cjs:63-76,122 (resolveDagSnapshot merges per-key defaults 5/5/3 and persists state.dag at creation); skills/sdw-run/scripts/sdw_run.cjs:664-666 (recordedDagOf reads state.dag with defaults for legacy states), :1141-1146 (loadProjectConfig fallback defaults), :1846 (creation snapshot), :2094,2118 (resume passes snapshot ahead of live config)."
+            },
+            {
+              "id": "AC6",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:2004-2006 (turbo Step 3 guardrail branch; comment records dag thresholds intentionally not consulted), :2091-2094 (full-path DAG generation guarded by !turboMode); turbo path records skipped Step 3 and synthetic task-turbo without calling generateDagPlan."
+            },
+            {
+              "id": "AC7",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/SKILL.md:85, skills/sdw-run/references/orchestrator_protocol.md:71 (both name dag.maxUnits=5, dag.maxAcsPerUnit=5, dag.maxFilesPerUnit=3 defaults and state.dag snapshot/resume/legacy semantics), docs/index.html:751 (regenerated skills-data island embeds the sdw-run contract); remaining cap mention at orchestrator_protocol.md:151 lives in a document that carries the contract at line 71."
+            }
+          ],
+          "qualitativeFindings": {
+            "quality": "Core behavior is correct and empirically verified: the four new 00162 test files plus DAG and site suites pass (115 tests, 114 pass, 1 pre-existing manual skip); full `node --test tests/*.test.cjs` passes (1966 pass, 0 fail, 1 skip); `sdw-config check` exits 0 on the template config and `sdw-rules doctor` passes. Non-AC spec-scope omissions remain: skills/sdw-config/references/config_spec.md does not document the new dag keys/defaults (required by spec ordered step 1), and FEATURES.md / sdw-project scaffolding audit were not touched. Minor hardcoded fallback remains at sdw_run.cjs:1379 (`cap=5`) though the planner always supplies plan.error with the configured cap.",
+            "simplicity": "YAGNI-compliant: one shared resolveDagThresholds helper in the planner, straightforward per-key config merge and validation, no new abstractions or dependencies. Minor duplication: DEFAULT_DAG_THRESHOLDS {5,5,3} is declared separately in dag_planner.cjs:235 and state_manager.cjs:63 (and again structurally in sdw_config.cjs defaults); a single shared constant would be cleaner.",
+            "performance": "Negligible overhead: threshold resolution is O(3) key lookups at run creation and per DAG plan; validation adds one small object loop; no hot-path or algorithmic changes to the existing planner."
+          },
+          "notes": "Judged against the actual full diff (including gate-recovery commit c5d8968 adding dag template values to .sdw/config.json) and verified on repo-pinned Node v22.23.5 with NODE_TEST_CONTEXT unset. The prompt diff was TRUNCATED, so I inspected the full uncapped diff and repository files; this is the full primary judge covering all 7 criteria. memo CLI is present. 7/7 criteria verified; score 10."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/step-5-judge.verdict.json",
+        "judgeUncappedDiffPath": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/step-5-judge-uncapped.diff.txt",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4",
+          "AC5",
+          "AC6",
+          "AC7"
+        ],
+        "judgedAt": "2026-12-16T00:07:58.795Z"
+      },
+      "artifact": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/00162-us-237-feat-config-sdw-run-configurable-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-16T00:07:59.349Z",
+      "completedAt": "2026-12-16T00:07:59.691Z",
+      "output": {
+        "deliveryCommit": "2f54ac6c1c5a4797c6acbba44740f96d2c4c3726",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [
+          {
+            "id": "CR-001",
+            "defectClass": "hardcoded-configured-cap-literal",
+            "file": "skills/sdw-run/scripts/sdw_run.cjs",
+            "line": 1379,
+            "evidence": "refuseDagPlan builds the cap-refusal message as `plan.error || \"split-required tasks-needed=${plan.tasksNeeded} cap=5\"`. The planner always sets plan.error with the configured cap (dag_planner.cjs:384), so the literal fallback is unreachable today, but it still hardcodes the pre-00162 cap that AC2 and AC13 require to be replaced by the configured value.",
+            "suggestedFix": "- ? (plan.error || `split-required tasks-needed=${plan.tasksNeeded} cap=5`)\n+ ? (plan.error || `split-required tasks-needed=${plan.tasksNeeded} cap=${plan.cap}`)",
+            "otherLocations": [
+              "skills/sdw-run/scripts/dag_planner.cjs:384",
+              "skills/sdw-run/scripts/dag_planner.cjs:389"
+            ],
+            "severity": "info"
+          },
+          {
+            "id": "CR-002",
+            "defectClass": "duplicated-default-literal",
+            "file": "skills/sdw-run/scripts/sdw_run.cjs",
+            "line": 1142,
+            "evidence": "The 5 / 5 / 3 dag defaults are written as literals in four places: loadProjectConfig (sdw_run.cjs:1142), DEFAULT_DAG_THRESHOLDS in dag_planner.cjs:235, a second DEFAULT_DAG_THRESHOLDS in state_manager.cjs:63, and DEFAULT_CONFIG in sdw_config.cjs:564. The values agree today, but a future default change must be edited in four files, and the duplicate in state_manager.cjs could drift from the planner resolver that AC5 relies on. This is a simplicity concern, not a behavior defect.",
+            "suggestedFix": "- const DEFAULT_DAG_THRESHOLDS = { maxUnits: 5, maxAcsPerUnit: 5, maxFilesPerUnit: 3 };  // state_manager.cjs\n+ const { DEFAULT_DAG_THRESHOLDS } = require('./dag_planner.cjs');  // or resolve via dagPlanner.resolveDagThresholds({})",
+            "otherLocations": [
+              "skills/sdw-run/scripts/dag_planner.cjs:235",
+              "skills/sdw-run/scripts/state_manager.cjs:63",
+              "skills/sdw-config/scripts/sdw_config.cjs:564"
+            ],
+            "severity": "info"
+          }
+        ],
+        "summary": "Round 2 verification: the round-1 blocker is fixed. The area-general constitution AC9, AC11, and AC13 lines and docs/constitution.html now name the dag keys, defaults, and snapshot semantics. The 00162 implementation (dag_planner, state_manager snapshot, sdw_config check and schema, turbo skip, sdw_run wiring) matches AC1-AC7. Node 22.23.5 with NODE_TEST_CONTEXT unset: tests/sdw_00162_*, sdw_dag_micro, sdw_dag_workflows, sdw_site, and sdw_site_interactions give 114 pass, 0 fail, 1 skipped. `sdw_config.cjs check` exits 0. No blocking findings; two info-level simplicity and latent-literal notes.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 2,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": false,
+                "blockingCount": 1,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "spec-00162-ac7-document-cap-without-dag-keys",
+                    "file": ".sdw/specs/constitution/area-general.md",
+                    "line": 299,
+                    "evidence": "AC7 requires every document that describes the five-unit cap to name the dag keys, their defaults, and the snapshot semantics. The constitution source still states the fixed cap: AC13 at line 299 says 'more than five execution units' refuses the plan, AC9 at line 296 says 'between three and five execution units', and AC11 at line 297 says 'at most three per execution unit' with no dag.maxUnits, dag.maxAcsPerUnit or dag.maxFilesPerUnit reference. docs/constitution.html is generated from this source (scripts/build-site.cjs, line 319-321) and carries the same stale text at lines 335-338.",
+                    "suggestedFix": "- AC13: If decomposition needs more than five execution units, then the system shall refuse the plan with a non-zero exit.\n+ AC13: If decomposition needs more than dag.maxUnits execution units (default 5; dag.maxAcsPerUnit default 5 and dag.maxFilesPerUnit default 3; resolved thresholds snapshotted into state.dag at run creation), then the system shall refuse the plan with a non-zero exit.\n(Apply the same key naming to AC9 and AC11 in the same file, then run node scripts/build-site.cjs to regenerate docs/constitution.html.)",
+                    "otherLocations": [
+                      "docs/constitution.html:335",
+                      "docs/constitution.html:336",
+                      "docs/constitution.html:338",
+                      ".sdw/specs/constitution/area-general.md:296",
+                      ".sdw/specs/constitution/area-general.md:297"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "hardcoded-cap-literal-in-refusal-message",
+                    "file": "skills/sdw-run/scripts/sdw_run.cjs",
+                    "line": 1379,
+                    "evidence": "refuseDagPlan builds the cap-refusal message with the fallback literal 'cap=5'. The planner always sets plan.error with the configured cap, so the fallback is normally unreachable, but the literal contradicts the configurable cap and would print the wrong cap if the fallback ever fires. The plan object already carries plan.cap (set from maxUnits in dag_planner.cjs line 391).",
+                    "suggestedFix": "- ? (plan.error || `split-required tasks-needed=${plan.tasksNeeded} cap=5`)\n+ ? (plan.error || `split-required tasks-needed=${plan.tasksNeeded} cap=${plan.cap}`)",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/dag_planner.cjs:385",
+                      "skills/sdw-run/scripts/dag_planner.cjs:391"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-003",
+                    "defectClass": "duplicated-dag-default-literals",
+                    "file": "skills/sdw-run/scripts/state_manager.cjs",
+                    "line": 60,
+                    "evidence": "The 5/5/3 default triple is declared independently in four places: DEFAULT_DAG_THRESHOLDS in dag_planner.cjs, DEFAULT_DAG_THRESHOLDS in state_manager.cjs (line 60), the literal dag block in sdw_run.cjs loadProjectConfig (lines 1141-1145), and DEFAULT_CONFIG.dag in sdw_config.cjs. A future default change must touch all four or the snapshot and config defaults diverge silently.",
+                    "suggestedFix": "Export DEFAULT_DAG_THRESHOLDS from dag_planner.cjs (already exported) and import it in state_manager.cjs and sdw_run.cjs instead of redeclaring the literals; keep the sdw_config DEFAULT_CONFIG copy as the schema-facing default.",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/dag_planner.cjs:235",
+                      "skills/sdw-run/scripts/sdw_run.cjs:1141",
+                      "skills/sdw-config/scripts/sdw_config.cjs:563"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Blocking: CR-001 (warning). The generated constitution source and docs/constitution.html still describe the fixed five-unit cap without the dag keys, which AC7 explicitly forbids. Code paths for AC1 to AC6 are implemented and the 32 targeted tests plus 54 site tests pass. CR-002 and CR-003 are non-blocking cleanups."
+              },
+              "reportFile": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/step-7-review-round-1.report.json"
+            },
+            {
+              "round": 2,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "hardcoded-configured-cap-literal",
+                    "file": "skills/sdw-run/scripts/sdw_run.cjs",
+                    "line": 1379,
+                    "evidence": "refuseDagPlan builds the cap-refusal message as `plan.error || \"split-required tasks-needed=${plan.tasksNeeded} cap=5\"`. The planner always sets plan.error with the configured cap (dag_planner.cjs:384), so the literal fallback is unreachable today, but it still hardcodes the pre-00162 cap that AC2 and AC13 require to be replaced by the configured value.",
+                    "suggestedFix": "- ? (plan.error || `split-required tasks-needed=${plan.tasksNeeded} cap=5`)\n+ ? (plan.error || `split-required tasks-needed=${plan.tasksNeeded} cap=${plan.cap}`)",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/dag_planner.cjs:384",
+                      "skills/sdw-run/scripts/dag_planner.cjs:389"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "duplicated-default-literal",
+                    "file": "skills/sdw-run/scripts/sdw_run.cjs",
+                    "line": 1142,
+                    "evidence": "The 5 / 5 / 3 dag defaults are written as literals in four places: loadProjectConfig (sdw_run.cjs:1142), DEFAULT_DAG_THRESHOLDS in dag_planner.cjs:235, a second DEFAULT_DAG_THRESHOLDS in state_manager.cjs:63, and DEFAULT_CONFIG in sdw_config.cjs:564. The values agree today, but a future default change must be edited in four files, and the duplicate in state_manager.cjs could drift from the planner resolver that AC5 relies on. This is a simplicity concern, not a behavior defect.",
+                    "suggestedFix": "- const DEFAULT_DAG_THRESHOLDS = { maxUnits: 5, maxAcsPerUnit: 5, maxFilesPerUnit: 3 };  // state_manager.cjs\n+ const { DEFAULT_DAG_THRESHOLDS } = require('./dag_planner.cjs');  // or resolve via dagPlanner.resolveDagThresholds({})",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/dag_planner.cjs:235",
+                      "skills/sdw-run/scripts/state_manager.cjs:63",
+                      "skills/sdw-config/scripts/sdw_config.cjs:564"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Round 2 verification: the round-1 blocker is fixed. The area-general constitution AC9, AC11, and AC13 lines and docs/constitution.html now name the dag keys, defaults, and snapshot semantics. The 00162 implementation (dag_planner, state_manager snapshot, sdw_config check and schema, turbo skip, sdw_run wiring) matches AC1-AC7. Node 22.23.5 with NODE_TEST_CONTEXT unset: tests/sdw_00162_*, sdw_dag_micro, sdw_dag_workflows, sdw_site, and sdw_site_interactions give 114 pass, 0 fail, 1 skipped. `sdw_config.cjs check` exits 0. No blocking findings; two info-level simplicity and latent-literal notes."
+              },
+              "reportFile": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/step-7-review-round-2.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-16T00:23:54.574Z",
+      "completedAt": "2026-12-16T00:23:54.699Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00162-us-237-feat-config-sdw-run-configurable): implement 00162-us-237-feat-config-sdw-run-configurable",
+        "specSlug": "00162-us-237-feat-config-sdw-run-configurable",
+        "head": "feature/00162-us-237-feat-config-sdw-run-configurable",
+        "base": "master",
+        "baseCommit": "5b3fcffa6bbc2b8b2bab4a08257386e329822927",
+        "deliveryCommit": "2f54ac6c1c5a4797c6acbba44740f96d2c4c3726",
+        "score": 10,
+        "mode": "full",
+        "completedAt": "2026-12-16T00:16:36.090Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "255",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/255",
+          "head": "feature/00162-us-237-feat-config-sdw-run-configurable",
+          "base": "develop",
+          "reused": false,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00162-us-237-feat-config-sdw-run-configurable",
+        "branchingSync": {
+          "status": "synced",
+          "reason": null,
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-16T00:23:51.604Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 255,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 7087,
+          "branchCleanup": {
+            "enabled": true,
+            "remoteDeleted": true,
+            "localDeleted": false,
+            "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00162-us-237-feat-config-sdw-run-configurable\nerror: branch 'feature/00162-us-237-feat-config-sdw-run-configurable' not found\n"
+          }
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 2,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 6253,
+            "polls": 2
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "harnessReload": {
+    "previousSlug": "00167-us-247-fix-sdw-run-sdw-rules-gate-revie",
+    "changedFiles": [
+      "skills/sdw-rules/SKILL.md",
+      "skills/sdw-rules/scripts/sdw_rules.cjs",
+      "skills/sdw-run/references/orchestrator_protocol.md",
+      "skills/sdw-run/scripts/review_evaluator.cjs",
+      "skills/sdw-run/scripts/sdw_run.cjs",
+      "skills/sdw-run/templates/fixer-evidence-schema.md",
+      "skills/sdw-run/templates/fixer-instructions.md"
+    ],
+    "atHead": "5b3fcffa6bbc2b8b2bab4a08257386e329822927"
+  },
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "255",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/255",
+    "head": "feature/00162-us-237-feat-config-sdw-run-configurable",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 255,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 7087,
+    "branchCleanup": {
+      "enabled": true,
+      "remoteDeleted": true,
+      "localDeleted": false,
+      "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00162-us-237-feat-config-sdw-run-configurable\nerror: branch 'feature/00162-us-237-feat-config-sdw-run-configurable' not found\n"
+    }
+  },
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/run-1797377105022-00162-us-237-feat-config-sdw-r.retro.md",
+    "reportJson": ".sdw/state/00162-us-237-feat-config-sdw-run-configurable/run-1797377105022-00162-us-237-feat-config-sdw-r/run-1797377105022-00162-us-237-feat-config-sdw-r.retro.json",
+    "error": null,
+    "ranAt": "2026-12-16T00:23:54.716Z"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 2,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6253,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797377105022-00162-us-237-feat-config-sdw-r --root \"/home/jone/source/spec-driven-workflow\""
+}

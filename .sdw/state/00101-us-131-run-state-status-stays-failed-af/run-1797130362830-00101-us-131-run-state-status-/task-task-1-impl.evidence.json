@@ -1,0 +1,32 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": [
+    "AC1"
+  ],
+  "filesChanged": [
+    "skills/sdw-run/scripts/state_manager.cjs",
+    "skills/sdw-run/scripts/sdw_run.cjs"
+  ],
+  "tests": [
+    {
+      "name": "AC1 reconcile tests before fix (red)",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --test tests/sdw_run_status_reconcile.test.cjs",
+      "result": "1 pass, 5 fail of 6 tests; only the genuinely-failed guard passed"
+    },
+    {
+      "name": "AC1 reconcile tests after fix",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --check skills/sdw-run/scripts/state_manager.cjs && node --check skills/sdw-run/scripts/sdw_run.cjs && node --test tests/sdw_run_status_reconcile.test.cjs",
+      "result": "6 pass, 0 fail of 6 tests"
+    },
+    {
+      "name": "Full test suite",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; npm test",
+      "result": "989 tests: 988 pass, 0 fail, 1 skipped"
+    }
+  ],
+  "summary": "Terminal reconciliation added: when all steps are completed/skipped, run status reconciles to completed, superseded non-warning errors and stale step errors are cleared (state_manager reconcileCompletedState, applied in updateStepState), and cmdStatus persists the reconciled state with retroCommand in both human and JSON output, while a genuinely failed Step 8 stays failed."
+}

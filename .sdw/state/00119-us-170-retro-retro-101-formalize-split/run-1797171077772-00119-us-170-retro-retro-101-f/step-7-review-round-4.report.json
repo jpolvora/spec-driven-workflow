@@ -1,0 +1,50 @@
+{
+  "passed": false,
+  "blockingCount": 1,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "split-subset-emitter-emits-over-cap-diff-as-complete-and-defeats-provenance",
+      "file": "skills/sdw-run/scripts/score_evaluator.cjs",
+      "line": 705,
+      "evidence": "`buildSplitSubsetArtifacts` hands the carved subset diff to the supplementary builder as `{ text: carved.text, files: carved.files, bytes: Buffer.byteLength(carved.text,'utf8'), truncated: false }` (line 705) and emits the same uncapped text as `diffText` (line 718). The emitter applies no byte cap at all, while the product rule it is meant to satisfy is 'Diff context is capped at 120000 bytes with an explicit truncation marker' (skills/sdw-run/references/orchestrator_protocol.md:232). Because carve granularity is one whole `diff --git` section per file, a single file whose section exceeds the cap produces a subset diff that is itself over the cap. Verified with the real script: a 160085-byte single-file diff (`bundle.js`) builds `valid: true`; the emitted prompt is 163823 bytes, contains no `TRUNCATED` header flag and no `... [diff truncated at 120000 bytes]` marker, and `built.data.prompt` still tells the judge 'if a criterion's behaviour is not visible in it, mark that criterion failed' as if the diff were complete. The prompt does not fit a judge context, yet the coverage-by-provenance guard then treats that part as complete: merging `{id:'AC1', verdict:'verified', evidence:'bundle.js:999999 hunk that no judge could see'}` with `visibleDiffs:[built.data.diffText]` returns `valid: true` (score 5), because `partProvenance.truncated === false` skips both the line-range check and the beyond-cap `failed` check in `mergeSplitVerdicts` (score_evaluator.cjs:1124-1153). That is exactly the invisibility-based false verification RETRO-101 exists to remove, now reachable through the documented split path for any spec whose diff contains one large file (lockfile, minified bundle, generated fixture). All regression fixtures use small single-file sections (tests/sdw_split_judge_truncated_diff.test.cjs), so no test exercises an over-cap carve.",
+      "suggestedFix": "-    diff: { text: carved.text, files: carved.files, bytes: Buffer.byteLength(carved.text, 'utf8'), truncated: false },\n+    diff: { ...capSubsetDiff(carved.text), files: carved.files },\n...\n+function capSubsetDiff(text) {\n+  const bytes = Buffer.byteLength(text, 'utf8');\n+  if (bytes <= DIFF_BYTE_LIMIT) return { text, bytes, truncated: false };\n+  return {\n+    text: Buffer.from(text, 'utf8').subarray(0, DIFF_BYTE_LIMIT).toString('utf8') + '\\n... [diff truncated at ' + DIFF_BYTE_LIMIT + ' bytes]\\n',\n+    bytes,\n+    truncated: true\n+  };\n+}\n and emit the capped text as `diffText` (line 718) so the artifact, the prompt header, and the provenance marker agree; add a regression test with one over-cap file pinning that the subset prompt carries the marker and that a `verified` verdict citing a hunk past the marker is rejected by the merge.",
+      "otherLocations": [
+        "skills/sdw-run/scripts/score_evaluator.cjs:718",
+        "skills/sdw-run/scripts/score_evaluator.cjs:1124",
+        "skills/sdw-run/references/orchestrator_protocol.md:232",
+        "skills/sdw-run/references/orchestrator_protocol.md:241"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "stale-subset-verdict-survives-a-rejected-re-emit-and-is-merged",
+      "file": "skills/sdw-run/scripts/score_evaluator.cjs",
+      "line": 1452,
+      "evidence": "`subsetCliMain` removes only `criteriaFileName`, `diffFileName`, and `promptFileName` for the label on any failure (line 1452); the judge-written `step-5-judge-subset-<label>.verdict.json` is never removed, and the merge has no freshness anchor for part verdicts. Verified with the real CLI: emit `supp-a` (exit 0), write a verdict for it, then re-emit `supp-a` with an unknown id (exit 1). The criteria and diff artifacts are gone, the round-1 verdict file survives, and a following `merge --parts <primary>,<stale supp-a verdict> --diffs ...` exits 0 and writes score 10 from the stale subset. This is the same stale-output class that rounds 2 and 3 closed for the merged `--out` and for `step-5-judge-uncapped.diff.txt`; the part verdict is the remaining artifact of that class, and provenance cannot detect it because the stale evidence still cites files visible in the new diffs. Reachable in the documented reimplementation loop when a host re-emits subsets for a new iteration and the fresh judge does not write its verdict (the merge still exits 0).",
+      "suggestedFix": "-    for (const name of [names.criteriaFileName, names.diffFileName, names.promptFileName]) {\n+    // A rejected emit must not leave a previous iteration's judged part behind:\n+    // the merge has no freshness anchor for part verdicts.\n+    for (const name of [names.criteriaFileName, names.diffFileName, names.promptFileName, names.verdictFileName]) {",
+      "otherLocations": [
+        "skills/sdw-run/scripts/score_evaluator.cjs:1464",
+        "skills/sdw-run/references/orchestrator_protocol.md:241",
+        "skills/sdw-run/references/orchestrator_protocol.md:243"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "sliced-primary-visible-diff-entry-unspecified-against-capped-diff-prohibition",
+      "file": "skills/sdw-run/references/orchestrator_protocol.md",
+      "line": 235,
+      "evidence": "Round-3 CR-001 is substantively fixed: option (a) slices the full-coverage primary with the `slice` CLI/`sliceVerdictToIds`, option (b) re-emits the head subset, the complement rule is stated, and the slice/merge/re-emit paths all pass (focused file 26/26). What the bullet does not state is which file to pass in `--diffs` for the sliced primary part, while the subset-diff convention says 'Never reuse the capped `step-5-judge.diff.txt` as a subset diff' (orchestrator_protocol.md:240). The diff the primary judge actually saw, and the only visible diff that makes the provenance guard meaningful for that part, is exactly that capped file. Verified: given a truncated visible diff ending in the truncation marker plus a sliced primary entry `{id:'AC3', verified, evidence:'tail.cjs:10 beyond cap'}`, `mergeSplitVerdicts` rejects it when `visibleDiffs[0]` is the capped diff ('cited tail.cjs outside the visible diff that part saw') and accepts it when `visibleDiffs[0]` is the uncapped full diff (valid, AC3 verified). So a host that reads bullet 240 as forbidding the capped file for the sliced primary part and supplies the uncapped diff instead silently disables the guard for that part. The merge cannot distinguish the two, so the fix is wording.",
+      "suggestedFix": "+ In option (a), state the `--diffs` entry for the sliced primary part: pass the capped `step-5-judge.diff.txt` that the primary judge actually saw (its truncated provenance is what the guard checks), or the head carve when option (b) re-emitted it. Scope line 240's prohibition to carving supplementary subset diffs, not to attesting the primary part's own visible provenance.\n",
+      "otherLocations": [
+        "skills/sdw-run/references/orchestrator_protocol.md:240",
+        "skills/sdw-run/references/orchestrator_protocol.md:243",
+        "skills/sdw-run/scripts/score_evaluator.cjs:1074"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Round-3 findings verified fixed: (CR-001) primary disjointness is now a documented, deterministic procedure with `score_evaluator.cjs slice` / `sliceVerdictToIds` plus a re-emitted head-subset alternative, and both shapes merge through the real CLIs; (CR-002) `judgeUncappedDiffPath` is advertised only for the capture that wrote the artifact, with the stale artifact deleted on a non-truncated capture; (CR-003) the supplementary prompt now carries the `## Qualitative evaluation instructions (sdw-rules harness)` section and `skillsRoot` is wired (no dead option); the supplementary-first ordering and partial-overlap rejection claims hold. Verification under Node 22.23.5: focused file 26/26, full suite 1281 pass / 1 skipped / 0 fail, `sdw_rules.cjs doctor` 15 skills 0 violations, `validate_spec.cjs --mode=authoring` PASS, no config/site surfaces touched, spec status and index row match peer conventions. One blocking warning: the deterministic subset emitter applies no 120000-byte cap, so a subset carved for one large file is emitted over the cap while the prompt and the bundle assert it is complete (`truncated: false`, no marker), and the coverage-by-provenance guard then accepts `verified` evidence citing hunks no judge could see (probe: 160085-byte single-file carve, 163823-byte prompt, merge accepted `bundle.js:999999`). Two informational findings: a rejected subset re-emit leaves the label's stale judge verdict, which the merge consumes with exit 0; and the protocol never names the sliced primary part's `--diffs` entry while forbidding the capped judge diff as a subset diff, so supplying the uncapped diff for that part silently disables the provenance guard (probe: flipped from rejected to accepted)."
+}

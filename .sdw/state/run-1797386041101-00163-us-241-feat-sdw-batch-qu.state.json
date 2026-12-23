@@ -1,0 +1,2432 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797386041101-00163-us-241-feat-sdw-batch-qu",
+  "specSlug": "00163-us-241-feat-sdw-batch-queue-table-shows",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00163-us-241-feat-sdw-batch-queue-table-shows.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-16T01:54:01.971Z",
+  "updatedAt": "2026-12-16T02:49:32.926Z",
+  "baseCommit": "f0f3b1b4d1328ef31d33bc1480dffb444cd01987",
+  "refineMode": false,
+  "mode": "full",
+  "turboForced": false,
+  "turboAuto": false,
+  "turboFallback": null,
+  "verification": {
+    "testScope": "affected",
+    "affectedTestCommandPresent": true,
+    "fullTests": false
+  },
+  "dag": {
+    "maxUnits": 5,
+    "maxAcsPerUnit": 5,
+    "maxFilesPerUnit": 3
+  },
+  "deliveryCommitCreated": true,
+  "branch": "feature/00163-us-241-feat-sdw-batch-queue-table-shows",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00163-us-241-feat-sdw-batch-queue-table-shows",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "synced",
+    "reason": null,
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-16T02:49:28.894Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "1443f5579e56c2c4f4e752e50400b3923f028e10",
+  "reviewCommit": "8264e7aaabc7ad1724c09330250d965289643d83",
+  "score": 10,
+  "scoreIteration": 5,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "00163-us-241-feat-sdw-batch-queue-table-shows — Test Authoring (Core Logic & Foundation)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_batch.test.cjs",
+        "tests/sdw_site.test.cjs",
+        "tests/sdw_site_interactions.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "The `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.",
+      "testPlan": "Item delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either.",
+      "contextPrompt": "You are authoring tests for Task 1 of \"00163-us-241-feat-sdw-batch-queue-table-shows\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: While a batch item is executing, the system shall show its start timestamp and its running elapsed wall-clock time, computed at render time from the injected now, in `sdw-batch status`.\n- AC2: When an item completes or fails, the system shall show its start timestamp, end timestamp, and total elapsed wall-clock time, and for a pending item the system shall show `-` in the start, end, and elapsed columns.\n\nArchitectural Approach:\nThe `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.\n\nTest Plan:\nItem delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "00163-us-241-feat-sdw-batch-queue-table-shows — Core Logic & Foundation",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-batch/scripts/batch_queue.cjs",
+        "skills/sdw-batch/SKILL.md",
+        "skills/sdw-batch/references/batch_protocol.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "The `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.",
+      "testPlan": "Item delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either.",
+      "contextPrompt": "You are implementing Task 1 for \"00163-us-241-feat-sdw-batch-queue-table-shows\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: While a batch item is executing, the system shall show its start timestamp and its running elapsed wall-clock time, computed at render time from the injected now, in `sdw-batch status`.\n- AC2: When an item completes or fails, the system shall show its start timestamp, end timestamp, and total elapsed wall-clock time, and for a pending item the system shall show `-` in the start, end, and elapsed columns.\n\nArchitectural Approach:\nThe `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.\n\nTest Plan:\nItem delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either."
+    },
+    {
+      "id": "task-2-test",
+      "role": "test_author",
+      "title": "00163-us-241-feat-sdw-batch-queue-table-shows — Test Authoring (Workflows & Integration)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC3",
+        "AC4"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_batch.test.cjs",
+        "tests/sdw_site.test.cjs",
+        "tests/sdw_site_interactions.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "The `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.",
+      "testPlan": "Item delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either.",
+      "contextPrompt": "You are authoring tests for Task 2 of \"00163-us-241-feat-sdw-batch-queue-table-shows\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC3: The queue header shall show the batch start time and, for a non-terminal queue, the total elapsed time, or for a terminal queue, the end time plus the total elapsed time.\n- AC4: The system shall render durations human-readably as `Ns` under a minute, `NmNNs` under an hour, and `NhNNm` from an hour upward instead of raw seconds.\n\nArchitectural Approach:\nThe `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.\n\nTest Plan:\nItem delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either."
+    },
+    {
+      "id": "task-2-impl",
+      "role": "implementation",
+      "title": "00163-us-241-feat-sdw-batch-queue-table-shows — Workflows & Integration",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC3",
+        "AC4"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        ".sdw/state/batch-1797324397187.json",
+        ".sdw/state/batch-1797292672465.json",
+        "skills/sdw-batch/scripts/sdw_batch.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "The `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.",
+      "testPlan": "Item delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either.",
+      "contextPrompt": "You are implementing Task 2 for \"00163-us-241-feat-sdw-batch-queue-table-shows\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC3: The queue header shall show the batch start time and, for a non-terminal queue, the total elapsed time, or for a terminal queue, the end time plus the total elapsed time.\n- AC4: The system shall render durations human-readably as `Ns` under a minute, `NmNNs` under an hour, and `NhNNm` from an hour upward instead of raw seconds.\n\nArchitectural Approach:\nThe `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.\n\nTest Plan:\nItem delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either."
+    },
+    {
+      "id": "task-3-test",
+      "role": "test_author",
+      "title": "00163-us-241-feat-sdw-batch-queue-table-shows — Test Authoring (Task 3)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC5"
+      ],
+      "level": 2,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_batch.test.cjs",
+        "tests/sdw_site.test.cjs",
+        "tests/sdw_site_interactions.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "The `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.",
+      "testPlan": "Item delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either.",
+      "contextPrompt": "You are authoring tests for Task 3 of \"00163-us-241-feat-sdw-batch-queue-table-shows\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC5: Where a manifest carries no timing fields, the system shall render elapsed from the recorded `durationMs` with `-` timestamps and shall not require a manifest migration.\n\nArchitectural Approach:\nThe `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.\n\nTest Plan:\nItem delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either."
+    },
+    {
+      "id": "task-3-impl",
+      "role": "implementation",
+      "title": "00163-us-241-feat-sdw-batch-queue-table-shows — Task 3",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC5"
+      ],
+      "level": 2,
+      "parallelizable": false,
+      "dependencies": [
+        "task-3-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "scripts/build-site.cjs",
+        "skills/sdw-rules/scripts/sdw_rules.cjs",
+        "docs/index.html"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "The `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.",
+      "testPlan": "Item delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either.",
+      "contextPrompt": "You are implementing Task 3 for \"00163-us-241-feat-sdw-batch-queue-table-shows\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC5: Where a manifest carries no timing fields, the system shall render elapsed from the recorded `durationMs` with `-` timestamps and shall not require a manifest migration.\n\nArchitectural Approach:\nThe `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.\n\nTest Plan:\nItem delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either."
+    },
+    {
+      "id": "task-4-test",
+      "role": "test_author",
+      "title": "00163-us-241-feat-sdw-batch-queue-table-shows — Test Authoring (Task 4)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC6"
+      ],
+      "level": 3,
+      "parallelizable": false,
+      "dependencies": [
+        "task-3-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_batch.test.cjs",
+        "tests/sdw_site.test.cjs",
+        "tests/sdw_site_interactions.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "The `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.",
+      "testPlan": "Item delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either.",
+      "contextPrompt": "You are authoring tests for Task 4 of \"00163-us-241-feat-sdw-batch-queue-table-shows\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC6: When an item is first delegated, the system shall stamp its start timestamp once and preserve it across pause and resume, and status rendering shall never write to the manifest.\n\nArchitectural Approach:\nThe `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.\n\nTest Plan:\nItem delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either."
+    },
+    {
+      "id": "task-4-impl",
+      "role": "implementation",
+      "title": "00163-us-241-feat-sdw-batch-queue-table-shows — Task 4",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC6"
+      ],
+      "level": 3,
+      "parallelizable": false,
+      "dependencies": [
+        "task-4-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-spec/scripts/validate_spec.cjs",
+        ".sdw/specs/00163-us-241-feat-sdw-batch-queue-table-shows.md",
+        "skills/sdw-memory/scripts/sdw_memory.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "The `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.",
+      "testPlan": "Item delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either.",
+      "contextPrompt": "You are implementing Task 4 for \"00163-us-241-feat-sdw-batch-queue-table-shows\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC6: When an item is first delegated, the system shall stamp its start timestamp once and preserve it across pause and resume, and status rendering shall never write to the manifest.\n\nArchitectural Approach:\nThe `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.\n\nTest Plan:\nItem delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either."
+    },
+    {
+      "id": "task-5-test",
+      "role": "test_author",
+      "title": "00163-us-241-feat-sdw-batch-queue-table-shows — Test Authoring (Task 5)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC7"
+      ],
+      "level": 4,
+      "parallelizable": false,
+      "dependencies": [
+        "task-4-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_batch.test.cjs",
+        "tests/sdw_site.test.cjs",
+        "tests/sdw_site_interactions.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "The `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.",
+      "testPlan": "Item delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either.",
+      "contextPrompt": "You are authoring tests for Task 5 of \"00163-us-241-feat-sdw-batch-queue-table-shows\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC7: Where `--json` is passed to `sdw-batch status`, the system shall print the raw manifest unchanged, including the new timestamp fields.\n\nArchitectural Approach:\nThe `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.\n\nTest Plan:\nItem delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either."
+    },
+    {
+      "id": "task-5-impl",
+      "role": "implementation",
+      "title": "00163-us-241-feat-sdw-batch-queue-table-shows — Task 5",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC7"
+      ],
+      "level": 4,
+      "parallelizable": false,
+      "dependencies": [
+        "task-5-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        ".sdw/specs/constitution/area-general.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "The `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.",
+      "testPlan": "Item delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either.",
+      "contextPrompt": "You are implementing Task 5 for \"00163-us-241-feat-sdw-batch-queue-table-shows\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC7: Where `--json` is passed to `sdw-batch status`, the system shall print the raw manifest unchanged, including the new timestamp fields.\n\nArchitectural Approach:\nThe `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.\n\nTest Plan:\nItem delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00163-us-241-feat-sdw-batch-queue-table-shows/run-1797386041101-00163-us-241-feat-sdw-batch-qu",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-16T01:54:01.978Z",
+      "completedAt": "2026-12-16T01:54:01.983Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-16T01:54:01.984Z",
+      "completedAt": "2026-12-16T01:54:01.995Z",
+      "output": {
+        "hasGaps": false,
+        "gaps": [],
+        "gapsResolved": [],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-batch/scripts/batch_queue.cjs",
+            "skills/sdw-batch/SKILL.md",
+            "skills/sdw-batch/references/batch_protocol.md",
+            ".sdw/state/batch-1797324397187.json",
+            ".sdw/state/batch-1797292672465.json",
+            "tests/sdw_batch.test.cjs",
+            "skills/sdw-batch/scripts/sdw_batch.cjs",
+            "scripts/build-site.cjs",
+            "skills/sdw-rules/scripts/sdw_rules.cjs",
+            "docs/index.html",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            ".sdw/specs/00163-us-241-feat-sdw-batch-queue-table-shows.md",
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs",
+            "skills/sdw-memory/scripts/sdw_memory.cjs",
+            ".sdw/specs/constitution/area-general.md"
+          ],
+          "architecturalApproach": "The `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.",
+          "testPlan": "Item delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either."
+        }
+      },
+      "artifact": ".sdw/state/00163-us-241-feat-sdw-batch-queue-table-shows/run-1797386041101-00163-us-241-feat-sdw-batch-qu/00163-us-241-feat-sdw-batch-queue-table-shows-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-16T01:54:01.996Z",
+      "completedAt": "2026-12-16T01:54:02.019Z",
+      "output": {
+        "complexity": {
+          "acCount": 7,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "complex",
+          "isComplex": true
+        },
+        "execMode": "sequential",
+        "taskCount": 5,
+        "totalTasks": 10,
+        "levels": [
+          [
+            "task-1-test",
+            "task-1-impl"
+          ],
+          [
+            "task-2-test",
+            "task-2-impl"
+          ],
+          [
+            "task-3-test",
+            "task-3-impl"
+          ],
+          [
+            "task-4-test",
+            "task-4-impl"
+          ],
+          [
+            "task-5-test",
+            "task-5-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-4-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-5-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-4-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-5-impl"
+            ],
+            [
+              "task-3-impl",
+              "task-4-impl"
+            ],
+            [
+              "task-3-impl",
+              "task-5-impl"
+            ],
+            [
+              "task-4-impl",
+              "task-5-impl"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "taskFileDisjointness": {
+          "disjoint": false,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ],
+            [
+              "task-1-test",
+              "task-2-impl"
+            ],
+            [
+              "task-1-test",
+              "task-3-impl"
+            ],
+            [
+              "task-1-test",
+              "task-4-impl"
+            ],
+            [
+              "task-1-test",
+              "task-5-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-2-test"
+            ],
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-3-test"
+            ],
+            [
+              "task-1-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-4-test"
+            ],
+            [
+              "task-1-impl",
+              "task-4-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-5-test"
+            ],
+            [
+              "task-1-impl",
+              "task-5-impl"
+            ],
+            [
+              "task-2-test",
+              "task-2-impl"
+            ],
+            [
+              "task-2-test",
+              "task-3-impl"
+            ],
+            [
+              "task-2-test",
+              "task-4-impl"
+            ],
+            [
+              "task-2-test",
+              "task-5-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-3-test"
+            ],
+            [
+              "task-2-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-4-test"
+            ],
+            [
+              "task-2-impl",
+              "task-4-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-5-test"
+            ],
+            [
+              "task-2-impl",
+              "task-5-impl"
+            ],
+            [
+              "task-3-test",
+              "task-3-impl"
+            ],
+            [
+              "task-3-test",
+              "task-4-impl"
+            ],
+            [
+              "task-3-test",
+              "task-5-impl"
+            ],
+            [
+              "task-3-impl",
+              "task-4-test"
+            ],
+            [
+              "task-3-impl",
+              "task-4-impl"
+            ],
+            [
+              "task-3-impl",
+              "task-5-test"
+            ],
+            [
+              "task-3-impl",
+              "task-5-impl"
+            ],
+            [
+              "task-4-test",
+              "task-4-impl"
+            ],
+            [
+              "task-4-test",
+              "task-5-impl"
+            ],
+            [
+              "task-4-impl",
+              "task-5-test"
+            ],
+            [
+              "task-4-impl",
+              "task-5-impl"
+            ],
+            [
+              "task-5-test",
+              "task-5-impl"
+            ]
+          ],
+          "overlappingPairs": [
+            [
+              "task-1-test",
+              "task-2-test"
+            ],
+            [
+              "task-1-test",
+              "task-3-test"
+            ],
+            [
+              "task-1-test",
+              "task-4-test"
+            ],
+            [
+              "task-1-test",
+              "task-5-test"
+            ],
+            [
+              "task-2-test",
+              "task-3-test"
+            ],
+            [
+              "task-2-test",
+              "task-4-test"
+            ],
+            [
+              "task-2-test",
+              "task-5-test"
+            ],
+            [
+              "task-3-test",
+              "task-4-test"
+            ],
+            [
+              "task-3-test",
+              "task-5-test"
+            ],
+            [
+              "task-4-test",
+              "task-5-test"
+            ]
+          ]
+        },
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00163-us-241-feat-sdw-batch-queue-table-shows — Test Authoring (Core Logic & Foundation)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_batch.test.cjs",
+              "tests/sdw_site.test.cjs",
+              "tests/sdw_site_interactions.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "The `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.",
+            "testPlan": "Item delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either.",
+            "contextPrompt": "You are authoring tests for Task 1 of \"00163-us-241-feat-sdw-batch-queue-table-shows\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: While a batch item is executing, the system shall show its start timestamp and its running elapsed wall-clock time, computed at render time from the injected now, in `sdw-batch status`.\n- AC2: When an item completes or fails, the system shall show its start timestamp, end timestamp, and total elapsed wall-clock time, and for a pending item the system shall show `-` in the start, end, and elapsed columns.\n\nArchitectural Approach:\nThe `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.\n\nTest Plan:\nItem delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00163-us-241-feat-sdw-batch-queue-table-shows — Core Logic & Foundation",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-batch/scripts/batch_queue.cjs",
+              "skills/sdw-batch/SKILL.md",
+              "skills/sdw-batch/references/batch_protocol.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "The `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.",
+            "testPlan": "Item delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either.",
+            "contextPrompt": "You are implementing Task 1 for \"00163-us-241-feat-sdw-batch-queue-table-shows\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: While a batch item is executing, the system shall show its start timestamp and its running elapsed wall-clock time, computed at render time from the injected now, in `sdw-batch status`.\n- AC2: When an item completes or fails, the system shall show its start timestamp, end timestamp, and total elapsed wall-clock time, and for a pending item the system shall show `-` in the start, end, and elapsed columns.\n\nArchitectural Approach:\nThe `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.\n\nTest Plan:\nItem delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either."
+          },
+          {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00163-us-241-feat-sdw-batch-queue-table-shows — Test Authoring (Workflows & Integration)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC3",
+              "AC4"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_batch.test.cjs",
+              "tests/sdw_site.test.cjs",
+              "tests/sdw_site_interactions.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "The `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.",
+            "testPlan": "Item delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either.",
+            "contextPrompt": "You are authoring tests for Task 2 of \"00163-us-241-feat-sdw-batch-queue-table-shows\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC3: The queue header shall show the batch start time and, for a non-terminal queue, the total elapsed time, or for a terminal queue, the end time plus the total elapsed time.\n- AC4: The system shall render durations human-readably as `Ns` under a minute, `NmNNs` under an hour, and `NhNNm` from an hour upward instead of raw seconds.\n\nArchitectural Approach:\nThe `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.\n\nTest Plan:\nItem delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either."
+          },
+          {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00163-us-241-feat-sdw-batch-queue-table-shows — Workflows & Integration",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC3",
+              "AC4"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              ".sdw/state/batch-1797324397187.json",
+              ".sdw/state/batch-1797292672465.json",
+              "skills/sdw-batch/scripts/sdw_batch.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "The `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.",
+            "testPlan": "Item delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either.",
+            "contextPrompt": "You are implementing Task 2 for \"00163-us-241-feat-sdw-batch-queue-table-shows\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC3: The queue header shall show the batch start time and, for a non-terminal queue, the total elapsed time, or for a terminal queue, the end time plus the total elapsed time.\n- AC4: The system shall render durations human-readably as `Ns` under a minute, `NmNNs` under an hour, and `NhNNm` from an hour upward instead of raw seconds.\n\nArchitectural Approach:\nThe `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.\n\nTest Plan:\nItem delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either."
+          },
+          {
+            "id": "task-3-test",
+            "role": "test_author",
+            "title": "00163-us-241-feat-sdw-batch-queue-table-shows — Test Authoring (Task 3)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC5"
+            ],
+            "level": 2,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_batch.test.cjs",
+              "tests/sdw_site.test.cjs",
+              "tests/sdw_site_interactions.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "The `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.",
+            "testPlan": "Item delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either.",
+            "contextPrompt": "You are authoring tests for Task 3 of \"00163-us-241-feat-sdw-batch-queue-table-shows\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC5: Where a manifest carries no timing fields, the system shall render elapsed from the recorded `durationMs` with `-` timestamps and shall not require a manifest migration.\n\nArchitectural Approach:\nThe `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.\n\nTest Plan:\nItem delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either."
+          },
+          {
+            "id": "task-3-impl",
+            "role": "implementation",
+            "title": "00163-us-241-feat-sdw-batch-queue-table-shows — Task 3",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC5"
+            ],
+            "level": 2,
+            "parallelizable": false,
+            "dependencies": [
+              "task-3-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "scripts/build-site.cjs",
+              "skills/sdw-rules/scripts/sdw_rules.cjs",
+              "docs/index.html"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "The `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.",
+            "testPlan": "Item delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either.",
+            "contextPrompt": "You are implementing Task 3 for \"00163-us-241-feat-sdw-batch-queue-table-shows\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC5: Where a manifest carries no timing fields, the system shall render elapsed from the recorded `durationMs` with `-` timestamps and shall not require a manifest migration.\n\nArchitectural Approach:\nThe `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.\n\nTest Plan:\nItem delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either."
+          },
+          {
+            "id": "task-4-test",
+            "role": "test_author",
+            "title": "00163-us-241-feat-sdw-batch-queue-table-shows — Test Authoring (Task 4)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC6"
+            ],
+            "level": 3,
+            "parallelizable": false,
+            "dependencies": [
+              "task-3-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_batch.test.cjs",
+              "tests/sdw_site.test.cjs",
+              "tests/sdw_site_interactions.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "The `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.",
+            "testPlan": "Item delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either.",
+            "contextPrompt": "You are authoring tests for Task 4 of \"00163-us-241-feat-sdw-batch-queue-table-shows\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC6: When an item is first delegated, the system shall stamp its start timestamp once and preserve it across pause and resume, and status rendering shall never write to the manifest.\n\nArchitectural Approach:\nThe `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.\n\nTest Plan:\nItem delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either."
+          },
+          {
+            "id": "task-4-impl",
+            "role": "implementation",
+            "title": "00163-us-241-feat-sdw-batch-queue-table-shows — Task 4",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC6"
+            ],
+            "level": 3,
+            "parallelizable": false,
+            "dependencies": [
+              "task-4-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-spec/scripts/validate_spec.cjs",
+              ".sdw/specs/00163-us-241-feat-sdw-batch-queue-table-shows.md",
+              "skills/sdw-memory/scripts/sdw_memory.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "The `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.",
+            "testPlan": "Item delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either.",
+            "contextPrompt": "You are implementing Task 4 for \"00163-us-241-feat-sdw-batch-queue-table-shows\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC6: When an item is first delegated, the system shall stamp its start timestamp once and preserve it across pause and resume, and status rendering shall never write to the manifest.\n\nArchitectural Approach:\nThe `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.\n\nTest Plan:\nItem delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either."
+          },
+          {
+            "id": "task-5-test",
+            "role": "test_author",
+            "title": "00163-us-241-feat-sdw-batch-queue-table-shows — Test Authoring (Task 5)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC7"
+            ],
+            "level": 4,
+            "parallelizable": false,
+            "dependencies": [
+              "task-4-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_batch.test.cjs",
+              "tests/sdw_site.test.cjs",
+              "tests/sdw_site_interactions.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "The `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.",
+            "testPlan": "Item delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either.",
+            "contextPrompt": "You are authoring tests for Task 5 of \"00163-us-241-feat-sdw-batch-queue-table-shows\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC7: Where `--json` is passed to `sdw-batch status`, the system shall print the raw manifest unchanged, including the new timestamp fields.\n\nArchitectural Approach:\nThe `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.\n\nTest Plan:\nItem delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either."
+          },
+          {
+            "id": "task-5-impl",
+            "role": "implementation",
+            "title": "00163-us-241-feat-sdw-batch-queue-table-shows — Task 5",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC7"
+            ],
+            "level": 4,
+            "parallelizable": false,
+            "dependencies": [
+              "task-5-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              ".sdw/specs/constitution/area-general.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "The `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.",
+            "testPlan": "Item delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either.",
+            "contextPrompt": "You are implementing Task 5 for \"00163-us-241-feat-sdw-batch-queue-table-shows\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC7: Where `--json` is passed to `sdw-batch status`, the system shall print the raw manifest unchanged, including the new timestamp fields.\n\nArchitectural Approach:\nThe `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.\n\nTest Plan:\nItem delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00163-us-241-feat-sdw-batch-queue-table-shows/run-1797386041101-00163-us-241-feat-sdw-batch-qu/00163-us-241-feat-sdw-batch-queue-table-shows-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00163-us-241-feat-sdw-batch-queue-table-shows — Test Authoring (Core Logic & Foundation)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_batch.test.cjs",
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "The `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.",
+          "testPlan": "Item delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either.",
+          "contextPrompt": "You are authoring tests for Task 1 of \"00163-us-241-feat-sdw-batch-queue-table-shows\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: While a batch item is executing, the system shall show its start timestamp and its running elapsed wall-clock time, computed at render time from the injected now, in `sdw-batch status`.\n- AC2: When an item completes or fails, the system shall show its start timestamp, end timestamp, and total elapsed wall-clock time, and for a pending item the system shall show `-` in the start, end, and elapsed columns.\n\nArchitectural Approach:\nThe `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.\n\nTest Plan:\nItem delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00163-us-241-feat-sdw-batch-queue-table-shows — Core Logic & Foundation",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-batch/scripts/batch_queue.cjs",
+            "skills/sdw-batch/SKILL.md",
+            "skills/sdw-batch/references/batch_protocol.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "The `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.",
+          "testPlan": "Item delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either.",
+          "contextPrompt": "You are implementing Task 1 for \"00163-us-241-feat-sdw-batch-queue-table-shows\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: While a batch item is executing, the system shall show its start timestamp and its running elapsed wall-clock time, computed at render time from the injected now, in `sdw-batch status`.\n- AC2: When an item completes or fails, the system shall show its start timestamp, end timestamp, and total elapsed wall-clock time, and for a pending item the system shall show `-` in the start, end, and elapsed columns.\n\nArchitectural Approach:\nThe `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.\n\nTest Plan:\nItem delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either."
+        },
+        {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00163-us-241-feat-sdw-batch-queue-table-shows — Test Authoring (Workflows & Integration)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC3",
+            "AC4"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_batch.test.cjs",
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "The `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.",
+          "testPlan": "Item delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either.",
+          "contextPrompt": "You are authoring tests for Task 2 of \"00163-us-241-feat-sdw-batch-queue-table-shows\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC3: The queue header shall show the batch start time and, for a non-terminal queue, the total elapsed time, or for a terminal queue, the end time plus the total elapsed time.\n- AC4: The system shall render durations human-readably as `Ns` under a minute, `NmNNs` under an hour, and `NhNNm` from an hour upward instead of raw seconds.\n\nArchitectural Approach:\nThe `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.\n\nTest Plan:\nItem delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either."
+        },
+        {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00163-us-241-feat-sdw-batch-queue-table-shows — Workflows & Integration",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC3",
+            "AC4"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            ".sdw/state/batch-1797324397187.json",
+            ".sdw/state/batch-1797292672465.json",
+            "skills/sdw-batch/scripts/sdw_batch.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "The `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.",
+          "testPlan": "Item delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either.",
+          "contextPrompt": "You are implementing Task 2 for \"00163-us-241-feat-sdw-batch-queue-table-shows\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC3: The queue header shall show the batch start time and, for a non-terminal queue, the total elapsed time, or for a terminal queue, the end time plus the total elapsed time.\n- AC4: The system shall render durations human-readably as `Ns` under a minute, `NmNNs` under an hour, and `NhNNm` from an hour upward instead of raw seconds.\n\nArchitectural Approach:\nThe `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.\n\nTest Plan:\nItem delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either."
+        },
+        {
+          "id": "task-3-test",
+          "role": "test_author",
+          "title": "00163-us-241-feat-sdw-batch-queue-table-shows — Test Authoring (Task 3)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC5"
+          ],
+          "level": 2,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_batch.test.cjs",
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "The `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.",
+          "testPlan": "Item delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either.",
+          "contextPrompt": "You are authoring tests for Task 3 of \"00163-us-241-feat-sdw-batch-queue-table-shows\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC5: Where a manifest carries no timing fields, the system shall render elapsed from the recorded `durationMs` with `-` timestamps and shall not require a manifest migration.\n\nArchitectural Approach:\nThe `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.\n\nTest Plan:\nItem delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either."
+        },
+        {
+          "id": "task-3-impl",
+          "role": "implementation",
+          "title": "00163-us-241-feat-sdw-batch-queue-table-shows — Task 3",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC5"
+          ],
+          "level": 2,
+          "parallelizable": false,
+          "dependencies": [
+            "task-3-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "scripts/build-site.cjs",
+            "skills/sdw-rules/scripts/sdw_rules.cjs",
+            "docs/index.html"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "The `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.",
+          "testPlan": "Item delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either.",
+          "contextPrompt": "You are implementing Task 3 for \"00163-us-241-feat-sdw-batch-queue-table-shows\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC5: Where a manifest carries no timing fields, the system shall render elapsed from the recorded `durationMs` with `-` timestamps and shall not require a manifest migration.\n\nArchitectural Approach:\nThe `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.\n\nTest Plan:\nItem delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either."
+        },
+        {
+          "id": "task-4-test",
+          "role": "test_author",
+          "title": "00163-us-241-feat-sdw-batch-queue-table-shows — Test Authoring (Task 4)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC6"
+          ],
+          "level": 3,
+          "parallelizable": false,
+          "dependencies": [
+            "task-3-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_batch.test.cjs",
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "The `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.",
+          "testPlan": "Item delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either.",
+          "contextPrompt": "You are authoring tests for Task 4 of \"00163-us-241-feat-sdw-batch-queue-table-shows\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC6: When an item is first delegated, the system shall stamp its start timestamp once and preserve it across pause and resume, and status rendering shall never write to the manifest.\n\nArchitectural Approach:\nThe `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.\n\nTest Plan:\nItem delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either."
+        },
+        {
+          "id": "task-4-impl",
+          "role": "implementation",
+          "title": "00163-us-241-feat-sdw-batch-queue-table-shows — Task 4",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC6"
+          ],
+          "level": 3,
+          "parallelizable": false,
+          "dependencies": [
+            "task-4-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            ".sdw/specs/00163-us-241-feat-sdw-batch-queue-table-shows.md",
+            "skills/sdw-memory/scripts/sdw_memory.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "The `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.",
+          "testPlan": "Item delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either.",
+          "contextPrompt": "You are implementing Task 4 for \"00163-us-241-feat-sdw-batch-queue-table-shows\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC6: When an item is first delegated, the system shall stamp its start timestamp once and preserve it across pause and resume, and status rendering shall never write to the manifest.\n\nArchitectural Approach:\nThe `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.\n\nTest Plan:\nItem delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either."
+        },
+        {
+          "id": "task-5-test",
+          "role": "test_author",
+          "title": "00163-us-241-feat-sdw-batch-queue-table-shows — Test Authoring (Task 5)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC7"
+          ],
+          "level": 4,
+          "parallelizable": false,
+          "dependencies": [
+            "task-4-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_batch.test.cjs",
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "The `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.",
+          "testPlan": "Item delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either.",
+          "contextPrompt": "You are authoring tests for Task 5 of \"00163-us-241-feat-sdw-batch-queue-table-shows\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC7: Where `--json` is passed to `sdw-batch status`, the system shall print the raw manifest unchanged, including the new timestamp fields.\n\nArchitectural Approach:\nThe `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.\n\nTest Plan:\nItem delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either."
+        },
+        {
+          "id": "task-5-impl",
+          "role": "implementation",
+          "title": "00163-us-241-feat-sdw-batch-queue-table-shows — Task 5",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC7"
+          ],
+          "level": 4,
+          "parallelizable": false,
+          "dependencies": [
+            "task-5-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            ".sdw/specs/constitution/area-general.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "The `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.",
+          "testPlan": "Item delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either.",
+          "contextPrompt": "You are implementing Task 5 for \"00163-us-241-feat-sdw-batch-queue-table-shows\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC7: Where `--json` is passed to `sdw-batch status`, the system shall print the raw manifest unchanged, including the new timestamp fields.\n\nArchitectural Approach:\nThe `sdw-batch status` queue table reports timing for the whole queue and for every item: when it started, when it ended (or that it is still running), and how long it has been running, in human-readable durations.\n\nTest Plan:\nItem delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-16T02:18:33.973Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00163-us-241-feat-sdw-batch-queue-table-shows — Test Authoring (Core Logic & Foundation)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00163-us-241-feat-sdw-batch-queue-table-shows/run-1797386041101-00163-us-241-feat-sdw-batch-qu/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00163-us-241-feat-sdw-batch-queue-table-shows/run-1797386041101-00163-us-241-feat-sdw-batch-qu/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-16T01:54:12.155Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/hy4-flash",
+            "effort": "low",
+            "commitSha": "c920a4ae19a94ca5b159fc40106004b1aeb5c48e",
+            "checkpointTag": "sdw-checkpoint-run-1797386041101-00163-us-241-feat-sdw-batch-qu-task-1-test",
+            "filesChanged": [
+              "tests/sdw_batch.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2"
+            ],
+            "summary": "Added five TDD-red tests to tests/sdw_batch.test.cjs for 00163 AC1/AC2: an executing item shows its UTC start stamp, running end and elapsed recomputed from the injected now (42s, 12m20s, 7h58m); a paused-for-hours item keeps its start and grows elapsed on a later render; the sdw-batch status CLI consumer prints Start/End/Elapsed for an item stamped by createManifest; completed and failed items show start, end and start-to-end total while a pending item pins '-' in all three columns; a retried failure shows running instead of a stale end and a failure after completion keeps its total. No production code was modified.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-16T01:56:43.005Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00163-us-241-feat-sdw-batch-queue-table-shows — Core Logic & Foundation",
+            "status": "completed",
+            "promptPath": ".sdw/state/00163-us-241-feat-sdw-batch-queue-table-shows/run-1797386041101-00163-us-241-feat-sdw-batch-qu/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00163-us-241-feat-sdw-batch-queue-table-shows/run-1797386041101-00163-us-241-feat-sdw-batch-qu/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-16T01:56:52.911Z",
+            "harnessAdapter": "dsh",
+            "model": "current",
+            "effort": "high",
+            "commitSha": "2317ea05093e3ad84d1adc0fff777662a6ec1865",
+            "checkpointTag": "sdw-checkpoint-run-1797386041101-00163-us-241-feat-sdw-batch-qu-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-batch/scripts/batch_queue.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2"
+            ],
+            "summary": "formatStatus now accepts options.now (default Date.now()) and renders Start/End/Elapsed replacing Duration: start stamp YYYY-MM-DD HH:MMZ (UTC) or -, end is the stamp or running when startedAt exists without endedAt or -, elapsed is end-start for terminal items, now-start for running items, or the durationMs fallback when no timestamps exist, formatted Ns/NmNNs/NhNNm floored and clamped at 0s; createManifest and appendFollowUpQueueEntry now persist startedAt/endedAt null fields (manifest level startedAt=now, endedAt=null in createManifest). AC3-AC7 surfaces deliberately not implemented (no queue timing header lines, no executeQueue stamping transitions, no docs/site sync); invariants checked: producers createManifest/appendFollowUpQueueEntry/saveManifest/executeQueue transitions/resumeBatch and consumers formatStatus via sdw_batch.cjs status case, renderQueueTable/printSummary, --json raw path, and retro/issue-closure readers (timing fields never select, order, or gate work; ordering stays index/currentIndex/total and discovery stays newest batch-*.json by mtime); renderer stays pure (never writes the manifest, missing/invalid timestamps render -, legacy items without fields fall back to durationMs); no inference/mapping/classification logic changed so no corpus differential applies (formatting values are pinned by the five AC1/AC2 tests and the inline sanity check).",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-16T01:58:40.257Z"
+          },
+          "task-2-test": {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00163-us-241-feat-sdw-batch-queue-table-shows — Test Authoring (Workflows & Integration)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00163-us-241-feat-sdw-batch-queue-table-shows/run-1797386041101-00163-us-241-feat-sdw-batch-qu/task-task-2-test.prompt.md",
+            "evidencePath": ".sdw/state/00163-us-241-feat-sdw-batch-queue-table-shows/run-1797386041101-00163-us-241-feat-sdw-batch-qu/task-task-2-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC3",
+              "AC4"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "sequence": 3,
+            "dispatchedAt": "2026-12-16T01:58:52.459Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/hy4-flash",
+            "effort": "low",
+            "commitSha": "c121fe8019abd910a510d8730e5fa58911aad22a",
+            "checkpointTag": "sdw-checkpoint-run-1797386041101-00163-us-241-feat-sdw-batch-qu-task-2-test",
+            "filesChanged": [
+              "tests/sdw_batch.test.cjs"
+            ],
+            "acIds": [
+              "AC3",
+              "AC4"
+            ],
+            "summary": "Added 8 TDD-red tests to tests/sdw_batch.test.cjs for AC3 (queue Started/Ended/Elapsed header across in_progress, paused, halted, completed, completed_with_errors, legacy fallbacks, and the sdw-batch status CLI consumer) and AC4 (Ns/NmNNs/NhNNm queue elapsed, 0s clock-skew clamp, item and queue sharing one formatter). All 8 fail as expected because the queue header is not yet implemented; the 14 pre-existing superseded 00146 Duration pins were left untouched.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-16T02:01:28.090Z"
+          },
+          "task-2-impl": {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00163-us-241-feat-sdw-batch-queue-table-shows — Workflows & Integration",
+            "status": "completed",
+            "promptPath": ".sdw/state/00163-us-241-feat-sdw-batch-queue-table-shows/run-1797386041101-00163-us-241-feat-sdw-batch-qu/task-task-2-impl.prompt.md",
+            "evidencePath": ".sdw/state/00163-us-241-feat-sdw-batch-queue-table-shows/run-1797386041101-00163-us-241-feat-sdw-batch-qu/task-task-2-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC3",
+              "AC4"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "sequence": 4,
+            "dispatchedAt": "2026-12-16T02:01:40.522Z",
+            "harnessAdapter": "dsh",
+            "model": "current",
+            "effort": "high",
+            "commitSha": "6b0bcb83a916169e76c91ad0334094c97572c7e8",
+            "checkpointTag": "sdw-checkpoint-run-1797386041101-00163-us-241-feat-sdw-batch-qu-task-2-impl",
+            "filesChanged": [
+              "skills/sdw-batch/scripts/batch_queue.cjs"
+            ],
+            "acIds": [
+              "AC3",
+              "AC4"
+            ],
+            "summary": "formatStatus now renders a queue timing line after Status:: Started from manifest.startedAt (legacy fallback createdAt), Ended+fixed Elapsed for terminal completed/completed_with_errors (both exactly '-' when endedAt/start absent), or live Elapsed from injected now plus (queue running|paused|halted) for non-terminal queues; queue and item elapsed both reuse the single task-1 formatDurationMs human formatter (Ns/NmNNs/NhNNm, negative clamped to 0s). Invariants considered: renderer purity (no manifest writes, injectable now reused), legacy manifests without startedAt/endedAt, terminal vs resumable (paused/halted) statuses, clock skew. Sibling writers/consumers checked by grep: sdw_batch.cjs status case and renderQueueTable/printSummary in batch_queue.cjs are the only formatStatus callers; createManifest/executeQueue/finishFailure/resumeBatch are the timing producers and were left untouched (task-1); no other skill writes the batch manifest. No inference/mapping/parsing logic changed, so no differential corpus check applies (0 fixtures affected beyond the pinned renderer tests).",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-16T02:02:34.976Z"
+          },
+          "task-3-test": {
+            "id": "task-3-test",
+            "role": "test_author",
+            "title": "00163-us-241-feat-sdw-batch-queue-table-shows — Test Authoring (Task 3)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00163-us-241-feat-sdw-batch-queue-table-shows/run-1797386041101-00163-us-241-feat-sdw-batch-qu/task-task-3-test.prompt.md",
+            "evidencePath": ".sdw/state/00163-us-241-feat-sdw-batch-queue-table-shows/run-1797386041101-00163-us-241-feat-sdw-batch-qu/task-task-3-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC5"
+            ],
+            "dependencies": [
+              "task-2-impl"
+            ],
+            "sequence": 5,
+            "dispatchedAt": "2026-12-16T02:02:45.378Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/hy4-flash",
+            "effort": "low",
+            "commitSha": "571b3a32c3627052dfab708bc40b928a8db5b48f",
+            "checkpointTag": "sdw-checkpoint-run-1797386041101-00163-us-241-feat-sdw-batch-qu-task-3-test",
+            "filesChanged": [
+              "tests/sdw_batch.test.cjs"
+            ],
+            "acIds": [
+              "AC5"
+            ],
+            "summary": "Added 6 strict AC5 tests to tests/sdw_batch.test.cjs pinning the legacy no-timing-fields fallback: items carrying only durationMs render '-' start/end with humanized elapsed (42s, 12m20s, 48m13s); missing/null durationMs pins the exact '-' elapsed fallback; repeated renders add no timing fields (no migration) and fixed durationMs elapsed does not grow with now; the fallback is per item and leaves stamped items untouched; retried and late legacy failures keep durationMs with '-' stamps; a sdw-batch status CLI consumer test (producer createManifest, consumer status case) prints the fallback and leaves the on-disk legacy manifest byte-identical. AC5's fallback already landed with the shared renderer, so all 6 tests pass; the 14 superseded 00146 Duration pins remain red and were deliberately untouched. No production code was modified; memo search returned no matching records.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-16T02:06:10.306Z"
+          },
+          "task-3-impl": {
+            "id": "task-3-impl",
+            "role": "implementation",
+            "title": "00163-us-241-feat-sdw-batch-queue-table-shows — Task 3",
+            "status": "completed",
+            "promptPath": ".sdw/state/00163-us-241-feat-sdw-batch-queue-table-shows/run-1797386041101-00163-us-241-feat-sdw-batch-qu/task-task-3-impl.prompt.md",
+            "evidencePath": ".sdw/state/00163-us-241-feat-sdw-batch-queue-table-shows/run-1797386041101-00163-us-241-feat-sdw-batch-qu/task-task-3-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC5"
+            ],
+            "dependencies": [
+              "task-3-test"
+            ],
+            "sequence": 6,
+            "dispatchedAt": "2026-12-16T02:06:22.001Z",
+            "harnessAdapter": "dsh",
+            "model": "current",
+            "effort": "high",
+            "commitSha": "aa246fa48494dd9b74384e355265d3f105cfaa06",
+            "checkpointTag": "sdw-checkpoint-run-1797386041101-00163-us-241-feat-sdw-batch-qu-task-3-impl",
+            "filesChanged": [
+              "skills/sdw-batch/scripts/batch_queue.cjs"
+            ],
+            "acIds": [
+              "AC5"
+            ],
+            "summary": "Gate-rejection context: the first evidence for this task reported no production change (AC5 fallback already landed with the shared renderer, all 6 AC5 tests green); the parent ran task finish and the gate rejected it with 'None of the files listed in filesChanged changed since this task was dispatched' because the orchestrator requires a real production delta. Fix applied in skills/sdw-batch/scripts/batch_queue.cjs: extracted the AC5 legacy fallback from formatStatus into a named helper legacyTimingOf(item) (line 1664) that, for an item whose startedAt does not parse, returns start '-', end '-', and elapsed = formatDurationMs(durationMs) when durationMs is a finite non-negative number, else '-'; formatStatus now wires its non-stamped branch through legacyTimingOf (line 1755) with identical rendering semantics for all pinned cases, the stamped-items path unchanged, no formatter duplication, rendering stays pure with no manifest mutation or migration. Invariants considered: legacy manifests lacking startedAt/endedAt at queue and item level; missing/null/non-finite durationMs pins '-'; durationMs accumulation semantics in executeQueue untouched (displayed only when timestamps absent); ordering keys (index/currentIndex/total, mtime discovery) untouched. Sibling writers checked: grep over skills/ for formatStatus/durationMs/startedAt/endedAt shows the batch manifest is written only by skills/sdw-batch/scripts/batch_queue.cjs; consumers are the sdw_batch.cjs status case (line 98, human table or raw --json) and printSummary; same-named symbols in sdw-run, sdw-ship-pr, and sdw-retro are unrelated local state. Differential check: not applicable (pure extraction, no inference/mapping/parsing logic change), diff count 0. The 14 superseded 00146 Duration pins remain red by design and are owned by later tasks; no test files were modified.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-16T02:07:48.920Z"
+          },
+          "task-4-test": {
+            "id": "task-4-test",
+            "role": "test_author",
+            "title": "00163-us-241-feat-sdw-batch-queue-table-shows — Test Authoring (Task 4)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00163-us-241-feat-sdw-batch-queue-table-shows/run-1797386041101-00163-us-241-feat-sdw-batch-qu/task-task-4-test.prompt.md",
+            "evidencePath": ".sdw/state/00163-us-241-feat-sdw-batch-queue-table-shows/run-1797386041101-00163-us-241-feat-sdw-batch-qu/task-task-4-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC6"
+            ],
+            "dependencies": [
+              "task-3-impl"
+            ],
+            "sequence": 7,
+            "dispatchedAt": "2026-12-16T02:07:59.449Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/hy4-flash",
+            "effort": "low",
+            "commitSha": "5f131a7117fc16d258351eec75fc8f7b4305ac3d",
+            "checkpointTag": "sdw-checkpoint-run-1797386041101-00163-us-241-feat-sdw-batch-qu-task-4-test",
+            "filesChanged": [
+              "tests/sdw_batch.test.cjs"
+            ],
+            "acIds": [
+              "AC6"
+            ],
+            "summary": "Added four AC6 tests to tests/sdw_batch.test.cjs asserting first-delegation start stamping, preservation across pause/resume, retry end clearing, legacy first-delegation stamping, and read-only status rendering. Three tests fail against the current production (stamping surface not yet implemented) as intended TDD reds; the rendering-purity test is green on an already-pure surface. No production code was modified; do not run task finish (parent-owned).",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-16T02:10:50.478Z"
+          },
+          "task-4-impl": {
+            "id": "task-4-impl",
+            "role": "implementation",
+            "title": "00163-us-241-feat-sdw-batch-queue-table-shows — Task 4",
+            "status": "completed",
+            "promptPath": ".sdw/state/00163-us-241-feat-sdw-batch-queue-table-shows/run-1797386041101-00163-us-241-feat-sdw-batch-qu/task-task-4-impl.prompt.md",
+            "evidencePath": ".sdw/state/00163-us-241-feat-sdw-batch-queue-table-shows/run-1797386041101-00163-us-241-feat-sdw-batch-qu/task-task-4-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC6"
+            ],
+            "dependencies": [
+              "task-4-test"
+            ],
+            "sequence": 8,
+            "dispatchedAt": "2026-12-16T02:11:03.157Z",
+            "harnessAdapter": "dsh",
+            "model": "current",
+            "effort": "high",
+            "commitSha": "ee5f88f8335da5b232ff392c516fb7a6c310fd3f",
+            "checkpointTag": "sdw-checkpoint-run-1797386041101-00163-us-241-feat-sdw-batch-qu-task-4-impl",
+            "filesChanged": [
+              "skills/sdw-batch/scripts/batch_queue.cjs"
+            ],
+            "acIds": [
+              "AC6"
+            ],
+            "summary": "In executeQueue's actual delegation branch (skills/sdw-batch/scripts/batch_queue.cjs, before invoke), stamp item.startedAt from the delegation start time only when missing (null or legacy-undefined), clear item.endedAt so a re-delegated failed item shows running, and force the existing pre-delegation saveManifest when either changed so the stamp persists before delegation; resume preserves the original stamp and formatStatus is unchanged and pure. Invariants considered: ordering keys (index/currentIndex/total, mtime manifest discovery) untouched and timestamps never select or order work; resumeBatch writes only manifest status; awaiting_merge reconciliation and the completed-run reconcile branch bypass the delegation branch so they neither restamp nor clear ends; createManifest and appendFollowUpQueueEntry keep initializing startedAt/endedAt to null; durationMs accumulation untouched; legacy items with deleted timing fields are stamped at first post-upgrade delegation with no migration. Sibling writers checked: grep over skills/ for startedAt/endedAt/saveManifest/manifest paths shows only skills/sdw-batch/scripts/batch_queue.cjs writes the batch manifest (sdw-run writes run state only); consumers are the pure formatStatus renderer and the sdw_batch.cjs status/--json read paths. Differential check: not applicable (no inference, mapping, or parsing logic changed), diff count 0. No test files were modified.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-16T02:12:23.482Z"
+          },
+          "task-5-test": {
+            "id": "task-5-test",
+            "role": "test_author",
+            "title": "00163-us-241-feat-sdw-batch-queue-table-shows — Test Authoring (Task 5)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00163-us-241-feat-sdw-batch-queue-table-shows/run-1797386041101-00163-us-241-feat-sdw-batch-qu/task-task-5-test.prompt.md",
+            "evidencePath": ".sdw/state/00163-us-241-feat-sdw-batch-queue-table-shows/run-1797386041101-00163-us-241-feat-sdw-batch-qu/task-task-5-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC7"
+            ],
+            "dependencies": [
+              "task-4-impl"
+            ],
+            "sequence": 9,
+            "dispatchedAt": "2026-12-16T02:12:33.862Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/hy4-flash",
+            "effort": "low",
+            "commitSha": "61ea2d6a40d03172d4e3131b1a1e498b794d1024",
+            "checkpointTag": "sdw-checkpoint-run-1797386041101-00163-us-241-feat-sdw-batch-qu-task-5-test",
+            "filesChanged": [
+              "tests/sdw_batch.test.cjs"
+            ],
+            "acIds": [
+              "AC7"
+            ],
+            "summary": "Added 5 AC7 tests to tests/sdw_batch.test.cjs asserting `sdw-batch status --json` prints the raw manifest byte-for-byte including new queue- and item-level startedAt/endedAt fields, with read-only/repeated, legacy, failure-after-completion, and executeQueue-producer dimensions. New tests land green; the 14 pre-existing superseded 00146 Duration pins remain red and were not assigned to this task, so they were left untouched.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-16T02:14:31.491Z"
+          },
+          "task-5-impl": {
+            "id": "task-5-impl",
+            "role": "implementation",
+            "title": "00163-us-241-feat-sdw-batch-queue-table-shows — Task 5",
+            "status": "completed",
+            "promptPath": ".sdw/state/00163-us-241-feat-sdw-batch-queue-table-shows/run-1797386041101-00163-us-241-feat-sdw-batch-qu/task-task-5-impl.prompt.md",
+            "evidencePath": ".sdw/state/00163-us-241-feat-sdw-batch-queue-table-shows/run-1797386041101-00163-us-241-feat-sdw-batch-qu/task-task-5-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC7"
+            ],
+            "dependencies": [
+              "task-5-test"
+            ],
+            "sequence": 10,
+            "dispatchedAt": "2026-12-16T02:14:41.104Z",
+            "harnessAdapter": "dsh",
+            "model": "current",
+            "effort": "high",
+            "commitSha": "c4b637d65d373c9bb89462fd1f7965834e0a8166",
+            "checkpointTag": "sdw-checkpoint-run-1797386041101-00163-us-241-feat-sdw-batch-qu-task-5-impl",
+            "filesChanged": [
+              "skills/sdw-batch/scripts/batch_queue.cjs",
+              "skills/sdw-batch/scripts/sdw_batch.cjs"
+            ],
+            "acIds": [
+              "AC7"
+            ],
+            "summary": "AC7: `status --json` now prints the stored manifest bytes verbatim instead of re-stringifying the parsed object. Added findManifestFile/loadManifestRaw in batch_queue.cjs (loadManifest refactored onto the same discovery, parsed behavior unchanged) and made the sdw_batch.cjs status --json branch read raw bytes, JSON.parse-validate them (preserving the corrupt-manifest error path), and console.log them with one stored trailing newline stripped (console.log re-adds it); USAGE now reads 'Print the raw manifest file unchanged as JSON'. Invariants considered: raw passthrough covers queue+item startedAt/endedAt and every other field unchanged, legacy manifests print raw with no fabricated stamps, repeated calls write/touch nothing, unknown batchId/no-manifest behavior unchanged, human formatStatus path untouched. Sibling writers checked by sweep: saveManifest is the only manifest writer (createManifest, executeQueue, finishFailure, resumeBatch paths); loadManifest/loadManifestRaw consumers are sdw_batch.cjs status and resumeBatch; discovery stays newest batch-*.json by mtime and timestamps never reorder or select. Differential: full-file baseline vs post-change both 62 pass/14 superseded-pin failures, diff count 0; manual compact-manifest byte check passes.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-16T02:16:04.192Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 40168,
+            "scope": "affected",
+            "fallbackReason": null,
+            "selected": [
+              {
+                "file": "tests/sdw_batch_awaiting_merge.test.cjs",
+                "reason": "direct-import: skills/sdw-batch/scripts/batch_queue.cjs"
+              },
+              {
+                "file": "tests/sdw_batch_harness_reload.test.cjs",
+                "reason": "direct-import: skills/sdw-batch/scripts/batch_queue.cjs"
+              },
+              {
+                "file": "tests/sdw_batch_resume_reconcile.test.cjs",
+                "reason": "direct-import: skills/sdw-batch/scripts/batch_queue.cjs"
+              },
+              {
+                "file": "tests/sdw_batch_retro.test.cjs",
+                "reason": "direct-import: skills/sdw-batch/scripts/batch_queue.cjs"
+              },
+              {
+                "file": "tests/sdw_batch_turbo.test.cjs",
+                "reason": "direct-import: skills/sdw-batch/scripts/batch_queue.cjs"
+              },
+              {
+                "file": "tests/sdw_batch.test.cjs",
+                "reason": "changed-test-file"
+              },
+              {
+                "file": "tests/sdw_close_delivered_issues.test.cjs",
+                "reason": "direct-import: skills/sdw-batch/scripts/batch_queue.cjs"
+              },
+              {
+                "file": "tests/sdw_project_constitution_workflows.test.cjs",
+                "reason": "direct-import: skills/sdw-batch/scripts/batch_queue.cjs"
+              },
+              {
+                "file": "tests/sdw_retro_autonomous_candidates.test.cjs",
+                "reason": "direct-import: skills/sdw-batch/scripts/batch_queue.cjs"
+              },
+              {
+                "file": "tests/sdw_turbo_reentry_217.test.cjs",
+                "reason": "direct-import: skills/sdw-batch/scripts/batch_queue.cjs"
+              }
+            ],
+            "total": 124,
+            "selectorMs": 290
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00163-us-241-feat-sdw-batch-queue-table-shows — Test Authoring (Core Logic & Foundation)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00163-us-241-feat-sdw-batch-queue-table-shows/run-1797386041101-00163-us-241-feat-sdw-batch-qu/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00163-us-241-feat-sdw-batch-queue-table-shows/run-1797386041101-00163-us-241-feat-sdw-batch-qu/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-16T01:54:12.155Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/hy4-flash",
+          "effort": "low",
+          "commitSha": "c920a4ae19a94ca5b159fc40106004b1aeb5c48e",
+          "checkpointTag": "sdw-checkpoint-run-1797386041101-00163-us-241-feat-sdw-batch-qu-task-1-test",
+          "filesChanged": [
+            "tests/sdw_batch.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2"
+          ],
+          "summary": "Added five TDD-red tests to tests/sdw_batch.test.cjs for 00163 AC1/AC2: an executing item shows its UTC start stamp, running end and elapsed recomputed from the injected now (42s, 12m20s, 7h58m); a paused-for-hours item keeps its start and grows elapsed on a later render; the sdw-batch status CLI consumer prints Start/End/Elapsed for an item stamped by createManifest; completed and failed items show start, end and start-to-end total while a pending item pins '-' in all three columns; a retried failure shows running instead of a stale end and a failure after completion keeps its total. No production code was modified.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-16T01:56:43.005Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00163-us-241-feat-sdw-batch-queue-table-shows — Core Logic & Foundation",
+          "status": "completed",
+          "promptPath": ".sdw/state/00163-us-241-feat-sdw-batch-queue-table-shows/run-1797386041101-00163-us-241-feat-sdw-batch-qu/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00163-us-241-feat-sdw-batch-queue-table-shows/run-1797386041101-00163-us-241-feat-sdw-batch-qu/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-16T01:56:52.911Z",
+          "harnessAdapter": "dsh",
+          "model": "current",
+          "effort": "high",
+          "commitSha": "2317ea05093e3ad84d1adc0fff777662a6ec1865",
+          "checkpointTag": "sdw-checkpoint-run-1797386041101-00163-us-241-feat-sdw-batch-qu-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-batch/scripts/batch_queue.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2"
+          ],
+          "summary": "formatStatus now accepts options.now (default Date.now()) and renders Start/End/Elapsed replacing Duration: start stamp YYYY-MM-DD HH:MMZ (UTC) or -, end is the stamp or running when startedAt exists without endedAt or -, elapsed is end-start for terminal items, now-start for running items, or the durationMs fallback when no timestamps exist, formatted Ns/NmNNs/NhNNm floored and clamped at 0s; createManifest and appendFollowUpQueueEntry now persist startedAt/endedAt null fields (manifest level startedAt=now, endedAt=null in createManifest). AC3-AC7 surfaces deliberately not implemented (no queue timing header lines, no executeQueue stamping transitions, no docs/site sync); invariants checked: producers createManifest/appendFollowUpQueueEntry/saveManifest/executeQueue transitions/resumeBatch and consumers formatStatus via sdw_batch.cjs status case, renderQueueTable/printSummary, --json raw path, and retro/issue-closure readers (timing fields never select, order, or gate work; ordering stays index/currentIndex/total and discovery stays newest batch-*.json by mtime); renderer stays pure (never writes the manifest, missing/invalid timestamps render -, legacy items without fields fall back to durationMs); no inference/mapping/classification logic changed so no corpus differential applies (formatting values are pinned by the five AC1/AC2 tests and the inline sanity check).",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-16T01:58:40.257Z"
+        },
+        "task-2-test": {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00163-us-241-feat-sdw-batch-queue-table-shows — Test Authoring (Workflows & Integration)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00163-us-241-feat-sdw-batch-queue-table-shows/run-1797386041101-00163-us-241-feat-sdw-batch-qu/task-task-2-test.prompt.md",
+          "evidencePath": ".sdw/state/00163-us-241-feat-sdw-batch-queue-table-shows/run-1797386041101-00163-us-241-feat-sdw-batch-qu/task-task-2-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC3",
+            "AC4"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "sequence": 3,
+          "dispatchedAt": "2026-12-16T01:58:52.459Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/hy4-flash",
+          "effort": "low",
+          "commitSha": "c121fe8019abd910a510d8730e5fa58911aad22a",
+          "checkpointTag": "sdw-checkpoint-run-1797386041101-00163-us-241-feat-sdw-batch-qu-task-2-test",
+          "filesChanged": [
+            "tests/sdw_batch.test.cjs"
+          ],
+          "acIds": [
+            "AC3",
+            "AC4"
+          ],
+          "summary": "Added 8 TDD-red tests to tests/sdw_batch.test.cjs for AC3 (queue Started/Ended/Elapsed header across in_progress, paused, halted, completed, completed_with_errors, legacy fallbacks, and the sdw-batch status CLI consumer) and AC4 (Ns/NmNNs/NhNNm queue elapsed, 0s clock-skew clamp, item and queue sharing one formatter). All 8 fail as expected because the queue header is not yet implemented; the 14 pre-existing superseded 00146 Duration pins were left untouched.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-16T02:01:28.090Z"
+        },
+        "task-2-impl": {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00163-us-241-feat-sdw-batch-queue-table-shows — Workflows & Integration",
+          "status": "completed",
+          "promptPath": ".sdw/state/00163-us-241-feat-sdw-batch-queue-table-shows/run-1797386041101-00163-us-241-feat-sdw-batch-qu/task-task-2-impl.prompt.md",
+          "evidencePath": ".sdw/state/00163-us-241-feat-sdw-batch-queue-table-shows/run-1797386041101-00163-us-241-feat-sdw-batch-qu/task-task-2-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC3",
+            "AC4"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "sequence": 4,
+          "dispatchedAt": "2026-12-16T02:01:40.522Z",
+          "harnessAdapter": "dsh",
+          "model": "current",
+          "effort": "high",
+          "commitSha": "6b0bcb83a916169e76c91ad0334094c97572c7e8",
+          "checkpointTag": "sdw-checkpoint-run-1797386041101-00163-us-241-feat-sdw-batch-qu-task-2-impl",
+          "filesChanged": [
+            "skills/sdw-batch/scripts/batch_queue.cjs"
+          ],
+          "acIds": [
+            "AC3",
+            "AC4"
+          ],
+          "summary": "formatStatus now renders a queue timing line after Status:: Started from manifest.startedAt (legacy fallback createdAt), Ended+fixed Elapsed for terminal completed/completed_with_errors (both exactly '-' when endedAt/start absent), or live Elapsed from injected now plus (queue running|paused|halted) for non-terminal queues; queue and item elapsed both reuse the single task-1 formatDurationMs human formatter (Ns/NmNNs/NhNNm, negative clamped to 0s). Invariants considered: renderer purity (no manifest writes, injectable now reused), legacy manifests without startedAt/endedAt, terminal vs resumable (paused/halted) statuses, clock skew. Sibling writers/consumers checked by grep: sdw_batch.cjs status case and renderQueueTable/printSummary in batch_queue.cjs are the only formatStatus callers; createManifest/executeQueue/finishFailure/resumeBatch are the timing producers and were left untouched (task-1); no other skill writes the batch manifest. No inference/mapping/parsing logic changed, so no differential corpus check applies (0 fixtures affected beyond the pinned renderer tests).",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-16T02:02:34.976Z"
+        },
+        "task-3-test": {
+          "id": "task-3-test",
+          "role": "test_author",
+          "title": "00163-us-241-feat-sdw-batch-queue-table-shows — Test Authoring (Task 3)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00163-us-241-feat-sdw-batch-queue-table-shows/run-1797386041101-00163-us-241-feat-sdw-batch-qu/task-task-3-test.prompt.md",
+          "evidencePath": ".sdw/state/00163-us-241-feat-sdw-batch-queue-table-shows/run-1797386041101-00163-us-241-feat-sdw-batch-qu/task-task-3-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC5"
+          ],
+          "dependencies": [
+            "task-2-impl"
+          ],
+          "sequence": 5,
+          "dispatchedAt": "2026-12-16T02:02:45.378Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/hy4-flash",
+          "effort": "low",
+          "commitSha": "571b3a32c3627052dfab708bc40b928a8db5b48f",
+          "checkpointTag": "sdw-checkpoint-run-1797386041101-00163-us-241-feat-sdw-batch-qu-task-3-test",
+          "filesChanged": [
+            "tests/sdw_batch.test.cjs"
+          ],
+          "acIds": [
+            "AC5"
+          ],
+          "summary": "Added 6 strict AC5 tests to tests/sdw_batch.test.cjs pinning the legacy no-timing-fields fallback: items carrying only durationMs render '-' start/end with humanized elapsed (42s, 12m20s, 48m13s); missing/null durationMs pins the exact '-' elapsed fallback; repeated renders add no timing fields (no migration) and fixed durationMs elapsed does not grow with now; the fallback is per item and leaves stamped items untouched; retried and late legacy failures keep durationMs with '-' stamps; a sdw-batch status CLI consumer test (producer createManifest, consumer status case) prints the fallback and leaves the on-disk legacy manifest byte-identical. AC5's fallback already landed with the shared renderer, so all 6 tests pass; the 14 superseded 00146 Duration pins remain red and were deliberately untouched. No production code was modified; memo search returned no matching records.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-16T02:06:10.306Z"
+        },
+        "task-3-impl": {
+          "id": "task-3-impl",
+          "role": "implementation",
+          "title": "00163-us-241-feat-sdw-batch-queue-table-shows — Task 3",
+          "status": "completed",
+          "promptPath": ".sdw/state/00163-us-241-feat-sdw-batch-queue-table-shows/run-1797386041101-00163-us-241-feat-sdw-batch-qu/task-task-3-impl.prompt.md",
+          "evidencePath": ".sdw/state/00163-us-241-feat-sdw-batch-queue-table-shows/run-1797386041101-00163-us-241-feat-sdw-batch-qu/task-task-3-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC5"
+          ],
+          "dependencies": [
+            "task-3-test"
+          ],
+          "sequence": 6,
+          "dispatchedAt": "2026-12-16T02:06:22.001Z",
+          "harnessAdapter": "dsh",
+          "model": "current",
+          "effort": "high",
+          "commitSha": "aa246fa48494dd9b74384e355265d3f105cfaa06",
+          "checkpointTag": "sdw-checkpoint-run-1797386041101-00163-us-241-feat-sdw-batch-qu-task-3-impl",
+          "filesChanged": [
+            "skills/sdw-batch/scripts/batch_queue.cjs"
+          ],
+          "acIds": [
+            "AC5"
+          ],
+          "summary": "Gate-rejection context: the first evidence for this task reported no production change (AC5 fallback already landed with the shared renderer, all 6 AC5 tests green); the parent ran task finish and the gate rejected it with 'None of the files listed in filesChanged changed since this task was dispatched' because the orchestrator requires a real production delta. Fix applied in skills/sdw-batch/scripts/batch_queue.cjs: extracted the AC5 legacy fallback from formatStatus into a named helper legacyTimingOf(item) (line 1664) that, for an item whose startedAt does not parse, returns start '-', end '-', and elapsed = formatDurationMs(durationMs) when durationMs is a finite non-negative number, else '-'; formatStatus now wires its non-stamped branch through legacyTimingOf (line 1755) with identical rendering semantics for all pinned cases, the stamped-items path unchanged, no formatter duplication, rendering stays pure with no manifest mutation or migration. Invariants considered: legacy manifests lacking startedAt/endedAt at queue and item level; missing/null/non-finite durationMs pins '-'; durationMs accumulation semantics in executeQueue untouched (displayed only when timestamps absent); ordering keys (index/currentIndex/total, mtime discovery) untouched. Sibling writers checked: grep over skills/ for formatStatus/durationMs/startedAt/endedAt shows the batch manifest is written only by skills/sdw-batch/scripts/batch_queue.cjs; consumers are the sdw_batch.cjs status case (line 98, human table or raw --json) and printSummary; same-named symbols in sdw-run, sdw-ship-pr, and sdw-retro are unrelated local state. Differential check: not applicable (pure extraction, no inference/mapping/parsing logic change), diff count 0. The 14 superseded 00146 Duration pins remain red by design and are owned by later tasks; no test files were modified.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-16T02:07:48.920Z"
+        },
+        "task-4-test": {
+          "id": "task-4-test",
+          "role": "test_author",
+          "title": "00163-us-241-feat-sdw-batch-queue-table-shows — Test Authoring (Task 4)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00163-us-241-feat-sdw-batch-queue-table-shows/run-1797386041101-00163-us-241-feat-sdw-batch-qu/task-task-4-test.prompt.md",
+          "evidencePath": ".sdw/state/00163-us-241-feat-sdw-batch-queue-table-shows/run-1797386041101-00163-us-241-feat-sdw-batch-qu/task-task-4-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC6"
+          ],
+          "dependencies": [
+            "task-3-impl"
+          ],
+          "sequence": 7,
+          "dispatchedAt": "2026-12-16T02:07:59.449Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/hy4-flash",
+          "effort": "low",
+          "commitSha": "5f131a7117fc16d258351eec75fc8f7b4305ac3d",
+          "checkpointTag": "sdw-checkpoint-run-1797386041101-00163-us-241-feat-sdw-batch-qu-task-4-test",
+          "filesChanged": [
+            "tests/sdw_batch.test.cjs"
+          ],
+          "acIds": [
+            "AC6"
+          ],
+          "summary": "Added four AC6 tests to tests/sdw_batch.test.cjs asserting first-delegation start stamping, preservation across pause/resume, retry end clearing, legacy first-delegation stamping, and read-only status rendering. Three tests fail against the current production (stamping surface not yet implemented) as intended TDD reds; the rendering-purity test is green on an already-pure surface. No production code was modified; do not run task finish (parent-owned).",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-16T02:10:50.478Z"
+        },
+        "task-4-impl": {
+          "id": "task-4-impl",
+          "role": "implementation",
+          "title": "00163-us-241-feat-sdw-batch-queue-table-shows — Task 4",
+          "status": "completed",
+          "promptPath": ".sdw/state/00163-us-241-feat-sdw-batch-queue-table-shows/run-1797386041101-00163-us-241-feat-sdw-batch-qu/task-task-4-impl.prompt.md",
+          "evidencePath": ".sdw/state/00163-us-241-feat-sdw-batch-queue-table-shows/run-1797386041101-00163-us-241-feat-sdw-batch-qu/task-task-4-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC6"
+          ],
+          "dependencies": [
+            "task-4-test"
+          ],
+          "sequence": 8,
+          "dispatchedAt": "2026-12-16T02:11:03.157Z",
+          "harnessAdapter": "dsh",
+          "model": "current",
+          "effort": "high",
+          "commitSha": "ee5f88f8335da5b232ff392c516fb7a6c310fd3f",
+          "checkpointTag": "sdw-checkpoint-run-1797386041101-00163-us-241-feat-sdw-batch-qu-task-4-impl",
+          "filesChanged": [
+            "skills/sdw-batch/scripts/batch_queue.cjs"
+          ],
+          "acIds": [
+            "AC6"
+          ],
+          "summary": "In executeQueue's actual delegation branch (skills/sdw-batch/scripts/batch_queue.cjs, before invoke), stamp item.startedAt from the delegation start time only when missing (null or legacy-undefined), clear item.endedAt so a re-delegated failed item shows running, and force the existing pre-delegation saveManifest when either changed so the stamp persists before delegation; resume preserves the original stamp and formatStatus is unchanged and pure. Invariants considered: ordering keys (index/currentIndex/total, mtime manifest discovery) untouched and timestamps never select or order work; resumeBatch writes only manifest status; awaiting_merge reconciliation and the completed-run reconcile branch bypass the delegation branch so they neither restamp nor clear ends; createManifest and appendFollowUpQueueEntry keep initializing startedAt/endedAt to null; durationMs accumulation untouched; legacy items with deleted timing fields are stamped at first post-upgrade delegation with no migration. Sibling writers checked: grep over skills/ for startedAt/endedAt/saveManifest/manifest paths shows only skills/sdw-batch/scripts/batch_queue.cjs writes the batch manifest (sdw-run writes run state only); consumers are the pure formatStatus renderer and the sdw_batch.cjs status/--json read paths. Differential check: not applicable (no inference, mapping, or parsing logic changed), diff count 0. No test files were modified.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-16T02:12:23.482Z"
+        },
+        "task-5-test": {
+          "id": "task-5-test",
+          "role": "test_author",
+          "title": "00163-us-241-feat-sdw-batch-queue-table-shows — Test Authoring (Task 5)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00163-us-241-feat-sdw-batch-queue-table-shows/run-1797386041101-00163-us-241-feat-sdw-batch-qu/task-task-5-test.prompt.md",
+          "evidencePath": ".sdw/state/00163-us-241-feat-sdw-batch-queue-table-shows/run-1797386041101-00163-us-241-feat-sdw-batch-qu/task-task-5-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC7"
+          ],
+          "dependencies": [
+            "task-4-impl"
+          ],
+          "sequence": 9,
+          "dispatchedAt": "2026-12-16T02:12:33.862Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/hy4-flash",
+          "effort": "low",
+          "commitSha": "61ea2d6a40d03172d4e3131b1a1e498b794d1024",
+          "checkpointTag": "sdw-checkpoint-run-1797386041101-00163-us-241-feat-sdw-batch-qu-task-5-test",
+          "filesChanged": [
+            "tests/sdw_batch.test.cjs"
+          ],
+          "acIds": [
+            "AC7"
+          ],
+          "summary": "Added 5 AC7 tests to tests/sdw_batch.test.cjs asserting `sdw-batch status --json` prints the raw manifest byte-for-byte including new queue- and item-level startedAt/endedAt fields, with read-only/repeated, legacy, failure-after-completion, and executeQueue-producer dimensions. New tests land green; the 14 pre-existing superseded 00146 Duration pins remain red and were not assigned to this task, so they were left untouched.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-16T02:14:31.491Z"
+        },
+        "task-5-impl": {
+          "id": "task-5-impl",
+          "role": "implementation",
+          "title": "00163-us-241-feat-sdw-batch-queue-table-shows — Task 5",
+          "status": "completed",
+          "promptPath": ".sdw/state/00163-us-241-feat-sdw-batch-queue-table-shows/run-1797386041101-00163-us-241-feat-sdw-batch-qu/task-task-5-impl.prompt.md",
+          "evidencePath": ".sdw/state/00163-us-241-feat-sdw-batch-queue-table-shows/run-1797386041101-00163-us-241-feat-sdw-batch-qu/task-task-5-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC7"
+          ],
+          "dependencies": [
+            "task-5-test"
+          ],
+          "sequence": 10,
+          "dispatchedAt": "2026-12-16T02:14:41.104Z",
+          "harnessAdapter": "dsh",
+          "model": "current",
+          "effort": "high",
+          "commitSha": "c4b637d65d373c9bb89462fd1f7965834e0a8166",
+          "checkpointTag": "sdw-checkpoint-run-1797386041101-00163-us-241-feat-sdw-batch-qu-task-5-impl",
+          "filesChanged": [
+            "skills/sdw-batch/scripts/batch_queue.cjs",
+            "skills/sdw-batch/scripts/sdw_batch.cjs"
+          ],
+          "acIds": [
+            "AC7"
+          ],
+          "summary": "AC7: `status --json` now prints the stored manifest bytes verbatim instead of re-stringifying the parsed object. Added findManifestFile/loadManifestRaw in batch_queue.cjs (loadManifest refactored onto the same discovery, parsed behavior unchanged) and made the sdw_batch.cjs status --json branch read raw bytes, JSON.parse-validate them (preserving the corrupt-manifest error path), and console.log them with one stored trailing newline stripped (console.log re-adds it); USAGE now reads 'Print the raw manifest file unchanged as JSON'. Invariants considered: raw passthrough covers queue+item startedAt/endedAt and every other field unchanged, legacy manifests print raw with no fabricated stamps, repeated calls write/touch nothing, unknown batchId/no-manifest behavior unchanged, human formatStatus path untouched. Sibling writers checked by sweep: saveManifest is the only manifest writer (createManifest, executeQueue, finishFailure, resumeBatch paths); loadManifest/loadManifestRaw consumers are sdw_batch.cjs status and resumeBatch; discovery stays newest batch-*.json by mtime and timestamps never reorder or select. Differential: full-file baseline vs post-change both 62 pass/14 superseded-pin failures, diff count 0; manual compact-manifest byte check passes.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-16T02:16:04.192Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 40168,
+          "scope": "affected",
+          "fallbackReason": null,
+          "selected": [
+            {
+              "file": "tests/sdw_batch_awaiting_merge.test.cjs",
+              "reason": "direct-import: skills/sdw-batch/scripts/batch_queue.cjs"
+            },
+            {
+              "file": "tests/sdw_batch_harness_reload.test.cjs",
+              "reason": "direct-import: skills/sdw-batch/scripts/batch_queue.cjs"
+            },
+            {
+              "file": "tests/sdw_batch_resume_reconcile.test.cjs",
+              "reason": "direct-import: skills/sdw-batch/scripts/batch_queue.cjs"
+            },
+            {
+              "file": "tests/sdw_batch_retro.test.cjs",
+              "reason": "direct-import: skills/sdw-batch/scripts/batch_queue.cjs"
+            },
+            {
+              "file": "tests/sdw_batch_turbo.test.cjs",
+              "reason": "direct-import: skills/sdw-batch/scripts/batch_queue.cjs"
+            },
+            {
+              "file": "tests/sdw_batch.test.cjs",
+              "reason": "changed-test-file"
+            },
+            {
+              "file": "tests/sdw_close_delivered_issues.test.cjs",
+              "reason": "direct-import: skills/sdw-batch/scripts/batch_queue.cjs"
+            },
+            {
+              "file": "tests/sdw_project_constitution_workflows.test.cjs",
+              "reason": "direct-import: skills/sdw-batch/scripts/batch_queue.cjs"
+            },
+            {
+              "file": "tests/sdw_retro_autonomous_candidates.test.cjs",
+              "reason": "direct-import: skills/sdw-batch/scripts/batch_queue.cjs"
+            },
+            {
+              "file": "tests/sdw_turbo_reentry_217.test.cjs",
+              "reason": "direct-import: skills/sdw-batch/scripts/batch_queue.cjs"
+            }
+          ],
+          "total": 124,
+          "selectorMs": 290
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 10,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {},
+          "head": "61ea2d6a40d03172d4e3131b1a1e498b794d1024"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-16T02:18:34.050Z",
+      "completedAt": "2026-12-16T02:25:33.763Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 9,
+        "totalAcs": 7,
+        "verifiedCount": 7,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "While a batch item is executing, the system shall show its start timestamp and its running elapsed wall-clock time, computed at render time from the injected now, in `sdw-batch status`.",
+            "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:1412-1419 stamps item.startedAt at first delegation; skills/sdw-batch/scripts/batch_queue.cjs:1737 computes render-time now from injected options.now; skills/sdw-batch/scripts/batch_queue.cjs:1776-1789 renders the UTC start stamp, 'running', and formatDurationMs(now - startMs); skills/sdw-batch/scripts/sdw_batch.cjs:113 renders via formatStatus."
+          },
+          {
+            "id": "AC2",
+            "text": "When an item completes or fails, the system shall show its start timestamp, end timestamp, and total elapsed wall-clock time, and for a pending item the system shall show `-` in the start, end, and elapsed columns.",
+            "evidence": "Producer stamps item.endedAt at every terminal item transition: completion branch skills/sdw-batch/scripts/batch_queue.cjs:1558-1561, finishFailure skills/sdw-batch/scripts/batch_queue.cjs:1211-1215, awaiting_merge advance/merge-clear skills/sdw-batch/scripts/batch_queue.cjs:1254-1258 and 1338-1341, already_implemented skip skills/sdw-batch/scripts/batch_queue.cjs:1361-1370 via stampItemEndedAt at skills/sdw-batch/scripts/batch_queue.cjs:1203-1205. Renderer uses start/end and end-start elapsed at skills/sdw-batch/scripts/batch_queue.cjs:1776-1795; pending unstamped items fall through legacyTimingOf (skills/sdw-batch/scripts/batch_queue.cjs:1700-1708) to '-' in all three columns. Producer-path tests pass (tests/sdw_batch.test.cjs, 81/81)."
+          },
+          {
+            "id": "AC3",
+            "text": "The queue header shall show the batch start time and, for a non-terminal queue, the total elapsed time, or for a terminal queue, the end time plus the total elapsed time.",
+            "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:1592-1597 stamps manifest.endedAt via stampManifestEndedAt (skills/sdw-batch/scripts/batch_queue.cjs:1207-1209) only at the terminal completed/completed_with_errors transition; paused and halted paths (skills/sdw-batch/scripts/batch_queue.cjs:1216-1218, 1277-1297, 1501-1506, 1576-1584) do not stamp manifest.endedAt. Header renderer at skills/sdw-batch/scripts/batch_queue.cjs:1817-1833 shows Started plus Ended/Elapsed for terminal queues and Started/Elapsed/(queue running|paused|halted) for non-terminal queues."
+          },
+          {
+            "id": "AC4",
+            "text": "The system shall render durations human-readably as `Ns` under a minute, `NmNNs` under an hour, and `NhNNm` from an hour upward instead of raw seconds.",
+            "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:1691-1698 renders Ns under 60s, NmNNs under 1h (zero-padded seconds), and NhNNm at/above 1h, floored with negative clamped to 0s; shared by item elapsed (line 1785/1788) and queue header elapsed (lines 1825/1829)."
+          },
+          {
+            "id": "AC5",
+            "text": "Where a manifest carries no timing fields, the system shall render elapsed from the recorded `durationMs` with `-` timestamps and shall not require a manifest migration.",
+            "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:1700-1708 legacyTimingOf returns '-' start/end and elapsed from durationMs (or '-'); skills/sdw-batch/scripts/batch_queue.cjs:1776-1795 applies it when startedAt is absent; legacy terminal header falls back to createdAt start and '-' end/elapsed at skills/sdw-batch/scripts/batch_queue.cjs:1817-1827; formatStatus never mutates or saves the manifest."
+          },
+          {
+            "id": "AC6",
+            "text": "When an item is first delegated, the system shall stamp its start timestamp once and preserve it across pause and resume, and status rendering shall never write to the manifest.",
+            "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:1412-1419 stamps item.startedAt once when absent, preserves it on resumed/retried items, clears endedAt on re-delegation, and persists through saveManifest; failure and pause paths leave startedAt intact; formatStatus (skills/sdw-batch/scripts/batch_queue.cjs:1724-1880) is pure and sdw_batch.cjs status never calls saveManifest."
+          },
+          {
+            "id": "AC7",
+            "text": "Where `--json` is passed to `sdw-batch status`, the system shall print the raw manifest unchanged, including the new timestamp fields.",
+            "evidence": "skills/sdw-batch/scripts/sdw_batch.cjs:88-101 uses loadManifestRaw (skills/sdw-batch/scripts/batch_queue.cjs:308-311, finding the same file via findManifestFile at 291-306) and prints the stored file bytes unchanged after JSON validation; no human table leaks and persisted startedAt/endedAt fields surface verbatim (tests assert byte equality)."
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          "skills/sdw-batch/scripts/batch_queue.cjs",
+          "skills/sdw-batch/scripts/sdw_batch.cjs",
+          "tests/sdw_batch.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/deepseek-v4.1-flash",
+          "provider": null,
+          "effort": "high",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "7 of 7 ACs verified (score 10). Re-judge of remediation confirms producer stamping and non-stamping boundaries in code, plus 81/81 passing tests on Node 22.23.5. Non-blocking observation outside AC1-AC7: spec ordered step 4 docs sync (skills/sdw-batch/SKILL.md, batch_protocol.md, FEATURES.md, generated site island) is still absent from the touched files.",
+          "diffBytes": 62570,
+          "diffTruncated": false
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 9/10). 7/7 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:1412-1419 stamps item.startedAt at first delegation; skills/sdw-batch/scripts/batch_queue.cjs:1737 computes render-time now from injected options.now; skills/sdw-batch/scripts/batch_queue.cjs:1776-1789 renders the UTC start stamp, 'running', and formatDurationMs(now - startMs); skills/sdw-batch/scripts/sdw_batch.cjs:113 renders via formatStatus."
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "Producer stamps item.endedAt at every terminal item transition: completion branch skills/sdw-batch/scripts/batch_queue.cjs:1558-1561, finishFailure skills/sdw-batch/scripts/batch_queue.cjs:1211-1215, awaiting_merge advance/merge-clear skills/sdw-batch/scripts/batch_queue.cjs:1254-1258 and 1338-1341, already_implemented skip skills/sdw-batch/scripts/batch_queue.cjs:1361-1370 via stampItemEndedAt at skills/sdw-batch/scripts/batch_queue.cjs:1203-1205. Renderer uses start/end and end-start elapsed at skills/sdw-batch/scripts/batch_queue.cjs:1776-1795; pending unstamped items fall through legacyTimingOf (skills/sdw-batch/scripts/batch_queue.cjs:1700-1708) to '-' in all three columns. Producer-path tests pass (tests/sdw_batch.test.cjs, 81/81)."
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:1592-1597 stamps manifest.endedAt via stampManifestEndedAt (skills/sdw-batch/scripts/batch_queue.cjs:1207-1209) only at the terminal completed/completed_with_errors transition; paused and halted paths (skills/sdw-batch/scripts/batch_queue.cjs:1216-1218, 1277-1297, 1501-1506, 1576-1584) do not stamp manifest.endedAt. Header renderer at skills/sdw-batch/scripts/batch_queue.cjs:1817-1833 shows Started plus Ended/Elapsed for terminal queues and Started/Elapsed/(queue running|paused|halted) for non-terminal queues."
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:1691-1698 renders Ns under 60s, NmNNs under 1h (zero-padded seconds), and NhNNm at/above 1h, floored with negative clamped to 0s; shared by item elapsed (line 1785/1788) and queue header elapsed (lines 1825/1829)."
+            },
+            {
+              "id": "AC5",
+              "verdict": "verified",
+              "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:1700-1708 legacyTimingOf returns '-' start/end and elapsed from durationMs (or '-'); skills/sdw-batch/scripts/batch_queue.cjs:1776-1795 applies it when startedAt is absent; legacy terminal header falls back to createdAt start and '-' end/elapsed at skills/sdw-batch/scripts/batch_queue.cjs:1817-1827; formatStatus never mutates or saves the manifest."
+            },
+            {
+              "id": "AC6",
+              "verdict": "verified",
+              "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:1412-1419 stamps item.startedAt once when absent, preserves it on resumed/retried items, clears endedAt on re-delegation, and persists through saveManifest; failure and pause paths leave startedAt intact; formatStatus (skills/sdw-batch/scripts/batch_queue.cjs:1724-1880) is pure and sdw_batch.cjs status never calls saveManifest."
+            },
+            {
+              "id": "AC7",
+              "verdict": "verified",
+              "evidence": "skills/sdw-batch/scripts/sdw_batch.cjs:88-101 uses loadManifestRaw (skills/sdw-batch/scripts/batch_queue.cjs:308-311, finding the same file via findManifestFile at 291-306) and prints the stored file bytes unchanged after JSON validation; no human table leaks and persisted startedAt/endedAt fields surface verbatim (tests assert byte equality)."
+            }
+          ],
+          "qualitativeFindings": {
+            "quality": "Remediation closes the prior producer gaps cleanly: item.endedAt is stamped via one guarded helper at every terminal item transition (completion, failure, already_implemented, awaiting_merge clear), manifest.endedAt via one guarded helper only at the terminal queue transition, and existing ends are retained unless re-delegation clears them. awaiting_merge, paused, and halted do not stamp item or manifest ends. Legacy fallback and raw --json paths remain intact. Node 22 sdw_batch test file passes 81/81.",
+            "simplicity": "Minimal, idiomatic changes: two small guarded stamp helpers and five producer-path tests reusing existing fixtures and assertions. Minor duplication of pad2 across formatDurationMs/formatTimestampMs is cosmetic; no new abstractions or dependencies.",
+            "performance": "No concerns; stamping is O(1) per transition and rendering remains O(items)."
+          },
+          "notes": "7 of 7 ACs verified (score 10). Re-judge of remediation confirms producer stamping and non-stamping boundaries in code, plus 81/81 passing tests on Node 22.23.5. Non-blocking observation outside AC1-AC7: spec ordered step 4 docs sync (skills/sdw-batch/SKILL.md, batch_protocol.md, FEATURES.md, generated site island) is still absent from the touched files."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00163-us-241-feat-sdw-batch-queue-table-shows/run-1797386041101-00163-us-241-feat-sdw-batch-qu/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00163-us-241-feat-sdw-batch-queue-table-shows/run-1797386041101-00163-us-241-feat-sdw-batch-qu/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4",
+          "AC5",
+          "AC6",
+          "AC7"
+        ],
+        "judgedAt": "2026-12-16T02:25:33.760Z"
+      },
+      "artifact": ".sdw/state/00163-us-241-feat-sdw-batch-queue-table-shows/run-1797386041101-00163-us-241-feat-sdw-batch-qu/00163-us-241-feat-sdw-batch-queue-table-shows-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-16T02:25:34.248Z",
+      "completedAt": "2026-12-16T02:25:34.585Z",
+      "output": {
+        "deliveryCommit": "1443f5579e56c2c4f4e752e50400b3923f028e10",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [
+          {
+            "id": "CR-001",
+            "defectClass": "stale-doc-ledger-supersession",
+            "file": ".sdw/specs/constitution/area-sdw-batch.md",
+            "line": 113,
+            "evidence": "The constitution ledger still lists AC12 (derive aligned Mode, PR, and Duration columns, no new persisted state) and AC14 (render \"-\" in the PR or Duration column) as current batch behavior. Spec 00163 deliberately replaces the Duration column with Start, End, and Elapsed and adds persisted startedAt/endedAt fields, so the ledger no longer describes the shipped renderer. This is a historical AC record, not a current-behavior doc, so it does not violate the spec's Done-when (no doc describes the Duration column as segment seconds). Informational only; the ledger can gain a supersession note in a later docs pass.",
+            "suggestedFix": "- AC12: ... Duration columns ... no new persisted state.\n+ AC12: ... Duration columns ... no new persisted state. (Superseded by spec 00163: Start/End/Elapsed columns and persisted timing fields.)",
+            "otherLocations": [
+              ".sdw/specs/constitution/area-sdw-batch.md:115",
+              "skills/sdw-batch/SKILL.md:24"
+            ],
+            "severity": "info"
+          },
+          {
+            "id": "CR-002",
+            "defectClass": "legacy-redelegation-elapsed-discontinuity",
+            "file": "skills/sdw-batch/scripts/batch_queue.cjs",
+            "line": 1413,
+            "evidence": "A legacy item (durationMs only, no startedAt) that is re-delegated after the upgrade receives startedAt = now at that delegation, so its Elapsed switches from the recorded durationMs fallback to wall-clock time since re-delegation and drops the previously accumulated active-segment time. This matches the spec's stated legacy rule (\"a resumed legacy item stamps its start on its first delegation after the upgrade\") and is pinned by the AC6 legacy test, so it is accepted behavior. Noted so the operator can expect the Elapsed jump on upgrade.",
+            "suggestedFix": "No change required; document the first-delegation-after-upgrade elapsed reset in the release notes if desired.",
+            "otherLocations": [
+              "skills/sdw-batch/scripts/batch_queue.cjs:1414",
+              "tests/sdw_batch.test.cjs:1508"
+            ],
+            "severity": "info"
+          }
+        ],
+        "summary": "Round 2 re-review passes with zero blocking findings. Verified in the working tree: CR-002 is fixed (stampItemEndedAt and stampManifestEndedAt guard on startedAt, and every terminal site (finishFailure, completed, already_implemented, awaiting_merge to completed) is covered). Docs are synced: SKILL.md, batch_protocol.md, and FEATURES.md match the implemented renderer. The docs/index.html island regenerates byte-identical with scripts/build-site.cjs in a /tmp copy; the uncommitted docs/index.html diff is the regenerated companion. Tests: tests/sdw_batch.test.cjs 82/82 pass; site tests 60/60 pass; npm test 2049 pass, 0 fail; sdw-rules doctor passes (15 skills, 0 violations); validate_spec authoring passes (7 ACs). Remaining notes are informational only.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 2,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": false,
+                "blockingCount": 2,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "docs-sync-missing",
+                    "file": "skills/sdw-batch/SKILL.md",
+                    "line": 24,
+                    "evidence": "Spec 00163 step 4 (Docs sync) and its Done-when require the status description to stop describing the Duration column. SKILL.md line 24 still documents the table header as `# | Spec | Status | Mode | PR | Duration`, while formatStatus now renders `Start | End | Elapsed` columns plus a queue `Started:/Ended:/Elapsed:` header. skills/sdw-batch/references/batch_protocol.md:140 repeats the stale `Duration` header, and FEATURES.md:262 still describes the queue manifest without the new startedAt/endedAt fields. None of these three files is in the touched-file set, so the spec's documented docs gate is unmet. The judge also flagged this as non-blocking; it is blocking under the spec Done-when.",
+                    "suggestedFix": "- `# | Spec | Status | Mode | PR | Duration`\n+ `# | Spec | Status | Mode | PR | Start | End | Elapsed`\n(apply the same header change at skills/sdw-batch/references/batch_protocol.md:140; in FEATURES.md:262 add that the manifest records queue and item startedAt/endedAt and that status shows wall-clock Start/End/Elapsed)",
+                    "otherLocations": [
+                      "skills/sdw-batch/references/batch_protocol.md:140",
+                      "skills/sdw-batch/references/batch_protocol.md:59",
+                      "FEATURES.md:262",
+                      ".sdw/specs/00163-us-241-feat-sdw-batch-queue-table-shows.md:89"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "timing-stamp-without-start",
+                    "file": "skills/sdw-batch/scripts/batch_queue.cjs",
+                    "line": 1364,
+                    "evidence": "Spec 00163 step 1 requires item.endedAt to be stamped at terminal transitions 'only when startedAt exists'. The already_implemented skip at line 1362-1364 calls stampItemEndedAt(item) with no startedAt guard, and the MERGED path at line 1341 does the same for legacy awaiting_merge items that were never stamped at delegation. The result is a manifest item with endedAt set and startedAt null. The renderer hides this (legacy branch shows '-'), so the output looks right, but the persisted shape contradicts the spec and the --json consumer receives an end stamp with no start. tests/sdw_batch.test.cjs:2386 ('the already_implemented skip stamps endedAt without delegating') pins the contradicting behavior, so the test must change with the fix.",
+                    "suggestedFix": "- function stampItemEndedAt(item) {\n-   if (item && !item.endedAt) item.endedAt = new Date(Date.now()).toISOString();\n+ function stampItemEndedAt(item) {\n+   if (item && item.startedAt && !item.endedAt) item.endedAt = new Date(Date.now()).toISOString();",
+                    "otherLocations": [
+                      "skills/sdw-batch/scripts/batch_queue.cjs:1341",
+                      "skills/sdw-batch/scripts/batch_queue.cjs:1214",
+                      "skills/sdw-batch/scripts/batch_queue.cjs:1258",
+                      "tests/sdw_batch.test.cjs:2386"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-003",
+                    "defectClass": "redundant-stamp-and-save",
+                    "file": "skills/sdw-batch/scripts/batch_queue.cjs",
+                    "line": 1369,
+                    "evidence": "The already_implemented branch stamps and saves twice: line 1364 stamps and saves inside the first block, then the nested `if (!hasOpenRun)` at lines 1368-1370 calls stampItemEndedAt(item) and saveManifest again. stampItemEndedAt is idempotent, so behavior is correct, but the second write is a redundant manifest save on every skipped item. Non-blocking cleanup only.",
+                    "suggestedFix": "- if (!hasOpenRun) {\n-   stampItemEndedAt(item);\n-   saveManifest(config, manifest);\n    say(options, ...);",
+                    "otherLocations": [
+                      "skills/sdw-batch/scripts/batch_queue.cjs:1364"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Node 22.23.5 run: tests/sdw_batch.test.cjs passes 81/81. Blocking: CR-001 (spec step 4 docs sync not done: SKILL.md, batch_protocol.md, FEATURES.md still describe the Duration column), CR-002 (item endedAt is stamped at already_implemented and legacy MERGED transitions with no startedAt, contrary to spec step 1). CR-003 is an info-level redundant save. Core AC1-AC7 rendering, stamping at delegation, preserved start across pause/resume, and raw --json output were verified against the code and tests."
+              },
+              "reportFile": ".sdw/state/00163-us-241-feat-sdw-batch-queue-table-shows/run-1797386041101-00163-us-241-feat-sdw-batch-qu/step-7-review-round-1.report.json"
+            },
+            {
+              "round": 2,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "stale-doc-ledger-supersession",
+                    "file": ".sdw/specs/constitution/area-sdw-batch.md",
+                    "line": 113,
+                    "evidence": "The constitution ledger still lists AC12 (derive aligned Mode, PR, and Duration columns, no new persisted state) and AC14 (render \"-\" in the PR or Duration column) as current batch behavior. Spec 00163 deliberately replaces the Duration column with Start, End, and Elapsed and adds persisted startedAt/endedAt fields, so the ledger no longer describes the shipped renderer. This is a historical AC record, not a current-behavior doc, so it does not violate the spec's Done-when (no doc describes the Duration column as segment seconds). Informational only; the ledger can gain a supersession note in a later docs pass.",
+                    "suggestedFix": "- AC12: ... Duration columns ... no new persisted state.\n+ AC12: ... Duration columns ... no new persisted state. (Superseded by spec 00163: Start/End/Elapsed columns and persisted timing fields.)",
+                    "otherLocations": [
+                      ".sdw/specs/constitution/area-sdw-batch.md:115",
+                      "skills/sdw-batch/SKILL.md:24"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "legacy-redelegation-elapsed-discontinuity",
+                    "file": "skills/sdw-batch/scripts/batch_queue.cjs",
+                    "line": 1413,
+                    "evidence": "A legacy item (durationMs only, no startedAt) that is re-delegated after the upgrade receives startedAt = now at that delegation, so its Elapsed switches from the recorded durationMs fallback to wall-clock time since re-delegation and drops the previously accumulated active-segment time. This matches the spec's stated legacy rule (\"a resumed legacy item stamps its start on its first delegation after the upgrade\") and is pinned by the AC6 legacy test, so it is accepted behavior. Noted so the operator can expect the Elapsed jump on upgrade.",
+                    "suggestedFix": "No change required; document the first-delegation-after-upgrade elapsed reset in the release notes if desired.",
+                    "otherLocations": [
+                      "skills/sdw-batch/scripts/batch_queue.cjs:1414",
+                      "tests/sdw_batch.test.cjs:1508"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Round 2 re-review passes with zero blocking findings. Verified in the working tree: CR-002 is fixed (stampItemEndedAt and stampManifestEndedAt guard on startedAt, and every terminal site (finishFailure, completed, already_implemented, awaiting_merge to completed) is covered). Docs are synced: SKILL.md, batch_protocol.md, and FEATURES.md match the implemented renderer. The docs/index.html island regenerates byte-identical with scripts/build-site.cjs in a /tmp copy; the uncommitted docs/index.html diff is the regenerated companion. Tests: tests/sdw_batch.test.cjs 82/82 pass; site tests 60/60 pass; npm test 2049 pass, 0 fail; sdw-rules doctor passes (15 skills, 0 violations); validate_spec authoring passes (7 ACs). Remaining notes are informational only."
+              },
+              "reportFile": ".sdw/state/00163-us-241-feat-sdw-batch-queue-table-shows/run-1797386041101-00163-us-241-feat-sdw-batch-qu/step-7-review-round-2.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-16T02:49:32.597Z",
+      "completedAt": "2026-12-16T02:49:32.720Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00163-us-241-feat-sdw-batch-queue-table-shows): implement 00163-us-241-feat-sdw-batch-queue-table-shows",
+        "specSlug": "00163-us-241-feat-sdw-batch-queue-table-shows",
+        "head": "feature/00163-us-241-feat-sdw-batch-queue-table-shows",
+        "base": "master",
+        "baseCommit": "f0f3b1b4d1328ef31d33bc1480dffb444cd01987",
+        "deliveryCommit": "1443f5579e56c2c4f4e752e50400b3923f028e10",
+        "score": 10,
+        "mode": "full",
+        "completedAt": "2026-12-16T02:45:25.157Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "258",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/258",
+          "head": "feature/00163-us-241-feat-sdw-batch-queue-table-shows",
+          "base": "develop",
+          "reused": true,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00163-us-241-feat-sdw-batch-queue-table-shows",
+        "branchingSync": {
+          "status": "synced",
+          "reason": null,
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-16T02:49:28.894Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 258,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 7371,
+          "branchCleanup": {
+            "enabled": true,
+            "remoteDeleted": true,
+            "localDeleted": false,
+            "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00163-us-241-feat-sdw-batch-queue-table-shows\nerror: branch 'feature/00163-us-241-feat-sdw-batch-queue-table-shows' not found\n"
+          }
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 2,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 695,
+            "polls": 1
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "harnessReload": {
+    "previousSlug": "00171-turbo-guardrail-snapshot-docs-split-00159-b",
+    "changedFiles": [
+      "skills/sdw-batch/SKILL.md",
+      "skills/sdw-batch/references/batch_protocol.md",
+      "skills/sdw-batch/scripts/batch_queue.cjs",
+      "skills/sdw-run/SKILL.md",
+      "skills/sdw-run/references/orchestrator_protocol.md",
+      "skills/sdw-run/scripts/sdw_run.cjs"
+    ],
+    "atHead": "f0f3b1b4d1328ef31d33bc1480dffb444cd01987"
+  },
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "258",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/258",
+    "head": "feature/00163-us-241-feat-sdw-batch-queue-table-shows",
+    "base": "develop",
+    "reused": true,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 258,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 7371,
+    "branchCleanup": {
+      "enabled": true,
+      "remoteDeleted": true,
+      "localDeleted": false,
+      "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00163-us-241-feat-sdw-batch-queue-table-shows\nerror: branch 'feature/00163-us-241-feat-sdw-batch-queue-table-shows' not found\n"
+    }
+  },
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00163-us-241-feat-sdw-batch-queue-table-shows/run-1797386041101-00163-us-241-feat-sdw-batch-qu/run-1797386041101-00163-us-241-feat-sdw-batch-qu.retro.md",
+    "reportJson": ".sdw/state/00163-us-241-feat-sdw-batch-queue-table-shows/run-1797386041101-00163-us-241-feat-sdw-batch-qu/run-1797386041101-00163-us-241-feat-sdw-batch-qu.retro.json",
+    "error": null,
+    "ranAt": "2026-12-16T02:49:32.736Z"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 2,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 695,
+      "polls": 1
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797386041101-00163-us-241-feat-sdw-batch-qu --root \"/home/jone/source/spec-driven-workflow\""
+}

@@ -1,0 +1,22 @@
+{
+  "passed": false,
+  "blockingCount": 1,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "evidence-gate-regression",
+      "file": "skills/sdw-run/scripts/sdw_run.cjs",
+      "line": 3289,
+      "evidence": "dispatchNextTask now persists the inferred taskRole on the run-state task record (sdw_run.cjs:3289, `role: taskRole`). For the default non-segregated planner output (bare `task-1`/`task-2` with no role, dag_planner.cjs:360,377) the new inference at sdw_run.cjs:3280 yields 'implementation'. cmdTaskFinish reads that record role as `taskRole` (sdw_run.cjs:3615-3616) and passes it to evidence validation, where `taskRole === 'implementation'` rejects every filesChanged path matching the default test patterns `['tests/**', '**/*.test.*', '**/*.spec.*']` (evidence_validator.cjs:157-159). Reproduced against HEAD with a default `.sdw/config.json` (only specsDir/stateDir): dispatch `task-1`, worker edits `app.cjs` and adds `tests/new.test.cjs`, `task finish` exits 1 with `Rejecting task: implementation worker modified test file tests/new.test.cjs`. The identical scenario at the pre-spec base commit (`3071bdb`) exits 0 and accepts the task, so this is a regression introduced by this spec, not pre-existing behavior. Non-segregated runs are the default configuration (enableTestingFeatures false), so a worker that touches a test file now fails the Step 4 evidence gate that previously accepted it.",
+      "suggestedFix": "   tasks[ready.id] = {\n     ...previous,\n     id: ready.id,\n-    role: taskRole,\n+    // Persist only the planner-declared role: `task finish` feeds this value into\n+    // evidence validation, where 'implementation' rejects every test-file edit.\n+    role: ready.role,",
+      "otherLocations": [
+        "skills/sdw-run/scripts/sdw_run.cjs:3280",
+        "skills/sdw-run/scripts/sdw_run.cjs:3615",
+        "skills/sdw-run/scripts/sdw_run.cjs:3916",
+        "skills/sdw-run/scripts/evidence_validator.cjs:157"
+      ],
+      "severity": "warning"
+    }
+  ],
+  "summary": "Round-2 verification: all six round-1 findings are addressed (legacy-to-current rewrite removed, single followUpRootFlag shared from harness_adapters, protocol/GLOSSARY sync, anchored Model:/Effort: header assertions, resume prefers persisted model/effort, role inference narrowed). AC1-AC7 hold under the new tests; `node --test` on both new suites is 23/23 green, full `npm test` is 835 pass / 1 skipped / 0 fail, `validate_spec.cjs --mode=authoring` PASS and `sdw_rules.cjs doctor` PASS. One blocking regression remains: persisting the newly inferred 'implementation' role on the task record changes Step 4 evidence validation for the default non-segregated planner tasks, rejecting test-file changes that the pre-spec build accepted (reproduced on HEAD vs base 3071bdb). Minimal fix: persist `role: ready.role` on the task record and keep the inferred `taskRole` for envelope/brief formatting only; tested locally, the patch keeps all 23 spec tests green and makes the finish repro exit 0. Non-blocking observation: the role-inference expression is now duplicated at sdw_run.cjs:3280 and inline at 3916 while 1773/1838/3615 keep the two-branch form; and AC2's test asserts the in-memory record rather than a reloaded run-state file."
+}

@@ -1,0 +1,44 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3"],
+  "filesChanged": [
+    "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+    "skills/sdw-spec/scripts/providers/github.cjs"
+  ],
+  "exactFileWaivers": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "TDD baseline: 00193 AC1/AC2/AC3 + legacy + sequence",
+      "status": "failed",
+      "command": "node --test --test-name-pattern='00193' tests/sdw_ship_pr.test.cjs (Node 22, NODE_TEST_CONTEXT unset)",
+      "result": "exit 1; 5 tests, 2 pass (AC2, legacy), 3 fail (AC1, AC3, sequence) against baseline - expected TDD red"
+    },
+    {
+      "name": "Post-fix focused 00193 observation tests",
+      "status": "passed",
+      "command": "node --test --test-name-pattern='00193' tests/sdw_ship_pr.test.cjs (Node 22, NODE_TEST_CONTEXT unset)",
+      "result": "exit 0; 5 tests, 5 pass, 0 fail"
+    },
+    {
+      "name": "Regression suites for both changed files",
+      "status": "passed",
+      "command": "node --test tests/sdw_ship_pr.test.cjs tests/sdw_ship_pr_merge_settle.test.cjs tests/sdw_scm_provider.test.cjs (Node 22, NODE_TEST_CONTEXT unset)",
+      "result": "exit 0; 148 tests, 148 pass, 0 fail"
+    },
+    {
+      "name": "Differential corpus check of GitHub merged-row mapping",
+      "status": "passed",
+      "command": "node /tmp/opencode/diff-mapping-check.cjs (Node 22; 6 merged/open/closed/multi-row fixtures)",
+      "result": "exit 0; differential diff count = 0 non-headRefOid field changes; legacy rows map headRefOid=null"
+    },
+    {
+      "name": "Syntax check of changed production files",
+      "status": "passed",
+      "command": "node --check skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs && node --check skills/sdw-spec/scripts/providers/github.cjs (Node 22)",
+      "result": "exit 0; SYNTAX OK"
+    }
+  ],
+  "summary": "Added active-over-merged precedence plus a head-commit guard to the sdw-ship-pr observation block and passed headRefOid through GitHub findMergedPullRequest, satisfying AC1/AC2/AC3. Invariants considered: active state outranks merged state; a merged row only reports delivered while its head oid equals current HEAD; rows without headRefOid keep the spec 00180 early exit; failed active/merged/HEAD reads fall through to the fail-closed pre-PR gates; CLOSED and no-PR paths unchanged. Sibling writers checked: this observation block is the only producer combining active and merged reads, createPullRequest reuse and ADO/base adapters were left unchanged (ADO head oid and latest-merged selection are out of scope / owned by other tasks); differential corpus diff count = 0 across 6 in-repo-shaped PR rows, with 148 focused regression tests passing."
+}

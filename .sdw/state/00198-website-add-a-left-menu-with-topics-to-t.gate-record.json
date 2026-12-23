@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "gate": "test",
+  "status": "passed",
+  "runId": "run-1797916306323-00198-website-add-a-left-menu-",
+  "specSlug": "00198-website-add-a-left-menu-with-topics-to-t",
+  "treeHash": "7502b1114733578588a10603777f4c5d2ff73067883aa87d84573c30238d9167",
+  "head": "d8e1c9be63c8837bf35441bd090f91303e52e992",
+  "generatedAt": "2026-12-22T05:30:02.625Z",
+  "evidence": {
+    "scope": "affected",
+    "fallbackReason": null,
+    "selected": [
+      {
+        "file": "tests/sdw_site.test.cjs",
+        "reason": "changed-test-file"
+      }
+    ],
+    "total": 167,
+    "durationMs": 2568,
+    "selectorMs": 219
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "passed": false,
+  "blockingCount": 1,
+  "findings": [
+    {
+      "id": "CR-005",
+      "defectClass": "review-fix-path-read-failure-fail-open",
+      "file": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+      "line": 2168,
+      "evidence": "resolveReviewFixTestCommand() wraps listChangedPaths(executor) in try/catch (lines 2167-2174) expecting path-read failures to produce fallbackReason selector-error, but listChangedPaths() (lines 446-453) catches executor errors and returns an empty Set. A faulty `git status --porcelain -z -uall` therefore yields changed=[], selectAffectedTests({changed: []}) returns {mode:'affected', selected:[], fallbackReason:null}, and the gate runs the affected command with an empty {files} list instead of the full suite. Exact reproduction probe: temp git repo with src/alpha.cjs and tests/{alpha,beta,gamma}.test.cjs; runShipPr with config {runAllTests:true, enableTestingFeatures:true, testScope:'affected', affectedTestCommand:'node affected_check.cjs {files}', testCommand:'npm test'} and fake executor that throws on `git status --porcelain`, reports failing CI check, and applies reviewFixCommand. Observed executed test commands [\"npm test\",\"node affected_check.cjs \"] and report.reviewConvergence.testSelection = {scope:'affected', fallbackReason:null, selected:[], total:3, selectorMs:42, durationMs:0, command:'node affected_check.cjs '}. This violates AC2 and its negative scenario: selector/path-read failure (faulty git state) must run the full suite with fallbackReason 'selector-error', and must never pass/execute affected mode on an empty selection. Round-1 CR-002 selector-load exact repro is inverted (Module._load failure now runs npm test with selector-error), but this sibling shape from CR-002 remains fail-open.",
+      "suggestedFix": "- function listChangedPaths(executor) {\n-   let out = '';\n-   try {\n-     out = String(executor('git status --porcelain -z -uall') || '');\n-   } catch (e) {\n-     return new Set();\n-   }\n-   return new Set(parsePorcelain(out).map(entry => entry.path));\n- }\n+ function listChangedPaths(executor, options = {}) {\n+   let out = '';\n+   try {\n+     out = String(executor('git status --porcelain -z -uall') || '');\n+   } catch (e) {\n+     if (options.throwOnError) throw e;\n+     return new Set();\n+   }\n+   return new Set(parsePorcelain(out).map(entry => entry.path));\n+ }\n...\n-             const afterSet = listChangedPaths(executor);\n+             const afterSet = listChangedPaths(executor, { throwOnError: true });",
+      "otherLocations": [
+        "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:446",
+        "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:2167",
+        "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:2377",
+        "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:2459"
+      ],
+      "severity": "warning"
+    }
+  ],
+  "summary": "Blocked: 1 blocking finding (warning). Round-1 CR-001..CR-004 exact reproductions inverted except a remaining sibling of CR-002. Per-CR verdicts: CR-001 FIXED (committed delta visible via baseCommit and persisted-run-state load; Step 4 ran tests/alpha.test.cjs only, fallbackReason null, full suite not run; targeted test passes). CR-002 PARTIAL (selector-load failure now fails closed to npm test with fallbackReason selector-error; faulty-git-state/listChangedPaths failure still runs affected command with empty {files} and fallbackReason null -> CR-005). CR-003 FIXED (report.reviewConvergence.testSelection records scope, fallbackReason, selected[{file,reason}], total, selectorMs, durationMs, command on affected path). CR-004 FIXED (state reaches evaluatePromotedResult; fullTests:true runs full suite with fallbackReason full-mode; no override still runs affected selection; broad delta runs full with selection-too-broad). Clean areas rechecked: broad fallback works at Step 4, ship review-fix, and sandbox; exactly-once Step 8 internal and delegated tests pass (marker count 1 each); AC5 config validation tests pass and `sdw-config check` exits 0; spec validator and `sdw-rules doctor` pass. Probes: 7 independent probes (CR-001 inverted pass, CR-002 selector-load pass, CR-002 sibling fail reproduced -> CR-005, CR-003 manifest pass, CR-004 fullTests/no-override/broad pass); targeted tests 4/4 round-1 suite and 45/45 spec suites pass under Node 22."
+}

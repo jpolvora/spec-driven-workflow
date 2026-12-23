@@ -1,0 +1,83 @@
+{
+  "passed": false,
+  "blockingCount": 4,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "out-of-scope-resolution-change",
+      "file": "skills/sdw-run/scripts/harness_adapters.cjs",
+      "line": 93,
+      "evidence": "resolveDispatchModel rewrites a legacy-resolved model to 'current' when options.config.raw omits harness.subagent.defaultModel. Spec 00094 says resolution is unchanged and only presentation/persistence is in scope (Out of Scope row: 'Changing llmConfig values, roles, or resolution precedence ... this spec only surfaces and persists their results'; Notes: harness_adapters.cjs is in scope 'only if a shared brief-formatting helper is needed'). Behavior before: a config without the legacy key inherited the merged DEFAULT_CONFIG value 'flash' and dispatched a concrete model flag. After: the same config dispatches with no model flag (host default). The rewrite is also config-shape dependent: the canonical .sdw/config.json template writes \"defaultModel\": \"flash\" (.sdw/config.json:112), so template users still see 'flash' while key-omitting configs see 'current'. Effort is not rewritten, so a key-omitting config now prints Model: current with the scaffold Effort: low. The new test 'AC3: subagentBrief for the \"current\" sentinel' (tests/sdw_run_dispatch_envelope_visibility.test.cjs:241-250) only passes because of this unrequested resolution change.",
+      "suggestedFix": "-          if (res.source === 'legacy'\n-              && (llmRole === 'implement' || llmRole === 'test')\n-              && resolvedModel\n-              && options.config && options.config.raw\n-              && !(options.config.raw.harness && options.config.raw.harness.subagent && options.config.raw.harness.subagent.defaultModel)) {\n-            resolvedModel = 'current';\n-          }\n+          // Spec 00094: resolution is unchanged; only surface/persist res.model/res.effort\n// and, in tests/sdw_run_dispatch_envelope_visibility.test.cjs:241, drive the sentinel\n// case through an explicit setting instead of the merged default:\n//   config: { harness: { adapter: 'generic' }, llmConfig: { implement: 'current' } }",
+      "otherLocations": [
+        "tests/sdw_run_dispatch_envelope_visibility.test.cjs:241",
+        ".sdw/config.json:112"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "duplicated-sandbox-root-helper",
+      "file": "skills/sdw-run/scripts/review_evaluator.cjs",
+      "line": 23,
+      "evidence": "The diff adds a second and third copy of followUpRootFlag (review_evaluator.cjs:23-29 and score_evaluator.cjs:26-32) alongside the existing helper at sdw_run.cjs:312-318. Spec 00094 Notes explicitly require: 'Reuse the existing followUpRootFlag / sandbox-marker detection instead of adding a second root-resolution path.' The copies already drift: the sdw_run version emits normalizePath(root) verbatim while both evaluator copies emit normalizePath(path.resolve(root)). Three copies of the same six-line sandbox condition must now be kept in sync.",
+      "suggestedFix": "Move the single helper into skills/sdw-run/scripts/sandbox.cjs (which already owns readMarker):\n+function rootFlag(root) {\n+  try {\n+    return root && readMarker(root) ? ` --root \"${normalizePath(path.resolve(root))}\"` : '';\n+  } catch (_) {\n+    return '';\n+  }\n+}\n+module.exports = { ...existing, rootFlag };\n// sdw_run.cjs: function followUpRootFlag(root) { return sandbox.rootFlag(root); }\n// score_evaluator.cjs / review_evaluator.cjs: use sandbox.rootFlag(targetRoot); delete the local copies.",
+      "otherLocations": [
+        "skills/sdw-run/scripts/score_evaluator.cjs:26",
+        "skills/sdw-run/scripts/sdw_run.cjs:312"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "documentation-drift",
+      "file": "skills/sdw-run/references/orchestrator_protocol.md",
+      "line": 297,
+      "evidence": "The sandbox contract still reads: 'dispatch envelopes and task prompts print absolute sandbox paths ... and `task finish` / `resume` commands carry `--root <clonePath>`.' After this spec, judge (`score submit`), reviewer (`review submit`), and fixer (`review fix-finish`) follow-ups also carry `--root`, which is the core AC5 behavior. The spec lists orchestrator_protocol.md in Files in scope ('where it describes dispatch envelopes'), and repository AGENTS.md section 7 requires keeping instructions/references current. The envelope glossary entry also enumerates printed-record fields and still omits the now-visible harness/model/effort surface.",
+      "suggestedFix": "- **Paths:** dispatch envelopes and task prompts print absolute sandbox paths, the working directory is the clone root, and `task finish` / `resume` commands carry `--root <clonePath>`.\n+ **Paths:** dispatch envelopes and task prompts print absolute sandbox paths, the working directory is the clone root, and every follow-up command (`task finish`, `resume`, `score submit`, `review submit`, `review fix-finish`) carries `--root <clonePath>`.",
+      "otherLocations": [
+        "GLOSSARY.md:48",
+        "skills/sdw-run/references/orchestrator_protocol.md:154"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-004",
+      "defectClass": "acceptance-test-coverage-gap",
+      "file": "tests/sdw_run_dispatch_envelope_visibility.test.cjs",
+      "line": 188,
+      "evidence": "AC8 requires the suites to cover printed model/effort visibility, but the AC1 effort assertion can pass without the new 'Effort:' header: lines.find(line => /(effort|variant)/i.test(line) && /\\bhigh\\b/.test(line)) also matches the subagentBrief line ('... Use model \"impl-model-94x\"; use effort \"high\" ...'). Deleting `console.log('  Effort:    ...')` from printDispatchEnvelope would keep this test green. The AC7 tests (tests/sdw_run_dispatch_sandbox_root.test.cjs:559-600) pin the 'Model:' header with /Model:/ but never assert the 'Effort:' header, including the case where effort is present (payload effort 'high' at line 576). Backtick-labeled header visibility for effort is therefore unguarded even though the implementation currently prints it.",
+      "suggestedFix": "// AC1: pin the header lines, not any line mentioning the value\n+    const modelHeader = lines.find(line => /^\\s*Model:\\s+impl-model-94x\\s*$/.test(line));\n+    const effortHeader = lines.find(line => /^\\s*Effort:\\s+high\\s*$/.test(line));\n+    assert.ok(modelHeader, `Print must show a Model header line:\\n${output}`);\n+    assert.ok(effortHeader, `Print must show an Effort header line:\\n${output}`);\n// AC7 null-payload case: also assert no effort header is fabricated\n+  assert.ok(!/^\\s*Effort:/m.test(output), 'No effort line may print without a resolved effort');",
+      "otherLocations": [
+        "tests/sdw_run_dispatch_sandbox_root.test.cjs:576"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-005",
+      "defectClass": "persisted-dispatch-fields-unused-on-resume",
+      "file": "skills/sdw-run/scripts/sdw_run.cjs",
+      "line": 3914,
+      "evidence": "AC2 persists harnessAdapter/model/effort on the dispatched task record (sdw_run.cjs:3325-3328), but resume redispatch reads resumeModel/resumeEffort from the DAG task entry and spec frontmatter only: `const resumeModel = activeTask.model || resumeSpecFrontmatter.model` (line 3914) and `activeRecord.model` is never consulted. The re-emitted resume envelope is therefore re-resolved from current config instead of matching the persisted audit record it is supposed to expose; if config changed between dispatch and resume, the printed model/effort differ from run state.",
+      "suggestedFix": "-          const resumeModel = activeTask.model || resumeSpecFrontmatter.model;\n-          const resumeEffort = activeTask.effort || resumeSpecFrontmatter.effort;\n+          const resumeModel = activeRecord.model || activeTask.model || resumeSpecFrontmatter.model;\n+          const resumeEffort = activeRecord.effort || activeTask.effort || resumeSpecFrontmatter.effort;",
+      "otherLocations": [
+        "skills/sdw-run/scripts/sdw_run.cjs:3325"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-006",
+      "defectClass": "role-inference-scope-creep",
+      "file": "skills/sdw-run/scripts/sdw_run.cjs",
+      "line": 3282,
+      "evidence": "The default role inference changed from `endsWith('-impl') ? 'implementation' : endsWith('-test') ? 'test_author' : undefined` to `endsWith('-test') ? 'test_author' : 'implementation'`, so any task id that is not test-like is now labelled (and model-resolved) as implementation. No AC asks for this, and it is inconsistent with the unchanged inference at sdw_run.cjs:3619 (task finish) and 1777/1842. Planner-generated DAGs always set role explicitly, so the change only affects hand-authored/legacy DAGs, where a task such as `task-3-verify` now inherits llmConfig.implement instead of the subagent default.",
+      "suggestedFix": "-  const taskRole = ready.role || (ready.id.endsWith('-test') ? 'test_author' : 'implementation');\n+  const taskRole = ready.role || (ready.id.endsWith('-impl') ? 'implementation' : (ready.id.endsWith('-test') ? 'test_author' : undefined));\n// Apply the same revert to the resume fallback at line 3918, or move role-inference changes to their own specification.",
+      "otherLocations": [
+        "skills/sdw-run/scripts/sdw_run.cjs:3918",
+        "skills/sdw-run/scripts/sdw_run.cjs:3619"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Implementation satisfies AC1-AC7 functionally and the full suite passes (835 pass, 1 skip, 0 fail; 23/23 feature tests). Blocking issues: (1) harness_adapters.cjs rewrites legacy model resolution to 'current' for configs that omit harness.subagent.defaultModel, contradicting the spec's unchanged-resolution scope; (2) followUpRootFlag was copy-pasted into both evaluators despite the explicit reuse note, and the copies already drift; (3) orchestrator_protocol.md still states only task finish/resume carry --root; (4) the AC8 test for printed effort visibility can pass without the Effort header. Non-blocking: resume redispatch ignores the persisted model/effort, and the widened role inference is unsolicited scope creep."
+}

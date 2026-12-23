@@ -1,0 +1,68 @@
+{
+  "taskId": "task-turbo",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4", "AC5", "AC6"],
+  "filesChanged": [
+    "skills/sdw-spec/scripts/spec_creator.cjs",
+    "tests/sdw_spec_import_no_duplicate_ac.test.cjs"
+  ],
+  "acEvidence": {
+    "AC1": "tests/sdw_spec_import_no_duplicate_ac.test.cjs::00139 AC1: duplicate body acceptance section appears only in the Acceptance sketch, stripped from Description",
+    "AC2": "tests/sdw_spec_import_no_duplicate_ac.test.cjs::00139 AC2: -eed base verbs are preserved verbatim in the Acceptance sketch with no ensure-wrap",
+    "AC3": "tests/sdw_spec_import_no_duplicate_ac.test.cjs::00139 AC3: unlisted response head stays verbatim unknown scaffold, never shall-spliced noun proof",
+    "AC4": "tests/sdw_spec_import_no_duplicate_ac.test.cjs::00139 AC4: bare negation Not applicable is never spliced into a shall sentence",
+    "AC5": "tests/sdw_spec_import_no_duplicate_ac.test.cjs::00139 AC5: refine-authored imported spec passes authoring validation without removing a duplicate block",
+    "AC6": "tests/sdw_spec_import_no_duplicate_ac.test.cjs::all six 00139 tests at lines 84-223 cover duplicate section, -eed verbs, unlisted head, bare negation"
+  },
+  "tests": [
+    {
+      "name": "memo trap consult before implementation",
+      "status": "passed",
+      "command": "memo search 'sdw-spec import acceptance duplicate'",
+      "result": "found active trap sdw-spec-import-duplicate-ac-section; second search found active trap spec-import-closed-lexicon-absence-as-noun-proof"
+    },
+    {
+      "name": "00139 regression tests before fix (TDD red)",
+      "status": "failed",
+      "command": "node --test tests/sdw_spec_import_no_duplicate_ac.test.cjs",
+      "result": "TAP: 6 tests, 3 pass, 3 fail; AC1 duplicate-section tests and AC5 failed with tracker items occurring twice, AC2-AC4 no-synthesis guards already passed"
+    },
+    {
+      "name": "00139 regression tests after fix",
+      "status": "passed",
+      "command": "node --test tests/sdw_spec_import_no_duplicate_ac.test.cjs",
+      "result": "exit 0; 6 tests, 6 pass, 0 fail"
+    },
+    {
+      "name": "adjacent sdw-spec import suites",
+      "status": "passed",
+      "command": "node --test tests/sdw_spec_prepare_authoring_split.test.cjs tests/sdw_spec.test.cjs tests/sdw_fix_round1_cli_wiring.test.cjs tests/sdw_invariants_brief_quality.test.cjs tests/sdw_spec_bugfix_type_and_router_intent.test.cjs",
+      "result": "60 tests, 60 pass, 0 fail"
+    },
+    {
+      "name": "sdw-scm-provider suite",
+      "status": "passed",
+      "command": "node --test tests/sdw_scm_provider.test.cjs",
+      "result": "28 tests, 28 pass, 0 fail"
+    },
+    {
+      "name": "full suite, first run (worker constitution edit present)",
+      "status": "failed",
+      "command": "node --test tests/*.test.cjs",
+      "result": "exit 1; 1511 tests, 1506 pass, 4 fail, 1 skipped; all 4 failures were 00114 docs/constitution.html freshness caused solely by the worker area-constitution edit (+1 table row, +1 list item); edit reverted as constitution fold/docs regeneration belong to parent delivery Step 8 and are outside this task scope fence"
+    },
+    {
+      "name": "focused reconciliation tests after constitution revert",
+      "status": "passed",
+      "command": "node --test tests/sdw_spec_import_no_duplicate_ac.test.cjs tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "52 tests, 51 pass, 0 fail, 1 skipped"
+    },
+    {
+      "name": "full suite, final run",
+      "status": "passed",
+      "command": "node --test tests/*.test.cjs",
+      "result": "exit 0; 1511 tests, 1510 pass, 0 fail, 1 skipped"
+    }
+  ],
+  "summary": "spec_creator.cjs preparation now strips a tracker body's own acceptance-criteria section from the embedded Description (reusing extractAcceptanceCriteria section recognition, and lifting its items into the sketch when no explicit criteria were supplied) so the list lives only in the Acceptance sketch; no deterministic EARS synthesis was restored. New regression tests guard verbatim preservation for -eed base verbs, unlisted response heads, and bare negation (no ensure-wrap, no shall-splice), plus refine-authored authoring validation without manual dedup. Constitution area update and docs regeneration were deliberately left to parent delivery Step 8: a worker edit to area-sdw-spec.md staled docs/constitution.html freshness tests and docs regeneration is outside this task scope fence, so it was reverted."
+}

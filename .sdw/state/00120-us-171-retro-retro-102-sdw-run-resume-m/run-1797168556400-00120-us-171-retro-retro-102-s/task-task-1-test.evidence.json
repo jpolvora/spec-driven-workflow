@@ -1,0 +1,31 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": [
+    "AC1"
+  ],
+  "filesChanged": [
+    "tests/sdw_run_resume_review_pending.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "Focused new tests (TDD red): resume re-drive for review_pending / awaiting_merge / requested-but-unobserved merge, exact no-op fallbacks, multi-attempt and failure-after-completion sequences",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; unset NODE_TEST_CONTEXT; node --test tests/sdw_run_resume_review_pending.test.cjs",
+      "result": "exit 1; 8 tests, 3 pass, 5 fail. The 5 failures are the intended red assertions: resume on a completed review_pending/awaiting_merge/requested-merge-unobserved run invokes sdw-ship-pr 0 times and prints 'Workflow completed successfully' (tests 1-5). Guards pass: failure-after-completion re-drive, delivered+observed-merge exact no-op, legacy no-marker exact no-op."
+    },
+    {
+      "name": "Full suite once before reporting",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; unset NODE_TEST_CONTEXT; npm test",
+      "result": "1251 tests, 1245 pass, 5 fail, 1 skipped (pre-existing). The 5 failures are exactly the new red tests 858-862 listed above; no pre-existing test regressed."
+    },
+    {
+      "name": "memo bootstrap/search step",
+      "status": "skipped",
+      "command": "command -v memo",
+      "result": "memo absent from PATH on this host; step recorded as skipped per the worker determinism block instead of silently skipped."
+    }
+  ],
+  "summary": "Added tests/sdw_run_resume_review_pending.test.cjs asserting AC1 for issue #171: resume on a completed run with shipStatus review_pending/awaiting_merge or a requested-but-unobserved merge must re-invoke sdw-ship-pr (convergence/merge) instead of declaring completion, while delivered+observed-merge and legacy no-marker runs remain exact no-ops. No production code modified; the 5 re-drive tests are red against current code by design."
+}

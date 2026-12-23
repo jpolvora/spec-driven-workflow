@@ -1,0 +1,4 @@
+- AC1: When `verification.testScope` is absent from config, the system shall resolve it to `affected` and announce the resolution, while `testScope: "full"` shall reproduce today's behavior at every gate.
+- AC2: The system shall never hand a test file to a worker prompt as a full-suite obligation; task and fixer prompts shall instruct focused checks for touched files only.
+- AC3: When `--full-tests` is passed, the Step 4 gate shall run the full suite for that run, the override shall be recorded in run state, and `resume` shall reject a mismatched `--full-tests`.
+- AC4: While `enableTestingFeatures` is `false`, the system shall skip test gates exactly as today and shall not invoke the selector.

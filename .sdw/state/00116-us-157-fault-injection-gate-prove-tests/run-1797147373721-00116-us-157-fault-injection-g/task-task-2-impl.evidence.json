@@ -1,0 +1,52 @@
+{
+  "taskId": "task-2-impl",
+  "status": "success",
+  "acIds": [
+    "AC4",
+    "AC5",
+    "AC6"
+  ],
+  "filesChanged": [
+    ".sdw/faults.json",
+    ".sdw/directory-structure.md"
+  ],
+  "tests": [
+    {
+      "name": "workflows focused test before catalog (TDD red)",
+      "status": "failed",
+      "command": "node --test tests/sdw_fault_injection_workflows.test.cjs",
+      "result": "exit non-zero: 5 pass, 1 fail; AC4 and AC5 passed against the task-1 CLI, AC6 failed only on missing .sdw/faults.json"
+    },
+    {
+      "name": "prototype dogfood catalog via CLI",
+      "status": "passed",
+      "command": "node skills/sdw-run/scripts/fault_injection.cjs --root . --faults /tmp/opencode/proto-faults.json --json",
+      "result": "exit 0 in ~5.5s: summary detected=4 undetected=0 invalid=0; every fault detected=true, restored=true, with named failing tests"
+    },
+    {
+      "name": "fault injection workflows test (AC4 AC5 AC6)",
+      "status": "passed",
+      "command": "node --test tests/sdw_fault_injection_workflows.test.cjs",
+      "result": "exit 0: 6 pass, 0 fail (AC6 dogfood run ~5.6s)"
+    },
+    {
+      "name": "fault injection CLI test (task-1 regression)",
+      "status": "passed",
+      "command": "node --test tests/sdw_fault_injection.test.cjs",
+      "result": "exit 0: 9 pass, 0 fail"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0: 15 skills verified with 0 violations"
+    },
+    {
+      "name": "full test suite",
+      "status": "passed",
+      "command": "npm test",
+      "result": "exit 0: 1091 tests, 1090 pass, 1 skipped, 0 fail (~70s)"
+    }
+  ],
+  "summary": "AC4/AC5 were already satisfied by the task-1 fault_injection CLI (verified by the focused test: absent/ambiguous anchors exit 2 invalid with no byte change; undetected faults exit 1 and name the requirement unverified in JSON and console); this task adds the AC6 dogfood catalog .sdw/faults.json with 4 faults (invert score gate in score_evaluator.cjs, disable AWS secret pattern in sdw_security_checks.cjs, accept out-of-range scoreMin in sdw_config.cjs, disable doctor 120-line budget in sdw_rules.cjs), each anchor verified exactly-once and each proven detected with named failing tests and restored=true, plus a faults.json entry in .sdw/directory-structure.md (no new config key, so no config/schema change). Invariants considered: faults.json producers/consumers (CLI default --faults path in skills/sdw-run/scripts/fault_injection.cjs, the workflows dogfood test, and the spec doc are the only references found by grep); sibling writers checked (no other writer of .sdw/faults.json exists; directory-structure.md is only asserted to mention worktrees/ by tests); anchor exactly-once for every fault (counted programmatically, all 1); nested-suite recursion guarded by SDW_FAULT_INJECTION_DOGFOOD in the test. No production logic changed (catalog is data applied only in isolated copies), so no differential/corpus check applies (diff count: n/a, 0 logic files touched)."
+}

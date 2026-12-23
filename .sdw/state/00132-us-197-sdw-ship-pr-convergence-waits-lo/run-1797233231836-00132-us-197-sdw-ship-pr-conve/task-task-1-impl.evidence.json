@@ -1,0 +1,63 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": [
+    "AC1",
+    "AC2",
+    "AC3"
+  ],
+  "filesChanged": [
+    "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs"
+  ],
+  "tests": [
+    {
+      "name": "memo search under pinned Node 22 PATH",
+      "status": "skipped",
+      "command": "memo search \"sdw-ship-pr convergence wait progress\"",
+      "result": "skipped per prompt determinism rule: memo not on PATH under nvm Node 22.23.5 (command not found); recorded instead of silently skipped"
+    },
+    {
+      "name": "wait-progress tests before implementation (TDD red)",
+      "status": "failed",
+      "command": "node --test tests/sdw_ship_pr_wait_progress.test.cjs",
+      "result": "exit non-zero: 4 pass, 4 fail (AC1 progress x2, AC1 native budget, AC2 gate announcement failed; AC3 and no-wait cases passed)"
+    },
+    {
+      "name": "syntax check after implementation",
+      "status": "passed",
+      "command": "node --check skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+      "result": "exit 0: syntax OK"
+    },
+    {
+      "name": "wait-progress tests after first implementation pass",
+      "status": "failed",
+      "command": "node --test tests/sdw_ship_pr_wait_progress.test.cjs",
+      "result": "exit non-zero: 7 pass, 1 fail (AC1 native-watch budget line was after the gh run watch --help support probe; fixed by announcing the budget before the probe)"
+    },
+    {
+      "name": "wait-progress tests final",
+      "status": "passed",
+      "command": "node --test tests/sdw_ship_pr_wait_progress.test.cjs",
+      "result": "exit 0: 8 pass, 0 fail"
+    },
+    {
+      "name": "convergence and merge-settle suites",
+      "status": "passed",
+      "command": "node --test tests/sdw_ship_pr_convergence_checks.test.cjs tests/sdw_ship_pr_merge_settle.test.cjs",
+      "result": "exit 0: 17 pass, 0 fail"
+    },
+    {
+      "name": "main sdw-ship-pr suite",
+      "status": "passed",
+      "command": "node --test tests/sdw_ship_pr.test.cjs",
+      "result": "exit 0: 90 pass, 0 fail"
+    },
+    {
+      "name": "full test suite",
+      "status": "passed",
+      "command": "npm test",
+      "result": "exit 0: 1426 pass, 0 fail, 1 skipped (1427 tests) under Node v22.23.5 with NODE_TEST_CONTEXT unset"
+    }
+  ],
+  "summary": "Added wait-progress logging to skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs: the pre-PR runAllTests gate now logs its expected-duration timeout budget before executing, the native check watch announces its wait budget before the support probe and before blocking, and poll/confirmation-settle sleeps go through sleepWithProgress which logs elapsed time plus a last-known check summary on the poll cadence without changing any settle total. Invariants considered: max convergence rounds, confirmation settle max(pollIntervalMs,1000), and merge settle timeout unchanged; prior log substrings (waiting, converged) preserved as prefixes; structured JSON report shape untouched; no extra checkPrStatus polls added (summary reuses the awaitChecksToStart snapshot) so scripted check sequences and call ordering are preserved; sibling writers/callers checked by grep: all waitForNextRound callers (primary settle, preemption, failing-fix, thread-settle, confirmation) funnel through the single updated function, log/warn are the only consumers (operator terminal and test captures), and the separate merge-settle loop was left untouched; differential/corpus check not applicable (no selection, parsing, or classification logic changed; the check summary is display-only), diff count n/a."
+}

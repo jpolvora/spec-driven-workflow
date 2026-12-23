@@ -1,0 +1,2092 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797329933932-00146-v01-us-220-feat-sdw-batc",
+  "specSlug": "00146-v01-us-220-feat-sdw-batch-status-auto-shows",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00146-v01-us-220-feat-sdw-batch-status-auto-shows.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-15T10:18:55.019Z",
+  "updatedAt": "2026-12-15T11:33:20.126Z",
+  "baseCommit": "12290a8289dc53ff45e4714258d7dff5df32a47c",
+  "refineMode": false,
+  "mode": "full",
+  "turboForced": false,
+  "turboAuto": false,
+  "turboFallback": null,
+  "deliveryCommitCreated": true,
+  "branch": "feature/00146-v01-us-220-feat-sdw-batch-status-auto-shows",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00146-v01-us-220-feat-sdw-batch-status-auto-shows",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "synced",
+    "reason": null,
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-15T11:33:16.230Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "275947dc3bab1add01020f62a4c712eeba6bd643",
+  "reviewCommit": "275947dc3bab1add01020f62a4c712eeba6bd643",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "00146-v01-us-220-feat-sdw-batch-status-auto-shows — Test Authoring (Core Logic & Foundation)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4",
+        "AC5"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_batch.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: Make `sdw-batch status` readable at a glance mid-run. Running `status` without an id shows the newest batch as an aligned queue table with a plain header sentence, and during `run` and `resume` the same table appears automatically when the batch starts and whenever an item changes state, so operators see progress and the next action without a separate manual `status` call or reformatting output in chat.",
+      "testPlan": "Forced transition-render throw during a multi-item run: expect queue advancement and delegation outcome unchanged.",
+      "contextPrompt": "You are authoring tests for Task 1 of \"00146-v01-us-220-feat-sdw-batch-status-auto-shows\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When `sdw-batch status` runs without an id against a paused batch, the system shall auto-select the newest manifest by mtime and print an aligned table with a `paused at item N/total` header and the exact resume command.\n- AC2: When `sdw-batch status` runs and no batch manifest exists, the system shall print `No batch running` guidance with `sdw-batch run <specPath...>` and exit 0.\n- AC3: If an explicit batch id names no manifest, then the system shall exit non-zero with an error naming that id.\n- AC4: Where `--json` is passed to `sdw-batch status`, the system shall print byte-identical raw manifest JSON unchanged from current behavior.\n- AC5: When `sdw-batch status` runs while a batch or run is in flight, the system shall not write the batch manifest or run state.\n\nArchitectural Approach:\nGoal: Make `sdw-batch status` readable at a glance mid-run. Running `status` without an id shows the newest batch as an aligned queue table with a plain header sentence, and during `run` and `resume` the same table appears automatically when the batch starts and whenever an item changes state, so operators see progress and the next action without a separate manual `status` call or reformatting output in chat.\n\nTest Plan:\nForced transition-render throw during a multi-item run: expect queue advancement and delegation outcome unchanged."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "00146-v01-us-220-feat-sdw-batch-status-auto-shows — Core Logic & Foundation",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4",
+        "AC5"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-batch/scripts/batch_queue.cjs",
+        "skills/sdw-batch/scripts/sdw_batch.cjs",
+        "skills/sdw-batch/SKILL.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: Make `sdw-batch status` readable at a glance mid-run. Running `status` without an id shows the newest batch as an aligned queue table with a plain header sentence, and during `run` and `resume` the same table appears automatically when the batch starts and whenever an item changes state, so operators see progress and the next action without a separate manual `status` call or reformatting output in chat.",
+      "testPlan": "Forced transition-render throw during a multi-item run: expect queue advancement and delegation outcome unchanged.",
+      "contextPrompt": "You are implementing Task 1 for \"00146-v01-us-220-feat-sdw-batch-status-auto-shows\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When `sdw-batch status` runs without an id against a paused batch, the system shall auto-select the newest manifest by mtime and print an aligned table with a `paused at item N/total` header and the exact resume command.\n- AC2: When `sdw-batch status` runs and no batch manifest exists, the system shall print `No batch running` guidance with `sdw-batch run <specPath...>` and exit 0.\n- AC3: If an explicit batch id names no manifest, then the system shall exit non-zero with an error naming that id.\n- AC4: Where `--json` is passed to `sdw-batch status`, the system shall print byte-identical raw manifest JSON unchanged from current behavior.\n- AC5: When `sdw-batch status` runs while a batch or run is in flight, the system shall not write the batch manifest or run state.\n\nArchitectural Approach:\nGoal: Make `sdw-batch status` readable at a glance mid-run. Running `status` without an id shows the newest batch as an aligned queue table with a plain header sentence, and during `run` and `resume` the same table appears automatically when the batch starts and whenever an item changes state, so operators see progress and the next action without a separate manual `status` call or reformatting output in chat.\n\nTest Plan:\nForced transition-render throw during a multi-item run: expect queue advancement and delegation outcome unchanged."
+    },
+    {
+      "id": "task-2-test",
+      "role": "test_author",
+      "title": "00146-v01-us-220-feat-sdw-batch-status-auto-shows — Test Authoring (Workflows & Integration)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC6",
+        "AC7",
+        "AC8",
+        "AC9",
+        "AC10"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_batch.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: Make `sdw-batch status` readable at a glance mid-run. Running `status` without an id shows the newest batch as an aligned queue table with a plain header sentence, and during `run` and `resume` the same table appears automatically when the batch starts and whenever an item changes state, so operators see progress and the next action without a separate manual `status` call or reformatting output in chat.",
+      "testPlan": "Forced transition-render throw during a multi-item run: expect queue advancement and delegation outcome unchanged.",
+      "contextPrompt": "You are authoring tests for Task 2 of \"00146-v01-us-220-feat-sdw-batch-status-auto-shows\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC6: When batch manifest creation completes during `run`, the system shall print the full queue table with every item pending to stdout immediately after creation, without a manual `status` call.\n- AC7: When an item transitions to completed, failed, halted, awaiting_merge, awaiting_implementation, awaiting_judgment, or skip during `run` or `resume`, the system shall re-render the full table with updated statuses, counts, and header before advancing, pausing, or exiting.\n- AC8: While a batch reaches completed, completed_with_errors, halted, or paused, the system shall print the final transition render as the closing table through the unified renderer shared with `printSummary`, leaving exactly one table format.\n- AC9: If a transition table render throws, then the system shall continue queue advancement with the delegation outcome unchanged.\n- AC10: Where `--json` mode is active during `run` or `resume`, the system shall suppress human transition table renders.\n\nArchitectural Approach:\nGoal: Make `sdw-batch status` readable at a glance mid-run. Running `status` without an id shows the newest batch as an aligned queue table with a plain header sentence, and during `run` and `resume` the same table appears automatically when the batch starts and whenever an item changes state, so operators see progress and the next action without a separate manual `status` call or reformatting output in chat.\n\nTest Plan:\nForced transition-render throw during a multi-item run: expect queue advancement and delegation outcome unchanged."
+    },
+    {
+      "id": "task-2-impl",
+      "role": "implementation",
+      "title": "00146-v01-us-220-feat-sdw-batch-status-auto-shows — Workflows & Integration",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC6",
+        "AC7",
+        "AC8",
+        "AC9",
+        "AC10"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-batch/references/batch_protocol.md",
+        "skills/sdw-spec/scripts/validate_spec.cjs",
+        ".sdw/specs/00146-v01-us-220-feat-sdw-batch-status-auto-shows.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: Make `sdw-batch status` readable at a glance mid-run. Running `status` without an id shows the newest batch as an aligned queue table with a plain header sentence, and during `run` and `resume` the same table appears automatically when the batch starts and whenever an item changes state, so operators see progress and the next action without a separate manual `status` call or reformatting output in chat.",
+      "testPlan": "Forced transition-render throw during a multi-item run: expect queue advancement and delegation outcome unchanged.",
+      "contextPrompt": "You are implementing Task 2 for \"00146-v01-us-220-feat-sdw-batch-status-auto-shows\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC6: When batch manifest creation completes during `run`, the system shall print the full queue table with every item pending to stdout immediately after creation, without a manual `status` call.\n- AC7: When an item transitions to completed, failed, halted, awaiting_merge, awaiting_implementation, awaiting_judgment, or skip during `run` or `resume`, the system shall re-render the full table with updated statuses, counts, and header before advancing, pausing, or exiting.\n- AC8: While a batch reaches completed, completed_with_errors, halted, or paused, the system shall print the final transition render as the closing table through the unified renderer shared with `printSummary`, leaving exactly one table format.\n- AC9: If a transition table render throws, then the system shall continue queue advancement with the delegation outcome unchanged.\n- AC10: Where `--json` mode is active during `run` or `resume`, the system shall suppress human transition table renders.\n\nArchitectural Approach:\nGoal: Make `sdw-batch status` readable at a glance mid-run. Running `status` without an id shows the newest batch as an aligned queue table with a plain header sentence, and during `run` and `resume` the same table appears automatically when the batch starts and whenever an item changes state, so operators see progress and the next action without a separate manual `status` call or reformatting output in chat.\n\nTest Plan:\nForced transition-render throw during a multi-item run: expect queue advancement and delegation outcome unchanged."
+    },
+    {
+      "id": "task-3-test",
+      "role": "test_author",
+      "title": "00146-v01-us-220-feat-sdw-batch-status-auto-shows — Test Authoring (Task 3)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC11",
+        "AC12",
+        "AC13",
+        "AC14",
+        "AC15"
+      ],
+      "level": 2,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_batch.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: Make `sdw-batch status` readable at a glance mid-run. Running `status` without an id shows the newest batch as an aligned queue table with a plain header sentence, and during `run` and `resume` the same table appears automatically when the batch starts and whenever an item changes state, so operators see progress and the next action without a separate manual `status` call or reformatting output in chat.",
+      "testPlan": "Forced transition-render throw during a multi-item run: expect queue advancement and delegation outcome unchanged.",
+      "contextPrompt": "You are authoring tests for Task 3 of \"00146-v01-us-220-feat-sdw-batch-status-auto-shows\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC11: When a transition renders during `run` or `resume`, the system shall render from the in-memory manifest without extra manifest reads or writes beyond existing queue saves.\n- AC12: Where the human queue table is rendered, the system shall derive aligned `#`, Spec, Status, Mode, PR, and Duration columns from existing manifest item fields with no new persisted state.\n- AC13: Where a slug exceeds the bounded Spec column width, the system shall truncate it with an ellipsis while `--json` retains exact data.\n- AC14: Where PR text or `durationMs` is missing, the system shall render `-` in the PR or Duration column respectively.\n- AC15: While rendering the header state sentence, the system shall derive paused, in-progress, halted-with-error, completed, and completed-with-errors wording from manifest status and the first non-completed item.\n\nArchitectural Approach:\nGoal: Make `sdw-batch status` readable at a glance mid-run. Running `status` without an id shows the newest batch as an aligned queue table with a plain header sentence, and during `run` and `resume` the same table appears automatically when the batch starts and whenever an item changes state, so operators see progress and the next action without a separate manual `status` call or reformatting output in chat.\n\nTest Plan:\nForced transition-render throw during a multi-item run: expect queue advancement and delegation outcome unchanged."
+    },
+    {
+      "id": "task-3-impl",
+      "role": "implementation",
+      "title": "00146-v01-us-220-feat-sdw-batch-status-auto-shows — Task 3",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC11",
+        "AC12",
+        "AC13",
+        "AC14",
+        "AC15"
+      ],
+      "level": 2,
+      "parallelizable": false,
+      "dependencies": [
+        "task-3-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "references/batch_protocol.md",
+        "skills/sdw-memory/scripts/sdw_memory.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: Make `sdw-batch status` readable at a glance mid-run. Running `status` without an id shows the newest batch as an aligned queue table with a plain header sentence, and during `run` and `resume` the same table appears automatically when the batch starts and whenever an item changes state, so operators see progress and the next action without a separate manual `status` call or reformatting output in chat.",
+      "testPlan": "Forced transition-render throw during a multi-item run: expect queue advancement and delegation outcome unchanged.",
+      "contextPrompt": "You are implementing Task 3 for \"00146-v01-us-220-feat-sdw-batch-status-auto-shows\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC11: When a transition renders during `run` or `resume`, the system shall render from the in-memory manifest without extra manifest reads or writes beyond existing queue saves.\n- AC12: Where the human queue table is rendered, the system shall derive aligned `#`, Spec, Status, Mode, PR, and Duration columns from existing manifest item fields with no new persisted state.\n- AC13: Where a slug exceeds the bounded Spec column width, the system shall truncate it with an ellipsis while `--json` retains exact data.\n- AC14: Where PR text or `durationMs` is missing, the system shall render `-` in the PR or Duration column respectively.\n- AC15: While rendering the header state sentence, the system shall derive paused, in-progress, halted-with-error, completed, and completed-with-errors wording from manifest status and the first non-completed item.\n\nArchitectural Approach:\nGoal: Make `sdw-batch status` readable at a glance mid-run. Running `status` without an id shows the newest batch as an aligned queue table with a plain header sentence, and during `run` and `resume` the same table appears automatically when the batch starts and whenever an item changes state, so operators see progress and the next action without a separate manual `status` call or reformatting output in chat.\n\nTest Plan:\nForced transition-render throw during a multi-item run: expect queue advancement and delegation outcome unchanged."
+    },
+    {
+      "id": "task-4-test",
+      "role": "test_author",
+      "title": "00146-v01-us-220-feat-sdw-batch-status-auto-shows — Test Authoring (Task 4)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC16",
+        "AC17"
+      ],
+      "level": 3,
+      "parallelizable": false,
+      "dependencies": [
+        "task-3-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_batch.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: Make `sdw-batch status` readable at a glance mid-run. Running `status` without an id shows the newest batch as an aligned queue table with a plain header sentence, and during `run` and `resume` the same table appears automatically when the batch starts and whenever an item changes state, so operators see progress and the next action without a separate manual `status` call or reformatting output in chat.",
+      "testPlan": "Forced transition-render throw during a multi-item run: expect queue advancement and delegation outcome unchanged.",
+      "contextPrompt": "You are authoring tests for Task 4 of \"00146-v01-us-220-feat-sdw-batch-status-auto-shows\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC16: The system shall cover default table formatting with `formatStatus` unit tests for none, paused, in_progress, halted-failed, awaiting_merge item, completed, and completed_with_errors manifests.\n- AC17: The system shall document the queue table, the no-batch exit-0 behavior, and `--json` as the machine path in `skills/sdw-batch/SKILL.md` and `references/batch_protocol.md`.\n\nArchitectural Approach:\nGoal: Make `sdw-batch status` readable at a glance mid-run. Running `status` without an id shows the newest batch as an aligned queue table with a plain header sentence, and during `run` and `resume` the same table appears automatically when the batch starts and whenever an item changes state, so operators see progress and the next action without a separate manual `status` call or reformatting output in chat.\n\nTest Plan:\nForced transition-render throw during a multi-item run: expect queue advancement and delegation outcome unchanged."
+    },
+    {
+      "id": "task-4-impl",
+      "role": "implementation",
+      "title": "00146-v01-us-220-feat-sdw-batch-status-auto-shows — Task 4",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC16",
+        "AC17"
+      ],
+      "level": 3,
+      "parallelizable": false,
+      "dependencies": [
+        "task-4-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        ".sdw/specs/constitution/area-sdw-run.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: Make `sdw-batch status` readable at a glance mid-run. Running `status` without an id shows the newest batch as an aligned queue table with a plain header sentence, and during `run` and `resume` the same table appears automatically when the batch starts and whenever an item changes state, so operators see progress and the next action without a separate manual `status` call or reformatting output in chat.",
+      "testPlan": "Forced transition-render throw during a multi-item run: expect queue advancement and delegation outcome unchanged.",
+      "contextPrompt": "You are implementing Task 4 for \"00146-v01-us-220-feat-sdw-batch-status-auto-shows\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC16: The system shall cover default table formatting with `formatStatus` unit tests for none, paused, in_progress, halted-failed, awaiting_merge item, completed, and completed_with_errors manifests.\n- AC17: The system shall document the queue table, the no-batch exit-0 behavior, and `--json` as the machine path in `skills/sdw-batch/SKILL.md` and `references/batch_protocol.md`.\n\nArchitectural Approach:\nGoal: Make `sdw-batch status` readable at a glance mid-run. Running `status` without an id shows the newest batch as an aligned queue table with a plain header sentence, and during `run` and `resume` the same table appears automatically when the batch starts and whenever an item changes state, so operators see progress and the next action without a separate manual `status` call or reformatting output in chat.\n\nTest Plan:\nForced transition-render throw during a multi-item run: expect queue advancement and delegation outcome unchanged."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00146-v01-us-220-feat-sdw-batch-status-auto-shows/run-1797329933932-00146-v01-us-220-feat-sdw-batc",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-15T10:18:55.023Z",
+      "completedAt": "2026-12-15T10:18:55.027Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-15T10:18:55.029Z",
+      "completedAt": "2026-12-15T10:18:55.044Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-batch/scripts/batch_queue.cjs",
+            "skills/sdw-batch/scripts/sdw_batch.cjs",
+            "skills/sdw-batch/SKILL.md",
+            "skills/sdw-batch/references/batch_protocol.md",
+            "tests/sdw_batch.test.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            ".sdw/specs/00146-v01-us-220-feat-sdw-batch-status-auto-shows.md",
+            "references/batch_protocol.md",
+            "skills/sdw-memory/scripts/sdw_memory.cjs",
+            ".sdw/specs/constitution/area-sdw-run.md"
+          ],
+          "architecturalApproach": "Goal: Make `sdw-batch status` readable at a glance mid-run. Running `status` without an id shows the newest batch as an aligned queue table with a plain header sentence, and during `run` and `resume` the same table appears automatically when the batch starts and whenever an item changes state, so operators see progress and the next action without a separate manual `status` call or reformatting output in chat.",
+          "testPlan": "Forced transition-render throw during a multi-item run: expect queue advancement and delegation outcome unchanged."
+        }
+      },
+      "artifact": ".sdw/state/00146-v01-us-220-feat-sdw-batch-status-auto-shows/run-1797329933932-00146-v01-us-220-feat-sdw-batc/00146-v01-us-220-feat-sdw-batch-status-auto-shows-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-15T10:18:55.045Z",
+      "completedAt": "2026-12-15T10:18:55.064Z",
+      "output": {
+        "complexity": {
+          "acCount": 17,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "complex",
+          "isComplex": true
+        },
+        "execMode": "sequential",
+        "taskCount": 4,
+        "totalTasks": 8,
+        "levels": [
+          [
+            "task-1-test",
+            "task-1-impl"
+          ],
+          [
+            "task-2-test",
+            "task-2-impl"
+          ],
+          [
+            "task-3-test",
+            "task-3-impl"
+          ],
+          [
+            "task-4-test",
+            "task-4-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-4-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-4-impl"
+            ],
+            [
+              "task-3-impl",
+              "task-4-impl"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "taskFileDisjointness": {
+          "disjoint": false,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ],
+            [
+              "task-1-test",
+              "task-2-impl"
+            ],
+            [
+              "task-1-test",
+              "task-3-impl"
+            ],
+            [
+              "task-1-test",
+              "task-4-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-2-test"
+            ],
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-3-test"
+            ],
+            [
+              "task-1-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-4-test"
+            ],
+            [
+              "task-1-impl",
+              "task-4-impl"
+            ],
+            [
+              "task-2-test",
+              "task-2-impl"
+            ],
+            [
+              "task-2-test",
+              "task-3-impl"
+            ],
+            [
+              "task-2-test",
+              "task-4-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-3-test"
+            ],
+            [
+              "task-2-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-4-test"
+            ],
+            [
+              "task-2-impl",
+              "task-4-impl"
+            ],
+            [
+              "task-3-test",
+              "task-3-impl"
+            ],
+            [
+              "task-3-test",
+              "task-4-impl"
+            ],
+            [
+              "task-3-impl",
+              "task-4-test"
+            ],
+            [
+              "task-3-impl",
+              "task-4-impl"
+            ],
+            [
+              "task-4-test",
+              "task-4-impl"
+            ]
+          ],
+          "overlappingPairs": [
+            [
+              "task-1-test",
+              "task-2-test"
+            ],
+            [
+              "task-1-test",
+              "task-3-test"
+            ],
+            [
+              "task-1-test",
+              "task-4-test"
+            ],
+            [
+              "task-2-test",
+              "task-3-test"
+            ],
+            [
+              "task-2-test",
+              "task-4-test"
+            ],
+            [
+              "task-3-test",
+              "task-4-test"
+            ]
+          ]
+        },
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00146-v01-us-220-feat-sdw-batch-status-auto-shows — Test Authoring (Core Logic & Foundation)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_batch.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: Make `sdw-batch status` readable at a glance mid-run. Running `status` without an id shows the newest batch as an aligned queue table with a plain header sentence, and during `run` and `resume` the same table appears automatically when the batch starts and whenever an item changes state, so operators see progress and the next action without a separate manual `status` call or reformatting output in chat.",
+            "testPlan": "Forced transition-render throw during a multi-item run: expect queue advancement and delegation outcome unchanged.",
+            "contextPrompt": "You are authoring tests for Task 1 of \"00146-v01-us-220-feat-sdw-batch-status-auto-shows\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When `sdw-batch status` runs without an id against a paused batch, the system shall auto-select the newest manifest by mtime and print an aligned table with a `paused at item N/total` header and the exact resume command.\n- AC2: When `sdw-batch status` runs and no batch manifest exists, the system shall print `No batch running` guidance with `sdw-batch run <specPath...>` and exit 0.\n- AC3: If an explicit batch id names no manifest, then the system shall exit non-zero with an error naming that id.\n- AC4: Where `--json` is passed to `sdw-batch status`, the system shall print byte-identical raw manifest JSON unchanged from current behavior.\n- AC5: When `sdw-batch status` runs while a batch or run is in flight, the system shall not write the batch manifest or run state.\n\nArchitectural Approach:\nGoal: Make `sdw-batch status` readable at a glance mid-run. Running `status` without an id shows the newest batch as an aligned queue table with a plain header sentence, and during `run` and `resume` the same table appears automatically when the batch starts and whenever an item changes state, so operators see progress and the next action without a separate manual `status` call or reformatting output in chat.\n\nTest Plan:\nForced transition-render throw during a multi-item run: expect queue advancement and delegation outcome unchanged."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00146-v01-us-220-feat-sdw-batch-status-auto-shows — Core Logic & Foundation",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-batch/scripts/batch_queue.cjs",
+              "skills/sdw-batch/scripts/sdw_batch.cjs",
+              "skills/sdw-batch/SKILL.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: Make `sdw-batch status` readable at a glance mid-run. Running `status` without an id shows the newest batch as an aligned queue table with a plain header sentence, and during `run` and `resume` the same table appears automatically when the batch starts and whenever an item changes state, so operators see progress and the next action without a separate manual `status` call or reformatting output in chat.",
+            "testPlan": "Forced transition-render throw during a multi-item run: expect queue advancement and delegation outcome unchanged.",
+            "contextPrompt": "You are implementing Task 1 for \"00146-v01-us-220-feat-sdw-batch-status-auto-shows\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When `sdw-batch status` runs without an id against a paused batch, the system shall auto-select the newest manifest by mtime and print an aligned table with a `paused at item N/total` header and the exact resume command.\n- AC2: When `sdw-batch status` runs and no batch manifest exists, the system shall print `No batch running` guidance with `sdw-batch run <specPath...>` and exit 0.\n- AC3: If an explicit batch id names no manifest, then the system shall exit non-zero with an error naming that id.\n- AC4: Where `--json` is passed to `sdw-batch status`, the system shall print byte-identical raw manifest JSON unchanged from current behavior.\n- AC5: When `sdw-batch status` runs while a batch or run is in flight, the system shall not write the batch manifest or run state.\n\nArchitectural Approach:\nGoal: Make `sdw-batch status` readable at a glance mid-run. Running `status` without an id shows the newest batch as an aligned queue table with a plain header sentence, and during `run` and `resume` the same table appears automatically when the batch starts and whenever an item changes state, so operators see progress and the next action without a separate manual `status` call or reformatting output in chat.\n\nTest Plan:\nForced transition-render throw during a multi-item run: expect queue advancement and delegation outcome unchanged."
+          },
+          {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00146-v01-us-220-feat-sdw-batch-status-auto-shows — Test Authoring (Workflows & Integration)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9",
+              "AC10"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_batch.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: Make `sdw-batch status` readable at a glance mid-run. Running `status` without an id shows the newest batch as an aligned queue table with a plain header sentence, and during `run` and `resume` the same table appears automatically when the batch starts and whenever an item changes state, so operators see progress and the next action without a separate manual `status` call or reformatting output in chat.",
+            "testPlan": "Forced transition-render throw during a multi-item run: expect queue advancement and delegation outcome unchanged.",
+            "contextPrompt": "You are authoring tests for Task 2 of \"00146-v01-us-220-feat-sdw-batch-status-auto-shows\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC6: When batch manifest creation completes during `run`, the system shall print the full queue table with every item pending to stdout immediately after creation, without a manual `status` call.\n- AC7: When an item transitions to completed, failed, halted, awaiting_merge, awaiting_implementation, awaiting_judgment, or skip during `run` or `resume`, the system shall re-render the full table with updated statuses, counts, and header before advancing, pausing, or exiting.\n- AC8: While a batch reaches completed, completed_with_errors, halted, or paused, the system shall print the final transition render as the closing table through the unified renderer shared with `printSummary`, leaving exactly one table format.\n- AC9: If a transition table render throws, then the system shall continue queue advancement with the delegation outcome unchanged.\n- AC10: Where `--json` mode is active during `run` or `resume`, the system shall suppress human transition table renders.\n\nArchitectural Approach:\nGoal: Make `sdw-batch status` readable at a glance mid-run. Running `status` without an id shows the newest batch as an aligned queue table with a plain header sentence, and during `run` and `resume` the same table appears automatically when the batch starts and whenever an item changes state, so operators see progress and the next action without a separate manual `status` call or reformatting output in chat.\n\nTest Plan:\nForced transition-render throw during a multi-item run: expect queue advancement and delegation outcome unchanged."
+          },
+          {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00146-v01-us-220-feat-sdw-batch-status-auto-shows — Workflows & Integration",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9",
+              "AC10"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-batch/references/batch_protocol.md",
+              "skills/sdw-spec/scripts/validate_spec.cjs",
+              ".sdw/specs/00146-v01-us-220-feat-sdw-batch-status-auto-shows.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: Make `sdw-batch status` readable at a glance mid-run. Running `status` without an id shows the newest batch as an aligned queue table with a plain header sentence, and during `run` and `resume` the same table appears automatically when the batch starts and whenever an item changes state, so operators see progress and the next action without a separate manual `status` call or reformatting output in chat.",
+            "testPlan": "Forced transition-render throw during a multi-item run: expect queue advancement and delegation outcome unchanged.",
+            "contextPrompt": "You are implementing Task 2 for \"00146-v01-us-220-feat-sdw-batch-status-auto-shows\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC6: When batch manifest creation completes during `run`, the system shall print the full queue table with every item pending to stdout immediately after creation, without a manual `status` call.\n- AC7: When an item transitions to completed, failed, halted, awaiting_merge, awaiting_implementation, awaiting_judgment, or skip during `run` or `resume`, the system shall re-render the full table with updated statuses, counts, and header before advancing, pausing, or exiting.\n- AC8: While a batch reaches completed, completed_with_errors, halted, or paused, the system shall print the final transition render as the closing table through the unified renderer shared with `printSummary`, leaving exactly one table format.\n- AC9: If a transition table render throws, then the system shall continue queue advancement with the delegation outcome unchanged.\n- AC10: Where `--json` mode is active during `run` or `resume`, the system shall suppress human transition table renders.\n\nArchitectural Approach:\nGoal: Make `sdw-batch status` readable at a glance mid-run. Running `status` without an id shows the newest batch as an aligned queue table with a plain header sentence, and during `run` and `resume` the same table appears automatically when the batch starts and whenever an item changes state, so operators see progress and the next action without a separate manual `status` call or reformatting output in chat.\n\nTest Plan:\nForced transition-render throw during a multi-item run: expect queue advancement and delegation outcome unchanged."
+          },
+          {
+            "id": "task-3-test",
+            "role": "test_author",
+            "title": "00146-v01-us-220-feat-sdw-batch-status-auto-shows — Test Authoring (Task 3)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC11",
+              "AC12",
+              "AC13",
+              "AC14",
+              "AC15"
+            ],
+            "level": 2,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_batch.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: Make `sdw-batch status` readable at a glance mid-run. Running `status` without an id shows the newest batch as an aligned queue table with a plain header sentence, and during `run` and `resume` the same table appears automatically when the batch starts and whenever an item changes state, so operators see progress and the next action without a separate manual `status` call or reformatting output in chat.",
+            "testPlan": "Forced transition-render throw during a multi-item run: expect queue advancement and delegation outcome unchanged.",
+            "contextPrompt": "You are authoring tests for Task 3 of \"00146-v01-us-220-feat-sdw-batch-status-auto-shows\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC11: When a transition renders during `run` or `resume`, the system shall render from the in-memory manifest without extra manifest reads or writes beyond existing queue saves.\n- AC12: Where the human queue table is rendered, the system shall derive aligned `#`, Spec, Status, Mode, PR, and Duration columns from existing manifest item fields with no new persisted state.\n- AC13: Where a slug exceeds the bounded Spec column width, the system shall truncate it with an ellipsis while `--json` retains exact data.\n- AC14: Where PR text or `durationMs` is missing, the system shall render `-` in the PR or Duration column respectively.\n- AC15: While rendering the header state sentence, the system shall derive paused, in-progress, halted-with-error, completed, and completed-with-errors wording from manifest status and the first non-completed item.\n\nArchitectural Approach:\nGoal: Make `sdw-batch status` readable at a glance mid-run. Running `status` without an id shows the newest batch as an aligned queue table with a plain header sentence, and during `run` and `resume` the same table appears automatically when the batch starts and whenever an item changes state, so operators see progress and the next action without a separate manual `status` call or reformatting output in chat.\n\nTest Plan:\nForced transition-render throw during a multi-item run: expect queue advancement and delegation outcome unchanged."
+          },
+          {
+            "id": "task-3-impl",
+            "role": "implementation",
+            "title": "00146-v01-us-220-feat-sdw-batch-status-auto-shows — Task 3",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC11",
+              "AC12",
+              "AC13",
+              "AC14",
+              "AC15"
+            ],
+            "level": 2,
+            "parallelizable": false,
+            "dependencies": [
+              "task-3-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "references/batch_protocol.md",
+              "skills/sdw-memory/scripts/sdw_memory.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: Make `sdw-batch status` readable at a glance mid-run. Running `status` without an id shows the newest batch as an aligned queue table with a plain header sentence, and during `run` and `resume` the same table appears automatically when the batch starts and whenever an item changes state, so operators see progress and the next action without a separate manual `status` call or reformatting output in chat.",
+            "testPlan": "Forced transition-render throw during a multi-item run: expect queue advancement and delegation outcome unchanged.",
+            "contextPrompt": "You are implementing Task 3 for \"00146-v01-us-220-feat-sdw-batch-status-auto-shows\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC11: When a transition renders during `run` or `resume`, the system shall render from the in-memory manifest without extra manifest reads or writes beyond existing queue saves.\n- AC12: Where the human queue table is rendered, the system shall derive aligned `#`, Spec, Status, Mode, PR, and Duration columns from existing manifest item fields with no new persisted state.\n- AC13: Where a slug exceeds the bounded Spec column width, the system shall truncate it with an ellipsis while `--json` retains exact data.\n- AC14: Where PR text or `durationMs` is missing, the system shall render `-` in the PR or Duration column respectively.\n- AC15: While rendering the header state sentence, the system shall derive paused, in-progress, halted-with-error, completed, and completed-with-errors wording from manifest status and the first non-completed item.\n\nArchitectural Approach:\nGoal: Make `sdw-batch status` readable at a glance mid-run. Running `status` without an id shows the newest batch as an aligned queue table with a plain header sentence, and during `run` and `resume` the same table appears automatically when the batch starts and whenever an item changes state, so operators see progress and the next action without a separate manual `status` call or reformatting output in chat.\n\nTest Plan:\nForced transition-render throw during a multi-item run: expect queue advancement and delegation outcome unchanged."
+          },
+          {
+            "id": "task-4-test",
+            "role": "test_author",
+            "title": "00146-v01-us-220-feat-sdw-batch-status-auto-shows — Test Authoring (Task 4)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC16",
+              "AC17"
+            ],
+            "level": 3,
+            "parallelizable": false,
+            "dependencies": [
+              "task-3-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_batch.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: Make `sdw-batch status` readable at a glance mid-run. Running `status` without an id shows the newest batch as an aligned queue table with a plain header sentence, and during `run` and `resume` the same table appears automatically when the batch starts and whenever an item changes state, so operators see progress and the next action without a separate manual `status` call or reformatting output in chat.",
+            "testPlan": "Forced transition-render throw during a multi-item run: expect queue advancement and delegation outcome unchanged.",
+            "contextPrompt": "You are authoring tests for Task 4 of \"00146-v01-us-220-feat-sdw-batch-status-auto-shows\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC16: The system shall cover default table formatting with `formatStatus` unit tests for none, paused, in_progress, halted-failed, awaiting_merge item, completed, and completed_with_errors manifests.\n- AC17: The system shall document the queue table, the no-batch exit-0 behavior, and `--json` as the machine path in `skills/sdw-batch/SKILL.md` and `references/batch_protocol.md`.\n\nArchitectural Approach:\nGoal: Make `sdw-batch status` readable at a glance mid-run. Running `status` without an id shows the newest batch as an aligned queue table with a plain header sentence, and during `run` and `resume` the same table appears automatically when the batch starts and whenever an item changes state, so operators see progress and the next action without a separate manual `status` call or reformatting output in chat.\n\nTest Plan:\nForced transition-render throw during a multi-item run: expect queue advancement and delegation outcome unchanged."
+          },
+          {
+            "id": "task-4-impl",
+            "role": "implementation",
+            "title": "00146-v01-us-220-feat-sdw-batch-status-auto-shows — Task 4",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC16",
+              "AC17"
+            ],
+            "level": 3,
+            "parallelizable": false,
+            "dependencies": [
+              "task-4-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              ".sdw/specs/constitution/area-sdw-run.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: Make `sdw-batch status` readable at a glance mid-run. Running `status` without an id shows the newest batch as an aligned queue table with a plain header sentence, and during `run` and `resume` the same table appears automatically when the batch starts and whenever an item changes state, so operators see progress and the next action without a separate manual `status` call or reformatting output in chat.",
+            "testPlan": "Forced transition-render throw during a multi-item run: expect queue advancement and delegation outcome unchanged.",
+            "contextPrompt": "You are implementing Task 4 for \"00146-v01-us-220-feat-sdw-batch-status-auto-shows\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC16: The system shall cover default table formatting with `formatStatus` unit tests for none, paused, in_progress, halted-failed, awaiting_merge item, completed, and completed_with_errors manifests.\n- AC17: The system shall document the queue table, the no-batch exit-0 behavior, and `--json` as the machine path in `skills/sdw-batch/SKILL.md` and `references/batch_protocol.md`.\n\nArchitectural Approach:\nGoal: Make `sdw-batch status` readable at a glance mid-run. Running `status` without an id shows the newest batch as an aligned queue table with a plain header sentence, and during `run` and `resume` the same table appears automatically when the batch starts and whenever an item changes state, so operators see progress and the next action without a separate manual `status` call or reformatting output in chat.\n\nTest Plan:\nForced transition-render throw during a multi-item run: expect queue advancement and delegation outcome unchanged."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00146-v01-us-220-feat-sdw-batch-status-auto-shows/run-1797329933932-00146-v01-us-220-feat-sdw-batc/00146-v01-us-220-feat-sdw-batch-status-auto-shows-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00146-v01-us-220-feat-sdw-batch-status-auto-shows — Test Authoring (Core Logic & Foundation)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_batch.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: Make `sdw-batch status` readable at a glance mid-run. Running `status` without an id shows the newest batch as an aligned queue table with a plain header sentence, and during `run` and `resume` the same table appears automatically when the batch starts and whenever an item changes state, so operators see progress and the next action without a separate manual `status` call or reformatting output in chat.",
+          "testPlan": "Forced transition-render throw during a multi-item run: expect queue advancement and delegation outcome unchanged.",
+          "contextPrompt": "You are authoring tests for Task 1 of \"00146-v01-us-220-feat-sdw-batch-status-auto-shows\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When `sdw-batch status` runs without an id against a paused batch, the system shall auto-select the newest manifest by mtime and print an aligned table with a `paused at item N/total` header and the exact resume command.\n- AC2: When `sdw-batch status` runs and no batch manifest exists, the system shall print `No batch running` guidance with `sdw-batch run <specPath...>` and exit 0.\n- AC3: If an explicit batch id names no manifest, then the system shall exit non-zero with an error naming that id.\n- AC4: Where `--json` is passed to `sdw-batch status`, the system shall print byte-identical raw manifest JSON unchanged from current behavior.\n- AC5: When `sdw-batch status` runs while a batch or run is in flight, the system shall not write the batch manifest or run state.\n\nArchitectural Approach:\nGoal: Make `sdw-batch status` readable at a glance mid-run. Running `status` without an id shows the newest batch as an aligned queue table with a plain header sentence, and during `run` and `resume` the same table appears automatically when the batch starts and whenever an item changes state, so operators see progress and the next action without a separate manual `status` call or reformatting output in chat.\n\nTest Plan:\nForced transition-render throw during a multi-item run: expect queue advancement and delegation outcome unchanged."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00146-v01-us-220-feat-sdw-batch-status-auto-shows — Core Logic & Foundation",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-batch/scripts/batch_queue.cjs",
+            "skills/sdw-batch/scripts/sdw_batch.cjs",
+            "skills/sdw-batch/SKILL.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: Make `sdw-batch status` readable at a glance mid-run. Running `status` without an id shows the newest batch as an aligned queue table with a plain header sentence, and during `run` and `resume` the same table appears automatically when the batch starts and whenever an item changes state, so operators see progress and the next action without a separate manual `status` call or reformatting output in chat.",
+          "testPlan": "Forced transition-render throw during a multi-item run: expect queue advancement and delegation outcome unchanged.",
+          "contextPrompt": "You are implementing Task 1 for \"00146-v01-us-220-feat-sdw-batch-status-auto-shows\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When `sdw-batch status` runs without an id against a paused batch, the system shall auto-select the newest manifest by mtime and print an aligned table with a `paused at item N/total` header and the exact resume command.\n- AC2: When `sdw-batch status` runs and no batch manifest exists, the system shall print `No batch running` guidance with `sdw-batch run <specPath...>` and exit 0.\n- AC3: If an explicit batch id names no manifest, then the system shall exit non-zero with an error naming that id.\n- AC4: Where `--json` is passed to `sdw-batch status`, the system shall print byte-identical raw manifest JSON unchanged from current behavior.\n- AC5: When `sdw-batch status` runs while a batch or run is in flight, the system shall not write the batch manifest or run state.\n\nArchitectural Approach:\nGoal: Make `sdw-batch status` readable at a glance mid-run. Running `status` without an id shows the newest batch as an aligned queue table with a plain header sentence, and during `run` and `resume` the same table appears automatically when the batch starts and whenever an item changes state, so operators see progress and the next action without a separate manual `status` call or reformatting output in chat.\n\nTest Plan:\nForced transition-render throw during a multi-item run: expect queue advancement and delegation outcome unchanged."
+        },
+        {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00146-v01-us-220-feat-sdw-batch-status-auto-shows — Test Authoring (Workflows & Integration)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9",
+            "AC10"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_batch.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: Make `sdw-batch status` readable at a glance mid-run. Running `status` without an id shows the newest batch as an aligned queue table with a plain header sentence, and during `run` and `resume` the same table appears automatically when the batch starts and whenever an item changes state, so operators see progress and the next action without a separate manual `status` call or reformatting output in chat.",
+          "testPlan": "Forced transition-render throw during a multi-item run: expect queue advancement and delegation outcome unchanged.",
+          "contextPrompt": "You are authoring tests for Task 2 of \"00146-v01-us-220-feat-sdw-batch-status-auto-shows\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC6: When batch manifest creation completes during `run`, the system shall print the full queue table with every item pending to stdout immediately after creation, without a manual `status` call.\n- AC7: When an item transitions to completed, failed, halted, awaiting_merge, awaiting_implementation, awaiting_judgment, or skip during `run` or `resume`, the system shall re-render the full table with updated statuses, counts, and header before advancing, pausing, or exiting.\n- AC8: While a batch reaches completed, completed_with_errors, halted, or paused, the system shall print the final transition render as the closing table through the unified renderer shared with `printSummary`, leaving exactly one table format.\n- AC9: If a transition table render throws, then the system shall continue queue advancement with the delegation outcome unchanged.\n- AC10: Where `--json` mode is active during `run` or `resume`, the system shall suppress human transition table renders.\n\nArchitectural Approach:\nGoal: Make `sdw-batch status` readable at a glance mid-run. Running `status` without an id shows the newest batch as an aligned queue table with a plain header sentence, and during `run` and `resume` the same table appears automatically when the batch starts and whenever an item changes state, so operators see progress and the next action without a separate manual `status` call or reformatting output in chat.\n\nTest Plan:\nForced transition-render throw during a multi-item run: expect queue advancement and delegation outcome unchanged."
+        },
+        {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00146-v01-us-220-feat-sdw-batch-status-auto-shows — Workflows & Integration",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9",
+            "AC10"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-batch/references/batch_protocol.md",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            ".sdw/specs/00146-v01-us-220-feat-sdw-batch-status-auto-shows.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: Make `sdw-batch status` readable at a glance mid-run. Running `status` without an id shows the newest batch as an aligned queue table with a plain header sentence, and during `run` and `resume` the same table appears automatically when the batch starts and whenever an item changes state, so operators see progress and the next action without a separate manual `status` call or reformatting output in chat.",
+          "testPlan": "Forced transition-render throw during a multi-item run: expect queue advancement and delegation outcome unchanged.",
+          "contextPrompt": "You are implementing Task 2 for \"00146-v01-us-220-feat-sdw-batch-status-auto-shows\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC6: When batch manifest creation completes during `run`, the system shall print the full queue table with every item pending to stdout immediately after creation, without a manual `status` call.\n- AC7: When an item transitions to completed, failed, halted, awaiting_merge, awaiting_implementation, awaiting_judgment, or skip during `run` or `resume`, the system shall re-render the full table with updated statuses, counts, and header before advancing, pausing, or exiting.\n- AC8: While a batch reaches completed, completed_with_errors, halted, or paused, the system shall print the final transition render as the closing table through the unified renderer shared with `printSummary`, leaving exactly one table format.\n- AC9: If a transition table render throws, then the system shall continue queue advancement with the delegation outcome unchanged.\n- AC10: Where `--json` mode is active during `run` or `resume`, the system shall suppress human transition table renders.\n\nArchitectural Approach:\nGoal: Make `sdw-batch status` readable at a glance mid-run. Running `status` without an id shows the newest batch as an aligned queue table with a plain header sentence, and during `run` and `resume` the same table appears automatically when the batch starts and whenever an item changes state, so operators see progress and the next action without a separate manual `status` call or reformatting output in chat.\n\nTest Plan:\nForced transition-render throw during a multi-item run: expect queue advancement and delegation outcome unchanged."
+        },
+        {
+          "id": "task-3-test",
+          "role": "test_author",
+          "title": "00146-v01-us-220-feat-sdw-batch-status-auto-shows — Test Authoring (Task 3)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC11",
+            "AC12",
+            "AC13",
+            "AC14",
+            "AC15"
+          ],
+          "level": 2,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_batch.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: Make `sdw-batch status` readable at a glance mid-run. Running `status` without an id shows the newest batch as an aligned queue table with a plain header sentence, and during `run` and `resume` the same table appears automatically when the batch starts and whenever an item changes state, so operators see progress and the next action without a separate manual `status` call or reformatting output in chat.",
+          "testPlan": "Forced transition-render throw during a multi-item run: expect queue advancement and delegation outcome unchanged.",
+          "contextPrompt": "You are authoring tests for Task 3 of \"00146-v01-us-220-feat-sdw-batch-status-auto-shows\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC11: When a transition renders during `run` or `resume`, the system shall render from the in-memory manifest without extra manifest reads or writes beyond existing queue saves.\n- AC12: Where the human queue table is rendered, the system shall derive aligned `#`, Spec, Status, Mode, PR, and Duration columns from existing manifest item fields with no new persisted state.\n- AC13: Where a slug exceeds the bounded Spec column width, the system shall truncate it with an ellipsis while `--json` retains exact data.\n- AC14: Where PR text or `durationMs` is missing, the system shall render `-` in the PR or Duration column respectively.\n- AC15: While rendering the header state sentence, the system shall derive paused, in-progress, halted-with-error, completed, and completed-with-errors wording from manifest status and the first non-completed item.\n\nArchitectural Approach:\nGoal: Make `sdw-batch status` readable at a glance mid-run. Running `status` without an id shows the newest batch as an aligned queue table with a plain header sentence, and during `run` and `resume` the same table appears automatically when the batch starts and whenever an item changes state, so operators see progress and the next action without a separate manual `status` call or reformatting output in chat.\n\nTest Plan:\nForced transition-render throw during a multi-item run: expect queue advancement and delegation outcome unchanged."
+        },
+        {
+          "id": "task-3-impl",
+          "role": "implementation",
+          "title": "00146-v01-us-220-feat-sdw-batch-status-auto-shows — Task 3",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC11",
+            "AC12",
+            "AC13",
+            "AC14",
+            "AC15"
+          ],
+          "level": 2,
+          "parallelizable": false,
+          "dependencies": [
+            "task-3-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "references/batch_protocol.md",
+            "skills/sdw-memory/scripts/sdw_memory.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: Make `sdw-batch status` readable at a glance mid-run. Running `status` without an id shows the newest batch as an aligned queue table with a plain header sentence, and during `run` and `resume` the same table appears automatically when the batch starts and whenever an item changes state, so operators see progress and the next action without a separate manual `status` call or reformatting output in chat.",
+          "testPlan": "Forced transition-render throw during a multi-item run: expect queue advancement and delegation outcome unchanged.",
+          "contextPrompt": "You are implementing Task 3 for \"00146-v01-us-220-feat-sdw-batch-status-auto-shows\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC11: When a transition renders during `run` or `resume`, the system shall render from the in-memory manifest without extra manifest reads or writes beyond existing queue saves.\n- AC12: Where the human queue table is rendered, the system shall derive aligned `#`, Spec, Status, Mode, PR, and Duration columns from existing manifest item fields with no new persisted state.\n- AC13: Where a slug exceeds the bounded Spec column width, the system shall truncate it with an ellipsis while `--json` retains exact data.\n- AC14: Where PR text or `durationMs` is missing, the system shall render `-` in the PR or Duration column respectively.\n- AC15: While rendering the header state sentence, the system shall derive paused, in-progress, halted-with-error, completed, and completed-with-errors wording from manifest status and the first non-completed item.\n\nArchitectural Approach:\nGoal: Make `sdw-batch status` readable at a glance mid-run. Running `status` without an id shows the newest batch as an aligned queue table with a plain header sentence, and during `run` and `resume` the same table appears automatically when the batch starts and whenever an item changes state, so operators see progress and the next action without a separate manual `status` call or reformatting output in chat.\n\nTest Plan:\nForced transition-render throw during a multi-item run: expect queue advancement and delegation outcome unchanged."
+        },
+        {
+          "id": "task-4-test",
+          "role": "test_author",
+          "title": "00146-v01-us-220-feat-sdw-batch-status-auto-shows — Test Authoring (Task 4)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC16",
+            "AC17"
+          ],
+          "level": 3,
+          "parallelizable": false,
+          "dependencies": [
+            "task-3-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_batch.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: Make `sdw-batch status` readable at a glance mid-run. Running `status` without an id shows the newest batch as an aligned queue table with a plain header sentence, and during `run` and `resume` the same table appears automatically when the batch starts and whenever an item changes state, so operators see progress and the next action without a separate manual `status` call or reformatting output in chat.",
+          "testPlan": "Forced transition-render throw during a multi-item run: expect queue advancement and delegation outcome unchanged.",
+          "contextPrompt": "You are authoring tests for Task 4 of \"00146-v01-us-220-feat-sdw-batch-status-auto-shows\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC16: The system shall cover default table formatting with `formatStatus` unit tests for none, paused, in_progress, halted-failed, awaiting_merge item, completed, and completed_with_errors manifests.\n- AC17: The system shall document the queue table, the no-batch exit-0 behavior, and `--json` as the machine path in `skills/sdw-batch/SKILL.md` and `references/batch_protocol.md`.\n\nArchitectural Approach:\nGoal: Make `sdw-batch status` readable at a glance mid-run. Running `status` without an id shows the newest batch as an aligned queue table with a plain header sentence, and during `run` and `resume` the same table appears automatically when the batch starts and whenever an item changes state, so operators see progress and the next action without a separate manual `status` call or reformatting output in chat.\n\nTest Plan:\nForced transition-render throw during a multi-item run: expect queue advancement and delegation outcome unchanged."
+        },
+        {
+          "id": "task-4-impl",
+          "role": "implementation",
+          "title": "00146-v01-us-220-feat-sdw-batch-status-auto-shows — Task 4",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC16",
+            "AC17"
+          ],
+          "level": 3,
+          "parallelizable": false,
+          "dependencies": [
+            "task-4-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            ".sdw/specs/constitution/area-sdw-run.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: Make `sdw-batch status` readable at a glance mid-run. Running `status` without an id shows the newest batch as an aligned queue table with a plain header sentence, and during `run` and `resume` the same table appears automatically when the batch starts and whenever an item changes state, so operators see progress and the next action without a separate manual `status` call or reformatting output in chat.",
+          "testPlan": "Forced transition-render throw during a multi-item run: expect queue advancement and delegation outcome unchanged.",
+          "contextPrompt": "You are implementing Task 4 for \"00146-v01-us-220-feat-sdw-batch-status-auto-shows\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC16: The system shall cover default table formatting with `formatStatus` unit tests for none, paused, in_progress, halted-failed, awaiting_merge item, completed, and completed_with_errors manifests.\n- AC17: The system shall document the queue table, the no-batch exit-0 behavior, and `--json` as the machine path in `skills/sdw-batch/SKILL.md` and `references/batch_protocol.md`.\n\nArchitectural Approach:\nGoal: Make `sdw-batch status` readable at a glance mid-run. Running `status` without an id shows the newest batch as an aligned queue table with a plain header sentence, and during `run` and `resume` the same table appears automatically when the batch starts and whenever an item changes state, so operators see progress and the next action without a separate manual `status` call or reformatting output in chat.\n\nTest Plan:\nForced transition-render throw during a multi-item run: expect queue advancement and delegation outcome unchanged."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-15T11:18:58.107Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00146-v01-us-220-feat-sdw-batch-status-auto-shows — Test Authoring (Core Logic & Foundation)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00146-v01-us-220-feat-sdw-batch-status-auto-shows/run-1797329933932-00146-v01-us-220-feat-sdw-batc/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00146-v01-us-220-feat-sdw-batch-status-auto-shows/run-1797329933932-00146-v01-us-220-feat-sdw-batc/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-15T10:19:05.589Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/muse-spark-1.3-contributor",
+            "effort": "xhigh",
+            "commitSha": "d793ffd4d0bbeda5b27f28be884c886ee6b85462",
+            "checkpointTag": "sdw-checkpoint-run-1797329933932-00146-v01-us-220-feat-sdw-batc-task-1-test",
+            "filesChanged": [
+              "tests/sdw_batch.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "summary": "Authored 6 failing/passing tests in tests/sdw_batch.test.cjs covering AC1-AC5 (TDD-red: AC1x2, AC2, AC3 fail against legacy renderer by design; AC4, AC5 already pass). Full suite: 1700 tests, 1695 pass / 4 fail / 1 skipped; the 4 failures are exactly the new red tests.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T10:23:47.377Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00146-v01-us-220-feat-sdw-batch-status-auto-shows — Core Logic & Foundation",
+            "status": "completed",
+            "promptPath": ".sdw/state/00146-v01-us-220-feat-sdw-batch-status-auto-shows/run-1797329933932-00146-v01-us-220-feat-sdw-batc/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00146-v01-us-220-feat-sdw-batch-status-auto-shows/run-1797329933932-00146-v01-us-220-feat-sdw-batc/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-15T10:23:59.642Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/muse-ember-1.1-free",
+            "effort": "max",
+            "commitSha": "0988ca573006870be6ac0ac00ecdc4e0a821e383",
+            "checkpointTag": "sdw-checkpoint-run-1797329933932-00146-v01-us-220-feat-sdw-batc-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-batch/scripts/batch_queue.cjs",
+              "skills/sdw-batch/scripts/sdw_batch.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "summary": "Reworked formatStatus in batch_queue.cjs into an aligned #, Spec (40-char bounded, ellipsis past it), Status, Mode (mode:basis or -), PR (#n STATE via prNumberOf or -), Duration (humanized durationMs or -) table with a state sentence derived from manifest status plus the first non-completed item (paused at item N/total (slug: status) with the exact sdw-batch resume command, in progress, halted with error, completed, completed with errors), and reworked the sdw_batch.cjs status case so no manifest without an explicit id prints No batch running guidance with sdw-batch run <specPath...> to stdout and exits 0, while an explicit unknown --batch-id exits 1 naming that id; --json raw manifest output and read-only status behavior are unchanged (AC4/AC5 preserved). Invariants considered: producers are run/resume through createManifest/saveManifest/executeQueue/resumeBatch/applyRetroFollowUp checkpoints (all saveManifest sibling writers checked by grep, none modified and none added on the status path, so status stays a non-producer); consumers checked are the sdw_batch status caller (only formatStatus caller), printSummary and its retro follow-ups block (untouched, later AC8 owns unification), the awaiting_merge status test whose first awaiting_merge line must be the queue row carrying PR number and state (drove placing the state sentence after the table), and --json consumers (byte-identical). Ordering keys unchanged: loadManifest newest batch-*.json by mtime without an id, then manifest item order with array-position fallback when a legacy item lacks index, header keyed on the first item that is neither completed nor already_implemented (first failed item for halted). Legacy manifests need no migration and no new persisted fields: missing modeDecision, PR fields, durationMs, or runId render as - placeholders. Differential check: the 8-case manual fixture script over paused/in_progress/halted/completed/completed_with_errors/long-slug/legacy/none renders reported mismatches=0, and the sibling batch test files as corpus found exactly 1 first-line regression, fixed and re-verified at 80/80.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T10:29:19.821Z"
+          },
+          "task-2-test": {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00146-v01-us-220-feat-sdw-batch-status-auto-shows — Test Authoring (Workflows & Integration)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00146-v01-us-220-feat-sdw-batch-status-auto-shows/run-1797329933932-00146-v01-us-220-feat-sdw-batc/task-task-2-test.prompt.md",
+            "evidencePath": ".sdw/state/00146-v01-us-220-feat-sdw-batch-status-auto-shows/run-1797329933932-00146-v01-us-220-feat-sdw-batc/task-task-2-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9",
+              "AC10"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "sequence": 3,
+            "dispatchedAt": "2026-12-15T10:29:33.062Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/muse-spark-1.3-contributor",
+            "effort": "xhigh",
+            "commitSha": "1488bd401dbdf830c881e20111b9a6f4f2645b16",
+            "checkpointTag": "sdw-checkpoint-run-1797329933932-00146-v01-us-220-feat-sdw-batc-task-2-test",
+            "filesChanged": [
+              "tests/sdw_batch.test.cjs"
+            ],
+            "acIds": [
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9",
+              "AC10"
+            ],
+            "summary": "Test-authoring complete: authored 13 TDD tests for AC6-AC10 in tests/sdw_batch.test.cjs: 11 fail red by design (no transition renders, legacy printSummary format, no render guard exist yet); 2 AC10 --json suppression tests pass (suppression already holds vacuously, guarding impl against regressions). Full suite: 1701 pass / 11 fail (all 11 are the new reds) / 1 skipped (pre-existing).",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T10:38:34.439Z"
+          },
+          "task-2-impl": {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00146-v01-us-220-feat-sdw-batch-status-auto-shows — Workflows & Integration",
+            "status": "completed",
+            "promptPath": ".sdw/state/00146-v01-us-220-feat-sdw-batch-status-auto-shows/run-1797329933932-00146-v01-us-220-feat-sdw-batc/task-task-2-impl.prompt.md",
+            "evidencePath": ".sdw/state/00146-v01-us-220-feat-sdw-batch-status-auto-shows/run-1797329933932-00146-v01-us-220-feat-sdw-batc/task-task-2-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9",
+              "AC10"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "sequence": 4,
+            "dispatchedAt": "2026-12-15T10:38:47.818Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/muse-ember-1.1-free",
+            "effort": "max",
+            "commitSha": "48bceb7188fb9516a2ad86c363947b41b6dc1e8e",
+            "checkpointTag": "sdw-checkpoint-run-1797329933932-00146-v01-us-220-feat-sdw-batc-task-2-impl",
+            "filesChanged": [
+              "skills/sdw-batch/scripts/batch_queue.cjs"
+            ],
+            "acIds": [
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9",
+              "AC10"
+            ],
+            "summary": "Added a best-effort renderQueueTable helper in batch_queue.cjs (formatStatus + console.log guarded together in one try/catch, suppressed under options.json, rendered only from the in-memory manifest), rendered the all-pending init table in runBatch after createManifest, re-rendered after existing saveManifest calls recording completed (normal, awaiting_merge cleared autoMerge-off, awaiting_merge cleared MERGED), already_implemented skip, and failed-continue transitions in executeQueue/finishFailure (pause, halt, completed, and completed_with_errors exits render through the unified printSummary closing so no duplicate terminal table), and unified printSummary onto the shared formatStatus renderer while retaining the Retro Follow-Ups block and the --json raw-manifest branch (AC6-AC10). Test-corpus reconciliation attributed to the test author (no production edits by them): tests/sdw_batch.test.cjs:117 and tests/sdw_batch_awaiting_merge.test.cjs:1186 legacy 'SDW Batch Execution Summary' marker assertions replaced with unified-format header assertions per AC8, and the rowFor helper in tests/sdw_batch.test.cjs gained an optional fragment so the awaiting_merge call matches slug+awaiting_merge per AC6/AC7; that reconciliation is the test author's work (not claimed in this implementation evidence's filesChanged) and will checkpoint with the next test task / Step 6 aggregation. Invariants considered: producers remain run/resume via createManifest/saveManifest/executeQueue/resumeBatch/applyRetroFollowUp checkpoints and status/transition renders stay read-only non-producers (no new reads or writes added); ordering keys unchanged (newest batch-*.json by mtime in loadManifest, manifest item order/currentIndex/total, header keyed on first non-completed item in untouched formatStatus); legacy manifests without modeDecision/PR/durationMs/runId render '-' placeholders through the unchanged renderer; a throwing render leaves the delegation outcome and queue advancement unchanged. Sibling writers/consumers checked by repo grep: all saveManifest call sites, all printSummary callers (finishFailure, awaiting_merge pauses, completion-autoMerge pauses, PAUSE_STATUS pause, terminal executeQueue, already-finished resumeBatch), the sdw_batch.cjs status consumer of formatStatus, and the retro/awaiting_merge test consumers of printSummary. Differential/corpus check not applicable (no inference, mapping, parsing, or classification logic changed; formatStatus itself untouched), diff count n/a. Refreshed verification: focused 39/39, related batch files 54/54, full suite 1712 pass / 0 fail / 1 skipped.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T10:51:21.816Z"
+          },
+          "task-3-test": {
+            "id": "task-3-test",
+            "role": "test_author",
+            "title": "00146-v01-us-220-feat-sdw-batch-status-auto-shows — Test Authoring (Task 3)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00146-v01-us-220-feat-sdw-batch-status-auto-shows/run-1797329933932-00146-v01-us-220-feat-sdw-batc/task-task-3-test.prompt.md",
+            "evidencePath": ".sdw/state/00146-v01-us-220-feat-sdw-batch-status-auto-shows/run-1797329933932-00146-v01-us-220-feat-sdw-batc/task-task-3-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC11",
+              "AC12",
+              "AC13",
+              "AC14",
+              "AC15"
+            ],
+            "dependencies": [
+              "task-2-impl"
+            ],
+            "sequence": 5,
+            "dispatchedAt": "2026-12-15T10:51:33.971Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/muse-spark-1.3-contributor",
+            "effort": "xhigh",
+            "commitSha": "6d4705da62d8b994dc70241bb2957753f23a07c0",
+            "checkpointTag": "sdw-checkpoint-run-1797329933932-00146-v01-us-220-feat-sdw-batc-task-3-test",
+            "filesChanged": [
+              "tests/sdw_batch.test.cjs",
+              "tests/sdw_batch_awaiting_merge.test.cjs"
+            ],
+            "acIds": [
+              "AC11",
+              "AC12",
+              "AC13",
+              "AC14",
+              "AC15"
+            ],
+            "summary": "Added 5 tests to tests/sdw_batch.test.cjs asserting AC11-AC15: in-memory transition renders with no manifest re-reads and no new files, aligned columns from existing fields with no mutation, ellipsis truncation with exact --json data, exact '-' fallbacks, and exact header sentences per state. Focused file 44/44 pass; full suite 1717 pass / 0 fail / 1 skipped (1718 total). The awaiting_merge hunk is the prior task-1/2 corpus reconciliation carried in the tree, not a new edit by this task.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T10:56:14.115Z"
+          },
+          "task-3-impl": {
+            "id": "task-3-impl",
+            "role": "implementation",
+            "title": "00146-v01-us-220-feat-sdw-batch-status-auto-shows — Task 3",
+            "status": "completed",
+            "promptPath": ".sdw/state/00146-v01-us-220-feat-sdw-batch-status-auto-shows/run-1797329933932-00146-v01-us-220-feat-sdw-batc/task-task-3-impl.prompt.md",
+            "evidencePath": ".sdw/state/00146-v01-us-220-feat-sdw-batch-status-auto-shows/run-1797329933932-00146-v01-us-220-feat-sdw-batc/task-task-3-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC11",
+              "AC12",
+              "AC13",
+              "AC14",
+              "AC15"
+            ],
+            "dependencies": [
+              "task-3-test"
+            ],
+            "sequence": 6,
+            "dispatchedAt": "2026-12-15T10:56:27.839Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/muse-ember-1.1-free",
+            "effort": "max",
+            "commitSha": "6d4705da62d8b994dc70241bb2957753f23a07c0",
+            "checkpointTag": null,
+            "filesChanged": [],
+            "acIds": [
+              "AC11",
+              "AC12",
+              "AC13",
+              "AC14",
+              "AC15"
+            ],
+            "summary": "No production change: AC11-AC15 already implemented by task-1/2 checkpoints and independently re-verified (focused 44/44, boundary probes pass, full suite 1717/0/1). Invariants considered: producers remain only run/resume paths (createManifest, executeQueue, resumeBatch, finishFailure) via existing saveManifest calls, while status and transition renders stay read-only non-producers; ordering keys unchanged (newest batch-*.json by mtime in loadManifest, manifest item order/index/total, header keyed on first non-completed item with already_implemented treated as done, matching hasLaterOpenItem); legacy manifests missing modeDecision, PR fields, durationMs, or status render '-'/'unknown' placeholders with no migration and no new persisted fields; --json remains the byte-identical raw manifest. Sibling writers/consumers checked by repo grep: every saveManifest and loadManifest site (all inside skills/sdw-batch/scripts/batch_queue.cjs), every renderQueueTable/printSummary caller (runBatch init render, executeQueue transition renders, finishFailure continue-on-error render, terminal printSummary closing, already-finished resumeBatch), and the sole external formatStatus consumer (status case in skills/sdw-batch/scripts/sdw_batch.cjs:98); no other writer of the batch manifest exists. Differential/corpus check not applicable: no inference, mapping, parsing, or classification logic was changed (no code changed at all), diff count 0.",
+            "evidenceStatus": "success",
+            "noChange": true,
+            "noChangeReason": "AC11-AC15 were already satisfied by the task-1-impl (0988ca5) and task-2-impl (48bceb7) production checkpoints in skills/sdw-batch/scripts/batch_queue.cjs: renderQueueTable renders only the in-memory manifest after existing saveManifest calls (AC11), formatStatus derives aligned #/Spec/Status/Mode/PR/Duration columns from existing item fields without mutating or persisting state (AC12), truncateSpec ellipsizes past the bounded 40-char Spec width while the sdw_batch.cjs --json path prints the raw manifest (AC13), missing PR/durationMs (and modeDecision) render exactly '-' (AC14), and the header sentence derives paused/in-progress/halted/completed/completed-with-errors wording from manifest status plus the first non-completed item (AC15). Independent verification this session: focused sdw_batch suite 44/44, custom boundary probes pass, full suite 1717 pass / 0 fail / 1 skipped. No production change was needed and none was made; the git tree is clean. AC17 docs sync is owned by task-4 and was deliberately not touched.",
+            "completedAt": "2026-12-15T11:00:16.540Z"
+          },
+          "task-4-test": {
+            "id": "task-4-test",
+            "role": "test_author",
+            "title": "00146-v01-us-220-feat-sdw-batch-status-auto-shows — Test Authoring (Task 4)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00146-v01-us-220-feat-sdw-batch-status-auto-shows/run-1797329933932-00146-v01-us-220-feat-sdw-batc/task-task-4-test.prompt.md",
+            "evidencePath": ".sdw/state/00146-v01-us-220-feat-sdw-batch-status-auto-shows/run-1797329933932-00146-v01-us-220-feat-sdw-batc/task-task-4-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC16",
+              "AC17"
+            ],
+            "dependencies": [
+              "task-3-impl"
+            ],
+            "sequence": 7,
+            "dispatchedAt": "2026-12-15T11:00:28.720Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/muse-spark-1.3-contributor",
+            "effort": "xhigh",
+            "commitSha": "27b490133f837237f5f8b8c3eb012a060744c4fc",
+            "checkpointTag": "sdw-checkpoint-run-1797329933932-00146-v01-us-220-feat-sdw-batc-task-4-test",
+            "filesChanged": [
+              "tests/sdw_batch.test.cjs"
+            ],
+            "acIds": [
+              "AC16",
+              "AC17"
+            ],
+            "summary": "Added 4 tests to tests/sdw_batch.test.cjs: 2 passing AC16 formatStatus unit tests covering all 7 states (none, paused, in_progress, halted-failed, awaiting_merge item, completed, completed_with_errors) with exact header/fallback pins; 2 TDD-red AC17 docs tests asserting SKILL.md and batch_protocol.md document the queue table, no-batch exit-0, and --json machine path (red because docs edits are outside the tests-only fence; flagged for impl follow-up).",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T11:07:16.527Z"
+          },
+          "task-4-impl": {
+            "id": "task-4-impl",
+            "role": "implementation",
+            "title": "00146-v01-us-220-feat-sdw-batch-status-auto-shows — Task 4",
+            "status": "completed",
+            "promptPath": ".sdw/state/00146-v01-us-220-feat-sdw-batch-status-auto-shows/run-1797329933932-00146-v01-us-220-feat-sdw-batc/task-task-4-impl.prompt.md",
+            "evidencePath": ".sdw/state/00146-v01-us-220-feat-sdw-batch-status-auto-shows/run-1797329933932-00146-v01-us-220-feat-sdw-batc/task-task-4-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC16",
+              "AC17"
+            ],
+            "dependencies": [
+              "task-4-test"
+            ],
+            "sequence": 8,
+            "dispatchedAt": "2026-12-15T11:07:28.230Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/muse-ember-1.1-free",
+            "effort": "max",
+            "commitSha": "aae38e8a699df88fef39bec0141f6131adf21e21",
+            "checkpointTag": "sdw-checkpoint-run-1797329933932-00146-v01-us-220-feat-sdw-batc-task-4-impl",
+            "filesChanged": [
+              "skills/sdw-batch/SKILL.md",
+              "skills/sdw-batch/references/batch_protocol.md",
+              "docs/index.html"
+            ],
+            "acIds": [
+              "AC16",
+              "AC17"
+            ],
+            "summary": "AC17 docs sync: skills/sdw-batch/SKILL.md status bullet and skills/sdw-batch/references/batch_protocol.md section 6 now name the `# | Spec | Status | Mode | PR | Duration` queue table (same shared formatStatus render at batch start, item state changes, and closing summary), the `No batch running` plus `sdw-batch run <specPath...>` guidance with exit 0 when no manifest exists, and `--json` as the machine path printing the manifest; docs/index.html regenerated via scripts/build-site.cjs so the site freshness gate stays green. AC16 preserved: no production code changed, formatStatus behavior untouched, its 2 unit tests still pass within the 48/48 focused file. Invariants considered: formatStatus is a pure manifest renderer (definition skills/sdw-batch/scripts/batch_queue.cjs:1613, exported :1723) with consumers at skills/sdw-batch/scripts/sdw_batch.cjs:98 (status, --json branch) and batch_queue.cjs:1104 (transition/closing renders from earlier tasks); sibling writers checked by repo grep for formatStatus, `No batch running`, and `--json` under skills/sdw-batch (CLI fallback at sdw_batch.cjs:94-96, queue fallback at batch_queue.cjs:1615), none touched; persisted manifest format unchanged so no legacy-data handling applies. Downstream consumer found during verification: scripts/build-site.cjs embeds SKILL.md bodies into the docs/index.html skills-data island, regenerated surgically (one generated line). Differential/corpus check: not applicable, docs-only change with zero code paths altered (diff count 0).",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T11:16:23.434Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 154659
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00146-v01-us-220-feat-sdw-batch-status-auto-shows — Test Authoring (Core Logic & Foundation)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00146-v01-us-220-feat-sdw-batch-status-auto-shows/run-1797329933932-00146-v01-us-220-feat-sdw-batc/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00146-v01-us-220-feat-sdw-batch-status-auto-shows/run-1797329933932-00146-v01-us-220-feat-sdw-batc/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-15T10:19:05.589Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/muse-spark-1.3-contributor",
+          "effort": "xhigh",
+          "commitSha": "d793ffd4d0bbeda5b27f28be884c886ee6b85462",
+          "checkpointTag": "sdw-checkpoint-run-1797329933932-00146-v01-us-220-feat-sdw-batc-task-1-test",
+          "filesChanged": [
+            "tests/sdw_batch.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "summary": "Authored 6 failing/passing tests in tests/sdw_batch.test.cjs covering AC1-AC5 (TDD-red: AC1x2, AC2, AC3 fail against legacy renderer by design; AC4, AC5 already pass). Full suite: 1700 tests, 1695 pass / 4 fail / 1 skipped; the 4 failures are exactly the new red tests.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T10:23:47.377Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00146-v01-us-220-feat-sdw-batch-status-auto-shows — Core Logic & Foundation",
+          "status": "completed",
+          "promptPath": ".sdw/state/00146-v01-us-220-feat-sdw-batch-status-auto-shows/run-1797329933932-00146-v01-us-220-feat-sdw-batc/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00146-v01-us-220-feat-sdw-batch-status-auto-shows/run-1797329933932-00146-v01-us-220-feat-sdw-batc/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-15T10:23:59.642Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/muse-ember-1.1-free",
+          "effort": "max",
+          "commitSha": "0988ca573006870be6ac0ac00ecdc4e0a821e383",
+          "checkpointTag": "sdw-checkpoint-run-1797329933932-00146-v01-us-220-feat-sdw-batc-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-batch/scripts/batch_queue.cjs",
+            "skills/sdw-batch/scripts/sdw_batch.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "summary": "Reworked formatStatus in batch_queue.cjs into an aligned #, Spec (40-char bounded, ellipsis past it), Status, Mode (mode:basis or -), PR (#n STATE via prNumberOf or -), Duration (humanized durationMs or -) table with a state sentence derived from manifest status plus the first non-completed item (paused at item N/total (slug: status) with the exact sdw-batch resume command, in progress, halted with error, completed, completed with errors), and reworked the sdw_batch.cjs status case so no manifest without an explicit id prints No batch running guidance with sdw-batch run <specPath...> to stdout and exits 0, while an explicit unknown --batch-id exits 1 naming that id; --json raw manifest output and read-only status behavior are unchanged (AC4/AC5 preserved). Invariants considered: producers are run/resume through createManifest/saveManifest/executeQueue/resumeBatch/applyRetroFollowUp checkpoints (all saveManifest sibling writers checked by grep, none modified and none added on the status path, so status stays a non-producer); consumers checked are the sdw_batch status caller (only formatStatus caller), printSummary and its retro follow-ups block (untouched, later AC8 owns unification), the awaiting_merge status test whose first awaiting_merge line must be the queue row carrying PR number and state (drove placing the state sentence after the table), and --json consumers (byte-identical). Ordering keys unchanged: loadManifest newest batch-*.json by mtime without an id, then manifest item order with array-position fallback when a legacy item lacks index, header keyed on the first item that is neither completed nor already_implemented (first failed item for halted). Legacy manifests need no migration and no new persisted fields: missing modeDecision, PR fields, durationMs, or runId render as - placeholders. Differential check: the 8-case manual fixture script over paused/in_progress/halted/completed/completed_with_errors/long-slug/legacy/none renders reported mismatches=0, and the sibling batch test files as corpus found exactly 1 first-line regression, fixed and re-verified at 80/80.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T10:29:19.821Z"
+        },
+        "task-2-test": {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00146-v01-us-220-feat-sdw-batch-status-auto-shows — Test Authoring (Workflows & Integration)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00146-v01-us-220-feat-sdw-batch-status-auto-shows/run-1797329933932-00146-v01-us-220-feat-sdw-batc/task-task-2-test.prompt.md",
+          "evidencePath": ".sdw/state/00146-v01-us-220-feat-sdw-batch-status-auto-shows/run-1797329933932-00146-v01-us-220-feat-sdw-batc/task-task-2-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9",
+            "AC10"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "sequence": 3,
+          "dispatchedAt": "2026-12-15T10:29:33.062Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/muse-spark-1.3-contributor",
+          "effort": "xhigh",
+          "commitSha": "1488bd401dbdf830c881e20111b9a6f4f2645b16",
+          "checkpointTag": "sdw-checkpoint-run-1797329933932-00146-v01-us-220-feat-sdw-batc-task-2-test",
+          "filesChanged": [
+            "tests/sdw_batch.test.cjs"
+          ],
+          "acIds": [
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9",
+            "AC10"
+          ],
+          "summary": "Test-authoring complete: authored 13 TDD tests for AC6-AC10 in tests/sdw_batch.test.cjs: 11 fail red by design (no transition renders, legacy printSummary format, no render guard exist yet); 2 AC10 --json suppression tests pass (suppression already holds vacuously, guarding impl against regressions). Full suite: 1701 pass / 11 fail (all 11 are the new reds) / 1 skipped (pre-existing).",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T10:38:34.439Z"
+        },
+        "task-2-impl": {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00146-v01-us-220-feat-sdw-batch-status-auto-shows — Workflows & Integration",
+          "status": "completed",
+          "promptPath": ".sdw/state/00146-v01-us-220-feat-sdw-batch-status-auto-shows/run-1797329933932-00146-v01-us-220-feat-sdw-batc/task-task-2-impl.prompt.md",
+          "evidencePath": ".sdw/state/00146-v01-us-220-feat-sdw-batch-status-auto-shows/run-1797329933932-00146-v01-us-220-feat-sdw-batc/task-task-2-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9",
+            "AC10"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "sequence": 4,
+          "dispatchedAt": "2026-12-15T10:38:47.818Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/muse-ember-1.1-free",
+          "effort": "max",
+          "commitSha": "48bceb7188fb9516a2ad86c363947b41b6dc1e8e",
+          "checkpointTag": "sdw-checkpoint-run-1797329933932-00146-v01-us-220-feat-sdw-batc-task-2-impl",
+          "filesChanged": [
+            "skills/sdw-batch/scripts/batch_queue.cjs"
+          ],
+          "acIds": [
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9",
+            "AC10"
+          ],
+          "summary": "Added a best-effort renderQueueTable helper in batch_queue.cjs (formatStatus + console.log guarded together in one try/catch, suppressed under options.json, rendered only from the in-memory manifest), rendered the all-pending init table in runBatch after createManifest, re-rendered after existing saveManifest calls recording completed (normal, awaiting_merge cleared autoMerge-off, awaiting_merge cleared MERGED), already_implemented skip, and failed-continue transitions in executeQueue/finishFailure (pause, halt, completed, and completed_with_errors exits render through the unified printSummary closing so no duplicate terminal table), and unified printSummary onto the shared formatStatus renderer while retaining the Retro Follow-Ups block and the --json raw-manifest branch (AC6-AC10). Test-corpus reconciliation attributed to the test author (no production edits by them): tests/sdw_batch.test.cjs:117 and tests/sdw_batch_awaiting_merge.test.cjs:1186 legacy 'SDW Batch Execution Summary' marker assertions replaced with unified-format header assertions per AC8, and the rowFor helper in tests/sdw_batch.test.cjs gained an optional fragment so the awaiting_merge call matches slug+awaiting_merge per AC6/AC7; that reconciliation is the test author's work (not claimed in this implementation evidence's filesChanged) and will checkpoint with the next test task / Step 6 aggregation. Invariants considered: producers remain run/resume via createManifest/saveManifest/executeQueue/resumeBatch/applyRetroFollowUp checkpoints and status/transition renders stay read-only non-producers (no new reads or writes added); ordering keys unchanged (newest batch-*.json by mtime in loadManifest, manifest item order/currentIndex/total, header keyed on first non-completed item in untouched formatStatus); legacy manifests without modeDecision/PR/durationMs/runId render '-' placeholders through the unchanged renderer; a throwing render leaves the delegation outcome and queue advancement unchanged. Sibling writers/consumers checked by repo grep: all saveManifest call sites, all printSummary callers (finishFailure, awaiting_merge pauses, completion-autoMerge pauses, PAUSE_STATUS pause, terminal executeQueue, already-finished resumeBatch), the sdw_batch.cjs status consumer of formatStatus, and the retro/awaiting_merge test consumers of printSummary. Differential/corpus check not applicable (no inference, mapping, parsing, or classification logic changed; formatStatus itself untouched), diff count n/a. Refreshed verification: focused 39/39, related batch files 54/54, full suite 1712 pass / 0 fail / 1 skipped.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T10:51:21.816Z"
+        },
+        "task-3-test": {
+          "id": "task-3-test",
+          "role": "test_author",
+          "title": "00146-v01-us-220-feat-sdw-batch-status-auto-shows — Test Authoring (Task 3)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00146-v01-us-220-feat-sdw-batch-status-auto-shows/run-1797329933932-00146-v01-us-220-feat-sdw-batc/task-task-3-test.prompt.md",
+          "evidencePath": ".sdw/state/00146-v01-us-220-feat-sdw-batch-status-auto-shows/run-1797329933932-00146-v01-us-220-feat-sdw-batc/task-task-3-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC11",
+            "AC12",
+            "AC13",
+            "AC14",
+            "AC15"
+          ],
+          "dependencies": [
+            "task-2-impl"
+          ],
+          "sequence": 5,
+          "dispatchedAt": "2026-12-15T10:51:33.971Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/muse-spark-1.3-contributor",
+          "effort": "xhigh",
+          "commitSha": "6d4705da62d8b994dc70241bb2957753f23a07c0",
+          "checkpointTag": "sdw-checkpoint-run-1797329933932-00146-v01-us-220-feat-sdw-batc-task-3-test",
+          "filesChanged": [
+            "tests/sdw_batch.test.cjs",
+            "tests/sdw_batch_awaiting_merge.test.cjs"
+          ],
+          "acIds": [
+            "AC11",
+            "AC12",
+            "AC13",
+            "AC14",
+            "AC15"
+          ],
+          "summary": "Added 5 tests to tests/sdw_batch.test.cjs asserting AC11-AC15: in-memory transition renders with no manifest re-reads and no new files, aligned columns from existing fields with no mutation, ellipsis truncation with exact --json data, exact '-' fallbacks, and exact header sentences per state. Focused file 44/44 pass; full suite 1717 pass / 0 fail / 1 skipped (1718 total). The awaiting_merge hunk is the prior task-1/2 corpus reconciliation carried in the tree, not a new edit by this task.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T10:56:14.115Z"
+        },
+        "task-3-impl": {
+          "id": "task-3-impl",
+          "role": "implementation",
+          "title": "00146-v01-us-220-feat-sdw-batch-status-auto-shows — Task 3",
+          "status": "completed",
+          "promptPath": ".sdw/state/00146-v01-us-220-feat-sdw-batch-status-auto-shows/run-1797329933932-00146-v01-us-220-feat-sdw-batc/task-task-3-impl.prompt.md",
+          "evidencePath": ".sdw/state/00146-v01-us-220-feat-sdw-batch-status-auto-shows/run-1797329933932-00146-v01-us-220-feat-sdw-batc/task-task-3-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC11",
+            "AC12",
+            "AC13",
+            "AC14",
+            "AC15"
+          ],
+          "dependencies": [
+            "task-3-test"
+          ],
+          "sequence": 6,
+          "dispatchedAt": "2026-12-15T10:56:27.839Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/muse-ember-1.1-free",
+          "effort": "max",
+          "commitSha": "6d4705da62d8b994dc70241bb2957753f23a07c0",
+          "checkpointTag": null,
+          "filesChanged": [],
+          "acIds": [
+            "AC11",
+            "AC12",
+            "AC13",
+            "AC14",
+            "AC15"
+          ],
+          "summary": "No production change: AC11-AC15 already implemented by task-1/2 checkpoints and independently re-verified (focused 44/44, boundary probes pass, full suite 1717/0/1). Invariants considered: producers remain only run/resume paths (createManifest, executeQueue, resumeBatch, finishFailure) via existing saveManifest calls, while status and transition renders stay read-only non-producers; ordering keys unchanged (newest batch-*.json by mtime in loadManifest, manifest item order/index/total, header keyed on first non-completed item with already_implemented treated as done, matching hasLaterOpenItem); legacy manifests missing modeDecision, PR fields, durationMs, or status render '-'/'unknown' placeholders with no migration and no new persisted fields; --json remains the byte-identical raw manifest. Sibling writers/consumers checked by repo grep: every saveManifest and loadManifest site (all inside skills/sdw-batch/scripts/batch_queue.cjs), every renderQueueTable/printSummary caller (runBatch init render, executeQueue transition renders, finishFailure continue-on-error render, terminal printSummary closing, already-finished resumeBatch), and the sole external formatStatus consumer (status case in skills/sdw-batch/scripts/sdw_batch.cjs:98); no other writer of the batch manifest exists. Differential/corpus check not applicable: no inference, mapping, parsing, or classification logic was changed (no code changed at all), diff count 0.",
+          "evidenceStatus": "success",
+          "noChange": true,
+          "noChangeReason": "AC11-AC15 were already satisfied by the task-1-impl (0988ca5) and task-2-impl (48bceb7) production checkpoints in skills/sdw-batch/scripts/batch_queue.cjs: renderQueueTable renders only the in-memory manifest after existing saveManifest calls (AC11), formatStatus derives aligned #/Spec/Status/Mode/PR/Duration columns from existing item fields without mutating or persisting state (AC12), truncateSpec ellipsizes past the bounded 40-char Spec width while the sdw_batch.cjs --json path prints the raw manifest (AC13), missing PR/durationMs (and modeDecision) render exactly '-' (AC14), and the header sentence derives paused/in-progress/halted/completed/completed-with-errors wording from manifest status plus the first non-completed item (AC15). Independent verification this session: focused sdw_batch suite 44/44, custom boundary probes pass, full suite 1717 pass / 0 fail / 1 skipped. No production change was needed and none was made; the git tree is clean. AC17 docs sync is owned by task-4 and was deliberately not touched.",
+          "completedAt": "2026-12-15T11:00:16.540Z"
+        },
+        "task-4-test": {
+          "id": "task-4-test",
+          "role": "test_author",
+          "title": "00146-v01-us-220-feat-sdw-batch-status-auto-shows — Test Authoring (Task 4)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00146-v01-us-220-feat-sdw-batch-status-auto-shows/run-1797329933932-00146-v01-us-220-feat-sdw-batc/task-task-4-test.prompt.md",
+          "evidencePath": ".sdw/state/00146-v01-us-220-feat-sdw-batch-status-auto-shows/run-1797329933932-00146-v01-us-220-feat-sdw-batc/task-task-4-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC16",
+            "AC17"
+          ],
+          "dependencies": [
+            "task-3-impl"
+          ],
+          "sequence": 7,
+          "dispatchedAt": "2026-12-15T11:00:28.720Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/muse-spark-1.3-contributor",
+          "effort": "xhigh",
+          "commitSha": "27b490133f837237f5f8b8c3eb012a060744c4fc",
+          "checkpointTag": "sdw-checkpoint-run-1797329933932-00146-v01-us-220-feat-sdw-batc-task-4-test",
+          "filesChanged": [
+            "tests/sdw_batch.test.cjs"
+          ],
+          "acIds": [
+            "AC16",
+            "AC17"
+          ],
+          "summary": "Added 4 tests to tests/sdw_batch.test.cjs: 2 passing AC16 formatStatus unit tests covering all 7 states (none, paused, in_progress, halted-failed, awaiting_merge item, completed, completed_with_errors) with exact header/fallback pins; 2 TDD-red AC17 docs tests asserting SKILL.md and batch_protocol.md document the queue table, no-batch exit-0, and --json machine path (red because docs edits are outside the tests-only fence; flagged for impl follow-up).",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T11:07:16.527Z"
+        },
+        "task-4-impl": {
+          "id": "task-4-impl",
+          "role": "implementation",
+          "title": "00146-v01-us-220-feat-sdw-batch-status-auto-shows — Task 4",
+          "status": "completed",
+          "promptPath": ".sdw/state/00146-v01-us-220-feat-sdw-batch-status-auto-shows/run-1797329933932-00146-v01-us-220-feat-sdw-batc/task-task-4-impl.prompt.md",
+          "evidencePath": ".sdw/state/00146-v01-us-220-feat-sdw-batch-status-auto-shows/run-1797329933932-00146-v01-us-220-feat-sdw-batc/task-task-4-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC16",
+            "AC17"
+          ],
+          "dependencies": [
+            "task-4-test"
+          ],
+          "sequence": 8,
+          "dispatchedAt": "2026-12-15T11:07:28.230Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/muse-ember-1.1-free",
+          "effort": "max",
+          "commitSha": "aae38e8a699df88fef39bec0141f6131adf21e21",
+          "checkpointTag": "sdw-checkpoint-run-1797329933932-00146-v01-us-220-feat-sdw-batc-task-4-impl",
+          "filesChanged": [
+            "skills/sdw-batch/SKILL.md",
+            "skills/sdw-batch/references/batch_protocol.md",
+            "docs/index.html"
+          ],
+          "acIds": [
+            "AC16",
+            "AC17"
+          ],
+          "summary": "AC17 docs sync: skills/sdw-batch/SKILL.md status bullet and skills/sdw-batch/references/batch_protocol.md section 6 now name the `# | Spec | Status | Mode | PR | Duration` queue table (same shared formatStatus render at batch start, item state changes, and closing summary), the `No batch running` plus `sdw-batch run <specPath...>` guidance with exit 0 when no manifest exists, and `--json` as the machine path printing the manifest; docs/index.html regenerated via scripts/build-site.cjs so the site freshness gate stays green. AC16 preserved: no production code changed, formatStatus behavior untouched, its 2 unit tests still pass within the 48/48 focused file. Invariants considered: formatStatus is a pure manifest renderer (definition skills/sdw-batch/scripts/batch_queue.cjs:1613, exported :1723) with consumers at skills/sdw-batch/scripts/sdw_batch.cjs:98 (status, --json branch) and batch_queue.cjs:1104 (transition/closing renders from earlier tasks); sibling writers checked by repo grep for formatStatus, `No batch running`, and `--json` under skills/sdw-batch (CLI fallback at sdw_batch.cjs:94-96, queue fallback at batch_queue.cjs:1615), none touched; persisted manifest format unchanged so no legacy-data handling applies. Downstream consumer found during verification: scripts/build-site.cjs embeds SKILL.md bodies into the docs/index.html skills-data island, regenerated surgically (one generated line). Differential/corpus check: not applicable, docs-only change with zero code paths altered (diff count 0).",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T11:16:23.434Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 154659
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 8,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {},
+          "head": "27b490133f837237f5f8b8c3eb012a060744c4fc"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-15T11:19:01.634Z",
+      "completedAt": "2026-12-15T11:19:53.019Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 9,
+        "totalAcs": 17,
+        "verifiedCount": 17,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "When `sdw-batch status` runs without an id against a paused batch, the system shall auto-select the newest manifest by mtime and print an aligned table with a `paused at item N/total` header and the exact resume command.",
+            "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:250-265 (loadManifest newest-by-mtime) + skills/sdw-batch/scripts/batch_queue.cjs:1613-1649 (paused header with resume command) + skills/sdw-batch/scripts/sdw_batch.cjs:86-99 (status without id auto-selects)"
+          },
+          {
+            "id": "AC2",
+            "text": "When `sdw-batch status` runs and no batch manifest exists, the system shall print `No batch running` guidance with `sdw-batch run <specPath...>` and exit 0.",
+            "evidence": "skills/sdw-batch/scripts/sdw_batch.cjs:89-96 (No batch running + Start one with + return 0)"
+          },
+          {
+            "id": "AC3",
+            "text": "If an explicit batch id names no manifest, then the system shall exit non-zero with an error naming that id.",
+            "evidence": "skills/sdw-batch/scripts/sdw_batch.cjs:90-92 (Error: No batch manifest found for batch id + return 1)"
+          },
+          {
+            "id": "AC4",
+            "text": "Where `--json` is passed to `sdw-batch status`, the system shall print byte-identical raw manifest JSON unchanged from current behavior.",
+            "evidence": "skills/sdw-batch/scripts/sdw_batch.cjs:98 (status --json JSON.stringify path, unchanged); saveManifest skills/sdw-batch/scripts/batch_queue.cjs:243-248 writes identical JSON.stringify+newline"
+          },
+          {
+            "id": "AC5",
+            "text": "When `sdw-batch status` runs while a batch or run is in flight, the system shall not write the batch manifest or run state.",
+            "evidence": "skills/sdw-batch/scripts/sdw_batch.cjs:86-99 (status path only loadManifest+log, no saveManifest/write)"
+          },
+          {
+            "id": "AC6",
+            "text": "When batch manifest creation completes during `run`, the system shall print the full queue table with every item pending to stdout immediately after creation, without a manual `status` call.",
+            "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:1570-1574 (runBatch renderQueueTable immediately after createManifest, before executeQueue)"
+          },
+          {
+            "id": "AC7",
+            "text": "When an item transitions to completed, failed, halted, awaiting_merge, awaiting_implementation, awaiting_judgment, or skip during `run` or `resume`, the system shall re-render the full table with updated statuses, counts, and header before advancing, pausing, or exiting.",
+            "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:1159,1206,1276,1301,1495 (intermediate renderQueueTable on continue/failure/skip/merge/completed) + skills/sdw-batch/scripts/batch_queue.cjs:1229,1259,1427,1459,1504,1154,1518 (pause/halt/completion closes via printSummary unified render)"
+          },
+          {
+            "id": "AC8",
+            "text": "While a batch reaches completed, completed_with_errors, halted, or paused, the system shall print the final transition render as the closing table through the unified renderer shared with `printSummary`, leaving exactly one table format.",
+            "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:1114-1119 (printSummary delegates to renderQueueTable/formatStatus, legacy SDW Batch Execution Summary block removed)"
+          },
+          {
+            "id": "AC9",
+            "text": "If a transition table render throws, then the system shall continue queue advancement with the delegation outcome unchanged.",
+            "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:1101-1108 (renderQueueTable try/catch swallows render throw, queue continues)"
+          },
+          {
+            "id": "AC10",
+            "text": "Where `--json` mode is active during `run` or `resume`, the system shall suppress human transition table renders.",
+            "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:1101-1102 (if options.json return) + skills/sdw-batch/scripts/batch_queue.cjs:1115-1118 (printSummary --json writes manifest only)"
+          },
+          {
+            "id": "AC11",
+            "text": "When a transition renders during `run` or `resume`, the system shall render from the in-memory manifest without extra manifest reads or writes beyond existing queue saves.",
+            "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:1101-1108 (renderQueueTable takes in-memory manifest, calls only formatStatus, no fs read/write)"
+          },
+          {
+            "id": "AC12",
+            "text": "Where the human queue table is rendered, the system shall derive aligned `#`, Spec, Status, Mode, PR, and Duration columns from existing manifest item fields with no new persisted state.",
+            "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:1651-1711 (rows derived from slug/spec, status, modeDecision, prNumber/pullRequest state, durationMs; aligned pad widths; no manifest mutation)"
+          },
+          {
+            "id": "AC13",
+            "text": "Where a slug exceeds the bounded Spec column width, the system shall truncate it with an ellipsis while `--json` retains exact data.",
+            "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:1600-1606 (truncateSpec 40-char ellipsis U+2026) + skills/sdw-batch/scripts/sdw_batch.cjs:98 (--json prints full manifest)"
+          },
+          {
+            "id": "AC14",
+            "text": "Where PR text or `durationMs` is missing, the system shall render `-` in the PR or Duration column respectively.",
+            "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:1608-1611 (formatDurationMs '-' fallback) + skills/sdw-batch/scripts/batch_queue.cjs:1656-1663 (PR '-' fallback, bare #N without state)"
+          },
+          {
+            "id": "AC15",
+            "text": "While rendering the header state sentence, the system shall derive paused, in-progress, halted-with-error, completed, and completed-with-errors wording from manifest status and the first non-completed item.",
+            "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:1627-1649 (paused/in_progress/halted/completed/completed_with_errors header sentences from status + first non-completed item)"
+          },
+          {
+            "id": "AC16",
+            "text": "The system shall cover default table formatting with `formatStatus` unit tests for none, paused, in_progress, halted-failed, awaiting_merge item, completed, and completed_with_errors manifests.",
+            "evidence": "tests/sdw_batch.test.cjs:1117-1166 + tests/sdw_batch.test.cjs:1168-1211 (formatStatus unit tests for none/paused/in_progress/halted-failed/awaiting_merge/completed/completed_with_errors)"
+          },
+          {
+            "id": "AC17",
+            "text": "The system shall document the queue table, the no-batch exit-0 behavior, and `--json` as the machine path in `skills/sdw-batch/SKILL.md` and `references/batch_protocol.md`.",
+            "evidence": "skills/sdw-batch/SKILL.md:66 + skills/sdw-batch/references/batch_protocol.md:79 (queue table columns, No batch running exit-0, --json machine path)"
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          "docs/index.html",
+          "skills/sdw-batch/SKILL.md",
+          "skills/sdw-batch/references/batch_protocol.md",
+          "skills/sdw-batch/scripts/batch_queue.cjs",
+          "skills/sdw-batch/scripts/sdw_batch.cjs",
+          "tests/sdw_batch.test.cjs",
+          "tests/sdw_batch_awaiting_merge.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/muse-spark-1.3-contributor",
+          "provider": null,
+          "effort": "xhigh",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "All 17 ACs verified against diff and working-tree code. Legacy summary assertions replaced by unified-format assertions per AC8 exactly-one-format requirement; legitimate spec-driven update, not coverage gaming. Step 4 gate (1721 pass/0 fail/1 skipped) consistent with verdict.",
+          "diffBytes": 87787,
+          "diffTruncated": false
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 9/10). 17/17 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:250-265 (loadManifest newest-by-mtime) + skills/sdw-batch/scripts/batch_queue.cjs:1613-1649 (paused header with resume command) + skills/sdw-batch/scripts/sdw_batch.cjs:86-99 (status without id auto-selects)"
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "skills/sdw-batch/scripts/sdw_batch.cjs:89-96 (No batch running + Start one with + return 0)"
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "skills/sdw-batch/scripts/sdw_batch.cjs:90-92 (Error: No batch manifest found for batch id + return 1)"
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": "skills/sdw-batch/scripts/sdw_batch.cjs:98 (status --json JSON.stringify path, unchanged); saveManifest skills/sdw-batch/scripts/batch_queue.cjs:243-248 writes identical JSON.stringify+newline"
+            },
+            {
+              "id": "AC5",
+              "verdict": "verified",
+              "evidence": "skills/sdw-batch/scripts/sdw_batch.cjs:86-99 (status path only loadManifest+log, no saveManifest/write)"
+            },
+            {
+              "id": "AC6",
+              "verdict": "verified",
+              "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:1570-1574 (runBatch renderQueueTable immediately after createManifest, before executeQueue)"
+            },
+            {
+              "id": "AC7",
+              "verdict": "verified",
+              "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:1159,1206,1276,1301,1495 (intermediate renderQueueTable on continue/failure/skip/merge/completed) + skills/sdw-batch/scripts/batch_queue.cjs:1229,1259,1427,1459,1504,1154,1518 (pause/halt/completion closes via printSummary unified render)"
+            },
+            {
+              "id": "AC8",
+              "verdict": "verified",
+              "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:1114-1119 (printSummary delegates to renderQueueTable/formatStatus, legacy SDW Batch Execution Summary block removed)"
+            },
+            {
+              "id": "AC9",
+              "verdict": "verified",
+              "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:1101-1108 (renderQueueTable try/catch swallows render throw, queue continues)"
+            },
+            {
+              "id": "AC10",
+              "verdict": "verified",
+              "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:1101-1102 (if options.json return) + skills/sdw-batch/scripts/batch_queue.cjs:1115-1118 (printSummary --json writes manifest only)"
+            },
+            {
+              "id": "AC11",
+              "verdict": "verified",
+              "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:1101-1108 (renderQueueTable takes in-memory manifest, calls only formatStatus, no fs read/write)"
+            },
+            {
+              "id": "AC12",
+              "verdict": "verified",
+              "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:1651-1711 (rows derived from slug/spec, status, modeDecision, prNumber/pullRequest state, durationMs; aligned pad widths; no manifest mutation)"
+            },
+            {
+              "id": "AC13",
+              "verdict": "verified",
+              "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:1600-1606 (truncateSpec 40-char ellipsis U+2026) + skills/sdw-batch/scripts/sdw_batch.cjs:98 (--json prints full manifest)"
+            },
+            {
+              "id": "AC14",
+              "verdict": "verified",
+              "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:1608-1611 (formatDurationMs '-' fallback) + skills/sdw-batch/scripts/batch_queue.cjs:1656-1663 (PR '-' fallback, bare #N without state)"
+            },
+            {
+              "id": "AC15",
+              "verdict": "verified",
+              "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:1627-1649 (paused/in_progress/halted/completed/completed_with_errors header sentences from status + first non-completed item)"
+            },
+            {
+              "id": "AC16",
+              "verdict": "verified",
+              "evidence": "tests/sdw_batch.test.cjs:1117-1166 + tests/sdw_batch.test.cjs:1168-1211 (formatStatus unit tests for none/paused/in_progress/halted-failed/awaiting_merge/completed/completed_with_errors)"
+            },
+            {
+              "id": "AC17",
+              "verdict": "verified",
+              "evidence": "skills/sdw-batch/SKILL.md:66 + skills/sdw-batch/references/batch_protocol.md:79 (queue table columns, No batch running exit-0, --json machine path)"
+            }
+          ],
+          "qualitativeFindings": {
+            "performance": "No added I/O in render path; formatStatus is O(n) string build over in-memory queue; renders gated by hasLaterOpenItem to avoid duplicate final renders; --json early-return avoids all table work.",
+            "quality": "Best-effort render guard correctly wraps format+emit together; unified renderer (printSummary -> renderQueueTable -> formatStatus) removes dual-format drift; header/row derivation is pure (no manifest mutation); truncation, fallbacks, and state sentences pinned by exact-value tests.",
+            "simplicity": "Minimal helpers (renderQueueTable, hasLaterOpenItem, truncateSpec, formatDurationMs) with no new persisted state; no abstraction layers or config additions; docs edits surgical to two files."
+          },
+          "notes": "All 17 ACs verified against diff and working-tree code. Legacy summary assertions replaced by unified-format assertions per AC8 exactly-one-format requirement; legitimate spec-driven update, not coverage gaming. Step 4 gate (1721 pass/0 fail/1 skipped) consistent with verdict."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00146-v01-us-220-feat-sdw-batch-status-auto-shows/run-1797329933932-00146-v01-us-220-feat-sdw-batc/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00146-v01-us-220-feat-sdw-batch-status-auto-shows/run-1797329933932-00146-v01-us-220-feat-sdw-batc/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4",
+          "AC5",
+          "AC6",
+          "AC7",
+          "AC8",
+          "AC9",
+          "AC10",
+          "AC11",
+          "AC12",
+          "AC13",
+          "AC14",
+          "AC15",
+          "AC16",
+          "AC17"
+        ],
+        "judgedAt": "2026-12-15T11:19:53.015Z"
+      },
+      "artifact": ".sdw/state/00146-v01-us-220-feat-sdw-batch-status-auto-shows/run-1797329933932-00146-v01-us-220-feat-sdw-batc/00146-v01-us-220-feat-sdw-batch-status-auto-shows-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-15T11:19:53.451Z",
+      "completedAt": "2026-12-15T11:19:53.770Z",
+      "output": {
+        "deliveryCommit": "275947dc3bab1add01020f62a4c712eeba6bd643",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [],
+        "summary": "Independent fresh-context review of 00146-v01: all 1722 repo tests pass (1721 pass, 1 skip); sdw_batch 48/48 and sdw_batch_awaiting_merge 22/22 pass. Probes: status no-manifest exit 0 with guidance; unknown id exits 1 naming id; --json byte-identical to raw manifest; read-only status leaves manifest/run-state mtime and bytes unchanged; formatStatus null/undefined exact fallback; render-throw isolation (init and pause renders) caught and queue advanced with unchanged delegation outcome; legacy manifests without optional fields render with '-' placeholders; truncation ellipsis and aligned columns verified. No AC violations or runtime defects reproduced; no findings.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 1,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [],
+                "summary": "Independent fresh-context review of 00146-v01: all 1722 repo tests pass (1721 pass, 1 skip); sdw_batch 48/48 and sdw_batch_awaiting_merge 22/22 pass. Probes: status no-manifest exit 0 with guidance; unknown id exits 1 naming id; --json byte-identical to raw manifest; read-only status leaves manifest/run-state mtime and bytes unchanged; formatStatus null/undefined exact fallback; render-throw isolation (init and pause renders) caught and queue advanced with unchanged delegation outcome; legacy manifests without optional fields render with '-' placeholders; truncation ellipsis and aligned columns verified. No AC violations or runtime defects reproduced; no findings."
+              },
+              "reportFile": ".sdw/state/00146-v01-us-220-feat-sdw-batch-status-auto-shows/run-1797329933932-00146-v01-us-220-feat-sdw-batc/step-7-review-round-1.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-15T11:33:19.839Z",
+      "completedAt": "2026-12-15T11:33:19.941Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00146-v01-us-220-feat-sdw-batch-status-auto-shows): implement 00146-v01-us-220-feat-sdw-batch-status-auto-shows",
+        "specSlug": "00146-v01-us-220-feat-sdw-batch-status-auto-shows",
+        "head": "feature/00146-v01-us-220-feat-sdw-batch-status-auto-shows",
+        "base": "master",
+        "baseCommit": "12290a8289dc53ff45e4714258d7dff5df32a47c",
+        "deliveryCommit": "275947dc3bab1add01020f62a4c712eeba6bd643",
+        "score": 10,
+        "mode": "full",
+        "completedAt": "2026-12-15T11:26:47.133Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "236",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/236",
+          "head": "feature/00146-v01-us-220-feat-sdw-batch-status-auto-shows",
+          "base": "develop",
+          "reused": false,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00146-v01-us-220-feat-sdw-batch-status-auto-shows",
+        "branchingSync": {
+          "status": "synced",
+          "reason": null,
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-15T11:33:16.230Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 236,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 4697
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 2,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 6205,
+            "polls": 2
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "harnessReload": {
+    "previousSlug": "00141-v01-us-211-feat-sdw-spec-sdw-run-sdw-memory",
+    "changedFiles": [
+      "skills/sdw-memory/references/memory_protocol.md",
+      "skills/sdw-memory/scripts/backends/traps.cjs",
+      "skills/sdw-memory/scripts/backends/wsmemo.cjs",
+      "skills/sdw-memory/scripts/sdw_memory.cjs",
+      "skills/sdw-run/references/orchestrator_protocol.md",
+      "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+      "skills/sdw-spec/references/spec_standard.md",
+      "skills/sdw-spec/scripts/spec_creator.cjs",
+      "skills/sdw-spec/scripts/validate_spec.cjs"
+    ],
+    "atHead": "12290a8289dc53ff45e4714258d7dff5df32a47c"
+  },
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "236",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/236",
+    "head": "feature/00146-v01-us-220-feat-sdw-batch-status-auto-shows",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 236,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 4697
+  },
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00146-v01-us-220-feat-sdw-batch-status-auto-shows/run-1797329933932-00146-v01-us-220-feat-sdw-batc/run-1797329933932-00146-v01-us-220-feat-sdw-batc.retro.md",
+    "reportJson": ".sdw/state/00146-v01-us-220-feat-sdw-batch-status-auto-shows/run-1797329933932-00146-v01-us-220-feat-sdw-batc/run-1797329933932-00146-v01-us-220-feat-sdw-batc.retro.json",
+    "error": null,
+    "ranAt": "2026-12-15T11:33:19.960Z"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 2,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6205,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797329933932-00146-v01-us-220-feat-sdw-batc --root \"/home/jone/source/spec-driven-workflow\""
+}

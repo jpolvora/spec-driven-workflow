@@ -1,0 +1,33 @@
+{
+  "taskId": "task-2-impl",
+  "status": "success",
+  "noChange": true,
+  "noChangeReason": "Production code from task-1-impl already satisfies AC4-AC6 (protected-ref guard, observed-MERGED plus synced gating, warn-without-failing cleanup failures, and dry-run skippedReason 'dry-run'), verified by the 21 gating/protection tests in tests/sdw_auto_cleanup_gating_protection.test.cjs passing and the full npm test suite passing on Node 22; no production change was required for this task.",
+  "acIds": [
+    "AC4",
+    "AC5",
+    "AC6"
+  ],
+  "filesChanged": [],
+  "tests": [
+    {
+      "name": "memo bootstrap and search for autoCleanUpFeatureBranches traps",
+      "status": "passed",
+      "command": "memo bootstrap; memo search \"autoCleanUpFeatureBranchesAfterMergedPR protected branch cleanup\"",
+      "result": "exit 0; memo present on PATH under Node 22 session; bootstrap returned 3 decisions, search returned no matching records"
+    },
+    {
+      "name": "00117 AC4-AC6 gating and protection focused suite",
+      "status": "passed",
+      "command": "export NVM_DIR=\"${NVM_DIR:-$HOME/.nvm}\"; [ -s \"$NVM_DIR/nvm.sh\" ] && . \"$NVM_DIR/nvm.sh\"; nvm use; unset NODE_TEST_CONTEXT; node --test tests/sdw_auto_cleanup_gating_protection.test.cjs",
+      "result": "exit 0 on Node v22.23.5; 21 pass, 0 fail"
+    },
+    {
+      "name": "full test suite on Node 22 (AC6)",
+      "status": "passed",
+      "command": "export NVM_DIR=\"${NVM_DIR:-$HOME/.nvm}\"; [ -s \"$NVM_DIR/nvm.sh\" ] && . \"$NVM_DIR/nvm.sh\"; nvm use; unset NODE_TEST_CONTEXT; npm test",
+      "result": "exit 0 on Node v22.23.5; 1359 tests, 1358 pass, 0 fail, 1 skipped"
+    }
+  ],
+  "summary": "No production change was required: task-1-impl already implements AC4-AC6 (isProtectedBranchRef covers develop/main/master/staging/release-*/hotfix-*, configured work/integration/base lanes and empty heads; ship Step 4.65 gates cleanup on observed MERGED plus synced status, records branchCleanup warnings without failing delivery, and dry-run records skippedReason 'dry-run' with no deletion), and both the focused suite (21/21) and full suite pass. Invariants considered: producer is sdw-ship-pr resolveAutoCleanUpFeatureBranches/isProtectedBranchRef/cleanupFeatureBranchAfterMerge plus github/ado provider delete flags, consumers are ship report.merge.branchCleanup/report.branchCleanup and the auto-cleanup tests; sibling writers checked are sdw-ship-pr syncWorkBranchAfterMerge (report.branchingSync) and sdw-batch syncWorkBranchAfterMerge/reconcileAwaitingMerge (item.workBranchSync/manifest), neither writes branchCleanup nor deletes branches; ordering is merge observed MERGED before sync before cleanup with legacy absent/false config keeping branches; no classification logic was changed in this task so the differential diff count is 0 (not applicable)."
+}

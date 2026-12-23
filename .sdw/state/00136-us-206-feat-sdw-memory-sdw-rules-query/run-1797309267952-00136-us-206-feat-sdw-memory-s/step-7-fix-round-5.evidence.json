@@ -1,0 +1,18 @@
+{
+  "modifiedFiles": [
+    "skills/sdw-memory/scripts/sdw_memory.cjs",
+    "tests/sdw_memory_history_workflows.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-002"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH; unset NODE_TEST_CONTEXT; node /tmp/opencode/probe-r5b.cjs (565 pass / 0 fail; runs 0-40 sweeps for closing/opening/value-quote delimiters bare and JSON-note, 17 unicode-key spellings across JSON/spaced/nested/bare/bracketed/single-quoted/JSON-note/JSON-in-JSON forms, sibling and prior-shape guards, idempotence + JSON.parse checks; the one printed big-line 'leak' is a loose prose sentinel outside any assignment, by design not redacted)",
+      "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH; unset NODE_TEST_CONTEXT; node --test tests/sdw_memory_history_workflows.test.cjs (19/19 pass, includes new round-5 regression test)",
+      "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH; unset NODE_TEST_CONTEXT; npm test (1610 pass / 0 fail / 1 skipped of 1611)"
+    ]
+  },
+  "summary": "CR-002 round-5 residual fixed in redactHistorySecrets (skills/sdw-memory/scripts/sdw_memory.cjs): (a) the JSON-string-token pass now has key/value pair context, so a token whose JSON-decoded key is sensitive (unicode-escape spellings included) replaces its string/scalar/composite value token with \"[redacted]\" in place, preserving key spelling and spacing at any JSON nesting depth including JSON-in-JSON via the existing recursion; the literal key patterns and direct-JSON pass additionally share a unicode-escape-aware sensitive-key alternation (both letter cases) so escaped keys also match in bare, bracketed, and single-quoted fragments. (b) delimiter backslash runs are uncapped (\\*) in the quoted-assignment key pattern, the fallback pattern (including its negative lookahead and value-quote prefix), and layer inference now selects the largest layer whose delimiter run leaves a parity-valid remainder (layerForDelimiterRun), fixing closing runs 8/9/15/16/31 and odd value-quote runs while preserving exact prior outputs for runs 0-7. Post-fix re-audit of neighboring producers/consumers: parseHistoryRecord (the sole consumer feeding redacted text into history snippets) unchanged and covered by the history-workflows integration assertions; redactJsonStringTokens recursion, direct-JSON pass, Bearer/Authorization/URL-authority/sk-/ghp_ passes, quotedValueEnd layer consumers, and the fallback [redacted] idempotence lookahead (extended with a [redacted]-composite exemption in the token pair pass) were all re-checked against the round-1..4 exact-output suites, which pass unmodified. Same-class sweep shapes considered and probe-verified: unicode keys fully/partially/uppercase-hex/uppercase-letter escaped, api-key separator escapes, prefixed/suffixed escaped keys, spaced, nested, array-nested, JSON-in-JSON and 3-layer JSON, bare/bracketed/single-quoted escaped keys, mention-only and policy prose preservation, non-sensitive escaped keys; backslash runs 0-40 before opening/closing/both key delimiters and before value quotes (bare, single-quoted, bracketed, JSON-note), value+closing run combinations across parities; JSON scalar and object/array values under sensitive keys (same-class gap fixed in the pair pass, bare-word values keep the prior fallback shape); backslash-ending values with sibling preservation. CR-004 left untouched per scope (out of fence for this round)."
+}

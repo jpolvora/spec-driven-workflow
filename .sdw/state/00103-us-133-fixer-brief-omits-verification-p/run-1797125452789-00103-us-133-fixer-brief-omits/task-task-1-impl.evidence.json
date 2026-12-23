@@ -1,0 +1,37 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": [
+    "AC1"
+  ],
+  "filesChanged": [
+    "skills/sdw-run/scripts/review_evaluator.cjs"
+  ],
+  "tests": [
+    {
+      "name": "focused fixer brief evidence schema (red, before fix)",
+      "status": "failed",
+      "command": "node --test tests/sdw_fixer_brief_evidence_schema.test.cjs",
+      "result": "exit non-zero in test assertions; 3 tests, 0 pass, 3 fail (before fix)"
+    },
+    {
+      "name": "syntax check and focused fixer brief evidence schema (green)",
+      "status": "passed",
+      "command": "node --check skills/sdw-run/scripts/review_evaluator.cjs && node --test tests/sdw_fixer_brief_evidence_schema.test.cjs",
+      "result": "exit 0; 3 tests, 3 pass, 0 fail"
+    },
+    {
+      "name": "related fresh-context review and sandbox tests",
+      "status": "passed",
+      "command": "node --test tests/sdw_fresh_context_code_review.test.cjs tests/sdw_sandbox.test.cjs",
+      "result": "exit 0; 95 tests, 95 pass, 0 fail"
+    },
+    {
+      "name": "full test suite",
+      "status": "passed",
+      "command": "npm test",
+      "result": "exit 0; 957 tests, 956 pass, 0 fail, 1 skipped"
+    }
+  ],
+  "summary": "buildFixerPrompt now embeds the exact fix-evidence schema required by review fix-finish: a parseable JSON example with modifiedFiles[], findingsFixed[], verification {passed: true, commands[]}, and summary, plus prose stating verification.passed must be true."
+}

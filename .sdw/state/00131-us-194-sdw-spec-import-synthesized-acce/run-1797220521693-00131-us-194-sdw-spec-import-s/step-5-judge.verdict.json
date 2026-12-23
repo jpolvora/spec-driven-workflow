@@ -1,0 +1,26 @@
+{
+  "score": 10,
+  "verdicts": [
+    {
+      "id": "AC1",
+      "verdict": "verified",
+      "evidence": "skills/sdw-spec/scripts/spec_creator.cjs:180-284 classifies responses, wraps noun/verbless responses with 'ensure', and flags ambiguous compounds; probes of 'The system shall baseline table reproduced', 'The system shall list of supported import options', and 'The system shall support matrix with documented mappings' produced repaired or explicitly grilling-flagged output."
+    },
+    {
+      "id": "AC2",
+      "verdict": "verified",
+      "evidence": "skills/sdw-spec/scripts/spec_creator.cjs:273-284 emits 'The system shall ensure <item>' for non-EARS noun and ambiguous items and appends the scaffold-grilling suffix only to ambiguous items; tests/sdw_spec_import_synthesized_ac.test.cjs:142-205 pins these cases and the no-naive-concatenation assertion."
+    },
+    {
+      "id": "AC3",
+      "verdict": "verified",
+      "evidence": "tests/sdw_spec_import_synthesized_ac.test.cjs:208-305 imports an acceptance-sketch checklist and validates the untouched file in authoring mode; the test passed, and direct producer probes returned earsViolation='' for ubiquitous, event-driven, state-driven, optional-feature, and unwanted-behavior outputs, matching skills/sdw-spec/scripts/validate_spec.cjs:53-58."
+    }
+  ],
+  "qualitativeFindings": {
+    "quality": "Correct for the exercised noun-phrase, ambiguous-compound, conditional, malformed-EARS, empty-checklist, and invalid-input paths. The large hand-maintained verb lexicon is heuristic and can misclassify unfamiliar wording, but the observed failures are conservatively wrapped or flagged rather than silently malformed. Full suite: 1425 passed, 0 failed, 1 skipped.",
+    "simplicity": "The classification implementation is larger and more lexicon-heavy than necessary; hasOperativeVerb at skills/sdw-spec/scripts/spec_creator.cjs:171-177 is unused. These are non-blocking maintenance concerns, not acceptance failures.",
+    "performance": "Constant-time set lookups plus short bounded token scans; no meaningful performance concern."
+  },
+  "notes": "Evaluated against current spec AC text at .sdw/specs/00131-us-194-sdw-spec-import-synthesized-acce.md:44-46 on HEAD 9267944. All probes used Node v22.23.5 with NODE_TEST_CONTEXT unset. No blocking findings."
+}

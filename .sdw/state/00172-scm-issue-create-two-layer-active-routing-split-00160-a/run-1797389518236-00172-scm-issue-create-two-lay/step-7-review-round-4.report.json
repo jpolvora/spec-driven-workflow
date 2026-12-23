@@ -1,0 +1,36 @@
+{
+  "passed": false,
+  "blockingCount": 2,
+  "findings": [
+    {
+      "id": "CR-R4-001",
+      "defectClass": "pronoun-determiner-subject-normalization-incomplete",
+      "file": "skills/sdw-router/scripts/sdw_router.cjs",
+      "line": 389,
+      "evidence": "CR-R3-001 fixed only the pronoun stop-list (it|this|that|they|he|she|we|you|also|then|and) in ensureEarsSubject. Sibling determiner/quantifier subjects still fall through to 'The <subject> shall'. Probed remoteIssueInputFromPrompt on '- There must be a header row.' -> acceptanceCriteria ['The there shall be a header row.']; '- Both must succeed.' -> 'The both shall succeed.'; '- Nothing must be lost.' -> 'The nothing shall be lost.'; '- Everything shall be logged.' -> 'The everything shall be logged.'; '- These must keep working.' -> 'The these shall keep working.'; '- Each user must see alerts.' -> 'The each user shall see alerts.'; '- Someone must approve it.' -> 'The someone shall approve it.'. The authoring validator does not flag these criteria (only fixture-level errors appeared), so the garbled normative text is published to the SCM issue.",
+      "suggestedFix": "- if (/^(?:it|this|that|they|he|she|we|you|also|then|and)\\b/i.test(subject)) {\n+ if (/^(?:it|this|that|they|he|she|we|you|also|then|and|there|these|those|both|each|either|neither|nothing|everything|something|someone|somebody|anyone|everyone|all|some|none|which|who)\\b/i.test(subject)) {",
+      "otherLocations": [
+        "skills/sdw-router/scripts/sdw_router.cjs:378 (ensureEarsSubject entry)",
+        "skills/sdw-router/scripts/sdw_router.cjs:593 (toEarsCriterion modal-response path calls ensureEarsSubject)",
+        "skills/sdw-router/scripts/sdw_router.cjs:604 (toEarsCriterion bare-modal path calls ensureEarsSubject)",
+        "tests/sdw_router_issue_default.test.cjs:2081 (CR-R3-001 test covers only it/they/this/that)"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-R4-002",
+      "defectClass": "directive-prefix-with-title-segment-not-stripped",
+      "file": "skills/sdw-router/scripts/sdw_router.cjs",
+      "line": 452,
+      "evidence": "CR-R3-002 strips only a directive that ends in spec/specification/issue immediately before the separator. AUTHORING_PREFIX_RE requires (spec|specification|issue) followed directly by ':' ';' or ' - ', so a title segment between the noun and the colon escapes stripping. Probed prompt 'create a spec for x: the export must include a header row' -> acceptanceCriteria ['The create a spec for x: the export shall include a header row.']. The authoring verb and title leak into the published EARS criterion, and the validator does not reject it.",
+      "suggestedFix": "- const AUTHORING_PREFIX_RE = /^...(?:create|author|draft|write|open|file|new)\\b[^:;]*?\\b(?:spec|specification|issue)\\b\\s*(?::|;|\\s-\\s)\\s*/i;\n+ const AUTHORING_PREFIX_RE = /^...(?:create|author|draft|write|open|file|new)\\b[^:;]*?\\b(?:spec|specification|issue)\\b[^:;]*?\\s*(?::|;|\\s-\\s)\\s*/i;",
+      "otherLocations": [
+        "skills/sdw-router/scripts/sdw_router.cjs:613 (AUTHORING_DIRECTIVE_RE shares the same prefix shape)",
+        "skills/sdw-router/scripts/sdw_router.cjs:648 (stripAuthoringDirective call site in remoteIssueInputFromPrompt)",
+        "tests/sdw_router_issue_default.test.cjs:2117 (CR-R3-002 test covers only 'create an issue: ...')"
+      ],
+      "severity": "warning"
+    }
+  ],
+  "summary": "Round-3 blockers CR-R3-001 and CR-R3-002 are fixed for the exercised shapes. The five touched test files pass on Node 22.23.5 (84/84, NODE_TEST_CONTEXT unset). Two sibling shapes of the same defect classes remain: determiner/quantifier subjects (e.g. 'The there shall be', 'The both shall') and directive prefixes that carry a title before the colon (e.g. 'create a spec for x: ...'). Both publish garbled normative criteria that the authoring validator does not reject. CR-005 and CR-006 remain info and non-blocking."
+}

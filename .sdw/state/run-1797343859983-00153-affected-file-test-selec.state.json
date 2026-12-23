@@ -1,0 +1,987 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797343859983-00153-affected-file-test-selec",
+  "specSlug": "00153-affected-file-test-selection-completion-",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00153-affected-file-test-selection-completion-.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-15T14:11:00.924Z",
+  "updatedAt": "2026-12-15T15:48:20.240Z",
+  "baseCommit": "67a7bae6c8b1ad4ecf76dce24cba89ab130eed04",
+  "refineMode": false,
+  "mode": "full",
+  "turboForced": false,
+  "turboAuto": false,
+  "turboFallback": null,
+  "deliveryCommitCreated": true,
+  "branch": "feature/00153-affected-file-test-selection-completion-",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00153-affected-file-test-selection-completion-",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "synced",
+    "reason": null,
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-15T15:48:18.996Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "0f004f23e11e1f9c341a924485285115a0f693b8",
+  "reviewCommit": "c50cc7588d2ac074914892dc88411bdf168255d2",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "Author Tests for 00153-affected-file-test-selection-completion-",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_run_prompt_templates.test.cjs",
+        "tests/sdw_run.test.cjs",
+        "tests/sdw_run_turbo.test.cjs",
+        "tests/sdw_enable_testing_features.test.cjs",
+        "tests/sdw_site.test.cjs",
+        "tests/sdw_site_interactions.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Complete the affected-file test selection feature for issue #235 by finishing the worker-prompt, run-state/`--full-tests`, and documentation surfaces left after the foundation split (companion spec 00152).",
+      "testPlan": "Absent `verification.testScope` in `.sdw/config.json`: expect an explicit announcement resolving it to `affected` rather than a silent default; explicit `testScope: \"full\"` expect today's full-suite behavior at every gate.",
+      "contextPrompt": "You are authoring tests for the feature \"00153-affected-file-test-selection-completion-\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When `verification.testScope` is absent from config, the system shall resolve it to `affected` and announce the resolution, while `testScope: \"full\"` shall reproduce today's behavior at every gate.\n- AC2: The system shall never hand a test file to a worker prompt as a full-suite obligation; task and fixer prompts shall instruct focused checks for touched files only.\n- AC3: When `--full-tests` is passed, the Step 4 gate shall run the full suite for that run, the override shall be recorded in run state, and `resume` shall reject a mismatched `--full-tests`.\n- AC4: While `enableTestingFeatures` is `false`, the system shall skip test gates exactly as today and shall not invoke the selector.\n\nArchitectural Approach:\nComplete the affected-file test selection feature for issue #235 by finishing the worker-prompt, run-state/`--full-tests`, and documentation surfaces left after the foundation split (companion spec 00152).\n\nTest Plan:\nAbsent `verification.testScope` in `.sdw/config.json`: expect an explicit announcement resolving it to `affected` rather than a silent default; explicit `testScope: \"full\"` expect today's full-suite behavior at every gate."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "Implement 00153-affected-file-test-selection-completion-",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-run/templates/test-discipline.md",
+        "skills/sdw-run/references/orchestrator_protocol.md",
+        "skills/sdw-run/scripts/test_selection.cjs",
+        "skills/sdw-run/scripts/sdw_run.cjs",
+        "skills/sdw-run/scripts/state_manager.cjs",
+        "skills/sdw-config/references/config_spec.md",
+        "skills/sdw-run/SKILL.md",
+        "skills/sdw-ship-pr/references/ship_protocol.md",
+        "scripts/build-site.cjs",
+        "docs/index.html",
+        "skills/sdw-config/scripts/sdw_config.cjs",
+        ".sdw/config.json",
+        "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+        "skills/sdw-run/scripts/sandbox.cjs",
+        "skills/sdw-spec/scripts/validate_spec.cjs",
+        ".sdw/specs/00153-affected-file-test-selection-completion-.md",
+        "skills/sdw-rules/scripts/sdw_rules.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Complete the affected-file test selection feature for issue #235 by finishing the worker-prompt, run-state/`--full-tests`, and documentation surfaces left after the foundation split (companion spec 00152).",
+      "testPlan": "Absent `verification.testScope` in `.sdw/config.json`: expect an explicit announcement resolving it to `affected` rather than a silent default; explicit `testScope: \"full\"` expect today's full-suite behavior at every gate.",
+      "contextPrompt": "You are implementing the feature \"00153-affected-file-test-selection-completion-\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: When `verification.testScope` is absent from config, the system shall resolve it to `affected` and announce the resolution, while `testScope: \"full\"` shall reproduce today's behavior at every gate.\n- AC2: The system shall never hand a test file to a worker prompt as a full-suite obligation; task and fixer prompts shall instruct focused checks for touched files only.\n- AC3: When `--full-tests` is passed, the Step 4 gate shall run the full suite for that run, the override shall be recorded in run state, and `resume` shall reject a mismatched `--full-tests`.\n- AC4: While `enableTestingFeatures` is `false`, the system shall skip test gates exactly as today and shall not invoke the selector.\n\nArchitectural Approach:\nComplete the affected-file test selection feature for issue #235 by finishing the worker-prompt, run-state/`--full-tests`, and documentation surfaces left after the foundation split (companion spec 00152).\n\nTest Plan:\nAbsent `verification.testScope` in `.sdw/config.json`: expect an explicit announcement resolving it to `affected` rather than a silent default; explicit `testScope: \"full\"` expect today's full-suite behavior at every gate."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-test-selec",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-15T14:11:00.930Z",
+      "completedAt": "2026-12-15T14:11:00.936Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-15T14:11:00.937Z",
+      "completedAt": "2026-12-15T14:11:00.954Z",
+      "output": {
+        "hasGaps": false,
+        "gaps": [],
+        "gapsResolved": [],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-run/templates/test-discipline.md",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "skills/sdw-run/scripts/test_selection.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/scripts/state_manager.cjs",
+            "skills/sdw-config/references/config_spec.md",
+            "skills/sdw-run/SKILL.md",
+            "skills/sdw-ship-pr/references/ship_protocol.md",
+            "scripts/build-site.cjs",
+            "docs/index.html",
+            "tests/sdw_run_prompt_templates.test.cjs",
+            "tests/sdw_run.test.cjs",
+            "tests/sdw_run_turbo.test.cjs",
+            "tests/sdw_enable_testing_features.test.cjs",
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            ".sdw/config.json",
+            "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+            "skills/sdw-run/scripts/sandbox.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            ".sdw/specs/00153-affected-file-test-selection-completion-.md",
+            "skills/sdw-rules/scripts/sdw_rules.cjs"
+          ],
+          "architecturalApproach": "Complete the affected-file test selection feature for issue #235 by finishing the worker-prompt, run-state/`--full-tests`, and documentation surfaces left after the foundation split (companion spec 00152).",
+          "testPlan": "Absent `verification.testScope` in `.sdw/config.json`: expect an explicit announcement resolving it to `affected` rather than a silent default; explicit `testScope: \"full\"` expect today's full-suite behavior at every gate."
+        }
+      },
+      "artifact": ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-test-selec/00153-affected-file-test-selection-completion--step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-15T14:11:00.956Z",
+      "completedAt": "2026-12-15T14:11:00.973Z",
+      "output": {
+        "complexity": {
+          "acCount": 4,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "low",
+          "isComplex": false
+        },
+        "execMode": "sequential",
+        "taskCount": 1,
+        "totalTasks": 2,
+        "levels": [
+          [
+            "task-1-test",
+            "task-1-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [],
+          "overlappingPairs": []
+        },
+        "taskFileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00153-affected-file-test-selection-completion-",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_run_prompt_templates.test.cjs",
+              "tests/sdw_run.test.cjs",
+              "tests/sdw_run_turbo.test.cjs",
+              "tests/sdw_enable_testing_features.test.cjs",
+              "tests/sdw_site.test.cjs",
+              "tests/sdw_site_interactions.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Complete the affected-file test selection feature for issue #235 by finishing the worker-prompt, run-state/`--full-tests`, and documentation surfaces left after the foundation split (companion spec 00152).",
+            "testPlan": "Absent `verification.testScope` in `.sdw/config.json`: expect an explicit announcement resolving it to `affected` rather than a silent default; explicit `testScope: \"full\"` expect today's full-suite behavior at every gate.",
+            "contextPrompt": "You are authoring tests for the feature \"00153-affected-file-test-selection-completion-\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When `verification.testScope` is absent from config, the system shall resolve it to `affected` and announce the resolution, while `testScope: \"full\"` shall reproduce today's behavior at every gate.\n- AC2: The system shall never hand a test file to a worker prompt as a full-suite obligation; task and fixer prompts shall instruct focused checks for touched files only.\n- AC3: When `--full-tests` is passed, the Step 4 gate shall run the full suite for that run, the override shall be recorded in run state, and `resume` shall reject a mismatched `--full-tests`.\n- AC4: While `enableTestingFeatures` is `false`, the system shall skip test gates exactly as today and shall not invoke the selector.\n\nArchitectural Approach:\nComplete the affected-file test selection feature for issue #235 by finishing the worker-prompt, run-state/`--full-tests`, and documentation surfaces left after the foundation split (companion spec 00152).\n\nTest Plan:\nAbsent `verification.testScope` in `.sdw/config.json`: expect an explicit announcement resolving it to `affected` rather than a silent default; explicit `testScope: \"full\"` expect today's full-suite behavior at every gate."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00153-affected-file-test-selection-completion-",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-run/templates/test-discipline.md",
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              "skills/sdw-run/scripts/test_selection.cjs",
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-run/scripts/state_manager.cjs",
+              "skills/sdw-config/references/config_spec.md",
+              "skills/sdw-run/SKILL.md",
+              "skills/sdw-ship-pr/references/ship_protocol.md",
+              "scripts/build-site.cjs",
+              "docs/index.html",
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              ".sdw/config.json",
+              "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+              "skills/sdw-run/scripts/sandbox.cjs",
+              "skills/sdw-spec/scripts/validate_spec.cjs",
+              ".sdw/specs/00153-affected-file-test-selection-completion-.md",
+              "skills/sdw-rules/scripts/sdw_rules.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Complete the affected-file test selection feature for issue #235 by finishing the worker-prompt, run-state/`--full-tests`, and documentation surfaces left after the foundation split (companion spec 00152).",
+            "testPlan": "Absent `verification.testScope` in `.sdw/config.json`: expect an explicit announcement resolving it to `affected` rather than a silent default; explicit `testScope: \"full\"` expect today's full-suite behavior at every gate.",
+            "contextPrompt": "You are implementing the feature \"00153-affected-file-test-selection-completion-\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: When `verification.testScope` is absent from config, the system shall resolve it to `affected` and announce the resolution, while `testScope: \"full\"` shall reproduce today's behavior at every gate.\n- AC2: The system shall never hand a test file to a worker prompt as a full-suite obligation; task and fixer prompts shall instruct focused checks for touched files only.\n- AC3: When `--full-tests` is passed, the Step 4 gate shall run the full suite for that run, the override shall be recorded in run state, and `resume` shall reject a mismatched `--full-tests`.\n- AC4: While `enableTestingFeatures` is `false`, the system shall skip test gates exactly as today and shall not invoke the selector.\n\nArchitectural Approach:\nComplete the affected-file test selection feature for issue #235 by finishing the worker-prompt, run-state/`--full-tests`, and documentation surfaces left after the foundation split (companion spec 00152).\n\nTest Plan:\nAbsent `verification.testScope` in `.sdw/config.json`: expect an explicit announcement resolving it to `affected` rather than a silent default; explicit `testScope: \"full\"` expect today's full-suite behavior at every gate."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-test-selec/00153-affected-file-test-selection-completion--step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00153-affected-file-test-selection-completion-",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_run_prompt_templates.test.cjs",
+            "tests/sdw_run.test.cjs",
+            "tests/sdw_run_turbo.test.cjs",
+            "tests/sdw_enable_testing_features.test.cjs",
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Complete the affected-file test selection feature for issue #235 by finishing the worker-prompt, run-state/`--full-tests`, and documentation surfaces left after the foundation split (companion spec 00152).",
+          "testPlan": "Absent `verification.testScope` in `.sdw/config.json`: expect an explicit announcement resolving it to `affected` rather than a silent default; explicit `testScope: \"full\"` expect today's full-suite behavior at every gate.",
+          "contextPrompt": "You are authoring tests for the feature \"00153-affected-file-test-selection-completion-\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When `verification.testScope` is absent from config, the system shall resolve it to `affected` and announce the resolution, while `testScope: \"full\"` shall reproduce today's behavior at every gate.\n- AC2: The system shall never hand a test file to a worker prompt as a full-suite obligation; task and fixer prompts shall instruct focused checks for touched files only.\n- AC3: When `--full-tests` is passed, the Step 4 gate shall run the full suite for that run, the override shall be recorded in run state, and `resume` shall reject a mismatched `--full-tests`.\n- AC4: While `enableTestingFeatures` is `false`, the system shall skip test gates exactly as today and shall not invoke the selector.\n\nArchitectural Approach:\nComplete the affected-file test selection feature for issue #235 by finishing the worker-prompt, run-state/`--full-tests`, and documentation surfaces left after the foundation split (companion spec 00152).\n\nTest Plan:\nAbsent `verification.testScope` in `.sdw/config.json`: expect an explicit announcement resolving it to `affected` rather than a silent default; explicit `testScope: \"full\"` expect today's full-suite behavior at every gate."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00153-affected-file-test-selection-completion-",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-run/templates/test-discipline.md",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "skills/sdw-run/scripts/test_selection.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/scripts/state_manager.cjs",
+            "skills/sdw-config/references/config_spec.md",
+            "skills/sdw-run/SKILL.md",
+            "skills/sdw-ship-pr/references/ship_protocol.md",
+            "scripts/build-site.cjs",
+            "docs/index.html",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            ".sdw/config.json",
+            "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+            "skills/sdw-run/scripts/sandbox.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            ".sdw/specs/00153-affected-file-test-selection-completion-.md",
+            "skills/sdw-rules/scripts/sdw_rules.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Complete the affected-file test selection feature for issue #235 by finishing the worker-prompt, run-state/`--full-tests`, and documentation surfaces left after the foundation split (companion spec 00152).",
+          "testPlan": "Absent `verification.testScope` in `.sdw/config.json`: expect an explicit announcement resolving it to `affected` rather than a silent default; explicit `testScope: \"full\"` expect today's full-suite behavior at every gate.",
+          "contextPrompt": "You are implementing the feature \"00153-affected-file-test-selection-completion-\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: When `verification.testScope` is absent from config, the system shall resolve it to `affected` and announce the resolution, while `testScope: \"full\"` shall reproduce today's behavior at every gate.\n- AC2: The system shall never hand a test file to a worker prompt as a full-suite obligation; task and fixer prompts shall instruct focused checks for touched files only.\n- AC3: When `--full-tests` is passed, the Step 4 gate shall run the full suite for that run, the override shall be recorded in run state, and `resume` shall reject a mismatched `--full-tests`.\n- AC4: While `enableTestingFeatures` is `false`, the system shall skip test gates exactly as today and shall not invoke the selector.\n\nArchitectural Approach:\nComplete the affected-file test selection feature for issue #235 by finishing the worker-prompt, run-state/`--full-tests`, and documentation surfaces left after the foundation split (companion spec 00152).\n\nTest Plan:\nAbsent `verification.testScope` in `.sdw/config.json`: expect an explicit announcement resolving it to `affected` rather than a silent default; explicit `testScope: \"full\"` expect today's full-suite behavior at every gate."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-15T14:35:19.601Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00153-affected-file-test-selection-completion-",
+            "status": "completed",
+            "promptPath": ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-test-selec/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-selec/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-15T14:11:15.807Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/muse-spark-1.3-contributor",
+            "effort": "xhigh",
+            "commitSha": "b845a3f818e5bafb345edc0cc8f6cfbe360b0d6b",
+            "checkpointTag": "sdw-checkpoint-run-1797343859983-00153-affected-file-test-selec-task-1-test",
+            "filesChanged": [
+              "tests/sdw_enable_testing_features.test.cjs",
+              "tests/sdw_run.test.cjs",
+              "tests/sdw_run_prompt_templates.test.cjs",
+              "tests/sdw_run_turbo.test.cjs",
+              "tests/sdw_site.test.cjs",
+              "tests/sdw_site_interactions.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "summary": "Authored 19 focused failing-first tests across the 6 target files pinning 00153 AC1-AC4 (absent-testScope resolution with announcement, focused-checks-only worker/fixer prompts, --full-tests forcing with run-state snapshot and resume mismatch refusal, testing-disabled selector short-circuit, docs/site sync). TDD red: 16 fail as specified against unimplemented production code; 3 pass honestly (explicit-full gate behavior, turbo lock orthogonality, disabled skip). Full suite: 1754 pass / 16 fail (all 16 are the new 00153 tests) / 1 skipped; no pre-existing regressions.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T14:24:07.194Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00153-affected-file-test-selection-completion-",
+            "status": "completed",
+            "promptPath": ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-test-selec/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-selec/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-15T14:24:20.070Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/muse-ember-1.1-free",
+            "effort": "max",
+            "commitSha": "a18d18b571e1c453b342171a3eebc4c41eb66bd5",
+            "checkpointTag": "sdw-checkpoint-run-1797343859983-00153-affected-file-test-selec-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-run/scripts/state_manager.cjs",
+              "skills/sdw-run/templates/test-discipline.md",
+              "skills/sdw-run/templates/fixer-instructions.md",
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              "skills/sdw-run/SKILL.md",
+              "skills/sdw-ship-pr/references/ship_protocol.md",
+              "skills/sdw-config/references/config_spec.md",
+              "README.md",
+              "FEATURES.md",
+              "docs/index.html"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "summary": "AC1-AC4 implemented: --full-tests parsing (default false), state.verification snapshot in createRunState via options.verification {testScope, affectedTestCommandPresent, fullTests} with legacy/read defaults, absent-testScope announcement at gate/dry-run/banner, fullTests forcing full at Step 4 (options or recorded snapshot, fallbackReason full-mode), resume/run --run-id mismatch refusal naming recorded false before mutation (turbo lock checked first), disabled-testing gate short-circuit before any selector call, worker/fixer prompts rewritten to focused checks only, orchestrator protocol + SKILL + ship protocol + config_spec + README/FEATURES + site copy updated and island regenerated via node scripts/build-site.cjs. Invariants considered: runVerificationGates single producer with 3 call sites (command mode, task finish, resume) all covered via options spread plus recorded-snapshot load by runId; createRunState single production caller (cmdRun, incl. sandbox reload path) and existing consumer sandbox.cjs reading state.verification.fullTests; ship-pr review-fix selector use untouched; state.mode turbo lock precedence preserved in cmdRun/cmdResume; dry-run JSON settings shape unchanged (verification added top-level); SKILL.md line budget kept (edits within existing lines, doctor passes). Sibling writers checked: state_manager.createRunState/saveRunState/updateStepState (snapshot written only at creation, legacy missing verification reads affected/false), sdw_run cmdRun/cmdResume refusals mutate no state before return, test_selection resolveTestScope/selectAffectedTests/computeChangedFiles not invoked on disabled path (spy-verified by AC4 test). Differential check: scope-resolution mirror in sdw_run.cjs compared case-by-case against test_selection.resolveTestScope (full->full, affected/absent->affected, other->full), diff count 0. Disclosure: the deliberate prompt-text change required regoldening the two SHA-256 pins in tests/sdw_run_prompt_templates.test.cjs (implementation 5cd3cc41..., fixer f7a4b13f..., per that file's header instruction to update pins on deliberate prompt change); that test file is modified in the working tree but deliberately NOT listed in filesChanged per the segregated production-only evidence contract, so the parent must ensure the pin update lands in delivery (the test-task file list already covers that path at Step 6) or regolden via fixer if it prefers to revert it.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T14:32:43.495Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 156092,
+            "scope": "affected",
+            "fallbackReason": "shared-delta",
+            "selected": [],
+            "total": 118,
+            "selectorMs": 154
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00153-affected-file-test-selection-completion-",
+          "status": "completed",
+          "promptPath": ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-test-selec/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-selec/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-15T14:11:15.807Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/muse-spark-1.3-contributor",
+          "effort": "xhigh",
+          "commitSha": "b845a3f818e5bafb345edc0cc8f6cfbe360b0d6b",
+          "checkpointTag": "sdw-checkpoint-run-1797343859983-00153-affected-file-test-selec-task-1-test",
+          "filesChanged": [
+            "tests/sdw_enable_testing_features.test.cjs",
+            "tests/sdw_run.test.cjs",
+            "tests/sdw_run_prompt_templates.test.cjs",
+            "tests/sdw_run_turbo.test.cjs",
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "summary": "Authored 19 focused failing-first tests across the 6 target files pinning 00153 AC1-AC4 (absent-testScope resolution with announcement, focused-checks-only worker/fixer prompts, --full-tests forcing with run-state snapshot and resume mismatch refusal, testing-disabled selector short-circuit, docs/site sync). TDD red: 16 fail as specified against unimplemented production code; 3 pass honestly (explicit-full gate behavior, turbo lock orthogonality, disabled skip). Full suite: 1754 pass / 16 fail (all 16 are the new 00153 tests) / 1 skipped; no pre-existing regressions.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T14:24:07.194Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00153-affected-file-test-selection-completion-",
+          "status": "completed",
+          "promptPath": ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-test-selec/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-selec/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-15T14:24:20.070Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/muse-ember-1.1-free",
+          "effort": "max",
+          "commitSha": "a18d18b571e1c453b342171a3eebc4c41eb66bd5",
+          "checkpointTag": "sdw-checkpoint-run-1797343859983-00153-affected-file-test-selec-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/scripts/state_manager.cjs",
+            "skills/sdw-run/templates/test-discipline.md",
+            "skills/sdw-run/templates/fixer-instructions.md",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "skills/sdw-run/SKILL.md",
+            "skills/sdw-ship-pr/references/ship_protocol.md",
+            "skills/sdw-config/references/config_spec.md",
+            "README.md",
+            "FEATURES.md",
+            "docs/index.html"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "summary": "AC1-AC4 implemented: --full-tests parsing (default false), state.verification snapshot in createRunState via options.verification {testScope, affectedTestCommandPresent, fullTests} with legacy/read defaults, absent-testScope announcement at gate/dry-run/banner, fullTests forcing full at Step 4 (options or recorded snapshot, fallbackReason full-mode), resume/run --run-id mismatch refusal naming recorded false before mutation (turbo lock checked first), disabled-testing gate short-circuit before any selector call, worker/fixer prompts rewritten to focused checks only, orchestrator protocol + SKILL + ship protocol + config_spec + README/FEATURES + site copy updated and island regenerated via node scripts/build-site.cjs. Invariants considered: runVerificationGates single producer with 3 call sites (command mode, task finish, resume) all covered via options spread plus recorded-snapshot load by runId; createRunState single production caller (cmdRun, incl. sandbox reload path) and existing consumer sandbox.cjs reading state.verification.fullTests; ship-pr review-fix selector use untouched; state.mode turbo lock precedence preserved in cmdRun/cmdResume; dry-run JSON settings shape unchanged (verification added top-level); SKILL.md line budget kept (edits within existing lines, doctor passes). Sibling writers checked: state_manager.createRunState/saveRunState/updateStepState (snapshot written only at creation, legacy missing verification reads affected/false), sdw_run cmdRun/cmdResume refusals mutate no state before return, test_selection resolveTestScope/selectAffectedTests/computeChangedFiles not invoked on disabled path (spy-verified by AC4 test). Differential check: scope-resolution mirror in sdw_run.cjs compared case-by-case against test_selection.resolveTestScope (full->full, affected/absent->affected, other->full), diff count 0. Disclosure: the deliberate prompt-text change required regoldening the two SHA-256 pins in tests/sdw_run_prompt_templates.test.cjs (implementation 5cd3cc41..., fixer f7a4b13f..., per that file's header instruction to update pins on deliberate prompt change); that test file is modified in the working tree but deliberately NOT listed in filesChanged per the segregated production-only evidence contract, so the parent must ensure the pin update lands in delivery (the test-task file list already covers that path at Step 6) or regolden via fixer if it prefers to revert it.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T14:32:43.495Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 156092,
+          "scope": "affected",
+          "fallbackReason": "shared-delta",
+          "selected": [],
+          "total": 118,
+          "selectorMs": 154
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 2,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {},
+          "head": "b845a3f818e5bafb345edc0cc8f6cfbe360b0d6b"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-15T14:35:22.472Z",
+      "completedAt": "2026-12-15T14:36:39.297Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 9,
+        "totalAcs": 4,
+        "verifiedCount": 4,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "When `verification.testScope` is absent from config, the system shall resolve it to `affected` and announce the resolution, while `testScope: \"full\"` shall reproduce today's behavior at every gate.",
+            "evidence": "skills/sdw-run/scripts/test_selection.cjs:254-263; skills/sdw-run/scripts/sdw_run.cjs:931-935"
+          },
+          {
+            "id": "AC2",
+            "text": "The system shall never hand a test file to a worker prompt as a full-suite obligation; task and fixer prompts shall instruct focused checks for touched files only.",
+            "evidence": "skills/sdw-run/templates/test-discipline.md:1-4; skills/sdw-run/templates/fixer-instructions.md:2"
+          },
+          {
+            "id": "AC3",
+            "text": "When `--full-tests` is passed, the Step 4 gate shall run the full suite for that run, the override shall be recorded in run state, and `resume` shall reject a mismatched `--full-tests`.",
+            "evidence": "skills/sdw-run/scripts/state_manager.cjs:98-103; skills/sdw-run/scripts/sdw_run.cjs:929-930,964-965; skills/sdw-run/scripts/sdw_run.cjs:1770-1783(resume/run mismatch refusal)"
+          },
+          {
+            "id": "AC4",
+            "text": "While `enableTestingFeatures` is `false`, the system shall skip test gates exactly as today and shall not invoke the selector.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:917-919; tests/sdw_enable_testing_features.test.cjs:00153 AC4 zero-selector-calls"
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          "FEATURES.md",
+          "README.md",
+          "docs/index.html",
+          "skills/sdw-config/references/config_spec.md",
+          "skills/sdw-run/SKILL.md",
+          "skills/sdw-run/references/orchestrator_protocol.md",
+          "skills/sdw-run/scripts/sdw_run.cjs",
+          "skills/sdw-run/scripts/state_manager.cjs",
+          "skills/sdw-run/templates/fixer-instructions.md",
+          "skills/sdw-run/templates/test-discipline.md",
+          "skills/sdw-ship-pr/references/ship_protocol.md",
+          "tests/sdw_enable_testing_features.test.cjs",
+          "tests/sdw_run.test.cjs",
+          "tests/sdw_run_prompt_templates.test.cjs",
+          "tests/sdw_run_turbo.test.cjs",
+          "tests/sdw_site.test.cjs",
+          "tests/sdw_site_interactions.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/muse-spark-1.3-contributor",
+          "provider": null,
+          "effort": "xhigh",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "All 4 criteria verified from the diff. Prompt capped diff (120038/152487 bytes) was supplemented with the uncapped step-5-judge-uncapped.diff.txt (same diff, truncation only) and working-tree reads; no criterion judged beyond visible hunks. 16 targeted 00153 tests pass on Node v22.23.5.",
+          "diffBytes": 152487,
+          "diffTruncated": true
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 9/10). 4/4 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/test_selection.cjs:254-263; skills/sdw-run/scripts/sdw_run.cjs:931-935"
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/templates/test-discipline.md:1-4; skills/sdw-run/templates/fixer-instructions.md:2"
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/state_manager.cjs:98-103; skills/sdw-run/scripts/sdw_run.cjs:929-930,964-965; skills/sdw-run/scripts/sdw_run.cjs:1770-1783(resume/run mismatch refusal)"
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:917-919; tests/sdw_enable_testing_features.test.cjs:00153 AC4 zero-selector-calls"
+            }
+          ],
+          "qualitativeFindings": {
+            "performance": "No added hot-path cost. Selector runs only when testing enabled and scope is affected; full scope and disabled paths skip selection entirely. Snapshot/summary helpers are O(1) config reads.",
+            "quality": "Implementation sound. Absent-to-affected default with announcement, explicit-full preservation via full-mode fallback, verification snapshot with byte-identical mismatch refusal, disabled-gate early return before any selector call, and worker-prompt de-obligation are all covered by fail-closed tests including double-attempt and legacy-state cases.",
+            "simplicity": "YAGNI-compliant. Small pure helpers (recordedVerificationOf, verificationSnapshotFor/Summary, formatVerificationSummary) mirror the existing turbo mode-lock pattern; minor resolveScope duplication vs testSelection.resolveTestScope is justified to keep the disabled path off selector surfaces."
+          },
+          "notes": "All 4 criteria verified from the diff. Prompt capped diff (120038/152487 bytes) was supplemented with the uncapped step-5-judge-uncapped.diff.txt (same diff, truncation only) and working-tree reads; no criterion judged beyond visible hunks. 16 targeted 00153 tests pass on Node v22.23.5."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-test-selec/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-test-selec/step-5-judge.verdict.json",
+        "judgeUncappedDiffPath": ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-test-selec/step-5-judge-uncapped.diff.txt",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4"
+        ],
+        "judgedAt": "2026-12-15T14:36:39.296Z"
+      },
+      "artifact": ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-test-selec/00153-affected-file-test-selection-completion--step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-15T14:36:39.715Z",
+      "completedAt": "2026-12-15T14:36:40.035Z",
+      "output": {
+        "deliveryCommit": "0f004f23e11e1f9c341a924485285115a0f693b8",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [],
+        "summary": "Clean review approval: 0 blocking findings. CR-001 verified fixed through real config paths: temp repo .sdw/config.json with verification.testScope absent produced `[sdw-run dry-run] Verification: testScope resolved to affected (absent verification.testScope); --full-tests: false.` (and `--full-tests: true; fallbackReason: full-mode.` with --full-tests), `[sdw-run] Verification: testScope resolved to affected (absent verification.testScope); --full-tests: false.` in the cmdRun banner, and `[Step 4: Verification Gate] verification.testScope absent, resolved to affected; --full-tests: false.` from runVerificationGates on loadProjectConfig output; explicit `testScope: \"affected\"` / `\"full\"` print the explicit shape with no absence announcement. CR-002 verified fixed: independent promoteSandbox probe on a real temp .sdw/config.json with enableTestingFeatures omitted ran the test gate (ship-ready, marker present, legacy selector invoked), while explicit `enableTestingFeatures: false` recorded `{status:\"skipped\",reason:\"enableTestingFeatures is false\"}`, skipped the gate command (marker absent), and observed zero test_selection.resolveTestScope/selectAffectedTests calls. tests/sdw_sandbox.test.cjs is green (103 pass, 0 fail) and full node --test tests/*.test.cjs is green (1782 tests, 1781 pass, 1 skipped, 0 fail, exit 0); round-2 regression tests pass 7/7; spec validation PASS; sdw-rules doctor PASS. Probes/runs: 11 commands (6 runtime repro/inversion probes, 5 validation/test runs).",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 3,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": false,
+                "blockingCount": 2,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "absent-testScope-announcement-missing",
+                    "file": "skills/sdw-run/scripts/sdw_run.cjs",
+                    "line": 1863,
+                    "evidence": "The run banner hardcodes testScopeAbsent: false and synthesizes its summary instead of using config absence, so a run whose .sdw/config.json has verification.testScope absent prints `[sdw-run] Verification: testScope: affected; --full-tests: false.` with no announcement that absent config resolved to affected (the required wording from --dry-run is `testScope resolved to affected (absent verification.testScope)`). Exact probe: temp repo with verification {testCommand, affectedTestCommand} and no testScope, cmdRun prints the bare line above. Related same-class shapes: (a) runVerificationGates with absent testScope + --full-tests true prints `[Step 4: Verification Gate] verification.testScope absent, resolved to full; --full-tests: true.` (claims absent resolved to full instead of announcing configured resolution to affected then the override); (b) dry-run with absent testScope + --full-tests prints `[sdw-run dry-run] Verification: testScope: full; --full-tests: true; fallbackReason: full-mode.` and formatVerificationSummary line 695 suppresses the absent announcement whenever fullTests is true. AC1/spec step 3 require the absent-to-affected resolution announcement in the run banner, dry-run output, and gate console line.",
+                    "suggestedFix": "-      testScopeAbsent: false,\n+      testScopeAbsent: Boolean(config && config.verification && (config.verification.testScope === undefined || config.verification.testScope === null)),\n...\n-  const scopeText = summary.testScopeAbsent && !summary.fullTests\n+  const scopeText = summary.testScopeAbsent\n     ? `testScope resolved to ${summary.testScope} (absent verification.testScope)`\n     : `testScope: ${summary.testScope}`;\n...\n-      console.log(`[Step 4: Verification Gate] verification.testScope absent, resolved to ${resolvedScope}; --full-tests: ${fullTestsForced}.`);\n+      console.log(`[Step 4: Verification Gate] verification.testScope absent, resolved to affected; --full-tests: ${fullTestsForced}${fullTestsForced ? ' (full override forced)' : ''}.`);",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/sdw_run.cjs:932",
+                      "skills/sdw-run/scripts/sdw_run.cjs:695-697"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "testing-disabled-selector-invoked",
+                    "file": "skills/sdw-run/scripts/sandbox.cjs",
+                    "line": 769,
+                    "evidence": "evaluatePromotedResult never checks config.enableTestingFeatures === false: reqTests still includes runAllTests/testCommand, resolvePromoteTestSelection unconditionally requires test_selection.cjs and calls resolveTestScope/selectAffectedTests, and the test gate runs. Exact probe: sandbox promote fixture with enableTestingFeatures:false, runAllTests:true, affectedTestCommand configured; after spying test_selection exports, promoteSandbox returned ship-ready with selector calls {\"resolveTestScope\":1,\"selectAffectedTests\":1}, gates.test `{\"status\":\"passed\",...,\"scope\":\"affected\",\"fallbackReason\":\"selection-too-broad\",...}`, and the full testCommand executed. No skipped test gate was recorded. AC4 requires that while enableTestingFeatures is false test gates are skipped as today and the selector is never invoked. The dry-run promotion plan also keeps planning the test gate (line 1250-1253) while disabled.",
+                    "suggestedFix": "+  const testingDisabled = Boolean(config && config.enableTestingFeatures === false);\n-  const reqTests = Boolean((config && config.runAllTests) || (typeof verification.testCommand === 'string' && verification.testCommand.trim()));\n+  const reqTests = !testingDisabled && Boolean((config && config.runAllTests) || (typeof verification.testCommand === 'string' && verification.testCommand.trim()));\n...\n   const runPromoteGates = () => {\n     facts.gates = {};\n+    if (testingDisabled) facts.gates.test = { status: 'skipped', reason: 'enableTestingFeatures is false' };\n... (apply the same testingDisabled guard to the reqTests calculation at line 1250 for the dry-run plan)",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/sandbox.cjs:705",
+                      "skills/sdw-run/scripts/sandbox.cjs:711-713",
+                      "skills/sdw-run/scripts/sandbox.cjs:1250"
+                    ],
+                    "severity": "warning"
+                  }
+                ],
+                "summary": "Not clean: 2 blocking warnings (absent-testScope announcement missing in run banner and misreported under --full-tests; enableTestingFeatures:false still invokes the selector and runs the test gate in sandbox promote). Verification otherwise clean: 8 runtime probes (2 defects reproduced), 84 targeted run/template/turbo/enable tests passed, 48 site tests passed (1 skipped), spec validation PASS, sdw-rules doctor PASS, generated skills-data island matches all 15 SKILL.md files, prompt SHA pins match rendered normalized prompts, and state snapshot/resume mismatch/turbo orthogonality probes pass."
+              },
+              "reportFile": ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-test-selec/step-7-review-round-1.report.json"
+            },
+            {
+              "round": 2,
+              "report": {
+                "passed": false,
+                "blockingCount": 2,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "absent-testScope-announcement-unreachable-from-config-file",
+                    "file": "skills/sdw-run/scripts/sdw_run.cjs",
+                    "line": 687,
+                    "evidence": "Round 1 fixed the announcement only for in-memory configs whose verification.testScope is literally undefined. Every real run loads config through loadProjectConfig -> sdw_config.loadConfig, which merges DEFAULT_CONFIG.verification.testScope = 'affected' (skills/sdw-config/scripts/sdw_config.cjs:463); loadProjectConfig's fallback also injects testScope: 'affected' (sdw_run.cjs:1127-1131). Therefore config.verification.testScope is never undefined/null at verificationSummaryFor:687 or runVerificationGates:934 for a real .sdw/config.json that omits testScope, and testScopeAbsent is always false in the banner, dry-run, and gate paths. Exact reproduction: temp repo whose .sdw/config.json has {\"verification\":{\"testCommand\":\"node -e \\\"process.exit(0)\\\"\",\"affectedTestCommand\":\"node -e \\\"process.exit(0)\\\" {files}\"}} with no testScope, implementation.testPatterns ['tests/**']. (1) `node skills/sdw-run/scripts/sdw_run.cjs run .sdw/specs/probe.md --dry-run --root <tmp>` prints `[sdw-run dry-run] Verification: testScope: affected; --full-tests: false.` with no `testScope resolved to affected (absent verification.testScope)` announcement, and with --full-tests prints `[sdw-run dry-run] Verification: testScope: full; --full-tests: true; fallbackReason: full-mode.` unchanged from explicit config. (2) `sdwRun.cmdRun` on the same repo prints `[sdw-run] Verification: testScope: affected; --full-tests: false.` (3) `sdwRun.loadProjectConfig(root,{})` returns verification.testScope === 'affected'; `runVerificationGates` on that config logs only `Executing test command (scope: affected)` and `Tests passed`, never the absent-resolution line. The round-1 regression tests bypass loadConfig by handing raw objects without testScope directly to printRunDryRunPlan/runVerificationGates, so they do not exercise the real producer. AC1 and spec step 3/negative scenario require announcing that absent verification.testScope in .sdw/config.json resolved to affected in the banner, dry-run, and gate line.",
+                    "suggestedFix": "--- a/skills/sdw-run/scripts/sdw_run.cjs\n+++ b/skills/sdw-run/scripts/sdw_run.cjs\n@@ function loadProjectConfig(targetRoot, options = {}) {\n   ...\n+  // Preserve raw-config absence before sdw-config defaults fill testScope.\n+  try {\n+    const rawCfg = JSON.parse(fs.readFileSync(path.join(root, '.sdw', 'config.json'), 'utf8'));\n+    config.testScopeAbsent = !(rawCfg && rawCfg.verification && rawCfg.verification.testScope !== undefined && rawCfg.verification.testScope !== null);\n+  } catch (e) {\n+    config.testScopeAbsent = true;\n+  }\n   return config;\n@@ function verificationSummaryFor(config, options, recordedFullTests) {\n-  testScopeAbsent: verification.testScope === undefined || verification.testScope === null,\n+  testScopeAbsent: Boolean(config && config.testScopeAbsent) || verification.testScope === undefined || verification.testScope === null,\n@@ function runVerificationGates(targetRoot, config, options = {}) {\n-    if (verificationConfig.testScope === undefined || verificationConfig.testScope === null) {\n+    if ((config && config.testScopeAbsent) || verificationConfig.testScope === undefined || verificationConfig.testScope === null) {\nAdd an end-to-end probe through loadProjectConfig (not a raw config object) asserting the absent announcement in dry-run, banner, and gate output.",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/sdw_run.cjs:695-700",
+                      "skills/sdw-run/scripts/sdw_run.cjs:934-940",
+                      "skills/sdw-run/scripts/sdw_run.cjs:1863-1868",
+                      "skills/sdw-config/scripts/sdw_config.cjs:463"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "testing-disabled-promote-guard-breaks-default-config-sandbox-tests",
+                    "file": "skills/sdw-run/scripts/sandbox.cjs",
+                    "line": 707,
+                    "evidence": "The round-1 testingDisabled guard works for an explicitly disabled config (the new CR-002 test passes: zero selector calls, skipped test gate, ship-ready promotion), but it regresses 20 existing sandbox promote tests. loadPromoteConfig (sandbox.cjs:582-590) loads through sdw_config.loadConfig, which merges DEFAULT_CONFIG.enableTestingFeatures = false. The existing fixture createPromoteFixture (tests/sdw_sandbox.test.cjs:513-519) writes a config with no enableTestingFeatures key, so loaded config is enableTestingFeatures:false; sandbox.cjs:707-708 now computes reqTests=false and line 762 records the test gate skipped, while those tests assert the configured verification.testCommand gate executes. Exact reproduction: `node --test tests/sdw_sandbox.test.cjs` => tests 103, pass 83, fail 20; full `node --test tests/*.test.cjs` => tests 1775, pass 1754, fail 20, skipped 1. All 20 failures are in tests/sdw_sandbox.test.cjs: 00093 AC13 (line 1228) gets ship-ready instead of pending-eval because the test gate never ran; 00093 AC14 (line 1249) fails `real verification gates ran` because gate-invoked.txt is absent; 00093 CR-004 dry-run/full gates, 00098 multi-promote, and 00112 interactive removal tests fail for the same skipped-test-gate cause. Spec 00153 Validation requires `npm test` under pinned Node 22 to pass unchanged.",
+                    "suggestedFix": "--- a/tests/sdw_sandbox.test.cjs\n+++ b/tests/sdw_sandbox.test.cjs\n@@ function createPromoteFixture(options = {}) {\n     const config = {\n       specsDir: '{projectRoot}/.sdw/specs',\n       sandboxDir: `{temp}/${unique}`,\n       scoreMin: 8,\n+      enableTestingFeatures: true,\n       branching: { strategy: 'trunk', featurePrefix: 'feature/', workBranch: null },\n       verification: { buildCommand: null, testCommand: 'npm test' }\n     };\nThese promote tests assert gate execution and must opt into testing features now that promote honors enableTestingFeatures; keep the explicit-false regression fixture from tests/sdw_00153_review_fix_round1.test.cjs as the testing-disabled case. Re-run the full npm test suite to 0 failures.",
+                    "otherLocations": [
+                      "tests/sdw_sandbox.test.cjs:513-519",
+                      "tests/sdw_sandbox.test.cjs:1228",
+                      "tests/sdw_sandbox.test.cjs:1249",
+                      "skills/sdw-run/scripts/sandbox.cjs:1255-1258"
+                    ],
+                    "severity": "critical"
+                  }
+                ],
+                "summary": "Not clean: 2 blocking findings. Round 1 CR-001 is only partially fixed: the absent-testScope announcement still never fires through a real .sdw/config.json because loadConfig injects the 'affected' default, so banner, dry-run, and gate print only 'testScope: affected' with no absent-resolution announcement (reproduced via CLI dry-run, cmdRun banner, and loaded-config gate probe). Round 1 CR-002 is fixed for explicit enableTestingFeatures:false (zero selector calls, skipped test gate, ship-ready verified), but the guard regresses 20 existing sandbox promote tests whose fixture omits enableTestingFeatures and thus loads false; full npm test fails 20/1775, all in tests/sdw_sandbox.test.cjs. Clean areas verified: --full-tests snapshot shape (state.verification round-trip), run/resume mismatch refusal without state mutation, legacy state reads, turbo orthogonality, worker/fixer prompts and golden SHA pins, docs/site island and site tests, spec validation PASS, sdw-rules doctor PASS. Probes/runs: 13 (4 CLI/API absent-config probes, 1 sandbox explicit-disabled probe, 1 full-suite run, 1 sandbox-file run, 6 targeted suites totaling 137 tests (136 pass, 1 skip))."
+              },
+              "reportFile": ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-test-selec/step-7-review-round-2.report.json"
+            },
+            {
+              "round": 3,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [],
+                "summary": "Clean review approval: 0 blocking findings. CR-001 verified fixed through real config paths: temp repo .sdw/config.json with verification.testScope absent produced `[sdw-run dry-run] Verification: testScope resolved to affected (absent verification.testScope); --full-tests: false.` (and `--full-tests: true; fallbackReason: full-mode.` with --full-tests), `[sdw-run] Verification: testScope resolved to affected (absent verification.testScope); --full-tests: false.` in the cmdRun banner, and `[Step 4: Verification Gate] verification.testScope absent, resolved to affected; --full-tests: false.` from runVerificationGates on loadProjectConfig output; explicit `testScope: \"affected\"` / `\"full\"` print the explicit shape with no absence announcement. CR-002 verified fixed: independent promoteSandbox probe on a real temp .sdw/config.json with enableTestingFeatures omitted ran the test gate (ship-ready, marker present, legacy selector invoked), while explicit `enableTestingFeatures: false` recorded `{status:\"skipped\",reason:\"enableTestingFeatures is false\"}`, skipped the gate command (marker absent), and observed zero test_selection.resolveTestScope/selectAffectedTests calls. tests/sdw_sandbox.test.cjs is green (103 pass, 0 fail) and full node --test tests/*.test.cjs is green (1782 tests, 1781 pass, 1 skipped, 0 fail, exit 0); round-2 regression tests pass 7/7; spec validation PASS; sdw-rules doctor PASS. Probes/runs: 11 commands (6 runtime repro/inversion probes, 5 validation/test runs)."
+              },
+              "reportFile": ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-test-selec/step-7-review-round-3.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-15T15:48:19.940Z",
+      "completedAt": "2026-12-15T15:48:20.054Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00153-affected-file-test-selection-completion-): implement 00153-affected-file-test-selection-completion-",
+        "specSlug": "00153-affected-file-test-selection-completion-",
+        "head": "feature/00153-affected-file-test-selection-completion-",
+        "base": "master",
+        "baseCommit": "67a7bae6c8b1ad4ecf76dce24cba89ab130eed04",
+        "deliveryCommit": "0f004f23e11e1f9c341a924485285115a0f693b8",
+        "score": 10,
+        "mode": "full",
+        "completedAt": "2026-12-15T15:40:56.596Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "239",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/239",
+          "head": "feature/00153-affected-file-test-selection-completion-",
+          "base": "develop",
+          "reused": false,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00153-affected-file-test-selection-completion-",
+        "branchingSync": {
+          "status": "synced",
+          "reason": null,
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-15T15:48:18.996Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 239,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 5452
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 2,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 6372,
+            "polls": 2
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "harnessReload": {
+    "previousSlug": "00152-affected-file-test-selection-foundation-",
+    "changedFiles": [
+      "skills/sdw-config/references/config.schema.json",
+      "skills/sdw-config/references/config_spec.md",
+      "skills/sdw-config/scripts/sdw_config.cjs",
+      "skills/sdw-run/scripts/sandbox.cjs",
+      "skills/sdw-run/scripts/sdw_run.cjs",
+      "skills/sdw-run/scripts/test_selection.cjs",
+      "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs"
+    ],
+    "atHead": "67a7bae6c8b1ad4ecf76dce24cba89ab130eed04"
+  },
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "239",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/239",
+    "head": "feature/00153-affected-file-test-selection-completion-",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 239,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 5452
+  },
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-test-selec/run-1797343859983-00153-affected-file-test-selec.retro.md",
+    "reportJson": ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-test-selec/run-1797343859983-00153-affected-file-test-selec.retro.json",
+    "error": null,
+    "ranAt": "2026-12-15T15:48:20.069Z"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 2,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6372,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797343859983-00153-affected-file-test-selec --root \"/home/jone/source/spec-driven-workflow\""
+}

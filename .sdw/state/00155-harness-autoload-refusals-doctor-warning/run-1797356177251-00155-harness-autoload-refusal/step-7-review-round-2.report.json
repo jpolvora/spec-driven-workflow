@@ -1,0 +1,6 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "findings": [],
+  "summary": "Round 2 approves the updated diff. Independent probes on Node 22 confirmed: absolute --file inside --root exits 1 naming the absolute-path reason with zero writes (content, mtime, and tree snapshot unchanged); absolute --file outside --root exits 1 and creates nothing; relative --file AGENTS.md exits 0 and inserts the marker block; relative ../ escape, dangling symlink target, and symlinked directory parent all exit 1 naming outside root with nothing written outside or inside; rules-only and router-only semantic files both exit 1 with the paired sdw-router/sdw-rules wording and matched line numbers; paired marker block updates successfully. CR-001 accepted fixed (1d2bacc unconditional path.isAbsolute refusal plus test); CR-002 accepted fixed (diagnostic wording paired; rules-only test passes); CR-003 accepted fixed (README After install places optional autoload-plan between init and check with skip support). Targeted 00155 tests across sdw_config, sdw_site, and sdw_site_interactions passed 22/22; no regressions found."
+}

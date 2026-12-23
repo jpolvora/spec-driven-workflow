@@ -1,0 +1,403 @@
+{
+  "runId": "run-1796829048892-00086-skill-evals",
+  "specSlug": "00086-skill-evals",
+  "status": "completed",
+  "statePath": ".sdw/state/run-1796829048892-00086-skill-evals.state.json",
+  "artifactsDir": ".sdw/state/00086-skill-evals/run-1796829048892-00086-skill-evals",
+  "generatedAt": "2026-12-09T21:03:32.556Z",
+  "transcriptMode": "host",
+  "inputs": [
+    ".sdw/state/00086-skill-evals/run-1796829048892-00086-skill-evals/00086-skill-evals-step-2.md",
+    ".sdw/state/00086-skill-evals/run-1796829048892-00086-skill-evals/00086-skill-evals-step-3.md",
+    ".sdw/state/00086-skill-evals/run-1796829048892-00086-skill-evals/00086-skill-evals-step-5.md",
+    ".sdw/state/00086-skill-evals/run-1796829048892-00086-skill-evals/task-task-1-test.prompt.md",
+    ".sdw/state/00086-skill-evals/run-1796829048892-00086-skill-evals/task-task-1-test.evidence.json",
+    ".sdw/state/00086-skill-evals/run-1796829048892-00086-skill-evals/task-task-1-impl.prompt.md",
+    ".sdw/state/00086-skill-evals/run-1796829048892-00086-skill-evals/task-task-1-impl.evidence.json",
+    ".sdw/state/00086-skill-evals/run-1796829048892-00086-skill-evals/task-task-2-test.prompt.md",
+    ".sdw/state/00086-skill-evals/run-1796829048892-00086-skill-evals/task-task-2-test.evidence.json",
+    ".sdw/state/00086-skill-evals/run-1796829048892-00086-skill-evals/task-task-2-impl.prompt.md",
+    ".sdw/state/00086-skill-evals/run-1796829048892-00086-skill-evals/task-task-2-impl.evidence.json",
+    ".sdw/state/00086-skill-evals/run-1796829048892-00086-skill-evals/step-5-judge.prompt.md",
+    ".sdw/state/00086-skill-evals/run-1796829048892-00086-skill-evals/step-5-judge.verdict.json"
+  ],
+  "transcripts": [],
+  "excludedInputs": [],
+  "artifacts": [
+    {
+      "path": ".sdw/state/00086-skill-evals/run-1796829048892-00086-skill-evals/00086-skill-evals-step-2.md",
+      "expectedBy": "steps.2.artifact",
+      "exists": true,
+      "bytes": 18565,
+      "lines": 260
+    },
+    {
+      "path": ".sdw/state/00086-skill-evals/run-1796829048892-00086-skill-evals/00086-skill-evals-step-3.md",
+      "expectedBy": "steps.3.artifact",
+      "exists": true,
+      "bytes": 8264,
+      "lines": 91
+    },
+    {
+      "path": ".sdw/state/00086-skill-evals/run-1796829048892-00086-skill-evals/00086-skill-evals-step-5.md",
+      "expectedBy": "steps.5.artifact",
+      "exists": true,
+      "bytes": 3926,
+      "lines": 72
+    },
+    {
+      "path": ".sdw/state/00086-skill-evals/run-1796829048892-00086-skill-evals/task-task-1-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-1-test.promptPath",
+      "exists": true,
+      "bytes": 7049,
+      "lines": 113
+    },
+    {
+      "path": ".sdw/state/00086-skill-evals/run-1796829048892-00086-skill-evals/task-task-1-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-1-test.evidencePath",
+      "exists": true,
+      "bytes": 1596,
+      "lines": 28
+    },
+    {
+      "path": ".sdw/state/00086-skill-evals/run-1796829048892-00086-skill-evals/task-task-1-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-1-impl.promptPath",
+      "exists": true,
+      "bytes": 8335,
+      "lines": 131
+    },
+    {
+      "path": ".sdw/state/00086-skill-evals/run-1796829048892-00086-skill-evals/task-task-1-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-1-impl.evidencePath",
+      "exists": true,
+      "bytes": 1973,
+      "lines": 56
+    },
+    {
+      "path": ".sdw/state/00086-skill-evals/run-1796829048892-00086-skill-evals/task-task-2-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-2-test.promptPath",
+      "exists": true,
+      "bytes": 7611,
+      "lines": 113
+    },
+    {
+      "path": ".sdw/state/00086-skill-evals/run-1796829048892-00086-skill-evals/task-task-2-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-2-test.evidencePath",
+      "exists": true,
+      "bytes": 2075,
+      "lines": 28
+    },
+    {
+      "path": ".sdw/state/00086-skill-evals/run-1796829048892-00086-skill-evals/task-task-2-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-2-impl.promptPath",
+      "exists": true,
+      "bytes": 8296,
+      "lines": 130
+    },
+    {
+      "path": ".sdw/state/00086-skill-evals/run-1796829048892-00086-skill-evals/task-task-2-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-2-impl.evidencePath",
+      "exists": true,
+      "bytes": 1174,
+      "lines": 32
+    },
+    {
+      "path": ".sdw/state/00086-skill-evals/run-1796829048892-00086-skill-evals/step-5-judge.prompt.md",
+      "expectedBy": "steps.5.output.judgePromptPath",
+      "exists": true,
+      "bytes": 62217,
+      "lines": 1479
+    },
+    {
+      "path": ".sdw/state/00086-skill-evals/run-1796829048892-00086-skill-evals/step-5-judge.verdict.json",
+      "expectedBy": "steps.5.output.judgeVerdictPath",
+      "exists": true,
+      "bytes": 4953,
+      "lines": 77
+    }
+  ],
+  "inspection": {
+    "artifacts": [
+      {
+        "path": ".sdw/state/00086-skill-evals/run-1796829048892-00086-skill-evals/00086-skill-evals-step-2.md",
+        "expectedBy": "steps.2.artifact",
+        "exists": true,
+        "bytes": 18565,
+        "lines": 260
+      },
+      {
+        "path": ".sdw/state/00086-skill-evals/run-1796829048892-00086-skill-evals/00086-skill-evals-step-3.md",
+        "expectedBy": "steps.3.artifact",
+        "exists": true,
+        "bytes": 8264,
+        "lines": 91
+      },
+      {
+        "path": ".sdw/state/00086-skill-evals/run-1796829048892-00086-skill-evals/00086-skill-evals-step-5.md",
+        "expectedBy": "steps.5.artifact",
+        "exists": true,
+        "bytes": 3926,
+        "lines": 72
+      },
+      {
+        "path": ".sdw/state/00086-skill-evals/run-1796829048892-00086-skill-evals/task-task-1-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-1-test.promptPath",
+        "exists": true,
+        "bytes": 7049,
+        "lines": 113
+      },
+      {
+        "path": ".sdw/state/00086-skill-evals/run-1796829048892-00086-skill-evals/task-task-1-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-1-test.evidencePath",
+        "exists": true,
+        "bytes": 1596,
+        "lines": 28
+      },
+      {
+        "path": ".sdw/state/00086-skill-evals/run-1796829048892-00086-skill-evals/task-task-1-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-1-impl.promptPath",
+        "exists": true,
+        "bytes": 8335,
+        "lines": 131
+      },
+      {
+        "path": ".sdw/state/00086-skill-evals/run-1796829048892-00086-skill-evals/task-task-1-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-1-impl.evidencePath",
+        "exists": true,
+        "bytes": 1973,
+        "lines": 56
+      },
+      {
+        "path": ".sdw/state/00086-skill-evals/run-1796829048892-00086-skill-evals/task-task-2-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-2-test.promptPath",
+        "exists": true,
+        "bytes": 7611,
+        "lines": 113
+      },
+      {
+        "path": ".sdw/state/00086-skill-evals/run-1796829048892-00086-skill-evals/task-task-2-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-2-test.evidencePath",
+        "exists": true,
+        "bytes": 2075,
+        "lines": 28
+      },
+      {
+        "path": ".sdw/state/00086-skill-evals/run-1796829048892-00086-skill-evals/task-task-2-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-2-impl.promptPath",
+        "exists": true,
+        "bytes": 8296,
+        "lines": 130
+      },
+      {
+        "path": ".sdw/state/00086-skill-evals/run-1796829048892-00086-skill-evals/task-task-2-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-2-impl.evidencePath",
+        "exists": true,
+        "bytes": 1174,
+        "lines": 32
+      },
+      {
+        "path": ".sdw/state/00086-skill-evals/run-1796829048892-00086-skill-evals/step-5-judge.prompt.md",
+        "expectedBy": "steps.5.output.judgePromptPath",
+        "exists": true,
+        "bytes": 62217,
+        "lines": 1479
+      },
+      {
+        "path": ".sdw/state/00086-skill-evals/run-1796829048892-00086-skill-evals/step-5-judge.verdict.json",
+        "expectedBy": "steps.5.output.judgeVerdictPath",
+        "exists": true,
+        "bytes": 4953,
+        "lines": 77
+      }
+    ],
+    "missingArtifacts": [],
+    "excludedInputs": [],
+    "inputs": [
+      ".sdw/state/00086-skill-evals/run-1796829048892-00086-skill-evals/00086-skill-evals-step-2.md",
+      ".sdw/state/00086-skill-evals/run-1796829048892-00086-skill-evals/00086-skill-evals-step-3.md",
+      ".sdw/state/00086-skill-evals/run-1796829048892-00086-skill-evals/00086-skill-evals-step-5.md",
+      ".sdw/state/00086-skill-evals/run-1796829048892-00086-skill-evals/task-task-1-test.prompt.md",
+      ".sdw/state/00086-skill-evals/run-1796829048892-00086-skill-evals/task-task-1-test.evidence.json",
+      ".sdw/state/00086-skill-evals/run-1796829048892-00086-skill-evals/task-task-1-impl.prompt.md",
+      ".sdw/state/00086-skill-evals/run-1796829048892-00086-skill-evals/task-task-1-impl.evidence.json",
+      ".sdw/state/00086-skill-evals/run-1796829048892-00086-skill-evals/task-task-2-test.prompt.md",
+      ".sdw/state/00086-skill-evals/run-1796829048892-00086-skill-evals/task-task-2-test.evidence.json",
+      ".sdw/state/00086-skill-evals/run-1796829048892-00086-skill-evals/task-task-2-impl.prompt.md",
+      ".sdw/state/00086-skill-evals/run-1796829048892-00086-skill-evals/task-task-2-impl.evidence.json",
+      ".sdw/state/00086-skill-evals/run-1796829048892-00086-skill-evals/step-5-judge.prompt.md",
+      ".sdw/state/00086-skill-evals/run-1796829048892-00086-skill-evals/step-5-judge.verdict.json"
+    ]
+  },
+  "signals": {
+    "runId": "run-1796829048892-00086-skill-evals",
+    "timestamps": {
+      "createdAt": "2026-12-09T15:10:48.893Z",
+      "updatedAt": "2026-12-09T18:48:10.557Z",
+      "durationMs": 13041664,
+      "steps": [
+        {
+          "step": 1,
+          "name": "derivation",
+          "status": "skipped",
+          "startedAt": "2026-12-09T15:10:48.895Z",
+          "completedAt": "2026-12-09T15:10:48.898Z"
+        },
+        {
+          "step": 2,
+          "name": "refinement",
+          "status": "completed",
+          "startedAt": "2026-12-09T15:10:48.899Z",
+          "completedAt": "2026-12-09T15:10:48.907Z"
+        },
+        {
+          "step": 3,
+          "name": "dag_generation",
+          "status": "completed",
+          "startedAt": "2026-12-09T15:10:48.909Z",
+          "completedAt": "2026-12-09T15:10:48.917Z"
+        },
+        {
+          "step": 4,
+          "name": "implementation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-09T15:40:13.743Z"
+        },
+        {
+          "step": 5,
+          "name": "scoring",
+          "status": "completed",
+          "startedAt": "2026-12-09T15:40:17.417Z",
+          "completedAt": "2026-12-09T18:38:34.595Z"
+        },
+        {
+          "step": 6,
+          "name": "delivery_commit",
+          "status": "completed",
+          "startedAt": "2026-12-09T18:38:34.739Z",
+          "completedAt": "2026-12-09T18:38:34.938Z"
+        },
+        {
+          "step": 7,
+          "name": "code_review",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": null
+        },
+        {
+          "step": 8,
+          "name": "pr_preparation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-09T18:48:09.634Z"
+        }
+      ]
+    },
+    "retries": {
+      "scoreIterations": 2,
+      "reviewIterations": 0,
+      "reviewRounds": 2,
+      "dispatchAbandonments": 0,
+      "total": 4
+    },
+    "abandonedDispatches": [],
+    "scoreIterations": {
+      "score": 10,
+      "minScore": 8,
+      "passed": true,
+      "judgeScore": 10,
+      "iteration": 2,
+      "ref": "#steps.5.output"
+    },
+    "gateRepairs": [],
+    "reviewFindings": {
+      "total": 4,
+      "open": 0,
+      "bySeverity": {
+        "info": 4
+      },
+      "blockingCount": 0,
+      "findings": [
+        {
+          "id": "CR-001",
+          "severity": "info",
+          "path": null,
+          "line": 239,
+          "status": null,
+          "ref": "#steps.7.output.findings[0]"
+        },
+        {
+          "id": "CR-002",
+          "severity": "info",
+          "path": null,
+          "line": 9,
+          "status": null,
+          "ref": "#steps.7.output.findings[1]"
+        },
+        {
+          "id": "CR-003",
+          "severity": "info",
+          "path": null,
+          "line": 111,
+          "status": null,
+          "ref": "#steps.7.output.findings[2]"
+        },
+        {
+          "id": "CR-004",
+          "severity": "info",
+          "path": null,
+          "line": 21,
+          "status": null,
+          "ref": "#steps.7.output.findings[3]"
+        }
+      ]
+    },
+    "unresolvedThreads": {
+      "available": true,
+      "active": 0,
+      "resolved": 0,
+      "pending": []
+    },
+    "missingArtifacts": [],
+    "leftover_run": [],
+    "repeated_run_invocation": [],
+    "transcript_unreadable": []
+  },
+  "candidates": [],
+  "candidateContract": {
+    "fields": [
+      "id",
+      "title",
+      "severity",
+      "category",
+      "evidence",
+      "proposedChange"
+    ],
+    "severity": [
+      "critical",
+      "high",
+      "medium",
+      "low"
+    ],
+    "category": [
+      "memory",
+      "harness-directive",
+      "reviewer-standard",
+      "automated-check",
+      "navigation-pointer",
+      "no-op-deletion"
+    ],
+    "targetScope": [
+      "upstream",
+      "consumer"
+    ]
+  },
+  "candidateMode": null,
+  "suggestedSpecifications": [],
+  "upstreamIssues": [],
+  "warnings": [],
+  "outputs": {
+    "markdown": ".sdw/state/00086-skill-evals/run-1796829048892-00086-skill-evals/run-1796829048892-00086-skill-evals.retro.md",
+    "json": ".sdw/state/00086-skill-evals/run-1796829048892-00086-skill-evals/run-1796829048892-00086-skill-evals.retro.json"
+  }
+}

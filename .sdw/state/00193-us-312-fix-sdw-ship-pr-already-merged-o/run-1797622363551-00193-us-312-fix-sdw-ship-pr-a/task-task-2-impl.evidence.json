@@ -1,0 +1,62 @@
+{
+  "taskId": "task-2-impl",
+  "status": "success",
+  "acIds": ["AC4", "AC5"],
+  "filesChanged": [
+    "skills/sdw-spec/scripts/providers/github.cjs"
+  ],
+  "exactFileWaivers": [
+    {
+      "path": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+      "reason": "The observation block already consumes the row selected by findMergedPullRequest (the active-over-merged precedence and headRefOid guard were implemented by task-1-impl for AC1-3). Selecting the latest-merged row in the adapter alone makes the observation honor that selection, proven by the passing 00193 AC4 consumer test; no additional edit here."
+    },
+    {
+      "path": "skills/sdw-spec/scripts/providers/ado.cjs",
+      "reason": "AC4 targets the GitHub adapter only. The specification explicitly puts ADO adapter head-commit fields and latest-merged selection out of scope; its current first-match, headRefOid-free shape must stay unchanged."
+    },
+    {
+      "path": "skills/sdw-spec/scripts/validate_spec.cjs",
+      "reason": "AC4/AC5 require a runtime selection change, not a specification schema, template, or validation rule change. No validator edit is needed and none was made."
+    }
+  ],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "TDD red baseline: 00193 AC4 adapter selection",
+      "status": "failed",
+      "command": "node --test --test-name-pattern='00193 AC4' tests/sdw_scm_provider.test.cjs (Node 22, NODE_TEST_CONTEXT unset)",
+      "result": "exit 1; 4 tests, 2 pass (legacy headRefOid=null and no-match null pins), 2 fail (first-match returned #298 instead of latest #306) - expected TDD red before fix"
+    },
+    {
+      "name": "Post-fix focused AC4 adapter tests",
+      "status": "passed",
+      "command": "node --test --test-name-pattern='00193 AC4' tests/sdw_scm_provider.test.cjs (Node 22, NODE_TEST_CONTEXT unset)",
+      "result": "exit 0; 4 tests, 4 pass, 0 fail"
+    },
+    {
+      "name": "AC4 named consumer: ship-pr observation honors latest-merged selection",
+      "status": "passed",
+      "command": "node --test --test-name-pattern='00193 AC4 consumer' tests/sdw_ship_pr.test.cjs (Node 22, NODE_TEST_CONTEXT unset)",
+      "result": "exit 0; 1 test, 1 pass, 0 fail"
+    },
+    {
+      "name": "Syntax check of changed production file",
+      "status": "passed",
+      "command": "node --check skills/sdw-spec/scripts/providers/github.cjs (Node 22)",
+      "result": "exit 0; SYNTAX OK"
+    },
+    {
+      "name": "Full test suite (AC5 gate)",
+      "status": "passed",
+      "command": "npm test (Node 22, NODE_TEST_CONTEXT unset)",
+      "result": "exit 0; 2460 tests, 2459 pass, 0 fail, 1 skipped (pre-existing test.skip 'an implemented specification is never delegated again')"
+    },
+    {
+      "name": "Differential/corpus check of GitHub merged-row selection and field mapping",
+      "status": "passed",
+      "command": "node /tmp/opencode/diff-193-merge-select.cjs (Node 22; 7 merged/open/closed/legacy/multi-row fixtures)",
+      "result": "exit 0; fixtures=7, selectionDiffCount=2 (only the intended multi-merged cases), mappingDiffCount=0 (every field maps identically for a given row)"
+    }
+  ],
+  "summary": "Changed GitHub findMergedPullRequest to filter all matching MERGED rows and return the one with the latest mergedAt (Date.parse ordering, legacy rows without mergedAt keep first-match tie behavior) while preserving the existing headRefOid and mergedAt passthrough, satisfying AC4; the AC4 consumer test and full npm test suite pass on Node 22 (AC5). Invariants considered: active state outranks merged state and head-oid equality is decided by the ship-pr caller (unchanged); among merged rows the latest mergedAt wins; head/base filters still exclude wrong-base rows; rows lacking headRefOid map to null and rows lacking mergedAt are ordered as time 0. Sibling writers checked: the ship-pr observation block is the sole consumer of findMergedPullRequest (task-1-impl owns it and needs no further edit); ADO/base adapters and the createPullRequest reuse path were left untouched; no shared state files are written. Differential corpus diff count: 2 selection changes (intended) and 0 field-mapping changes across 7 fixtures."
+}

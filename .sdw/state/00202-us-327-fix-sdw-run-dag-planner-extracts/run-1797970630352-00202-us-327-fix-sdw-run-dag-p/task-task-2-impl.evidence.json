@@ -1,0 +1,92 @@
+{
+  "taskId": "task-2-impl",
+  "status": "success",
+  "acIds": [
+    "AC4",
+    "AC5",
+    "AC6"
+  ],
+  "filesChanged": [
+    "skills/sdw-run/scripts/dag_planner.cjs",
+    "skills/sdw-run/scripts/sdw_run.cjs"
+  ],
+  "exactFileWaivers": [
+    {
+      "path": "skills/sdw-run/scripts/harness_adapters.cjs",
+      "reason": "No change required for AC4-AC6; the adapter is a fixture target whose write-set membership the planner exclusion now governs, so the file itself is intentionally untouched."
+    },
+    {
+      "path": "skills/sdw-spec/scripts/validate_spec.cjs",
+      "reason": "No change required for AC4-AC6; specification validation behavior is untouched by the planner extraction fix, and the path appears only as a prose-only exclusion fixture."
+    },
+    {
+      "path": "GLOSSARY.md",
+      "reason": "No vocabulary or documentation change required by AC4-AC6; no term was introduced, renamed, or redefined by the extraction fix."
+    },
+    {
+      "path": "README.md",
+      "reason": "No documentation change required by AC4-AC6; README.md is a prose-only exclusion fixture in the AC5 tests, not a deliverable of this task."
+    },
+    {
+      "path": "FEATURES.md",
+      "reason": "No documentation change required by AC4-AC6; no user-visible feature or capability claim changed, only planner extraction of prose mentions."
+    },
+    {
+      "path": "AGENTS.md",
+      "reason": "No instruction change required by AC4-AC6; AGENTS.md is the declared-path fixture that must stay in its covering task while prose-only mentions stay out."
+    }
+  ],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "tests/sdw_dag_exact_files_coverage.test.cjs pre-fix baseline (failing-first run by this worker before the fix)",
+      "status": "failed",
+      "command": "node --test tests/sdw_dag_exact_files_coverage.test.cjs",
+      "result": "pre-fix baseline: exit non-zero, 14 tests, 10 pass, 4 fail (all AC5 prose/validation-only exclusion tests)"
+    },
+    {
+      "name": "tests/sdw_dag_exact_files_coverage.test.cjs AC4-AC6 regression suite",
+      "status": "passed",
+      "command": "node --test tests/sdw_dag_exact_files_coverage.test.cjs",
+      "result": "exit 0; 14 pass, 0 fail on Node 22 (AC4 exact-files-uncovered refusals, AC5 prose/validation exclusion including dag preview, AC6 default caps pinned)"
+    },
+    {
+      "name": "dag_planner.cjs and sdw_run.cjs syntax check",
+      "status": "passed",
+      "command": "node --check skills/sdw-run/scripts/dag_planner.cjs && node --check skills/sdw-run/scripts/sdw_run.cjs",
+      "result": "exit 0 for both files"
+    },
+    {
+      "name": "tests/sdw_dag_exact_files_coverage.test.cjs tests/sdw_dag_target_files.test.cjs tests/sdw_dag_spec_named_target_files.test.cjs tests/sdw_dag_ordered_steps.test.cjs tests/sdw_315_write_set_extension.test.cjs tests/sdw_dag_workflows.test.cjs tests/sdw_dag_micro.test.cjs",
+      "status": "passed",
+      "command": "node --test tests/sdw_dag_exact_files_coverage.test.cjs tests/sdw_dag_target_files.test.cjs tests/sdw_dag_spec_named_target_files.test.cjs tests/sdw_dag_ordered_steps.test.cjs tests/sdw_315_write_set_extension.test.cjs tests/sdw_dag_workflows.test.cjs tests/sdw_dag_micro.test.cjs",
+      "result": "exit 0; 87 pass, 0 fail"
+    },
+    {
+      "name": "00161 parallel DAG, 00162 DAG caps, 00169 write-set coverage, sdw_run_turbo and sdw_batch_turbo suites",
+      "status": "passed",
+      "command": "node --test tests/sdw_00161_parallel_dag_dispatch.test.cjs tests/sdw_00161_parallel_dag_fallback_surfaces.test.cjs tests/sdw_00161_parallel_dag_sandbox.test.cjs tests/sdw_00161_parallel_dag_resume.test.cjs tests/sdw_00161_parallel_dag_small_work.test.cjs tests/sdw_00161_parallel_dag_independence.test.cjs tests/sdw_00161_parallel_dag_config.test.cjs tests/sdw_00161_parallel_dag_min_acs_config.test.cjs tests/sdw_00162_dag_max_units.test.cjs tests/sdw_00162_dag_chunk_and_config_check.test.cjs tests/sdw_00162_dag_state_snapshot.test.cjs tests/sdw_00162_dag_turbo_skip.test.cjs tests/sdw_00169_dag_config_fixture.test.cjs tests/sdw_run_turbo.test.cjs tests/sdw_batch_turbo.test.cjs tests/sdw_00169_write_set_coverage.test.cjs tests/sdw_00169_task_write_set.test.cjs",
+      "result": "exit 0; 167 pass, 0 fail"
+    },
+    {
+      "name": "remaining parallel DAG suites (finish, turbo, worktrees, worktree cleanup)",
+      "status": "passed",
+      "command": "node --test tests/sdw_00161_parallel_dag_finish.test.cjs tests/sdw_00161_parallel_dag_turbo.test.cjs tests/sdw_00161_parallel_dag_worktrees.test.cjs tests/sdw_00161_parallel_dag_worktree_cleanup.test.cjs",
+      "result": "exit 0; 9 pass, 0 fail"
+    },
+    {
+      "name": "differential corpus over in-repo specs (196 specs, extractSpecReferencedTargetFiles/resolveDeclaredTargetFiles before/after)",
+      "status": "passed",
+      "command": "node inline corpus script over .sdw/specs/*.md (baseline captured pre-fix to /tmp/opencode/ac5/corpus-before.json, compared post-fix)",
+      "result": "exit 0; 2 of 196 specs differ, 5 referenced entries removed and 0 added (00199 AGENTS.md/README.md never-load prose mentions; 00200 three test files mentioned only in Architectural Design)"
+    },
+    {
+      "name": "memo bootstrap",
+      "status": "skipped",
+      "command": "memo bootstrap",
+      "result": "skipped: memo not found on PATH under the pinned Node 22 worker environment (command not found); recorded as a skip per the dispatch prompt, no local memory file written"
+    }
+  ],
+  "summary": "Excluded prose-only mentions from DAG task write sets: extractSpecReferencedTargetFiles now treats the Architectural Design section as non-normative and skips tokens whose governing clause marks the mention prose-only, historical-prose-mention, stay-out-of-write-sets, or never-load/update prohibition; the no-blueprint fallback scan in generateDagPlan reads the specification without non-normative/prose sections and without command spans; and cmdDagPreview in sdw_run.cjs now seeds its plan from resolveDeclaredTargetFiles (AC-named, Exact, ordered-step, normative-referenced, declared-new) instead of a whole-specification command-inclusive scan. Invariants considered: 00169 exact-files-uncovered refusal and inline-label fail-closed posture unchanged (AC4 suite green), declared Exact/ordered/AC-named paths still land in covering or overflow tasks, 00194 normative referenced derivation for Goal and Notes declaration surfaces preserved, prohibited-clause handling unchanged, caller-supplied blueprint targets trusted as before, and legacy recorded plans untouched (resume trusts recorded dagTasks). Sibling writers/consumers checked: sdw_run.cjs Step 3 generateDagPlan consumption and cmdTaskFinish spec-referenced extension set (narrowed consistently; 315/turbo/write-set suites green), batch_queue and Step 3 turbo consumers of resolveDeclaredTargetFiles (turbo suites green), and spec_grilling.cjs extractTargetFiles (left untouched, filtered at the dag_planner boundary). Differential over 196 in-repo specs: 2 specs differ, 5 referenced entries removed, 0 added, as recorded in tests. memo bootstrap was unavailable on PATH under Node 22 and is recorded as skipped in tests."
+}

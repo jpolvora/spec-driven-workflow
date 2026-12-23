@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "gate": "test",
+  "status": "passed",
+  "runId": "run-1797985187253-00203-us-322-bin-review-dry-ru",
+  "specSlug": "00203-us-322-bin-review-dry-run-cjs-sync-loca",
+  "treeHash": "83b2a67f6c86edc3a86682faac656803f940308d77cfb373a33100535583f4a7",
+  "head": "15f66722752fd54b85c7ec1b3dd69df5b7fc629e",
+  "generatedAt": "2026-12-23T00:40:47.254Z",
+  "evidence": {
+    "scope": "affected",
+    "fallbackReason": "shared-delta",
+    "selected": [],
+    "total": 180,
+    "durationMs": 156577,
+    "selectorMs": 110
+  }
+}

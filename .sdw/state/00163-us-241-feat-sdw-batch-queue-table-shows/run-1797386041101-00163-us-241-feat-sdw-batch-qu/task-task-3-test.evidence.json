@@ -1,0 +1,39 @@
+{
+  "taskId": "task-3-test",
+  "status": "success",
+  "acIds": ["AC5"],
+  "filesChanged": ["tests/sdw_batch.test.cjs"],
+  "tests": [
+    {
+      "name": "baseline full sdw_batch test file (pre-edit)",
+      "status": "failed",
+      "command": "node --test tests/sdw_batch.test.cjs",
+      "result": "exit 1; tests 61, pass 47, fail 14 (the 14 superseded 00146 Duration pins, red before this task)"
+    },
+    {
+      "name": "syntax check of edited test file",
+      "status": "passed",
+      "command": "node --check tests/sdw_batch.test.cjs",
+      "result": "exit 0; SYNTAX_OK"
+    },
+    {
+      "name": "focused AC5 tests (first iteration)",
+      "status": "failed",
+      "command": "node --test --test-name-pattern=\"00163 AC5\" tests/sdw_batch.test.cjs",
+      "result": "exit 1; tests 6, pass 5, fail 1; the 'repeated renders' test wrongly compared whole-output equality across two now values, but the queue header elapsed (AC3) legitimately grows with now; corrected to compare item timing cells only"
+    },
+    {
+      "name": "focused AC5 tests (final)",
+      "status": "passed",
+      "command": "node --test --test-name-pattern=\"00163 AC5\" tests/sdw_batch.test.cjs",
+      "result": "exit 0; tests 6, pass 6, fail 0"
+    },
+    {
+      "name": "full sdw_batch test file (post-edit)",
+      "status": "failed",
+      "command": "node --test tests/sdw_batch.test.cjs",
+      "result": "exit 1; tests 67, pass 53, fail 14 = the same 14 pre-existing superseded 00146 Duration pins; all 6 new AC5 tests pass and no previously passing test regressed"
+    }
+  ],
+  "summary": "Added 6 strict AC5 tests to tests/sdw_batch.test.cjs pinning the legacy no-timing-fields fallback: items carrying only durationMs render '-' start/end with humanized elapsed (42s, 12m20s, 48m13s); missing/null durationMs pins the exact '-' elapsed fallback; repeated renders add no timing fields (no migration) and fixed durationMs elapsed does not grow with now; the fallback is per item and leaves stamped items untouched; retried and late legacy failures keep durationMs with '-' stamps; a sdw-batch status CLI consumer test (producer createManifest, consumer status case) prints the fallback and leaves the on-disk legacy manifest byte-identical. AC5's fallback already landed with the shared renderer, so all 6 tests pass; the 14 superseded 00146 Duration pins remain red and were deliberately untouched. No production code was modified; memo search returned no matching records."
+}

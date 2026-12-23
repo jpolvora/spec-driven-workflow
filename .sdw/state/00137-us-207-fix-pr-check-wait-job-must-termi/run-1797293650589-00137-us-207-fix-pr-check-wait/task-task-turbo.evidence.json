@@ -1,0 +1,83 @@
+{
+  "taskId": "task-turbo",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4", "AC5"],
+  "filesChanged": [
+    "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+    "skills/sdw-spec/scripts/providers/github.cjs",
+    "tests/sdw_ship_pr_wait_progress.test.cjs",
+    "tests/sdw_ship_pr_convergence_checks.test.cjs",
+    ".sdw/specs/constitution/area-sdw-ship-pr.md",
+    "docs/constitution.html"
+  ],
+  "acEvidence": {
+    "AC1": "tests/sdw_ship_pr_convergence_checks.test.cjs::00137 AC1: GitHub checkPrStatus maps pass/fail/pending/skipping/cancel buckets explicitly",
+    "AC2": "tests/sdw_ship_pr_convergence_checks.test.cjs::00137 AC2/AC5: an empty rollup on every poll terminates the wait with a clear bounded error",
+    "AC3": "tests/sdw_ship_pr_convergence_checks.test.cjs::00137 AC2/AC3: bucket-missing, empty, and malformed-JSON rollups are flagged with raw output and stderr",
+    "AC4": "tests/sdw_ship_pr_wait_progress.test.cjs::00137 AC4/AC5: the bounded poll emits segmented attempt progress on an empty rollup and then terminates",
+    "AC5": "tests/sdw_ship_pr_convergence_checks.test.cjs::00137 AC2/AC5/AC3: a bucket-missing rollup on every poll terminates the wait with raw output attached"
+  },
+  "tests": [
+    {
+      "name": "memo bootstrap and search",
+      "status": "passed",
+      "command": "memo bootstrap; memo search \"gh pr checks empty bucket wait loop\"",
+      "result": "exit 0; memo present on PATH, trap gh-pr-checks-wait-empty-bucket-loop recalled"
+    },
+    {
+      "name": "syntax check changed scripts",
+      "status": "passed",
+      "command": "node --check skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs && node --check skills/sdw-spec/scripts/providers/github.cjs",
+      "result": "exit 0 on Node v22.23.5"
+    },
+    {
+      "name": "provider bucket sanity (pass/fail/pending/skipping/cancel, missing, malformed JSON, empty)",
+      "status": "passed",
+      "command": "node -e inline createScmProvider checks",
+      "result": "exit 0; all five buckets classified as expected, missing/malformed flagged with raw output and stderr"
+    },
+    {
+      "name": "focused convergence and wait-progress suites (first run)",
+      "status": "failed",
+      "command": "node --test tests/sdw_ship_pr_convergence_checks.test.cjs tests/sdw_ship_pr_wait_progress.test.cjs",
+      "result": "23 pass, 1 fail: new 00137 AC4 assertion also matched the terminal error line; assertion narrowed to segmented poll lines, production behavior unchanged"
+    },
+    {
+      "name": "focused ship/provider suites (corrected)",
+      "status": "passed",
+      "command": "node --test tests/sdw_ship_pr_convergence_checks.test.cjs tests/sdw_ship_pr_wait_progress.test.cjs tests/sdw_ship_pr.test.cjs tests/sdw_scm_provider.test.cjs tests/sdw_scm_check_fallback.test.cjs tests/sdw_ship_pr_merge_settle.test.cjs",
+      "result": "exit 0; 153 pass, 0 fail"
+    },
+    {
+      "name": "full suite (first run)",
+      "status": "failed",
+      "command": "npm test",
+      "result": "exit 1; 1489 pass, 4 fail, 1 skipped: all 4 failures were docs/constitution.html freshness after the constitution source edit"
+    },
+    {
+      "name": "full suite (repeat capture run)",
+      "status": "failed",
+      "command": "npm test",
+      "result": "exit 1; same 4 constitution.html freshness failures, confirming the diagnosis before regeneration"
+    },
+    {
+      "name": "regenerate constitution page",
+      "status": "passed",
+      "command": "node scripts/build-site.cjs",
+      "result": "exit 0; generated docs/constitution.html, docs/index.html unchanged"
+    },
+    {
+      "name": "site tests",
+      "status": "passed",
+      "command": "node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "exit 0; 45 pass, 1 skipped, 0 fail"
+    },
+    {
+      "name": "full suite (final)",
+      "status": "passed",
+      "command": "npm test",
+      "result": "exit 0 on Node v22.23.5; 1493 pass, 1 skipped, 0 fail (1494 tests)"
+    }
+  ],
+  "summary": "GitHub provider now maps pass/fail/pending/skipping/cancel buckets explicitly, flags empty/malformed/bucket-missing rollups with raw output and stderr, and sdw-ship-pr waits (checks-start bounded poll, native-watch segments, confirmation, merge settle) retry only within existing bounds with segmented attempt progress before terminating loudly with the raw rollup error. Regression tests cover every bucket, malformed JSON with stderr, empty and bucket-missing termination, and segmented bounded-poll progress; constitution source and its generated page updated."
+}

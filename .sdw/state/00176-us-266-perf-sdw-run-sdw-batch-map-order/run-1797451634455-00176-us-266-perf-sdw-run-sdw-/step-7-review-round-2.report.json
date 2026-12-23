@@ -1,0 +1,21 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "findings": [],
+  "cr001": {
+    "disposition": "resolved",
+    "evidence": "isUnassignableOrderedStep now strips bold-label markup before the leading-verb check, uses anchored ORDERED_LEAD_OUTPUT (build/sync/emit included), ORDERED_PURPOSE_OUTPUT for `to <verb>` clauses, and ORDERED_ANYWHERE_OUTPUT limited to regenerat/refresh/rebuild/publish (generate dropped). Verified against CR-001 test shapes: validation step mentioning 'generated' stays planned and maps to first implementation unit (task-1, no added write-set file); command-only 'Build the site island' refuses with unmapped-ordered-step; 'Run ... to regenerate' refuses (judge shape); 00175 six-criterion shape maps all five ordered steps to covering tasks. Tests: tests/sdw_dag_ordered_steps.test.cjs 14 pass."
+  },
+  "cr002": {
+    "disposition": "resolved",
+    "evidence": "Doc surfaces updated for declared-target counting, ordered-step coverage, unmapped-ordered-step, and 7-column status table: skills/sdw-run/references/orchestrator_protocol.md (ordered-step coverage + declared resolution), skills/sdw-config/references/config_spec.md ('6 declared target files'), skills/sdw-batch/references/batch_protocol.md (shared resolver wording), skills/sdw-run/SKILL.md and skills/sdw-batch/SKILL.md (ordered-step coverage + declared targets), FEATURES.md (7-column table), docs/index.html regenerated via commit 654eabd. Verified against code: resolveDeclaredTargetFiles signature and behavior match doc claims; site tests pass (79 pass, 1 skip)."
+  },
+  "tests": {
+    "targeted": "tests/sdw_dag_ordered_steps.test.cjs + sdw_run_turbo + sdw_batch_turbo + sdw_batch + sdw_batch_status_step = 166 pass, 0 fail",
+    "site": "tests/sdw_site.test.cjs + sdw_site_interactions.test.cjs = 79 pass, 1 skip, 0 fail",
+    "specValidator": "PASS: 00176 spec (8 ACs)",
+    "sdwRulesDoctor": "0 violations (15 skills)",
+    "fullSuiteClaim": "2337 tests green per host/fixer verification; not re-run in this round beyond targeted + site suites"
+  },
+  "summary": "Round 2 re-review: CR-001 anchored classifier and CR-002 documentation drift both resolved in commit b93b8ca (host island commit 654eabd). No new findings. Sweep of siblings found no additional same-class defects. Verdict: passed, 0 blocking."
+}

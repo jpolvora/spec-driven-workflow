@@ -1,0 +1,67 @@
+{
+  "taskId": "task-4-test",
+  "status": "success",
+  "acIds": ["AC10", "AC11", "AC12"],
+  "filesChanged": [
+    "tests/sdw_00161_parallel_dag_min_acs_config.test.cjs",
+    "tests/sdw_00161_parallel_dag_small_work.test.cjs",
+    "tests/sdw_00161_parallel_dag_fallback_surfaces.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "syntax check of the three new test files",
+      "status": "passed",
+      "command": "node --check tests/sdw_00161_parallel_dag_min_acs_config.test.cjs && node --check tests/sdw_00161_parallel_dag_small_work.test.cjs && node --check tests/sdw_00161_parallel_dag_fallback_surfaces.test.cjs",
+      "result": "exit 0, SYNTAX OK"
+    },
+    {
+      "name": "AC12 config validation and default resolution (final)",
+      "status": "failed",
+      "command": "node --test tests/sdw_00161_parallel_dag_min_acs_config.test.cjs",
+      "result": "exit 1, 2 tests: 0 passed, 2 failed as intended (check accepts parallelDagMinAcs=-1; DEFAULT_CONFIG.parallelDagMinAcs undefined instead of 6)"
+    },
+    {
+      "name": "AC11 small-work planner/surfaces (initial red run)",
+      "status": "failed",
+      "command": "node --test tests/sdw_00161_parallel_dag_small_work.test.cjs",
+      "result": "exit 1, 6 tests: 2 passed, 4 failed; one surface test falsely passed because the fixture text contained the literal 'small-work'"
+    },
+    {
+      "name": "AC11 small-work planner/surfaces (after removing literal from fixture spec description)",
+      "status": "failed",
+      "command": "node --test tests/sdw_00161_parallel_dag_small_work.test.cjs",
+      "result": "exit 1, 6 tests: 2 passed, 4 failed; task-next/status still falsely green because RUN_ID was 'run-ac11-small-work'"
+    },
+    {
+      "name": "AC11 small-work planner/surfaces (final, after RUN_ID rename)",
+      "status": "failed",
+      "command": "node --test tests/sdw_00161_parallel_dag_small_work.test.cjs",
+      "result": "exit 1, 6 tests: 1 passed (threshold control), 5 failed as intended (planner ignores threshold; no small-work reason on plan, preview, task next, status)"
+    },
+    {
+      "name": "AC10 fallback surfaces (initial red run)",
+      "status": "failed",
+      "command": "node --test tests/sdw_00161_parallel_dag_fallback_surfaces.test.cjs",
+      "result": "exit 1, 5 tests: 0 passed, 5 failed; Step 3 case failed early on an oversized fixture spec that the planner refused"
+    },
+    {
+      "name": "AC10 fallback surfaces (final, after fixture resize)",
+      "status": "failed",
+      "command": "node --test tests/sdw_00161_parallel_dag_fallback_surfaces.test.cjs",
+      "result": "exit 1, 5 tests: 0 passed, 5 failed as intended (no-worktrees/turbo/no-git/worktree-creation-failed produce no reason on envelope, preview, status, dry-run, or Step 3 artifact; sandbox is the only wired cause)"
+    },
+    {
+      "name": "combined final run of all three new test files",
+      "status": "failed",
+      "command": "node --test tests/sdw_00161_parallel_dag_min_acs_config.test.cjs tests/sdw_00161_parallel_dag_small_work.test.cjs tests/sdw_00161_parallel_dag_fallback_surfaces.test.cjs",
+      "result": "exit 1, 13 tests: 1 passed (AC11 threshold control), 12 failed for the intended missing-behavior reasons"
+    },
+    {
+      "name": "existing 00161 regression files unchanged",
+      "status": "passed",
+      "command": "node --test tests/sdw_00161_parallel_dag_config.test.cjs tests/sdw_00161_parallel_dag_dispatch.test.cjs tests/sdw_00161_parallel_dag_independence.test.cjs tests/sdw_00161_parallel_dag_finish.test.cjs tests/sdw_00161_parallel_dag_turbo.test.cjs tests/sdw_00161_parallel_dag_resume.test.cjs tests/sdw_00161_parallel_dag_sandbox.test.cjs tests/sdw_00161_parallel_dag_worktrees.test.cjs",
+      "result": "exit 0, 25 tests: 25 passed, 0 failed"
+    }
+  ],
+  "summary": "Authored three hermetic TDD-red test files pinning AC10 (fallback reason on all six surfaces for no-worktrees/turbo/no-git/worktree-creation-failed, with sandbox as control), AC11 (small-work threshold, config-driven boundary, all surfaces), and AC12 (parallelDagMinAcs validation and absent-key default 6). No production code, docs, spec, or other tasks' tests were touched; the 12 failures are the intended red signals because parallelDagMinAcs and the non-sandbox fallback plumbing are not implemented yet, while the existing 25 00161 tests stay green."
+}

@@ -1,0 +1,52 @@
+{
+  "taskId": "task-3-impl",
+  "status": "success",
+  "acIds": [],
+  "filesChanged": [],
+  "exactFileWaivers": [
+    {
+      "path": "skills/sdw-run/scripts/dag_planner.cjs",
+      "reason": "Intentionally unchanged: ordered step 1 is already satisfied at baseline (HEAD b3a0144, task-2-impl) by the strict isValidCandidatePath filter (no whitespace, parentheses, quotes, or backticks) applied at the extractSpecNamedTargetFiles, extractSpecReferencedTargetFiles, and extractOrderedStepFiles boundaries, plus the prose-only/Architectural-Design exclusion in extractSpecReferencedTargetFiles; verified empirically by this task's probe and suites, so any edit would be token churn."
+    },
+    {
+      "path": "AGENTS.md",
+      "reason": "Intentionally unchanged: AGENTS.md is a declared-vs-prose fixture path for step 1, not an instruction deliverable; declared AGENTS.md (Exact files or ordered step) stays in its covering/ordered task and prose/validation-only mentions stay out, both verified, so no instruction edit is required."
+    }
+  ],
+  "writeSetDeclarations": [],
+  "noChange": true,
+  "noChangeReason": "Ordered step 1 (tighten extraction in the three named dag_planner.cjs extractors; reject whitespace/parenthesis/quote tokens and inline-code fragments; root/document mentions only when declared) is already fully implemented at baseline by task-1-impl and task-2-impl and empirically verified by this task: a 00199-shaped probe over all three extractors and generateDagPlan emits no console.log/require/diagnoseHarness fragment and no undeclared AGENTS.md, sdw-retro, sdw-rules, or validate_spec.cjs target, while a declared ordered-step AGENTS.md is kept. No production change was needed and none was made.",
+  "tests": [
+    {
+      "name": "00199-shaped step-1 probe (direct extractSpecNamedTargetFiles/extractSpecReferencedTargetFiles/extractOrderedStepFiles/generateDagPlan calls plus in-repo corpus scan)",
+      "status": "passed",
+      "command": "env -u NODE_TEST_CONTEXT node /tmp/opencode/probe-00202-task3.cjs (Node v22.23.5 via nvm use)",
+      "result": "exit 0; PROBE PASS; every surface (AC-named, referenced, ordered targetFiles and namedFiles, plan write sets) equals only skills/sdw-run/scripts/harness_adapters.cjs with zero invalid tokens and zero forbidden prose/validation targets; declared ordered-step AGENTS.md kept; corpus over 195 in-repo specs produced 2935 extractor tokens with 0 containing whitespace, parentheses, quotes, or backticks"
+    },
+    {
+      "name": "tests/sdw_dag_exact_files_coverage.test.cjs",
+      "status": "passed",
+      "command": "env -u NODE_TEST_CONTEXT node --test tests/sdw_dag_exact_files_coverage.test.cjs",
+      "result": "exit 0; 14 pass, 0 fail on Node v22.23.5"
+    },
+    {
+      "name": "tests/sdw_dag_exact_files_coverage.test.cjs tests/sdw_dag_target_files.test.cjs tests/sdw_dag_spec_named_target_files.test.cjs tests/sdw_dag_ordered_steps.test.cjs",
+      "status": "passed",
+      "command": "env -u NODE_TEST_CONTEXT node --test tests/sdw_dag_exact_files_coverage.test.cjs tests/sdw_dag_target_files.test.cjs tests/sdw_dag_spec_named_target_files.test.cjs tests/sdw_dag_ordered_steps.test.cjs",
+      "result": "exit 0; 53 pass, 0 fail (spec Validation commands selection)"
+    },
+    {
+      "name": "dag_planner.cjs syntax check",
+      "status": "passed",
+      "command": "node --check skills/sdw-run/scripts/dag_planner.cjs",
+      "result": "exit 0"
+    },
+    {
+      "name": "memo bootstrap",
+      "status": "skipped",
+      "command": "memo bootstrap",
+      "result": "skipped: memo not found on PATH in this worker environment (command -v memo empty after nvm use on Node 22); recorded as a skip per the dispatch prompt, no local memory file written"
+    }
+  ],
+  "summary": "No production change: ordered step 1 was verified already satisfied at baseline (HEAD b3a0144) because task-1-impl added the strict isValidCandidatePath filter at the extractSpecNamedTargetFiles, extractSpecReferencedTargetFiles, and extractOrderedStepFiles boundaries and task-2-impl added prose-only/Architectural-Design exclusion, so this task records an honest no-change completion with waivers for both unchanged target files (dag_planner.cjs, AGENTS.md) instead of a token edit; no acceptance criteria are claimed because the prompt assigns none to this task (AC1-AC6 are owned by sibling tasks and were not regressed). Invariants considered: 00199-shaped code-expression rejection in AC, referenced-prose, and ordered-step surfaces; declared Exact/ordered-step/AC-named paths (including root AGENTS.md) still land in covering tasks; 00169 exact-files-uncovered refusal and 00194 normative referenced derivation preserved; ordered-step coverage and disjointness records unchanged; legacy recorded dagTasks remain trusted on resume with no extraction re-run. Sibling writers/consumers checked by grep: sdw_run.cjs consumers of extractOrderedStepFiles (line 861) and extractSpecReferencedTargetFiles (line 5579, cmdTaskFinish extension set), Step 3 generateDagPlan consumption and cmdDagPreview/resolveDeclaredTargetFiles seeding, and spec_grilling.cjs extractTargetFiles/looksLikeProjectPath (left untouched, filtered at the dag_planner boundary). No inference change was made by this task, so no before/after differential applies; instead this task ran a corpus scan over 195 in-repo specs (2935 extractor tokens, 0 invalid), complementing the task-1 (25 of 194 specs differ) and task-2 (2 of 196 specs differ) differentials already recorded. memo bootstrap was unavailable on PATH and is recorded as skipped in tests."
+}

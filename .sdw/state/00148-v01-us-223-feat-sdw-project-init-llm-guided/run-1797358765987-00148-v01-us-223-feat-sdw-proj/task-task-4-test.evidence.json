@@ -1,0 +1,27 @@
+{
+  "taskId": "task-4-test",
+  "status": "success",
+  "acIds": ["AC10", "AC11", "AC12"],
+  "filesChanged": ["tests/sdw_project_constitution_core.test.cjs"],
+  "tests": [
+    {
+      "name": "syntax check of edited test file",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && unset NODE_TEST_CONTEXT && node --check tests/sdw_project_constitution_core.test.cjs",
+      "result": "exit 0; SYNTAX_OK (no syntax errors in the appended AC10-AC12 tests)"
+    },
+    {
+      "name": "focused core suite after adding AC10-AC12 tests (TDD red)",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && unset NODE_TEST_CONTEXT && node --test tests/sdw_project_constitution_core.test.cjs",
+      "result": "exit 1; 56 tests, 55 pass, 1 fail, 0 skipped. The single red test is '00148 AC12: init never writes outside the project root even when specsDir escapes it': with a scaffolded config whose specsDir is '{projectRoot}/../<escape>' and file/areasDir pinned inside root, init creates <root>/../<escape>/index.specs.md outside the project root (assert expected false, actual true). All AC10 (2), AC11 (3), and AC12 static/atomic (2) tests pass because those invariants already hold."
+    },
+    {
+      "name": "per-test confirmation of the eight new AC10-AC12 assertions",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && unset NODE_TEST_CONTEXT && node --test tests/sdw_project_constitution_core.test.cjs 2>&1 | grep -E '^(not ok|ok) [0-9]+ - 00148 AC1[012]|^# (tests|pass|fail|skipped)'",
+      "result": "exit 0 (grep); ok 49 AC10 --json force overwrite reporting; ok 50 AC10 plain-output force overwrite vs no-force skip; ok 51 AC11 repeated re-runs preserve byte-identical edits; ok 52 AC11 idempotent registry + sdw-project check consumer anchor; ok 53 AC11 failure-after-success + legacy PRD without marker; ok 54 AC12 stdlib-only/no-network/atomic temp+rename; ok 55 AC12 no leftover temp files; not ok 56 AC12 write containment when specsDir escapes root. Totals: 56 tests, 55 pass, 1 fail."
+    }
+  ],
+  "summary": "Added eight strict AC10-AC12 tests to tests/sdw_project_constitution_core.test.cjs: force-overwrite semantics in --json and plain output (AC10), byte-identical preservation of user-edited PRD/AGENTS.md across repeated re-runs with idempotence and a named sdw-project check consumer anchor plus failure-after-success and legacy-marker cases (AC11), and static stdlib-only/no-network/atomic-write assertions plus behavioral no-temp-leftovers and write-containment checks (AC12). Seven tests pass because those invariants already hold; one test is honestly TDD-red, proving init currently writes the specs registry outside the project root when specsDir escapes it. No production code was modified."
+}

@@ -1,0 +1,1389 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1796850562291-00087-repair-skill-eval-gate",
+  "specSlug": "00087-repair-skill-eval-gate",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00087-repair-skill-eval-gate.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-09T21:09:22.985Z",
+  "updatedAt": "2026-12-09T21:49:30.401Z",
+  "baseCommit": "f089444743612304fbd65413d4a6a23842734f7e",
+  "refineMode": false,
+  "deliveryCommitCreated": true,
+  "branch": "feature/00087-repair-skill-eval-gate",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00087-repair-skill-eval-gate",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "skipped",
+    "reason": "pull request not observed as MERGED",
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-09T21:49:28.534Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "2a694e875aa8827757b454267007f3cfe8328391",
+  "reviewCommit": "a40ecf8bad0271f8d60a4732709caa9466fd289e",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "00087-repair-skill-eval-gate — Test Authoring (Core Logic & Foundation)",
+      "description": "Author failing tests strictly asserting core logic acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4",
+        "AC5"
+      ],
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_packaging.test.cjs",
+        "tests/sdw_evals.test.cjs",
+        "tests/sdw_run_judge_timeout.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Keep one deterministic gate per rule. A rule that matters for packaging belongs in the exported verification API, not only in a CLI branch. A rule that matters for eval content belongs in the validator, so hand-authored content cannot drift again without a failing test. Judge freshness is a property of the verdict artifact, not of how long a provider throttled the subagent.",
+      "testPlan": "A fixture root with a skill directory and no `evals/evals.json` makes `verifySkills()` return `ok: false`.",
+      "contextPrompt": "You are authoring tests for Task 1 (Core Logic) of \"00087-repair-skill-eval-gate\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When the `verifySkills()` function is called, the system shall validate the skill eval files and append every eval violation to the returned errors before returning.\n- AC2: When `verifySkills()` returns, the system shall report the validated eval file count and skill count in its result.\n- AC3: When `scripts/validate_evals.cjs` validates an eval case, the system shall require the case prompt to contain at least one entry from that skill's `invocation_names`.\n- AC4: Where a skill dispatches subagents, the system shall require at least one eval assertion in that skill's eval file to name the resolved dispatch-envelope model or `current`.\n- AC5: The system shall require every second eval case to carry assertions that its own prompt and expected output can trigger.\n\nArchitectural Approach:\nKeep one deterministic gate per rule. A rule that matters for packaging belongs in the exported verification API, not only in a CLI branch. A rule that matters for eval content belongs in the validator, so hand-authored content cannot drift again without a failing test. Judge freshness is a property of the verdict artifact, not of how long a provider throttled the subagent.\n\nTest Plan:\nA fixture root with a skill directory and no `evals/evals.json` makes `verifySkills()` return `ok: false`."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "00087-repair-skill-eval-gate — Core Logic & Foundation",
+      "description": "Implement core modules, state management, and baseline logic to satisfy test suite without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4",
+        "AC5"
+      ],
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "scripts/validate_evals.cjs",
+        "skills/sdw-doctor/references/evals.md",
+        "scripts/verify_skills.cjs",
+        "skills/sdw-run/scripts/sdw_run.cjs",
+        "skills/sdw-batch/evals/evals.json",
+        "skills/sdw-changelog/evals/evals.json",
+        "skills/sdw-code-review/evals/evals.json",
+        "skills/sdw-config/evals/evals.json",
+        "skills/sdw-doctor/evals/evals.json",
+        "skills/sdw-fixer/evals/evals.json",
+        "skills/sdw-memory/evals/evals.json",
+        "skills/sdw-retro/evals/evals.json",
+        "skills/sdw-router/evals/evals.json",
+        "skills/sdw-rules/evals/evals.json",
+        "skills/sdw-run/evals/evals.json",
+        "skills/sdw-security-checks/evals/evals.json",
+        "skills/sdw-ship-pr/evals/evals.json",
+        "skills/sdw-spec/evals/evals.json",
+        "evals/evals.json"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Keep one deterministic gate per rule. A rule that matters for packaging belongs in the exported verification API, not only in a CLI branch. A rule that matters for eval content belongs in the validator, so hand-authored content cannot drift again without a failing test. Judge freshness is a property of the verdict artifact, not of how long a provider throttled the subagent.",
+      "testPlan": "A fixture root with a skill directory and no `evals/evals.json` makes `verifySkills()` return `ok: false`.",
+      "contextPrompt": "You are implementing Task 1 (Core Logic) for \"00087-repair-skill-eval-gate\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When the `verifySkills()` function is called, the system shall validate the skill eval files and append every eval violation to the returned errors before returning.\n- AC2: When `verifySkills()` returns, the system shall report the validated eval file count and skill count in its result.\n- AC3: When `scripts/validate_evals.cjs` validates an eval case, the system shall require the case prompt to contain at least one entry from that skill's `invocation_names`.\n- AC4: Where a skill dispatches subagents, the system shall require at least one eval assertion in that skill's eval file to name the resolved dispatch-envelope model or `current`.\n- AC5: The system shall require every second eval case to carry assertions that its own prompt and expected output can trigger.\n\nArchitectural Approach:\nKeep one deterministic gate per rule. A rule that matters for packaging belongs in the exported verification API, not only in a CLI branch. A rule that matters for eval content belongs in the validator, so hand-authored content cannot drift again without a failing test. Judge freshness is a property of the verdict artifact, not of how long a provider throttled the subagent."
+    },
+    {
+      "id": "task-2-test",
+      "role": "test_author",
+      "title": "00087-repair-skill-eval-gate — Test Authoring (Workflows & Integration)",
+      "description": "Author failing tests strictly asserting downstream workflow and integration criteria without modifying production code.",
+      "coveredAcs": [
+        "AC6",
+        "AC7",
+        "AC8",
+        "AC9"
+      ],
+      "dependencies": [
+        "task-1-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_packaging.test.cjs",
+        "tests/sdw_evals.test.cjs",
+        "tests/sdw_run_judge_timeout.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Keep one deterministic gate per rule. A rule that matters for packaging belongs in the exported verification API, not only in a CLI branch. A rule that matters for eval content belongs in the validator, so hand-authored content cannot drift again without a failing test. Judge freshness is a property of the verdict artifact, not of how long a provider throttled the subagent.",
+      "testPlan": "A fixture root with a skill directory and no `evals/evals.json` makes `verifySkills()` return `ok: false`.",
+      "contextPrompt": "You are authoring tests for Task 2 (Workflows & Integration) of \"00087-repair-skill-eval-gate\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC6: The system shall require eval case ids to be unique integers that start at 1 and run consecutively.\n- AC7: When `score submit` receives a judge verdict file newer than the current judge dispatch, the system shall accept the verdict even when elapsed wall-clock time exceeds the judge timeout.\n- AC8: If the judge verdict file is missing or older than the current judge dispatch, then the system shall fail closed and record the timeout reason.\n- AC9: The system shall document the invocation-name rule, the consecutive-id rule, and the assertable-case rule in `skills/sdw-doctor/references/evals.md`.\n\nTest Plan:\nA fixture root with a skill directory and no `evals/evals.json` makes `verifySkills()` return `ok: false`."
+    },
+    {
+      "id": "task-2-impl",
+      "role": "implementation",
+      "title": "00087-repair-skill-eval-gate — Workflows, Verification & PR Integration",
+      "description": "Implement downstream workflow loops, reviews, and integrations to satisfy test suite without modifying test files.",
+      "coveredAcs": [
+        "AC6",
+        "AC7",
+        "AC8",
+        "AC9"
+      ],
+      "dependencies": [
+        "task-2-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "scripts/validate_evals.cjs",
+        "skills/sdw-doctor/references/evals.md",
+        "scripts/verify_skills.cjs",
+        "skills/sdw-run/scripts/sdw_run.cjs",
+        "skills/sdw-batch/evals/evals.json",
+        "skills/sdw-changelog/evals/evals.json",
+        "skills/sdw-code-review/evals/evals.json",
+        "skills/sdw-config/evals/evals.json",
+        "skills/sdw-doctor/evals/evals.json",
+        "skills/sdw-fixer/evals/evals.json",
+        "skills/sdw-memory/evals/evals.json",
+        "skills/sdw-retro/evals/evals.json",
+        "skills/sdw-router/evals/evals.json",
+        "skills/sdw-rules/evals/evals.json",
+        "skills/sdw-run/evals/evals.json",
+        "skills/sdw-security-checks/evals/evals.json",
+        "skills/sdw-ship-pr/evals/evals.json",
+        "skills/sdw-spec/evals/evals.json",
+        "evals/evals.json"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Keep one deterministic gate per rule. A rule that matters for packaging belongs in the exported verification API, not only in a CLI branch. A rule that matters for eval content belongs in the validator, so hand-authored content cannot drift again without a failing test. Judge freshness is a property of the verdict artifact, not of how long a provider throttled the subagent.",
+      "testPlan": "A fixture root with a skill directory and no `evals/evals.json` makes `verifySkills()` return `ok: false`.",
+      "contextPrompt": "You are implementing Task 2 (Workflows & Integration) for \"00087-repair-skill-eval-gate\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC6: The system shall require eval case ids to be unique integers that start at 1 and run consecutively.\n- AC7: When `score submit` receives a judge verdict file newer than the current judge dispatch, the system shall accept the verdict even when elapsed wall-clock time exceeds the judge timeout.\n- AC8: If the judge verdict file is missing or older than the current judge dispatch, then the system shall fail closed and record the timeout reason.\n- AC9: The system shall document the invocation-name rule, the consecutive-id rule, and the assertable-case rule in `skills/sdw-doctor/references/evals.md`.\n\nTest Plan:\nA fixture root with a skill directory and no `evals/evals.json` makes `verifySkills()` return `ok: false`."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-09T21:09:22.987Z",
+      "completedAt": "2026-12-09T21:09:22.990Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-09T21:09:22.991Z",
+      "completedAt": "2026-12-09T21:09:22.998Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "concurrency_and_ordering",
+            "question": "How should task execution ordering be scheduled?",
+            "options": [
+              "(Recommended) Execute sequentially by default, parallelizing only independent DAG tasks",
+              "Execute all tasks sequentially without parallelization",
+              "Execute all tasks concurrently with independent workers"
+            ],
+            "defaultChoice": "(Recommended) Execute sequentially by default, parallelizing only independent DAG tasks"
+          },
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "concurrency_and_ordering",
+            "question": "How should task execution ordering be scheduled?",
+            "chosenOption": "(Recommended) Execute sequentially by default, parallelizing only independent DAG tasks"
+          },
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            "scripts/validate_evals.cjs",
+            "skills/sdw-doctor/references/evals.md",
+            "scripts/verify_skills.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "tests/sdw_packaging.test.cjs",
+            "skills/sdw-batch/evals/evals.json",
+            "skills/sdw-changelog/evals/evals.json",
+            "skills/sdw-code-review/evals/evals.json",
+            "skills/sdw-config/evals/evals.json",
+            "skills/sdw-doctor/evals/evals.json",
+            "skills/sdw-fixer/evals/evals.json",
+            "skills/sdw-memory/evals/evals.json",
+            "skills/sdw-retro/evals/evals.json",
+            "skills/sdw-router/evals/evals.json",
+            "skills/sdw-rules/evals/evals.json",
+            "skills/sdw-run/evals/evals.json",
+            "skills/sdw-security-checks/evals/evals.json",
+            "skills/sdw-ship-pr/evals/evals.json",
+            "skills/sdw-spec/evals/evals.json",
+            "tests/sdw_evals.test.cjs",
+            "tests/sdw_run_judge_timeout.test.cjs",
+            "evals/evals.json"
+          ],
+          "architecturalApproach": "Keep one deterministic gate per rule. A rule that matters for packaging belongs in the exported verification API, not only in a CLI branch. A rule that matters for eval content belongs in the validator, so hand-authored content cannot drift again without a failing test. Judge freshness is a property of the verdict artifact, not of how long a provider throttled the subagent.",
+          "testPlan": "A fixture root with a skill directory and no `evals/evals.json` makes `verifySkills()` return `ok: false`."
+        }
+      },
+      "artifact": ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/00087-repair-skill-eval-gate-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-09T21:09:22.999Z",
+      "completedAt": "2026-12-09T21:09:23.006Z",
+      "output": {
+        "complexity": {
+          "acCount": 9,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "complex",
+          "isComplex": true
+        },
+        "totalTasks": 4,
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00087-repair-skill-eval-gate — Test Authoring (Core Logic & Foundation)",
+            "description": "Author failing tests strictly asserting core logic acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_packaging.test.cjs",
+              "tests/sdw_evals.test.cjs",
+              "tests/sdw_run_judge_timeout.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Keep one deterministic gate per rule. A rule that matters for packaging belongs in the exported verification API, not only in a CLI branch. A rule that matters for eval content belongs in the validator, so hand-authored content cannot drift again without a failing test. Judge freshness is a property of the verdict artifact, not of how long a provider throttled the subagent.",
+            "testPlan": "A fixture root with a skill directory and no `evals/evals.json` makes `verifySkills()` return `ok: false`.",
+            "contextPrompt": "You are authoring tests for Task 1 (Core Logic) of \"00087-repair-skill-eval-gate\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When the `verifySkills()` function is called, the system shall validate the skill eval files and append every eval violation to the returned errors before returning.\n- AC2: When `verifySkills()` returns, the system shall report the validated eval file count and skill count in its result.\n- AC3: When `scripts/validate_evals.cjs` validates an eval case, the system shall require the case prompt to contain at least one entry from that skill's `invocation_names`.\n- AC4: Where a skill dispatches subagents, the system shall require at least one eval assertion in that skill's eval file to name the resolved dispatch-envelope model or `current`.\n- AC5: The system shall require every second eval case to carry assertions that its own prompt and expected output can trigger.\n\nArchitectural Approach:\nKeep one deterministic gate per rule. A rule that matters for packaging belongs in the exported verification API, not only in a CLI branch. A rule that matters for eval content belongs in the validator, so hand-authored content cannot drift again without a failing test. Judge freshness is a property of the verdict artifact, not of how long a provider throttled the subagent.\n\nTest Plan:\nA fixture root with a skill directory and no `evals/evals.json` makes `verifySkills()` return `ok: false`."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00087-repair-skill-eval-gate — Core Logic & Foundation",
+            "description": "Implement core modules, state management, and baseline logic to satisfy test suite without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "scripts/validate_evals.cjs",
+              "skills/sdw-doctor/references/evals.md",
+              "scripts/verify_skills.cjs",
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-batch/evals/evals.json",
+              "skills/sdw-changelog/evals/evals.json",
+              "skills/sdw-code-review/evals/evals.json",
+              "skills/sdw-config/evals/evals.json",
+              "skills/sdw-doctor/evals/evals.json",
+              "skills/sdw-fixer/evals/evals.json",
+              "skills/sdw-memory/evals/evals.json",
+              "skills/sdw-retro/evals/evals.json",
+              "skills/sdw-router/evals/evals.json",
+              "skills/sdw-rules/evals/evals.json",
+              "skills/sdw-run/evals/evals.json",
+              "skills/sdw-security-checks/evals/evals.json",
+              "skills/sdw-ship-pr/evals/evals.json",
+              "skills/sdw-spec/evals/evals.json",
+              "evals/evals.json"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Keep one deterministic gate per rule. A rule that matters for packaging belongs in the exported verification API, not only in a CLI branch. A rule that matters for eval content belongs in the validator, so hand-authored content cannot drift again without a failing test. Judge freshness is a property of the verdict artifact, not of how long a provider throttled the subagent.",
+            "testPlan": "A fixture root with a skill directory and no `evals/evals.json` makes `verifySkills()` return `ok: false`.",
+            "contextPrompt": "You are implementing Task 1 (Core Logic) for \"00087-repair-skill-eval-gate\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When the `verifySkills()` function is called, the system shall validate the skill eval files and append every eval violation to the returned errors before returning.\n- AC2: When `verifySkills()` returns, the system shall report the validated eval file count and skill count in its result.\n- AC3: When `scripts/validate_evals.cjs` validates an eval case, the system shall require the case prompt to contain at least one entry from that skill's `invocation_names`.\n- AC4: Where a skill dispatches subagents, the system shall require at least one eval assertion in that skill's eval file to name the resolved dispatch-envelope model or `current`.\n- AC5: The system shall require every second eval case to carry assertions that its own prompt and expected output can trigger.\n\nArchitectural Approach:\nKeep one deterministic gate per rule. A rule that matters for packaging belongs in the exported verification API, not only in a CLI branch. A rule that matters for eval content belongs in the validator, so hand-authored content cannot drift again without a failing test. Judge freshness is a property of the verdict artifact, not of how long a provider throttled the subagent."
+          },
+          {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00087-repair-skill-eval-gate — Test Authoring (Workflows & Integration)",
+            "description": "Author failing tests strictly asserting downstream workflow and integration criteria without modifying production code.",
+            "coveredAcs": [
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_packaging.test.cjs",
+              "tests/sdw_evals.test.cjs",
+              "tests/sdw_run_judge_timeout.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Keep one deterministic gate per rule. A rule that matters for packaging belongs in the exported verification API, not only in a CLI branch. A rule that matters for eval content belongs in the validator, so hand-authored content cannot drift again without a failing test. Judge freshness is a property of the verdict artifact, not of how long a provider throttled the subagent.",
+            "testPlan": "A fixture root with a skill directory and no `evals/evals.json` makes `verifySkills()` return `ok: false`.",
+            "contextPrompt": "You are authoring tests for Task 2 (Workflows & Integration) of \"00087-repair-skill-eval-gate\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC6: The system shall require eval case ids to be unique integers that start at 1 and run consecutively.\n- AC7: When `score submit` receives a judge verdict file newer than the current judge dispatch, the system shall accept the verdict even when elapsed wall-clock time exceeds the judge timeout.\n- AC8: If the judge verdict file is missing or older than the current judge dispatch, then the system shall fail closed and record the timeout reason.\n- AC9: The system shall document the invocation-name rule, the consecutive-id rule, and the assertable-case rule in `skills/sdw-doctor/references/evals.md`.\n\nTest Plan:\nA fixture root with a skill directory and no `evals/evals.json` makes `verifySkills()` return `ok: false`."
+          },
+          {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00087-repair-skill-eval-gate — Workflows, Verification & PR Integration",
+            "description": "Implement downstream workflow loops, reviews, and integrations to satisfy test suite without modifying test files.",
+            "coveredAcs": [
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "scripts/validate_evals.cjs",
+              "skills/sdw-doctor/references/evals.md",
+              "scripts/verify_skills.cjs",
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-batch/evals/evals.json",
+              "skills/sdw-changelog/evals/evals.json",
+              "skills/sdw-code-review/evals/evals.json",
+              "skills/sdw-config/evals/evals.json",
+              "skills/sdw-doctor/evals/evals.json",
+              "skills/sdw-fixer/evals/evals.json",
+              "skills/sdw-memory/evals/evals.json",
+              "skills/sdw-retro/evals/evals.json",
+              "skills/sdw-router/evals/evals.json",
+              "skills/sdw-rules/evals/evals.json",
+              "skills/sdw-run/evals/evals.json",
+              "skills/sdw-security-checks/evals/evals.json",
+              "skills/sdw-ship-pr/evals/evals.json",
+              "skills/sdw-spec/evals/evals.json",
+              "evals/evals.json"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Keep one deterministic gate per rule. A rule that matters for packaging belongs in the exported verification API, not only in a CLI branch. A rule that matters for eval content belongs in the validator, so hand-authored content cannot drift again without a failing test. Judge freshness is a property of the verdict artifact, not of how long a provider throttled the subagent.",
+            "testPlan": "A fixture root with a skill directory and no `evals/evals.json` makes `verifySkills()` return `ok: false`.",
+            "contextPrompt": "You are implementing Task 2 (Workflows & Integration) for \"00087-repair-skill-eval-gate\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC6: The system shall require eval case ids to be unique integers that start at 1 and run consecutively.\n- AC7: When `score submit` receives a judge verdict file newer than the current judge dispatch, the system shall accept the verdict even when elapsed wall-clock time exceeds the judge timeout.\n- AC8: If the judge verdict file is missing or older than the current judge dispatch, then the system shall fail closed and record the timeout reason.\n- AC9: The system shall document the invocation-name rule, the consecutive-id rule, and the assertable-case rule in `skills/sdw-doctor/references/evals.md`.\n\nTest Plan:\nA fixture root with a skill directory and no `evals/evals.json` makes `verifySkills()` return `ok: false`."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/00087-repair-skill-eval-gate-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00087-repair-skill-eval-gate — Test Authoring (Core Logic & Foundation)",
+          "description": "Author failing tests strictly asserting core logic acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_packaging.test.cjs",
+            "tests/sdw_evals.test.cjs",
+            "tests/sdw_run_judge_timeout.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Keep one deterministic gate per rule. A rule that matters for packaging belongs in the exported verification API, not only in a CLI branch. A rule that matters for eval content belongs in the validator, so hand-authored content cannot drift again without a failing test. Judge freshness is a property of the verdict artifact, not of how long a provider throttled the subagent.",
+          "testPlan": "A fixture root with a skill directory and no `evals/evals.json` makes `verifySkills()` return `ok: false`.",
+          "contextPrompt": "You are authoring tests for Task 1 (Core Logic) of \"00087-repair-skill-eval-gate\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When the `verifySkills()` function is called, the system shall validate the skill eval files and append every eval violation to the returned errors before returning.\n- AC2: When `verifySkills()` returns, the system shall report the validated eval file count and skill count in its result.\n- AC3: When `scripts/validate_evals.cjs` validates an eval case, the system shall require the case prompt to contain at least one entry from that skill's `invocation_names`.\n- AC4: Where a skill dispatches subagents, the system shall require at least one eval assertion in that skill's eval file to name the resolved dispatch-envelope model or `current`.\n- AC5: The system shall require every second eval case to carry assertions that its own prompt and expected output can trigger.\n\nArchitectural Approach:\nKeep one deterministic gate per rule. A rule that matters for packaging belongs in the exported verification API, not only in a CLI branch. A rule that matters for eval content belongs in the validator, so hand-authored content cannot drift again without a failing test. Judge freshness is a property of the verdict artifact, not of how long a provider throttled the subagent.\n\nTest Plan:\nA fixture root with a skill directory and no `evals/evals.json` makes `verifySkills()` return `ok: false`."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00087-repair-skill-eval-gate — Core Logic & Foundation",
+          "description": "Implement core modules, state management, and baseline logic to satisfy test suite without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "scripts/validate_evals.cjs",
+            "skills/sdw-doctor/references/evals.md",
+            "scripts/verify_skills.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-batch/evals/evals.json",
+            "skills/sdw-changelog/evals/evals.json",
+            "skills/sdw-code-review/evals/evals.json",
+            "skills/sdw-config/evals/evals.json",
+            "skills/sdw-doctor/evals/evals.json",
+            "skills/sdw-fixer/evals/evals.json",
+            "skills/sdw-memory/evals/evals.json",
+            "skills/sdw-retro/evals/evals.json",
+            "skills/sdw-router/evals/evals.json",
+            "skills/sdw-rules/evals/evals.json",
+            "skills/sdw-run/evals/evals.json",
+            "skills/sdw-security-checks/evals/evals.json",
+            "skills/sdw-ship-pr/evals/evals.json",
+            "skills/sdw-spec/evals/evals.json",
+            "evals/evals.json"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Keep one deterministic gate per rule. A rule that matters for packaging belongs in the exported verification API, not only in a CLI branch. A rule that matters for eval content belongs in the validator, so hand-authored content cannot drift again without a failing test. Judge freshness is a property of the verdict artifact, not of how long a provider throttled the subagent.",
+          "testPlan": "A fixture root with a skill directory and no `evals/evals.json` makes `verifySkills()` return `ok: false`.",
+          "contextPrompt": "You are implementing Task 1 (Core Logic) for \"00087-repair-skill-eval-gate\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When the `verifySkills()` function is called, the system shall validate the skill eval files and append every eval violation to the returned errors before returning.\n- AC2: When `verifySkills()` returns, the system shall report the validated eval file count and skill count in its result.\n- AC3: When `scripts/validate_evals.cjs` validates an eval case, the system shall require the case prompt to contain at least one entry from that skill's `invocation_names`.\n- AC4: Where a skill dispatches subagents, the system shall require at least one eval assertion in that skill's eval file to name the resolved dispatch-envelope model or `current`.\n- AC5: The system shall require every second eval case to carry assertions that its own prompt and expected output can trigger.\n\nArchitectural Approach:\nKeep one deterministic gate per rule. A rule that matters for packaging belongs in the exported verification API, not only in a CLI branch. A rule that matters for eval content belongs in the validator, so hand-authored content cannot drift again without a failing test. Judge freshness is a property of the verdict artifact, not of how long a provider throttled the subagent."
+        },
+        {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00087-repair-skill-eval-gate — Test Authoring (Workflows & Integration)",
+          "description": "Author failing tests strictly asserting downstream workflow and integration criteria without modifying production code.",
+          "coveredAcs": [
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_packaging.test.cjs",
+            "tests/sdw_evals.test.cjs",
+            "tests/sdw_run_judge_timeout.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Keep one deterministic gate per rule. A rule that matters for packaging belongs in the exported verification API, not only in a CLI branch. A rule that matters for eval content belongs in the validator, so hand-authored content cannot drift again without a failing test. Judge freshness is a property of the verdict artifact, not of how long a provider throttled the subagent.",
+          "testPlan": "A fixture root with a skill directory and no `evals/evals.json` makes `verifySkills()` return `ok: false`.",
+          "contextPrompt": "You are authoring tests for Task 2 (Workflows & Integration) of \"00087-repair-skill-eval-gate\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC6: The system shall require eval case ids to be unique integers that start at 1 and run consecutively.\n- AC7: When `score submit` receives a judge verdict file newer than the current judge dispatch, the system shall accept the verdict even when elapsed wall-clock time exceeds the judge timeout.\n- AC8: If the judge verdict file is missing or older than the current judge dispatch, then the system shall fail closed and record the timeout reason.\n- AC9: The system shall document the invocation-name rule, the consecutive-id rule, and the assertable-case rule in `skills/sdw-doctor/references/evals.md`.\n\nTest Plan:\nA fixture root with a skill directory and no `evals/evals.json` makes `verifySkills()` return `ok: false`."
+        },
+        {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00087-repair-skill-eval-gate — Workflows, Verification & PR Integration",
+          "description": "Implement downstream workflow loops, reviews, and integrations to satisfy test suite without modifying test files.",
+          "coveredAcs": [
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "scripts/validate_evals.cjs",
+            "skills/sdw-doctor/references/evals.md",
+            "scripts/verify_skills.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-batch/evals/evals.json",
+            "skills/sdw-changelog/evals/evals.json",
+            "skills/sdw-code-review/evals/evals.json",
+            "skills/sdw-config/evals/evals.json",
+            "skills/sdw-doctor/evals/evals.json",
+            "skills/sdw-fixer/evals/evals.json",
+            "skills/sdw-memory/evals/evals.json",
+            "skills/sdw-retro/evals/evals.json",
+            "skills/sdw-router/evals/evals.json",
+            "skills/sdw-rules/evals/evals.json",
+            "skills/sdw-run/evals/evals.json",
+            "skills/sdw-security-checks/evals/evals.json",
+            "skills/sdw-ship-pr/evals/evals.json",
+            "skills/sdw-spec/evals/evals.json",
+            "evals/evals.json"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Keep one deterministic gate per rule. A rule that matters for packaging belongs in the exported verification API, not only in a CLI branch. A rule that matters for eval content belongs in the validator, so hand-authored content cannot drift again without a failing test. Judge freshness is a property of the verdict artifact, not of how long a provider throttled the subagent.",
+          "testPlan": "A fixture root with a skill directory and no `evals/evals.json` makes `verifySkills()` return `ok: false`.",
+          "contextPrompt": "You are implementing Task 2 (Workflows & Integration) for \"00087-repair-skill-eval-gate\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC6: The system shall require eval case ids to be unique integers that start at 1 and run consecutively.\n- AC7: When `score submit` receives a judge verdict file newer than the current judge dispatch, the system shall accept the verdict even when elapsed wall-clock time exceeds the judge timeout.\n- AC8: If the judge verdict file is missing or older than the current judge dispatch, then the system shall fail closed and record the timeout reason.\n- AC9: The system shall document the invocation-name rule, the consecutive-id rule, and the assertable-case rule in `skills/sdw-doctor/references/evals.md`.\n\nTest Plan:\nA fixture root with a skill directory and no `evals/evals.json` makes `verifySkills()` return `ok: false`."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-09T21:29:22.095Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00087-repair-skill-eval-gate — Test Authoring (Core Logic & Foundation)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-09T21:09:23.010Z",
+            "commitSha": "30e4b5b93904c0a321a0a10d9a0e715b70d3df43",
+            "checkpointTag": "sdw-checkpoint-run-1796850562291-00087-repair-skill-eval-gate-task-1-test",
+            "filesChanged": [
+              "tests/sdw_evals.test.cjs",
+              "tests/sdw_packaging.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "summary": "Authored failing tests for 00087 AC1-AC5: verifySkills() must gate on eval validation and report eval file/skill counts, and validate_evals.cjs must enforce invocation-name, dispatch-envelope, and assertable-second-case rules. Only test files were changed; the focused and full suites fail exclusively on the new assertions.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-09T21:14:16.941Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00087-repair-skill-eval-gate — Core Logic & Foundation",
+            "status": "completed",
+            "promptPath": ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-09T21:14:19.593Z",
+            "commitSha": "8433b62c8e262dbb2b7a2737874d7f20ea6bb3e4",
+            "checkpointTag": "sdw-checkpoint-run-1796850562291-00087-repair-skill-eval-gate-task-1-impl",
+            "filesChanged": [
+              "scripts/validate_evals.cjs",
+              "scripts/verify_skills.cjs",
+              "skills/sdw-batch/evals/evals.json",
+              "skills/sdw-changelog/evals/evals.json",
+              "skills/sdw-code-review/evals/evals.json",
+              "skills/sdw-config/evals/evals.json",
+              "skills/sdw-doctor/evals/evals.json",
+              "skills/sdw-fixer/evals/evals.json",
+              "skills/sdw-memory/evals/evals.json",
+              "skills/sdw-retro/evals/evals.json",
+              "skills/sdw-router/evals/evals.json",
+              "skills/sdw-rules/evals/evals.json",
+              "skills/sdw-run/evals/evals.json",
+              "skills/sdw-security-checks/evals/evals.json",
+              "skills/sdw-ship-pr/evals/evals.json",
+              "skills/sdw-spec/evals/evals.json"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "summary": "Moved eval validation into exported verifySkills() so it appends every eval violation and reports eval file/skill counts. Taught scripts/validate_evals.cjs to require invocation-name mentions, dispatch-envelope assertions for the six dispatching skills, and assertable second-case assertions, then repaired all eval content to satisfy those rules.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-09T21:19:50.759Z"
+          },
+          "task-2-test": {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00087-repair-skill-eval-gate — Test Authoring (Workflows & Integration)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/task-task-2-test.prompt.md",
+            "evidencePath": ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/task-task-2-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "sequence": 3,
+            "dispatchedAt": "2026-12-09T21:19:53.429Z",
+            "commitSha": "b964acdaf35956935e561b5652409cd1956ddde2",
+            "checkpointTag": "sdw-checkpoint-run-1796850562291-00087-repair-skill-eval-gate-task-2-test",
+            "filesChanged": [
+              "tests/sdw_evals.test.cjs",
+              "tests/sdw_packaging.test.cjs",
+              "tests/sdw_run_judge_timeout.test.cjs"
+            ],
+            "acIds": [
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9"
+            ],
+            "summary": "Added AC6 consecutive-id negative and live cases to tests/sdw_evals.test.cjs plus a verifySkills packaging gate case, added the new tests/sdw_run_judge_timeout.test.cjs covering verdict freshness and fail-closed behavior, and added AC9 documentation assertions for skills/sdw-doctor/references/evals.md. The AC7, AC8 stale-verdict, and AC9 documentation cases fail against current production code, as intended for test-first authoring.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-09T21:22:20.486Z"
+          },
+          "task-2-impl": {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00087-repair-skill-eval-gate — Workflows, Verification & PR Integration",
+            "status": "completed",
+            "promptPath": ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/task-task-2-impl.prompt.md",
+            "evidencePath": ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/task-task-2-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "sequence": 4,
+            "dispatchedAt": "2026-12-09T21:22:23.248Z",
+            "commitSha": "77ac23425d696f3cb2d923f645b5e691fa1cf149",
+            "checkpointTag": "sdw-checkpoint-run-1796850562291-00087-repair-skill-eval-gate-task-2-impl",
+            "filesChanged": [
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-doctor/references/evals.md"
+            ],
+            "acIds": [
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9"
+            ],
+            "summary": "Made score submit judge freshness depend on the verdict file mtime instead of elapsed wall clock: a verdict newer than dispatchedAt is accepted with a recorded warning past the timeout, while a missing or older verdict fails closed with score 0, reimplementation_needed, judgeTimedOut, and a timed-out reason. Added the invocation-name, consecutive-id, and assertable-second-case authoring rules to the doctor eval reference; AC6 consecutive-id enforcement already passes. Two legacy AC14 judge-freshness cases in tests/sdw_fresh_context_judge.test.cjs asserted the pre-00087 wall-clock rule; an orchestrator-authorized test update retargeted them to the mtime contract (fresh valid verdict accepted, fresh malformed verdict rejected as invalid), and the full suite is green.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-09T21:28:47.019Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 35068
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00087-repair-skill-eval-gate — Test Authoring (Core Logic & Foundation)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-09T21:09:23.010Z",
+          "commitSha": "30e4b5b93904c0a321a0a10d9a0e715b70d3df43",
+          "checkpointTag": "sdw-checkpoint-run-1796850562291-00087-repair-skill-eval-gate-task-1-test",
+          "filesChanged": [
+            "tests/sdw_evals.test.cjs",
+            "tests/sdw_packaging.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "summary": "Authored failing tests for 00087 AC1-AC5: verifySkills() must gate on eval validation and report eval file/skill counts, and validate_evals.cjs must enforce invocation-name, dispatch-envelope, and assertable-second-case rules. Only test files were changed; the focused and full suites fail exclusively on the new assertions.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-09T21:14:16.941Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00087-repair-skill-eval-gate — Core Logic & Foundation",
+          "status": "completed",
+          "promptPath": ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-09T21:14:19.593Z",
+          "commitSha": "8433b62c8e262dbb2b7a2737874d7f20ea6bb3e4",
+          "checkpointTag": "sdw-checkpoint-run-1796850562291-00087-repair-skill-eval-gate-task-1-impl",
+          "filesChanged": [
+            "scripts/validate_evals.cjs",
+            "scripts/verify_skills.cjs",
+            "skills/sdw-batch/evals/evals.json",
+            "skills/sdw-changelog/evals/evals.json",
+            "skills/sdw-code-review/evals/evals.json",
+            "skills/sdw-config/evals/evals.json",
+            "skills/sdw-doctor/evals/evals.json",
+            "skills/sdw-fixer/evals/evals.json",
+            "skills/sdw-memory/evals/evals.json",
+            "skills/sdw-retro/evals/evals.json",
+            "skills/sdw-router/evals/evals.json",
+            "skills/sdw-rules/evals/evals.json",
+            "skills/sdw-run/evals/evals.json",
+            "skills/sdw-security-checks/evals/evals.json",
+            "skills/sdw-ship-pr/evals/evals.json",
+            "skills/sdw-spec/evals/evals.json"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "summary": "Moved eval validation into exported verifySkills() so it appends every eval violation and reports eval file/skill counts. Taught scripts/validate_evals.cjs to require invocation-name mentions, dispatch-envelope assertions for the six dispatching skills, and assertable second-case assertions, then repaired all eval content to satisfy those rules.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-09T21:19:50.759Z"
+        },
+        "task-2-test": {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00087-repair-skill-eval-gate — Test Authoring (Workflows & Integration)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/task-task-2-test.prompt.md",
+          "evidencePath": ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/task-task-2-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "sequence": 3,
+          "dispatchedAt": "2026-12-09T21:19:53.429Z",
+          "commitSha": "b964acdaf35956935e561b5652409cd1956ddde2",
+          "checkpointTag": "sdw-checkpoint-run-1796850562291-00087-repair-skill-eval-gate-task-2-test",
+          "filesChanged": [
+            "tests/sdw_evals.test.cjs",
+            "tests/sdw_packaging.test.cjs",
+            "tests/sdw_run_judge_timeout.test.cjs"
+          ],
+          "acIds": [
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9"
+          ],
+          "summary": "Added AC6 consecutive-id negative and live cases to tests/sdw_evals.test.cjs plus a verifySkills packaging gate case, added the new tests/sdw_run_judge_timeout.test.cjs covering verdict freshness and fail-closed behavior, and added AC9 documentation assertions for skills/sdw-doctor/references/evals.md. The AC7, AC8 stale-verdict, and AC9 documentation cases fail against current production code, as intended for test-first authoring.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-09T21:22:20.486Z"
+        },
+        "task-2-impl": {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00087-repair-skill-eval-gate — Workflows, Verification & PR Integration",
+          "status": "completed",
+          "promptPath": ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/task-task-2-impl.prompt.md",
+          "evidencePath": ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/task-task-2-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "sequence": 4,
+          "dispatchedAt": "2026-12-09T21:22:23.248Z",
+          "commitSha": "77ac23425d696f3cb2d923f645b5e691fa1cf149",
+          "checkpointTag": "sdw-checkpoint-run-1796850562291-00087-repair-skill-eval-gate-task-2-impl",
+          "filesChanged": [
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-doctor/references/evals.md"
+          ],
+          "acIds": [
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9"
+          ],
+          "summary": "Made score submit judge freshness depend on the verdict file mtime instead of elapsed wall clock: a verdict newer than dispatchedAt is accepted with a recorded warning past the timeout, while a missing or older verdict fails closed with score 0, reimplementation_needed, judgeTimedOut, and a timed-out reason. Added the invocation-name, consecutive-id, and assertable-second-case authoring rules to the doctor eval reference; AC6 consecutive-id enforcement already passes. Two legacy AC14 judge-freshness cases in tests/sdw_fresh_context_judge.test.cjs asserted the pre-00087 wall-clock rule; an orchestrator-authorized test update retargeted them to the mtime contract (fresh valid verdict accepted, fresh malformed verdict rejected as invalid), and the full suite is green.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-09T21:28:47.019Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 35068
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 4,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [
+            ".sdw/config.json"
+          ],
+          "hashes": {
+            ".sdw/config.json": "37cf2a43ad607ccc13c4e6aedd487dd79c1d1d535f25cd5719bd3f9a19b92682"
+          }
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-09T21:29:30.335Z",
+      "completedAt": "2026-12-09T21:31:32.440Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 8,
+        "totalAcs": 9,
+        "verifiedCount": 9,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "When the `verifySkills()` function is called, the system shall validate the skill eval files and append every eval violation to the returned errors before returning.",
+            "evidence": "scripts/verify_skills.cjs:195"
+          },
+          {
+            "id": "AC2",
+            "text": "When `verifySkills()` returns, the system shall report the validated eval file count and skill count in its result.",
+            "evidence": "scripts/verify_skills.cjs:205"
+          },
+          {
+            "id": "AC3",
+            "text": "When `scripts/validate_evals.cjs` validates an eval case, the system shall require the case prompt to contain at least one entry from that skill's `invocation_names`.",
+            "evidence": "scripts/validate_evals.cjs:144"
+          },
+          {
+            "id": "AC4",
+            "text": "Where a skill dispatches subagents, the system shall require at least one eval assertion in that skill's eval file to name the resolved dispatch-envelope model or `current`.",
+            "evidence": "scripts/validate_evals.cjs:178"
+          },
+          {
+            "id": "AC5",
+            "text": "The system shall require every second eval case to carry assertions that its own prompt and expected output can trigger.",
+            "evidence": "scripts/validate_evals.cjs:162"
+          },
+          {
+            "id": "AC6",
+            "text": "The system shall require eval case ids to be unique integers that start at 1 and run consecutively.",
+            "evidence": "scripts/validate_evals.cjs:190"
+          },
+          {
+            "id": "AC7",
+            "text": "When `score submit` receives a judge verdict file newer than the current judge dispatch, the system shall accept the verdict even when elapsed wall-clock time exceeds the judge timeout.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4124"
+          },
+          {
+            "id": "AC8",
+            "text": "If the judge verdict file is missing or older than the current judge dispatch, then the system shall fail closed and record the timeout reason.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4103"
+          },
+          {
+            "id": "AC9",
+            "text": "The system shall document the invocation-name rule, the consecutive-id rule, and the assertable-case rule in `skills/sdw-doctor/references/evals.md`.",
+            "evidence": "skills/sdw-doctor/references/evals.md:34"
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          ".sdw/config.json",
+          "scripts/validate_evals.cjs",
+          "scripts/verify_skills.cjs",
+          "skills/sdw-batch/evals/evals.json",
+          "skills/sdw-changelog/evals/evals.json",
+          "skills/sdw-code-review/evals/evals.json",
+          "skills/sdw-config/evals/evals.json",
+          "skills/sdw-doctor/evals/evals.json",
+          "skills/sdw-doctor/references/evals.md",
+          "skills/sdw-fixer/evals/evals.json",
+          "skills/sdw-memory/evals/evals.json",
+          "skills/sdw-retro/evals/evals.json",
+          "skills/sdw-router/evals/evals.json",
+          "skills/sdw-rules/evals/evals.json",
+          "skills/sdw-run/evals/evals.json",
+          "skills/sdw-run/scripts/sdw_run.cjs",
+          "skills/sdw-security-checks/evals/evals.json",
+          "skills/sdw-ship-pr/evals/evals.json",
+          "skills/sdw-spec/evals/evals.json",
+          "tests/sdw_evals.test.cjs",
+          "tests/sdw_fresh_context_judge.test.cjs",
+          "tests/sdw_packaging.test.cjs",
+          "tests/sdw_run_judge_timeout.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "current",
+          "provider": null,
+          "effort": null,
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "Evidence from files on feature/00087-repair-skill-eval-gate plus npm test (684 pass) and node scripts/validate_evals.cjs / verify_skills.cjs --json (ok, 14/14). Non-blocking: .sdw/config.json is a working-tree modification not in the spec's changed-file list; AC4's envelope check accepts any assertion containing model/effort/current, matching the spec assumption.",
+          "diffBytes": 66711,
+          "diffTruncated": false
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 8/10). 9/9 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "scripts/verify_skills.cjs:195"
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "scripts/verify_skills.cjs:205"
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "scripts/validate_evals.cjs:144"
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": "scripts/validate_evals.cjs:178"
+            },
+            {
+              "id": "AC5",
+              "verdict": "verified",
+              "evidence": "scripts/validate_evals.cjs:162"
+            },
+            {
+              "id": "AC6",
+              "verdict": "verified",
+              "evidence": "scripts/validate_evals.cjs:190"
+            },
+            {
+              "id": "AC7",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4124"
+            },
+            {
+              "id": "AC8",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4103"
+            },
+            {
+              "id": "AC9",
+              "verdict": "verified",
+              "evidence": "skills/sdw-doctor/references/evals.md:34"
+            }
+          ],
+          "qualitativeFindings": {
+            "quality": "The gate is now placed in the exported verifySkills() API, so CLI and programmatic callers share one deterministic path. Eval rules are implemented in the validator with explicit violation messages, live eval content was repaired, and judge freshness keys off the verdict file mtime with the fail-closed path preserved. All 684 tests pass, including new negative-path tests for every changed rule.",
+            "simplicity": "YAGNI is respected: no new config key, no runner, no generator. The token-overlap assertable heuristic is minimal and documented by the spec assumption. Duplication is limited to a stopword list and dispatching-skill list mirrored in tests, which is acceptable for deterministic fixtures.",
+            "performance": "Eval validation reads each SKILL.md and eval file once per verifySkills call; no measurable overhead. Judge freshness adds one statSync call per score submit."
+          },
+          "notes": "Evidence from files on feature/00087-repair-skill-eval-gate plus npm test (684 pass) and node scripts/validate_evals.cjs / verify_skills.cjs --json (ok, 14/14). Non-blocking: .sdw/config.json is a working-tree modification not in the spec's changed-file list; AC4's envelope check accepts any assertion containing model/effort/current, matching the spec assumption."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4",
+          "AC5",
+          "AC6",
+          "AC7",
+          "AC8",
+          "AC9"
+        ],
+        "judgedAt": "2026-12-09T21:31:32.439Z"
+      },
+      "artifact": ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/00087-repair-skill-eval-gate-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-09T21:31:32.595Z",
+      "completedAt": "2026-12-09T21:31:32.802Z",
+      "output": {
+        "deliveryCommit": "2a694e875aa8827757b454267007f3cfe8328391",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [
+          {
+            "id": "CR-005",
+            "defectClass": "resume-judge-freshness-untested",
+            "file": "skills/sdw-run/scripts/sdw_run.cjs",
+            "line": 2036,
+            "evidence": "The round-1 CR-002 fix added a resume-time branch at lines 2036-2068 that stats priorScoring.judgeVerdictPath and skips the timeout fail-closed only when the verdict is newer than dispatchedAt. No committed test exercises that branch: tests/sdw_run_judge_timeout.test.cjs covers only the three cmdScoreSubmit cases, and the resume cases in tests/sdw_fresh_context_judge.test.cjs cover a missing verdict and the post-timeout re-dispatch, not a fresh verdict on disk. The fix round's evidence records a temporary fixture only, so deleting the stat or clearing dispatchedAt would not fail the suite. Verified by fixture: cmdResume returns 5, state stays paused/awaiting_judgment, score null, judgeTimedOut false.",
+            "suggestedFix": "+test('00087-AC7: resume does not zero a fresh verdict past the timeout', () => {\n+  const root = setupRepo();\n+  try {\n+    const state = pauseAwaitingJudge(root, 1000);\n+    state.steps[5].output.dispatchedAt = new Date(Date.now() - 5000).toISOString();\n+    stateManager.saveRunState(root, state);\n+    const verdictAbs = path.join(root, state.steps[5].output.judgeVerdictPath);\n+    fs.mkdirSync(path.dirname(verdictAbs), { recursive: true });\n+    fs.writeFileSync(verdictAbs, JSON.stringify({ score: 10, verdicts: [{ id: 'AC1', verdict: 'verified', evidence: 'index.cjs:1' }, { id: 'AC2', verdict: 'verified', evidence: 'index.cjs:2' }] }));\n+    assert.equal(sdwRun.cmdResume({ root, runId: state.runId }), 5);\n+    const after = stateManager.loadRunState(root, state.runId);\n+    assert.equal(after.score, null);\n+    assert.equal(after.steps[5].status, 'awaiting_judgment');\n+    assert.notEqual(after.steps[5].output.judgeTimedOut, true);\n+  } finally {\n+    fs.rmSync(root, { recursive: true, force: true });\n+  }\n+});",
+            "otherLocations": [
+              "tests/sdw_run_judge_timeout.test.cjs",
+              "tests/sdw_fresh_context_judge.test.cjs:249"
+            ],
+            "severity": "info"
+          },
+          {
+            "id": "CR-006",
+            "defectClass": "envelope-gate-substring-false-positive",
+            "file": "scripts/validate_evals.cjs",
+            "line": 11,
+            "evidence": "AC4 is enforced by ENVELOPE_RE = /model|effort|current/i tested against each assertion as a substring, so an assertion that contains 'concurrent' or 'currently' satisfies the gate without naming the envelope model or current. Fixture: an sdw-run eval file whose first case asserts 'Runs steps concurrently with no lock' and whose second case carries no envelope wording returns ok true. The mirror constant ENVELOPE_ASSERTION in tests/sdw_evals.test.cjs has the same hole, so the live test cannot catch it. Wording such as 'Refuses concurrent runs' is plausible for a dispatching skill and would also pass.",
+            "suggestedFix": "-const ENVELOPE_RE = /model|effort|current/i;\n+const ENVELOPE_RE = /\\b(model|effort|current)\\b/i;",
+            "otherLocations": [
+              "tests/sdw_evals.test.cjs:1224"
+            ],
+            "severity": "info"
+          },
+          {
+            "id": "CR-007",
+            "defectClass": "id-gate-requires-undocumented-document-order",
+            "file": "scripts/validate_evals.cjs",
+            "line": 187,
+            "evidence": "AC6 verification now uses ids.some((id, i) => id !== i + 1), which requires cases to appear in document order. A fixture whose cases are ordered id 2 then id 1 is rejected with 'invalid id, values must run consecutively from 1 (got 2, 1)', although its id set is unique, starts at 1, and runs consecutively, and skills/sdw-doctor/references/evals.md rule 3 requires only 'ids start at 1 and run consecutively with no gaps'. The positional check is not needed to close round-1 CR-004, which is satisfied by keying the assertable check on item.id === 2.",
+            "suggestedFix": "-  const misordered = ids.some((id, i) => id !== i + 1);\n-  if (misordered) {\n+  const sorted = [...ids].sort((a, b) => a - b);\n+  if (sorted.some((id, i) => id !== i + 1)) {\n     errors.push(rel + ': id: invalid id, values must run consecutively from 1 (got ' + ids.join(', ') + ')');\n   }",
+            "otherLocations": [
+              "skills/sdw-doctor/references/evals.md:35"
+            ],
+            "severity": "info"
+          }
+        ],
+        "summary": "Round 1 is fully closed. CR-001: all six dispatching eval files now carry five first-case assertions, with the previously deleted gate restored next to the AC4 envelope assertion. CR-002: the Step 5 resume branch stats the recorded verdict and fails closed only when it is missing or not newer than dispatchedAt; a fresh verdict past the timeout resumes to awaiting_judgment with score null instead of being zeroed. CR-003: skillsChecked no longer counts the synthetic evals bucket; a one-skill fixture without an eval file reports 1. CR-004: the assertable gate keys on id 2, and both an ungrounded id-2 assertion and a non-consecutive id set are rejected. Gates pass: validate_evals validates 14 files across 14 skills, verifySkills reports 14 skills and 14 eval files, sdw-rules doctor reports 0 violations, spec 00087 passes authoring validation, and npm test passes 684/684. No blocking findings. Three informational residuals: the new resume freshness branch has no committed regression test, the AC4 envelope regex accepts substrings such as concurrent/currently, and the id gate now requires document order that AC6 and evals.md do not state. The unowned .sdw/config.json and 00088 spec changes were excluded; only committed branch content was reviewed against develop.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 2,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": false,
+                "blockingCount": 1,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "eval-coverage-substituted-instead-of-added",
+                    "file": "skills/sdw-run/evals/evals.json",
+                    "line": 12,
+                    "evidence": "AC4's envelope assertion was substituted for an existing first-case gate assertion in all six subagent-dispatching eval files instead of being added. Each file still carries four assertions, so documented behavior is no longer asserted anywhere in the file: sdw-run loses \"Pauses with exit 5 for the judge and resumes the verdict through score submit\"; sdw-batch loses \"Skips specifications recorded as completed or archived in index.specs.md as already_implemented\"; sdw-code-review loses \"Reports findings with stable CR identifiers, severity, file:line, and rule citation\"; sdw-fixer loses \"Writes the report at --report and records one knowledge entry per fixed defect class through sdw-memory\"; sdw-retro loses \"Writes both report files and exits 0 even when a transcript is unreadable\"; sdw-ship-pr loses \"Creates or reuses the pull request and updates an active PR description when reused\". Spec 00087 section \"Envelope rule\" says each eval file \"gains at least one assertion\", and section \"Assertable second cases\" authorizes dropping assertions only in the listed second cases, so deleting first-case coverage is unrequested scope and contradicts evals.md rule 7 (mirror the skill's gates). Each deleted gate is still documented in the skill (sdw-run SKILL.md line 78 judge pause; sdw-batch SKILL.md line 29; sdw-code-review SKILL.md line 39; sdw-fixer SKILL.md lines 44-45; sdw-retro SKILL.md lines 29 and 67; sdw-ship-pr SKILL.md lines 87 and 90).",
+                    "suggestedFix": "-        \"Honors the model and effort resolved in the dispatch envelope and falls back to current when it omits them\"\n+        \"Pauses with exit 5 for the judge and resumes the verdict through score submit\",\n+        \"Honors the model and effort resolved in the dispatch envelope and falls back to current when it omits them\"",
+                    "otherLocations": [
+                      "skills/sdw-batch/evals/evals.json:12",
+                      "skills/sdw-code-review/evals/evals.json:12",
+                      "skills/sdw-fixer/evals/evals.json:12",
+                      "skills/sdw-retro/evals/evals.json:12",
+                      "skills/sdw-ship-pr/evals/evals.json:12"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "judge-freshness-still-wall-clock-on-resume",
+                    "file": "skills/sdw-run/scripts/sdw_run.cjs",
+                    "line": 2035,
+                    "evidence": "The Step 5 resume branch still fails closed on `Date.now() - dispatchedAt > timeoutMs` without reading the verdict artifact or its mtime (lines 2032-2035). The Timer defect this spec repairs is \"a valid verdict is zeroed when the judge waits on a provider quota\"; AC7 fixes that only in `score submit`. If a quota-delayed judge writes its verdict file and the run is continued with `resume` while Step 5 is still `awaiting_judgment`, the fresh verdict on disk is ignored and the run is zeroed exactly as before. Literal AC7 scopes the fix to `score submit`, so this is informational, but it leaves the stated design intent (freshness is a property of the artifact) inconsistent across entry points.",
+                    "suggestedFix": "Reuse the verdict-mtime check before the resume-time timeout branch, e.g. stat the recorded judgeVerdictPath and only fail closed when it is missing or not newer than dispatchedAt.",
+                    "otherLocations": [],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-003",
+                    "defectClass": "skill-count-inflated-by-eval-errors",
+                    "file": "scripts/verify_skills.cjs",
+                    "line": 203,
+                    "evidence": "Moving eval validation inside `verifySkills()` makes eval errors part of the `errors` array before `skillsChecked` is computed. Every eval error carries `skill: 'evals'`, so it is counted as an additional skill. Reproduced with a fixture root containing one skill and no eval file: `{ ok: false, skillsChecked: 2, skills: [1 entry], evals: { files: 0, skills: 1 } }`. The non-JSON CLI then prints \"Audited 2 skill(s)\" for a tree with one skill, which is wrong packaging telemetry (AC2's own counts stay correct).",
+                    "suggestedFix": "-    skillsChecked: skills.length + errors.filter(e => !skills.find(s => s.name === e.skill)).length,\n+    skillsChecked: skills.length + errors.filter(e => e.skill !== 'evals' && !skills.find(s => s.name === e.skill)).length,",
+                    "otherLocations": [],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-004",
+                    "defectClass": "assertable-rule-keyed-on-array-index",
+                    "file": "scripts/validate_evals.cjs",
+                    "line": 160,
+                    "evidence": "AC5 is enforced with `if (i === 1)`, i.e. the second array element, while `tests/sdw_evals.test.cjs` enforces the same rule against `id === 2`. The id gate accepts any consecutive set because it compares a sorted copy, so an eval file ordered [id 1, id 3, id 2] passes AC6 and the validator checks the id-3 case for assertability while the id-2 case escapes unchecked. Verified with a fixture: an eval file with ids 1,3,2 whose id-2 case holds three ungrounded assertions returns `ok: true`.",
+                    "suggestedFix": "-      if (i === 1) {\n-        for (const assertion of ungroundedAssertions(item)) {\n+      if (item.id === 2) {\n+        for (const assertion of ungroundedAssertions(item)) {",
+                    "otherLocations": [],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "All nine ACs are implemented and empirically exercised: `node scripts/validate_evals.cjs` validates 14 files across 14 skills, `node scripts/verify_skills.cjs --json` returns ok with an `evals` summary, `node skills/sdw-rules/scripts/sdw_rules.cjs doctor` passes 14 skills, and the full `npm test` suite passes 684/684 including the new packaging-API, eval-rule, and judge-freshness cases. One blocking defect (CR-001, warning): AC4's envelope assertion was swapped in place of an existing first-case assertion in six eval files instead of being added, silently deleting coverage for documented gates the spec did not authorize removing. Three informational findings cover a residual wall-clock judge check on the resume path, an inflated `skillsChecked` count after the gate move, and an index-vs-id gap in the AC5 gate. Note: the review brief's diff also contains an uncommitted `.sdw/config.json` llmConfig change; `git diff develop...HEAD` does not include it, so it is not part of the reviewed delivery and was not evaluated."
+              },
+              "reportFile": ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/step-7-review-round-1.report.json"
+            },
+            {
+              "round": 2,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [
+                  {
+                    "id": "CR-005",
+                    "defectClass": "resume-judge-freshness-untested",
+                    "file": "skills/sdw-run/scripts/sdw_run.cjs",
+                    "line": 2036,
+                    "evidence": "The round-1 CR-002 fix added a resume-time branch at lines 2036-2068 that stats priorScoring.judgeVerdictPath and skips the timeout fail-closed only when the verdict is newer than dispatchedAt. No committed test exercises that branch: tests/sdw_run_judge_timeout.test.cjs covers only the three cmdScoreSubmit cases, and the resume cases in tests/sdw_fresh_context_judge.test.cjs cover a missing verdict and the post-timeout re-dispatch, not a fresh verdict on disk. The fix round's evidence records a temporary fixture only, so deleting the stat or clearing dispatchedAt would not fail the suite. Verified by fixture: cmdResume returns 5, state stays paused/awaiting_judgment, score null, judgeTimedOut false.",
+                    "suggestedFix": "+test('00087-AC7: resume does not zero a fresh verdict past the timeout', () => {\n+  const root = setupRepo();\n+  try {\n+    const state = pauseAwaitingJudge(root, 1000);\n+    state.steps[5].output.dispatchedAt = new Date(Date.now() - 5000).toISOString();\n+    stateManager.saveRunState(root, state);\n+    const verdictAbs = path.join(root, state.steps[5].output.judgeVerdictPath);\n+    fs.mkdirSync(path.dirname(verdictAbs), { recursive: true });\n+    fs.writeFileSync(verdictAbs, JSON.stringify({ score: 10, verdicts: [{ id: 'AC1', verdict: 'verified', evidence: 'index.cjs:1' }, { id: 'AC2', verdict: 'verified', evidence: 'index.cjs:2' }] }));\n+    assert.equal(sdwRun.cmdResume({ root, runId: state.runId }), 5);\n+    const after = stateManager.loadRunState(root, state.runId);\n+    assert.equal(after.score, null);\n+    assert.equal(after.steps[5].status, 'awaiting_judgment');\n+    assert.notEqual(after.steps[5].output.judgeTimedOut, true);\n+  } finally {\n+    fs.rmSync(root, { recursive: true, force: true });\n+  }\n+});",
+                    "otherLocations": [
+                      "tests/sdw_run_judge_timeout.test.cjs",
+                      "tests/sdw_fresh_context_judge.test.cjs:249"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-006",
+                    "defectClass": "envelope-gate-substring-false-positive",
+                    "file": "scripts/validate_evals.cjs",
+                    "line": 11,
+                    "evidence": "AC4 is enforced by ENVELOPE_RE = /model|effort|current/i tested against each assertion as a substring, so an assertion that contains 'concurrent' or 'currently' satisfies the gate without naming the envelope model or current. Fixture: an sdw-run eval file whose first case asserts 'Runs steps concurrently with no lock' and whose second case carries no envelope wording returns ok true. The mirror constant ENVELOPE_ASSERTION in tests/sdw_evals.test.cjs has the same hole, so the live test cannot catch it. Wording such as 'Refuses concurrent runs' is plausible for a dispatching skill and would also pass.",
+                    "suggestedFix": "-const ENVELOPE_RE = /model|effort|current/i;\n+const ENVELOPE_RE = /\\b(model|effort|current)\\b/i;",
+                    "otherLocations": [
+                      "tests/sdw_evals.test.cjs:1224"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-007",
+                    "defectClass": "id-gate-requires-undocumented-document-order",
+                    "file": "scripts/validate_evals.cjs",
+                    "line": 187,
+                    "evidence": "AC6 verification now uses ids.some((id, i) => id !== i + 1), which requires cases to appear in document order. A fixture whose cases are ordered id 2 then id 1 is rejected with 'invalid id, values must run consecutively from 1 (got 2, 1)', although its id set is unique, starts at 1, and runs consecutively, and skills/sdw-doctor/references/evals.md rule 3 requires only 'ids start at 1 and run consecutively with no gaps'. The positional check is not needed to close round-1 CR-004, which is satisfied by keying the assertable check on item.id === 2.",
+                    "suggestedFix": "-  const misordered = ids.some((id, i) => id !== i + 1);\n-  if (misordered) {\n+  const sorted = [...ids].sort((a, b) => a - b);\n+  if (sorted.some((id, i) => id !== i + 1)) {\n     errors.push(rel + ': id: invalid id, values must run consecutively from 1 (got ' + ids.join(', ') + ')');\n   }",
+                    "otherLocations": [
+                      "skills/sdw-doctor/references/evals.md:35"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Round 1 is fully closed. CR-001: all six dispatching eval files now carry five first-case assertions, with the previously deleted gate restored next to the AC4 envelope assertion. CR-002: the Step 5 resume branch stats the recorded verdict and fails closed only when it is missing or not newer than dispatchedAt; a fresh verdict past the timeout resumes to awaiting_judgment with score null instead of being zeroed. CR-003: skillsChecked no longer counts the synthetic evals bucket; a one-skill fixture without an eval file reports 1. CR-004: the assertable gate keys on id 2, and both an ungrounded id-2 assertion and a non-consecutive id set are rejected. Gates pass: validate_evals validates 14 files across 14 skills, verifySkills reports 14 skills and 14 eval files, sdw-rules doctor reports 0 violations, spec 00087 passes authoring validation, and npm test passes 684/684. No blocking findings. Three informational residuals: the new resume freshness branch has no committed regression test, the AC4 envelope regex accepts substrings such as concurrent/currently, and the id gate now requires document order that AC6 and evals.md do not state. The unowned .sdw/config.json and 00088 spec changes were excluded; only committed branch content was reviewed against develop."
+              },
+              "reportFile": ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/step-7-review-round-2.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-09T21:49:28.535Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00087-repair-skill-eval-gate): implement 00087-repair-skill-eval-gate",
+        "specSlug": "00087-repair-skill-eval-gate",
+        "head": "feature/00087-repair-skill-eval-gate",
+        "base": "master",
+        "baseCommit": "f089444743612304fbd65413d4a6a23842734f7e",
+        "deliveryCommit": "2a694e875aa8827757b454267007f3cfe8328391",
+        "score": 10,
+        "completedAt": "2026-12-09T21:48:22.125Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "111",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/111",
+          "head": "feature/00087-repair-skill-eval-gate",
+          "base": "develop",
+          "reused": false,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00087-repair-skill-eval-gate",
+        "branchingSync": {
+          "status": "skipped",
+          "reason": "pull request not observed as MERGED",
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-09T21:49:28.534Z"
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 2,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 6675,
+            "polls": 2
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      },
+      "completedAt": "2026-12-09T21:49:28.544Z"
+    }
+  },
+  "errors": [],
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "111",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/111",
+    "head": "feature/00087-repair-skill-eval-gate",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "pushedBranch": "feature/00087-repair-skill-eval-gate",
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1796850562291-00087-repair-skill-eval-gate --root \"/home/jone/source/spec-driven-workflow\"",
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate.retro.md",
+    "reportJson": ".sdw/state/00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate/run-1796850562291-00087-repair-skill-eval-gate.retro.json",
+    "error": null,
+    "ranAt": "2026-12-09T21:49:30.313Z"
+  }
+}

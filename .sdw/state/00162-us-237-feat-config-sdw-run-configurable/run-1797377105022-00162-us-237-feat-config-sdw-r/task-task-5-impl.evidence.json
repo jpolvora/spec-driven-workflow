@@ -1,0 +1,49 @@
+{
+  "taskId": "task-5-impl",
+  "status": "success",
+  "acIds": ["AC7"],
+  "filesChanged": [
+    "docs/index.html",
+    "skills/sdw-run/SKILL.md",
+    "skills/sdw-run/references/orchestrator_protocol.md"
+  ],
+  "tests": [
+    {
+      "name": "AC7 site tests baseline red run (combined)",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "exit 1; 55 tests, 51 pass, 3 fail (the 3 deliberate 00162 AC7 reds), 1 skipped"
+    },
+    {
+      "name": "regenerate site island",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node scripts/build-site.cjs",
+      "result": "exit 0; generated 15 skill cards across 6 groups, stamped version 0.14.0; run twice, second run byte-identical (git diff stat unchanged: 3 files)"
+    },
+    {
+      "name": "00162 AC7 site tests after fix (sdw_site)",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_site.test.cjs",
+      "result": "exit 0; 37 tests, 37 pass, 0 fail, 0 skipped; both 00162 AC7 tests ok"
+    },
+    {
+      "name": "00162 AC7 site tests after fix (sdw_site_interactions)",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_site_interactions.test.cjs",
+      "result": "exit 0; 18 tests, 17 pass, 0 fail, 1 skipped; 00162 AC7 generator/committed-copy test ok"
+    },
+    {
+      "name": "AC24 skill docs thresholds and cap behavior",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test --test-name-pattern=\"AC24\" tests/sdw_dag_workflows.test.cjs",
+      "result": "exit 0; 1 test, 1 pass, 0 fail"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0; 15 skills verified with 0 violations"
+    }
+  ],
+  "summary": "AC7 docs/sync: named dag.maxUnits default 5, dag.maxAcsPerUnit default 5, dag.maxFilesPerUnit default 3, and state.dag snapshot semantics (resume reuses snapshot, mid-run edits apply to next run, legacy states/configs without dag read 5/5/3 defaults) in the Step 3 DAG paragraphs of skills/sdw-run/SKILL.md and skills/sdw-run/references/orchestrator_protocol.md, with refusal now naming cap=<configured>; regenerated docs/index.html island via node scripts/build-site.cjs (never hand-edited). Invariants considered: single-source defaults 5/5/3 in dag_planner.cjs/state_manager.cjs/sdw_config.cjs, recordedDagOf resume/next-run/legacy semantics in sdw_run.cjs, unchanged classifier boundaries, split-required refusal naming the configured cap, island embeds SKILL.md verbatim, README.md/FEATURES.md do not describe the cap under the sweep predicate so left untouched, historical .sdw/specs records excluded. Sibling writers checked by repo grep for cap/dag producers and consumers: dag_planner.cjs, sdw_run.cjs, state_manager.cjs, sdw_config.cjs, scripts/build-site.cjs; only cap-describing docs were SKILL.md, orchestrator_protocol.md, and the docs/index.html island. Differential diff count: n/a, docs-only change with no inference/mapping/parsing logic touched. Memo step: not invoked for this docs-only task (no vault record needed)."
+}

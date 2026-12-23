@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "gate": "test",
+  "status": "passed",
+  "runId": "run-1797493155518-00179-us-279-fix-sdw-ship-pr-s",
+  "specSlug": "00179-us-279-fix-sdw-ship-pr-stop-truncating",
+  "treeHash": "e375726d025542e48b67ab483d03581f81aef8864b7008e88dfde9c2dfc9411b",
+  "head": "f9d6dc410263dea673ae3e1002fc65f6b17bbc68",
+  "generatedAt": "2026-12-17T07:56:35.771Z",
+  "evidence": {
+    "scope": "affected",
+    "fallbackReason": "shared-delta",
+    "selected": [],
+    "total": 163,
+    "durationMs": 267629,
+    "selectorMs": 151
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": [
+    "AC1"
+  ],
+  "filesChanged": [
+    "tests/sdw_ship_pr_merge_settle.test.cjs",
+    "tests/sdw_ship_pr.test.cjs",
+    "tests/sdw_retro_autonomous_candidates.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "New 00108 merge-settle tests (TDD red)",
+      "status": "failed",
+      "command": "node --test tests/sdw_ship_pr_merge_settle.test.cjs",
+      "result": "exit 1; 0 pass, 6 fail. All fail for the intended AC1 reasons: no --auto appended, malformed auto/method not rejected, merge issued after 2 check polls before the late required check settled, refused/unsettled/unobserved merges have no awaiting_merge status."
+    },
+    {
+      "name": "Existing ship-pr merge tests (focused, incl. 2 updated assertions)",
+      "status": "failed",
+      "command": "node --test --test-name-pattern=\"merge\" tests/sdw_ship_pr.test.cjs",
+      "result": "exit 1; 8 pass, 2 fail. The 2 failures are the updated assertions encoding the bug: merge command lacks --auto, and a failing merge still reports success/delivered instead of awaiting_merge."
+    },
+    {
+      "name": "Retro AC9 merge-success test (fake aligned to MERGED observation)",
+      "status": "passed",
+      "command": "node --test --test-name-pattern=\"AC9:\" tests/sdw_retro_autonomous_candidates.test.cjs",
+      "result": "exit 0; 1 pass, 0 fail."
+    },
+    {
+      "name": "Full suite (once before reporting)",
+      "status": "failed",
+      "command": "npm test",
+      "result": "exit 1; 1040 tests, 1031 pass, 8 fail, 1 skipped. The 8 failures are exactly the 6 new 00108 tests plus the 2 updated ship-pr merge assertions; no unrelated failures."
+    }
+  ],
+  "summary": "Added tests/sdw_ship_pr_merge_settle.test.cjs asserting AC1: merge gates on provider checkPrStatus settlement for late-associating required checks (bounded by mergeSettleTimeoutMs/mergePollIntervalMs), prefers GitHub --auto via mergePullRequest({auto:true}) with observed-MERGED success, maps refusal/unsettled/unobserved merges to awaiting_merge in report and run state, and rejects malformed auto/method/prNumber options. Updated the two existing ship-pr merge assertions that encoded the buggy fire-and-forget behavior and aligned merge-test fakes to return MERGED on state observation; all new/changed assertions fail against current production code (TDD red) with no production files touched."
+}

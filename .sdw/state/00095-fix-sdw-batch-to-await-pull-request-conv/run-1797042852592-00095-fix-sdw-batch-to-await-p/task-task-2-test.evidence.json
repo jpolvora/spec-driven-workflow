@@ -1,0 +1,21 @@
+{
+  "taskId": "task-2-test",
+  "status": "success",
+  "acIds": ["AC5", "AC6", "AC7", "AC8"],
+  "filesChanged": ["tests/sdw_batch_awaiting_merge.test.cjs"],
+  "tests": [
+    {
+      "name": "focused sdw_batch_awaiting_merge suite",
+      "status": "failed",
+      "command": "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH; node --test tests/sdw_batch_awaiting_merge.test.cjs",
+      "result": "16 tests: 15 passed, 1 failed. AC5 (3 tests), AC6 batch recorded-facts (2 tests), and AC7 summary/status (2 tests) pass against task-1-impl; AC6 sdw-run Step 8 recording test fails as intended TDD red: run state has no top-level state.merge after a refused autonomous merge."
+    },
+    {
+      "name": "full npm test suite",
+      "status": "failed",
+      "command": "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH; npm test",
+      "result": "900 tests: 898 passed, 1 failed, 1 skipped. The sole failure is the new AC6 Step 8 merge-recording test; full-suite pass (AC8) is pending the sdw-run recording fix."
+    }
+  ],
+  "summary": "Authored AC5-AC8 workflow/integration tests in tests/sdw_batch_awaiting_merge.test.cjs: autoMerge-disabled advancement recording PR number/state (config, option, and resume paths), AC6 Step 8 merge-outcome recording via a fake sdw-ship-pr skills root plus observer-free batch reconciliation on recorded facts, and AC7 summary/`sdw-batch status` display of awaiting_merge items. AC6 sdw-run recording is red by design (state.merge and top-level reviewConvergence are not persisted by sdw-run Step 8); AC5/AC7 and the batch half of AC6 pass on task-1-impl."
+}

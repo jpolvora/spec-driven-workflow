@@ -1,0 +1,25 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": [
+    "AC1"
+  ],
+  "filesChanged": [
+    "tests/sdw_project_constitution_area_inference.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "00104 area inference focused suite (TDD red)",
+      "status": "failed",
+      "command": "node --test tests/sdw_project_constitution_area_inference.test.cjs",
+      "result": "exit 1; 8 tests, 5 passed, 3 failed. Failing: incidental trailing credentials folds into sdw-security-checks, incidental packaging words fold into packaging, secretary token folds into sdw-security-checks. Passing controls: leading security, leading packaging, Notes hint, subsystem directory, sdw-* token precedence."
+    },
+    {
+      "name": "full npm test suite",
+      "status": "failed",
+      "command": "npm test",
+      "result": "exit 1; 982 tests, 978 passed, 3 failed, 1 skipped. The only failures are the 3 new 00104 red tests; no pre-existing test regressed."
+    }
+  ],
+  "summary": "Authored 8 black-box sdw-project bootstrap tests for spec 00104 AC1 in tests/sdw_project_constitution_area_inference.test.cjs. Three tests reproduce the #134 incidental-keyword misassignments and fail against the current detector (TDD red); five precedence/leading-domain controls pass. No production code was modified."
+}

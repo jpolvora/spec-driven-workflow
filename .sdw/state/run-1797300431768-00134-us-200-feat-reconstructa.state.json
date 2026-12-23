@@ -1,0 +1,1500 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797300431768-00134-us-200-feat-reconstructa",
+  "specSlug": "00134-us-200-feat-reconstructable-constitutio",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00134-us-200-feat-reconstructable-constitutio.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-15T02:07:12.568Z",
+  "updatedAt": "2026-12-15T04:12:03.316Z",
+  "baseCommit": "f3e0f3560114adf22c96bcd0ae5816c60a230c78",
+  "refineMode": false,
+  "mode": "full",
+  "turboForced": false,
+  "turboAuto": false,
+  "turboFallback": null,
+  "deliveryCommitCreated": true,
+  "branch": "feature/00134-us-200-feat-reconstructable-constitutio",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00134-us-200-feat-reconstructable-constitutio",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "synced",
+    "reason": null,
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-15T04:11:59.424Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "d70fa435947880da3195fc31795267648afd8389",
+  "reviewCommit": "d70fa435947880da3195fc31795267648afd8389",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "00134-us-200-feat-reconstructable-constitutio — Test Authoring (Core Logic & Foundation)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: reconstructable constitution — detailed current-state bundle + experimental reverse-specs generated only from constitution.",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are authoring tests for Task 1 of \"00134-us-200-feat-reconstructable-constitutio\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When `sdw-project bootstrap` or `update` folds an implemented specification, the system shall capture its requirements, acceptance criteria (including invariants and failure cases), config keys, interfaces, and named target files, and shall rewrite them as clean current-state detail with supersession applied.\n- AC2: When folding, the system shall cross-check delivered code evidence for concrete surfaces (exposed interfaces, config keys actually read, existing files/modules, exit codes), shall report spec-vs-code discrepancies through `check` instead of silently folding contradictory detail, and shall not fold code-only behavior with no implemented specification as a feature.\n- AC3: The generated constitution descriptive content shall stand alone with original specification files absent: it shall contain no copied spec passages and no references to original spec files needed for reconstruction (ledger and Delivered-features history rows excepted).\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for feat: reconstructable constitution — detailed current-state bundle + experimental reverse-specs generated only from constitution.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "00134-us-200-feat-reconstructable-constitutio — Core Logic & Foundation",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-project/scripts/sdw_project.cjs",
+        "skills/sdw-project/references/constitution_format.md",
+        "skills/sdw-project/SKILL.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: reconstructable constitution — detailed current-state bundle + experimental reverse-specs generated only from constitution.",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are implementing Task 1 for \"00134-us-200-feat-reconstructable-constitutio\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When `sdw-project bootstrap` or `update` folds an implemented specification, the system shall capture its requirements, acceptance criteria (including invariants and failure cases), config keys, interfaces, and named target files, and shall rewrite them as clean current-state detail with supersession applied.\n- AC2: When folding, the system shall cross-check delivered code evidence for concrete surfaces (exposed interfaces, config keys actually read, existing files/modules, exit codes), shall report spec-vs-code discrepancies through `check` instead of silently folding contradictory detail, and shall not fold code-only behavior with no implemented specification as a feature.\n- AC3: The generated constitution descriptive content shall stand alone with original specification files absent: it shall contain no copied spec passages and no references to original spec files needed for reconstruction (ledger and Delivered-features history rows excepted).\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for feat: reconstructable constitution — detailed current-state bundle + experimental reverse-specs generated only from constitution.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    },
+    {
+      "id": "task-2-test",
+      "role": "test_author",
+      "title": "00134-us-200-feat-reconstructable-constitutio — Test Authoring (Workflows & Integration)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC4",
+        "AC5"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: reconstructable constitution — detailed current-state bundle + experimental reverse-specs generated only from constitution.",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are authoring tests for Task 2 of \"00134-us-200-feat-reconstructable-constitutio\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: The system shall include the reconstructive sections that apply (architecture/stack, business rules, features/behavior, data/state, interfaces, configuration, constraints, vocabulary) in each constitution area and in the project-level architecture content, and `check` shall warn when a required section is missing or placeholder-only.\n- AC5: The system shall distinguish binding observable contracts from the current replaceable stack choice within architecture/stack content, so reconstruction on an equivalent different stack remains possible.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for feat: reconstructable constitution — detailed current-state bundle + experimental reverse-specs generated only from constitution.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    },
+    {
+      "id": "task-2-impl",
+      "role": "implementation",
+      "title": "00134-us-200-feat-reconstructable-constitutio — Workflows & Integration",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC4",
+        "AC5"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "references/constitution_format.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: reconstructable constitution — detailed current-state bundle + experimental reverse-specs generated only from constitution.",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are implementing Task 2 for \"00134-us-200-feat-reconstructable-constitutio\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: The system shall include the reconstructive sections that apply (architecture/stack, business rules, features/behavior, data/state, interfaces, configuration, constraints, vocabulary) in each constitution area and in the project-level architecture content, and `check` shall warn when a required section is missing or placeholder-only.\n- AC5: The system shall distinguish binding observable contracts from the current replaceable stack choice within architecture/stack content, so reconstruction on an equivalent different stack remains possible.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for feat: reconstructable constitution — detailed current-state bundle + experimental reverse-specs generated only from constitution.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    },
+    {
+      "id": "task-3-test",
+      "role": "test_author",
+      "title": "00134-us-200-feat-reconstructable-constitutio — Test Authoring (Task 3)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC6",
+        "AC7"
+      ],
+      "level": 2,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: reconstructable constitution — detailed current-state bundle + experimental reverse-specs generated only from constitution.",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are authoring tests for Task 3 of \"00134-us-200-feat-reconstructable-constitutio\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC6: When `sdw-project check` runs without `--strict`, the system shall report missing reconstructive sections as warnings that do not fail the command; when `check` runs with `--strict`, the system shall fail the command on missing reconstructive sections.\n- AC7: The system shall keep all constitution writes atomic, Node.js standard-library-only, and inside the project root, including under `constitution.enabled` gating.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for feat: reconstructable constitution — detailed current-state bundle + experimental reverse-specs generated only from constitution.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    },
+    {
+      "id": "task-3-impl",
+      "role": "implementation",
+      "title": "00134-us-200-feat-reconstructable-constitutio — Task 3",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC6",
+        "AC7"
+      ],
+      "level": 2,
+      "parallelizable": false,
+      "dependencies": [
+        "task-3-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        ".sdw/specs/constitution/area-sdw-project.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: reconstructable constitution — detailed current-state bundle + experimental reverse-specs generated only from constitution.",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are implementing Task 3 for \"00134-us-200-feat-reconstructable-constitutio\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC6: When `sdw-project check` runs without `--strict`, the system shall report missing reconstructive sections as warnings that do not fail the command; when `check` runs with `--strict`, the system shall fail the command on missing reconstructive sections.\n- AC7: The system shall keep all constitution writes atomic, Node.js standard-library-only, and inside the project root, including under `constitution.enabled` gating.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for feat: reconstructable constitution — detailed current-state bundle + experimental reverse-specs generated only from constitution.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00134-us-200-feat-reconstructable-constitutio/run-1797300431768-00134-us-200-feat-reconstructa",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-15T02:07:12.571Z",
+      "completedAt": "2026-12-15T02:07:12.574Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-15T02:07:12.575Z",
+      "completedAt": "2026-12-15T02:07:12.583Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-project/scripts/sdw_project.cjs",
+            "skills/sdw-project/references/constitution_format.md",
+            "skills/sdw-project/SKILL.md",
+            "references/constitution_format.md",
+            ".sdw/specs/constitution/area-sdw-project.md"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: reconstructable constitution — detailed current-state bundle + experimental reverse-specs generated only from constitution.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      },
+      "artifact": ".sdw/state/00134-us-200-feat-reconstructable-constitutio/run-1797300431768-00134-us-200-feat-reconstructa/00134-us-200-feat-reconstructable-constitutio-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-15T02:07:12.585Z",
+      "completedAt": "2026-12-15T02:07:12.601Z",
+      "output": {
+        "complexity": {
+          "acCount": 7,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "complex",
+          "isComplex": true
+        },
+        "execMode": "sequential",
+        "taskCount": 3,
+        "totalTasks": 6,
+        "levels": [
+          [
+            "task-1-test",
+            "task-1-impl"
+          ],
+          [
+            "task-2-test",
+            "task-2-impl"
+          ],
+          [
+            "task-3-test",
+            "task-3-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-3-impl"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "taskFileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ],
+            [
+              "task-1-test",
+              "task-2-test"
+            ],
+            [
+              "task-1-test",
+              "task-2-impl"
+            ],
+            [
+              "task-1-test",
+              "task-3-test"
+            ],
+            [
+              "task-1-test",
+              "task-3-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-2-test"
+            ],
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-3-test"
+            ],
+            [
+              "task-1-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-2-test",
+              "task-2-impl"
+            ],
+            [
+              "task-2-test",
+              "task-3-test"
+            ],
+            [
+              "task-2-test",
+              "task-3-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-3-test"
+            ],
+            [
+              "task-2-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-3-test",
+              "task-3-impl"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00134-us-200-feat-reconstructable-constitutio — Test Authoring (Core Logic & Foundation)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: reconstructable constitution — detailed current-state bundle + experimental reverse-specs generated only from constitution.",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are authoring tests for Task 1 of \"00134-us-200-feat-reconstructable-constitutio\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When `sdw-project bootstrap` or `update` folds an implemented specification, the system shall capture its requirements, acceptance criteria (including invariants and failure cases), config keys, interfaces, and named target files, and shall rewrite them as clean current-state detail with supersession applied.\n- AC2: When folding, the system shall cross-check delivered code evidence for concrete surfaces (exposed interfaces, config keys actually read, existing files/modules, exit codes), shall report spec-vs-code discrepancies through `check` instead of silently folding contradictory detail, and shall not fold code-only behavior with no implemented specification as a feature.\n- AC3: The generated constitution descriptive content shall stand alone with original specification files absent: it shall contain no copied spec passages and no references to original spec files needed for reconstruction (ledger and Delivered-features history rows excepted).\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for feat: reconstructable constitution — detailed current-state bundle + experimental reverse-specs generated only from constitution.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00134-us-200-feat-reconstructable-constitutio — Core Logic & Foundation",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-project/scripts/sdw_project.cjs",
+              "skills/sdw-project/references/constitution_format.md",
+              "skills/sdw-project/SKILL.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: reconstructable constitution — detailed current-state bundle + experimental reverse-specs generated only from constitution.",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are implementing Task 1 for \"00134-us-200-feat-reconstructable-constitutio\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When `sdw-project bootstrap` or `update` folds an implemented specification, the system shall capture its requirements, acceptance criteria (including invariants and failure cases), config keys, interfaces, and named target files, and shall rewrite them as clean current-state detail with supersession applied.\n- AC2: When folding, the system shall cross-check delivered code evidence for concrete surfaces (exposed interfaces, config keys actually read, existing files/modules, exit codes), shall report spec-vs-code discrepancies through `check` instead of silently folding contradictory detail, and shall not fold code-only behavior with no implemented specification as a feature.\n- AC3: The generated constitution descriptive content shall stand alone with original specification files absent: it shall contain no copied spec passages and no references to original spec files needed for reconstruction (ledger and Delivered-features history rows excepted).\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for feat: reconstructable constitution — detailed current-state bundle + experimental reverse-specs generated only from constitution.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          },
+          {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00134-us-200-feat-reconstructable-constitutio — Test Authoring (Workflows & Integration)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC4",
+              "AC5"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: reconstructable constitution — detailed current-state bundle + experimental reverse-specs generated only from constitution.",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are authoring tests for Task 2 of \"00134-us-200-feat-reconstructable-constitutio\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: The system shall include the reconstructive sections that apply (architecture/stack, business rules, features/behavior, data/state, interfaces, configuration, constraints, vocabulary) in each constitution area and in the project-level architecture content, and `check` shall warn when a required section is missing or placeholder-only.\n- AC5: The system shall distinguish binding observable contracts from the current replaceable stack choice within architecture/stack content, so reconstruction on an equivalent different stack remains possible.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for feat: reconstructable constitution — detailed current-state bundle + experimental reverse-specs generated only from constitution.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          },
+          {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00134-us-200-feat-reconstructable-constitutio — Workflows & Integration",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC4",
+              "AC5"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "references/constitution_format.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: reconstructable constitution — detailed current-state bundle + experimental reverse-specs generated only from constitution.",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are implementing Task 2 for \"00134-us-200-feat-reconstructable-constitutio\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: The system shall include the reconstructive sections that apply (architecture/stack, business rules, features/behavior, data/state, interfaces, configuration, constraints, vocabulary) in each constitution area and in the project-level architecture content, and `check` shall warn when a required section is missing or placeholder-only.\n- AC5: The system shall distinguish binding observable contracts from the current replaceable stack choice within architecture/stack content, so reconstruction on an equivalent different stack remains possible.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for feat: reconstructable constitution — detailed current-state bundle + experimental reverse-specs generated only from constitution.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          },
+          {
+            "id": "task-3-test",
+            "role": "test_author",
+            "title": "00134-us-200-feat-reconstructable-constitutio — Test Authoring (Task 3)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC6",
+              "AC7"
+            ],
+            "level": 2,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: reconstructable constitution — detailed current-state bundle + experimental reverse-specs generated only from constitution.",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are authoring tests for Task 3 of \"00134-us-200-feat-reconstructable-constitutio\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC6: When `sdw-project check` runs without `--strict`, the system shall report missing reconstructive sections as warnings that do not fail the command; when `check` runs with `--strict`, the system shall fail the command on missing reconstructive sections.\n- AC7: The system shall keep all constitution writes atomic, Node.js standard-library-only, and inside the project root, including under `constitution.enabled` gating.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for feat: reconstructable constitution — detailed current-state bundle + experimental reverse-specs generated only from constitution.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          },
+          {
+            "id": "task-3-impl",
+            "role": "implementation",
+            "title": "00134-us-200-feat-reconstructable-constitutio — Task 3",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC6",
+              "AC7"
+            ],
+            "level": 2,
+            "parallelizable": false,
+            "dependencies": [
+              "task-3-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              ".sdw/specs/constitution/area-sdw-project.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: reconstructable constitution — detailed current-state bundle + experimental reverse-specs generated only from constitution.",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are implementing Task 3 for \"00134-us-200-feat-reconstructable-constitutio\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC6: When `sdw-project check` runs without `--strict`, the system shall report missing reconstructive sections as warnings that do not fail the command; when `check` runs with `--strict`, the system shall fail the command on missing reconstructive sections.\n- AC7: The system shall keep all constitution writes atomic, Node.js standard-library-only, and inside the project root, including under `constitution.enabled` gating.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for feat: reconstructable constitution — detailed current-state bundle + experimental reverse-specs generated only from constitution.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00134-us-200-feat-reconstructable-constitutio/run-1797300431768-00134-us-200-feat-reconstructa/00134-us-200-feat-reconstructable-constitutio-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00134-us-200-feat-reconstructable-constitutio — Test Authoring (Core Logic & Foundation)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: reconstructable constitution — detailed current-state bundle + experimental reverse-specs generated only from constitution.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are authoring tests for Task 1 of \"00134-us-200-feat-reconstructable-constitutio\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When `sdw-project bootstrap` or `update` folds an implemented specification, the system shall capture its requirements, acceptance criteria (including invariants and failure cases), config keys, interfaces, and named target files, and shall rewrite them as clean current-state detail with supersession applied.\n- AC2: When folding, the system shall cross-check delivered code evidence for concrete surfaces (exposed interfaces, config keys actually read, existing files/modules, exit codes), shall report spec-vs-code discrepancies through `check` instead of silently folding contradictory detail, and shall not fold code-only behavior with no implemented specification as a feature.\n- AC3: The generated constitution descriptive content shall stand alone with original specification files absent: it shall contain no copied spec passages and no references to original spec files needed for reconstruction (ledger and Delivered-features history rows excepted).\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for feat: reconstructable constitution — detailed current-state bundle + experimental reverse-specs generated only from constitution.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00134-us-200-feat-reconstructable-constitutio — Core Logic & Foundation",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-project/scripts/sdw_project.cjs",
+            "skills/sdw-project/references/constitution_format.md",
+            "skills/sdw-project/SKILL.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: reconstructable constitution — detailed current-state bundle + experimental reverse-specs generated only from constitution.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are implementing Task 1 for \"00134-us-200-feat-reconstructable-constitutio\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When `sdw-project bootstrap` or `update` folds an implemented specification, the system shall capture its requirements, acceptance criteria (including invariants and failure cases), config keys, interfaces, and named target files, and shall rewrite them as clean current-state detail with supersession applied.\n- AC2: When folding, the system shall cross-check delivered code evidence for concrete surfaces (exposed interfaces, config keys actually read, existing files/modules, exit codes), shall report spec-vs-code discrepancies through `check` instead of silently folding contradictory detail, and shall not fold code-only behavior with no implemented specification as a feature.\n- AC3: The generated constitution descriptive content shall stand alone with original specification files absent: it shall contain no copied spec passages and no references to original spec files needed for reconstruction (ledger and Delivered-features history rows excepted).\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for feat: reconstructable constitution — detailed current-state bundle + experimental reverse-specs generated only from constitution.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        },
+        {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00134-us-200-feat-reconstructable-constitutio — Test Authoring (Workflows & Integration)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC4",
+            "AC5"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: reconstructable constitution — detailed current-state bundle + experimental reverse-specs generated only from constitution.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are authoring tests for Task 2 of \"00134-us-200-feat-reconstructable-constitutio\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: The system shall include the reconstructive sections that apply (architecture/stack, business rules, features/behavior, data/state, interfaces, configuration, constraints, vocabulary) in each constitution area and in the project-level architecture content, and `check` shall warn when a required section is missing or placeholder-only.\n- AC5: The system shall distinguish binding observable contracts from the current replaceable stack choice within architecture/stack content, so reconstruction on an equivalent different stack remains possible.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for feat: reconstructable constitution — detailed current-state bundle + experimental reverse-specs generated only from constitution.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        },
+        {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00134-us-200-feat-reconstructable-constitutio — Workflows & Integration",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC4",
+            "AC5"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "references/constitution_format.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: reconstructable constitution — detailed current-state bundle + experimental reverse-specs generated only from constitution.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are implementing Task 2 for \"00134-us-200-feat-reconstructable-constitutio\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: The system shall include the reconstructive sections that apply (architecture/stack, business rules, features/behavior, data/state, interfaces, configuration, constraints, vocabulary) in each constitution area and in the project-level architecture content, and `check` shall warn when a required section is missing or placeholder-only.\n- AC5: The system shall distinguish binding observable contracts from the current replaceable stack choice within architecture/stack content, so reconstruction on an equivalent different stack remains possible.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for feat: reconstructable constitution — detailed current-state bundle + experimental reverse-specs generated only from constitution.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        },
+        {
+          "id": "task-3-test",
+          "role": "test_author",
+          "title": "00134-us-200-feat-reconstructable-constitutio — Test Authoring (Task 3)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC6",
+            "AC7"
+          ],
+          "level": 2,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: reconstructable constitution — detailed current-state bundle + experimental reverse-specs generated only from constitution.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are authoring tests for Task 3 of \"00134-us-200-feat-reconstructable-constitutio\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC6: When `sdw-project check` runs without `--strict`, the system shall report missing reconstructive sections as warnings that do not fail the command; when `check` runs with `--strict`, the system shall fail the command on missing reconstructive sections.\n- AC7: The system shall keep all constitution writes atomic, Node.js standard-library-only, and inside the project root, including under `constitution.enabled` gating.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for feat: reconstructable constitution — detailed current-state bundle + experimental reverse-specs generated only from constitution.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        },
+        {
+          "id": "task-3-impl",
+          "role": "implementation",
+          "title": "00134-us-200-feat-reconstructable-constitutio — Task 3",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC6",
+            "AC7"
+          ],
+          "level": 2,
+          "parallelizable": false,
+          "dependencies": [
+            "task-3-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            ".sdw/specs/constitution/area-sdw-project.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for feat: reconstructable constitution — detailed current-state bundle + experimental reverse-specs generated only from constitution.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are implementing Task 3 for \"00134-us-200-feat-reconstructable-constitutio\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC6: When `sdw-project check` runs without `--strict`, the system shall report missing reconstructive sections as warnings that do not fail the command; when `check` runs with `--strict`, the system shall fail the command on missing reconstructive sections.\n- AC7: The system shall keep all constitution writes atomic, Node.js standard-library-only, and inside the project root, including under `constitution.enabled` gating.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for feat: reconstructable constitution — detailed current-state bundle + experimental reverse-specs generated only from constitution.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-15T02:59:17.239Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00134-us-200-feat-reconstructable-constitutio — Test Authoring (Core Logic & Foundation)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00134-us-200-feat-reconstructable-constitutio/run-1797300431768-00134-us-200-feat-reconstructa/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00134-us-200-feat-reconstructable-constitutio/run-1797300431768-00134-us-200-feat-reconstructa/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-15T02:07:12.608Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/deepseek-v4.1-flash",
+            "effort": "high",
+            "commitSha": "f125be397b0904cb56786164da1335173f510edd",
+            "checkpointTag": "sdw-checkpoint-run-1797300431768-00134-us-200-feat-reconstructa-task-1-test",
+            "filesChanged": [
+              "tests/sdw_project_constitution_reconstructive_core.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "Added failing black-box regression tests for AC1-AC3 covering bootstrap/update structured spec folding with supersession, input rejection for malformed --spec, code-evidence confirmation and discrepancy reporting in check, code-only exclusion, and standalone no-copy/no-reference descriptive output.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T02:14:39.230Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00134-us-200-feat-reconstructable-constitutio — Core Logic & Foundation",
+            "status": "completed",
+            "promptPath": ".sdw/state/00134-us-200-feat-reconstructable-constitutio/run-1797300431768-00134-us-200-feat-reconstructa/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00134-us-200-feat-reconstructable-constitutio/run-1797300431768-00134-us-200-feat-reconstructa/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-15T02:14:45.054Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/muse-ember-1.1-free",
+            "effort": "max",
+            "commitSha": "4f410d41a9eb966645cc2accdb617d23b7002665",
+            "checkpointTag": "sdw-checkpoint-run-1797300431768-00134-us-200-feat-reconstructa-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-project/scripts/sdw_project.cjs",
+              "skills/sdw-project/references/constitution_format.md",
+              "skills/sdw-project/SKILL.md",
+              "docs/index.html"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "Fold structured spec bullets (Description requirements, acceptance criteria including invariants and failure cases, config keys, interfaces/CLI/exit codes, named target files) into per-area reconstructive sections after Current state with surface-keyed supersession, confirm concrete surfaces only in spec-named target files so code-only behavior never originates, report unconfirmed surfaces through check as spec-vs-code discrepancies, strip spec-file references and skip narrative paragraphs so descriptive content stands alone, and reject a valueless --spec with no writes; SKILL/format docs updated and the site island regenerated. Invariants considered: Current-state fallback remains the newest Summary lead only (00090 AC7, no Description dump), agent-state blocks stay verbatim, ledger Area precedence, split/inline modes, atomic writes, and disabled no-op unchanged; sibling writers/consumers checked: sdw-ship-pr imports only resolveConstitutionConfig (unchanged), sdw-spec scanning still treats constitution content as non-specification, sdw-run/router hooks unchanged. Differential over in-repo specs: 108 implemented specs extract 86 requirement and 1235 acceptance bullets newly (config/interface/target buckets 0, repo specs declare none in bullet sections), with 0 spec-vs-code discrepancies on the live tree.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T02:22:38.909Z"
+          },
+          "task-2-test": {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00134-us-200-feat-reconstructable-constitutio — Test Authoring (Workflows & Integration)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00134-us-200-feat-reconstructable-constitutio/run-1797300431768-00134-us-200-feat-reconstructa/task-task-2-test.prompt.md",
+            "evidencePath": ".sdw/state/00134-us-200-feat-reconstructable-constitutio/run-1797300431768-00134-us-200-feat-reconstructa/task-task-2-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "sequence": 3,
+            "dispatchedAt": "2026-12-15T02:22:43.464Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/deepseek-v4.1-flash",
+            "effort": "high",
+            "commitSha": "e8c1d0318c88aa2d0a2c7be23de02550d65e52eb",
+            "checkpointTag": "sdw-checkpoint-run-1797300431768-00134-us-200-feat-reconstructa-task-2-test",
+            "filesChanged": [
+              "tests/sdw_project_constitution_reconstructive_workflows.test.cjs"
+            ],
+            "acIds": [
+              "AC4",
+              "AC5"
+            ],
+            "summary": "Added failing black-box workflow/integration tests for AC4-AC5 covering reconstructive sections (architecture/stack, business rules, features/behavior, data/state, interfaces, configuration, constraints, vocabulary) in split and inline area content plus project-level architecture content, check warnings for missing or placeholder-only sections, legacy constitution enrichment with agent prose preservation, binding-contract vs replaceable-stack architecture distinction, sdw-spec scan consumer integration, and malformed --root rejection.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T02:33:26.666Z"
+          },
+          "task-2-impl": {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00134-us-200-feat-reconstructable-constitutio — Workflows & Integration",
+            "status": "completed",
+            "promptPath": ".sdw/state/00134-us-200-feat-reconstructable-constitutio/run-1797300431768-00134-us-200-feat-reconstructa/task-task-2-impl.prompt.md",
+            "evidencePath": ".sdw/state/00134-us-200-feat-reconstructable-constitutio/run-1797300431768-00134-us-200-feat-reconstructa/task-task-2-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "sequence": 4,
+            "dispatchedAt": "2026-12-15T02:33:30.219Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/muse-ember-1.1-free",
+            "effort": "max",
+            "commitSha": "18d2e5541550cf4f8e8dd586e22a29ebaf22aaac",
+            "checkpointTag": "sdw-checkpoint-run-1797300431768-00134-us-200-feat-reconstructa-task-2-impl",
+            "filesChanged": [
+              "skills/sdw-project/scripts/sdw_project.cjs",
+              "skills/sdw-project/references/constitution_format.md",
+              "skills/sdw-project/SKILL.md",
+              "docs/index.html"
+            ],
+            "acIds": [
+              "AC4",
+              "AC5"
+            ],
+            "summary": "AC4/AC5: sdw-project now folds architecture/stack, business rules, features/behavior, data/state, constraints, and vocabulary bullets (structured bullets only, supersession-merged in registry order) into split and inline area content, emits a router Project architecture section merging those bullets across areas, preserves verbatim any folded binding-vs-replaceable distinction and supplies it only when missing (AC5), and check reads the bundle on disk warning per missing/placeholder-only reconstructive section for each area and project architecture (default non-failing, --strict fails as an AC6-owned seam, not claimed). Invariants considered: registry-order folding and newest-wins supersession unchanged, code evidence still only confirms config/interface/target surfaces and never originates the new text buckets, agent-state blocks preserved verbatim, legacy constitutions warn instead of failing, inline router sections take precedence over stale subfiles mirroring readAgentBlocks, atomic writes and constitution.enabled gating untouched; sibling writers checked by grep: sdw_project.cjs is the sole writer of router/area files, sdw-ship-pr only invokes update --spec and resolves unchanged file/areasDir paths, and sdw-spec scanning still ignores constitution material (consumer test green); differential corpus check over 129 repo spec files: 1 changed file, +6 additive features bullets, 0 losses in pre-existing buckets.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T02:44:08.596Z"
+          },
+          "task-3-test": {
+            "id": "task-3-test",
+            "role": "test_author",
+            "title": "00134-us-200-feat-reconstructable-constitutio — Test Authoring (Task 3)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00134-us-200-feat-reconstructable-constitutio/run-1797300431768-00134-us-200-feat-reconstructa/task-task-3-test.prompt.md",
+            "evidencePath": ".sdw/state/00134-us-200-feat-reconstructable-constitutio/run-1797300431768-00134-us-200-feat-reconstructa/task-task-3-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC6",
+              "AC7"
+            ],
+            "dependencies": [
+              "task-2-impl"
+            ],
+            "sequence": 5,
+            "dispatchedAt": "2026-12-15T02:44:13.399Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/deepseek-v4.1-flash",
+            "effort": "high",
+            "commitSha": "c5effbd163dc8f247ddd0deaff29a053191ebb5f",
+            "checkpointTag": "sdw-checkpoint-run-1797300431768-00134-us-200-feat-reconstructa-task-3-test",
+            "filesChanged": [
+              "tests/sdw_project_constitution_reconstructive_gate_safety.test.cjs"
+            ],
+            "acIds": [
+              "AC6",
+              "AC7"
+            ],
+            "summary": "Added a segregated regression test file covering AC6 (default check warnings vs check --strict failures for missing/placeholder reconstructive sections, plus input rejection and drift/disabled behavior) and AC7 (atomic temp-file-plus-rename writes including simulated rename failure, Node.js standard-library-only requires, root-confined writes under enabled gating, disabled no-op writes, read-only check, parent-traversal escapes, symlink escapes, and the sdw-ship-pr hook consumer). One AC7 symlink-containment test stays red as the expected TDD signal; no production code was modified.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T02:52:47.045Z"
+          },
+          "task-3-impl": {
+            "id": "task-3-impl",
+            "role": "implementation",
+            "title": "00134-us-200-feat-reconstructable-constitutio — Task 3",
+            "status": "completed",
+            "promptPath": ".sdw/state/00134-us-200-feat-reconstructable-constitutio/run-1797300431768-00134-us-200-feat-reconstructa/task-task-3-impl.prompt.md",
+            "evidencePath": ".sdw/state/00134-us-200-feat-reconstructable-constitutio/run-1797300431768-00134-us-200-feat-reconstructa/task-task-3-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC6",
+              "AC7"
+            ],
+            "dependencies": [
+              "task-3-test"
+            ],
+            "sequence": 6,
+            "dispatchedAt": "2026-12-15T02:52:51.816Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/muse-ember-1.1-free",
+            "effort": "max",
+            "commitSha": "e7d49647f4414b1278e65fed728139abcf0b0e2a",
+            "checkpointTag": "sdw-checkpoint-run-1797300431768-00134-us-200-feat-reconstructa-task-3-impl",
+            "filesChanged": [
+              "skills/sdw-project/scripts/sdw_project.cjs"
+            ],
+            "acIds": [
+              "AC6",
+              "AC7"
+            ],
+            "summary": "AC6 gate behavior already passed; fixed the AC7 symlink escape by making isInsideRoot in sdw_project.cjs symlink-aware: lexical containment plus a resolveThroughSymlinks real-path check (nearest existing ancestor via lstat, dangling-symlink components followed by link target, depth-capped at 40), so constitution.file/constitution.areasDir resolving outside the project root through a symlink are rejected in resolveConstitutionConfig before any write, with the existing error wording preserved. Invariants considered: atomic temp-file-plus-rename writes and standard-library-only requires unchanged; check remains read-only; disabled gating still no-ops exit 0 writing nothing (validation order in main preserved); a project root reached through a symlink resolves consistently on both sides; rename-over-symlink semantics unchanged. Sibling writers checked: sdw_project.cjs writeIfChanged/generate/pruneStaleAreas is the only constitution writer; the sdw-ship-pr hook subprocesses sdw_project update (inherits the rejection; its fallback mirror only lists delivery files and writes nothing); sdw-config duplicates the old lexical check but is a read-only config validator with no constitution writes, so the writer remains the gatekeeper; sdw-changelog renameSync writes a different file domain. Differential/corpus check: not applicable (no inference, mapping, parsing, or classification logic changed). memo was present on PATH and queried (no matching records); no memo skip needed.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T02:57:14.642Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 122585
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00134-us-200-feat-reconstructable-constitutio — Test Authoring (Core Logic & Foundation)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00134-us-200-feat-reconstructable-constitutio/run-1797300431768-00134-us-200-feat-reconstructa/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00134-us-200-feat-reconstructable-constitutio/run-1797300431768-00134-us-200-feat-reconstructa/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-15T02:07:12.608Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/deepseek-v4.1-flash",
+          "effort": "high",
+          "commitSha": "f125be397b0904cb56786164da1335173f510edd",
+          "checkpointTag": "sdw-checkpoint-run-1797300431768-00134-us-200-feat-reconstructa-task-1-test",
+          "filesChanged": [
+            "tests/sdw_project_constitution_reconstructive_core.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "Added failing black-box regression tests for AC1-AC3 covering bootstrap/update structured spec folding with supersession, input rejection for malformed --spec, code-evidence confirmation and discrepancy reporting in check, code-only exclusion, and standalone no-copy/no-reference descriptive output.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T02:14:39.230Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00134-us-200-feat-reconstructable-constitutio — Core Logic & Foundation",
+          "status": "completed",
+          "promptPath": ".sdw/state/00134-us-200-feat-reconstructable-constitutio/run-1797300431768-00134-us-200-feat-reconstructa/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00134-us-200-feat-reconstructable-constitutio/run-1797300431768-00134-us-200-feat-reconstructa/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-15T02:14:45.054Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/muse-ember-1.1-free",
+          "effort": "max",
+          "commitSha": "4f410d41a9eb966645cc2accdb617d23b7002665",
+          "checkpointTag": "sdw-checkpoint-run-1797300431768-00134-us-200-feat-reconstructa-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-project/scripts/sdw_project.cjs",
+            "skills/sdw-project/references/constitution_format.md",
+            "skills/sdw-project/SKILL.md",
+            "docs/index.html"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "Fold structured spec bullets (Description requirements, acceptance criteria including invariants and failure cases, config keys, interfaces/CLI/exit codes, named target files) into per-area reconstructive sections after Current state with surface-keyed supersession, confirm concrete surfaces only in spec-named target files so code-only behavior never originates, report unconfirmed surfaces through check as spec-vs-code discrepancies, strip spec-file references and skip narrative paragraphs so descriptive content stands alone, and reject a valueless --spec with no writes; SKILL/format docs updated and the site island regenerated. Invariants considered: Current-state fallback remains the newest Summary lead only (00090 AC7, no Description dump), agent-state blocks stay verbatim, ledger Area precedence, split/inline modes, atomic writes, and disabled no-op unchanged; sibling writers/consumers checked: sdw-ship-pr imports only resolveConstitutionConfig (unchanged), sdw-spec scanning still treats constitution content as non-specification, sdw-run/router hooks unchanged. Differential over in-repo specs: 108 implemented specs extract 86 requirement and 1235 acceptance bullets newly (config/interface/target buckets 0, repo specs declare none in bullet sections), with 0 spec-vs-code discrepancies on the live tree.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T02:22:38.909Z"
+        },
+        "task-2-test": {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00134-us-200-feat-reconstructable-constitutio — Test Authoring (Workflows & Integration)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00134-us-200-feat-reconstructable-constitutio/run-1797300431768-00134-us-200-feat-reconstructa/task-task-2-test.prompt.md",
+          "evidencePath": ".sdw/state/00134-us-200-feat-reconstructable-constitutio/run-1797300431768-00134-us-200-feat-reconstructa/task-task-2-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "sequence": 3,
+          "dispatchedAt": "2026-12-15T02:22:43.464Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/deepseek-v4.1-flash",
+          "effort": "high",
+          "commitSha": "e8c1d0318c88aa2d0a2c7be23de02550d65e52eb",
+          "checkpointTag": "sdw-checkpoint-run-1797300431768-00134-us-200-feat-reconstructa-task-2-test",
+          "filesChanged": [
+            "tests/sdw_project_constitution_reconstructive_workflows.test.cjs"
+          ],
+          "acIds": [
+            "AC4",
+            "AC5"
+          ],
+          "summary": "Added failing black-box workflow/integration tests for AC4-AC5 covering reconstructive sections (architecture/stack, business rules, features/behavior, data/state, interfaces, configuration, constraints, vocabulary) in split and inline area content plus project-level architecture content, check warnings for missing or placeholder-only sections, legacy constitution enrichment with agent prose preservation, binding-contract vs replaceable-stack architecture distinction, sdw-spec scan consumer integration, and malformed --root rejection.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T02:33:26.666Z"
+        },
+        "task-2-impl": {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00134-us-200-feat-reconstructable-constitutio — Workflows & Integration",
+          "status": "completed",
+          "promptPath": ".sdw/state/00134-us-200-feat-reconstructable-constitutio/run-1797300431768-00134-us-200-feat-reconstructa/task-task-2-impl.prompt.md",
+          "evidencePath": ".sdw/state/00134-us-200-feat-reconstructable-constitutio/run-1797300431768-00134-us-200-feat-reconstructa/task-task-2-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "sequence": 4,
+          "dispatchedAt": "2026-12-15T02:33:30.219Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/muse-ember-1.1-free",
+          "effort": "max",
+          "commitSha": "18d2e5541550cf4f8e8dd586e22a29ebaf22aaac",
+          "checkpointTag": "sdw-checkpoint-run-1797300431768-00134-us-200-feat-reconstructa-task-2-impl",
+          "filesChanged": [
+            "skills/sdw-project/scripts/sdw_project.cjs",
+            "skills/sdw-project/references/constitution_format.md",
+            "skills/sdw-project/SKILL.md",
+            "docs/index.html"
+          ],
+          "acIds": [
+            "AC4",
+            "AC5"
+          ],
+          "summary": "AC4/AC5: sdw-project now folds architecture/stack, business rules, features/behavior, data/state, constraints, and vocabulary bullets (structured bullets only, supersession-merged in registry order) into split and inline area content, emits a router Project architecture section merging those bullets across areas, preserves verbatim any folded binding-vs-replaceable distinction and supplies it only when missing (AC5), and check reads the bundle on disk warning per missing/placeholder-only reconstructive section for each area and project architecture (default non-failing, --strict fails as an AC6-owned seam, not claimed). Invariants considered: registry-order folding and newest-wins supersession unchanged, code evidence still only confirms config/interface/target surfaces and never originates the new text buckets, agent-state blocks preserved verbatim, legacy constitutions warn instead of failing, inline router sections take precedence over stale subfiles mirroring readAgentBlocks, atomic writes and constitution.enabled gating untouched; sibling writers checked by grep: sdw_project.cjs is the sole writer of router/area files, sdw-ship-pr only invokes update --spec and resolves unchanged file/areasDir paths, and sdw-spec scanning still ignores constitution material (consumer test green); differential corpus check over 129 repo spec files: 1 changed file, +6 additive features bullets, 0 losses in pre-existing buckets.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T02:44:08.596Z"
+        },
+        "task-3-test": {
+          "id": "task-3-test",
+          "role": "test_author",
+          "title": "00134-us-200-feat-reconstructable-constitutio — Test Authoring (Task 3)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00134-us-200-feat-reconstructable-constitutio/run-1797300431768-00134-us-200-feat-reconstructa/task-task-3-test.prompt.md",
+          "evidencePath": ".sdw/state/00134-us-200-feat-reconstructable-constitutio/run-1797300431768-00134-us-200-feat-reconstructa/task-task-3-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC6",
+            "AC7"
+          ],
+          "dependencies": [
+            "task-2-impl"
+          ],
+          "sequence": 5,
+          "dispatchedAt": "2026-12-15T02:44:13.399Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/deepseek-v4.1-flash",
+          "effort": "high",
+          "commitSha": "c5effbd163dc8f247ddd0deaff29a053191ebb5f",
+          "checkpointTag": "sdw-checkpoint-run-1797300431768-00134-us-200-feat-reconstructa-task-3-test",
+          "filesChanged": [
+            "tests/sdw_project_constitution_reconstructive_gate_safety.test.cjs"
+          ],
+          "acIds": [
+            "AC6",
+            "AC7"
+          ],
+          "summary": "Added a segregated regression test file covering AC6 (default check warnings vs check --strict failures for missing/placeholder reconstructive sections, plus input rejection and drift/disabled behavior) and AC7 (atomic temp-file-plus-rename writes including simulated rename failure, Node.js standard-library-only requires, root-confined writes under enabled gating, disabled no-op writes, read-only check, parent-traversal escapes, symlink escapes, and the sdw-ship-pr hook consumer). One AC7 symlink-containment test stays red as the expected TDD signal; no production code was modified.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T02:52:47.045Z"
+        },
+        "task-3-impl": {
+          "id": "task-3-impl",
+          "role": "implementation",
+          "title": "00134-us-200-feat-reconstructable-constitutio — Task 3",
+          "status": "completed",
+          "promptPath": ".sdw/state/00134-us-200-feat-reconstructable-constitutio/run-1797300431768-00134-us-200-feat-reconstructa/task-task-3-impl.prompt.md",
+          "evidencePath": ".sdw/state/00134-us-200-feat-reconstructable-constitutio/run-1797300431768-00134-us-200-feat-reconstructa/task-task-3-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC6",
+            "AC7"
+          ],
+          "dependencies": [
+            "task-3-test"
+          ],
+          "sequence": 6,
+          "dispatchedAt": "2026-12-15T02:52:51.816Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/muse-ember-1.1-free",
+          "effort": "max",
+          "commitSha": "e7d49647f4414b1278e65fed728139abcf0b0e2a",
+          "checkpointTag": "sdw-checkpoint-run-1797300431768-00134-us-200-feat-reconstructa-task-3-impl",
+          "filesChanged": [
+            "skills/sdw-project/scripts/sdw_project.cjs"
+          ],
+          "acIds": [
+            "AC6",
+            "AC7"
+          ],
+          "summary": "AC6 gate behavior already passed; fixed the AC7 symlink escape by making isInsideRoot in sdw_project.cjs symlink-aware: lexical containment plus a resolveThroughSymlinks real-path check (nearest existing ancestor via lstat, dangling-symlink components followed by link target, depth-capped at 40), so constitution.file/constitution.areasDir resolving outside the project root through a symlink are rejected in resolveConstitutionConfig before any write, with the existing error wording preserved. Invariants considered: atomic temp-file-plus-rename writes and standard-library-only requires unchanged; check remains read-only; disabled gating still no-ops exit 0 writing nothing (validation order in main preserved); a project root reached through a symlink resolves consistently on both sides; rename-over-symlink semantics unchanged. Sibling writers checked: sdw_project.cjs writeIfChanged/generate/pruneStaleAreas is the only constitution writer; the sdw-ship-pr hook subprocesses sdw_project update (inherits the rejection; its fallback mirror only lists delivery files and writes nothing); sdw-config duplicates the old lexical check but is a read-only config validator with no constitution writes, so the writer remains the gatekeeper; sdw-changelog renameSync writes a different file domain. Differential/corpus check: not applicable (no inference, mapping, parsing, or classification logic changed). memo was present on PATH and queried (no matching records); no memo skip needed.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T02:57:14.642Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 122585
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 6,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {},
+          "head": "c5effbd163dc8f247ddd0deaff29a053191ebb5f"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-15T02:59:23.984Z",
+      "completedAt": "2026-12-15T03:00:37.691Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 9,
+        "totalAcs": 7,
+        "verifiedCount": 7,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "When `sdw-project bootstrap` or `update` folds an implemented specification, the system shall capture its requirements, acceptance criteria (including invariants and failure cases), config keys, interfaces, and named target files, and shall rewrite them as clean current-state detail with supersession applied.",
+            "evidence": "skills/sdw-project/scripts/sdw_project.cjs:385 extractSpecDetail captures requirements, acceptance criteria (including invariant/failure headings), config keys, interfaces, and target files; mergedAreaDetail and mergeTextDetail/mergeKeyedDetail apply supersession; areaDetailLines and areaContent fold detail into bootstrap/update output."
+          },
+          {
+            "id": "AC2",
+            "text": "When folding, the system shall cross-check delivered code evidence for concrete surfaces (exposed interfaces, config keys actually read, existing files/modules, exit codes), shall report spec-vs-code discrepancies through `check` instead of silently folding contradictory detail, and shall not fold code-only behavior with no implemented specification as a feature.",
+            "evidence": "skills/sdw-project/scripts/sdw_project.cjs:507 specCodeEvidence reads only spec-named target files; mergedAreaDetail filters unconfirmed config/interfaces/targets; specDiscrepancies reports missing target files, unread config keys, and unexposed interfaces (including exit-code tokens) surfaced by cmdCheck; no code-only scanning exists."
+          },
+          {
+            "id": "AC3",
+            "text": "The generated constitution descriptive content shall stand alone with original specification files absent: it shall contain no copied spec passages and no references to original spec files needed for reconstruction (ledger and Delivered-features history rows excepted).",
+            "evidence": "skills/sdw-project/scripts/sdw_project.cjs:296 hasSpecReference drops spec-referencing bullets and sanitizeDetailText strips spec links/paths; extractSpecDetail folds structured bullets from whitelisted headings only, never narrative passages; summaryLead sanitizes; history remains only in ledger and Delivered features rows."
+          },
+          {
+            "id": "AC4",
+            "text": "The system shall include the reconstructive sections that apply (architecture/stack, business rules, features/behavior, data/state, interfaces, configuration, constraints, vocabulary) in each constitution area and in the project-level architecture content, and `check` shall warn when a required section is missing or placeholder-only.",
+            "evidence": "skills/sdw-project/scripts/sdw_project.cjs:696 areaDetailLines emits architecture/stack, business rules, features/behavior, data/state, interfaces, configuration, constraints, vocabulary sections per area; projectArchitectureLines adds ## Project architecture; reconstructiveWarnings with RECONSTRUCTIVE_CONCEPTS and PLACEHOLDER_ONLY_RE warns on missing or placeholder-only sections."
+          },
+          {
+            "id": "AC5",
+            "text": "The system shall distinguish binding observable contracts from the current replaceable stack choice within architecture/stack content, so reconstruction on an equivalent different stack remains possible.",
+            "evidence": "skills/sdw-project/scripts/sdw_project.cjs:634 architectureItemsWithDistinction emits explicit binding observable contracts line and replaceable current stack line (from detectedStackDescriptor when folded bullets lack the distinction) for both area detail and project-level architecture."
+          },
+          {
+            "id": "AC6",
+            "text": "When `sdw-project check` runs without `--strict`, the system shall report missing reconstructive sections as warnings that do not fail the command; when `check` runs with `--strict`, the system shall fail the command on missing reconstructive sections.",
+            "evidence": "skills/sdw-project/scripts/sdw_project.cjs:907 cmdCheck returns code 1 only when drift exists or options.strict && warnings.length > 0; main prints warning: lines without failing non-strict checks and passes --strict through parseArgs."
+          },
+          {
+            "id": "AC7",
+            "text": "The system shall keep all constitution writes atomic, Node.js standard-library-only, and inside the project root, including under `constitution.enabled` gating.",
+            "evidence": "skills/sdw-project/scripts/sdw_project.cjs:193 resolveThroughSymlinks plus isInsideRoot real-path containment blocks symlink escapes; parseArgs rejects malformed --spec/--root before any write; existing atomic temp+rename writes, standard-library-only requires, and constitution.enabled gating are preserved. tests/sdw_project_constitution_reconstructive_gate_safety.test.cjs is named in the touched files."
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          "docs/index.html",
+          "skills/sdw-project/SKILL.md",
+          "skills/sdw-project/references/constitution_format.md",
+          "skills/sdw-project/scripts/sdw_project.cjs",
+          "tests/sdw_project_constitution_reconstructive_core.test.cjs",
+          "tests/sdw_project_constitution_reconstructive_gate_safety.test.cjs",
+          "tests/sdw_project_constitution_reconstructive_workflows.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/deepseek-v4.1-flash",
+          "provider": null,
+          "effort": "high",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "Diff was truncated at 120000 bytes (tests/sdw_project_constitution_reconstructive_core.test.cjs and the remaining two test files were only partially visible); all seven supplied criteria were judged only from the visible production diff, which contains the complete sdw_project.cjs, SKILL.md, and constitution_format.md changes. This prompt supplied the full AC set rather than a disjoint subset.",
+          "diffBytes": 194616,
+          "diffTruncated": true
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 9/10). 7/7 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-project/scripts/sdw_project.cjs:385 extractSpecDetail captures requirements, acceptance criteria (including invariant/failure headings), config keys, interfaces, and target files; mergedAreaDetail and mergeTextDetail/mergeKeyedDetail apply supersession; areaDetailLines and areaContent fold detail into bootstrap/update output."
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "skills/sdw-project/scripts/sdw_project.cjs:507 specCodeEvidence reads only spec-named target files; mergedAreaDetail filters unconfirmed config/interfaces/targets; specDiscrepancies reports missing target files, unread config keys, and unexposed interfaces (including exit-code tokens) surfaced by cmdCheck; no code-only scanning exists."
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "skills/sdw-project/scripts/sdw_project.cjs:296 hasSpecReference drops spec-referencing bullets and sanitizeDetailText strips spec links/paths; extractSpecDetail folds structured bullets from whitelisted headings only, never narrative passages; summaryLead sanitizes; history remains only in ledger and Delivered features rows."
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": "skills/sdw-project/scripts/sdw_project.cjs:696 areaDetailLines emits architecture/stack, business rules, features/behavior, data/state, interfaces, configuration, constraints, vocabulary sections per area; projectArchitectureLines adds ## Project architecture; reconstructiveWarnings with RECONSTRUCTIVE_CONCEPTS and PLACEHOLDER_ONLY_RE warns on missing or placeholder-only sections."
+            },
+            {
+              "id": "AC5",
+              "verdict": "verified",
+              "evidence": "skills/sdw-project/scripts/sdw_project.cjs:634 architectureItemsWithDistinction emits explicit binding observable contracts line and replaceable current stack line (from detectedStackDescriptor when folded bullets lack the distinction) for both area detail and project-level architecture."
+            },
+            {
+              "id": "AC6",
+              "verdict": "verified",
+              "evidence": "skills/sdw-project/scripts/sdw_project.cjs:907 cmdCheck returns code 1 only when drift exists or options.strict && warnings.length > 0; main prints warning: lines without failing non-strict checks and passes --strict through parseArgs."
+            },
+            {
+              "id": "AC7",
+              "verdict": "verified",
+              "evidence": "skills/sdw-project/scripts/sdw_project.cjs:193 resolveThroughSymlinks plus isInsideRoot real-path containment blocks symlink escapes; parseArgs rejects malformed --spec/--root before any write; existing atomic temp+rename writes, standard-library-only requires, and constitution.enabled gating are preserved. tests/sdw_project_constitution_reconstructive_gate_safety.test.cjs is named in the touched files."
+            }
+          ],
+          "qualitativeFindings": {
+            "quality": "Solid implementation: extraction is heading-whitelisted, code evidence only confirms spec-declared surfaces, supersession handles requirement ids and topic overlap, and containment hardens against symlink escapes. Tests cover bootstrap/update capture, supersession, malformed args, discrepancies, and code-only absence.",
+            "simplicity": "Bounded helpers with clear single responsibilities (extract/merge/confirm/warn) and no external dependencies; some regex-based heading/token heuristics are dense but consistent with existing script style and covered by tests.",
+            "performance": "Linear scans over small markdown bundles and spec-named target files with per-spec evidence caching; no meaningful overhead."
+          },
+          "notes": "Diff was truncated at 120000 bytes (tests/sdw_project_constitution_reconstructive_core.test.cjs and the remaining two test files were only partially visible); all seven supplied criteria were judged only from the visible production diff, which contains the complete sdw_project.cjs, SKILL.md, and constitution_format.md changes. This prompt supplied the full AC set rather than a disjoint subset."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00134-us-200-feat-reconstructable-constitutio/run-1797300431768-00134-us-200-feat-reconstructa/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00134-us-200-feat-reconstructable-constitutio/run-1797300431768-00134-us-200-feat-reconstructa/step-5-judge.verdict.json",
+        "judgeUncappedDiffPath": ".sdw/state/00134-us-200-feat-reconstructable-constitutio/run-1797300431768-00134-us-200-feat-reconstructa/step-5-judge-uncapped.diff.txt",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4",
+          "AC5",
+          "AC6",
+          "AC7"
+        ],
+        "judgedAt": "2026-12-15T03:00:37.688Z"
+      },
+      "artifact": ".sdw/state/00134-us-200-feat-reconstructable-constitutio/run-1797300431768-00134-us-200-feat-reconstructa/00134-us-200-feat-reconstructable-constitutio-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-15T03:00:38.049Z",
+      "completedAt": "2026-12-15T03:00:38.412Z",
+      "output": {
+        "deliveryCommit": "d70fa435947880da3195fc31795267648afd8389",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [
+          {
+            "id": "CR-001",
+            "defectClass": "non-declarative-bullets-treated-as-declared-surfaces",
+            "file": "skills/sdw-project/scripts/sdw_project.cjs",
+            "line": 394,
+            "evidence": "Prose (non-declarative) bullets under concrete-surface headings are treated as declared surfaces: a Configuration bullet with no key-like token folds with key equal to the whole sentence (extractSpecDetail yields key 'The retention window should be sensible.'), and an Interfaces bullet with no backticked name/flag/exit code folds with key 'The' (first word, tokens ['The']), which then either folds junk into the constitution via substring corpus match or emits a noisy spec-vs-code discrepancy naming the sentence. No live impact: the delivery's own differential shows 0 config/interface/target bullets across the 108 implemented in-repo specs, all tests use backticked declarative form, and the live-tree check is clean.",
+            "suggestedFix": "-       const item = { key: key || text, text };\n+       if (!key) continue; // prose bullet declares no surface; neither fold nor flag\n+       const item = { key, text };",
+            "otherLocations": [
+              "skills/sdw-project/scripts/sdw_project.cjs:344",
+              "skills/sdw-project/scripts/sdw_project.cjs:518"
+            ],
+            "severity": "info"
+          }
+        ],
+        "summary": "Approve, no blocking findings. Verified AC1 structured folding with supersession, AC2 code-evidence confirmation plus spec-vs-code discrepancy reporting with code-only exclusion, AC3 standalone output (no copied passages, spec links stripped), AC4 reconstructive sections incl. project-level architecture, AC5 binding-vs-replaceable distinction with detected-stack fallback, AC6 warning vs --strict failure seam, AC7 atomic stdlib-only writes under constitution gating plus --spec/--root valueless-input rejection with zero writes. Evidence executed on repo-pinned Node v22.23.5: 30/30 new reconstructive tests pass, full npm test 1540 pass / 0 fail / 1 skip (pre-existing skip), node --check clean, sdw-rules doctor 0 violations (SKILL.md 68 lines, within budget), symlink-escape hardening in isInsideRoot matches evidence_validator pattern. Surgical scope holds (prod change confined to sdw-project script/docs plus 3 black-box test files and spec bookkeeping). One info-level robustness note: prose bullets under Configuration/Interfaces headings become pseudo-surfaces; harmless on current data.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 1,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "non-declarative-bullets-treated-as-declared-surfaces",
+                    "file": "skills/sdw-project/scripts/sdw_project.cjs",
+                    "line": 394,
+                    "evidence": "Prose (non-declarative) bullets under concrete-surface headings are treated as declared surfaces: a Configuration bullet with no key-like token folds with key equal to the whole sentence (extractSpecDetail yields key 'The retention window should be sensible.'), and an Interfaces bullet with no backticked name/flag/exit code folds with key 'The' (first word, tokens ['The']), which then either folds junk into the constitution via substring corpus match or emits a noisy spec-vs-code discrepancy naming the sentence. No live impact: the delivery's own differential shows 0 config/interface/target bullets across the 108 implemented in-repo specs, all tests use backticked declarative form, and the live-tree check is clean.",
+                    "suggestedFix": "-       const item = { key: key || text, text };\n+       if (!key) continue; // prose bullet declares no surface; neither fold nor flag\n+       const item = { key, text };",
+                    "otherLocations": [
+                      "skills/sdw-project/scripts/sdw_project.cjs:344",
+                      "skills/sdw-project/scripts/sdw_project.cjs:518"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Approve, no blocking findings. Verified AC1 structured folding with supersession, AC2 code-evidence confirmation plus spec-vs-code discrepancy reporting with code-only exclusion, AC3 standalone output (no copied passages, spec links stripped), AC4 reconstructive sections incl. project-level architecture, AC5 binding-vs-replaceable distinction with detected-stack fallback, AC6 warning vs --strict failure seam, AC7 atomic stdlib-only writes under constitution gating plus --spec/--root valueless-input rejection with zero writes. Evidence executed on repo-pinned Node v22.23.5: 30/30 new reconstructive tests pass, full npm test 1540 pass / 0 fail / 1 skip (pre-existing skip), node --check clean, sdw-rules doctor 0 violations (SKILL.md 68 lines, within budget), symlink-escape hardening in isInsideRoot matches evidence_validator pattern. Surgical scope holds (prod change confined to sdw-project script/docs plus 3 black-box test files and spec bookkeeping). One info-level robustness note: prose bullets under Configuration/Interfaces headings become pseudo-surfaces; harmless on current data."
+              },
+              "reportFile": ".sdw/state/00134-us-200-feat-reconstructable-constitutio/run-1797300431768-00134-us-200-feat-reconstructa/step-7-review-round-1.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-15T04:12:03.025Z",
+      "completedAt": "2026-12-15T04:12:03.130Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00134-us-200-feat-reconstructable-constitutio): implement 00134-us-200-feat-reconstructable-constitutio",
+        "specSlug": "00134-us-200-feat-reconstructable-constitutio",
+        "head": "feature/00134-us-200-feat-reconstructable-constitutio",
+        "base": "master",
+        "baseCommit": "f3e0f3560114adf22c96bcd0ae5816c60a230c78",
+        "deliveryCommit": "d70fa435947880da3195fc31795267648afd8389",
+        "score": 10,
+        "mode": "full",
+        "completedAt": "2026-12-15T04:08:24.505Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "221",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/221",
+          "head": "feature/00134-us-200-feat-reconstructable-constitutio",
+          "base": "develop",
+          "reused": true,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00134-us-200-feat-reconstructable-constitutio",
+        "branchingSync": {
+          "status": "synced",
+          "reason": null,
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-15T04:11:59.424Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 221,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 5070
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 2,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 710,
+            "polls": 1
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "harnessReload": {
+    "previousSlug": "00139-us-209-fix-sdw-spec-import-stop-duplica",
+    "changedFiles": [
+      "skills/sdw-spec/scripts/spec_creator.cjs"
+    ],
+    "atHead": "f3e0f3560114adf22c96bcd0ae5816c60a230c78"
+  },
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "221",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/221",
+    "head": "feature/00134-us-200-feat-reconstructable-constitutio",
+    "base": "develop",
+    "reused": true,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 221,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 5070
+  },
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00134-us-200-feat-reconstructable-constitutio/run-1797300431768-00134-us-200-feat-reconstructa/run-1797300431768-00134-us-200-feat-reconstructa.retro.md",
+    "reportJson": ".sdw/state/00134-us-200-feat-reconstructable-constitutio/run-1797300431768-00134-us-200-feat-reconstructa/run-1797300431768-00134-us-200-feat-reconstructa.retro.json",
+    "error": null,
+    "ranAt": "2026-12-15T04:12:03.151Z"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 2,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 710,
+      "polls": 1
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797300431768-00134-us-200-feat-reconstructa --root \"/home/jone/source/spec-driven-workflow\""
+}

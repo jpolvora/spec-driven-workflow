@@ -1,0 +1,27 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3"],
+  "filesChanged": [
+    "scripts/build-site.cjs",
+    "docs/constitution.html"
+  ],
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "node --check scripts/build-site.cjs",
+      "status": "passed",
+      "command": "node --check scripts/build-site.cjs",
+      "result": "exit 0, syntax ok"
+    },
+    {
+      "name": "npm test (sdw_site)",
+      "status": "passed",
+      "command": "env -u NODE_TEST_CONTEXT node --test tests/sdw_site.test.cjs",
+      "result": "exit 0, 58 tests pass, 0 fail"
+    }
+  ],
+  "summary": "Added slugified stable ids to headings in markdownToHtml, collected topic list in writeConstitutionPage, rendered a sticky left nav with in-page anchor links and responsive CSS, and regenerated docs/constitution.html. Invariants checked: global id uniqueness across combined sources via shared Set; sibling producers/consumers of docs/constitution.html remain build-site only; no new runtime deps; list-count test preserved by avoiding <ul> in nav."
+}

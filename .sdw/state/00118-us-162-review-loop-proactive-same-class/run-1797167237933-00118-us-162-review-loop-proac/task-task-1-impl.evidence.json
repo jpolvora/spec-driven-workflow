@@ -1,0 +1,50 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3"],
+  "filesChanged": [
+    "skills/sdw-run/scripts/review_evaluator.cjs",
+    "skills/sdw-ship-pr/references/ship_protocol.md",
+    "skills/sdw-run/references/orchestrator_protocol.md",
+    ".github/agentic-code-reviewers-prompt.md"
+  ],
+  "tests": [
+    {
+      "name": "TDD red: same-class sweep tests before fix",
+      "status": "failed",
+      "command": "node --test tests/sdw_review_loop_same_class_sweep.test.cjs",
+      "result": "exit non-zero; 9 tests, 1 pass, 8 fail (expected red before production changes)"
+    },
+    {
+      "name": "syntax check review_evaluator.cjs",
+      "status": "passed",
+      "command": "node --check skills/sdw-run/scripts/review_evaluator.cjs",
+      "result": "exit 0"
+    },
+    {
+      "name": "same-class sweep focused tests",
+      "status": "passed",
+      "command": "node --test tests/sdw_review_loop_same_class_sweep.test.cjs",
+      "result": "exit 0; 9 pass, 0 fail"
+    },
+    {
+      "name": "related prompt tests (reaudit, fresh-context, severity enum, fixer brief, worker environment, fix fence)",
+      "status": "passed",
+      "command": "node --test tests/sdw_fixer_reaudit_retro_hints.test.cjs tests/sdw_fresh_context_code_review.test.cjs tests/sdw_reviewer_severity_enum.test.cjs tests/sdw_fixer_brief_evidence_schema.test.cjs tests/sdw_worker_environment.test.cjs tests/sdw_review_fix_fence_regression_tests.test.cjs",
+      "result": "exit 0; 44 pass, 0 fail"
+    },
+    {
+      "name": "full suite on Node 22",
+      "status": "passed",
+      "command": "npm test",
+      "result": "exit 0; 1234 tests, 1233 pass, 0 fail, 1 skipped"
+    },
+    {
+      "name": "memo bootstrap",
+      "status": "skipped",
+      "command": "memo bootstrap",
+      "result": "skipped: memo not on PATH under Node 22 (present only under Node 26 bin); recorded per worker-environment determinism rule"
+    }
+  ],
+  "summary": "Embedded bounded same-class sweep in Step 7 fixer prompt (shapes-considered required in evidence summary, 00105 re-audit preserved), same sweep in ship_protocol PR-thread fixer guidance, defect-class/sibling-shapes-probed hint in Step 7 reviewer prompt generation and in .github/agentic-code-reviewers-prompt.md, plus protocol sync in orchestrator_protocol.md. Invariants considered: prompt text only, no persisted format, ordering keys, config, CLI, or scoring changes; legacy data n/a. Sibling writers/producers/consumers checked via grep for buildFixerPrompt/buildReviewerPrompt: sdw_run.cjs and sandbox.cjs are the only other callers and inherit the new wording automatically; sdw-fixer sibling sweep noted but out of target fence. Differential/corpus check n/a (no inference, mapping, parsing, or classification logic changed; diff count 0 applicable)."
+}

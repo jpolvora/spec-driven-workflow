@@ -1,0 +1,85 @@
+{
+  "taskId": "task-turbo",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4", "AC5", "AC6", "AC7", "AC8", "AC9"],
+  "filesChanged": [
+    "skills/sdw-run/scripts/gate_record.cjs",
+    "skills/sdw-run/scripts/sdw_run.cjs",
+    "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+    "tests/sdw_gate_record.test.cjs",
+    "tests/sdw_ship_pr.test.cjs",
+    "tests/sdw_00152_review_fix_round1.test.cjs",
+    "skills/sdw-run/references/orchestrator_protocol.md",
+    "skills/sdw-ship-pr/references/ship_protocol.md",
+    "FEATURES.md",
+    "docs/index.html"
+  ],
+  "acEvidence": {
+    "AC1": "tests/sdw_00152_review_fix_round1.test.cjs::00178 AC1/AC2/AC4: a passing Step 4 gate writes a tree-keyed gate record",
+    "AC2": "tests/sdw_gate_record.test.cjs::gate_record - AC2: adding an untracked test file changes the hash",
+    "AC3": "tests/sdw_ship_pr.test.cjs::00178 AC3/AC8: standalone ship reuses a passing Step 4 record on an unchanged tree",
+    "AC4": "tests/sdw_ship_pr.test.cjs::00178 AC4: a changed tracked file reruns the test command",
+    "AC5": "tests/sdw_ship_pr.test.cjs::00178 AC5: a corrupt record reruns the test command",
+    "AC6": "tests/sdw_ship_pr.test.cjs::00178 AC6: a failed Step 4 gate never skips the test command",
+    "AC7": ".github/workflows/ci.yml::CI test workflow left unchanged",
+    "AC8": "tests/sdw_ship_pr.test.cjs::00178 AC3/AC8: standalone ship reuses a passing Step 4 record on an unchanged tree",
+    "AC9": "tests/sdw_gate_record.test.cjs::gate_record - AC5/AC6: version, slug, gate, status and hash checks fail closed"
+  },
+  "tests": [
+    {
+      "name": "syntax checks for three changed scripts",
+      "status": "passed",
+      "command": "node --check skills/sdw-run/scripts/gate_record.cjs && node --check skills/sdw-run/scripts/sdw_run.cjs && node --check skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+      "result": "exit 0; SYNTAX_OK"
+    },
+    {
+      "name": "gate_record unit regressions",
+      "status": "passed",
+      "command": "node --test tests/sdw_gate_record.test.cjs",
+      "result": "exit 0; 9 tests, 9 pass, 0 fail"
+    },
+    {
+      "name": "ship-pr pre-PR board and gate-record regressions",
+      "status": "passed",
+      "command": "node --test tests/sdw_ship_pr.test.cjs",
+      "result": "exit 0; 96 tests, 96 pass, 0 fail"
+    },
+    {
+      "name": "Step 4 gate recording and review-fix regressions",
+      "status": "passed",
+      "command": "node --test tests/sdw_00152_review_fix_round1.test.cjs",
+      "result": "exit 0; 6 tests, 6 pass, 0 fail"
+    },
+    {
+      "name": "focused ship-pr wait-progress and scoring/runtime suites",
+      "status": "passed",
+      "command": "node --test tests/sdw_ship_pr_wait_progress.test.cjs tests/sdw_00177_judge_review_slim.test.cjs tests/sdw_refinement_gates.test.cjs tests/sdw_enable_testing_features.test.cjs tests/sdw_run.test.cjs tests/sdw_00153_review_fix_round1.test.cjs tests/sdw_00153_review_fix_round2.test.cjs",
+      "result": "exit 0; 124 tests, 124 pass, 0 fail"
+    },
+    {
+      "name": "spec authoring validation",
+      "status": "passed",
+      "command": "node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring .sdw/specs/00178-us-273-perf-sdw-run-ship-pr-dedupe-test-gates.md",
+      "result": "exit 0; PASS (9 ACs)"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0; 15 skills verified with 0 violations"
+    },
+    {
+      "name": "site island regeneration and site tests",
+      "status": "passed",
+      "command": "node scripts/build-site.cjs && node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "exit 0; 15 skill cards generated; 80 tests, 79 pass, 1 skip, 0 fail"
+    },
+    {
+      "name": "full native test suite",
+      "status": "passed",
+      "command": "npm test",
+      "result": "exit 0; 2375 tests, 2374 pass, 1 skip, 0 fail"
+    }
+  ],
+  "summary": "Added the shared gate_record.cjs module (HEAD-plus-tree SHA-256 over tracked, staged and untracked non-ignored files excluding run state/worktrees/sandbox/.git, atomic versioned record, fail-closed evaluator), wired Step 4 recording and Step 8 internal reuse into sdw_run.cjs, and wired standalone/delegated reuse into sdw_ship_pr.cjs; pinned all six required behaviors with regression tests and updated both protocol docs, FEATURES.md and regenerated site copy. memo was on PATH and bootstrap succeeded; all assigned ACs are covered and every changed file is inside the write fence."
+}

@@ -1,0 +1,27 @@
+{
+  "modifiedFiles": [
+    "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+    "skills/sdw-spec/scripts/providers/github.cjs",
+    "skills/sdw-spec/scripts/providers/ado.cjs",
+    "skills/sdw-ship-pr/references/ship_protocol.md",
+    "FEATURES.md",
+    "tests/sdw_ship_pr_convergence_checks.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001",
+    "CR-002",
+    "CR-003",
+    "CR-004",
+    "CR-005"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --check skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs && node --check skills/sdw-spec/scripts/providers/github.cjs && node --check skills/sdw-spec/scripts/providers/ado.cjs && node --check tests/sdw_ship_pr_convergence_checks.test.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --test tests/sdw_ship_pr_convergence_checks.test.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --test tests/sdw_ship_pr.test.cjs tests/sdw_scm_provider.test.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; npm test"
+    ]
+  },
+  "summary": "Bounded the confirmation settle to at least max(pollIntervalMs, 1000)ms on both the primary and post-resolution convergence paths even when the native watch returns immediately, preserved earliest checksStart detection, added ADO approved/notApplicable terminal pass states across ship-pr and both providers, documented the two-snapshot/unknown-pending/policy-less-ADO contract in ship_protocol.md and FEATURES.md, and added CR-001/CR-003/CR-004 regression tests."
+}

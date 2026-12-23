@@ -1,0 +1,395 @@
+{
+  "runId": "run-1797144572895-00105-us-141-improve-spec-brie",
+  "specSlug": "00105-us-141-improve-spec-brief-quality-so-im",
+  "status": "completed",
+  "statePath": ".sdw/state/run-1797144572895-00105-us-141-improve-spec-brie.state.json",
+  "artifactsDir": ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie",
+  "generatedAt": "2026-12-13T07:36:06.083Z",
+  "transcriptMode": "host",
+  "inputs": [
+    ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/00105-us-141-improve-spec-brief-quality-so-im-step-2.md",
+    ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/00105-us-141-improve-spec-brief-quality-so-im-step-3.md",
+    ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/00105-us-141-improve-spec-brief-quality-so-im-step-5.md",
+    ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/task-task-1-test.prompt.md",
+    ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/task-task-1-test.evidence.json",
+    ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/task-task-1-impl.prompt.md",
+    ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/task-task-1-impl.evidence.json",
+    ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/task-task-2-test.prompt.md",
+    ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/task-task-2-test.evidence.json",
+    ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/task-task-2-impl.prompt.md",
+    ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/task-task-2-impl.evidence.json",
+    ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/step-5-judge.prompt.md",
+    ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/step-5-judge.verdict.json"
+  ],
+  "transcripts": [],
+  "excludedInputs": [],
+  "artifacts": [
+    {
+      "path": ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/00105-us-141-improve-spec-brief-quality-so-im-step-2.md",
+      "expectedBy": "steps.2.artifact",
+      "exists": true,
+      "bytes": 13381,
+      "lines": 185
+    },
+    {
+      "path": ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/00105-us-141-improve-spec-brief-quality-so-im-step-3.md",
+      "expectedBy": "steps.3.artifact",
+      "exists": true,
+      "bytes": 6761,
+      "lines": 86
+    },
+    {
+      "path": ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/00105-us-141-improve-spec-brief-quality-so-im-step-5.md",
+      "expectedBy": "steps.5.artifact",
+      "exists": true,
+      "bytes": 3298,
+      "lines": 61
+    },
+    {
+      "path": ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/task-task-1-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-1-test.promptPath",
+      "exists": true,
+      "bytes": 7432,
+      "lines": 109
+    },
+    {
+      "path": ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/task-task-1-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-1-test.evidencePath",
+      "exists": true,
+      "bytes": 1873,
+      "lines": 31
+    },
+    {
+      "path": ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/task-task-1-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-1-impl.promptPath",
+      "exists": true,
+      "bytes": 8532,
+      "lines": 117
+    },
+    {
+      "path": ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/task-task-1-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-1-impl.evidencePath",
+      "exists": true,
+      "bytes": 4126,
+      "lines": 62
+    },
+    {
+      "path": ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/task-task-2-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-2-test.promptPath",
+      "exists": true,
+      "bytes": 9332,
+      "lines": 116
+    },
+    {
+      "path": ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/task-task-2-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-2-test.evidencePath",
+      "exists": true,
+      "bytes": 1866,
+      "lines": 22
+    },
+    {
+      "path": ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/task-task-2-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-2-impl.promptPath",
+      "exists": true,
+      "bytes": 8902,
+      "lines": 122
+    },
+    {
+      "path": ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/task-task-2-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-2-impl.evidencePath",
+      "exists": true,
+      "bytes": 6738,
+      "lines": 94
+    },
+    {
+      "path": ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/step-5-judge.prompt.md",
+      "expectedBy": "steps.5.output.judgePromptPath",
+      "exists": true,
+      "bytes": 124068,
+      "lines": 306
+    },
+    {
+      "path": ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/step-5-judge.verdict.json",
+      "expectedBy": "steps.5.output.judgeVerdictPath",
+      "exists": true,
+      "bytes": 4457,
+      "lines": 41
+    }
+  ],
+  "inspection": {
+    "artifacts": [
+      {
+        "path": ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/00105-us-141-improve-spec-brief-quality-so-im-step-2.md",
+        "expectedBy": "steps.2.artifact",
+        "exists": true,
+        "bytes": 13381,
+        "lines": 185
+      },
+      {
+        "path": ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/00105-us-141-improve-spec-brief-quality-so-im-step-3.md",
+        "expectedBy": "steps.3.artifact",
+        "exists": true,
+        "bytes": 6761,
+        "lines": 86
+      },
+      {
+        "path": ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/00105-us-141-improve-spec-brief-quality-so-im-step-5.md",
+        "expectedBy": "steps.5.artifact",
+        "exists": true,
+        "bytes": 3298,
+        "lines": 61
+      },
+      {
+        "path": ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/task-task-1-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-1-test.promptPath",
+        "exists": true,
+        "bytes": 7432,
+        "lines": 109
+      },
+      {
+        "path": ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/task-task-1-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-1-test.evidencePath",
+        "exists": true,
+        "bytes": 1873,
+        "lines": 31
+      },
+      {
+        "path": ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/task-task-1-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-1-impl.promptPath",
+        "exists": true,
+        "bytes": 8532,
+        "lines": 117
+      },
+      {
+        "path": ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/task-task-1-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-1-impl.evidencePath",
+        "exists": true,
+        "bytes": 4126,
+        "lines": 62
+      },
+      {
+        "path": ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/task-task-2-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-2-test.promptPath",
+        "exists": true,
+        "bytes": 9332,
+        "lines": 116
+      },
+      {
+        "path": ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/task-task-2-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-2-test.evidencePath",
+        "exists": true,
+        "bytes": 1866,
+        "lines": 22
+      },
+      {
+        "path": ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/task-task-2-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-2-impl.promptPath",
+        "exists": true,
+        "bytes": 8902,
+        "lines": 122
+      },
+      {
+        "path": ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/task-task-2-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-2-impl.evidencePath",
+        "exists": true,
+        "bytes": 6738,
+        "lines": 94
+      },
+      {
+        "path": ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/step-5-judge.prompt.md",
+        "expectedBy": "steps.5.output.judgePromptPath",
+        "exists": true,
+        "bytes": 124068,
+        "lines": 306
+      },
+      {
+        "path": ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/step-5-judge.verdict.json",
+        "expectedBy": "steps.5.output.judgeVerdictPath",
+        "exists": true,
+        "bytes": 4457,
+        "lines": 41
+      }
+    ],
+    "missingArtifacts": [],
+    "excludedInputs": [],
+    "inputs": [
+      ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/00105-us-141-improve-spec-brief-quality-so-im-step-2.md",
+      ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/00105-us-141-improve-spec-brief-quality-so-im-step-3.md",
+      ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/00105-us-141-improve-spec-brief-quality-so-im-step-5.md",
+      ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/task-task-1-test.prompt.md",
+      ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/task-task-1-test.evidence.json",
+      ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/task-task-1-impl.prompt.md",
+      ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/task-task-1-impl.evidence.json",
+      ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/task-task-2-test.prompt.md",
+      ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/task-task-2-test.evidence.json",
+      ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/task-task-2-impl.prompt.md",
+      ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/task-task-2-impl.evidence.json",
+      ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/step-5-judge.prompt.md",
+      ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/step-5-judge.verdict.json"
+    ]
+  },
+  "signals": {
+    "runId": "run-1797144572895-00105-us-141-improve-spec-brie",
+    "timestamps": {
+      "createdAt": "2026-12-13T06:49:33.693Z",
+      "updatedAt": "2026-12-13T07:32:49.029Z",
+      "durationMs": 2595336,
+      "steps": [
+        {
+          "step": 1,
+          "name": "derivation",
+          "status": "skipped",
+          "startedAt": "2026-12-13T06:49:33.695Z",
+          "completedAt": "2026-12-13T06:49:33.699Z"
+        },
+        {
+          "step": 2,
+          "name": "refinement",
+          "status": "completed",
+          "startedAt": "2026-12-13T06:49:33.702Z",
+          "completedAt": "2026-12-13T06:49:33.710Z"
+        },
+        {
+          "step": 3,
+          "name": "dag_generation",
+          "status": "completed",
+          "startedAt": "2026-12-13T06:49:33.712Z",
+          "completedAt": "2026-12-13T06:49:33.726Z"
+        },
+        {
+          "step": 4,
+          "name": "implementation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-13T07:14:02.748Z"
+        },
+        {
+          "step": 5,
+          "name": "scoring",
+          "status": "completed",
+          "startedAt": "2026-12-13T07:14:02.968Z",
+          "completedAt": "2026-12-13T07:16:13.711Z"
+        },
+        {
+          "step": 6,
+          "name": "delivery_commit",
+          "status": "completed",
+          "startedAt": "2026-12-13T07:16:14.049Z",
+          "completedAt": "2026-12-13T07:16:14.264Z"
+        },
+        {
+          "step": 7,
+          "name": "code_review",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": null
+        },
+        {
+          "step": 8,
+          "name": "pr_preparation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-13T07:32:48.845Z"
+        }
+      ]
+    },
+    "retries": {
+      "scoreIterations": 2,
+      "reviewIterations": 0,
+      "reviewRounds": 3,
+      "dispatchAbandonments": 0,
+      "total": 5
+    },
+    "abandonedDispatches": [],
+    "scoreIterations": {
+      "score": 10,
+      "minScore": 8,
+      "passed": true,
+      "judgeScore": 10,
+      "iteration": 2,
+      "ref": "#steps.5.output"
+    },
+    "gateRepairs": [],
+    "reviewFindings": {
+      "total": 3,
+      "open": 0,
+      "bySeverity": {
+        "info": 3
+      },
+      "blockingCount": 0,
+      "findings": [
+        {
+          "id": "CR-004",
+          "severity": "info",
+          "path": null,
+          "line": 488,
+          "status": null,
+          "ref": "#steps.7.output.findings[0]"
+        },
+        {
+          "id": "CR-005",
+          "severity": "info",
+          "path": null,
+          "line": 252,
+          "status": null,
+          "ref": "#steps.7.output.findings[1]"
+        },
+        {
+          "id": "CR-006",
+          "severity": "info",
+          "path": null,
+          "line": 47,
+          "status": null,
+          "ref": "#steps.7.output.findings[2]"
+        }
+      ]
+    },
+    "unresolvedThreads": {
+      "available": true,
+      "active": 0,
+      "resolved": 0,
+      "pending": []
+    },
+    "missingArtifacts": [],
+    "leftover_run": [],
+    "repeated_run_invocation": [],
+    "transcript_unreadable": []
+  },
+  "candidates": [],
+  "candidateContract": {
+    "fields": [
+      "id",
+      "title",
+      "severity",
+      "category",
+      "evidence",
+      "proposedChange"
+    ],
+    "severity": [
+      "critical",
+      "high",
+      "medium",
+      "low"
+    ],
+    "category": [
+      "memory",
+      "harness-directive",
+      "reviewer-standard",
+      "automated-check",
+      "navigation-pointer",
+      "no-op-deletion"
+    ],
+    "targetScope": [
+      "upstream",
+      "consumer"
+    ]
+  },
+  "candidateMode": null,
+  "suggestedSpecifications": [],
+  "upstreamIssues": [],
+  "warnings": [],
+  "outputs": {
+    "markdown": ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/run-1797144572895-00105-us-141-improve-spec-brie.retro.md",
+    "json": ".sdw/state/00105-us-141-improve-spec-brief-quality-so-im/run-1797144572895-00105-us-141-improve-spec-brie/run-1797144572895-00105-us-141-improve-spec-brie.retro.json"
+  }
+}

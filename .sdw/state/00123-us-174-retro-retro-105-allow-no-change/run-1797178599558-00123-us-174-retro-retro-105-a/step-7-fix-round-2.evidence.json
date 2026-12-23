@@ -1,0 +1,27 @@
+{
+  "modifiedFiles": [
+    "skills/sdw-run/SKILL.md",
+    "GLOSSARY.md",
+    "docs/index.html",
+    "skills/sdw-run/scripts/evidence_validator.cjs",
+    "skills/sdw-run/scripts/sdw_run.cjs",
+    "tests/sdw_run_no_change_finish.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001",
+    "CR-002",
+    "CR-003"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "nvm use && node --test tests/sdw_run_no_change_finish.test.cjs",
+      "nvm use && node --test tests/sdw_run_no_change_finish.test.cjs tests/sdw_run_evidence_schema.test.cjs tests/sdw_run_refine.test.cjs tests/sdw_run_dispatch.test.cjs",
+      "nvm use && node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "nvm use && node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "nvm use && node scripts/build-site.cjs",
+      "nvm use && npm test"
+    ]
+  },
+  "summary": "CR-001: synced the task finish Subcommands bullet in skills/sdw-run/SKILL.md with the noChange exception (records HEAD, no commit/tag/worktree integration), added optional noChange/noChangeReason to the GLOSSARY.md Evidence row, and regenerated the site island with node scripts/build-site.cjs so docs/index.html matches; CR-002: evidence_validator.cjs now treats any named failed test beside a passing one as a contradiction that rejects the noChange claim (skipped entries stay legitimate) instead of accepting the claim on a single passing entry; CR-003: cleanupNoChangeTaskWorktree now sets pruneRequired and warns when git branch -D fails but the branch still exists, returns branchesRemaining, and both task finish callers (subagent path at ~1970, command path at ~4006) derive removed_no_change vs prune_required_no_change from cleaned.pruneRequired and persist branchesDeleted/branchesRemaining in the state.worktrees entry. Post-fix re-audit of the fix delta: re-checked hasPassingNamedTest producers/consumers (single producer in evidence_validator, consumers noChangeEligible -> effectiveAllowEmptyFilesChanged and the tests-error message only), the two cleanupNoChangeTaskWorktree callers plus its export for tests and the state_manager worktrees array (free-form entries, no schema to update), and re-read SKILL.md Step 4 body/Done-when, orchestrator_protocol.md Task Finish rules, README.md/FEATURES.md dispatch mentions, and the site island for the same unconditional claim. Shapes considered in the same-class sweep: (1) instruction surfaces stating an unconditional checkpoint commit: SKILL.md Subcommands bullet (stale, fixed), SKILL.md Step 4 body and Done-when (already correct), SKILL.md Step 6 (correct), orchestrator_protocol.md:172/:182/:185 (correct on the commit, but :172 still says only 'at least one named passing test' and does not yet carry the CR-002 no-failed-test clause, out of fence, noted not fixed), README.md/FEATURES.md/docs prose (no per-task commit claim, no change), docs/constitution.html:250 ('saved immediately as a scoped checkpoint commit ... plus a checkpoint tag', out of fence, noted not fixed); (2) validator acceptance shapes mixing pass and fail: tests [] and missing tests (rejected), one passed (accepted), one passed + one failed (was accepted, now rejected with a contradictory-failure error), all failed (rejected), passed + skipped (accepted), non-success/missing status (rejected); (3) cleanup helpers swallowing deletion failures: no-change worktree removal failure (already warned + pruneRequired), branch delete failure with branch still present (fixed: warn + pruneRequired + branchesRemaining), branch already absent (idempotent, no false pruning), worktree path already absent (still flags pruning, intentional), and implementation_runner.cjs:536 integration-path cleanup which warns but does not persist prune state (out of fence, noted not fixed). The only full-suite failure is the pre-existing unowned .sdw/config.json 'availableModels' edit (tests/sdw_fault_injection_governance.test.cjs AC8), untouched by this fix."
+}

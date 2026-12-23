@@ -1,0 +1,37 @@
+{
+  "passed": false,
+  "blockingCount": 1,
+  "findings": [
+    {
+      "id": "CR-004",
+      "defectClass": "self-referential-criterion-via-router",
+      "file": "skills/sdw-router/scripts/sdw_router.cjs",
+      "line": 459,
+      "evidence": "CR-002 removed the invented 'create the remote SCM issue' criterion only on the bare-title createRemoteIssue() path (spec_creator.cjs:178). The router path still produces that same self-referential criterion. Probe: remoteIssueInputFromPrompt('Create an issue for the export button', ...) returns acceptanceCriteria ['The system shall create an issue for the export button.'] and steps [{text:'Create an issue for the export button'}]. The authoring verb ('create an issue') becomes the sole published requirement, and the actual feature requirement is absent. The issue then passes authoring validation and is created. A title-only authoring request should fail closed (no criterion derived from the authoring verb itself) instead of publishing that criterion.",
+      "suggestedFix": "- const acceptanceCriteria = [...new Set(\n-   criteriaClauses.map((clause) => toEarsCriterion(clause.text)).filter(Boolean)\n- )];\n+ const acceptanceCriteria = [...new Set(\n+   criteriaClauses\n+     .filter((clause) => !isAuthoringDirectiveOnly(clause.text))\n+     .map((clause) => toEarsCriterion(clause.text))\n+     .filter(Boolean)\n+ )];\n(where isAuthoringDirectiveOnly matches clauses that only restate the create/author/write spec or issue request; an empty result then refuses creation before the provider call, as in CR-002). Add a test: a prompt 'Create an issue for X' must not publish 'The system shall create an issue for X.'.",
+      "otherLocations": ["skills/sdw-spec/scripts/spec_creator.cjs:178", "skills/sdw-router/scripts/sdw_router.cjs:411", "skills/sdw-router/scripts/sdw_router.cjs:462", "tests/sdw_router_issue_default.test.cjs:358"],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-005",
+      "defectClass": "shell-argv-multiline-body",
+      "file": "skills/sdw-spec/scripts/providers/ado.cjs",
+      "line": 225,
+      "evidence": "Sibling of the CR-001 fix, outside spec 00172 scope. AzureDevOpsProvider.createPullRequest and updatePullRequest still build --description by quoting each body line as a separate argv token, the same shape CR-001 fixed in createWorkItem. createWorkItem (ado.cjs:133) is now a single quoted token. Left as-is, the PR paths keep the pre-existing multi-token defect. The in-code comment asserts az joins lines with newlines, which is unverified here.",
+      "suggestedFix": "- descArg = `--description ${bodyLines.map(quoteArg).join(' ')}`;\n+ descArg = `--description ${quoteArg(String(body))}`;\n(apply the same change at ado.cjs:301). Track as a follow-up outside 00172 unless the maintainer scopes it in.",
+      "otherLocations": ["skills/sdw-spec/scripts/providers/ado.cjs:301", "skills/sdw-spec/scripts/providers/ado.cjs:133"],
+      "severity": "info"
+    },
+    {
+      "id": "CR-006",
+      "defectClass": "templated-boilerplate-published",
+      "file": "skills/sdw-router/scripts/sdw_router.cjs",
+      "line": 496,
+      "evidence": "When the prompt names no file, the Part 2 files entry becomes the meta-sentence 'Files and symbols for \"<prompt>\" are confirmed during refine authoring ...', which is published to the tracker. Similar templated text appears in outOfScope, humanOwnedDecisions, invariants, and negativeScenarios (sdw_router.cjs:489-495). These are not normative criteria, so this is informational only.",
+      "suggestedFix": "- : [`Files and symbols for \"${anchor}\" are confirmed during refine authoring (validate with skills/sdw-spec/scripts/validate_spec.cjs).`],\n+ : [],\n(confirm the authoring validator accepts an empty files list first; otherwise keep the placeholder and accept it as info).",
+      "otherLocations": ["skills/sdw-router/scripts/sdw_router.cjs:489", "skills/sdw-router/scripts/sdw_router.cjs:492"],
+      "severity": "info"
+    }
+  ],
+  "summary": "Round 2 verification: CR-001 (ADO single-token --description) is fixed in createWorkItem and covered by tests. CR-002 (bare-title invented criterion) is fixed on the createRemoteIssue path and probes refuse before the provider call. CR-003 (router content derived from the prompt) is fixed, and six prompt shapes (quotes, backticks, $, multi-line, embedded headings, file paths) all pass authoring validation. The targeted suites (65 tests across sdw_scm_provider, sdw_router_issue_default, sdw_spec_dual_layer_workflows, sdw_spec_issue_roundtrip) pass on Node v22.23.5 with NODE_TEST_CONTEXT unset. One warning remains: CR-004, where a title-only router prompt still publishes the authoring act as its sole criterion. Info findings CR-005 and CR-006 are non-blocking."
+}

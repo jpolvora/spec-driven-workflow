@@ -1,0 +1,22 @@
+{
+  "modifiedFiles": [
+    "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+    "skills/sdw-run/scripts/state_manager.cjs",
+    "tests/sdw_run_status_reconcile.test.cjs",
+    "skills/sdw-run/SKILL.md",
+    "skills/sdw-run/references/orchestrator_protocol.md"
+  ],
+  "findingsFixed": [
+    "CR-001",
+    "CR-002"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --test tests/sdw_run_status_reconcile.test.cjs tests/sdw_ship_pr.test.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --test tests/sdw_run_status_reconcile.test.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; npm test"
+    ]
+  },
+  "summary": "CR-001: sdw-ship-pr catch downgrades run/Step 8 status to failed and state_manager supersedes tagged step failures only when recorded at or before completedAt, with regression tests for the post-completion ship failure and both writer paths; CR-002: sdw-run SKILL.md status contract and orchestrator_protocol.md errors schema/reconcile rule synced. Focused tests pass (reconcile 17/17, combined 95/95); full npm test 1000 pass / 1 fail / 1 skip, sole failure is the stale docs/index.html skills-data island for the edited SKILL.md, regeneration of which is outside this scope fence."
+}

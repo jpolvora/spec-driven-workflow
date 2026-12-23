@@ -1,0 +1,33 @@
+{
+  "taskId": "task-4-impl",
+  "status": "success",
+  "acIds": [],
+  "filesChanged": [
+    "README.md"
+  ],
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "noChangeReason": "",
+  "tests": [
+    {
+      "name": "README stale builtin list grep",
+      "status": "passed",
+      "command": "grep -n \"activeProfile.*selecting\" README.md; grep -E '`default`, `opencode`, or `antigravity`' README.md (expect no match)",
+      "result": "exit 0 for presence check; line 61 now states default, opencode-cheaper, opencode-max, or antigravity, plus custom profiles such as opencode-power; stale-list grep found no match (no stale builtin list in README)."
+    },
+    {
+      "name": "tests/sdw_llm_profiles.test.cjs",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node --test tests/sdw_llm_profiles.test.cjs",
+      "result": "exit 0; 32 tests: 32 pass, 0 fail on Node v22.23.5."
+    },
+    {
+      "name": "memo status (sdw-memory)",
+      "status": "skipped",
+      "command": "command -v memo && timeout 15 memo status",
+      "result": "skipped: memo CLI not on PATH in this worker shell (command -v memo exited 1); relied on dispatch prompt project context; no local memory file written."
+    }
+  ],
+  "summary": "Updated README.md line 61 profile list from the stale `default`, `opencode`, or `antigravity` triple to `default`, `opencode-cheaper`, `opencode-max`, or `antigravity`, plus custom profiles such as `opencode-power`, mirroring FEATURES.md line 23 wording already landed in prior tasks. Invariants considered: no `opencode` builtin is reintroduced; custom profiles remain user data (custom profiles.opencode and activeProfile=opencode in .sdw/config.json untouched, no config/code change); docs-only change, so no inference/mapping/parsing logic changed and a differential corpus check is not applicable (stale-list grep diff count 0 in README after edit). Sibling writers checked by grep: BUILTIN_PROFILES in skills/sdw-config/scripts/llm_config.cjs, DEFAULT_SCHEMA/schema copies and sdw-config SKILL.md/config_spec.md/llm_config_migration.md, FEATURES.md, GLOSSARY.md, and docs/index.html visible copy, all already stating the new builtin set; remaining stale-triple mentions are historical records (CHANGELOG.md, spec 00200, constitution registry) outside this write fence."
+}

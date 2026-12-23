@@ -1,0 +1,40 @@
+{
+  "passed": false,
+  "blockingCount": 1,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "checkout-absolute-path-survives-normalization",
+      "file": "skills/sdw-run/scripts/implementation_runner.cjs",
+      "line": 39,
+      "evidence": "normalizePromptPaths strips only `${root}/` (trailing slash). In absolutePaths mode the same file embeds bare roots with no trailing slash: `--root \"<root>\"` (line 281) and workingDirDisplay = normalizePath(root) (line 87). These survive normalization, so an absolutePaths-mode prompt hash would still be machine-dependent. No current pin hashes such a prompt, so the gap is latent, not failing.",
+      "suggestedFix": "for (const root of [...roots].sort((a, b) => b.length - a.length)) {\n  normalizedText = normalizedText.split(`${root}/`).join('');\n}\nfor (const root of [...roots].sort((a, b) => b.length - a.length)) {\n  normalizedText = normalizedText.split(root).join('<checkoutRoot>');\n}\n// then recompute the four golden pins over the new normalization",
+      "otherLocations": [
+        "skills/sdw-run/scripts/implementation_runner.cjs:87",
+        "skills/sdw-run/scripts/implementation_runner.cjs:281"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "null-checkoutRoot-silently-accepted",
+      "file": "skills/sdw-run/scripts/implementation_runner.cjs",
+      "line": 25,
+      "evidence": "Guard is `checkoutRoot !== undefined && typeof checkoutRoot !== 'string'`; normalizePromptPaths(text, null) passes the guard and addRoot silently ignores null, so null is treated as absent instead of rejected like 42 is.",
+      "suggestedFix": "- if (checkoutRoot !== undefined && typeof checkoutRoot !== 'string') {\n+ if (checkoutRoot != null && typeof checkoutRoot !== 'string') {",
+      "otherLocations": [],
+      "severity": "info"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "audit-regex-quote-style-evasion",
+      "file": "tests/sdw_run_prompt_templates.test.cjs",
+      "line": 278,
+      "evidence": "pinPattern matches only single-quoted 64-hex literals ('([0-9a-f]{64})'). A future pin written with double quotes would evade the AC3 audit while passing it vacuously.",
+      "suggestedFix": "- /assert\\.(?:equal|strictEqual|deepStrictEqual)\\(\\s*sha256\\((.*?)\\)\\s*,\\s*'([0-9a-f]{64})'\\s*\\)/g;\n+ /assert\\.(?:equal|strictEqual|deepStrictEqual)\\(\\s*sha256\\((.*?)\\)\\s*,\\s*['\"]([0-9a-f]{64})['\"]\\s*\\)/g;",
+      "otherLocations": [],
+      "severity": "info"
+    }
+  ],
+  "summary": "Spec 00130 delivery is sound for its stated matrix: shared normalizePromptPaths convention, all 5 suite pins hash through it, two-roots parity test passes, focused file 11/11 green. One blocking warning: bare checkout roots (absolutePaths --root flag, workingDirDisplay) survive the trailing-slash-only strip, leaving a latent machine-dependent hash in the exact defect class under fix. Two non-blocking infos: null checkoutRoot silently accepted; AC3 audit regex evadable via double-quoted pins."
+}

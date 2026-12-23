@@ -1,0 +1,6 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "findings": [],
+  "summary": "Clean review: all 6 acceptance criteria satisfied. Full npm test suite passes on Node 22 (2429 tests, 2428 pass, 1 skip, 0 fail). Mode-aware prompt rendering is deterministic per mode; subagent prompts carry no runnable task finish command and name the parent/host as submitter; command-mode prompts name the CLI as submitter and retain internal consistency between Report Contract and terminal submission section. Host-submitted task finish accepts and checkpoints exactly once. No correctness, safety, or maintainability defects found."
+}

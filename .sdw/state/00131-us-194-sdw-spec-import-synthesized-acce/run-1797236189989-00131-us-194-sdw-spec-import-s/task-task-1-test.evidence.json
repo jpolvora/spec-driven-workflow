@@ -1,0 +1,44 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4"],
+  "filesChanged": [
+    "tests/sdw_spec_prepare_authoring_split.test.cjs",
+    "tests/sdw_spec.test.cjs",
+    "tests/sdw_invariants_brief_quality.test.cjs",
+    "tests/sdw_fixer_reaudit_retro_hints.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "Syntax check of new and updated test files",
+      "status": "passed",
+      "command": "node --check tests/sdw_spec_prepare_authoring_split.test.cjs && node --check tests/sdw_spec.test.cjs && node --check tests/sdw_invariants_brief_quality.test.cjs && node --check tests/sdw_fixer_reaudit_retro_hints.test.cjs",
+      "result": "exit 0; all four test files parse"
+    },
+    {
+      "name": "TDD red: 00131 prepare/authoring split acceptance tests",
+      "status": "failed",
+      "command": "node --test tests/sdw_spec_prepare_authoring_split.test.cjs",
+      "result": "exit 1; 10 failed, 1 passed. Failing as intended against current synthesis code: AC1 sketch preservation (import, new, determinism, synthesizeCanonicalSpec), AC2 refine dispatch documentation, AC3 FAIL-before-authoring/PASS-after-validation gate, AC4 verbatim fallback with no fabricated criteria, CLI new/import surfaces. Input-rejection case passes (existing behavior)."
+    },
+    {
+      "name": "TDD red: updated existing import/authoring split assertions",
+      "status": "failed",
+      "command": "node --test tests/sdw_spec.test.cjs tests/sdw_invariants_brief_quality.test.cjs tests/sdw_fixer_reaudit_retro_hints.test.cjs",
+      "result": "exit 1; 41 passed, 5 failed. Failures are exactly the assertions updated for the split: sdw_spec AC11/AC12 new, sdw_spec AC13 import, sdw_spec update --force validation, sdw_invariants_brief_quality import scaffold, sdw_fixer_reaudit_retro_hints import scaffold."
+    },
+    {
+      "name": "Full suite (pre-implementation baseline)",
+      "status": "failed",
+      "command": "npm test",
+      "result": "exit 1; 1442 tests, 1426 passed, 15 failed, 1 skipped. All 15 failures are the 10 new red 00131 tests plus the 5 updated split assertions; no unrelated failures."
+    },
+    {
+      "name": "Memo recall for sdw-spec import guidance",
+      "status": "skipped",
+      "command": "memo search \"sdw-spec import acceptance criteria authoring\"",
+      "result": "exit 0; one active trap retrieved (sdw-spec-import-duplicate-ac-section) and reviewed; no test executed by this step"
+    }
+  ],
+  "summary": "Added tests/sdw_spec_prepare_authoring_split.test.cjs asserting AC1-AC4 of spec 00131 (verbatim Acceptance sketch, refine-model authoring dispatch, authoring-validation gate before registry PASS, verbatim fallback with no fabricated criteria) and updated the three existing test files whose import/new assertions encoded the old synthesized-AC behavior. Tests are red by design until the implementation task lands."
+}

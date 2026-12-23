@@ -1,0 +1,33 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": ["AC1"],
+  "filesChanged": ["AGENTS.md"],
+  "tests": [
+    {
+      "name": "host agents website sync (red, before edit)",
+      "status": "failed",
+      "command": "node --test tests/sdw_host_agents_website_sync.test.cjs",
+      "result": "exit 1; 1 pass, 4 fail (section 7/8 missing docs/index.html and node scripts/build-site.cjs) as expected before implementation"
+    },
+    {
+      "name": "host agents website sync (focused, after edit)",
+      "status": "passed",
+      "command": "node --test tests/sdw_host_agents_website_sync.test.cjs",
+      "result": "exit 0; 5 pass, 0 fail"
+    },
+    {
+      "name": "sdw-rules AGENTS.md layering check",
+      "status": "passed",
+      "command": "node --test tests/sdw_rules.test.cjs",
+      "result": "exit 0; 14 pass, 0 fail"
+    },
+    {
+      "name": "full suite (once before reporting)",
+      "status": "passed",
+      "command": "npm test",
+      "result": "exit 0; 1173 pass, 0 fail, 1 skipped (1174 tests)"
+    }
+  ],
+  "summary": "HOST-ONLY edit to AGENTS.md: section 7 gains a website sync bullet and section 8 gains a matching PR checklist step, each naming docs/index.html, the exact command node scripts/build-site.cjs, regenerating (never hand-editing) the skills-data island, and running the site tests (tests/sdw_site.test.cjs, tests/sdw_site_interactions.test.cjs); existing README/FEATURES/GLOSSARY/directory-structure mandates preserved. Invariants considered: section-local presence in both sections 7 and 8, exact regeneration command string, real producer scripts/build-site.cjs and real site tests. Sibling writers/consumers checked: scripts/build-site.cjs (producer), docs/index.html island (consumer), .github/workflows/deploy-site.yml (also runs node scripts/build-site.cjs at deploy), tests/sdw_site.test.cjs and tests/sdw_site_interactions.test.cjs (island consumers), tests/sdw_rules.test.cjs (AGENTS.md layering), and skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs discoverPrepareObligations (heading-gated; no new heading added, so no new prepare obligation). No files under skills/ modified. Differential/corpus check not applicable: docs-only change, no inference/mapping/parsing/classification logic altered (diff count 0)."
+}

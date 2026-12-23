@@ -1,0 +1,55 @@
+{
+  "taskId": "task-3-test",
+  "status": "success",
+  "acIds": [
+    "AC11",
+    "AC12",
+    "AC13",
+    "AC14",
+    "AC15"
+  ],
+  "filesChanged": [
+    "tests/sdw_harness_adapters.test.cjs",
+    "tests/sdw_config_models.test.cjs"
+  ],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "00133 AC5 antigravity diagnostics (updated for 00199 flags)",
+      "status": "passed",
+      "command": "node --test --test-name-pattern=\"00133 AC5: antigravity\" tests/sdw_harness_adapters.test.cjs",
+      "result": "exit 0: 1/1 passed"
+    },
+    {
+      "name": "00199 AC13 non-Antigravity adapters preserve shapes and confirmation modalities",
+      "status": "passed",
+      "command": "node --test --test-name-pattern=\"00199 AC13\" tests/sdw_harness_adapters.test.cjs",
+      "result": "exit 0: 1/1 passed"
+    },
+    {
+      "name": "00199 AC15 orchestrator_protocol.md documentation (TDD red)",
+      "status": "failed",
+      "command": "node --test --test-name-pattern=\"00199 AC15\" tests/sdw_harness_adapters.test.cjs",
+      "result": "exit 1: fails as intended because orchestrator_protocol.md has not yet been updated with ANTIGRAVITY_CONVERSATION_ID and new agy -p flags"
+    },
+    {
+      "name": "00199 AC11 agy models catalog precedence under antigravity (TDD red)",
+      "status": "failed",
+      "command": "node --test --test-name-pattern=\"00199 AC11\" tests/sdw_config_models.test.cjs",
+      "result": "exit 1: fails as intended because resolveModelCatalog does not yet query agy models"
+    },
+    {
+      "name": "00199 AC12 --models and availableModels precedence",
+      "status": "passed",
+      "command": "node --test --test-name-pattern=\"00199 AC12\" tests/sdw_config_models.test.cjs",
+      "result": "exit 0: 1/1 passed"
+    },
+    {
+      "name": "00199 AC14 llm_config_migration.md Profiles A/B/C documentation (TDD red)",
+      "status": "failed",
+      "command": "node --test --test-name-pattern=\"00199 AC14\" tests/sdw_config_models.test.cjs",
+      "result": "exit 1: fails as intended because llm_config_migration.md has not yet been updated with Profiles A, B, and C"
+    }
+  ],
+  "summary": "Authored TDD-red tests for 00199 AC11-AC15 in tests/sdw_harness_adapters.test.cjs and tests/sdw_config_models.test.cjs, and updated the superseded 00133 AC5 antigravity assertion to expect --disable-slash-commands --mode accept-edits --effort low. Left tests/sdw_effort_xhigh_max_default.test.cjs untouched (outside write set) for the host to handle."
+}

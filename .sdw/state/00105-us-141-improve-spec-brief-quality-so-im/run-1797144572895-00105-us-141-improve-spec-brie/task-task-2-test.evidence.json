@@ -1,0 +1,21 @@
+{
+  "taskId": "task-2-test",
+  "status": "success",
+  "acIds": ["AC4", "AC5", "AC6"],
+  "filesChanged": ["tests/sdw_fixer_reaudit_retro_hints.test.cjs"],
+  "tests": [
+    {
+      "name": "AC4-AC6 focused TDD red run (new test file)",
+      "status": "failed",
+      "command": "node --test tests/sdw_fixer_reaudit_retro_hints.test.cjs",
+      "result": "exit 1: 12 tests, 1 pass (AC5 hint-free candidate exact-fallback guard), 11 fail. Every failure names the missing AC4/AC5/AC6 production behavior (fixer re-audit wording, regression-test-per-finding requirement, summary re-check statement, retro hint fields in contract/validator/import lift, and matching docs in spec_standard.md, orchestrator_protocol.md, sdw-run/sdw-spec/sdw-retro SKILL.md, FEATURES.md); no fixture crashes."
+    },
+    {
+      "name": "Full suite once before reporting",
+      "status": "failed",
+      "command": "npm test",
+      "result": "exit 1: 1070 tests, 1058 pass, 11 fail (exactly the 11 intended TDD reds in the new file), 1 skipped. No collateral regressions outside the new test file."
+    }
+  ],
+  "summary": "Added tests/sdw_fixer_reaudit_retro_hints.test.cjs strictly asserting AC4 (fixer brief post-fix producer/consumer re-audit scoped to the fix delta, regression test per finding, evidence summary naming re-checked neighboring writers/consumers), AC5 (retro candidate contract/validator carry optional invariantsTouched/knownConsumers exactly, malformed hints rejected with exact zero-accepted fallback, hint-free candidates still accepted, sdw-spec import lifts hints verbatim into the Invariants & Edge Cases section with authoring validation passing), and AC6 (consistent docs in spec_standard.md, orchestrator_protocol.md, sdw-run/sdw-spec/sdw-retro SKILL.md, and FEATURES.md). All 11 feature assertions are red pending task-2-impl; no production code modified."
+}

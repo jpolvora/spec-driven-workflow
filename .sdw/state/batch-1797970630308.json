@@ -1,0 +1,364 @@
+{
+  "batchId": "batch-1797970630308",
+  "createdAt": "2026-12-22T20:17:10.309Z",
+  "startedAt": "2026-12-22T20:17:10.309Z",
+  "endedAt": "2026-12-23T01:42:48.766Z",
+  "updatedAt": "2026-12-23T01:42:48.766Z",
+  "status": "completed",
+  "policy": {
+    "continueOnError": false,
+    "syncIndex": true,
+    "autoMerge": true,
+    "turboBatch": "off",
+    "turboBatchPresent": true,
+    "turboCli": false,
+    "acLimit": 20,
+    "targetFileLimit": 12
+  },
+  "total": 3,
+  "currentIndex": 2,
+  "queue": [
+    {
+      "index": 0,
+      "spec": ".sdw/specs/00202-us-327-fix-sdw-run-dag-planner-extracts.md",
+      "slug": "00202-us-327-fix-sdw-run-dag-planner-extracts",
+      "status": "completed",
+      "skipReason": null,
+      "runId": "run-1797970630352-00202-us-327-fix-sdw-run-dag-p",
+      "deliveryCommit": "3fd05193b57cf6534bfe500bb4fad0f61a57ca8d",
+      "branch": "feature/00202-us-327-fix-sdw-run-dag-planner-extracts",
+      "durationMs": 15230,
+      "startedAt": "2026-12-22T20:17:10.352Z",
+      "endedAt": "2026-12-22T20:17:35.061Z",
+      "error": null,
+      "modeDecision": {
+        "mode": "full",
+        "basis": "config-off",
+        "forced": false,
+        "acCount": 6,
+        "targetFileCount": 12,
+        "acLimit": 20,
+        "targetFileLimit": 12
+      },
+      "harnessDigest": "eab1dd0777e3918d5b055d9e913f1c645c6f1aa2344990ed70229d767ecb416f",
+      "harnessHead": "a0b5c30f0359ffb3461f68ec9d10fb19dbbeaa19",
+      "pullRequest": {
+        "number": 328,
+        "url": "https://github.com/jpolvora/spec-driven-workflow/pull/328",
+        "head": "feature/00202-us-327-fix-sdw-run-dag-planner-extracts",
+        "base": "develop",
+        "reused": false,
+        "dryRun": false,
+        "state": "MERGED",
+        "merged": true,
+        "mergedAt": "2026-12-23T00:19:34Z"
+      },
+      "prNumber": 328,
+      "pullRequestNumber": 328,
+      "merge": {
+        "requested": true,
+        "attempted": true,
+        "ok": true,
+        "reason": null,
+        "settled": true,
+        "result": {
+          "merged": true,
+          "dryRun": false,
+          "prNumber": 328,
+          "method": "merge",
+          "auto": true
+        },
+        "status": "merged",
+        "durationMs": 6837,
+        "branchCleanup": {
+          "enabled": true,
+          "remoteDeleted": true,
+          "localDeleted": false,
+          "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00202-us-327-fix-sdw-run-dag-planner-extracts\nerror: branch 'feature/00202-us-327-fix-sdw-run-dag-planner-extracts' not found\n"
+        }
+      },
+      "reviewConvergence": {
+        "enabled": true,
+        "converged": true,
+        "rounds": 2,
+        "resolvedThreads": 0,
+        "activeThreads": 0,
+        "pendingThreads": [],
+        "failingChecks": [],
+        "checksStart": {
+          "detected": true,
+          "waitedMs": 6386,
+          "polls": 2
+        },
+        "issuesFixed": [],
+        "preemptions": 0,
+        "supersededChecks": []
+      },
+      "branchingSync": {
+        "status": "synced",
+        "reason": null,
+        "integrationBranch": "develop",
+        "workBranch": "develop",
+        "at": "2026-12-23T00:19:37.317Z"
+      },
+      "prState": "MERGED",
+      "pullRequestState": "MERGED",
+      "observedPrState": "MERGED",
+      "merged": true,
+      "prMerged": true,
+      "retroFollowUp": {
+        "status": "skipped"
+      },
+      "workBranchSync": {
+        "status": "synced",
+        "workBranch": "develop",
+        "integrationBranch": "develop",
+        "sha": "03c892a079f823a927233e775632f6d4f669a300",
+        "target": "03c892a079f823a927233e775632f6d4f669a300"
+      },
+      "syncedWorkBranchTip": "03c892a079f823a927233e775632f6d4f669a300",
+      "issueClosure": {
+        "status": "already_closed",
+        "issueId": "327",
+        "provider": "github",
+        "prNumber": 328,
+        "reason": null
+      },
+      "blockingReason": null
+    },
+    {
+      "index": 1,
+      "spec": ".sdw/specs/00203-us-322-bin-review-dry-run-cjs-sync-loca.md",
+      "slug": "00203-us-322-bin-review-dry-run-cjs-sync-loca",
+      "status": "completed",
+      "skipReason": null,
+      "runId": "run-1797985187253-00203-us-322-bin-review-dry-ru",
+      "deliveryCommit": "2e8155596a58f0b716573517319a9fa1acf51331",
+      "branch": "feature/00203-us-322-bin-review-dry-run-cjs-sync-loca",
+      "durationMs": 29050,
+      "startedAt": "2026-12-23T00:19:47.252Z",
+      "endedAt": "2026-12-23T01:05:16.396Z",
+      "error": null,
+      "modeDecision": {
+        "mode": "full",
+        "basis": "config-off",
+        "forced": false,
+        "acCount": 8,
+        "targetFileCount": 6,
+        "acLimit": 20,
+        "targetFileLimit": 12
+      },
+      "harnessDigest": "6333166570ac323eea323f4ba9c1b73fc42e68fef5f8560b1483f1c140bf810b",
+      "harnessHead": "03c892a079f823a927233e775632f6d4f669a300",
+      "harnessReload": {
+        "previousSlug": "00202-us-327-fix-sdw-run-dag-planner-extracts",
+        "changedFiles": [
+          "skills/sdw-run/scripts/dag_planner.cjs",
+          "skills/sdw-run/scripts/sdw_run.cjs",
+          "skills/sdw-run/scripts/spec_grilling.cjs"
+        ],
+        "atHead": "03c892a079f823a927233e775632f6d4f669a300"
+      },
+      "pullRequest": {
+        "number": 329,
+        "url": "https://github.com/jpolvora/spec-driven-workflow/pull/329",
+        "head": "feature/00203-us-322-bin-review-dry-run-cjs-sync-loca",
+        "base": "develop",
+        "reused": false,
+        "dryRun": false,
+        "state": "MERGED",
+        "merged": true,
+        "mergedAt": "2026-12-23T01:05:03Z"
+      },
+      "prNumber": 329,
+      "pullRequestNumber": 329,
+      "merge": {
+        "requested": true,
+        "attempted": true,
+        "ok": true,
+        "reason": null,
+        "settled": true,
+        "result": {
+          "merged": true,
+          "dryRun": false,
+          "prNumber": 329,
+          "method": "merge",
+          "auto": true
+        },
+        "status": "merged",
+        "durationMs": 6345,
+        "branchCleanup": {
+          "enabled": true,
+          "remoteDeleted": true,
+          "localDeleted": false,
+          "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00203-us-322-bin-review-dry-run-cjs-sync-loca\nerror: branch 'feature/00203-us-322-bin-review-dry-run-cjs-sync-loca' not found\n"
+        }
+      },
+      "reviewConvergence": {
+        "enabled": true,
+        "converged": true,
+        "rounds": 2,
+        "resolvedThreads": 0,
+        "activeThreads": 0,
+        "pendingThreads": [],
+        "failingChecks": [],
+        "checksStart": {
+          "detected": true,
+          "waitedMs": 6370,
+          "polls": 2
+        },
+        "issuesFixed": [],
+        "preemptions": 0,
+        "supersededChecks": []
+      },
+      "branchingSync": {
+        "status": "synced",
+        "reason": null,
+        "integrationBranch": "develop",
+        "workBranch": "develop",
+        "at": "2026-12-23T01:05:07.046Z"
+      },
+      "prState": "MERGED",
+      "pullRequestState": "MERGED",
+      "observedPrState": "MERGED",
+      "merged": true,
+      "prMerged": true,
+      "retroFollowUp": {
+        "status": "skipped"
+      },
+      "workBranchSync": {
+        "status": "synced",
+        "workBranch": "develop",
+        "integrationBranch": "develop",
+        "sha": "c2895b1672f6532fb6e735c77924c83fc2cc9993",
+        "target": "c2895b1672f6532fb6e735c77924c83fc2cc9993"
+      },
+      "syncedWorkBranchTip": "c2895b1672f6532fb6e735c77924c83fc2cc9993",
+      "issueClosure": {
+        "status": "already_closed",
+        "issueId": "322",
+        "provider": "github",
+        "prNumber": 329,
+        "reason": null
+      },
+      "blockingReason": null
+    },
+    {
+      "index": 2,
+      "spec": ".sdw/specs/00201-opencode-cheaper-and-opencode-max-llm-profiles.md",
+      "slug": "00201-opencode-cheaper-and-opencode-max-llm-profiles",
+      "status": "completed",
+      "skipReason": null,
+      "runId": "run-1797987916841-00201-opencode-cheaper-and-ope",
+      "deliveryCommit": "b13a1f6f745e0f7f4ebb69ef4e27ddcbd5e4951f",
+      "branch": "feature/00201-opencode-cheaper-and-opencode-max-llm-profiles",
+      "durationMs": 24276,
+      "startedAt": "2026-12-23T01:05:16.841Z",
+      "endedAt": "2026-12-23T01:42:48.325Z",
+      "error": null,
+      "modeDecision": {
+        "mode": "full",
+        "basis": "config-off",
+        "forced": false,
+        "acCount": 10,
+        "targetFileCount": 14,
+        "acLimit": 20,
+        "targetFileLimit": 12
+      },
+      "harnessDigest": "9fe8f824e5cdd72b938a0f190f6b661573893d5339ec63ca71b79877d3afa0db",
+      "harnessHead": "c2895b1672f6532fb6e735c77924c83fc2cc9993",
+      "harnessReload": {
+        "previousSlug": "00203-us-322-bin-review-dry-run-cjs-sync-loca",
+        "changedFiles": [
+          "AGENTS.md",
+          "skills/sdw-run/scripts/dag_planner.cjs",
+          "skills/sdw-run/scripts/sdw_run.cjs"
+        ],
+        "atHead": "c2895b1672f6532fb6e735c77924c83fc2cc9993"
+      },
+      "pullRequest": {
+        "number": 330,
+        "url": "https://github.com/jpolvora/spec-driven-workflow/pull/330",
+        "head": "feature/00201-opencode-cheaper-and-opencode-max-llm-profiles",
+        "base": "develop",
+        "reused": false,
+        "dryRun": false,
+        "state": "MERGED",
+        "merged": true,
+        "mergedAt": "2026-12-23T01:42:37Z"
+      },
+      "prNumber": 330,
+      "pullRequestNumber": 330,
+      "merge": {
+        "requested": true,
+        "attempted": true,
+        "ok": true,
+        "reason": null,
+        "settled": true,
+        "result": {
+          "merged": true,
+          "dryRun": false,
+          "prNumber": 330,
+          "method": "merge",
+          "auto": true
+        },
+        "status": "merged",
+        "durationMs": 6120,
+        "branchCleanup": {
+          "enabled": true,
+          "remoteDeleted": true,
+          "localDeleted": false,
+          "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00201-opencode-cheaper-and-opencode-max-llm-profiles\nerror: branch 'feature/00201-opencode-cheaper-and-opencode-max-llm-profiles' not found\n"
+        }
+      },
+      "reviewConvergence": {
+        "enabled": true,
+        "converged": true,
+        "rounds": 2,
+        "resolvedThreads": 0,
+        "activeThreads": 0,
+        "pendingThreads": [],
+        "failingChecks": [],
+        "checksStart": {
+          "detected": true,
+          "waitedMs": 6261,
+          "polls": 2
+        },
+        "issuesFixed": [],
+        "preemptions": 0,
+        "supersededChecks": []
+      },
+      "branchingSync": {
+        "status": "synced",
+        "reason": null,
+        "integrationBranch": "develop",
+        "workBranch": "develop",
+        "at": "2026-12-23T01:42:40.185Z"
+      },
+      "prState": "MERGED",
+      "pullRequestState": "MERGED",
+      "observedPrState": "MERGED",
+      "merged": true,
+      "prMerged": true,
+      "retroFollowUp": {
+        "status": "skipped"
+      },
+      "workBranchSync": {
+        "status": "synced",
+        "workBranch": "develop",
+        "integrationBranch": "develop",
+        "sha": "296a6ad42e6180531952b87d0a66cda5cb3985f7",
+        "target": "296a6ad42e6180531952b87d0a66cda5cb3985f7"
+      },
+      "syncedWorkBranchTip": "296a6ad42e6180531952b87d0a66cda5cb3985f7",
+      "issueClosure": {
+        "status": "skipped",
+        "issueId": null,
+        "provider": null,
+        "prNumber": 330,
+        "reason": "specification has no tracker-backed source issue"
+      },
+      "blockingReason": null
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+{
+  "passed": false,
+  "blockingCount": 3,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "missing-production-pr-observation",
+      "file": "skills/sdw-batch/scripts/batch_queue.cjs",
+      "line": 580,
+      "evidence": "observePullRequest only returns a live observation when the caller injects one of the _observe*/_isPullRequestMerged/provider aliases on options (lines 580-633); the CLI passes only parsed flags (skills/sdw-batch/scripts/sdw_batch.cjs:80-82), so `sdw-batch resume` has no observer. reconcileAwaitingMerge then falls back to the recorded pullRequest, but sdw-ship-pr writes it as {number,url,head,base,reused,dryRun} with no state/merged (skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1394-1401), and recordPullRequest only derives prState/prMerged from those missing fields (batch_queue.cjs:551-561). Result: `merged` is always false, so an awaiting_merge item can never clear after the operator, CI, or the merge queue merges the pull request. Reproduced with a real-shaped run state (PR #122, merge.ok=false, branchingSync skipped) and a paused manifest: resume exits 1 and keeps awaiting_merge with prState undefined on every attempt; the only escape is --no-auto-merge. The same gap means a run whose merge actually succeeded still pauses (isMergedPr cannot see it), and AC7 'observed state' renders as `PR #122` with no state. AC2 ('reconcile against the observed pull-request state') and AC7 are unmet in production; only the injected test seam exercises the clearing path.",
+      "suggestedFix": "Query the configured SCM provider when no seam is injected:\n- const observed = observePullRequest(options, item, state);\n+ const number = prNumberOf(item) ?? prNumberOf(state);\n+ const observed = observePullRequest(options, item, state)\n+   || readScmPullRequestState(config, number); // spawnSync gh/az pr view <n> --json state,mergedAt\nand record the observed state on the item so prState/prMerged render in summary/status. Keep the recorded run-state fallback for offline or non-git workspaces.",
+      "otherLocations": [
+        "skills/sdw-batch/scripts/batch_queue.cjs:774",
+        "skills/sdw-batch/scripts/sdw_batch.cjs:80",
+        "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1394",
+        "skills/sdw-batch/references/batch_protocol.md:24"
+      ],
+      "severity": "critical"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "dead-speculative-observer-seam",
+      "file": "skills/sdw-batch/scripts/batch_queue.cjs",
+      "line": 604,
+      "evidence": "The provider branch calls isPullRequestMerged(context) without awaiting it; the real SCM providers implement it as async (skills/sdw-spec/scripts/providers/base.cjs:57, providers/github.cjs:395), so normalizeObserved receives a Promise, treats it as a plain observation object (line 573), and recordPullRequest on a Promise is a no-op. A genuine provider therefore reports merged=false. The same function exposes 7 function aliases (_observePullRequest, _observePrState, _getPullRequestState, _pullRequestStateProvider, _prStateProvider, observePullRequest, getPullRequestState) plus 4 provider aliases (_scmProvider, _provider, scmProvider, provider) that no repository code calls or documents; the new test injects all of them (tests/sdw_batch_awaiting_merge.test.cjs:1143-1151), normalizing a speculative API instead of pinning one contract. This violates the strict-YAGNI/simplicity rule and, together with CR-001, hides that no observation happens in production.",
+      "suggestedFix": "Keep one seam, for example `options.observePullRequest(context)` used by tests, and one production reader (synchronous gh/az query, or await the provider method if reconcileAwaitingMerge becomes async). Delete the unused aliases and the matching alias block in the test.",
+      "otherLocations": [
+        "skills/sdw-batch/scripts/batch_queue.cjs:616",
+        "skills/sdw-batch/scripts/batch_queue.cjs:565",
+        "tests/sdw_batch_awaiting_merge.test.cjs:1143"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "documentation-sync",
+      "file": "FEATURES.md",
+      "line": 298,
+      "evidence": "Spec 00095 is marked implemented and its registry row is `completed`, but FEATURES.md still lists '00095 - Batch Awaits Merge' under 'pending in the registry' (line 298), section 16 still describes the batch as deciding on run exit code only and has no awaiting_merge behavior (lines 256-260), and the trailing '64 specifications are completed' count (line 300) is stale. Spec 00095 Notes list FEATURES.md sync where it describes batch completion, and AGENTS.md section 7 requires keeping FEATURES.md in sync when features change.",
+      "suggestedFix": "- **00095 - Batch Awaits Merge:** ...\n+ (remove the roadmap line)\nAdd to section 16: '**Awaiting Merge:** with automation.autoMerge, exit 0 with an open pull request records awaiting_merge and pauses; resume reconciles the observed pull request state, fast-forwards the work branch, then delegates the next spec.' Refresh the completed count.",
+      "otherLocations": [
+        "FEATURES.md:256",
+        "FEATURES.md:300"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-004",
+      "defectClass": "dead-code",
+      "file": "skills/sdw-batch/scripts/batch_queue.cjs",
+      "line": 652,
+      "evidence": "blockingReasons contains an empty `else if (source.converged === false && ...)` branch whose body is only a comment, and reconcileAwaitingMerge destructures `config` (line 774) without using it. Both are dead weight in the new code path.",
+      "suggestedFix": "Remove the empty converged branch and drop the unused `config` parameter from reconcileAwaitingMerge (or use it for CR-001's SCM query).",
+      "otherLocations": [
+        "skills/sdw-batch/scripts/batch_queue.cjs:774"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-005",
+      "defectClass": "test-fidelity",
+      "file": "tests/sdw_batch_awaiting_merge.test.cjs",
+      "line": 1143,
+      "evidence": "AC2's resume tests verify clearing only through the injected observer aliases, so they stay green while the production CLI has no observation path (CR-001). AC3 also accepts three alternatives (git sync, PR sha present in invoke args, or sha anywhere in the manifest JSON; lines 1445-1449), and AC2 accepts the undocumented status 'merged' (line 1333). The suite therefore does not pin the documented contract.",
+      "suggestedFix": "Drive the resume tests through a stubbed SCM CLI on PATH (the pattern used elsewhere in this repo) so resume observes a real provider command, and tighten the AC3 assertion to the git work-branch tip and the AC2 assertion to `completed`.",
+      "otherLocations": [
+        "tests/sdw_batch_awaiting_merge.test.cjs:1333",
+        "tests/sdw_batch_awaiting_merge.test.cjs:1445"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Blocking issues: (1) critical, resume has no production pull-request observation, so awaiting_merge can never clear after a real merge (AC2/AC7), verified by reproduction; (2) warning, the multi-alias observer seam is dead code that cannot consume the real async SCM provider; (3) warning, FEATURES.md is not synced with the delivered behavior and still lists 00095 as pending. The new suite passes (16/16) and the full npm test suite passes (899 pass, 1 skipped), so AC8's execution clause holds, but its AC2 coverage relies on the test-only seam. Info: dead converged branch and unused config parameter; test fidelity looseness."
+}

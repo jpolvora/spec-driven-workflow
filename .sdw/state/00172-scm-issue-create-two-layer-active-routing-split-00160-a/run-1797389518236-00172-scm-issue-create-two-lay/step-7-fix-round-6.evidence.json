@@ -1,0 +1,23 @@
+{
+  "runId": "run-1797389518236-00172-scm-issue-create-two-lay",
+  "iteration": 6,
+  "modifiedFiles": [
+    "skills/sdw-router/scripts/sdw_router.cjs",
+    "tests/sdw_router_issue_default.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-R6-001",
+    "CR-R6-002",
+    "CR-R6-003"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --check skills/sdw-router/scripts/sdw_router.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_router_issue_default.test.cjs (20/20 passed)",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_router_issue_default.test.cjs tests/sdw_router.test.cjs tests/sdw_spec_prepare_authoring_split.test.cjs tests/sdw_spec.test.cjs (70/70 passed)",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node -e \"const r=require('./skills/sdw-router/scripts/sdw_router.cjs');const c=[['Create an issue: there are no users who must be notified','The system shall ensure there are no users who must be notified.'],['Create an issue: whoever approves must sign the record','The system shall ensure whoever approves must sign the record.'],['Create an issue: whatever it is must be logged','The system shall ensure whatever it is must be logged.'],['Create an issue: if there are errors then log them','If there are errors, then the system shall log them.'],['Create an issue: if there are errors, then the system must log them','If there are errors, then the system shall log them.']];for(const [p,e] of c){const a=r.remoteIssueInputFromPrompt(p,'Probe').acceptanceCriteria;if(JSON.stringify(a)!==JSON.stringify([e]))throw new Error(p+' => '+JSON.stringify(a));}console.log('probe 5/5 pass');\" (5/5 passed)"
+    ]
+  },
+  "summary": "Fixed CR-R6-001 by treating existential clauses with that/which/who/whom/whose relatives plus a modal as whole-clause ensure-form so content, negation, and modality are preserved; fixed CR-R6-002 by routing whoever/whomever/whosever/whichever/whatever/whenever/wherever-led clauses (bare and conditional responses) to whole-clause ensure-form while keeping bare wh define-form; fixed CR-R6-003 by accepting optional comma and optional then in conditionals, consuming then, normalizing imperative then-clauses to shall-form, and lowercasing the response after the comma so no mid-sentence 'The' is emitted. Re-audited ensureEarsSubject, ensureModalLessCriterion, requiresEnsureVerbatim, hasExistentialRelativeModal, conditional response handling, toEarsCriterion, and the remoteIssueInputFromPrompt/extractRequestClauses/stripAuthoringDirective writers and consumers; shapes considered were that/which/who/whom/whose existential relatives with and without negation and shall/must modals, all wh-ever subjects including the where+ver spelling, if/then with comma, without comma, with modal, imperative then-clause, pronoun-led response, and when/then; temporal 'when' and relative-adverb 'where' were deliberately excluded from the existential relative-pronoun list to keep 'there must be X when Y' behavior unchanged."
+}

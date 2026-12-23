@@ -1,0 +1,36 @@
+{
+  "passed": false,
+  "blockingCount": 2,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "superseded-direct-ship-error-never-cleared",
+      "file": "skills/sdw-run/scripts/state_manager.cjs",
+      "line": 237,
+      "evidence": "The round-3 supersede discriminator only recognizes errors written by stateManager.recordError, which now tags entries `stepFailure: true` (state_manager.cjs:183). The other producer of Step 8 failures in the repo is sdw-ship-pr, and its failure path appends an untagged entry: `stateData.errors.push({ step: 8, timestamp, error: err.message })` (skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:2111-2115), while its success path overwrites `stateData.steps[8]` with a fresh object (no `error` field) and sets `stateData.status = 'completed'` (sdw_ship_pr.cjs:2034-2052). Reproduced on Node 22.23.5 against this branch: build a state with steps 1-7 completed, append the sdw-ship-pr failure entry `{step: 8, error: '[sdw-ship-pr] pre-PR gate failed: ...'}`, relabel steps[8] to completed with `output.merge.ok = true` and status 'completed' exactly as the sdw-ship-pr success path does, then run `sdwRun.cmdStatus({ root, runId })`. Output is `Status: completed` plus a `Recorded Errors:` section containing `[Step 8] [sdw-ship-pr] pre-PR gate failed: ...`, and the entry is still on disk afterwards. `reconcileCompletedState` cannot clear it because `superseded` is built only from step objects' pinned `error` values (deleted before the filter runs) and `entry.stepFailure` is undefined, so the filter returns true for every unmatching untagged entry (state_manager.cjs:225-238). This is the exact symptom the specification targets ('The first Step 8 gate error remains recorded') for the direct sdw-ship-pr path named in the spec, and it also affects pre-existing consumer state files written before the tag existed. `status` is the only surface that reports recorded errors (sdw_run.cjs:4321-4326), so a delivered run permanently advertises a shipping failure.",
+      "suggestedFix": "# skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:2111 (failure path: it is a step failure)\n           stateData.errors.push({\n             step: 8,\n             timestamp: new Date().toISOString(),\n-            error: err.message\n+            error: err.message,\n+            stepFailure: true\n           });\n\n# skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:2047 (success path: any earlier ship failure is superseded)\n           if (report.merge && report.merge.ok === true) {\n             stateData.status = 'completed';\n+            if (Array.isArray(stateData.errors)) {\n+              stateData.errors = stateData.errors.filter(e => e && (e.warning || e.step !== 8));\n+            }",
+      "otherLocations": [
+        "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:2114",
+        "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:2047",
+        "skills/sdw-run/scripts/sdw_run.cjs:4322"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "status-persist-bumps-updatedat-and-reorders-delivered-runs",
+      "file": "skills/sdw-run/scripts/sdw_run.cjs",
+      "line": 4245,
+      "evidence": "The round-2/round-3 persistence added to cmdStatus restores the state file's mtime so `findLatestRunState` cannot flip (sdw_run.cjs:4248-4254), but it does not restore `updatedAt`: `saveRunState` overwrites it with the current time (state_manager.cjs:165), and `findPriorDeliveryCommit` orders delivered runs by `updatedAt` (sdw_run.cjs:286-288) to pick the `--second-pass` base (`refineBaseCommit` -> `state.baseCommit`, sdw_run.cjs:1281-1288, 1469-1471, used for the judge/review diff at 2134 and 2632). Reproduced on Node 22.23.5: run A completed with deliveryCommit `aaaa111` and updatedAt 2026-01-01 (no retroCommand, exactly what sdw_run.cjs:3219 sets but the direct sdw-ship-pr path never does), run B completed with deliveryCommit `bbbb222` and updatedAt 2026-06-01. Before inspection the prior delivery resolves to `bbbb222`; after a single `sdwRun.cmdStatus({ root, runId: 'run-A-firstpass' })` it resolves to `aaaa111` because A was rewritten with `updatedAt = now` (reconcile adds the missing retroCommand at sdw_run.cjs:4233-4235, so the JSON comparison at 4236 forces a write even for an already-completed run). A later `sdw-run run <spec> --second-pass` therefore bases its judge/review diff on the older delivery commit and scores or reviews already-delivered changes as new work. The invariant established in round 1 (a display command must not change run selection) is only half-preserved: mtime is protected, the `updatedAt` ordering key is not.",
+      "suggestedFix": "       let persisted = null;\n+      const previousUpdatedAt = state.updatedAt;\n       try {\n         persisted = stateManager.saveRunState(targetRoot, state);\n       } catch (e) {\n         console.warn(`[sdw-run] status: reconciled state not persisted: ${e.message}`);\n       }\n+      if (persisted && previousUpdatedAt) {\n+        // findPriorDeliveryCommit orders delivered runs by updatedAt; inspecting\n+        // a run must not make it the second-pass base (same invariant as mtime).\n+        persisted.updatedAt = previousUpdatedAt;\n+        try { fs.writeFileSync(stateFile, JSON.stringify(persisted, null, 2) + '\\n', 'utf8'); } catch (e) {}\n+      }\n       state = persisted || state;",
+      "otherLocations": [
+        "skills/sdw-run/scripts/sdw_run.cjs:287",
+        "skills/sdw-run/scripts/sdw_run.cjs:1281",
+        "skills/sdw-run/scripts/sdw_run.cjs:4236",
+        "skills/sdw-run/scripts/state_manager.cjs:165"
+      ],
+      "severity": "warning"
+    }
+  ],
+  "summary": "Round-3 findings are verified addressed: the read-only-state path now warns instead of throwing (probe exits 0 with the reconciled view, tests/sdw_run_status_reconcile.test.cjs:347), and every tagged recordError attempt is cleared on completion while an untagged push failure survives (test at :370; re-verified in a live probe). Full suite is green on Node 22.23.5 (996 tests, 995 pass, 1 skipped, 0 fail; 13/13 in the new test file) and the spec validates in authoring mode. The core #131 fix works: a run whose 8 steps are completed/skipped reconciles to 'completed', superseded Step 8 errors are cleared, blockedGate is dropped, retroCommand is recorded, and a genuine Step 8 failure still stays 'failed'. Two defects remain, both of the same 'superseded/inspection side effect' family as earlier rounds: (1) the supersede discriminator only understands recordError-tagged entries, so the untagged Step 8 failure written by sdw-ship-pr's own failure path (the direct-ship route named in the spec) is never cleared and a delivered run keeps printing it under 'Recorded Errors'; (2) the new status-time persist preserves file mtime but overwrites updatedAt, and findPriorDeliveryCommit orders --second-pass base selection by updatedAt, so inspecting an older delivered run (a direct-shipped run never carries retroCommand, so a write always happens) makes the next second pass base on the older delivery commit. Scope stays surgical (2 product files, spec/registry bookkeeping, 1 test file); both fixes are small and local to the two changed areas."
+}

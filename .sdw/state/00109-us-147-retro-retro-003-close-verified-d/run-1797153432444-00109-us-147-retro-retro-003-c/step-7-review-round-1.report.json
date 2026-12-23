@@ -1,0 +1,43 @@
+{
+  "passed": false,
+  "blockingCount": 2,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "cross-repository-precheck-ignores-owning-repo",
+      "file": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+      "line": 206,
+      "evidence": "reconcileIssueClosure() performs the already-closed pre-check with closureProvider.fetchWorkItem(issueId), but GitHubProvider.fetchWorkItem(itemId) runs `gh issue view <id> --json ...` in the current working-directory repository and accepts no repo coordinate. The very same closure path deliberately supports cross-repository items by passing `--repo <sourceRepo>` to closeIssue (skills/sdw-spec/scripts/providers/github.cjs:665), so for a spec whose sourceRepo differs from the shipping repository the state check inspects the wrong repository. Concrete failures: (a) the current repo has no issue with that number, fetchWorkItem throws 'Could not resolve...', CLOSURE_MISSING_RE matches, and the real source issue is recorded 'missing' and never closed; (b) the current repo has a same-numbered issue that is CLOSED, the record becomes 'already_closed' and the real cross-repo issue stays open. The new test suite misses this because the fake executor returns the same issue payload regardless of --repo (tests/sdw_close_delivered_issues.test.cjs:1033).",
+      "suggestedFix": "-        const item = await closureProvider.fetchWorkItem(issueId);\n+        const item = await closureProvider.fetchWorkItem(issueId, { repo });\n\n# skills/sdw-spec/scripts/providers/github.cjs\n-  async fetchWorkItem(itemId) {\n+  async fetchWorkItem(itemId, options = {}) {\n-      const cmd = `gh issue view ${safeId} --json number,title,body,url,state,labels`;\n+      const repoArg = options.repo ? ` --repo ${options.repo}` : '';\n+      const cmd = `gh issue view ${safeId}${repoArg} --json number,title,body,url,state,labels`;",
+      "otherLocations": [
+        "skills/sdw-spec/scripts/providers/github.cjs:24"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "closure-targets-configured-scm-provider-instead-of-spec-tracker",
+      "file": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+      "line": 190,
+      "evidence": "The closure resolves trackerProvider from the specification's `source`, then overwrites it with the workspace SCM provider: `const providerLabel = normalizeClosureProvider(scmProviderName) || trackerProvider;` and closes through a provider created from scmProviderName (lines 197-223). With a spec whose frontmatter says `source: azure-devops`/`sourceIssue: 512` in a workspace whose config.scmProvider is `github`, providerLabel becomes 'github', closureProvider is a GitHubProvider, and the code issues `gh issue close 512` against the current repository, then records status 'closed' (false success) while the Azure Boards work item is untouched. Batch reconciliation repeats the same override (skills/sdw-batch/scripts/batch_queue.cjs:739, with the branch selection at :747/:765), so a merged batch item reports the same wrong success. trackerProvider is already computed and used for the `repo` decision, so the mismatch is visible in the code.",
+      "suggestedFix": "-    const providerLabel = normalizeClosureProvider(scmProviderName) || trackerProvider;\n+    const providerLabel = trackerProvider;\n@@\n-        provider: providerEarly || mergeObserver || null,\n-        createProvider: () => (scmContract && typeof scmContract.createScmProvider === 'function' && scmProviderName && scmProviderName !== 'none')\n-          ? scmContract.createScmProvider(scmProviderName, { executor })\n-          : null\n+        provider: null,\n+        createProvider: (name) => (scmContract && typeof scmContract.createScmProvider === 'function' && name)\n+          ? scmContract.createScmProvider(name, { executor })\n+          : null\n\n# skills/sdw-batch/scripts/batch_queue.cjs\n-    const providerLabel = closureProviderLabel(config && config.scmProvider) || trackerProvider;\n+    const providerLabel = trackerProvider;",
+      "otherLocations": [
+        "skills/sdw-batch/scripts/batch_queue.cjs:739"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "unquoted-repo-interpolation-in-shell-command",
+      "file": "skills/sdw-spec/scripts/providers/github.cjs",
+      "line": 665,
+      "evidence": "repo is interpolated unquoted into a shell command executed by the provider's executor (execSync), and the only gate is validateCloseIssueInput's `/^[^\\s#/?]+\\/[^\\s#/?]+$/` test, which allows shell metacharacters. A specification frontmatter value such as `sourceRepo: \"$(id)/b\"` passes validation and produces `gh issue close 147 --repo $(id)/b`, executing a subprocess. issueId is numeric-validated and comment is escaped, so repo is the remaining unsanitized interpolation point on this path.",
+      "suggestedFix": "# skills/sdw-spec/scripts/providers/base.cjs:102\n-    if (!/^[^\\s#/?]+\\/[^\\s#/?]+$/.test(repoValue)) {\n+    if (!/^[A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+$/.test(repoValue)) {",
+      "otherLocations": [
+        "skills/sdw-spec/scripts/providers/base.cjs:102"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Implementation adds closeIssue to both SCM providers, an sdw-ship-pr post-merge closure step, an sdw-batch awaiting-merge closure record, and a 16-case test file; the focused test file and the full suite (1144 pass, 1 skip) pass under Node 22. Two blocking behavior defects remain: the already-closed pre-check ignores the spec's sourceRepo so cross-repository items can be recorded missing/already_closed without being closed, and the close mutation targets the workspace SCM provider instead of the specification's tracker provider, which can close (or claim to close) the wrong tracker item. One non-blocking note: repo is interpolated unquoted into the gh command behind a permissive validation regex."
+}

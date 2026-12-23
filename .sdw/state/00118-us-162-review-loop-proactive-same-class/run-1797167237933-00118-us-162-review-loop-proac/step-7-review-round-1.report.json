@@ -1,0 +1,31 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "undefined-scope-boundary-in-sweep-guidance",
+      "file": "skills/sdw-ship-pr/references/ship_protocol.md",
+      "line": 161,
+      "evidence": "Section 4.3 item 2 says to fix the same issue \"across all related files in the change\", while the new sub-bullet says out-of-fence suspicions are \"not fixed\" and \"fence rules still win\". Neither this file nor `skills/sdw-ship-pr/SKILL.md:99` defines what the fence is on the PR-thread path (Step 7 defines it as the fixer envelope's target files plus permitted regression tests). A PR-thread fixer can read \"out-of-fence\" as any sibling file and leave a genuine same-class occurrence unfixed, which is the under-sweep this spec exists to remove.",
+      "suggestedFix": "-   - **Same-class sweep (bounded):** ... Out-of-fence suspicions are noted in the summary only, not fixed; fence rules still win and this is not an open-ended refactor license.\n+   - **Same-class sweep (bounded):** ... Out-of-fence suspicions are noted in the summary only, not fixed; fence rules still win and this is not an open-ended refactor license. On this path the fence is the pull request's changed files (the finding's `file` plus `otherLocations`); sibling files outside that change are out of fence.",
+      "otherLocations": [
+        "skills/sdw-ship-pr/SKILL.md:99"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "evidence-example-contradicts-required-summary-content",
+      "file": "skills/sdw-run/scripts/review_evaluator.cjs",
+      "line": 606,
+      "evidence": "The generated fixer prompt's evidence example still shows `\"summary\": \"<one-sentence remediation summary>\"`, while the field bullet at line 613 requires the same `summary` to also \"list shapes-considered from the same-class sweep\". Fixer agents copy the example value literally, so the shapes-considered list can be dropped even though AC1 requires it; no evidence validation rejects a summary without it.",
+      "suggestedFix": "-    summary: '<one-sentence remediation summary>'\n+    summary: '<remediation summary; neighboring writers/consumers re-checked; shapes-considered: ...>'",
+      "otherLocations": [
+        "skills/sdw-run/scripts/review_evaluator.cjs:613"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Approved. The delivery is a tight prompt/protocol change: the same-class sweep is embedded in buildFixerPrompt and the reviewer defect-class/sibling-shapes hint in buildReviewerPrompt, both protocol docs and the CI review prompt are synced, scope stays fence-bound, and no config, CLI, or scoring surface changed. Focused spec test 18/18 passes, full npm test 1242 pass / 0 fail / 1 skipped on Node 22, sdw-rules doctor passes, and the spec validates with 5 ACs. Two non-blocking info nits: the ship-pr surfaces use \"fence\" without defining it for the PR-thread path, and the fixer evidence example still advertises a one-sentence summary while the field now must also list shapes-considered."
+}

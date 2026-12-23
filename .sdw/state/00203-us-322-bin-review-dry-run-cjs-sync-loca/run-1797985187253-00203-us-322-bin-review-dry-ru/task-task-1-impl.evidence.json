@@ -1,0 +1,47 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": [
+    "AC1",
+    "AC3"
+  ],
+  "filesChanged": [
+    "bin/review-dry-run.cjs"
+  ],
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "Focused parity suite red run (before fix)",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node --test tests/sdw_review_dry_run_parity.test.cjs",
+      "result": "exit 1; 4 passed, 2 failed: workflow still contained the 1200000 timeout override; dry-run target defaulted to refs/heads/master instead of open PR base refs/heads/develop"
+    },
+    {
+      "name": "Syntax check bin/review-dry-run.cjs",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node --check bin/review-dry-run.cjs",
+      "result": "exit 0; CHECK_OK"
+    },
+    {
+      "name": "tests/sdw_review_dry_run_parity.test.cjs (AC1-AC3 focused suite)",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node --test tests/sdw_review_dry_run_parity.test.cjs",
+      "result": "exit 0; 6 passed, 0 failed on Node v22.23.5"
+    },
+    {
+      "name": "Workflow timeout grep (AC2)",
+      "status": "passed",
+      "command": "grep -n \"1200000\" .github/workflows/agentic-code-review.yml",
+      "result": "no match (NO_1200000_IN_WORKFLOW); sole workflow assignment is line 51 vars.SDW_CODE_REVIEW_TIMEOUT_MS || 180000"
+    },
+    {
+      "name": "memo availability check",
+      "status": "skipped",
+      "command": "command -v memo || echo NO_MEMO",
+      "result": "skipped: memo CLI not found on PATH (NO_MEMO); no local memory file written"
+    }
+  ],
+  "summary": "AC3: added resolvePrBaseTargetBranch in bin/review-dry-run.cjs (git branch via rev-parse --abbrev-ref HEAD, then gh pr view <branch> --json baseRefName --jq .baseRefName, validated and prefixed to refs/heads/<base>); run() applies it only when AGENTIC_CODE_REVIEWERS_TARGET_BRANCH is unset/blank, otherwise keeps refs/heads/master fallback and never crashes on git/gh failure, missing gh, or detached HEAD. AC2: removed the hardcoded AGENTIC_CODE_REVIEWERS_TIMEOUT_MS 1200000 override from the workflow execute step so job-level vars.SDW_CODE_REVIEW_TIMEOUT_MS || 180000 governs; local env-or-180000 handling unchanged. AC1: existing explicit AGENTIC_CODE_REVIEWERS_SOURCE_BRANCH to --source-branch path verified unchanged and locked by the detached-HEAD test. Invariants considered: precedence explicit env > PR base > refs/heads/master, explicit source-branch > auto-detection (detached HEAD skips PR lookup and falls back), single timeout source (repo var, default 180000) in both producers, legacy env overrides unchanged, gh/git absence falls back safely. Sibling writers checked by repo-wide grep (including skills/): only bin/review-dry-run.cjs and .github/workflows/agentic-code-review.yml produce AGENTIC_CODE_REVIEWERS_TIMEOUT_MS/TARGET_BRANCH/SOURCE_BRANCH; the sdw-retro DEFAULT_TIMEOUT_MS is unrelated; external run.sh is the sole consumer besides tests/AGENTS.md docs. Differential/corpus check: no in-repo fixture corpus exists for target resolution, so not applicable (n/a); stubbed focused cases cover PR-base, explicit-override, and gh-failure fallback 3/3. Host correction after write-set gate rejection: the workflow edit (.github/workflows/agentic-code-review.yml, hardcoded 1200000 removal for AC2) was reverted from this task because the recorded DAG assigns that file to task-2-impl; AC2 lands there. The parity-suite 6/6 run recorded in tests was measured before the revert; expect 4 pass / 2 fail (AC2, and AC3 already fixed here) until task-2-impl applies the workflow hunk."
+}

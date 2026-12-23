@@ -1,0 +1,47 @@
+{
+  "passed": false,
+  "blockingCount": 2,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "role-resolution-wiring-omission",
+      "file": "skills/sdw-run/scripts/implementation_runner.cjs",
+      "line": 81,
+      "evidence": "resolveTaskBriefRole() derives the brief role only from task.role/task.type or an id ending in -test/-impl. The turbo synthetic task at sdw_run.cjs:2074 has id 'task-turbo' and no role/type, so renderTaskPrompt emits '## Role Brief' with '- unresolved role brief: no role id supplied is not present in skills/sdw-run/references/role_briefs.md' instead of the implementation brief. Because the resolved role is null, resolveDispatchIdentity skips the ROLE_LLM_ROLES lookup, so Provider, Model and Effective effort also render as 'unresolved' even when config resolves an implement model/effort. Verified by rendering a task-turbo prompt: first lines are the unresolved role marker plus Provider/Model/Effective effort unresolved (only Harness resolves). This leaves AC2 and AC3 unmet on the real turbo dispatch path; AC4 only masks it with a graceful fallback. Existing 00174 tests cover explicit roles and never render task-turbo.",
+      "suggestedFix": "Map the turbo synthetic task to the implementation role: set role: 'implementation' on the task at skills/sdw-run/scripts/sdw_run.cjs:2074, or add `if (task && task.turbo) return 'implementation';` in resolveTaskBriefRole (implementation_runner.cjs:81). Add a test that renders task-turbo with config and asserts the implementation brief plus resolved identity.",
+      "otherLocations": [
+        "skills/sdw-run/scripts/sdw_run.cjs:2074",
+        "skills/sdw-run/scripts/implementation_runner.cjs:342"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "config-propagation-omission",
+      "file": "skills/sdw-run/scripts/score_evaluator.cjs",
+      "line": 1581,
+      "evidence": "subsetCliMain() calls buildSplitSubsetArtifacts() with slug, label, acs, ids, diff, files, criticity and skillsRoot only; it passes no config, llmConfig, model, effort, provider or harness. buildSplitSubsetArtifacts forwards those fields into buildSupplementaryJudgePrompt (score_evaluator.cjs:742-759), so the prompt emitted by the documented `node skills/sdw-run/scripts/score_evaluator.cjs subset ...` anchor (split_judge_protocol.md:13) always renders Provider/Model/Effective effort/Harness as 'unresolved' even when .sdw/config.json has resolved judge values. The new 00174 test calls buildSplitSubsetArtifacts directly with an explicit config, so the CLI producer path is untested. AC3 requires the dispatch identity to use resolved values on this emitted prompt.",
+      "suggestedFix": "Load the effective config in subsetCliMain (project-relative .sdw/config.json via the sdw-config resolver) and pass config/llmConfig plus resolved provider/model/effort/harness into buildSplitSubsetArtifacts; add a CLI-level test asserting a resolved identity block in the emitted subset prompt.",
+      "otherLocations": [
+        "skills/sdw-run/scripts/score_evaluator.cjs:742",
+        "skills/sdw-run/scripts/score_evaluator.cjs:750",
+        "skills/sdw-run/references/split_judge_protocol.md:13"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "documentation-drift-non-blocking",
+      "file": "skills/sdw-run/SKILL.md",
+      "line": 70,
+      "evidence": "The sandbox contract says dispatch prompts 'open with a fence', but after this change the rendered task prompt opens with '## Role Brief' then '## Dispatch Identity' and the fence appears later inside '## Task Context'. The fence text is still present and the brief-first order is mandated by AC2, so this is doc wording that predates the change rather than a behavioral regression. Classified info, non-blocking.",
+      "suggestedFix": "Reword 'open with a fence' to 'carry a fence' in skills/sdw-run/SKILL.md:70, the docs/index.html island copy, and orchestrator_protocol.md:343. Do not move the fence above the role brief, since AC2 requires the brief at the top.",
+      "otherLocations": [
+        "skills/sdw-run/references/orchestrator_protocol.md:343",
+        "docs/index.html:756"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Golden hashes: all 5 assertion sites (4 distinct pins) verified as pure prepends by stripping the 15-line brief/identity prefix and matching the pre-change hash, so no pin was weakened. Behavioral tests invoke real builders and assert placement; full npm test 2172 pass/1 skip. Two blocking warnings: turbo task-turbo renders an unresolved role brief and unresolved identity (AC2/AC3 gap), and the split-judge subset CLI emits an all-unresolved identity because it never passes config (AC3 gap). One non-blocking info: sandbox fence wording says 'open with a fence' while the brief now opens the prompt; docs only, no regression. Catalog completeness (10 briefs), agnosticism/no-restatement lints, single-prepend checks, site island regeneration and sdw_step_artifacts heading extraction all check out."
+}

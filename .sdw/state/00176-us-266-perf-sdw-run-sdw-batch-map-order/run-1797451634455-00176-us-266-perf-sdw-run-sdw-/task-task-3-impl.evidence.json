@@ -1,0 +1,51 @@
+{
+  "taskId": "task-3-impl",
+  "status": "success",
+  "acIds": [
+    "AC5",
+    "AC6"
+  ],
+  "filesChanged": [
+    "skills/sdw-run/scripts/spec_grilling.cjs",
+    "skills/sdw-run/scripts/dag_planner.cjs"
+  ],
+  "tests": [
+    {
+      "name": "00176 AC5 TDD red (pre-fix)",
+      "status": "failed",
+      "command": "node --test --test-name-pattern='00176 AC5' tests/sdw_batch_turbo.test.cjs tests/sdw_run_turbo.test.cjs",
+      "result": "exit 1; 3 fail, count 3 !== 0 (command/script/spec paths counted)"
+    },
+    {
+      "name": "00176 AC5/AC6 pattern (post-fix)",
+      "status": "passed",
+      "command": "node --test --test-name-pattern='00176 AC5|00176 AC6' tests/sdw_batch_turbo.test.cjs tests/sdw_run_turbo.test.cjs",
+      "result": "exit 0; 5 pass, 0 fail"
+    },
+    {
+      "name": "DAG ordered/spec-named/target suites (AC1-AC4 regression, 00175 AC4 via batch suite)",
+      "status": "passed",
+      "command": "node --test tests/sdw_dag_ordered_steps.test.cjs tests/sdw_dag_spec_named_target_files.test.cjs tests/sdw_dag_target_files.test.cjs",
+      "result": "exit 0; 34 pass, 0 fail"
+    },
+    {
+      "name": "Batch and Step 3 turbo suites full",
+      "status": "passed",
+      "command": "node --test tests/sdw_batch_turbo.test.cjs tests/sdw_run_turbo.test.cjs",
+      "result": "exit 0; 63 pass, 0 fail (includes 00175 shape targetFileCount <= 6, < 9, mode turbo)"
+    },
+    {
+      "name": "Neighboring blueprint/DAG consumer suites",
+      "status": "passed",
+      "command": "node --test tests/sdw_dag_workflows.test.cjs tests/sdw_refinement_gates.test.cjs tests/sdw_spec_dual_layer_consumers.test.cjs tests/sdw_00166_consumers.test.cjs tests/sdw_enable_testing_features.test.cjs tests/sdw_dag_micro.test.cjs",
+      "result": "exit 0; 105 pass, 0 fail"
+    },
+    {
+      "name": "Differential corpus old vs proposed extractTargetFiles",
+      "status": "passed",
+      "command": "node inline differential script over .sdw/specs and tests/fixtures markdown",
+      "result": "exit 0; 191 files scanned, 133 files changed, 379 paths removed, 0 added (removals are command-span arguments and .sdw/specs/*.md paths)"
+    }
+  ],
+  "summary": "AC5: spec_grilling.extractTargetFiles now skips command-like backtick spans whole (first token in node/npm/npx/yarn/pnpm/bash/sh/git/gh/az/curl/jq or containing a -- flag token) and never seeds .sdw/specs/*.md paths, while dag_planner.extractExactFiles backtick parsing is untouched so Exact-declared command/script/spec paths still count via resolveDeclaredTargetFiles; AC6 needed no new production work (batch and Step 3 already share resolveDeclaredTargetFiles) and stays green (63/63 turbo suites). FENCE DEVIATION FLAGGED FOR HOST: skills/sdw-run/scripts/dag_planner.cjs is outside this task's listed targetFiles (but inside spec 00176 Exact files); a 9-line token scan in extractOrderedStepFiles records span path tokens in namedFiles via the newly exported specGrilling.looksLikeProjectPath, because the identical `node scripts/build-site.cjs` span feeds ordered-step namedFiles for the AC2 unmapped-ordered-step refusal and a spec_grilling-only skip would regress AC2 (verified green: ordered suites 34/34). No SKILL.md edit made, so no site island regeneration is owed by this task; spec 00175 file untouched and its AC4 regression passes inside the batch suite. Invariants considered: ordered-step named vs target separation, Exact-files declaration bypass, declared-new-files untouched, blueprint/fallback/dag-preview whole-spec consumers, fenced-block handling unchanged apart from spec-path exclusion; sibling writers checked: dag_planner (extractSpecNamedTargetFiles, extractOrderedStepFiles, fallback line 524), batch_queue countNamedExistingTargetFiles, sdw_run Step 3 turbo slot and dag preview, spec_grilling blueprint. Differential diff count: 133 of 191 corpus files changed, 379 paths removed, 0 added. Memo not re-run in this subagent turn; parent-supplied vault context was used."
+}

@@ -1,0 +1,45 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": [
+    "AC1"
+  ],
+  "filesChanged": [
+    "skills/sdw-project/scripts/sdw_project.cjs",
+    "skills/sdw-project/SKILL.md",
+    "skills/sdw-project/references/constitution_format.md"
+  ],
+  "tests": [
+    {
+      "name": "TDD red baseline: constitution area inference suite before fix",
+      "status": "failed",
+      "command": "node --test tests/sdw_project_constitution_area_inference.test.cjs",
+      "result": "exit 1; 8 tests: 5 pass, 3 fail (provisioning credentials, MVP packaging, secretary token misassignments)"
+    },
+    {
+      "name": "syntax check sdw_project.cjs",
+      "status": "passed",
+      "command": "node --check skills/sdw-project/scripts/sdw_project.cjs",
+      "result": "exit 0; syntax ok under Node 22 via nvm"
+    },
+    {
+      "name": "focused constitution area inference suite after fix",
+      "status": "passed",
+      "command": "node --test tests/sdw_project_constitution_area_inference.test.cjs",
+      "result": "exit 0; 8 tests: 8 pass, 0 fail"
+    },
+    {
+      "name": "existing constitution core and workflows suites",
+      "status": "passed",
+      "command": "node --test tests/sdw_project_constitution_core.test.cjs tests/sdw_project_constitution_workflows.test.cjs",
+      "result": "exit 0; 66 tests: 66 pass, 0 fail (27 core + 39 workflows)"
+    },
+    {
+      "name": "full test suite",
+      "status": "passed",
+      "command": "npm test",
+      "result": "exit 0; 982 tests: 981 pass, 1 skipped, 0 fail"
+    }
+  ],
+  "summary": "Constitution keyword-area inference in sdw_project.cjs now matches only exact tokenized family words in the leading slug/title phrase (first three tokens, stopping at a with/for/and/while/via/using trailing clause), so secretary is not secret and trailing credentials/hybrid/packaging/install mentions no longer misassign areas, while leading security/packaging still fold to their family areas. Updated the sdw-project SKILL.md and constitution_format.md keyword-family description to match; no existing constitution fixtures encoded the old incidental-substring behavior, so no test files were changed."
+}

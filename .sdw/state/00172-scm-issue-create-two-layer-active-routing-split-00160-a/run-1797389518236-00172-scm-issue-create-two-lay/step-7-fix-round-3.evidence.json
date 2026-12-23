@@ -1,0 +1,20 @@
+{
+  "runId": "run-1797389518236-00172-scm-issue-create-two-lay",
+  "iteration": 3,
+  "modifiedFiles": [
+    "skills/sdw-router/scripts/sdw_router.cjs",
+    "tests/sdw_router_issue_default.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-R3-001",
+    "CR-R3-002"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --check skills/sdw-router/scripts/sdw_router.cjs && node --check tests/sdw_router_issue_default.test.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_router_issue_default.test.cjs tests/sdw_spec_dual_layer_areas.test.cjs tests/sdw_spec_dual_layer_workflows.test.cjs tests/sdw_spec_dual_layer_consumers.test.cjs tests/sdw_spec_dual_layer_reverse_scaffold.test.cjs tests/sdw_spec_issue_roundtrip.test.cjs tests/sdw_scm_provider.test.cjs tests/sdw_router.test.cjs tests/sdw_spec_bugfix_type_and_router_intent.test.cjs"
+    ]
+  },
+  "summary": "CR-R3-001 fixed ensureEarsSubject() to map pronoun/adverb-led subjects (it/they/this/that/he/she/we/you/also/then/and) to 'The system shall <rest>' while preserving noun subjects, and CR-R3-002 added stripAuthoringDirective() with AUTHORING_PREFIX_RE to remove directive prefixes separated by ':', ';', or ' - ' before criterion and step normalization while directive-only clauses still drop. Post-fix re-audit re-checked remoteIssueInputFromPrompt substantiveClauses consumers (acceptanceCriteria, steps) and its createScmIssueViaSpecCli producer handoff, toEarsCriterion condition/modal/ensureEarsSubject branches, isAuthoringDirectiveOnly refusal behavior, and the fake-provider captured body path; shapes-considered were It/They/This/That/He/She/We/You pronouns and Also/Then/And leads across must/shall/should/needs to/has to/will, noun and 'The ...' subjects, condition responses, directive separators colon/semicolon/' - ' with optional please/can you/sdw- prefixes, directive-only clauses without separators, and combined directive-plus-pronoun clauses; no pre-existing tests pinned garbled output, so none were changed and existing noun-subject/title-only tests stayed green with added regression coverage."
+}

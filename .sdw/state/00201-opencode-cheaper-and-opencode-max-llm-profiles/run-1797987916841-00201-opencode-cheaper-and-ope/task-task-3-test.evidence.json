@@ -1,0 +1,43 @@
+{
+  "taskId": "task-3-test",
+  "status": "success",
+  "acIds": ["AC8", "AC9", "AC10"],
+  "filesChanged": ["tests/sdw_llm_profiles.test.cjs"],
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "noChangeReason": "",
+  "tests": [
+    {
+      "name": "syntax check tests/sdw_llm_profiles.test.cjs",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; node --check tests/sdw_llm_profiles.test.cjs",
+      "result": "exit 0; syntax OK on Node v22.23.5"
+    },
+    {
+      "name": "focused new 00201 AC8-AC10 tests in tests/sdw_llm_profiles.test.cjs (TDD red)",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node --test --test-name-pattern='00201 AC(8|9|10)' tests/sdw_llm_profiles.test.cjs",
+      "result": "exit 1; 8 tests: 5 pass, 3 fail. Intended reds: AC8 repository .sdw/config.json missing profiles.opencode-cheaper; AC8 repository availableModels retains stale opencode-go/hy4 (and misses 3 live IDs); AC9 FEATURES.md must name opencode-cheaper (FEATURES/GLOSSARY/site stale). Passing: AC9 recipe consistency pin and all 4 AC10 tests (inactive schema shape, active-only catalog scoping with override/recovery sequence, mid-session cheap/max dispatch switches, legacy custom profiles.opencode dispatch)."
+    },
+    {
+      "name": "full tests/sdw_llm_profiles.test.cjs after appending AC8-AC10 tests",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node --test tests/sdw_llm_profiles.test.cjs",
+      "result": "exit 1; 32 tests: 23 pass, 9 fail. 3 new intended TDD reds (AC8 x2, AC9 docs/site x1) plus 5 untouched pre-existing 00200 pins expecting the removed opencode builtin and the pre-existing 00201 AC6 availableModels pin awaiting task-3-impl. Existing assertions untouched (git diff numstat: 461 additions, 0 deletions)."
+    },
+    {
+      "name": "site tests after adding AC9 site consistency pins",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "exit 1; 86 tests: 83 pass, 2 fail, 1 skip. Both failures are stale skills-data island content after task-2 SKILL.md edits (AC8/AC9 freshness and 00155 AC6 island embedding), awaiting task-3-impl docs/site sync and node scripts/build-site.cjs regeneration."
+    },
+    {
+      "name": "memo bootstrap/search availability check (sdw-memory)",
+      "status": "skipped",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; command -v memo",
+      "result": "skipped: memo is not on PATH under the repo-pinned Node 22; recorded honestly as a skip, no local memory file written."
+    }
+  ],
+  "summary": "Appended failing-first 00201 AC8-AC10 tests to tests/sdw_llm_profiles.test.cjs without modifying production code or any existing assertion: repository .sdw/config.json builtin profile, custom profiles.opencode and live-catalog availableModels pins (AC8); cross-surface doc/site profile naming, stale-builtin absence, recipe consistency and regenerated skills-data island pins (AC9); inactive-profile schema/catalog scoping sequences, mid-session activeProfile switches between opencode-cheaper and opencode-max, and legacy custom-key dispatch preservation (AC10). Focused run yields 3 intended TDD reds and 5 passing new tests; full-file and site runs stay red only on those intended new pins, pre-existing pins owned by task-3-impl, and stale site island awaiting regeneration."
+}

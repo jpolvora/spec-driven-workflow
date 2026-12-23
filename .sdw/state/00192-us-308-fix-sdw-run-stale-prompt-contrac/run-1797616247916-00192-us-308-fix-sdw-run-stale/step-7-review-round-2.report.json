@@ -1,0 +1,6 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "findings": [],
+  "summary": "Round 2 re-review of fix commit 9f76f1d: CR-001 (signal-terminated probe classified as probe-error) and CR-002 (indented nested TAP names captured) are both addressed. Pure selector, shared probe wiring at both dispatch sites, cap/skip behavior, missing-base tolerance, and spawn-error warnings all match spec AC1-AC4 and invariants. Full npm test passes on Node 22 (2449 pass, 0 fail, 1 skip); spec validator passes (5 ACs). No new defects found."
+}

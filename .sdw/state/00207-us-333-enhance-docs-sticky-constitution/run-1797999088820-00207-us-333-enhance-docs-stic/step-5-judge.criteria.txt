@@ -1,0 +1,8 @@
+- AC1: While scrolling the desktop constitution page, the system shall keep `.constitution-sidebar` pinned in view with its topic links reachable at any scroll position despite `overflow-x` rules on `html` and `body`.
+- AC2: When the topic menu is taller than the viewport, the system shall constrain it to the viewport height and enable internal scrolling so all topic links remain reachable while pinned.
+- AC3: The system shall provide a keyboard-focusable floating rounded control (a `<button>` or an `<a>` targeting `#top`) with an upward arrow and an accessible label such as "Back to top", fixed at the bottom-right corner without covering the sidebar or main content on desktop or mobile.
+- AC4: When the go-to-top control is activated, the system shall return the page to the top, and where smooth scrolling is used the system shall honor `prefers-reduced-motion`.
+- AC5: Where a scroll-threshold behavior is chosen, the system shall hide the go-to-top control at the top of the page and show it after the user scrolls down; otherwise the system shall keep the control always visible with that choice documented.
+- AC6: The system shall keep existing left-menu anchor resolution, the back-to-main-page link, and byte-for-byte freshness checks from specs 00114 and 00198 passing.
+- AC7: When `node scripts/build-site.cjs` runs, the system shall regenerate `docs/constitution.html` from constitution sources without hand edits and shall add no new runtime npm dependencies.
+- AC8: The system shall include tests in `tests/sdw_site.test.cjs` or `tests/sdw_site_interactions.test.cjs` covering the sticky menu constraints and the go-to-top control's presence, positioning, label, and top-navigation behavior.

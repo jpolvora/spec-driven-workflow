@@ -1,0 +1,34 @@
+{
+  "modifiedFiles": [
+    "scripts/build-site.cjs",
+    "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+    "tests/sdw_site.test.cjs",
+    "tests/sdw_ship_pr.test.cjs",
+    "docs/constitution.html"
+  ],
+  "findingsFixed": [
+    "CR-001",
+    "CR-002"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; env -u NODE_TEST_CONTEXT node --test tests/sdw_site.test.cjs tests/sdw_ship_pr.test.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; env -u NODE_TEST_CONTEXT npm test"
+    ]
+  },
+  "summary": "CR-001: sdw-ship-pr constitution hook now runs scripts/build-site.cjs after sdw-project update and constitutionDeliveryFiles packs docs/constitution.html into the same delivery commit; CR-002: inlineText no longer splits pipes (only genuine table rows split in splitTableRow, respecting escaped and code-span pipes, with the test normalizer mirror corrected accordingly and docs/constitution.html regenerated). Post-fix re-audit re-checked neighboring writers/consumers: the sole constitution fold/delivery site in sdw-ship-pr (hook, constitutionDeliveryFiles and its consumers effectiveApproved dirty-commit selection and collectRunFiles/dirty-plan), sdw-run and sdw-batch scripts (no constitution fold or packaging; protocol delegates to sdw-ship-pr), deploy-site.yml as deploy-time consumer, and every inlineText call site in build-site.cjs (headings, table header/data cells, blockquotes, list items and continuations, paragraphs) plus splitTableRow/isTableSeparator consumers.",
+  "shapesConsidered": [
+    "CR-001 fold site: skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs constitution hook (sdw-project update) - regeneration added immediately after the fold",
+    "CR-001 packaging: constitutionDeliveryFiles consumers at the delivery dirty-commit (approved list union) and collectRunFiles (run-scope selection and dirty-plan) - generated page included only when scripts/build-site.cjs exists, matching the hook guard, preserving existing deepEqual tests on trees without the generator",
+    "CR-001 non-sites: skills/sdw-run/scripts and skills/sdw-batch contain no constitution fold/packaging (grep-verified; sdw-run delegates shipping to sdw-ship-pr per SKILL.md/orchestrator_protocol.md); .github/workflows/deploy-site.yml runs build-site at deploy time only",
+    "pipe heading: bare pipe and code-span pipe in headings preserved literal",
+    "pipe list: ul/ol items, ul continuation lines, bare pipes and code spans containing | preserved literal (original CR-002 shape)",
+    "pipe paragraph/blockquote: bare pipe and escaped pipe \\| preserved/rendered literal",
+    "pipe table genuine row: unescaped separator pipes (including leading/trailing) split header and data cells; separator row excluded",
+    "pipe table cell escaped: \\| inside a cell does not split and renders as literal |",
+    "pipe table cell code span: `a|b` inside a cell does not split and renders as a|b",
+    "pipe fenced code: fence bodies bypass inlineText (escapeHtml only) and keep pipes unchanged (pre-existing, untouched)",
+    "test normalizer mirror corrected (explicit): markdownLineToText blanket pipe-split removed, freshness expectation now splits only genuine table rows via the updated constitutionSplitTableRow mirror; rendered.includes assertions unchanged"
+  ]
+}

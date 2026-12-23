@@ -1,0 +1,31 @@
+{
+  "score": 10,
+  "verdicts": [
+    {
+      "id": "AC1",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:65-67,77-78,118-123: session markers matching /^[A-Z][A-Z0-9_]*SESSION_ID$/ are collected into sessionMatches and concatenated before otherMatches, so OPENCODE_SESSION_ID outranks a ~/.dsh/profiles install marker; covered by tests/sdw_harness_adapters.test.cjs:151-191 (passing)."
+    },
+    {
+      "id": "AC2",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:316-320: formatDispatch('auto') resolves through detectHarness(options.env); skills/sdw-run/scripts/sdw_run.cjs:4860-4864 passes env into dispatchOptions and :4952-4962 puts the payload in envelope.harness; tests/sdw_harness_adapters.test.cjs:193-261 assert harness 'opencode', mode 'cli', and an 'opencode run' command (passing)."
+    },
+    {
+      "id": "AC3",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:72-75,118-123: with no matching markers collectHarnessMatches returns [] and diagnoseHarness keeps adapter 'generic' with marker null; the generic instruction-mode envelope is unchanged; tests/sdw_harness_adapters.test.cjs:263-285 assert the exact fallback instruction (passing)."
+    },
+    {
+      "id": "AC4",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:316-328: an explicit adapterName (not 'auto') skips detection entirely and resolves through resolveCanonicalAdapter, so configuration keeps winning over session detection; tests/sdw_harness_adapters.test.cjs:287-303 assert explicit dsh emits 'dsh headless' and explicit opencode emits 'opencode run' even in an OpenCode session (passing)."
+    }
+  ],
+  "qualitativeFindings": {
+    "quality": "Correct and focused. Evidence-strength ordering (session identifiers before ambient env and filesystem markers) is a sound model, pure with respect to the injected env/homedir, and diagnoseHarness and detectHarness share the same match list so the winner cannot diverge. Targeted 00187 tests (9) pass on Node 22.",
+    "simplicity": "YAGNI compliant. The change is a small partition-and-concat in one existing function plus one helper; no new abstractions, modules, or configuration. The tests reuse existing isolatedHome/neutralEnv/setupWorkspace helpers and inject env objects instead of touching host markers.",
+    "performance": "Negligible. One additional markers.some() check per matching adapter and two array pushes; still O(adapters x markers) with no extra filesystem access or repeated calls."
+  },
+  "notes": "All four acceptance criteria are satisfied by the visible diff. The .sdw/config.json harness.adapter change in the bundle is an uncommitted host working-tree change (git status shows ' M .sdw/config.json'; the task commit touches only harness_adapters.cjs) and was excluded from judging per host instruction. Step 4 gate was reused for the identical tree; only the targeted 00187 tests were rerun."
+}

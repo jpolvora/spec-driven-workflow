@@ -1,0 +1,20 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "documentation-contract-ambiguity",
+      "file": "FEATURES.md",
+      "line": 260,
+      "evidence": "The round-1 CR-002 fix added the pending-delivery clause to the sdw-batch feature bullet: '... an already-completed run is reconciled without re-execution unless its Step 8 delivery is still pending (...), in which case `sdw-run resume` re-drives Step 8'. That conditional is not reachable from `sdw-batch resume`: batch_queue.cjs:1104 skips an item whose status is `completed`, and only `awaiting_merge` items enter reconcileAwaitingMerge (batch_queue.cjs:1110-1116); a completed item whose run state carries `shipStatus: review_pending` is never delegated to `sdw-run resume`. The clause is accurate for `sdw-run resume` (the actor it names) but reads as a batch-resume guarantee in a paragraph whose subject is `sdw-batch resume`. Non-blocking: the issue #171 scope is `sdw-run resume`, the bullet names `sdw-run resume` as the actor, and the 'Awaiting Merge' bullet already documents the real batch path.",
+      "suggestedFix": "- ... an already-completed run is reconciled without re-execution unless its Step 8 delivery is still pending (`shipStatus: review_pending`/`awaiting_merge`, or a merge recorded `ok: false`), in which case `sdw-run resume` re-drives Step 8 (push, review convergence, merge) for the existing pull request; ...\n+ ... an already-completed run is reconciled without re-execution; when that run's Step 8 delivery is still pending (`shipStatus: review_pending`/`awaiting_merge`, or a merge recorded `ok: false`), a direct `sdw-run resume --run-id` re-drives Step 8 (push, review convergence, merge) for the existing pull request (batch items in `completed` state are not re-drive candidates); ...",
+      "otherLocations": [
+        "skills/sdw-batch/scripts/batch_queue.cjs:1104",
+        "skills/sdw-batch/scripts/batch_queue.cjs:1244"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Round-1 blockers verified fixed. CR-001: hasPendingShipDelivery (skills/sdw-run/scripts/sdw_run.cjs:593-601) now keys the merge cell on `merge.ok === false`, so a delivered run whose requested merge never applied (`ok: null` for review disabled / no PR / SCM disabled / dry-run) is an exact no-op on resume, while `review_pending`/`awaiting_merge` and refused/unobserved merges still re-drive Step 8; the new CR-001 e2e test and the full shipStatus x merge.ok x mirror truth table cover every producer shape I re-read in sdw_ship_pr.cjs (merge init ok:null at :1109, merge-step reset at :2040, ok:false at :2102/:2126/:2135, shipStatus persistence at :2236-2264, failure downgrade at :2320), and the `failed`-alone no-op matches producers downgrading steps[8] itself. CR-002: resume semantics documented in skills/sdw-run/SKILL.md:34, FEATURES.md:260, and orchestrator_protocol.md completion-reconcile, and docs/index.html was regenerated (fe0c7c6) so the site freshness tests pass. Verified on Node v22.23.5: tests/sdw_run_resume_review_pending.test.cjs 10/10 pass; site + batch awaiting-merge/resume suites 77 pass / 1 skipped; full `npm test` 1252 pass / 0 fail / 1 skipped; sdw_rules doctor 15 skills 0 violations; spec validates PASS. Surgical scope (8 files), no test-assertion tampering, no unowned work staged. Only residual is one info-level wording ambiguity in the batch feature bullet; nothing blocking."
+}

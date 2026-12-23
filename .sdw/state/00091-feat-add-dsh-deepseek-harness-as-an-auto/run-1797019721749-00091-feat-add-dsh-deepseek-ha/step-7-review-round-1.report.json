@@ -1,0 +1,23 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "incomplete-shell-escaping",
+      "file": "skills/sdw-run/scripts/harness_adapters.cjs",
+      "line": 135,
+      "evidence": "escapedPromptText only replaces double quotes. A prompt containing backslash+quote (a\\\"b) becomes a\\\\\"b inside the quoted argument, so the shell reads an escaped backslash followed by a terminating quote and the argument breaks; dollar and backtick sequences inside the added double quotes also remain shell-active (verified: a prompt containing $(echo PWNED) executes the substitution when the emitted command is run through a shell), and a non-string promptContent throws on .replace. AC12 plain-quote cases pass and no in-repo consumer auto-executes the command, so this is info-level hardening, not a blocking AC failure.",
+      "suggestedFix": "-  const escapedPromptText = promptText.replace(/\"/g, '\\\\\"');\n+  const escapedPromptText = String(promptText).replace(/\\\\/g, '\\\\\\\\').replace(/\"/g, '\\\\\"').replace(/\\$/g, '\\\\$').replace(/`/g, '\\\\`');",
+      "otherLocations": [
+        "skills/sdw-run/scripts/harness_adapters.cjs:143",
+        "skills/sdw-run/scripts/harness_adapters.cjs:159",
+        "skills/sdw-run/scripts/harness_adapters.cjs:170",
+        "skills/sdw-run/scripts/harness_adapters.cjs:181",
+        "skills/sdw-run/scripts/harness_adapters.cjs:193"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Clean blocking review: AC1-AC12 verified in end-state (dsh enum in both schema copies and sdw_config validate/DEFAULT_SCHEMA, env-only dsh-profile/ detection inserted after antigravity with existing precedence and generic fallthrough unchanged, dsh headless envelope without model flag, opencode --variant, claude -p, cursor agent -p --trust --force, antigravity agy -p with --model/--effort omission for current, shared prompt instruction embedded in all cli commands, FEATURES.md and orchestrator_protocol.md section 11 listings updated, no permission flags beyond cursor --trust/--force). Verified with Node 22.23.5: tests/sdw_harness_adapters.test.cjs 26/26 pass, tests/sdw_llm_config_production_wiring.test.cjs 8/8 pass, sdw-config check PASS. .sdw/config.json maintainer edits excluded per dispatch instructions. One info-level shell-escaping hardening note (CR-001); zero blocking findings."
+}

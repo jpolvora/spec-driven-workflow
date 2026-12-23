@@ -1,0 +1,54 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4"],
+  "filesChanged": ["skills/sdw-run/scripts/implementation_runner.cjs"],
+  "exactFileWaivers": [
+    {
+      "path": "skills/sdw-run/templates/report-contract.md",
+      "reason": "Spec 00191 marks this template read-only: its two anchor strings are the current contract, the shared prose is used by subagent and legacy modes, and editing it would change golden wording. The fix makes anchor absence fail closed instead of blessing new prose."
+    },
+    {
+      "path": "skills/sdw-run/scripts/sdw_run.cjs",
+      "reason": "Both renderTaskPrompt call sites (command dispatch and subagent dispatch) already pass dispatchMode and need no edit; command-mode rendering reaches the new helper only through renderTaskPrompt, so changing the caller would be out of scope."
+    },
+    {
+      "path": "skills/sdw-spec/scripts/validate_spec.cjs",
+      "reason": "Specification validation is unrelated to command-mode prompt rendering; no validation behavior changes in this task, so any edit would be a token edit unrelated to the assigned criteria."
+    }
+  ],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "syntax check implementation_runner.cjs",
+      "status": "passed",
+      "command": "node --check skills/sdw-run/scripts/implementation_runner.cjs",
+      "result": "exit 0 (Node 22)"
+    },
+    {
+      "name": "focused implementation and golden prompt suites",
+      "status": "passed",
+      "command": "node --test tests/sdw_run_implementation.test.cjs tests/sdw_run_prompt_templates.test.cjs",
+      "result": "58 tests, 58 pass, 0 fail, 0 skipped (Node 22, NODE_TEST_CONTEXT unset); golden prompt hash pins unmodified"
+    },
+    {
+      "name": "00191 named tests",
+      "status": "passed",
+      "command": "node --test --test-name-pattern=00191 tests/sdw_run_implementation.test.cjs",
+      "result": "6 tests, 6 pass, 0 fail (Node 22, NODE_TEST_CONTEXT unset)"
+    },
+    {
+      "name": "full npm test suite",
+      "status": "passed",
+      "command": "npm test",
+      "result": "2435 tests, 2434 pass, 0 fail, 1 skipped (Node 22, NODE_TEST_CONTEXT unset)"
+    },
+    {
+      "name": "sdw-memory query (memo bootstrap/search)",
+      "status": "skipped",
+      "command": "command -v memo",
+      "result": "memo absent from PATH; skip recorded per the worker environment determinism rule instead of silently skipping"
+    }
+  ],
+  "summary": "Added exported applyCommandModeReportContract in skills/sdw-run/scripts/implementation_runner.cjs: it checks both command-mode anchors, throws an Error naming every missing anchor, otherwise applies the two exact replacements byte-for-byte; renderTaskPrompt's command branch now calls it and subagent/legacy rendering is untouched. Invariants considered: the template is the sole anchor producer (report-contract.md lines 2/8), the new helper is the sole command-mode anchor rewriter and renderTaskPrompt keeps no inline replace chain for these anchors, both sdw_run.cjs dispatch call sites reach the rewrite only through renderTaskPrompt, rendering stays a pure string transform with no I/O/clock/env input, and legacy .sdw/state/** prompt artifacts are never re-rendered. Sibling writers checked: no other file writes these anchors or the report contract; the only in-repo consumers are the per-mode tests and golden hash pins, both passing unchanged. Differential: command-mode rendered output diff count 0 (byte-identical to baseline), so no pin or template change was needed."
+}

@@ -1,0 +1,27 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4"],
+  "filesChanged": ["tests/sdw_run_dispatch_envelope_visibility.test.cjs"],
+  "tests": [
+    {
+      "name": "Syntax check for new test file",
+      "status": "passed",
+      "command": "node --check tests/sdw_run_dispatch_envelope_visibility.test.cjs",
+      "result": "Exit 0"
+    },
+    {
+      "name": "Focused 00094 dispatch envelope visibility suite (TDD red)",
+      "status": "failed",
+      "command": "node --test tests/sdw_run_dispatch_envelope_visibility.test.cjs",
+      "result": "8 tests: 0 pass, 8 fail. Each failure is the intended AC1-AC4 assert (missing printed model/effort/command, missing persisted harnessAdapter/model/effort, briefs and judge/reviewer/fixer spawn instructions omit resolved values); all setups reach the real dispatch/spawn lines"
+    },
+    {
+      "name": "Full test suite",
+      "status": "failed",
+      "command": "npm test",
+      "result": "821 tests: 812 pass, 8 fail (exactly the 8 new TDD-red 00094 tests), 1 skipped"
+    }
+  ],
+  "summary": "Authored 8 failing tests in tests/sdw_run_dispatch_envelope_visibility.test.cjs strictly asserting AC1-AC4: non-JSON print shows adapter/model/effort/harness command, dispatchNextTask persists harnessAdapter/model/effort on the task record, subagentBrief (dispatch, current-sentinel inherit, and resume redispatch) states resolved model and effort, and printed judge/reviewer/fixer spawn instructions state resolved effort. No production code modified."
+}

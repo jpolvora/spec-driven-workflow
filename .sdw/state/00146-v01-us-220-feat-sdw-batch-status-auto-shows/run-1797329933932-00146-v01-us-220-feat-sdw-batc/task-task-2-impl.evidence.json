@@ -1,0 +1,39 @@
+{
+  "taskId": "task-2-impl",
+  "status": "success",
+  "acIds": ["AC6", "AC7", "AC8", "AC9", "AC10"],
+  "filesChanged": ["skills/sdw-batch/scripts/batch_queue.cjs"],
+  "tests": [
+    {
+      "name": "baseline focused sdw_batch before fix (TDD red)",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_batch.test.cjs",
+      "result": "exit non-zero; 39 tests, 28 pass / 11 fail / 0 skipped (failures exactly the 11 new AC6-AC10 TDD reds; recorded before implementation)"
+    },
+    {
+      "name": "focused sdw_batch after fix and test-corpus reconciliation",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_batch.test.cjs",
+      "result": "exit 0; 39 tests, 39 pass / 0 fail / 0 skipped. AC6 init table, AC7 transitions (completed, pause-resume, failure-after-success, skip, awaiting_merge), AC8 unified closing/printSummary/already-finished-resume, AC9 render-throw isolation, AC10 --json suppression (both), legacy-manifest rendering, and AC1-AC5 all green."
+    },
+    {
+      "name": "related batch test files after fix and test-corpus reconciliation",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_batch_awaiting_merge.test.cjs tests/sdw_batch_retro.test.cjs tests/sdw_batch_resume_reconcile.test.cjs tests/sdw_batch_turbo.test.cjs",
+      "result": "exit 0; 54 tests, 54 pass / 0 fail / 0 skipped (awaiting_merge, retro, resume-reconcile, turbo suites)."
+    },
+    {
+      "name": "manual AC7 awaiting_merge row check",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node /tmp/opencode/check146ac7.cjs",
+      "result": "exit 0; open-PR autoMerge run exits 1, awaitingMergeRows=2, row '1 | 00001-alpha | awaiting_merge | full:config-absent | #7 OPEN | 0.0s' present in the pause render."
+    },
+    {
+      "name": "full test suite before reporting (refreshed)",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; npm test",
+      "result": "exit 0; 1713 tests, 1712 pass / 0 fail / 1 skipped (pre-existing skip)."
+    }
+  ],
+  "summary": "Added a best-effort renderQueueTable helper in batch_queue.cjs (formatStatus + console.log guarded together in one try/catch, suppressed under options.json, rendered only from the in-memory manifest), rendered the all-pending init table in runBatch after createManifest, re-rendered after existing saveManifest calls recording completed (normal, awaiting_merge cleared autoMerge-off, awaiting_merge cleared MERGED), already_implemented skip, and failed-continue transitions in executeQueue/finishFailure (pause, halt, completed, and completed_with_errors exits render through the unified printSummary closing so no duplicate terminal table), and unified printSummary onto the shared formatStatus renderer while retaining the Retro Follow-Ups block and the --json raw-manifest branch (AC6-AC10). Test-corpus reconciliation attributed to the test author (no production edits by them): tests/sdw_batch.test.cjs:117 and tests/sdw_batch_awaiting_merge.test.cjs:1186 legacy 'SDW Batch Execution Summary' marker assertions replaced with unified-format header assertions per AC8, and the rowFor helper in tests/sdw_batch.test.cjs gained an optional fragment so the awaiting_merge call matches slug+awaiting_merge per AC6/AC7; that reconciliation is the test author's work (not claimed in this implementation evidence's filesChanged) and will checkpoint with the next test task / Step 6 aggregation. Invariants considered: producers remain run/resume via createManifest/saveManifest/executeQueue/resumeBatch/applyRetroFollowUp checkpoints and status/transition renders stay read-only non-producers (no new reads or writes added); ordering keys unchanged (newest batch-*.json by mtime in loadManifest, manifest item order/currentIndex/total, header keyed on first non-completed item in untouched formatStatus); legacy manifests without modeDecision/PR/durationMs/runId render '-' placeholders through the unchanged renderer; a throwing render leaves the delegation outcome and queue advancement unchanged. Sibling writers/consumers checked by repo grep: all saveManifest call sites, all printSummary callers (finishFailure, awaiting_merge pauses, completion-autoMerge pauses, PAUSE_STATUS pause, terminal executeQueue, already-finished resumeBatch), the sdw_batch.cjs status consumer of formatStatus, and the retro/awaiting_merge test consumers of printSummary. Differential/corpus check not applicable (no inference, mapping, parsing, or classification logic changed; formatStatus itself untouched), diff count n/a. Refreshed verification: focused 39/39, related batch files 54/54, full suite 1712 pass / 0 fail / 1 skipped."
+}

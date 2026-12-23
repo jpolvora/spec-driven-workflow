@@ -1,0 +1,1162 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797167237933-00118-us-162-review-loop-proac",
+  "specSlug": "00118-us-162-review-loop-proactive-same-class",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00118-us-162-review-loop-proactive-same-class.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-13T13:07:18.725Z",
+  "updatedAt": "2026-12-13T13:26:28.142Z",
+  "baseCommit": "c11db5eb47112bea942426b16c27dd7a88eefa31",
+  "refineMode": false,
+  "deliveryCommitCreated": true,
+  "branch": "feature/00118-us-162-review-loop-proactive-same-class",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00118-us-162-review-loop-proactive-same-class",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "synced",
+    "reason": null,
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-13T13:29:06.427Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "586ddcf857e180a0227af4a473ee25353d50e721",
+  "reviewCommit": "586ddcf857e180a0227af4a473ee25353d50e721",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "00118-us-162-review-loop-proactive-same-class — Test Authoring (Core Logic & Foundation)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Review loop: proactive same-class sweep in fixer prompts + defect-class hint in reviewer prompts (prompt/protocol only).",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are authoring tests for Task 1 of \"00118-us-162-review-loop-proactive-same-class\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall embed the same-class sweep instruction in Step 7 fixer prompts, requiring a shapes-considered list in fix evidence summaries.\n- AC2: The system shall embed the sweep instruction in `sdw-ship-pr` PR-thread fixer guidance (`ship_protocol.md`), with the same bounded scope.\n- AC3: The system shall embed the defect-class/sibling-shapes instruction in reviewer prompt generation for Step 7 and the CI review prompt guidance shipped in `.github/agentic-code-reviewers-prompt.md` (or record why the CI prompt is runner-owned and out of scope here).\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Review loop: proactive same-class sweep in fixer prompts + defect-class hint in reviewer prompts (prompt/protocol only).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "00118-us-162-review-loop-proactive-same-class — Core Logic & Foundation",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-run/scripts/fault_injection.cjs",
+        ".github/agentic-code-reviewers-prompt.md",
+        "skills/sdw-run/scripts/review_evaluator.cjs",
+        "skills/sdw-ship-pr/references/ship_protocol.md",
+        "skills/sdw-run/references/orchestrator_protocol.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Review loop: proactive same-class sweep in fixer prompts + defect-class hint in reviewer prompts (prompt/protocol only).",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are implementing Task 1 for \"00118-us-162-review-loop-proactive-same-class\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The system shall embed the same-class sweep instruction in Step 7 fixer prompts, requiring a shapes-considered list in fix evidence summaries.\n- AC2: The system shall embed the sweep instruction in `sdw-ship-pr` PR-thread fixer guidance (`ship_protocol.md`), with the same bounded scope.\n- AC3: The system shall embed the defect-class/sibling-shapes instruction in reviewer prompt generation for Step 7 and the CI review prompt guidance shipped in `.github/agentic-code-reviewers-prompt.md` (or record why the CI prompt is runner-owned and out of scope here).\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Review loop: proactive same-class sweep in fixer prompts + defect-class hint in reviewer prompts (prompt/protocol only).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    },
+    {
+      "id": "task-2-test",
+      "role": "test_author",
+      "title": "00118-us-162-review-loop-proactive-same-class — Test Authoring (Workflows & Integration)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC4",
+        "AC5"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Review loop: proactive same-class sweep in fixer prompts + defect-class hint in reviewer prompts (prompt/protocol only).",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are authoring tests for Task 2 of \"00118-us-162-review-loop-proactive-same-class\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: The system shall keep sweep fixes fence-bound, with regression tests for in-fence gaps, summary notes only for out-of-fence suspicions, and no new config keys, CLI surface, or scoring changes.\n- AC5: The system shall pass the full test suite (`npm test` on Node 22), with tests asserting the sweep wording exists in generated fixer/reviewer prompts and protocol docs.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Review loop: proactive same-class sweep in fixer prompts + defect-class hint in reviewer prompts (prompt/protocol only).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    },
+    {
+      "id": "task-2-impl",
+      "role": "implementation",
+      "title": "00118-us-162-review-loop-proactive-same-class — Workflows & Integration",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC4",
+        "AC5"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-run/scripts/fault_injection.cjs",
+        ".github/agentic-code-reviewers-prompt.md",
+        "skills/sdw-run/scripts/review_evaluator.cjs",
+        "skills/sdw-ship-pr/references/ship_protocol.md",
+        "skills/sdw-run/references/orchestrator_protocol.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Review loop: proactive same-class sweep in fixer prompts + defect-class hint in reviewer prompts (prompt/protocol only).",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are implementing Task 2 for \"00118-us-162-review-loop-proactive-same-class\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: The system shall keep sweep fixes fence-bound, with regression tests for in-fence gaps, summary notes only for out-of-fence suspicions, and no new config keys, CLI surface, or scoring changes.\n- AC5: The system shall pass the full test suite (`npm test` on Node 22), with tests asserting the sweep wording exists in generated fixer/reviewer prompts and protocol docs.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Review loop: proactive same-class sweep in fixer prompts + defect-class hint in reviewer prompts (prompt/protocol only).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-13T13:07:18.729Z",
+      "completedAt": "2026-12-13T13:07:18.731Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-13T13:07:18.733Z",
+      "completedAt": "2026-12-13T13:07:18.740Z",
+      "output": {
+        "hasGaps": false,
+        "gaps": [],
+        "gapsResolved": [],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-run/scripts/fault_injection.cjs",
+            ".github/agentic-code-reviewers-prompt.md",
+            "skills/sdw-run/scripts/review_evaluator.cjs",
+            "skills/sdw-ship-pr/references/ship_protocol.md",
+            "skills/sdw-run/references/orchestrator_protocol.md"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Review loop: proactive same-class sweep in fixer prompts + defect-class hint in reviewer prompts (prompt/protocol only).",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      },
+      "artifact": ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/00118-us-162-review-loop-proactive-same-class-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-13T13:07:18.741Z",
+      "completedAt": "2026-12-13T13:07:18.754Z",
+      "output": {
+        "complexity": {
+          "acCount": 5,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "standard",
+          "isComplex": false
+        },
+        "execMode": "sequential",
+        "taskCount": 2,
+        "totalTasks": 4,
+        "levels": [
+          [
+            "task-1-test",
+            "task-1-impl"
+          ],
+          [
+            "task-2-test",
+            "task-2-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": false,
+          "disjointPairs": [],
+          "overlappingPairs": [
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ]
+          ]
+        },
+        "taskFileDisjointness": {
+          "disjoint": false,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ],
+            [
+              "task-1-test",
+              "task-2-test"
+            ],
+            [
+              "task-1-test",
+              "task-2-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-2-test"
+            ],
+            [
+              "task-2-test",
+              "task-2-impl"
+            ]
+          ],
+          "overlappingPairs": [
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ]
+          ]
+        },
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00118-us-162-review-loop-proactive-same-class — Test Authoring (Core Logic & Foundation)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Review loop: proactive same-class sweep in fixer prompts + defect-class hint in reviewer prompts (prompt/protocol only).",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are authoring tests for Task 1 of \"00118-us-162-review-loop-proactive-same-class\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall embed the same-class sweep instruction in Step 7 fixer prompts, requiring a shapes-considered list in fix evidence summaries.\n- AC2: The system shall embed the sweep instruction in `sdw-ship-pr` PR-thread fixer guidance (`ship_protocol.md`), with the same bounded scope.\n- AC3: The system shall embed the defect-class/sibling-shapes instruction in reviewer prompt generation for Step 7 and the CI review prompt guidance shipped in `.github/agentic-code-reviewers-prompt.md` (or record why the CI prompt is runner-owned and out of scope here).\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Review loop: proactive same-class sweep in fixer prompts + defect-class hint in reviewer prompts (prompt/protocol only).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00118-us-162-review-loop-proactive-same-class — Core Logic & Foundation",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-run/scripts/fault_injection.cjs",
+              ".github/agentic-code-reviewers-prompt.md",
+              "skills/sdw-run/scripts/review_evaluator.cjs",
+              "skills/sdw-ship-pr/references/ship_protocol.md",
+              "skills/sdw-run/references/orchestrator_protocol.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Review loop: proactive same-class sweep in fixer prompts + defect-class hint in reviewer prompts (prompt/protocol only).",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are implementing Task 1 for \"00118-us-162-review-loop-proactive-same-class\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The system shall embed the same-class sweep instruction in Step 7 fixer prompts, requiring a shapes-considered list in fix evidence summaries.\n- AC2: The system shall embed the sweep instruction in `sdw-ship-pr` PR-thread fixer guidance (`ship_protocol.md`), with the same bounded scope.\n- AC3: The system shall embed the defect-class/sibling-shapes instruction in reviewer prompt generation for Step 7 and the CI review prompt guidance shipped in `.github/agentic-code-reviewers-prompt.md` (or record why the CI prompt is runner-owned and out of scope here).\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Review loop: proactive same-class sweep in fixer prompts + defect-class hint in reviewer prompts (prompt/protocol only).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          },
+          {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00118-us-162-review-loop-proactive-same-class — Test Authoring (Workflows & Integration)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC4",
+              "AC5"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Review loop: proactive same-class sweep in fixer prompts + defect-class hint in reviewer prompts (prompt/protocol only).",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are authoring tests for Task 2 of \"00118-us-162-review-loop-proactive-same-class\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: The system shall keep sweep fixes fence-bound, with regression tests for in-fence gaps, summary notes only for out-of-fence suspicions, and no new config keys, CLI surface, or scoring changes.\n- AC5: The system shall pass the full test suite (`npm test` on Node 22), with tests asserting the sweep wording exists in generated fixer/reviewer prompts and protocol docs.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Review loop: proactive same-class sweep in fixer prompts + defect-class hint in reviewer prompts (prompt/protocol only).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          },
+          {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00118-us-162-review-loop-proactive-same-class — Workflows & Integration",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC4",
+              "AC5"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-run/scripts/fault_injection.cjs",
+              ".github/agentic-code-reviewers-prompt.md",
+              "skills/sdw-run/scripts/review_evaluator.cjs",
+              "skills/sdw-ship-pr/references/ship_protocol.md",
+              "skills/sdw-run/references/orchestrator_protocol.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Review loop: proactive same-class sweep in fixer prompts + defect-class hint in reviewer prompts (prompt/protocol only).",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are implementing Task 2 for \"00118-us-162-review-loop-proactive-same-class\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: The system shall keep sweep fixes fence-bound, with regression tests for in-fence gaps, summary notes only for out-of-fence suspicions, and no new config keys, CLI surface, or scoring changes.\n- AC5: The system shall pass the full test suite (`npm test` on Node 22), with tests asserting the sweep wording exists in generated fixer/reviewer prompts and protocol docs.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Review loop: proactive same-class sweep in fixer prompts + defect-class hint in reviewer prompts (prompt/protocol only).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/00118-us-162-review-loop-proactive-same-class-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00118-us-162-review-loop-proactive-same-class — Test Authoring (Core Logic & Foundation)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Review loop: proactive same-class sweep in fixer prompts + defect-class hint in reviewer prompts (prompt/protocol only).",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are authoring tests for Task 1 of \"00118-us-162-review-loop-proactive-same-class\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall embed the same-class sweep instruction in Step 7 fixer prompts, requiring a shapes-considered list in fix evidence summaries.\n- AC2: The system shall embed the sweep instruction in `sdw-ship-pr` PR-thread fixer guidance (`ship_protocol.md`), with the same bounded scope.\n- AC3: The system shall embed the defect-class/sibling-shapes instruction in reviewer prompt generation for Step 7 and the CI review prompt guidance shipped in `.github/agentic-code-reviewers-prompt.md` (or record why the CI prompt is runner-owned and out of scope here).\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Review loop: proactive same-class sweep in fixer prompts + defect-class hint in reviewer prompts (prompt/protocol only).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00118-us-162-review-loop-proactive-same-class — Core Logic & Foundation",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-run/scripts/fault_injection.cjs",
+            ".github/agentic-code-reviewers-prompt.md",
+            "skills/sdw-run/scripts/review_evaluator.cjs",
+            "skills/sdw-ship-pr/references/ship_protocol.md",
+            "skills/sdw-run/references/orchestrator_protocol.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Review loop: proactive same-class sweep in fixer prompts + defect-class hint in reviewer prompts (prompt/protocol only).",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are implementing Task 1 for \"00118-us-162-review-loop-proactive-same-class\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The system shall embed the same-class sweep instruction in Step 7 fixer prompts, requiring a shapes-considered list in fix evidence summaries.\n- AC2: The system shall embed the sweep instruction in `sdw-ship-pr` PR-thread fixer guidance (`ship_protocol.md`), with the same bounded scope.\n- AC3: The system shall embed the defect-class/sibling-shapes instruction in reviewer prompt generation for Step 7 and the CI review prompt guidance shipped in `.github/agentic-code-reviewers-prompt.md` (or record why the CI prompt is runner-owned and out of scope here).\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Review loop: proactive same-class sweep in fixer prompts + defect-class hint in reviewer prompts (prompt/protocol only).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        },
+        {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00118-us-162-review-loop-proactive-same-class — Test Authoring (Workflows & Integration)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC4",
+            "AC5"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Review loop: proactive same-class sweep in fixer prompts + defect-class hint in reviewer prompts (prompt/protocol only).",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are authoring tests for Task 2 of \"00118-us-162-review-loop-proactive-same-class\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: The system shall keep sweep fixes fence-bound, with regression tests for in-fence gaps, summary notes only for out-of-fence suspicions, and no new config keys, CLI surface, or scoring changes.\n- AC5: The system shall pass the full test suite (`npm test` on Node 22), with tests asserting the sweep wording exists in generated fixer/reviewer prompts and protocol docs.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Review loop: proactive same-class sweep in fixer prompts + defect-class hint in reviewer prompts (prompt/protocol only).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        },
+        {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00118-us-162-review-loop-proactive-same-class — Workflows & Integration",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC4",
+            "AC5"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-run/scripts/fault_injection.cjs",
+            ".github/agentic-code-reviewers-prompt.md",
+            "skills/sdw-run/scripts/review_evaluator.cjs",
+            "skills/sdw-ship-pr/references/ship_protocol.md",
+            "skills/sdw-run/references/orchestrator_protocol.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Review loop: proactive same-class sweep in fixer prompts + defect-class hint in reviewer prompts (prompt/protocol only).",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are implementing Task 2 for \"00118-us-162-review-loop-proactive-same-class\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: The system shall keep sweep fixes fence-bound, with regression tests for in-fence gaps, summary notes only for out-of-fence suspicions, and no new config keys, CLI surface, or scoring changes.\n- AC5: The system shall pass the full test suite (`npm test` on Node 22), with tests asserting the sweep wording exists in generated fixer/reviewer prompts and protocol docs.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Review loop: proactive same-class sweep in fixer prompts + defect-class hint in reviewer prompts (prompt/protocol only).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-13T13:20:00.678Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00118-us-162-review-loop-proactive-same-class — Test Authoring (Core Logic & Foundation)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-13T13:07:18.761Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "low",
+            "commitSha": "7110189b5bffb9de30b2819673a90cdba3930e3f",
+            "checkpointTag": "sdw-checkpoint-run-1797167237933-00118-us-162-review-loop-proac-task-1-test",
+            "filesChanged": [
+              "tests/sdw_review_loop_same_class_sweep.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "Authored failing prompt-content tests asserting AC1 (Step 7 fixer sweep + shapes-considered evidence summary, preserving 00105 re-audit), AC2 (bounded ship_protocol PR-thread fixer sweep), and AC3 (Step 7 reviewer defect-class/sibling-shapes-probed hint plus CI prompt hint or exact runner-owned out-of-scope fallback), derived from the fault_injection.cjs shapes named in the spec evidence. No production code modified.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T13:10:02.484Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00118-us-162-review-loop-proactive-same-class — Core Logic & Foundation",
+            "status": "completed",
+            "promptPath": ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-13T13:10:02.614Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "high",
+            "commitSha": "c071b771049f823f73582134f269deafe8fe86e6",
+            "checkpointTag": "sdw-checkpoint-run-1797167237933-00118-us-162-review-loop-proac-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-run/scripts/review_evaluator.cjs",
+              "skills/sdw-ship-pr/references/ship_protocol.md",
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              ".github/agentic-code-reviewers-prompt.md"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "Embedded bounded same-class sweep in Step 7 fixer prompt (shapes-considered required in evidence summary, 00105 re-audit preserved), same sweep in ship_protocol PR-thread fixer guidance, defect-class/sibling-shapes-probed hint in Step 7 reviewer prompt generation and in .github/agentic-code-reviewers-prompt.md, plus protocol sync in orchestrator_protocol.md. Invariants considered: prompt text only, no persisted format, ordering keys, config, CLI, or scoring changes; legacy data n/a. Sibling writers/producers/consumers checked via grep for buildFixerPrompt/buildReviewerPrompt: sdw_run.cjs and sandbox.cjs are the only other callers and inherit the new wording automatically; sdw-fixer sibling sweep noted but out of target fence. Differential/corpus check n/a (no inference, mapping, parsing, or classification logic changed; diff count 0 applicable).",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T13:12:47.833Z"
+          },
+          "task-2-test": {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00118-us-162-review-loop-proactive-same-class — Test Authoring (Workflows & Integration)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/task-task-2-test.prompt.md",
+            "evidencePath": ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/task-task-2-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "sequence": 3,
+            "dispatchedAt": "2026-12-13T13:12:47.970Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "low",
+            "commitSha": "92b942ba185870c45fe271a562a49e58c27dffec",
+            "checkpointTag": "sdw-checkpoint-run-1797167237933-00118-us-162-review-loop-proac-task-2-test",
+            "filesChanged": [
+              "tests/sdw_review_loop_same_class_sweep.test.cjs"
+            ],
+            "acIds": [
+              "AC4",
+              "AC5"
+            ],
+            "summary": "Extended tests/sdw_review_loop_same_class_sweep.test.cjs with AC4 tests pinning fence-bound sweep clauses in the generated fixer prompt and both protocol docs, exact validateFixScope allowed/violations outcomes, no sweep config keys in config.json or either schema, no sweep CLI flags in sdw_run --help, and exact scoring defaults (scoreMin 9, judgeCriticity strict, maxIterations 5); plus AC5 tests asserting sweep wording across generated fixer/reviewer prompts, ship/orchestrator protocols and the CI prompt, sandbox-consumer inheritance via sandbox.cjs/sdw_run.cjs callers, and the exact npm test wiring. No production code modified.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T13:15:48.783Z"
+          },
+          "task-2-impl": {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00118-us-162-review-loop-proactive-same-class — Workflows & Integration",
+            "status": "completed",
+            "promptPath": ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/task-task-2-impl.prompt.md",
+            "evidencePath": ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/task-task-2-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "sequence": 4,
+            "dispatchedAt": "2026-12-13T13:15:48.905Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "high",
+            "commitSha": "0d88548e7ad1064a5a0b6a61d12cc7c4091c0a70",
+            "checkpointTag": "sdw-checkpoint-run-1797167237933-00118-us-162-review-loop-proac-task-2-impl",
+            "filesChanged": [
+              "FEATURES.md",
+              "docs/index.html",
+              "skills/sdw-run/SKILL.md",
+              "skills/sdw-ship-pr/SKILL.md"
+            ],
+            "acIds": [
+              "AC4",
+              "AC5"
+            ],
+            "summary": "Task-1 implementation already satisfies AC4/AC5 (fence-bound sweep wording in generated fixer/reviewer prompts, both protocol docs and CI prompt; no sweep config keys, CLI flags, or scoring changes), so this task made no production-code change and closed remaining Tier-1 documentation sync gaps only: added the bounded same-class sweep clause to the sdw-run SKILL.md Step 7 fixer-brief sentence (alongside, not duplicating, the 00105 post-fix re-audit), to the sdw-ship-pr SKILL.md convergence fix step (bounded to same function/area and defect class, fence rules still win), and to the FEATURES.md sdw-ship-pr convergence bullet, then regenerated the docs/index.html skills-data island via build-site. Invariants considered: prompt producers buildFixerPrompt/buildReviewerPrompt in review_evaluator.cjs (lines 304, 587, 613) and their consumers sdw_run.cjs Step 7 dispatch (lines 2677, 4667, 4849) and sandbox.cjs sandbox reviewer (line 886); sibling writers checked, none write shared persisted state for this prompt-text-only change, so ordering keys, legacy on-disk data, and multi-attempt handling are n/a; config, schemas, CLI surface, and scoring defaults (scoreMin 9, judgeCriticity strict, maxIterations 5) untouched and pinned by AC4 tests. Differential/corpus check: n/a, no inference/mapping/parsing/classification logic changed (diff count 0 logic changes).",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T13:18:42.476Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 78192
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00118-us-162-review-loop-proactive-same-class — Test Authoring (Core Logic & Foundation)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-13T13:07:18.761Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "low",
+          "commitSha": "7110189b5bffb9de30b2819673a90cdba3930e3f",
+          "checkpointTag": "sdw-checkpoint-run-1797167237933-00118-us-162-review-loop-proac-task-1-test",
+          "filesChanged": [
+            "tests/sdw_review_loop_same_class_sweep.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "Authored failing prompt-content tests asserting AC1 (Step 7 fixer sweep + shapes-considered evidence summary, preserving 00105 re-audit), AC2 (bounded ship_protocol PR-thread fixer sweep), and AC3 (Step 7 reviewer defect-class/sibling-shapes-probed hint plus CI prompt hint or exact runner-owned out-of-scope fallback), derived from the fault_injection.cjs shapes named in the spec evidence. No production code modified.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T13:10:02.484Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00118-us-162-review-loop-proactive-same-class — Core Logic & Foundation",
+          "status": "completed",
+          "promptPath": ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-13T13:10:02.614Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "high",
+          "commitSha": "c071b771049f823f73582134f269deafe8fe86e6",
+          "checkpointTag": "sdw-checkpoint-run-1797167237933-00118-us-162-review-loop-proac-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-run/scripts/review_evaluator.cjs",
+            "skills/sdw-ship-pr/references/ship_protocol.md",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            ".github/agentic-code-reviewers-prompt.md"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "Embedded bounded same-class sweep in Step 7 fixer prompt (shapes-considered required in evidence summary, 00105 re-audit preserved), same sweep in ship_protocol PR-thread fixer guidance, defect-class/sibling-shapes-probed hint in Step 7 reviewer prompt generation and in .github/agentic-code-reviewers-prompt.md, plus protocol sync in orchestrator_protocol.md. Invariants considered: prompt text only, no persisted format, ordering keys, config, CLI, or scoring changes; legacy data n/a. Sibling writers/producers/consumers checked via grep for buildFixerPrompt/buildReviewerPrompt: sdw_run.cjs and sandbox.cjs are the only other callers and inherit the new wording automatically; sdw-fixer sibling sweep noted but out of target fence. Differential/corpus check n/a (no inference, mapping, parsing, or classification logic changed; diff count 0 applicable).",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T13:12:47.833Z"
+        },
+        "task-2-test": {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00118-us-162-review-loop-proactive-same-class — Test Authoring (Workflows & Integration)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/task-task-2-test.prompt.md",
+          "evidencePath": ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/task-task-2-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "sequence": 3,
+          "dispatchedAt": "2026-12-13T13:12:47.970Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "low",
+          "commitSha": "92b942ba185870c45fe271a562a49e58c27dffec",
+          "checkpointTag": "sdw-checkpoint-run-1797167237933-00118-us-162-review-loop-proac-task-2-test",
+          "filesChanged": [
+            "tests/sdw_review_loop_same_class_sweep.test.cjs"
+          ],
+          "acIds": [
+            "AC4",
+            "AC5"
+          ],
+          "summary": "Extended tests/sdw_review_loop_same_class_sweep.test.cjs with AC4 tests pinning fence-bound sweep clauses in the generated fixer prompt and both protocol docs, exact validateFixScope allowed/violations outcomes, no sweep config keys in config.json or either schema, no sweep CLI flags in sdw_run --help, and exact scoring defaults (scoreMin 9, judgeCriticity strict, maxIterations 5); plus AC5 tests asserting sweep wording across generated fixer/reviewer prompts, ship/orchestrator protocols and the CI prompt, sandbox-consumer inheritance via sandbox.cjs/sdw_run.cjs callers, and the exact npm test wiring. No production code modified.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T13:15:48.783Z"
+        },
+        "task-2-impl": {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00118-us-162-review-loop-proactive-same-class — Workflows & Integration",
+          "status": "completed",
+          "promptPath": ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/task-task-2-impl.prompt.md",
+          "evidencePath": ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/task-task-2-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "sequence": 4,
+          "dispatchedAt": "2026-12-13T13:15:48.905Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "high",
+          "commitSha": "0d88548e7ad1064a5a0b6a61d12cc7c4091c0a70",
+          "checkpointTag": "sdw-checkpoint-run-1797167237933-00118-us-162-review-loop-proac-task-2-impl",
+          "filesChanged": [
+            "FEATURES.md",
+            "docs/index.html",
+            "skills/sdw-run/SKILL.md",
+            "skills/sdw-ship-pr/SKILL.md"
+          ],
+          "acIds": [
+            "AC4",
+            "AC5"
+          ],
+          "summary": "Task-1 implementation already satisfies AC4/AC5 (fence-bound sweep wording in generated fixer/reviewer prompts, both protocol docs and CI prompt; no sweep config keys, CLI flags, or scoring changes), so this task made no production-code change and closed remaining Tier-1 documentation sync gaps only: added the bounded same-class sweep clause to the sdw-run SKILL.md Step 7 fixer-brief sentence (alongside, not duplicating, the 00105 post-fix re-audit), to the sdw-ship-pr SKILL.md convergence fix step (bounded to same function/area and defect class, fence rules still win), and to the FEATURES.md sdw-ship-pr convergence bullet, then regenerated the docs/index.html skills-data island via build-site. Invariants considered: prompt producers buildFixerPrompt/buildReviewerPrompt in review_evaluator.cjs (lines 304, 587, 613) and their consumers sdw_run.cjs Step 7 dispatch (lines 2677, 4667, 4849) and sandbox.cjs sandbox reviewer (line 886); sibling writers checked, none write shared persisted state for this prompt-text-only change, so ordering keys, legacy on-disk data, and multi-attempt handling are n/a; config, schemas, CLI surface, and scoring defaults (scoreMin 9, judgeCriticity strict, maxIterations 5) untouched and pinned by AC4 tests. Differential/corpus check: n/a, no inference/mapping/parsing/classification logic changed (diff count 0 logic changes).",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T13:18:42.476Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 78192
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 4,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {}
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-13T13:20:00.867Z",
+      "completedAt": "2026-12-13T13:21:15.407Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 9,
+        "totalAcs": 5,
+        "verifiedCount": 5,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "The system shall embed the same-class sweep instruction in Step 7 fixer prompts, requiring a shapes-considered list in fix evidence summaries.",
+            "evidence": "skills/sdw-run/scripts/review_evaluator.cjs: buildFixerPrompt sweep line + summary shapes-considered line; skills/sdw-run/references/orchestrator_protocol.md Same-class sweep paragraph; skills/sdw-run/SKILL.md Step 7 fixer-brief sentence"
+          },
+          {
+            "id": "AC2",
+            "text": "The system shall embed the sweep instruction in `sdw-ship-pr` PR-thread fixer guidance (`ship_protocol.md`), with the same bounded scope.",
+            "evidence": "skills/sdw-ship-pr/references/ship_protocol.md: Same-class sweep (bounded) bullet (in-fence regression test, out-of-fence summary-only, fence rules win, not a refactor license)"
+          },
+          {
+            "id": "AC3",
+            "text": "The system shall embed the defect-class/sibling-shapes instruction in reviewer prompt generation for Step 7 and the CI review prompt guidance shipped in `.github/agentic-code-reviewers-prompt.md` (or record why the CI prompt is runner-owned and out of scope here).",
+            "evidence": "skills/sdw-run/scripts/review_evaluator.cjs: buildReviewerPrompt sibling-shapes line; .github/agentic-code-reviewers-prompt.md Thread shape defect-class/sibling-shapes line; skills/sdw-run/references/orchestrator_protocol.md reviewer-brief sentence"
+          },
+          {
+            "id": "AC4",
+            "text": "The system shall keep sweep fixes fence-bound, with regression tests for in-fence gaps, summary notes only for out-of-fence suspicions, and no new config keys, CLI surface, or scoring changes.",
+            "evidence": "skills/sdw-run/scripts/review_evaluator.cjs: in-fence regression-test + out-of-fence summary-only clauses, fence precedes sweep; ship_protocol.md + orchestrator_protocol.md fence-wins/not-refactor-license wording; tests pin validateFixScope in-fence/test/out-of-fence outcomes and assert no sweep keys in config.json/schemas, no sweep CLI flags, unchanged scoreMin=9/judgeCriticity/maxIterations, no sweep wording in score_evaluator.cjs"
+          },
+          {
+            "id": "AC5",
+            "text": "The system shall pass the full test suite (`npm test` on Node 22), with tests asserting the sweep wording exists in generated fixer/reviewer prompts and protocol docs.",
+            "evidence": "tests/sdw_review_loop_same_class_sweep.test.cjs (new, 18 tests) asserts sweep wording in generated fixer/reviewer prompts, both protocol docs, and CI prompt; 18/18 pass on Node v22.23.5"
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          ".github/agentic-code-reviewers-prompt.md",
+          "FEATURES.md",
+          "docs/index.html",
+          "skills/sdw-run/SKILL.md",
+          "skills/sdw-run/references/orchestrator_protocol.md",
+          "skills/sdw-run/scripts/review_evaluator.cjs",
+          "skills/sdw-ship-pr/SKILL.md",
+          "skills/sdw-ship-pr/references/ship_protocol.md",
+          "tests/sdw_review_loop_same_class_sweep.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/muse-spark-1.3-contributor",
+          "provider": null,
+          "effort": "high",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "Prompt-rendered diff was marked TRUNCATED (126803 bytes, 9 files); full diff recovered from the run diff artifact and git (c11db5e..HEAD, same 9 touched files) and all 9 files inspected. Sweep test file (18 tests) passes on repo-pinned Node 22 (v22.23.5). No config/CLI/scoring surface added: .sdw/config.json, schemas, sdw_run.cjs, score_evaluator.cjs untouched by the diff.",
+          "diffBytes": 126803,
+          "diffTruncated": true
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 9/10). 5/5 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/review_evaluator.cjs: buildFixerPrompt sweep line + summary shapes-considered line; skills/sdw-run/references/orchestrator_protocol.md Same-class sweep paragraph; skills/sdw-run/SKILL.md Step 7 fixer-brief sentence"
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "skills/sdw-ship-pr/references/ship_protocol.md: Same-class sweep (bounded) bullet (in-fence regression test, out-of-fence summary-only, fence rules win, not a refactor license)"
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/review_evaluator.cjs: buildReviewerPrompt sibling-shapes line; .github/agentic-code-reviewers-prompt.md Thread shape defect-class/sibling-shapes line; skills/sdw-run/references/orchestrator_protocol.md reviewer-brief sentence"
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/review_evaluator.cjs: in-fence regression-test + out-of-fence summary-only clauses, fence precedes sweep; ship_protocol.md + orchestrator_protocol.md fence-wins/not-refactor-license wording; tests pin validateFixScope in-fence/test/out-of-fence outcomes and assert no sweep keys in config.json/schemas, no sweep CLI flags, unchanged scoreMin=9/judgeCriticity/maxIterations, no sweep wording in score_evaluator.cjs"
+            },
+            {
+              "id": "AC5",
+              "verdict": "verified",
+              "evidence": "tests/sdw_review_loop_same_class_sweep.test.cjs (new, 18 tests) asserts sweep wording in generated fixer/reviewer prompts, both protocol docs, and CI prompt; 18/18 pass on Node v22.23.5"
+            }
+          ],
+          "qualitativeFindings": {
+            "performance": "Prompt-string additions only; no runtime paths or computational overhead changed.",
+            "quality": "Surgical, wording-level changes to prompts and protocol docs plus a focused 405-line test file; existing fence validator (validateFixScope) untouched and still pinned by tests.",
+            "simplicity": "YAGNI-compliant: no new config keys, CLI flags, modules, or scoring logic; sweep reuses the existing scope fence and evidence-summary contract."
+          },
+          "notes": "Prompt-rendered diff was marked TRUNCATED (126803 bytes, 9 files); full diff recovered from the run diff artifact and git (c11db5e..HEAD, same 9 touched files) and all 9 files inspected. Sweep test file (18 tests) passes on repo-pinned Node 22 (v22.23.5). No config/CLI/scoring surface added: .sdw/config.json, schemas, sdw_run.cjs, score_evaluator.cjs untouched by the diff."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4",
+          "AC5"
+        ],
+        "judgedAt": "2026-12-13T13:21:15.405Z"
+      },
+      "artifact": ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/00118-us-162-review-loop-proactive-same-class-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-13T13:21:15.702Z",
+      "completedAt": "2026-12-13T13:21:15.880Z",
+      "output": {
+        "deliveryCommit": "586ddcf857e180a0227af4a473ee25353d50e721",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [
+          {
+            "id": "CR-001",
+            "defectClass": "undefined-scope-boundary-in-sweep-guidance",
+            "file": "skills/sdw-ship-pr/references/ship_protocol.md",
+            "line": 161,
+            "evidence": "Section 4.3 item 2 says to fix the same issue \"across all related files in the change\", while the new sub-bullet says out-of-fence suspicions are \"not fixed\" and \"fence rules still win\". Neither this file nor `skills/sdw-ship-pr/SKILL.md:99` defines what the fence is on the PR-thread path (Step 7 defines it as the fixer envelope's target files plus permitted regression tests). A PR-thread fixer can read \"out-of-fence\" as any sibling file and leave a genuine same-class occurrence unfixed, which is the under-sweep this spec exists to remove.",
+            "suggestedFix": "-   - **Same-class sweep (bounded):** ... Out-of-fence suspicions are noted in the summary only, not fixed; fence rules still win and this is not an open-ended refactor license.\n+   - **Same-class sweep (bounded):** ... Out-of-fence suspicions are noted in the summary only, not fixed; fence rules still win and this is not an open-ended refactor license. On this path the fence is the pull request's changed files (the finding's `file` plus `otherLocations`); sibling files outside that change are out of fence.",
+            "otherLocations": [
+              "skills/sdw-ship-pr/SKILL.md:99"
+            ],
+            "severity": "info"
+          },
+          {
+            "id": "CR-002",
+            "defectClass": "evidence-example-contradicts-required-summary-content",
+            "file": "skills/sdw-run/scripts/review_evaluator.cjs",
+            "line": 606,
+            "evidence": "The generated fixer prompt's evidence example still shows `\"summary\": \"<one-sentence remediation summary>\"`, while the field bullet at line 613 requires the same `summary` to also \"list shapes-considered from the same-class sweep\". Fixer agents copy the example value literally, so the shapes-considered list can be dropped even though AC1 requires it; no evidence validation rejects a summary without it.",
+            "suggestedFix": "-    summary: '<one-sentence remediation summary>'\n+    summary: '<remediation summary; neighboring writers/consumers re-checked; shapes-considered: ...>'",
+            "otherLocations": [
+              "skills/sdw-run/scripts/review_evaluator.cjs:613"
+            ],
+            "severity": "info"
+          }
+        ],
+        "summary": "Approved. The delivery is a tight prompt/protocol change: the same-class sweep is embedded in buildFixerPrompt and the reviewer defect-class/sibling-shapes hint in buildReviewerPrompt, both protocol docs and the CI review prompt are synced, scope stays fence-bound, and no config, CLI, or scoring surface changed. Focused spec test 18/18 passes, full npm test 1242 pass / 0 fail / 1 skipped on Node 22, sdw-rules doctor passes, and the spec validates with 5 ACs. Two non-blocking info nits: the ship-pr surfaces use \"fence\" without defining it for the PR-thread path, and the fixer evidence example still advertises a one-sentence summary while the field now must also list shapes-considered.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 1,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "undefined-scope-boundary-in-sweep-guidance",
+                    "file": "skills/sdw-ship-pr/references/ship_protocol.md",
+                    "line": 161,
+                    "evidence": "Section 4.3 item 2 says to fix the same issue \"across all related files in the change\", while the new sub-bullet says out-of-fence suspicions are \"not fixed\" and \"fence rules still win\". Neither this file nor `skills/sdw-ship-pr/SKILL.md:99` defines what the fence is on the PR-thread path (Step 7 defines it as the fixer envelope's target files plus permitted regression tests). A PR-thread fixer can read \"out-of-fence\" as any sibling file and leave a genuine same-class occurrence unfixed, which is the under-sweep this spec exists to remove.",
+                    "suggestedFix": "-   - **Same-class sweep (bounded):** ... Out-of-fence suspicions are noted in the summary only, not fixed; fence rules still win and this is not an open-ended refactor license.\n+   - **Same-class sweep (bounded):** ... Out-of-fence suspicions are noted in the summary only, not fixed; fence rules still win and this is not an open-ended refactor license. On this path the fence is the pull request's changed files (the finding's `file` plus `otherLocations`); sibling files outside that change are out of fence.",
+                    "otherLocations": [
+                      "skills/sdw-ship-pr/SKILL.md:99"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "evidence-example-contradicts-required-summary-content",
+                    "file": "skills/sdw-run/scripts/review_evaluator.cjs",
+                    "line": 606,
+                    "evidence": "The generated fixer prompt's evidence example still shows `\"summary\": \"<one-sentence remediation summary>\"`, while the field bullet at line 613 requires the same `summary` to also \"list shapes-considered from the same-class sweep\". Fixer agents copy the example value literally, so the shapes-considered list can be dropped even though AC1 requires it; no evidence validation rejects a summary without it.",
+                    "suggestedFix": "-    summary: '<one-sentence remediation summary>'\n+    summary: '<remediation summary; neighboring writers/consumers re-checked; shapes-considered: ...>'",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/review_evaluator.cjs:613"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Approved. The delivery is a tight prompt/protocol change: the same-class sweep is embedded in buildFixerPrompt and the reviewer defect-class/sibling-shapes hint in buildReviewerPrompt, both protocol docs and the CI review prompt are synced, scope stays fence-bound, and no config, CLI, or scoring surface changed. Focused spec test 18/18 passes, full npm test 1242 pass / 0 fail / 1 skipped on Node 22, sdw-rules doctor passes, and the spec validates with 5 ACs. Two non-blocking info nits: the ship-pr surfaces use \"fence\" without defining it for the PR-thread path, and the fixer evidence example still advertises a one-sentence summary while the field now must also list shapes-considered."
+              },
+              "reportFile": ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/step-7-review-round-1.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-13T13:29:09.749Z",
+      "completedAt": "2026-12-13T13:29:09.749Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00118-us-162-review-loop-proactive-same-class): implement 00118-us-162-review-loop-proactive-same-class",
+        "specSlug": "00118-us-162-review-loop-proactive-same-class",
+        "head": "feature/00118-us-162-review-loop-proactive-same-class",
+        "base": "master",
+        "baseCommit": "c11db5eb47112bea942426b16c27dd7a88eefa31",
+        "deliveryCommit": "586ddcf857e180a0227af4a473ee25353d50e721",
+        "score": 10,
+        "completedAt": "2026-12-13T13:24:10.780Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "176",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/176",
+          "head": "feature/00118-us-162-review-loop-proactive-same-class",
+          "base": "develop",
+          "reused": true,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00118-us-162-review-loop-proactive-same-class",
+        "branchingSync": {
+          "status": "synced",
+          "reason": null,
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-13T13:29:06.427Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 176,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 5088
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 1,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 594,
+            "polls": 1
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        },
+        "nonBlocking": false,
+        "adaptedActivePr": false,
+        "issueClosure": {
+          "status": "closed",
+          "issueId": "162",
+          "provider": "github",
+          "prNumber": 176,
+          "reason": null
+        }
+      }
+    }
+  },
+  "errors": [],
+  "harnessReload": {
+    "previousSlug": "00122-us-173-retro-retro-104-pin-worker-envir",
+    "changedFiles": [
+      "skills/sdw-run/references/orchestrator_protocol.md",
+      "skills/sdw-run/scripts/implementation_runner.cjs",
+      "skills/sdw-run/scripts/review_evaluator.cjs",
+      "skills/sdw-run/scripts/score_evaluator.cjs",
+      "skills/sdw-run/scripts/worker_environment.cjs"
+    ],
+    "atHead": "c11db5eb47112bea942426b16c27dd7a88eefa31"
+  },
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "176",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/176",
+    "head": "feature/00118-us-162-review-loop-proactive-same-class",
+    "base": "develop",
+    "reused": true,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": false,
+    "ok": null,
+    "reason": "review did not converge"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": false,
+    "rounds": 3,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6262,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797167237933-00118-us-162-review-loop-proac --root \"/home/jone/source/spec-driven-workflow\"",
+  "retro": {
+    "status": "completed",
+    "reportJson": ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/run-1797167237933-00118-us-162-review-loop-proac.retro.json",
+    "reportMd": ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/run-1797167237933-00118-us-162-review-loop-proac.retro.md"
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "taskId": "task-2-test",
+  "status": "success",
+  "acIds": [
+    "AC4",
+    "AC5",
+    "AC6"
+  ],
+  "filesChanged": [
+    "tests/sdw_github_actions.test.cjs",
+    "tests/sdw_site.test.cjs",
+    "tests/sdw_site_interactions.test.cjs"
+  ],
+  "exactFileWaivers": [
+    {
+      "path": "tests/my_test.test.cjs",
+      "reason": "Covers task role segregation, scope fences, and prompt dispatch behavior only; it contains no Node version/range pin, CI matrix, docs/site claim, or dependency assertion and needs no change for AC4-AC6."
+    },
+    {
+      "path": "tests/sdw_spec.test.cjs",
+      "reason": "Covers sdw-spec authoring, indexing, SCM import, and revisions only; it contains no Node version/range pin, CI matrix, docs/site claim, or dependency assertion and needs no change for AC4-AC6."
+    }
+  ],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "noChangeReason": "",
+  "tests": [
+    {
+      "name": "syntax check edited test files",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; for f in tests/sdw_github_actions.test.cjs tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs; do node --check \"$f\" || exit 1; done",
+      "result": "exit 0; SYNTAX_OK for all three edited test files"
+    },
+    {
+      "name": "tests/sdw_github_actions.test.cjs (AC4 TDD red)",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node --test tests/sdw_github_actions.test.cjs",
+      "result": "exit 1; 7 tests: 6 pass, 1 fail (AC2/AC3/AC4/AC5 asserts ci.yml test job declares strategy.matrix.node-version [22, 24, 26] and setup-node consumes matrix.node-version; ci.yml still pins node-version: 22)"
+    },
+    {
+      "name": "tests/sdw_site.test.cjs (AC5 TDD red, AC6 green)",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node --test tests/sdw_site.test.cjs",
+      "result": "exit 1; 67 tests: 65 pass, 2 fail (00147 AC5 widened-range sweep fails on FEATURES.md missing 22.20; 00147 AC5 constitution stack claim still states Node.js >=22.20.0 <23; prompt-wiring and AC6 zero-deps/stdlib/version-agnostic tests pass)"
+    },
+    {
+      "name": "tests/sdw_site_interactions.test.cjs (AC5 TDD red)",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node --test tests/sdw_site_interactions.test.cjs",
+      "result": "exit 1; 27 tests: 24 pass, 2 fail, 1 skipped (both 00147 AC5 tests fail on stale Node.js 22 standard-library/CommonJS claims in committed docs/index.html and in the generator island from skills/sdw-security-checks/SKILL.md)"
+    },
+    {
+      "name": "tests/my_test.test.cjs and tests/sdw_spec.test.cjs (unchanged waiver verification)",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node --test tests/my_test.test.cjs tests/sdw_spec.test.cjs",
+      "result": "exit 0; 40 tests: 40 pass, 0 fail"
+    },
+    {
+      "name": "focused edited tests under Node v26.14.0 (TDD red parity)",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; PATH=\"$HOME/.nvm/versions/node/v26.14.0/bin:$PATH\" node --test tests/sdw_github_actions.test.cjs tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "exit 1; 101 tests: 95 pass, 5 fail, 1 skipped; same five intended AC4/AC5 red failures as Node 22 and all 00147 AC6 tests pass under Node v26.14.0"
+    }
+  ],
+  "summary": "Authored failing-first tests for AC4-AC6: tests/sdw_github_actions.test.cjs now asserts the Node 22/24/26 CI test matrix and Node 22 operational workflow default; tests/sdw_site.test.cjs and tests/sdw_site_interactions.test.cjs sweep live docs, skills, prompts, package metadata, constitution stack claims, docs/index.html/island copy, and generator regeneration for widened >=22.20.0 wording with no stale Node-22-only or <23 claims, while pinning zero runtime dependencies, stdlib-only .cjs scripts, deterministic CLI anchors, and version-agnostic tests/configuration with no per-major branching. Two unrelated target test files were left unchanged with exact-file waivers."
+}

@@ -1,0 +1,695 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797489296797-00182-us-282-fix-sdw-run-order",
+  "specSlug": "00182-us-282-fix-sdw-run-ordered-step-tasks-w",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00182-us-282-fix-sdw-run-ordered-step-tasks-w.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-17T06:34:57.711Z",
+  "updatedAt": "2026-12-17T07:00:40.007Z",
+  "baseCommit": "96e6c22eef8eb5d3f7b6d4229f820d89c1f96fcf",
+  "refineMode": false,
+  "mode": "turbo",
+  "turboForced": false,
+  "turboAuto": true,
+  "turboFallback": null,
+  "verification": {
+    "testScope": "affected",
+    "affectedTestCommandPresent": true,
+    "fullTests": false
+  },
+  "dag": {
+    "maxUnits": 5,
+    "maxAcsPerUnit": 8,
+    "maxFilesPerUnit": 5
+  },
+  "deliveryCommitCreated": true,
+  "branch": "feature/00182-us-282-fix-sdw-run-ordered-step-tasks-w",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00182-us-282-fix-sdw-run-ordered-step-tasks-w",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "blocked",
+    "reason": "working tree is dirty",
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-17T07:00:36.870Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": {
+    "useWorktrees": false,
+    "useFeatureBranches": true,
+    "worktreesSource": "turbo-default",
+    "featureBranchSource": "config"
+  },
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "cfba828262b95aadd988e23ae04f3a0db474cb61",
+  "reviewCommit": null,
+  "score": null,
+  "scoreIteration": 0,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-turbo",
+      "title": "Turbo: 00182-us-282-fix-sdw-run-ordered-step-tasks-w",
+      "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "dependencies": [],
+      "status": "pending",
+      "level": 0,
+      "parallelizable": false,
+      "turbo": true,
+      "targetFiles": [],
+      "contextPrompt": "You are implementing the feature \"00182-us-282-fix-sdw-run-ordered-step-tasks-w\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: When an ordered-step task unit with no assigned acceptance criteria finishes, the system shall accept evidence with empty `acIds` and record its ordered step number.\n- AC2: When an AC-assigned task unit finishes with empty `acIds`, the system shall reject the evidence (fail closed, unchanged).\n- AC3: The system shall keep ordered-step coverage recording each ordered step mapped to its covering task or its `unmapped-ordered-step` notice (spec 00176 AC3)."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00182-us-282-fix-sdw-run-ordered-step-tasks-w/run-1797489296797-00182-us-282-fix-sdw-run-order",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-17T06:34:57.715Z",
+      "completedAt": "2026-12-17T06:34:57.717Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-17T06:34:57.718Z",
+      "completedAt": "2026-12-17T06:35:04.245Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-run/scripts/dag_planner.cjs",
+            "skills/sdw-run/scripts/evidence_validator.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "tests/sdw_dag_ordered_steps.test.cjs",
+            "tests/sdw_00177_judge_review_slim.test.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs"
+          ],
+          "architecturalApproach": "DAG ordered-step task units (created for deliverables no acceptance criterion covers) shall be able to finish with valid evidence, so runs containing uncovered ordered steps complete Step 4 without host state surgery.",
+          "testPlan": "Ordered task evidence claiming an AC outside its (empty) assignment: expect rejection or explicit ordered-step recording, never silent AC coverage inflation."
+        },
+        "advisory": {
+          "signals": [
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00040-sdw-branching-strategy",
+              "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00040-sdw-branching-strategy",
+              "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-spec",
+              "path": ".sdw/specs/constitution/area-sdw-spec.md",
+              "specSlug": "00002-sdw-spec-management",
+              "snippet": "Current state sdw-spec owns the specification lifecycle: authoring, validation, registry synchronization, status transitions, import, archival, and drift repair. init bootstraps {specsDir}/index.specs.md ; list shows registered specifications with statuses and validation health; sync reconciles the registry against on-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-spec",
+              "path": ".sdw/specs/constitution/area-sdw-spec.md",
+              "specSlug": "00002-sdw-spec-management",
+              "snippet": "Prefix Feature --- --- 00002 SDW Spec Management Skill 00038 SDW Spec Drift Repair 00077 Bugfix Specification Type and Router Intent Support 00082 sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes) 00131 sdw-spec import: synthesized acceptance criteria are"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-retro",
+              "path": ".sdw/specs/constitution/area-sdw-retro.md",
+              "specSlug": "00045-sdw-retro-auto-run",
+              "snippet": "Current state sdw-retro reviews one completed sdw-run run after delivery, reporting deterministic friction signals and evidence-bound improvement candidates from run state, step artifacts, and named transcripts. When retro.enabled is true , sdw-run runs the retrospective automatically and records the outcome in state.r"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-retro",
+              "path": ".sdw/specs/constitution/area-sdw-retro.md",
+              "specSlug": "00045-sdw-retro-auto-run",
+              "snippet": "Prefix Feature --- --- 00045 Automatic Retrospective After Delivery and Operational-Slip Detection 00047 Host-Aware Session Transcript Discovery and Context Fallback for Retrospectives 00048 Transcript Signal Precision — Command Shape and Repeated Invocation Matching 00049 Agent-Agnostic Transcript Discovery — Environm"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-batch",
+              "path": ".sdw/specs/constitution/area-sdw-batch.md",
+              "specSlug": "00039-sdw-batch-skill",
+              "snippet": "Current state sdw-batch coordinates a queue of specifications by delegating each item to sdw-run as an independent single-specification run; the batch only queues, waits, and records outcomes. run <specPath...> validates every specification path before creating anything, then writes the queue manifest at .sdw/state/bat"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-batch",
+              "path": ".sdw/specs/constitution/area-sdw-batch.md",
+              "specSlug": "00039-sdw-batch-skill",
+              "snippet": "Prefix Feature --- --- 00039 SDW Batch Skill — Multi-Spec Queue Delegating to Single sdw-orch Runs 00046 Unattended Batch Retro Follow-Up — Queued Specs From Retrospective Candidates 00095 fix: sdw-batch shall await pull-request convergence and merge before starting the next queued spec 00107 Retro RETRO-001: sdw-batch"
+            }
+          ]
+        }
+      },
+      "artifact": ".sdw/state/00182-us-282-fix-sdw-run-ordered-step-tasks-w/run-1797489296797-00182-us-282-fix-sdw-run-order/00182-us-282-fix-sdw-run-ordered-step-tasks-w-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-17T06:35:04.262Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo",
+        "acCount": 3,
+        "targetFileCount": 0,
+        "acLimit": 20,
+        "targetFileLimit": 12,
+        "targetFiles": [],
+        "guardrail": "pass",
+        "tasks": [
+          {
+            "id": "task-turbo",
+            "title": "Turbo: 00182-us-282-fix-sdw-run-ordered-step-tasks-w",
+            "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [],
+            "status": "pending",
+            "level": 0,
+            "parallelizable": false,
+            "turbo": true,
+            "targetFiles": [],
+            "contextPrompt": "You are implementing the feature \"00182-us-282-fix-sdw-run-ordered-step-tasks-w\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: When an ordered-step task unit with no assigned acceptance criteria finishes, the system shall accept evidence with empty `acIds` and record its ordered step number.\n- AC2: When an AC-assigned task unit finishes with empty `acIds`, the system shall reject the evidence (fail closed, unchanged).\n- AC3: The system shall keep ordered-step coverage recording each ordered step mapped to its covering task or its `unmapped-ordered-step` notice (spec 00176 AC3)."
+          }
+        ],
+        "totalTasks": 1
+      },
+      "artifact": null,
+      "tasks": [
+        {
+          "id": "task-turbo",
+          "title": "Turbo: 00182-us-282-fix-sdw-run-ordered-step-tasks-w",
+          "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [],
+          "status": "pending",
+          "level": 0,
+          "parallelizable": false,
+          "turbo": true,
+          "targetFiles": [],
+          "contextPrompt": "You are implementing the feature \"00182-us-282-fix-sdw-run-ordered-step-tasks-w\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: When an ordered-step task unit with no assigned acceptance criteria finishes, the system shall accept evidence with empty `acIds` and record its ordered step number.\n- AC2: When an AC-assigned task unit finishes with empty `acIds`, the system shall reject the evidence (fail closed, unchanged).\n- AC3: The system shall keep ordered-step coverage recording each ordered step mapped to its covering task or its `unmapped-ordered-step` notice (spec 00176 AC3)."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-17T06:52:29.921Z",
+      "output": {
+        "tasks": {
+          "task-turbo": {
+            "id": "task-turbo",
+            "title": "Turbo: 00182-us-282-fix-sdw-run-ordered-step-tasks-w",
+            "status": "completed",
+            "promptPath": ".sdw/state/00182-us-282-fix-sdw-run-ordered-step-tasks-w/run-1797489296797-00182-us-282-fix-sdw-run-order/task-task-turbo.prompt.md",
+            "evidencePath": ".sdw/state/00182-us-282-fix-sdw-run-ordered-step-tasks-w/run-1797489296797-00182-us-282-fix-sdw-run-order/task-task-turbo.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-17T06:35:04.265Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/hy4-flash",
+            "effort": "default",
+            "requestedEffort": "default",
+            "effectiveEffort": "default",
+            "commitSha": "5c7c7874dd8df7496b593a5cd07e93cff27a4051",
+            "checkpointTag": "sdw-checkpoint-run-1797489296797-00182-us-282-fix-sdw-run-order-task-turbo",
+            "filesChanged": [
+              "skills/sdw-run/scripts/evidence_validator.cjs",
+              "skills/sdw-run/scripts/sdw_run.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "acEvidence": {
+              "AC1": "skills/sdw-run/scripts/sdw_run.cjs::cmdTaskFinish accepts empty acIds and records orderedStepNumber",
+              "AC2": "skills/sdw-run/scripts/evidence_validator.cjs::validateEvidence rejects empty acIds for AC-assigned tasks",
+              "AC3": "tests/sdw_dag_ordered_steps.test.cjs::AC3: the Step 3 state output carries one coverage entry per ordered step"
+            },
+            "summary": "Ordered-step task units now finish with empty acIds: validateEvidence accepts empty acIds when orderedStepNumber is set, and cmdTaskFinish records that number in the completion record. AC-assigned tasks still fail closed on empty acIds, and ordered-step coverage accounting remains unchanged.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-17T06:47:53.138Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 276618,
+            "scope": "affected",
+            "fallbackReason": "shared-delta",
+            "selected": [],
+            "total": 163,
+            "selectorMs": 276,
+            "treeFingerprint": null,
+            "treeHash": "89bd0e3a5aef1dac184feebe99b0762ac419f8511931996e48ec843b2daa5aef",
+            "head": "5c7c7874dd8df7496b593a5cd07e93cff27a4051",
+            "recordedAt": "2026-12-17T06:52:29.916Z",
+            "gateRecordFile": ".sdw/state/00182-us-282-fix-sdw-run-ordered-step-tasks-w.gate-record.json"
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-turbo": {
+          "id": "task-turbo",
+          "title": "Turbo: 00182-us-282-fix-sdw-run-ordered-step-tasks-w",
+          "status": "completed",
+          "promptPath": ".sdw/state/00182-us-282-fix-sdw-run-ordered-step-tasks-w/run-1797489296797-00182-us-282-fix-sdw-run-order/task-task-turbo.prompt.md",
+          "evidencePath": ".sdw/state/00182-us-282-fix-sdw-run-ordered-step-tasks-w/run-1797489296797-00182-us-282-fix-sdw-run-order/task-task-turbo.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-17T06:35:04.265Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/hy4-flash",
+          "effort": "default",
+          "requestedEffort": "default",
+          "effectiveEffort": "default",
+          "commitSha": "5c7c7874dd8df7496b593a5cd07e93cff27a4051",
+          "checkpointTag": "sdw-checkpoint-run-1797489296797-00182-us-282-fix-sdw-run-order-task-turbo",
+          "filesChanged": [
+            "skills/sdw-run/scripts/evidence_validator.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "acEvidence": {
+            "AC1": "skills/sdw-run/scripts/sdw_run.cjs::cmdTaskFinish accepts empty acIds and records orderedStepNumber",
+            "AC2": "skills/sdw-run/scripts/evidence_validator.cjs::validateEvidence rejects empty acIds for AC-assigned tasks",
+            "AC3": "tests/sdw_dag_ordered_steps.test.cjs::AC3: the Step 3 state output carries one coverage entry per ordered step"
+          },
+          "summary": "Ordered-step task units now finish with empty acIds: validateEvidence accepts empty acIds when orderedStepNumber is set, and cmdTaskFinish records that number in the completion record. AC-assigned tasks still fail closed on empty acIds, and ordered-step coverage accounting remains unchanged.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-17T06:47:53.138Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 276618,
+          "scope": "affected",
+          "fallbackReason": "shared-delta",
+          "selected": [],
+          "total": 163,
+          "selectorMs": 276,
+          "treeFingerprint": null,
+          "treeHash": "89bd0e3a5aef1dac184feebe99b0762ac419f8511931996e48ec843b2daa5aef",
+          "head": "5c7c7874dd8df7496b593a5cd07e93cff27a4051",
+          "recordedAt": "2026-12-17T06:52:29.916Z",
+          "gateRecordFile": ".sdw/state/00182-us-282-fix-sdw-run-ordered-step-tasks-w.gate-record.json"
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "activeTaskIds": [],
+        "sequence": 1,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [
+            ".sdw/specs/00147-us-222-feat-check-analyze-and-adapt-pro.md",
+            ".sdw/specs/00150-us-226-chore-scripts-spike-checkjs-typi.md"
+          ],
+          "hashes": {
+            ".sdw/specs/00147-us-222-feat-check-analyze-and-adapt-pro.md": null,
+            ".sdw/specs/00150-us-226-chore-scripts-spike-checkjs-typi.md": null
+          },
+          "head": "96e6c22eef8eb5d3f7b6d4229f820d89c1f96fcf"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-17T06:52:55.499Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo"
+      },
+      "artifact": null
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-17T06:52:55.883Z",
+      "completedAt": "2026-12-17T06:52:56.148Z",
+      "output": {
+        "deliveryCommit": "cfba828262b95aadd988e23ae04f3a0db474cb61",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-17T06:52:56.150Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo"
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-17T07:00:39.732Z",
+      "completedAt": "2026-12-17T07:00:39.842Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00182-us-282-fix-sdw-run-ordered-step-tasks-w): implement 00182-us-282-fix-sdw-run-ordered-step-tasks-w",
+        "specSlug": "00182-us-282-fix-sdw-run-ordered-step-tasks-w",
+        "head": "feature/00182-us-282-fix-sdw-run-ordered-step-tasks-w",
+        "base": "master",
+        "baseCommit": "96e6c22eef8eb5d3f7b6d4229f820d89c1f96fcf",
+        "deliveryCommit": "cfba828262b95aadd988e23ae04f3a0db474cb61",
+        "score": null,
+        "mode": "turbo",
+        "turboDisclosure": "Turbo delivery: judge scoring (Step 5) and local code review (Step 7) were skipped by explicit user choice; review is delegated to CI. A Step 8 loop converging with zero review threads is not a passed review.",
+        "completedAt": "2026-12-17T06:52:56.155Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "283",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/283",
+          "head": "feature/00182-us-282-fix-sdw-run-ordered-step-tasks-w",
+          "base": "develop",
+          "reused": false,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00182-us-282-fix-sdw-run-ordered-step-tasks-w",
+        "branchingSync": {
+          "status": "blocked",
+          "reason": "working tree is dirty",
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-17T07:00:36.870Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 283,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 6539,
+          "branchCleanup": {
+            "enabled": true,
+            "remoteDeleted": false,
+            "localDeleted": false,
+            "skippedReason": "branch sync did not succeed (status: blocked)"
+          }
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 2,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 6314,
+            "polls": 2
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "enableParallelDAG": true,
+  "parallelDag": {
+    "enabled": true,
+    "execMode": "sequential",
+    "fallbackReason": "small-work"
+  },
+  "worktreeDecision": {
+    "effective": false,
+    "source": "parallel-dag",
+    "fallbackReason": "turbo"
+  },
+  "step2": {
+    "advisory": {
+      "signals": [
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00040-sdw-branching-strategy",
+          "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00040-sdw-branching-strategy",
+          "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-spec",
+          "path": ".sdw/specs/constitution/area-sdw-spec.md",
+          "specSlug": "00002-sdw-spec-management",
+          "snippet": "Current state sdw-spec owns the specification lifecycle: authoring, validation, registry synchronization, status transitions, import, archival, and drift repair. init bootstraps {specsDir}/index.specs.md ; list shows registered specifications with statuses and validation health; sync reconciles the registry against on-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-spec",
+          "path": ".sdw/specs/constitution/area-sdw-spec.md",
+          "specSlug": "00002-sdw-spec-management",
+          "snippet": "Prefix Feature --- --- 00002 SDW Spec Management Skill 00038 SDW Spec Drift Repair 00077 Bugfix Specification Type and Router Intent Support 00082 sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes) 00131 sdw-spec import: synthesized acceptance criteria are"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-retro",
+          "path": ".sdw/specs/constitution/area-sdw-retro.md",
+          "specSlug": "00045-sdw-retro-auto-run",
+          "snippet": "Current state sdw-retro reviews one completed sdw-run run after delivery, reporting deterministic friction signals and evidence-bound improvement candidates from run state, step artifacts, and named transcripts. When retro.enabled is true , sdw-run runs the retrospective automatically and records the outcome in state.r"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-retro",
+          "path": ".sdw/specs/constitution/area-sdw-retro.md",
+          "specSlug": "00045-sdw-retro-auto-run",
+          "snippet": "Prefix Feature --- --- 00045 Automatic Retrospective After Delivery and Operational-Slip Detection 00047 Host-Aware Session Transcript Discovery and Context Fallback for Retrospectives 00048 Transcript Signal Precision — Command Shape and Repeated Invocation Matching 00049 Agent-Agnostic Transcript Discovery — Environm"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-batch",
+          "path": ".sdw/specs/constitution/area-sdw-batch.md",
+          "specSlug": "00039-sdw-batch-skill",
+          "snippet": "Current state sdw-batch coordinates a queue of specifications by delegating each item to sdw-run as an independent single-specification run; the batch only queues, waits, and records outcomes. run <specPath...> validates every specification path before creating anything, then writes the queue manifest at .sdw/state/bat"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-batch",
+          "path": ".sdw/specs/constitution/area-sdw-batch.md",
+          "specSlug": "00039-sdw-batch-skill",
+          "snippet": "Prefix Feature --- --- 00039 SDW Batch Skill — Multi-Spec Queue Delegating to Single sdw-orch Runs 00046 Unattended Batch Retro Follow-Up — Queued Specs From Retrospective Candidates 00095 fix: sdw-batch shall await pull-request convergence and merge before starting the next queued spec 00107 Retro RETRO-001: sdw-batch"
+        }
+      ]
+    }
+  },
+  "pullRequest": {
+    "number": "283",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/283",
+    "head": "feature/00182-us-282-fix-sdw-run-ordered-step-tasks-w",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 283,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 6539,
+    "branchCleanup": {
+      "enabled": true,
+      "remoteDeleted": false,
+      "localDeleted": false,
+      "skippedReason": "branch sync did not succeed (status: blocked)"
+    }
+  },
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00182-us-282-fix-sdw-run-ordered-step-tasks-w/run-1797489296797-00182-us-282-fix-sdw-run-order/run-1797489296797-00182-us-282-fix-sdw-run-order.retro.md",
+    "reportJson": ".sdw/state/00182-us-282-fix-sdw-run-ordered-step-tasks-w/run-1797489296797-00182-us-282-fix-sdw-run-order/run-1797489296797-00182-us-282-fix-sdw-run-order.retro.json",
+    "error": null,
+    "ranAt": "2026-12-17T07:00:39.849Z"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 2,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6314,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797489296797-00182-us-282-fix-sdw-run-order --root \"/home/jone/source/spec-driven-workflow\""
+}

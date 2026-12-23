@@ -1,0 +1,29 @@
+{
+  "passed": false,
+  "blockingCount": 1,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "stale-default-fallback",
+      "file": "skills/sdw-run/scripts/score_evaluator.cjs",
+      "line": 486,
+      "evidence": "AC2 requires absent `scoreMin` fallbacks in sdw-run settings and scoring to resolve to 9, but the scoring helper still falls back to 8: `const minScore = options && options.minScore !== undefined ? options.minScore : 8;` in `applyVerdict`. The same stale default survives in the Step 5 artifact renderer: `skills/sdw-run/scripts/artifact_writer.cjs:218` writes `Required Score: ${report.minScore !== undefined ? report.minScore : 8}/10`. Both current production call sites (`sdw_run.cjs:2279`, `sdw_run.cjs:4478`, `sandbox.cjs:843`) pass an explicit minScore, so the gate decision is correct today, but any caller that omits it (module consumer, future path, or a report object missing minScore) silently enforces the old 8/10 default and can print a wrong required score. The spec inventory omitted these two files, yet AC2's wording (\"sdw-run settings and scoring\") covers them.",
+      "suggestedFix": "-  const minScore = options && options.minScore !== undefined ? options.minScore : 8;\n+  const minScore = options && options.minScore !== undefined ? options.minScore : 9;\n\n-    md += `- **Required Score:** ${report.minScore !== undefined ? report.minScore : 8}/10\\n`;\n+    md += `- **Required Score:** ${report.minScore !== undefined ? report.minScore : 9}/10\\n`;",
+      "otherLocations": [
+        "skills/sdw-run/scripts/artifact_writer.cjs:218"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "brittle-test-assertion",
+      "file": "tests/sdw_doctor.test.cjs",
+      "line": 208,
+      "evidence": "The new AC1 doctor test greps `skills/sdw-doctor/scripts/sdw_doctor.cjs` source text (`/scoreMin:\\s*9\\b/`, plus a negative 8 regex) instead of exercising the smoke-test config resolution. It passes if the literal appears anywhere in the file, including dead or duplicated fixtures, and breaks on harmless formatting changes. Non-blocking because AC1 is also covered behaviorally by the sdw-config default tests.",
+      "suggestedFix": "-  const source = fs.readFileSync(path.join(__dirname, '..', 'skills', 'sdw-doctor', 'scripts', 'sdw_doctor.cjs'), 'utf8');\n-  assert.match(source, /scoreMin:\\s*9\\b/);\n+  // exercise runSmokeTest/seed fixture and assert the emitted config's scoreMin\n+  assert.equal(loadSmokeConfig().scoreMin, 9);",
+      "otherLocations": [],
+      "severity": "info"
+    }
+  ],
+  "summary": "Default-value migration is coherent and verified: schemas, seed/default config, sdw-run/sandbox/sdw-ship-pr fallbacks, repo config, README/GLOSSARY/WS-SKILLS/docs (regenerated island) all state 9, explicit values are preserved on load and sync, and the full suite passes on Node 22 (1216 pass, 1 skipped). One blocking gap remains against AC2: two scoring-helper defaults in `score_evaluator.cjs` and `artifact_writer.cjs` still fall back to 8. Latent today because every call site passes minScore, but it is exactly the class of stale default this spec removes. Plus one non-blocking source-regex test nit."
+}

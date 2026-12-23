@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "gate": "test",
+  "status": "passed",
+  "runId": "run-1797552714341-00187-us-294-fix-sdw-run-harne",
+  "specSlug": "00187-us-294-fix-sdw-run-harness-detection-pr",
+  "treeHash": "5c43220400e821a4315f6192e6945fe3d0ba82ccc140286a521509ffe039ea01",
+  "head": "3b879718abc0b834b24c71c52042d48d6452c859",
+  "generatedAt": "2026-12-18T00:20:46.006Z",
+  "evidence": {
+    "scope": "affected",
+    "fallbackReason": "shared-delta",
+    "selected": [],
+    "total": 164,
+    "durationMs": 190208,
+    "selectorMs": 123
+  }
+}

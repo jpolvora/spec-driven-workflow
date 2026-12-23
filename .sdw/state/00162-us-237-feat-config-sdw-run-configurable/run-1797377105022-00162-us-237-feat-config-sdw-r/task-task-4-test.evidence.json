@@ -1,0 +1,72 @@
+{
+  "taskId": "task-4-test",
+  "status": "success",
+  "acIds": ["AC6"],
+  "filesChanged": ["tests/sdw_00162_dag_turbo_skip.test.cjs"],
+  "tests": [
+    {
+      "name": "syntax check of AC6 test file",
+      "file": "tests/sdw_00162_dag_turbo_skip.test.cjs",
+      "status": "passed",
+      "command": "node --check tests/sdw_00162_dag_turbo_skip.test.cjs",
+      "result": "exit 0: SYNTAX_OK"
+    },
+    {
+      "name": "initial focused AC6 test file (authoring assertion bugs, corrected before final run)",
+      "file": "tests/sdw_00162_dag_turbo_skip.test.cjs",
+      "status": "failed",
+      "command": "node --test --test-reporter=spec tests/sdw_00162_dag_turbo_skip.test.cjs",
+      "result": "exit 1: 7 tests, 5 passed, 2 failed. Both failures were test-authoring mistakes, not AC6 gaps: expected tasksNeeded 3 while the sibling thresholds were also set to 1 (planner correctly reported 11), and the 11-AC turbo evidence gate rejected a finish payload without acEvidence pointers. Fixed by narrowing the config to dag.maxUnits only and using a 3-AC spec with resolvable acEvidence pointers."
+    },
+    {
+      "name": "AC6: a turbo run ignores dag.maxUnits 1, which refuses the same spec on the full path",
+      "file": "tests/sdw_00162_dag_turbo_skip.test.cjs",
+      "status": "passed",
+      "command": "node --test --test-reporter=spec tests/sdw_00162_dag_turbo_skip.test.cjs",
+      "result": "exit 0 final run (7 tests: 7 passed, 0 failed); this case passed: full path refuses tasks-needed=3 cap=1 while turbo skips Step 3 with one synthetic task, no cap/tasksNeeded recorded, and config plus spec bytes unchanged"
+    },
+    {
+      "name": "AC6: a forced turbo run with a 00151-shaped spec decomposes nowhere and never consults the default cap",
+      "file": "tests/sdw_00162_dag_turbo_skip.test.cjs",
+      "status": "passed",
+      "command": "node --test --test-reporter=spec tests/sdw_00162_dag_turbo_skip.test.cjs",
+      "result": "exit 0 final run (7 tests: 7 passed, 0 failed); this case passed: full path refuses tasks-needed=6 cap=5 while forced turbo records guardrail=bypassed and one task"
+    },
+    {
+      "name": "AC6: repeated turbo attempts with distinct dag caps all skip Step 3 without leakage",
+      "file": "tests/sdw_00162_dag_turbo_skip.test.cjs",
+      "status": "passed",
+      "command": "node --test --test-reporter=spec tests/sdw_00162_dag_turbo_skip.test.cjs",
+      "result": "exit 0 final run (7 tests: 7 passed, 0 failed); this case passed: cap 1, cap 8, and absent dag attempts all skip Step 3 with no mutation of the input dag object"
+    },
+    {
+      "name": "AC6: failure after completion resumes in turbo without regenerating a full DAG from the dag config",
+      "file": "tests/sdw_00162_dag_turbo_skip.test.cjs",
+      "status": "passed",
+      "command": "node --test --test-reporter=spec tests/sdw_00162_dag_turbo_skip.test.cjs",
+      "result": "exit 0 final run (7 tests: 7 passed, 0 failed); this case passed: a completed-then-failed turbo run resumes with Step 3 still skipped and no full DAG regeneration"
+    },
+    {
+      "name": "AC6: a legacy turbo record without a dag snapshot marker stays skipped when a restrictive config appears",
+      "file": "tests/sdw_00162_dag_turbo_skip.test.cjs",
+      "status": "passed",
+      "command": "node --test --test-reporter=spec tests/sdw_00162_dag_turbo_skip.test.cjs",
+      "result": "exit 0 final run (7 tests: 7 passed, 0 failed); this case passed: a legacy state without state.dag resumes read-only on the turbo skip and does not reintroduce the snapshot"
+    },
+    {
+      "name": "AC6: the --dry-run consumer names Step 3 as skipped and prints no dag threshold",
+      "file": "tests/sdw_00162_dag_turbo_skip.test.cjs",
+      "status": "passed",
+      "command": "node --test --test-reporter=spec tests/sdw_00162_dag_turbo_skip.test.cjs",
+      "result": "exit 0 final run (7 tests: 7 passed, 0 failed); this case passed: dry-run with dag.maxUnits 1 still prints '3 dag_generation (skipped: turbo)' and no cap decision"
+    },
+    {
+      "name": "AC6: sdw_run.cjs keeps every generateDagPlan call behind the !turboMode guard",
+      "file": "tests/sdw_00162_dag_turbo_skip.test.cjs",
+      "status": "passed",
+      "command": "node --test --test-reporter=spec tests/sdw_00162_dag_turbo_skip.test.cjs",
+      "result": "exit 0 final run (7 tests: 7 passed, 0 failed); this case passed: the turbo Step 3 branch contains no generateDagPlan call and both full-path calls sit behind !turboMode"
+    }
+  ],
+  "summary": "Added tests/sdw_00162_dag_turbo_skip.test.cjs with 7 focused AC6 regression pins: turbo mode skips Step 3 and never consults dag thresholds even when a cap so restrictive (dag.maxUnits 1) or a spec so large (6 units at defaults) would refuse the full path; covers repeated attempts, failure-after-completion, legacy records without a dag snapshot, read-only inputs, the --dry-run consumer, and the sdw_run.cjs producer guard. Production code was not modified. One early run failed on two test-authoring mistakes and was corrected; the final focused run is 7/7 green, so no TDD red remains for an implementation task."
+}

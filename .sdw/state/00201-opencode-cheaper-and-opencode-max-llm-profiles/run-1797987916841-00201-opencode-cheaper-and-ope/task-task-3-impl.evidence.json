@@ -1,0 +1,70 @@
+{
+  "taskId": "task-3-impl",
+  "status": "success",
+  "acIds": [
+    "AC8",
+    "AC9",
+    "AC10"
+  ],
+  "filesChanged": [
+    ".sdw/config.json",
+    "FEATURES.md",
+    "GLOSSARY.md",
+    "docs/index.html"
+  ],
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "noChangeReason": "",
+  "tests": [
+    {
+      "name": "baseline tests/sdw_llm_profiles.test.cjs (before task-3 edits)",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node --test tests/sdw_llm_profiles.test.cjs",
+      "result": "exit 1; 32 tests: 23 pass, 9 fail. Failures: 5 pre-existing 00200 pins (AC2/AC4/AC6-init/AC6-sync/AC9) expecting the removed opencode builtin, 00201 AC6 availableModels, 00201 AC8 x2 (repo config profiles/catalog), 00201 AC9 docs/site."
+    },
+    {
+      "name": "temp-activation sdw-config checks for opencode-cheaper and opencode-max (spec step 2, before config edits)",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node /tmp/opencode/task3-temp-activation.cjs",
+      "result": "exit 0; live opencode-go catalog = 16 IDs matching the proposed availableModels subset; for each of opencode-cheaper and opencode-max, temp-copy check exit 0 with llm_models_canonical passed=true against both proposed availableModels and the live opencode models catalog, and plain check printed 'Active LLM profile: opencode-cheaper' / 'Active LLM profile: opencode-max'."
+    },
+    {
+      "name": "tests/sdw_llm_profiles.test.cjs",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node --test tests/sdw_llm_profiles.test.cjs",
+      "result": "exit 0; 32 tests: 32 pass, 0 fail (includes 00201 AC8 repo-config/live-catalog pins, AC9 doc/site pins, AC10 inactive-profile scoping and mid-session switch pins, and the renamed 00200 pins)."
+    },
+    {
+      "name": "tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node scripts/build-site.cjs && node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "exit 0; build-site regenerated the skills-data island (15 skill cards, version 0.16.8); 86 tests: 85 pass, 0 fail, 1 skipped."
+    },
+    {
+      "name": "sdw-config check on this repository",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node skills/sdw-config/scripts/sdw_config.cjs check",
+      "result": "exit 0; all checks PASS including llm_models_canonical (catalog availableModels); Active LLM profile: opencode (custom profiles.opencode intact, activeProfile and turboBatch untouched in git diff)."
+    },
+    {
+      "name": "differential seed/catalog consistency check",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node -e \"compare BUILTIN_PROFILES vs all 3 schema defaults vs repo profiles.opencode-cheaper/opencode-max and repo availableModels opencode-go subset vs live opencode models\"; cmp .sdw/config.schema.json skills/sdw-config/references/config.schema.json",
+      "result": "exit 0; differential pairs=13 diffs=0; published schemas byte-identical (cmp exit 0)."
+    },
+    {
+      "name": "npm test",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; npm test",
+      "result": "exit 0; 2618 tests: 2617 pass, 0 fail, 1 skipped."
+    },
+    {
+      "name": "memo bootstrap/status (sdw-memory)",
+      "status": "skipped",
+      "command": "command -v memo && memo status",
+      "result": "skipped: memo CLI present but remote daemon unreachable (HYBRID mode, daemon aborted); relied on the dispatch prompt's supplied sdw-memory project context and spec Memory Reconciliation; no local memory file written."
+    }
+  ],
+  "summary": "Updated this repository's .sdw/config.json (added profiles.opencode-cheaper verbatim from the former builtin and profiles.opencode-max with the spec pinned table beside the byte-unchanged custom profiles.opencode, synced the availableModels opencode-go/* subset to the live 16-ID opencode models catalog by adding glm-5.3-fast/kimi-k3.1-pro-fast/kimi-k3.2-flash and removing hy4, left activeProfile=opencode and turboBatch=off untouched), synced FEATURES.md/GLOSSARY.md/docs/index.html visible copy to state the default/opencode-cheaper/opencode-max/antigravity builtins plus custom profiles (opencode-power) with the cheap/max recipes and no stale default/opencode/antigravity list, regenerated the site island with node scripts/build-site.cjs (never hand-edited), and renamed only the 5 pre-existing 00200 test pins that expected the removed opencode builtin (BUILTIN_PROFILE_NAMES + AC4 preset) preserving their expected cells. Invariants considered: temp-activation sdw-config check passed llm_models_canonical for both new profiles against proposed availableModels and the live catalog before the config edit (spec step 2/directive 10); custom profiles.opencode values unchanged (git diff shows additions only after that object); schema shape validated for every profile while catalog membership is checked only for the active profile plus explicit llmConfig overrides (AC10 sequences pass unchanged, no resolution code touched); consumer-defined profiles.opencode remains user data while bare activeProfile opencode fails check; differential diff count 0 across 13 checked pairs (BUILTIN_PROFILES vs 3 schema copies vs repo cheaper/max profiles and live catalog vs repo availableModels). Sibling writers checked by grep: BUILTIN_PROFILES producers in llm_config.cjs, DEFAULT_SCHEMA/cmdInit/cmdSync/collectDefaults seeding and validateConfigSchema/collectConfiguredModels/cmdCheck in sdw_config.cjs, sdw-run resolveDispatchConfig mid-session refresh, and harness adapter 'opencode' matches (unrelated to the profile rename); README.md profile list left untouched as recorded task-4-impl exact-files overflow outside this write set. Host correction after implementation/test segregation rule: tests/sdw_llm_profiles.test.cjs pin renames reverted from this task and land as a host manual commit (patch /tmp/opencode/00201-llm-profile-pin-updates.patch) because implementation tasks may not write test files."
+}

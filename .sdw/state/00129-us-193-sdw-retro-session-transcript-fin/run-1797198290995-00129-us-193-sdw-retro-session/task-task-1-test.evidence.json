@@ -1,0 +1,33 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3"],
+  "filesChanged": ["tests/sdw_retro_opencode_transcript_roots.test.cjs"],
+  "tests": [
+    {
+      "name": "focused TDD red run of prior partial file",
+      "status": "failed",
+      "command": "node --test tests/sdw_retro_opencode_transcript_roots.test.cjs",
+      "result": "runner reported # tests 4, # pass 0, # fail 4 (AC1, AC2 found, AC2 idempotent, AC3 red against unmodified production); shell pipeline masked the exit code (tail's 0), node's summary shows the failures"
+    },
+    {
+      "name": "focused TDD red run of completed file",
+      "status": "failed",
+      "command": "node --test tests/sdw_retro_opencode_transcript_roots.test.cjs",
+      "result": "EXIT=1; # tests 6, # pass 0, # fail 6; each failure is the intended assertion (missing OpenCode roots, found:false on the live-session fixture, silent malformed --max-entries acceptance)"
+    },
+    {
+      "name": "full suite before reporting",
+      "status": "failed",
+      "command": "npm test",
+      "result": "EXIT=1; # tests 1406, # pass 1399, # fail 6, # skipped 1 (pre-existing manual post-deploy skip in another file); all 6 failures are this task's tests/sdw_retro_opencode_transcript_roots.test.cjs, no other test regressed"
+    },
+    {
+      "name": "memo bootstrap",
+      "status": "skipped",
+      "command": "memo bootstrap",
+      "result": "memo absent from PATH (command -v memo → not found); skip recorded per prompt instruction, vault step not executed"
+    }
+  ],
+  "summary": "Completed the prior partial tests/sdw_retro_opencode_transcript_roots.test.cjs (commit 3d9d274) instead of re-authoring: kept its AC1/AC2/AC3 coverage and added a consumer-derived contract test (sdw-retro Step 2 session_discovery.md JSON keys) plus the spec's input-rejection test for a malformed --max-entries value. All six tests are red against the unmodified production finder, which does not yet add OpenCode data/state roots."
+}

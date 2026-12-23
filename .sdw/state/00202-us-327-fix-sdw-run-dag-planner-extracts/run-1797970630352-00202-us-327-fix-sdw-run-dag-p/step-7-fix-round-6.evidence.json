@@ -1,0 +1,25 @@
+{
+  "runId": "run-1797970630352-00202-us-327-fix-sdw-run-dag-p",
+  "iteration": 6,
+  "modifiedFiles": [
+    "skills/sdw-run/scripts/spec_grilling.cjs",
+    "tests/sdw_dag_review_fix_round7.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-701",
+    "CR-702",
+    "CR-703",
+    "CR-704",
+    "CR-705"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node --check skills/sdw-run/scripts/spec_grilling.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node --test tests/sdw_dag_review_fix_round7.test.cjs tests/sdw_dag_review_fix_round6.test.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node --test tests/sdw_dag_target_files.test.cjs tests/sdw_dag_exact_files_coverage.test.cjs tests/sdw_dag_ordered_steps.test.cjs tests/sdw_dag_spec_named_target_files.test.cjs tests/sdw_dag_review_fix_round1.test.cjs tests/sdw_dag_review_fix_round2.test.cjs tests/sdw_dag_review_fix_round3.test.cjs tests/sdw_dag_review_fix_round4.test.cjs tests/sdw_dag_review_fix_round5.test.cjs tests/sdw_dag_review_fix_round6.test.cjs tests/sdw_dag_review_fix_round7.test.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; npm test"
+    ]
+  },
+  "summary": "Fixed CR-701..CR-705 in spec_grilling.cjs only (dag_planner.cjs consumers re-audited, no change needed): clause boundaries now skip mid-phrase lead-ins, bare-path list items (incl. numbered markers), fronted subjects awaiting predicates, and participial including; prose-only affirmative check uses a write-verb pattern without load/read/documentation-noun over path-masked text; exclusion/instead-of governors propagate across shared backticked lists (incl. lead-in lists) unless negated; cannot/can't/couldn't/wouldn't/could-not/can-not forms added to imperative, direct-modal, passive and after-token checks; a mention verb governing the token (mention/reference/note/list/cite/quote, no later edit verb) classifies it prose-only. Post-fix re-audit re-checked every consumer of the changed guards: dag_planner extractSpecNamedTargetFiles (AC ingress, probed: shared Skip list drops both), extractSpecReferencedTargetFiles section scan, extractFallbackTargetFiles filtered scan, extractOrderedStepFiles (probed: Mention token dropped, updated README kept), spec_grilling extractDeclaredNewFiles collect (probed: instead-of shared gamma/delta dropped), and generateDagPlan/resolveDeclaredTargetFiles/filterDeclaredIngress via the round6/7 assertScans harness (referenced+declared+fallback/blueprint write sets). Same-class shapes considered and probed: numbered and no-colon lead-in lists, blank-line before bare list vs paragraph restart (Update README kept), fronted capital/comma/The-file subjects, wrapped verb (Do not modify\\n`X`) and modal (shall not\\nupdate) lines, including after comma, loading/read/documentation-noun vs Document verb kept, bare slash-path verb masking, omit/avoid/ignore/skip-updating shared lists, instead-of without verb and rather-than, lead-in exclusion lists, negated-exclusion shared lists kept (do not/cannot/never skip), fresh-verb siblings kept, curly-apostrophe and passive cannot forms, shared mention lists, and mention-then-edit-gerund kept. Full suite: 2575 pass, 1 skipped, 0 fail; CR-601..CR-604 round6 tests stay green. Memo bootstrap ran (no skip)."
+}

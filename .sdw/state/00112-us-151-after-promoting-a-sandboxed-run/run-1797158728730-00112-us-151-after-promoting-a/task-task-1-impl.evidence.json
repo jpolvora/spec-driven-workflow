@@ -1,0 +1,39 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": [
+    "AC1",
+    "AC2",
+    "AC3"
+  ],
+  "filesChanged": [
+    "skills/sdw-run/scripts/sdw_run.cjs"
+  ],
+  "tests": [
+    {
+      "name": "00112 focused tests before implementation (TDD red)",
+      "status": "failed",
+      "command": "node --test --test-name-pattern='00112' tests/sdw_sandbox.test.cjs",
+      "result": "exit 1; 2 pass, 4 fail (AC1/AC2 prompt tests red, AC3 guards pass)"
+    },
+    {
+      "name": "00112 focused tests after implementation",
+      "status": "passed",
+      "command": "node --check skills/sdw-run/scripts/sdw_run.cjs && node --test --test-name-pattern='00112' tests/sdw_sandbox.test.cjs",
+      "result": "exit 0; 6 pass, 0 fail"
+    },
+    {
+      "name": "sandbox test file",
+      "status": "passed",
+      "command": "node --test tests/sdw_sandbox.test.cjs",
+      "result": "exit 0; 87 pass, 0 fail"
+    },
+    {
+      "name": "full test suite on Node 22",
+      "status": "passed",
+      "command": "npm test",
+      "result": "exit 0; 1180 tests, 1179 pass, 1 skipped, 0 fail"
+    }
+  ],
+  "summary": "On a ship-ready sandbox promote in sdw_run.cjs, prompt '[y/N] (default: no)' only when explicitly --interactive (or a TTY) and not --unattended, reading one stdin line byte-at-a-time; y/yes calls sandbox.cleanSandbox (equivalent to sandbox clean: clone deleted, metadata/report retained, status cleaned with promoteStatus ship-ready kept), any other/empty/invalid answer keeps the clone, and non-interactive runs never read stdin, keep the clone, and print the exact 'sandbox clean --run-id <runId>' follow-up. Invariants considered: ship-ready vs dry-run/pending-eval/refused paths (prompt only after a non-dry-run ship-ready result, never in the catch/refusal path), cleaned metadata retaining promoteStatus/promotedFeatureBranch, and sibling writers checked in sandbox.cjs (cleanSandbox, writeReport which sets promoted before cleanSandbox then sets cleaned, patchPromotionMetadata) plus CLI clean action and parseArgs interactive/unattended consumers (no pre-existing interactive consumer); no general inference/mapping change, so differential corpus is not applicable (0 applicable)."
+}

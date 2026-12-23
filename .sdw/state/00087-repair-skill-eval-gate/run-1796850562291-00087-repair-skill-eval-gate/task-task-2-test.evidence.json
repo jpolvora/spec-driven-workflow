@@ -1,0 +1,25 @@
+{
+  "taskId": "task-2-test",
+  "status": "success",
+  "acIds": ["AC6", "AC7", "AC8", "AC9"],
+  "filesChanged": [
+    "tests/sdw_evals.test.cjs",
+    "tests/sdw_packaging.test.cjs",
+    "tests/sdw_run_judge_timeout.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "focused: evals, packaging, and judge-timeout tests",
+      "command": "node --test tests/sdw_evals.test.cjs tests/sdw_packaging.test.cjs tests/sdw_run_judge_timeout.test.cjs",
+      "status": "failed",
+      "detail": "65 pass, 4 fail as intended: 00087-AC7 fresh-verdict-after-timeout, 00087-AC8 stale-verdict-fails-closed, and 00087-AC9 invocation-name and assertable-case documentation. These assert criteria not yet implemented by production tasks."
+    },
+    {
+      "name": "full suite",
+      "command": "npm test",
+      "status": "failed",
+      "detail": "684 tests, 680 pass, 4 fail. The only failures are the four new 00087 cases above; no pre-existing test regressed."
+    }
+  ],
+  "summary": "Added AC6 consecutive-id negative and live cases to tests/sdw_evals.test.cjs plus a verifySkills packaging gate case, added the new tests/sdw_run_judge_timeout.test.cjs covering verdict freshness and fail-closed behavior, and added AC9 documentation assertions for skills/sdw-doctor/references/evals.md. The AC7, AC8 stale-verdict, and AC9 documentation cases fail against current production code, as intended for test-first authoring."
+}

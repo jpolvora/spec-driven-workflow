@@ -1,0 +1,53 @@
+{
+  "runId": "run-1797970630352-00202-us-327-fix-sdw-run-dag-p",
+  "iteration": "manual-fix-round5 (outside review loop after round 5/5 exhaustion)",
+  "filesChanged": [
+    "skills/sdw-run/scripts/spec_grilling.cjs",
+    "skills/sdw-run/scripts/dag_planner.cjs",
+    "tests/sdw_dag_review_fix_round5.test.cjs"
+  ],
+  "findingsFixed": ["CR-501", "CR-502", "CR-503", "CR-504", "CR-505", "CR-506"],
+  "tests": [
+    {
+      "finding": "CR-501",
+      "test": "CR-501: canonical human-area and validation headings never seed prose targets",
+      "file": "tests/sdw_dag_review_fix_round5.test.cjs"
+    },
+    {
+      "finding": "CR-502",
+      "test": "CR-502: Exact-files heading paragraph skips indented code lines",
+      "file": "tests/sdw_dag_review_fix_round5.test.cjs"
+    },
+    {
+      "finding": "CR-503",
+      "test": "CR-503: prohibition lexicon covers avoid, alter/rewrite, as-is, remains-unchanged, skip/exclude, and nothing-in shapes",
+      "file": "tests/sdw_dag_review_fix_round5.test.cjs"
+    },
+    {
+      "finding": "CR-504",
+      "test": "CR-504: prose-only predicate keeps affirmative edits and drops incidental/passing/informational markers",
+      "file": "tests/sdw_dag_review_fix_round5.test.cjs"
+    },
+    {
+      "finding": "CR-505",
+      "test": "CR-505: clause boundaries survive filler adverbs and unlisted verbs after negation/prose-only clauses",
+      "file": "tests/sdw_dag_review_fix_round5.test.cjs"
+    },
+    {
+      "finding": "CR-506",
+      "test": "CR-506: section-declared Exact test file is stripped from the ordered-step implementation task",
+      "file": "tests/sdw_dag_review_fix_round5.test.cjs"
+    }
+  ],
+  "verification": {
+    "passed": true,
+    "node": "22 (nvm use)",
+    "commands": [
+      "node --check skills/sdw-run/scripts/dag_planner.cjs && node --check skills/sdw-run/scripts/spec_grilling.cjs -> exit 0",
+      "unset NODE_TEST_CONTEXT; node --test tests/sdw_dag_review_fix_round5.test.cjs -> 6 tests, 6 pass, 0 fail (was 0 pass / 6 fail before fixes)",
+      "unset NODE_TEST_CONTEXT; files=$(grep -rl \"dag_planner\\|spec_grilling\" tests --include='*.test.cjs' | sort); node --test $files -> 567 tests, 567 pass, 0 fail",
+      "unset NODE_TEST_CONTEXT; npm test -> 2567 tests, 2566 pass, 1 skipped, 0 fail"
+    ]
+  },
+  "summary": "Manual round-5 fixes: shared COMMON_NON_NORMATIVE_TITLES gains canonical human-area/validation titles plus a fence-aware ## Implementation Plan boundary gate (implementationPlanLineIndex) applied in spec_grilling extractDeclaredNewFiles and dag_planner referenced/fallback/Exact scans (CR-501, labelExcludedTitles also filters 'validation' to keep the legacy Validation-commands label exemption); Exact heading paragraph skips indented code lines (CR-502, dag_planner.cjs:765); prohibition lexicon adds alter/rewrite edit verbs, avoid imperative negation, skip/exclude/omit object-prefix and gerund exclusion, nothing-in/no-changes-in prefixes, and anchored remains/stays/is-unchanged and is-excluded after-predicates (CR-503); isProseOnlyMentionClause now classifies by the token's governing marker (direct before-phrase with shared-list tail, or anchored after-predicate) and gates clause-wide fallbacks on no affirmative edit verb governing the token, with new only-as-context/incidental/passing/informational/mentioned-not-edited markers (CR-504); shared CLAUSE_FILLER_PATTERN (also/then/instead/please/always/still/again) in all conjunction/comma/newline boundary regexes in both clause functions plus check/inspect/review/verify/confirm/alter/rewrite/skip/exclude/omit starters (CR-505); segregated Exact test-file assignment strips the file from every non-owner task regardless of role (CR-506, dag_planner.cjs:1342). No existing test assertions modified; sdw_run.cjs/spec_grilling ingress beyond shared helpers untouched (spec_grilling changes are the shared gates themselves). Nothing committed."
+}

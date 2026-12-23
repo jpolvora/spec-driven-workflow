@@ -1,0 +1,23 @@
+{
+  "runId": "run-1797958293345-00199-evaluate-gemini-helium-a",
+  "iteration": 1,
+  "modifiedFiles": [
+    "skills/sdw-run/scripts/harness_adapters.cjs",
+    "tests/sdw_harness_adapters.test.cjs",
+    "skills/sdw-config/scripts/sdw_config.cjs",
+    "tests/sdw_config_models.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001",
+    "CR-002"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "node --check skills/sdw-run/scripts/harness_adapters.cjs",
+      "node --check skills/sdw-config/scripts/sdw_config.cjs",
+      "node --test tests/sdw_harness_adapters.test.cjs tests/sdw_config_models.test.cjs tests/sdw_effort_xhigh_max_default.test.cjs"
+    ]
+  },
+  "summary": "Fixed CR-001 by restoring logical-OR precedence in resolveDispatchModel() (skills/sdw-run/scripts/harness_adapters.cjs) and removing '' from invalidEfforts in tests/sdw_harness_adapters.test.cjs with a regression test covering empty effort and requestedEffort across opencode, muse, antigravity, and fallback; fixed CR-002 by replacing nonexistent harnessAdaptersModule.normalizeAdapter with resolveCanonicalAdapter in detectActiveHarnessForCatalog() (skills/sdw-config/scripts/sdw_config.cjs) with a regression test in tests/sdw_config_models.test.cjs; CR-003 (.sdw/config.json unstaged ship/retro gemini-4-hydrogen-low edit) was intentionally preserved untouched as a pre-existing user-owned out-of-scope edit. Re-audited neighboring consumers and callers: formatDispatch() (antigravity, opencode, muse, cursor, claude-code, dsh, cursor-sdk, generic), resolveDispatchModel() callers (sdw_run.cjs), resolveModelCatalog(), and prompt_templates.cjs (already uses resolveCanonicalAdapter). Shapes considered: taskContext.effort='', taskContext.requestedEffort='', undefined/null effort, opencode --variant, muse --reasoning-effort, antigravity --effort, and harness.adapter alias 'agy' vs canonical 'antigravity'. All 99 focused tests passed on Node v22.23.5."
+}

@@ -1,0 +1,67 @@
+{
+  "passed": false,
+  "blockingCount": 4,
+  "findings": [
+    {
+      "id": "CR-601",
+      "defectClass": "prohibition-boundary-missing-newline-and-list-item-separators",
+      "file": "skills/sdw-run/scripts/spec_grilling.cjs",
+      "line": 165,
+      "evidence": "isProhibitedByClause opens boundaries only at semicolons, sentence periods, and conjunction/comma starters (lines 165-193); it never opens a clause at a newline, blank line, or list item. extractSpecReferencedTargetFiles (dag_planner.cjs:304) and extractFallbackTargetFiles (dag_planner.cjs:382) pass whole multi-line section/kept text to it, so a prohibition on one line or bullet leaks into the next. Probes (AC names skills/sdw-config/scripts/sdw_config.cjs; body under '## Notes'; blueprint names only the target): '- Never update `AGENTS.md`\\n- Update `README.md`' returns referenced=[] and leaves README.md out of both blueprint and fallback task write sets; 'Do not modify `AGENTS.md`\\nUpdate `README.md`' and 'Never update `AGENTS.md`\\n\\nUpdate `README.md`' likewise drop README.md from referenced/declared/all write sets. The sibling isProseOnlyMentionClause already splits on newlines, blank lines, and list items (lines 257-268), so the two clause guards disagree on sentence boundaries.",
+      "suggestedFix": " // in isProhibitedByClause, alongside the existing ';' boundary loop\n+for (const match of text.matchAll(/\\r?\\n[ \\t]*(?:[-*+]|\\d+[.)])[ \\t]+|\\r?\\n\\r?\\n|\\r?\\n(?=[A-Z`*_(])/g)) {\n+  boundaries.push(match.index + match[0].length);\n+}\n // (prefer sharing the boundary builder with isProseOnlyMentionClause so both guards stay aligned)",
+      "otherLocations": [
+        "skills/sdw-run/scripts/spec_grilling.cjs:168",
+        "skills/sdw-run/scripts/spec_grilling.cjs:188",
+        "skills/sdw-run/scripts/dag_planner.cjs:304",
+        "skills/sdw-run/scripts/dag_planner.cjs:382"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-602",
+      "defectClass": "prose-only-after-predicate-overrides-affirmative-edit-object",
+      "file": "skills/sdw-run/scripts/spec_grilling.cjs",
+      "line": 305,
+      "evidence": "The new early afterToken predicates (lines 305-310) run before affirmativeEditBefore is computed at line 315, so a trailing context/passing/incidental phrase drops a token that is the direct object of an affirmative edit verb. Probes (AC names sdw_config.cjs, blueprint names sdw_config.cjs; sentence under '## Notes'): 'Update `README.md` for context on the widget.' returns referenced=[] and README.md appears in no write set; the same false drop occurs for 'Update `README.md` in passing to fix a typo.', 'Modify `README.md` incidentally.', 'Document `README.md` for context.', 'Update `README.md` for reference only.', and 'Add `README.md` for context only.'. These are the same affirmative-edit shape CR-504 requires to be kept ('Update `README.md` with a prose mention of ...' passes its round-5 test), so a declared README edit silently disappears from planning.",
+      "suggestedFix": "-  if (/^\\s*,?\\s*(?:only\\s+as\\s+context|context\\s+only|incidental(?:ly)?\\b|in\\s+passing\\b|in\\s+prose\\s+only\\b|for\\s+context\\b|for\\s+reference\\s+only\\b)/i.test(afterToken)) return true;\n+  const affirmativeEditBefore = new RegExp(`\\\\b${EDIT_VERB_PATTERN}\\\\b`, 'i').test(beforeToken);\n+  if (!affirmativeEditBefore && /^\\s*,?\\s*(?:only\\s+as\\s+context|context\\s+only|incidental(?:ly)?\\b|in\\s+passing\\b|in\\s+prose\\s+only\\b|for\\s+context\\b|for\\s+reference\\s+only\\b)/i.test(afterToken)) return true;\n // and remove the later duplicate declaration of affirmativeEditBefore",
+      "otherLocations": [
+        "skills/sdw-run/scripts/spec_grilling.cjs:304",
+        "skills/sdw-run/scripts/spec_grilling.cjs:307",
+        "skills/sdw-run/scripts/spec_grilling.cjs:315",
+        "skills/sdw-run/scripts/dag_planner.cjs:160"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-603",
+      "defectClass": "prohibition-lexicon-residual-gaps-leak-negated-paths",
+      "file": "skills/sdw-run/scripts/spec_grilling.cjs",
+      "line": 136,
+      "evidence": "Prohibition vocabulary still misses common negation objects and forms. Probes (sentence under '## Notes'; AC and blueprint name only sdw_config.cjs): 'Do not mention `AGENTS.md` in the guide.', 'Never mention `AGENTS.md` in the guide.', 'Do not reference `AGENTS.md` in the guide.', 'Never reference `AGENTS.md`.', 'Do not list `AGENTS.md` among the files.', 'Ignore `AGENTS.md` for this change.', 'Update `README.md` instead of modifying `AGENTS.md`.', 'Update `README.md` rather than modify `AGENTS.md`.', '`AGENTS.md` is out of scope.', '`AGENTS.md` must be left untouched.', '`AGENTS.md` is to be left unchanged.', 'Leave `AGENTS.md` as-is.', 'Avoid all changes to `AGENTS.md`.', 'Don't modify `AGENTS.md`.', and 'Please don't modify `AGENTS.md`.' all add AGENTS.md to referenced targets, declared targets, and task write sets. EDIT_VERB_PATTERN lacks mention/reference/list/ignore/include verbs, IMPERATIVE_NEGATION_RE lacks contraction forms, there is no instead-of/rather-than negation path, and UNCHANGED_AFTER_RE/EXCLUDED_AFTER_RE miss 'be left unchanged/untouched', hyphenated 'as-is', and 'out of scope'.",
+      "suggestedFix": " // extend the shared prohibition matchers\n-  + '|alter(?:s|ed|ing)?'\n+  + '|mention(?:s|ed|ing)?|reference(?:s|d|ing)?|list(?:s|ed|ing)?|includ(?:e|es|ed|ing)|ignore(?:s|d|ing)?|alter(?:s|ed|ing)?'\n-const IMPERATIVE_NEGATION_RE = new RegExp(`\\\\b(?:(?:(?:do|does|did)\\\\s+not|never)\\\\s+...`, 'i');\n+const IMPERATIVE_NEGATION_RE = new RegExp(`\\\\b(?:(?:(?:do|does|did)\\\\s+not|(?:don|doesn|didn)'t|never)\\\\s+...`, 'i');\n+const INSTEAD_OF_EDIT_RE = new RegExp(`\\\\b(?:instead\\\\s+of|rather\\\\s+than)\\\\s+(?:the\\\\s+system\\\\s+)?${EDIT_VERB_PATTERN}\\\\s*$`, 'i');\n-const UNCHANGED_AFTER_RE = /^\\s*,?\\s*(?:(?:shall|must|will|should|is|are|was|were)\\s+(?:to\\s+)?)?(?:(?:remains?|stays?)\\s+(?:unchanged|untouched|the\\s+same|as\\s+is|as\\s+it\\s+is)|unchanged|untouched)\\b/i;\n+const UNCHANGED_AFTER_RE = /^\\s*,?\\s*(?:(?:shall|must|will|should|is|are|was|were)\\s+(?:to\\s+)?)?(?:(?:(?:remains?|stays?|be\\s+left|is\\s+left|are\\s+left)\\s+)?(?:unchanged|untouched|the\\s+same|as[- ]is|as\\s+it\\s+is)|unchanged|untouched|(?:is|are)?\\s*out[- ]of[- ]scope)\\b/i;\n // also treat 'instead of|rather than + gerund' and 'avoid (all) changes/edits to' as object-prefix prohibitions",
+      "otherLocations": [
+        "skills/sdw-run/scripts/spec_grilling.cjs:104",
+        "skills/sdw-run/scripts/spec_grilling.cjs:142",
+        "skills/sdw-run/scripts/spec_grilling.cjs:153",
+        "skills/sdw-run/scripts/spec_grilling.cjs:207"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-604",
+      "defectClass": "clause-boundary-enumeration-gaps-and-over-split-on-review-noun",
+      "file": "skills/sdw-run/scripts/spec_grilling.cjs",
+      "line": 188,
+      "evidence": "Clause boundaries are still an enumerated filler/starter list, and the new starter additions over-split shared prose-only phrases. Probes (sentence under '## Notes'; AC and blueprint name only sdw_config.cjs): 'The system must not update `AGENTS.md`, but simply update `README.md`.' drops README.md from referenced targets and all write sets because 'simply' is not in CLAUSE_FILLER_PATTERN; 'Never update `AGENTS.md` and now update `README.md`.', 'The system must not update `AGENTS.md` yet update `README.md`.', and 'The system must not update `AGENTS.md` so update `README.md`.' also drop README.md. Conversely, 'Prose-only mentions of `AGENTS.md` and review of `README.md`.' now adds README.md to referenced targets and write sets because 'review' was added to PROSE_CLAUSE_STARTERS (line 241), splitting the shared prose-only noun phrase at 'and review' so the second token loses its governing marker.",
+      "suggestedFix": "-const CLAUSE_FILLER_PATTERN = '(?:also|then|instead|please|always|still|again)';\n+const CLAUSE_FILLER_PATTERN = '(?:also|then|instead|please|always|still|again|simply|just|now|actually|directly)';\n // treat yet/so as conjunction openers beside and|but, and keep 'review of <token>' inside a shared prose-only noun phrase\n-  + '|check(?:s|ed|ing)?|inspect(?:s|ed|ing)?|review(?:s|ed|ing)?|verif(?:y|ies|ied|ying)|confirm(?:s|ed|ing)?'\n+  + '|check(?:s|ed|ing)?|inspect(?:s|ed|ing)?|review(?!\\s+of\\b)(?:s|ed|ing)?|verif(?:y|ies|ied|ying)|confirm(?:s|ed|ing)?'",
+      "otherLocations": [
+        "skills/sdw-run/scripts/spec_grilling.cjs:135",
+        "skills/sdw-run/scripts/spec_grilling.cjs:241",
+        "skills/sdw-run/scripts/spec_grilling.cjs:264",
+        "skills/sdw-run/scripts/spec_grilling.cjs:267"
+      ],
+      "severity": "warning"
+    }
+  ],
+  "summary": "Verified the manual round-5 fix c58c6c9 (CR-501..CR-506): its tests pass alongside the DAG suites under Node 22 (44 targeted tests, 44 pass; full npm test 2567 tests, 2566 pass, 1 skip, 0 fail; node --check clean). The fixes close the exact reported shapes (human-area/validation headings, Exact indented-code paragraph, tested prohibition phrases, tested prose-only markers, tested filler adverbs, ordered-step test-file owner), but the same defect classes still have concrete blocking residuals: (CR-601) isProhibitedByClause has no newline/blank-line/list-item boundaries, so a prohibited path on one line suppresses an affirmative path on the next line in referenced, fallback, and write sets; (CR-602) the new early afterToken prose-only checks drop affirmative edits such as 'Update `README.md` for context on the widget.'; (CR-603) prohibition lexicon still leaks mention/reference/list/ignore/contractions/instead-of/out-of-scope/as-is/be-left-untouched shapes; (CR-604) clause boundaries still miss 'simply/now/yet/so' and the added 'review' starter over-splits 'Prose-only mentions of A and review of B', leaking B. Environment note: memo is not on PATH after `nvm use` (Node 22), so the memo lookup step was skipped and recorded here."
+}

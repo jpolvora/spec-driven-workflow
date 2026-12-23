@@ -1,0 +1,22 @@
+{
+  "modifiedFiles": [
+    "skills/sdw-run/references/orchestrator_protocol.md",
+    "skills/sdw-run/scripts/score_evaluator.cjs",
+    "skills/sdw-run/scripts/sdw_run.cjs",
+    "tests/sdw_split_judge_truncated_diff.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001",
+    "CR-002",
+    "CR-003"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --check skills/sdw-run/scripts/score_evaluator.cjs && node --check skills/sdw-run/scripts/sdw_run.cjs && node --check tests/sdw_split_judge_truncated_diff.test.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; unset NODE_TEST_CONTEXT; node --test tests/sdw_split_judge_truncated_diff.test.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; unset NODE_TEST_CONTEXT; npm test"
+    ]
+  },
+  "summary": "CR-001: the protocol now states the primary Step 5 verdict covers every criterion and is never merged as-is beside a supplementary part, and documents exactly two deterministic disjoint constructions (a new slice CLI / sliceVerdictToIds that only drops entries, never edits verdict values or evidence, producing step-5-judge-subset-primary.verdict.json; or discarding the primary verdict and re-emitting the head subset with --label primary from step-5-judge-subset-primary.prompt.md), with supplementary-versus-supplementary partial overlap still rejected. CR-002: sdw_run.cjs hoists uncappedDiffRel/uncappedCapturedThisRun so judgeUncappedDiffPath is recorded only from the artifact written by the current Step 5 capture (scored and fail-closed outputs), a fresh non-truncated capture deletes any stale step-5-judge-uncapped.diff.txt and records no path, and a reused verdict keeps its own capture's recorded path. CR-003: buildSupplementaryJudgePrompt now carries the '## Qualitative evaluation instructions (sdw-rules harness)' section (sdw-rules + anti-patterns citation and the quality/correctness, best-practices, performance, redundancy, simplicity/YAGNI, file-organization dimensions scoped to the subset), and skillsRoot is wired through buildSupplementaryJudgePrompt, buildSplitSubsetArtifacts, and a new subset CLI --skills-root flag instead of being dead intent. Neighboring writers/consumers re-audited for the fix delta: paused, run-result, fail-closed, and scored Step 5 outputs plus the cmdScoreSubmit judgeUncappedDiffPath carry-through in sdw_run.cjs; the buildSplitSubsetArtifacts -> buildSupplementaryJudgePrompt producer chain and the merge/subset/slice CLI dispatch and stale-output removal in score_evaluator.cjs; and the mergeSplitVerdicts duplicate and coverage-by-provenance guards as the consumer of sliced and re-emitted parts. Shapes considered: full-coverage primary + AC-tail supplementary through the documented slice + merge CLIs (merges, score 10) and unsliced (rejected exit 1, stale --out removed); re-emitted head-subset primary (--label primary); three-or-more part splits (primary + two supplementary parts); partially overlapping supplementary subsets (rejected, slicing cures only primary-versus-supplementary duplication); supplementary-first ordering with --diffs order aligned to --parts; merge CLI invoked on sliced versus unsliced primaries; stale judgeUncappedDiffPath truncated-then-non-truncated (no path recorded, stale file deleted) and non-truncated-then-truncated (fresh path recorded, fresh file present) across command-mode score iterations; verdict-reuse and fail-closed recording paths re-checked as consumers. Memo step recorded as skipped: memo absent from PATH on this host."
+}

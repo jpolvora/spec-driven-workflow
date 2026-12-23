@@ -1,0 +1,47 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "unowned-working-tree-change-outside-delivery",
+      "file": ".sdw/config.json",
+      "line": 1,
+      "evidence": "The working tree carries an uncommitted modification of .sdw/config.json (model/effort reassignments including reviewer set to opencode-go/claude-haiku-5-5, key reordering, and a changed end-of-file newline). The change is not in any branch commit (git diff develop...HEAD and git log develop..HEAD list no entry for it) and is unrelated to spec 00167. It does not ship unless staged; Step 6 and sdw-ship-pr stage only accepted filesChanged plus index.specs.md. It is unowned WIP and must be left untouched, neither staged nor reverted.",
+      "suggestedFix": "No code change for this delivery. Leave the file out of every delivery commit and do not revert it (zero unowned work loss, AGENTS.md section 2.4).",
+      "otherLocations": [],
+      "severity": "info"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "refusal-message-does-not-name-failing-tests",
+      "file": "skills/sdw-run/scripts/sdw_run.cjs",
+      "line": 5504,
+      "evidence": "AC1 asks that a red verification refuse the commit naming the failing tests. runReviewFixVerification prints the raw runner output and the command, then the message reads 'Failing test output above'. The failing test names appear only inside the runner output (for example TAP 'not ok' lines), not in the refusal line itself. The behavior is acceptable because the runner output does name them, so this is informational.",
+      "suggestedFix": "Optional: extract the TAP 'not ok' names into the refusal message in a later change. Not required for this round.",
+      "otherLocations": ["skills/sdw-run/scripts/sdw_run.cjs:5432"],
+      "severity": "info"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "verification-skipped-when-testing-disabled",
+      "file": "skills/sdw-run/scripts/sdw_run.cjs",
+      "line": 5437,
+      "evidence": "runReviewFixVerification returns true without running any command when enableTestingFeatures is false. This matches the existing gate contract (test gates skip exactly as before, per the spec Step 4 wording), so AC1 holds for the configured-testing case. Noted only so the behavior is explicit.",
+      "suggestedFix": "None required. Keep as documented behavior.",
+      "otherLocations": [],
+      "severity": "info"
+    },
+    {
+      "id": "CR-004",
+      "defectClass": "pre-existing-commit-sweeps-foreign-index-entries",
+      "file": "skills/sdw-run/scripts/sdw_run.cjs",
+      "line": 555,
+      "evidence": "stageAndCommitOnly runs a bare 'git commit -m' after 'git add' of the listed files, so any file a human already staged in the index would be swept into the fix commit. This predates spec 00167 and is outside its scope. Verified only by reading the code.",
+      "suggestedFix": "Out of scope for 00167. Consider a follow-up spec that commits with a pathspec or checks the index is empty first.",
+      "otherLocations": [],
+      "severity": "info"
+    }
+  ],
+  "summary": "Round 3 review: approve. Round 2 blocker CR-001 (FEATURES.md doctor sync) is verified fixed in commit df14ccd: FEATURES.md now documents the purity rule. Verified: node 22.23.5 'sdw-rules doctor' exits 0 with 0 violations over 15 skills; the four touched test files pass (70/70); the full npm test suite passes on a clean archive of HEAD (1930 pass, 1 skipped, 0 fail; the only git-dependent test fails only in the archive without .git and passes in the real repo, 54/54 across rename-guard and site tests). AC1 (run/round binding, findingsFixed subset check, verification before commit), AC2 (shared-delta widening for skills/templates/docs), AC3 (doctor purity scan with file and line), AC4 (fixer template rules), and AC5 (commit-membership check against the recorded commit before round advance) are satisfied in code. No critical or warning findings. The only working-tree change (.sdw/config.json) is unowned and not part of the branch commits; it must not be staged or reverted. Reviewer made no file changes except this report."
+}

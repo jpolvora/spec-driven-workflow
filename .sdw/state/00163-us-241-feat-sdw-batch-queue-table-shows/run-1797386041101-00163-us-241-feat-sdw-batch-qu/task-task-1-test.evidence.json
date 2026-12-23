@@ -1,0 +1,27 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": ["AC1", "AC2"],
+  "filesChanged": ["tests/sdw_batch.test.cjs"],
+  "tests": [
+    {
+      "name": "syntax check of edited test file",
+      "status": "passed",
+      "command": "node --check tests/sdw_batch.test.cjs",
+      "result": "exit 0; SYNTAX_OK"
+    },
+    {
+      "name": "focused 00163 tests (TDD red)",
+      "status": "failed",
+      "command": "node --test tests/sdw_batch.test.cjs --test-name-pattern='00163'",
+      "result": "non-zero exit; 53 tests: 48 pass, 5 fail. All 5 failures are the new 00163 tests, red because formatStatus still renders a Duration column from durationMs and ignores the injected now."
+    },
+    {
+      "name": "full focused test file once before reporting",
+      "status": "failed",
+      "command": "node --test tests/sdw_batch.test.cjs",
+      "result": "non-zero exit; 53 tests: 48 pass, 5 fail. Exactly the 5 new 00163 AC1/AC2 tests fail (tests 49-53); no pre-existing test regressed."
+    }
+  ],
+  "summary": "Added five TDD-red tests to tests/sdw_batch.test.cjs for 00163 AC1/AC2: an executing item shows its UTC start stamp, running end and elapsed recomputed from the injected now (42s, 12m20s, 7h58m); a paused-for-hours item keeps its start and grows elapsed on a later render; the sdw-batch status CLI consumer prints Start/End/Elapsed for an item stamped by createManifest; completed and failed items show start, end and start-to-end total while a pending item pins '-' in all three columns; a retried failure shows running instead of a stale end and a failure after completion keeps its total. No production code was modified."
+}

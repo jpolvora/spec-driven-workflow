@@ -1,0 +1,25 @@
+{
+  "taskId": "task-4-test",
+  "status": "success",
+  "acIds": [
+    "AC6"
+  ],
+  "filesChanged": [
+    "tests/sdw_batch.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "syntax check of the edited test file",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --check tests/sdw_batch.test.cjs",
+      "result": "exit 0, printed SYNTAX_OK"
+    },
+    {
+      "name": "focused 00163 AC6 test run (4 tests)",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test --test-name-pattern=\"00163 AC6\" tests/sdw_batch.test.cjs",
+      "result": "exit 1; tests 4, pass 1, fail 3, cancelled 0, skipped 0. Honest TDD reds: (1) first delegation does not persist item.startedAt; (2) re-delegating a failed item does not clear its endedAt (startedAt-preserved assertion passed first); (3) a legacy item is not stamped on its first delegation after resume. Green pin: (4) paused-for-hours rendering keeps growing elapsed and never writes manifest in memory or on disk, including through the status CLI consumer. 14 superseded 00146 Duration pins left untouched per prompt."
+    }
+  ],
+  "summary": "Added four AC6 tests to tests/sdw_batch.test.cjs asserting first-delegation start stamping, preservation across pause/resume, retry end clearing, legacy first-delegation stamping, and read-only status rendering. Three tests fail against the current production (stamping surface not yet implemented) as intended TDD reds; the rendering-purity test is green on an already-pure surface. No production code was modified; do not run task finish (parent-owned)."
+}

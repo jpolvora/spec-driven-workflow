@@ -1,0 +1,57 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3"],
+  "filesChanged": [
+    "tests/sdw_dag_exact_files_coverage.test.cjs"
+  ],
+  "exactFileWaivers": [
+    {
+      "path": "tests/sdw_dag_target_files.test.cjs",
+      "reason": "Existing regression suite kept green untouched; the specification's ordered step 3 allows adding the new tests/sdw_dag_exact_files_coverage.test.cjs regression file instead of extending this suite, and the instruction requires existing tests remain untouched."
+    },
+    {
+      "path": "tests/sdw_dag_spec_named_target_files.test.cjs",
+      "reason": "Existing regression suite kept green untouched; new failing-first regression coverage for AC1-AC3 lives in tests/sdw_dag_exact_files_coverage.test.cjs and no change to this existing suite is required."
+    },
+    {
+      "path": "tests/sdw_dag_ordered_steps.test.cjs",
+      "reason": "Existing regression suite kept green untouched; new failing-first regression coverage for AC1-AC3 lives in tests/sdw_dag_exact_files_coverage.test.cjs and this suite needs no assertion change."
+    }
+  ],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "syntax check tests/sdw_dag_exact_files_coverage.test.cjs (Node 22)",
+      "status": "passed",
+      "command": "node --check tests/sdw_dag_exact_files_coverage.test.cjs",
+      "result": "exit 0; file parses cleanly"
+    },
+    {
+      "name": "TDD red: new regression tests tests/sdw_dag_exact_files_coverage.test.cjs",
+      "status": "failed",
+      "command": "node --test tests/sdw_dag_exact_files_coverage.test.cjs",
+      "result": "exit 1; 6 fail / 0 pass. AC1 tests fail because the inline console.log/require expression token leaks into task write sets (parentheses/quotes). AC2 overflow test fails with refused exact-files-uncovered naming GLOSSARY.md, README.md, FEATURES.md; AC2 split-required test fails because refusal is exact-files-uncovered instead of split-required. AC3 preview tests fail with exit 1 exact-files-uncovered (FEATURES.md for 00199-shaped; GLOSSARY.md, README.md, FEATURES.md for 00200-shaped). Intended red phase: production fix not implemented yet."
+    },
+    {
+      "name": "regression guard: existing declared DAG suites unchanged",
+      "status": "passed",
+      "command": "node --test tests/sdw_dag_target_files.test.cjs tests/sdw_dag_spec_named_target_files.test.cjs tests/sdw_dag_ordered_steps.test.cjs",
+      "result": "exit 0; 39 pass / 0 fail"
+    },
+    {
+      "name": "sanity: existing 00169 Exact-files coverage suite unchanged",
+      "status": "passed",
+      "command": "node --test tests/sdw_00169_dag_config_fixture.test.cjs",
+      "result": "exit 0; 10 pass / 0 fail"
+    },
+    {
+      "name": "memo bootstrap step skipped (memo absent)",
+      "status": "skipped",
+      "command": "command -v memo",
+      "result": "memo not found on PATH (MEMO_ABSENT); memo step skipped and recorded"
+    }
+  ],
+  "summary": "Authored failing-first regression tests in tests/sdw_dag_exact_files_coverage.test.cjs pinning AC1 (code-expression and invalid-token rejection in direct and ordered-step extraction), AC2 (declared Exact files covered by overflow task within dag.maxUnits, split-required only past cap), and AC3 (dag preview --spec on inline 00199/00200-shaped fixtures keeps harness_adapters.cjs, sdw_config.cjs, GLOSSARY.md, README.md, and FEATURES.md in matching task write sets with zero uncovered Exact files). Existing DAG suites remain untouched and green."
+}

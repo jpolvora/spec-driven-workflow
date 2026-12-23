@@ -1,0 +1,28 @@
+{
+  "runId": "run-1797389518236-00172-scm-issue-create-two-lay",
+  "iteration": 10,
+  "modifiedFiles": [
+    "skills/sdw-router/scripts/sdw_router.cjs",
+    "tests/sdw_router_issue_default.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001",
+    "CR-002",
+    "CR-003",
+    "CR-004",
+    "CR-005"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --check skills/sdw-router/scripts/sdw_router.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node /tmp/opencode/r10/fixprobe.cjs /tmp/opencode/r10/p1.json",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node /tmp/opencode/r10/fixprobe.cjs /tmp/opencode/r10/p2.json",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node /tmp/opencode/r10/fixprobe.cjs /tmp/opencode/r10/p3.json",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test --test-name-pattern='round10' tests/sdw_router_issue_default.test.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_router_issue_default.test.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_router_issue_default.test.cjs tests/sdw_spec_dual_layer_areas.test.cjs tests/sdw_spec_dual_layer_workflows.test.cjs tests/sdw_spec_issue_roundtrip.test.cjs tests/sdw_scm_provider.test.cjs tests/sdw_spec_bugfix_type_and_router_intent.test.cjs tests/sdw_router.test.cjs"
+    ]
+  },
+  "summary": "CR-001 titleFromAuthoringPrompt strips trailing punctuation and titled/called/named/title/subject lead-ins plus relative clauses after comma/semicolon/colon/dash; CR-002 directive-strip criteria drop duplicated a/an/the articles and leading --/:/;/hyphen separator residue; CR-003 explicit ;/:/- separators before relative clauses (and semicolon splits in extractRequestClauses) preserve the directive subject phrase (The export shall include header., The spec shall lock accounts.); CR-004 clause-initial Do/Do not/Don't/Have imperatives are retained requirements normalized via shall-transform while aux-led pronoun/determiner/noun-subject questions stay dropped; CR-005 contractions expand (don't/can't/won't/shouldn't -> do not/cannot/will not/should not) and AUX_WORD_RE adds contraction auxiliaries before criterion normalization (The system shall not export archived rows.). Post-fix re-audit re-checked titleFromAuthoringPrompt consumer applyActiveScmAuthoringDefault and createScmIssueViaSpecCli, remoteIssueInputFromPrompt consumers in router active path and tests, stripAuthoringDirective relative/noSep branches and extractRequestClauses splitter, toEarsCriterion/ensureModalLessCriterion/ensureEarsSubject and isInterrogativeClause/isAuthoringDirectiveOnly filters, plus scm-created pending/recovery record writers/readers and provider create options untouched by the delta. Shapes considered were trailing ./;/:/- titles, titled/called/named/title/subject lead-ins, comma/semicolon/colon/hyphen/em-dash relative clauses, single-word modifier article duplication, leading separator residue, Do/Do not/Don't/Have imperatives vs aux+pronoun/determiner/noun-subject questions with and without '?', wh-inverted questions, declarative subject+aux clauses, and don't/can't/won't/shouldn't/isn't/aren't/wasn't/weren't/hasn't/haven't/hadn't/wouldn't/couldn't/mustn't/needn't/shan't expansions; unowned working-tree changes to .sdw/config.json, providers, and tests/sdw_scm_provider.test.cjs were left untouched."
+}

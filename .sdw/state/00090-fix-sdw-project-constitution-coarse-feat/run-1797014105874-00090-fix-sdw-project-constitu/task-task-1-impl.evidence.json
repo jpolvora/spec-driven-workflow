@@ -1,0 +1,51 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": [
+    "AC1",
+    "AC2",
+    "AC3",
+    "AC4",
+    "AC5",
+    "AC6",
+    "AC7"
+  ],
+  "filesChanged": [
+    "skills/sdw-project/scripts/sdw_project.cjs",
+    "skills/sdw-project/SKILL.md",
+    "skills/sdw-project/references/constitution_format.md"
+  ],
+  "tests": [
+    {
+      "name": "syntax check on the constitution script",
+      "status": "passed",
+      "command": "node --check skills/sdw-project/scripts/sdw_project.cjs"
+    },
+    {
+      "name": "core constitution suite (27 pass, 0 fail)",
+      "status": "passed",
+      "command": "node --test tests/sdw_project_constitution_core.test.cjs"
+    },
+    {
+      "name": "workflows constitution suite (28 pass, 0 fail)",
+      "status": "passed",
+      "command": "node --test tests/sdw_project_constitution_workflows.test.cjs"
+    },
+    {
+      "name": "rename guard suite (3 pass, 0 fail)",
+      "status": "passed",
+      "command": "node --test tests/sdw_rename_guard.test.cjs"
+    },
+    {
+      "name": "sdw-rules doctor (15 skills verified, 0 violations)",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor"
+    },
+    {
+      "name": "full suite (760 pass, 1 fail: the unrelated sdw_retro zstd frame test in untouched code, also failing in task-1-test evidence and in isolation)",
+      "status": "failed",
+      "command": "npm test"
+    }
+  ],
+  "summary": "Implemented spec 00090 AC1-AC7 in sdw-project: coarse area precedence (ledger assignment, Area hint, subsystem, sdw-* token alias resolution over slug then title with the legacy token built dynamically, ordered keyword families, general; slug suffix never used), folding token-sharing specs into one area, verbatim agent-state preservation across update and non-force bootstrap (subfile and inline) with Summary-only fallback for unmarked prose, --force discard of agent prose and ledger assignments, ledger Area reassignment, and v2 Current state/Delivered features serialization with router spec counts and the full ledger. SKILL.md and constitution_format.md now state the incremental-supersession synthesis contract with the explicit Gravar-to-Armazenar worked example (only today's truth in Current state, history only in Delivered features/ledger, preserved prose verbatim so superseded wording is never resurrected)."
+}

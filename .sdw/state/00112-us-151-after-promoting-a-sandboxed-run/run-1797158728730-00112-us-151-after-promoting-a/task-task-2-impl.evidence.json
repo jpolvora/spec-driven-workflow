@@ -1,0 +1,53 @@
+{
+  "taskId": "task-2-impl",
+  "status": "success",
+  "acIds": [
+    "AC4",
+    "AC5"
+  ],
+  "filesChanged": [
+    "FEATURES.md",
+    "docs/index.html",
+    "skills/sdw-run/SKILL.md",
+    "skills/sdw-run/references/orchestrator_protocol.md"
+  ],
+  "tests": [
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0: 15 skills verified with 0 violations (Node 22)"
+    },
+    {
+      "name": "00112 focused sandbox tests (AC1-AC5 prompt/decline/non-interactive/no-prompt-on-failure)",
+      "status": "passed",
+      "command": "node --test --test-name-pattern=\"00112\" tests/sdw_sandbox.test.cjs",
+      "result": "exit 0: 10 pass, 0 fail (Node 22)"
+    },
+    {
+      "name": "full test suite, first run before site island regeneration",
+      "status": "failed",
+      "command": "npm test",
+      "result": "exit 1: 1182 pass, 1 fail, 1 skipped; sole failure was sdw_site_interactions AC9 committed skills-data island stale after the SKILL.md edit"
+    },
+    {
+      "name": "site generation after SKILL.md sync",
+      "status": "passed",
+      "command": "node scripts/build-site.cjs",
+      "result": "exit 0: generated 15 skill cards, stamped version 0.10.0; docs/index.html diff is the single regenerated island line"
+    },
+    {
+      "name": "site tests",
+      "status": "passed",
+      "command": "node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "exit 0: 28 pass, 0 fail, 1 skipped (Node 22)"
+    },
+    {
+      "name": "full test suite, final run (AC5)",
+      "status": "passed",
+      "command": "npm test",
+      "result": "exit 0: 1183 pass, 0 fail, 1 skipped, 1184 tests (Node 22.23.5 via nvm)"
+    }
+  ],
+  "summary": "No production change was needed: task-1 implementation in skills/sdw-run/scripts/sdw_run.cjs already prompts only inside the ship-ready branch of the promote loop (per run in multi-promote), never after refused/conflicted/pending-eval promotes, so AC4 holds and the full Node 22 suite passes (AC5). This task filled the remaining genuine documentation sync gaps for that behavior: sdw-run SKILL.md promote entry and sandbox note, orchestrator_protocol lifecycle/promote/coordinator/multi-promote sections, and FEATURES.md sandbox execution and test inventory now state the interactive ship-ready removal prompt (default no, y/yes removes like sandbox clean with metadata/report retained, non-interactive keeps the clone and prints the exact sandbox clean follow-up, never offered on failed promotes); docs/index.html was regenerated with scripts/build-site.cjs (never hand-edited) so the committed skills-data island matches SKILL.md verbatim. Invariants considered: prompt gate (!unattended && (--interactive || stdin TTY)) and default-no answer handling in cmdSandbox; dry-run branch excluded from prompting; catch path for refused/conflicted/pending-eval returning before any prompt; resumed pending-eval reaches the prompt only once ship-ready; multi-promote prompts per run inside the sequential loop before the next run and stops on failure; confirmed removal reuses sandbox.cjs cleanSandbox (status cleaned, cleanedAt, metadata/report/promotion facts retained); parseArgs --interactive/--unattended ordering. Sibling writers/consumers checked repo-wide: sandbox.cjs promoteSandbox ship-ready/resume/already-promoted messages and renderReport promotion section, cleanSandbox/getReportPath, sdw_run.cjs help text, README and .sdw/directory-structure.md sandbox lines, constitution area file (delivery-generated, untouched), and the site island generator plus its verbatim-match test. No general inference/mapping/parsing/classification logic changed (docs-only), so no differential/corpus check applies (diff count: n/a)."
+}

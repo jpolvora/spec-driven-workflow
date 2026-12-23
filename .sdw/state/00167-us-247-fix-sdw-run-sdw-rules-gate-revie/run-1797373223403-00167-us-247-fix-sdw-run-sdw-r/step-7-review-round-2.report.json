@@ -1,0 +1,57 @@
+{
+  "passed": false,
+  "blockingCount": 1,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "doc-sync-feature-description",
+      "file": "FEATURES.md",
+      "line": 108,
+      "evidence": "The sdw-rules doctor now also enforces product-skill purity (spec 00167 AC3: no AGENTS.md, README.md, GLOSSARY.md, or FEATURES.md tokens in skills/*/SKILL.md), but the FEATURES.md entry still states that doctor only audits line budgets and the sdw-rules cross-reference. AGENTS.md section 7 requires FEATURES.md to stay in sync when features change.",
+      "suggestedFix": "- - **Deterministic Compliance Doctor (`doctor`):** Audits installed skills for context line budgets (≤ 120 lines) and requires every skill except `sdw-rules` to reference it.\n+ - **Deterministic Compliance Doctor (`doctor`):** Audits installed skills for context line budgets (≤ 120 lines), requires every skill except `sdw-rules` to reference it, and rejects root harness document tokens (`AGENTS.md`, `README.md`, `GLOSSARY.md`, `FEATURES.md`) in `skills/*/SKILL.md` (product-skill purity).",
+      "otherLocations": ["README.md:249", "tests/sdw_rules.test.cjs:247"],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "evidence-binding-empty-finding-set",
+      "file": "skills/sdw-run/scripts/sdw_run.cjs",
+      "line": 5581,
+      "evidence": "The findingsFixed subset check passes vacuously when evidence.findingsFixed is an empty array, so fix-finish can record a fix commit and advance the round while claiming zero fixed findings. Spec 00167 AC1 requires binding to the current round, and the fixer schema requires listing the finding ids fixed. Impact is limited because the next review round re-evaluates the code, so this is informational.",
+      "suggestedFix": "Optional hardening: reject an empty findingsFixed array before the subset check, for example `if (!Array.isArray(evidence.findingsFixed) || evidence.findingsFixed.length === 0 || ...)`.",
+      "otherLocations": ["skills/sdw-run/templates/fixer-evidence-schema.md:12"],
+      "severity": "info"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "verification-scope-divergence",
+      "file": "skills/sdw-run/scripts/sdw_run.cjs",
+      "line": 5474,
+      "evidence": "runReviewFixVerification runs the affected subset when the selector returns selection-too-broad with a non-empty selection. The Step 4 gate (sdw_run.cjs around line 1000) runs the full command for any non-affected selection mode. The code comment documents this as deliberate under AC2, so the review-fix gate is narrower than Step 4 for non-shared deltas.",
+      "suggestedFix": "Keep as is if the narrower gate is intended, and note it in the orchestrator protocol. Otherwise align with Step 4 by falling back to the full command on any non-affected selection.",
+      "otherLocations": ["skills/sdw-run/scripts/test_selection.cjs:578"],
+      "severity": "info"
+    },
+    {
+      "id": "CR-004",
+      "defectClass": "golden-hash-repin-scope",
+      "file": "tests/sdw_run_prompt_templates.test.cjs",
+      "line": 114,
+      "evidence": "The 'fixer prompt hash matches the pre-refactor golden' hash was re-pinned twice (commit b1720f9 for AC4 template text, and commit 19fcf5d for the runId/iteration evidence example). Both re-pins follow intended prompt changes, and the suite is green. The change is not a suppression, but the re-pin should be explicitly authorized in the delivery record.",
+      "suggestedFix": "No code change. Record the re-pin rationale in the delivery report.",
+      "otherLocations": [],
+      "severity": "info"
+    },
+    {
+      "id": "CR-005",
+      "defectClass": "unowned-working-tree-change",
+      "file": ".sdw/config.json",
+      "line": 92,
+      "evidence": "The working tree has an uncommitted, unowned change to .sdw/config.json. It reorders the llmConfig model entries, reassigns reviewer to opencode-go/claude-haiku-5-5, changes implement, test, and judge settings, and removes the trailing newline. The spec 00167 commits do not include it. It is not part of the delivery and must not be staged by sdw-ship-pr or the delivery commit (AGENTS.md section 2.4, zero unowned work loss).",
+      "suggestedFix": "Leave it unstaged. Stage delivery files by path only, and let the human decide whether to keep this change.",
+      "otherLocations": [],
+      "severity": "info"
+    }
+  ],
+  "summary": "Round 2 verifies the CR-001 fix. evidenceExample in review_evaluator.cjs now carries runId and iteration, fixer-evidence-schema.md documents both fields, and regression tests bind the example to the active run and round. fix-finish gates evidence binding, self-executes verification (full on shared deltas per AC2), and advances the round only after a commit containing a listed file (AC5). Node 22 full suite: 1932 tests, 1931 pass, 0 fail, 1 skipped (manual post-deploy AC14). sdw-rules doctor passes with 0 violations. The docs/index.html island is in sync with a fresh build-site run from HEAD skills. One warning, CR-001 (FEATURES.md doctor description not updated for the purity scan), blocks approval until fixed. The four info items are non-blocking. Memo was not checked in this review run. The round-1 work was checked, the diff contains no code defect, and no file was modified."
+}

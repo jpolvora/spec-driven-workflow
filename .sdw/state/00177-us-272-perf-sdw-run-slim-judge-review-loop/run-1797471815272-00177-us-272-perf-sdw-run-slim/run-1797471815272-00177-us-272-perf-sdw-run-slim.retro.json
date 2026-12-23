@@ -1,0 +1,637 @@
+{
+  "runId": "run-1797471815272-00177-us-272-perf-sdw-run-slim",
+  "specSlug": "00177-us-272-perf-sdw-run-slim-judge-review-loop",
+  "status": "completed",
+  "statePath": ".sdw/state/run-1797471815272-00177-us-272-perf-sdw-run-slim.state.json",
+  "artifactsDir": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim",
+  "generatedAt": "2026-12-17T03:14:04.211Z",
+  "transcriptMode": "host",
+  "inputs": [
+    ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/00177-us-272-perf-sdw-run-slim-judge-review-loop-step-2.md",
+    ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/00177-us-272-perf-sdw-run-slim-judge-review-loop-step-3.md",
+    ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/00177-us-272-perf-sdw-run-slim-judge-review-loop-step-5.md",
+    ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-1-test.prompt.md",
+    ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-1-test.evidence.json",
+    ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-1-impl.prompt.md",
+    ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-1-impl.evidence.json",
+    ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-2-test.prompt.md",
+    ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-2-test.evidence.json",
+    ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-2-impl.prompt.md",
+    ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-2-impl.evidence.json",
+    ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-3-test.prompt.md",
+    ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-3-test.evidence.json",
+    ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-3-impl.prompt.md",
+    ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-3-impl.evidence.json",
+    ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-4-impl.prompt.md",
+    ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-4-impl.evidence.json",
+    ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-5-impl.prompt.md",
+    ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-5-impl.evidence.json",
+    ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-6-impl.prompt.md",
+    ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-6-impl.evidence.json",
+    ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-7-impl.prompt.md",
+    ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-7-impl.evidence.json",
+    ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-8-impl.prompt.md",
+    ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-8-impl.evidence.json",
+    ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-9-impl.prompt.md",
+    ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-9-impl.evidence.json",
+    ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/step-5-judge.prompt.md",
+    ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/step-5-judge.verdict.json"
+  ],
+  "transcripts": [],
+  "excludedInputs": [],
+  "artifacts": [
+    {
+      "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/00177-us-272-perf-sdw-run-slim-judge-review-loop-step-2.md",
+      "expectedBy": "steps.2.artifact",
+      "exists": true,
+      "bytes": 31425,
+      "lines": 216
+    },
+    {
+      "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/00177-us-272-perf-sdw-run-slim-judge-review-loop-step-3.md",
+      "expectedBy": "steps.3.artifact",
+      "exists": true,
+      "bytes": 26329,
+      "lines": 226
+    },
+    {
+      "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/00177-us-272-perf-sdw-run-slim-judge-review-loop-step-5.md",
+      "expectedBy": "steps.5.artifact",
+      "exists": true,
+      "bytes": 4994,
+      "lines": 66
+    },
+    {
+      "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-1-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-1-test.promptPath",
+      "exists": true,
+      "bytes": 14303,
+      "lines": 152
+    },
+    {
+      "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-1-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-1-test.evidencePath",
+      "exists": true,
+      "bytes": 2501,
+      "lines": 40
+    },
+    {
+      "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-1-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-1-impl.promptPath",
+      "exists": true,
+      "bytes": 15286,
+      "lines": 157
+    },
+    {
+      "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-1-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-1-impl.evidencePath",
+      "exists": true,
+      "bytes": 2808,
+      "lines": 40
+    },
+    {
+      "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-2-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-2-test.promptPath",
+      "exists": true,
+      "bytes": 15056,
+      "lines": 156
+    },
+    {
+      "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-2-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-2-test.evidencePath",
+      "exists": true,
+      "bytes": 2040,
+      "lines": 34
+    },
+    {
+      "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-2-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-2-impl.promptPath",
+      "exists": true,
+      "bytes": 15188,
+      "lines": 161
+    },
+    {
+      "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-2-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-2-impl.evidencePath",
+      "exists": true,
+      "bytes": 3617,
+      "lines": 43
+    },
+    {
+      "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-3-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-3-test.promptPath",
+      "exists": true,
+      "bytes": 15475,
+      "lines": 156
+    },
+    {
+      "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-3-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-3-test.evidencePath",
+      "exists": true,
+      "bytes": 2645,
+      "lines": 28
+    },
+    {
+      "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-3-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-3-impl.promptPath",
+      "exists": true,
+      "bytes": 15423,
+      "lines": 161
+    },
+    {
+      "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-3-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-3-impl.evidencePath",
+      "exists": true,
+      "bytes": 2648,
+      "lines": 34
+    },
+    {
+      "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-4-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-4-impl.promptPath",
+      "exists": true,
+      "bytes": 14937,
+      "lines": 153
+    },
+    {
+      "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-4-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-4-impl.evidencePath",
+      "exists": true,
+      "bytes": 4176,
+      "lines": 32
+    },
+    {
+      "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-5-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-5-impl.promptPath",
+      "exists": true,
+      "bytes": 15902,
+      "lines": 153
+    },
+    {
+      "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-5-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-5-impl.evidencePath",
+      "exists": true,
+      "bytes": 2541,
+      "lines": 28
+    },
+    {
+      "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-6-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-6-impl.promptPath",
+      "exists": true,
+      "bytes": 15735,
+      "lines": 155
+    },
+    {
+      "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-6-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-6-impl.evidencePath",
+      "exists": true,
+      "bytes": 4347,
+      "lines": 57
+    },
+    {
+      "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-7-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-7-impl.promptPath",
+      "exists": true,
+      "bytes": 16328,
+      "lines": 152
+    },
+    {
+      "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-7-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-7-impl.evidencePath",
+      "exists": true,
+      "bytes": 4418,
+      "lines": 44
+    },
+    {
+      "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-8-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-8-impl.promptPath",
+      "exists": true,
+      "bytes": 15689,
+      "lines": 153
+    },
+    {
+      "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-8-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-8-impl.evidencePath",
+      "exists": true,
+      "bytes": 3786,
+      "lines": 58
+    },
+    {
+      "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-9-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-9-impl.promptPath",
+      "exists": true,
+      "bytes": 15548,
+      "lines": 158
+    },
+    {
+      "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-9-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-9-impl.evidencePath",
+      "exists": true,
+      "bytes": 4475,
+      "lines": 32
+    },
+    {
+      "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/step-5-judge.prompt.md",
+      "expectedBy": "steps.5.output.judgePromptPath",
+      "exists": true,
+      "bytes": 72549,
+      "lines": 1248
+    },
+    {
+      "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/step-5-judge.verdict.json",
+      "expectedBy": "steps.5.output.judgeVerdictPath",
+      "exists": true,
+      "bytes": 8575,
+      "lines": 57
+    }
+  ],
+  "inspection": {
+    "artifacts": [
+      {
+        "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/00177-us-272-perf-sdw-run-slim-judge-review-loop-step-2.md",
+        "expectedBy": "steps.2.artifact",
+        "exists": true,
+        "bytes": 31425,
+        "lines": 216
+      },
+      {
+        "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/00177-us-272-perf-sdw-run-slim-judge-review-loop-step-3.md",
+        "expectedBy": "steps.3.artifact",
+        "exists": true,
+        "bytes": 26329,
+        "lines": 226
+      },
+      {
+        "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/00177-us-272-perf-sdw-run-slim-judge-review-loop-step-5.md",
+        "expectedBy": "steps.5.artifact",
+        "exists": true,
+        "bytes": 4994,
+        "lines": 66
+      },
+      {
+        "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-1-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-1-test.promptPath",
+        "exists": true,
+        "bytes": 14303,
+        "lines": 152
+      },
+      {
+        "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-1-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-1-test.evidencePath",
+        "exists": true,
+        "bytes": 2501,
+        "lines": 40
+      },
+      {
+        "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-1-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-1-impl.promptPath",
+        "exists": true,
+        "bytes": 15286,
+        "lines": 157
+      },
+      {
+        "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-1-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-1-impl.evidencePath",
+        "exists": true,
+        "bytes": 2808,
+        "lines": 40
+      },
+      {
+        "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-2-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-2-test.promptPath",
+        "exists": true,
+        "bytes": 15056,
+        "lines": 156
+      },
+      {
+        "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-2-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-2-test.evidencePath",
+        "exists": true,
+        "bytes": 2040,
+        "lines": 34
+      },
+      {
+        "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-2-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-2-impl.promptPath",
+        "exists": true,
+        "bytes": 15188,
+        "lines": 161
+      },
+      {
+        "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-2-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-2-impl.evidencePath",
+        "exists": true,
+        "bytes": 3617,
+        "lines": 43
+      },
+      {
+        "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-3-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-3-test.promptPath",
+        "exists": true,
+        "bytes": 15475,
+        "lines": 156
+      },
+      {
+        "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-3-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-3-test.evidencePath",
+        "exists": true,
+        "bytes": 2645,
+        "lines": 28
+      },
+      {
+        "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-3-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-3-impl.promptPath",
+        "exists": true,
+        "bytes": 15423,
+        "lines": 161
+      },
+      {
+        "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-3-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-3-impl.evidencePath",
+        "exists": true,
+        "bytes": 2648,
+        "lines": 34
+      },
+      {
+        "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-4-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-4-impl.promptPath",
+        "exists": true,
+        "bytes": 14937,
+        "lines": 153
+      },
+      {
+        "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-4-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-4-impl.evidencePath",
+        "exists": true,
+        "bytes": 4176,
+        "lines": 32
+      },
+      {
+        "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-5-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-5-impl.promptPath",
+        "exists": true,
+        "bytes": 15902,
+        "lines": 153
+      },
+      {
+        "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-5-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-5-impl.evidencePath",
+        "exists": true,
+        "bytes": 2541,
+        "lines": 28
+      },
+      {
+        "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-6-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-6-impl.promptPath",
+        "exists": true,
+        "bytes": 15735,
+        "lines": 155
+      },
+      {
+        "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-6-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-6-impl.evidencePath",
+        "exists": true,
+        "bytes": 4347,
+        "lines": 57
+      },
+      {
+        "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-7-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-7-impl.promptPath",
+        "exists": true,
+        "bytes": 16328,
+        "lines": 152
+      },
+      {
+        "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-7-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-7-impl.evidencePath",
+        "exists": true,
+        "bytes": 4418,
+        "lines": 44
+      },
+      {
+        "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-8-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-8-impl.promptPath",
+        "exists": true,
+        "bytes": 15689,
+        "lines": 153
+      },
+      {
+        "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-8-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-8-impl.evidencePath",
+        "exists": true,
+        "bytes": 3786,
+        "lines": 58
+      },
+      {
+        "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-9-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-9-impl.promptPath",
+        "exists": true,
+        "bytes": 15548,
+        "lines": 158
+      },
+      {
+        "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-9-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-9-impl.evidencePath",
+        "exists": true,
+        "bytes": 4475,
+        "lines": 32
+      },
+      {
+        "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/step-5-judge.prompt.md",
+        "expectedBy": "steps.5.output.judgePromptPath",
+        "exists": true,
+        "bytes": 72549,
+        "lines": 1248
+      },
+      {
+        "path": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/step-5-judge.verdict.json",
+        "expectedBy": "steps.5.output.judgeVerdictPath",
+        "exists": true,
+        "bytes": 8575,
+        "lines": 57
+      }
+    ],
+    "missingArtifacts": [],
+    "excludedInputs": [],
+    "inputs": [
+      ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/00177-us-272-perf-sdw-run-slim-judge-review-loop-step-2.md",
+      ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/00177-us-272-perf-sdw-run-slim-judge-review-loop-step-3.md",
+      ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/00177-us-272-perf-sdw-run-slim-judge-review-loop-step-5.md",
+      ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-1-test.prompt.md",
+      ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-1-test.evidence.json",
+      ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-1-impl.prompt.md",
+      ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-1-impl.evidence.json",
+      ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-2-test.prompt.md",
+      ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-2-test.evidence.json",
+      ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-2-impl.prompt.md",
+      ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-2-impl.evidence.json",
+      ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-3-test.prompt.md",
+      ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-3-test.evidence.json",
+      ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-3-impl.prompt.md",
+      ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-3-impl.evidence.json",
+      ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-4-impl.prompt.md",
+      ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-4-impl.evidence.json",
+      ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-5-impl.prompt.md",
+      ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-5-impl.evidence.json",
+      ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-6-impl.prompt.md",
+      ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-6-impl.evidence.json",
+      ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-7-impl.prompt.md",
+      ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-7-impl.evidence.json",
+      ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-8-impl.prompt.md",
+      ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-8-impl.evidence.json",
+      ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-9-impl.prompt.md",
+      ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-9-impl.evidence.json",
+      ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/step-5-judge.prompt.md",
+      ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/step-5-judge.verdict.json"
+    ]
+  },
+  "signals": {
+    "runId": "run-1797471815272-00177-us-272-perf-sdw-run-slim",
+    "timestamps": {
+      "createdAt": "2026-12-17T01:43:36.113Z",
+      "updatedAt": "2026-12-17T03:14:04.073Z",
+      "durationMs": 5427960,
+      "steps": [
+        {
+          "step": 1,
+          "name": "derivation",
+          "status": "skipped",
+          "startedAt": "2026-12-17T01:43:36.120Z",
+          "completedAt": "2026-12-17T01:43:36.122Z"
+        },
+        {
+          "step": 2,
+          "name": "refinement",
+          "status": "completed",
+          "startedAt": "2026-12-17T01:43:36.124Z",
+          "completedAt": "2026-12-17T01:43:51.797Z"
+        },
+        {
+          "step": 3,
+          "name": "dag_generation",
+          "status": "completed",
+          "startedAt": "2026-12-17T01:43:51.804Z",
+          "completedAt": "2026-12-17T01:43:51.823Z"
+        },
+        {
+          "step": 4,
+          "name": "implementation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-17T02:42:00.195Z"
+        },
+        {
+          "step": 5,
+          "name": "scoring",
+          "status": "completed",
+          "startedAt": "2026-12-17T02:42:03.382Z",
+          "completedAt": "2026-12-17T02:49:52.974Z"
+        },
+        {
+          "step": 6,
+          "name": "delivery_commit",
+          "status": "completed",
+          "startedAt": "2026-12-17T02:49:53.324Z",
+          "completedAt": "2026-12-17T02:49:53.475Z"
+        },
+        {
+          "step": 7,
+          "name": "code_review",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": null
+        },
+        {
+          "step": 8,
+          "name": "pr_preparation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-17T03:14:04.061Z"
+        }
+      ]
+    },
+    "retries": {
+      "scoreIterations": 2,
+      "reviewIterations": 0,
+      "reviewRounds": 1,
+      "dispatchAbandonments": 2,
+      "total": 5
+    },
+    "abandonedDispatches": [
+      {
+        "taskId": "task-2-impl",
+        "reason": "Write-set extraction omitted skills/sdw-run/scripts/sdw_run.cjs; AC4/AC5 severity must-fix predicate wiring in cmdReviewSubmit requires it. Re-dispatch with corrected write set (host fence adjudication).",
+        "at": "2026-12-17T02:00:16.057Z",
+        "ref": "#steps.4.dispatch.abandonments[0]"
+      },
+      {
+        "taskId": "task-3-impl",
+        "reason": "Write-set extraction omitted skills/sdw-run/scripts/sdw_run.cjs; AC8/AC9 Step 4 tree-fingerprint producer lives in runVerificationGates there. Re-dispatch with corrected write set (host fence adjudication).",
+        "at": "2026-12-17T02:09:45.506Z",
+        "ref": "#steps.4.dispatch.abandonments[1]"
+      }
+    ],
+    "scoreIterations": {
+      "score": 10,
+      "minScore": 9,
+      "passed": true,
+      "judgeScore": 10,
+      "iteration": 2,
+      "ref": "#steps.5.output"
+    },
+    "gateRepairs": [],
+    "reviewFindings": {
+      "total": 0,
+      "open": 0,
+      "bySeverity": {},
+      "blockingCount": 0,
+      "findings": []
+    },
+    "unresolvedThreads": {
+      "available": true,
+      "active": 0,
+      "resolved": 0,
+      "pending": []
+    },
+    "missingArtifacts": [],
+    "leftover_run": [],
+    "repeated_run_invocation": [],
+    "transcript_unreadable": []
+  },
+  "candidates": [],
+  "candidateContract": {
+    "fields": [
+      "id",
+      "title",
+      "severity",
+      "category",
+      "evidence",
+      "proposedChange"
+    ],
+    "severity": [
+      "critical",
+      "high",
+      "medium",
+      "low"
+    ],
+    "category": [
+      "memory",
+      "harness-directive",
+      "reviewer-standard",
+      "automated-check",
+      "navigation-pointer",
+      "no-op-deletion"
+    ],
+    "targetScope": [
+      "upstream",
+      "consumer"
+    ]
+  },
+  "candidateMode": null,
+  "suggestedSpecifications": [],
+  "upstreamIssues": [],
+  "warnings": [],
+  "outputs": {
+    "markdown": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/run-1797471815272-00177-us-272-perf-sdw-run-slim.retro.md",
+    "json": ".sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/run-1797471815272-00177-us-272-perf-sdw-run-slim.retro.json"
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": [
+    "AC1",
+    "AC2",
+    "AC3"
+  ],
+  "filesChanged": [
+    "skills/sdw-run/references/role_briefs.md",
+    "skills/sdw-run/scripts/prompt_templates.cjs",
+    "skills/sdw-run/references/orchestrator_protocol.md",
+    "skills/sdw-run/SKILL.md",
+    "FEATURES.md",
+    "docs/index.html"
+  ],
+  "tests": [
+    {
+      "name": "syntax check: skills/sdw-run/scripts/prompt_templates.cjs",
+      "status": "passed",
+      "command": "node --check skills/sdw-run/scripts/prompt_templates.cjs",
+      "result": "exit 0: syntax OK (Node v22.23.5)"
+    },
+    {
+      "name": "regenerate site skills-data island from skill docs",
+      "status": "passed",
+      "command": "node scripts/build-site.cjs",
+      "result": "exit 0: generated 15 skill cards across 6 groups; stamped version 0.14.0 in docs/index.html"
+    },
+    {
+      "name": "focused 00174 AC1-AC3 site contract tests",
+      "status": "passed",
+      "command": "node --test --test-name-pattern='00174' tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "exit 0: 6 tests, 6 pass, 0 fail"
+    },
+    {
+      "name": "full site test files (no regressions)",
+      "status": "passed",
+      "command": "node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "exit 0: 72 tests, 71 pass, 0 fail, 1 skipped (pre-existing 00173 AC14 manual)"
+    },
+    {
+      "name": "prompt template and golden-hash regression file",
+      "status": "passed",
+      "command": "node --test tests/sdw_run_prompt_templates.test.cjs",
+      "result": "exit 0: 23 tests, 23 pass, 0 fail; all five golden prompt hashes remain intact"
+    },
+    {
+      "name": "sdw-rules doctor (skill budgets, references, purity)",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0: 15 skills verified with 0 violations"
+    },
+    {
+      "name": "renderer smoke check: role brief placement, identity deviation, unresolved marker, brief length",
+      "status": "passed",
+      "command": "node -e \"const t=require('./skills/sdw-run/scripts/prompt_templates.cjs'); const briefs=t.loadRoleBriefs(); const out=t.prependRoleBrief('# Header\\n\\n## Worker Environment Determinism', {role:'implementation',provider:'opencode-go',model:'opencode-go/x',requestedEffort:'xhigh',effectiveEffort:'high',harness:'opencode'}); const unk=t.prependRoleBrief('body',{role:'missing_role'}); console.log(JSON.stringify({roles:Object.keys(briefs).length,beforeBrief:out.indexOf('## Role Brief')===0,briefBeforeIdentity:out.indexOf('## Dispatch Identity')>out.indexOf('## Role Brief'),identityBeforeEnv:out.indexOf('## Worker Environment Determinism')>out.indexOf('## Dispatch Identity'),deviation:/requested xhigh, effective high/.test(out),unknownMarker:/unresolved role brief/.test(unk),maxBriefLines:Math.max(...Object.values(briefs).map(b=>b.split('\\n').length))}))\"",
+      "result": "exit 0: {roles:10, beforeBrief:true, briefBeforeIdentity:true, identityBeforeEnv:true, deviation:true, unknownMarker:true, maxBriefLines:5}"
+    }
+  ],
+  "summary": "Added the keyed ten-role role_briefs.md catalog, implemented renderDispatchIdentity/renderRoleBriefBlock/prependRoleBrief in prompt_templates.cjs with provider/model/effective-effort/harness identity, requested-vs-effective deviation, and unresolved markers, documented the contract in orchestrator_protocol.md, sdw-run SKILL.md and FEATURES.md, and regenerated docs/index.html via build-site.cjs. Invariants considered: catalog producer/consumer contract, ordering of brief then identity then environment/scope, docs island single-writer regeneration, and skill purity/line budget; sibling writers checked: build-site.cjs is the only docs island writer, sdw_rules doctor scans skills/*/SKILL.md only, and existing prompt builders were left untouched because they are outside the task target-file fence so rendered prompts and all five golden hashes are unchanged; differential diff count n/a (new catalog parser, no existing inference/classification logic altered)."
+}

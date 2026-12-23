@@ -1,0 +1,75 @@
+{
+  "passed": false,
+  "blockingCount": 4,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "unscoped-title-adoption-misattributes-issue",
+      "file": "skills/sdw-spec/scripts/spec_creator.cjs",
+      "line": 1016,
+      "evidence": "recoverRemoteIssueByTitle() falls back from body matches to ANY exact-title match (pool = bodyMatches.length > 0 ? bodyMatches : titleMatches) and adopts it. Probe 1: a pending record exists for title 'CSV export' + body B; a human-created issue #5 with the same title and an unrelated body exists; retry returned {id:'5', created:false, reused:true} and called createWorkItem 0 times, so the requested issue is never created and the record is finalized against the unrelated item. Probe 2 (no-id create path): createWorkItem returns no parseable id while an unrelated CLOSED issue #5 has the same title; createRemoteIssue returns {id:'5', created:true, reused:false} (line 1146), reporting a pre-existing item as newly created. Title match without body match must not be adopted; only a body-matching item (or none) may be chosen.",
+      "suggestedFix": "- const pool = (bodyMatches.length > 0 ? bodyMatches : titleMatches).slice().sort(newestFirst);\n+ const pool = bodyMatches.slice().sort(newestFirst);",
+      "otherLocations": [
+        "skills/sdw-spec/scripts/spec_creator.cjs:1017",
+        "skills/sdw-spec/scripts/spec_creator.cjs:1137",
+        "skills/sdw-spec/scripts/spec_creator.cjs:1146",
+        "skills/sdw-spec/scripts/spec_creator.cjs:1094"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "separatorless-directive-drops-subject-modifiers",
+      "file": "skills/sdw-router/scripts/sdw_router.cjs",
+      "line": 775,
+      "evidence": "stripAuthoringDirective() separator-less branch keeps only noSep[2] (the text after 'spec') and discards the modifiers captured in noSep[1]. Probe via routePrompt on the active path: 'create a login spec that must lock accounts' publishes AC 'The system shall lock accounts.' (the subject 'login' is gone) and the issue title 'That must lock accounts'. The published criterion is broader than the user's request.",
+      "suggestedFix": "- clause = rest.replace(/^(?:titled|called|named)\\s+/i, '').trim() || rest;\n+ const subject = modifiers.replace(/^(?:a|an|the)\\s+/i, '');\n+ clause = `${subject} ${rest}`.trim();",
+      "otherLocations": [
+        "skills/sdw-router/scripts/sdw_router.cjs:766",
+        "skills/sdw-router/scripts/sdw_router.cjs:1113"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "title-derivation-keeps-separator-and-relative-clause",
+      "file": "skills/sdw-router/scripts/sdw_router.cjs",
+      "line": 1113,
+      "evidence": "titleFromAuthoringPrompt() takes everything after the first spec/issue noun without stripping separator punctuation or relative clauses. Probe via routePrompt on the active path: 'create a spec: the app should show a banner' runs 'gh issue create --title : the app should show a banner' (leading colon in the published SCM title). 'create a login spec that must lock accounts' yields title 'That must lock accounts'. Single-line collapse (CR-006) is fixed, but the title text is not a clean subject.",
+      "suggestedFix": "- let title = (match && match[1].trim()) ? match[1].trim().replace(/^[\"']|[\"']$/g, '') : firstLine;\n+ let title = (match && match[1].trim()) ? match[1].trim().replace(/^[\\s:;\\-\"']+/, '').replace(/^[\"']|[\"']$/g, '') : firstLine;",
+      "otherLocations": [
+        "skills/sdw-router/scripts/sdw_router.cjs:1114",
+        "skills/sdw-router/scripts/sdw_router.cjs:775"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-004",
+      "defectClass": "interrogative-clause-published-as-criterion",
+      "file": "skills/sdw-router/scripts/sdw_router.cjs",
+      "line": 712,
+      "evidence": "isInterrogativeClause() detects inversion only when the token after the auxiliary is in INTERROGATIVE_SUBJECT_START_RE (it/this/that/they/he/she/we/you/there/the/a/an/these/those/my/our/your/its/their). A question without '?' and with a noun-phrase subject passes the filter at line 975. Probe: prompt 'create a spec for CSV export' + line 'Can users export a CSV without a header' publishes AC 'The system shall can users export a CSV without a header.'. 'Does export include headers' publishes 'The system shall ensure does export include headers.'. The question is converted into an invented, ungrammatical requirement.",
+      "suggestedFix": "- if (INTERROGATIVE_AUX_RE.test(tokens[0]) && !/^to$/i.test(tokens[1]) && INTERROGATIVE_SUBJECT_START_RE.test(tokens[1])) {\n+ if (INTERROGATIVE_AUX_RE.test(tokens[0]) && !/^to$/i.test(tokens[1]) && !AUX_WORD_RE.test(tokens[1])) {",
+      "otherLocations": [
+        "skills/sdw-router/scripts/sdw_router.cjs:707",
+        "skills/sdw-router/scripts/sdw_router.cjs:975",
+        "skills/sdw-router/scripts/sdw_router.cjs:543"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-005",
+      "defectClass": "provider-search-lag-weakens-absence-proof",
+      "file": "skills/sdw-spec/scripts/spec_creator.cjs",
+      "line": 998,
+      "evidence": "Round-9 treats an empty GitHub title-scoped all-states search as proof of absence (providerSupportsTitleScopedQuery -> provenAbsent=true). GitHub's search backs gh issue list --search and is eventually consistent, so an item created just before a crash may be missing from the result. The pending-record branch (line ~1098-1104) then proceeds to createWorkItem and can duplicate the issue. Not reproduced offline; the risk is inferred from the search backend and is non-blocking.",
+      "suggestedFix": "- return { found: null, provenAbsent: providerSupportsTitleScopedQuery(provider) };\n+ return { found: null, provenAbsent: false };",
+      "otherLocations": [
+        "skills/sdw-spec/scripts/spec_creator.cjs:1099",
+        "skills/sdw-spec/scripts/providers/github.cjs:91"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "FAIL, 4 blocking. Verified: the round-9 fixes pass existing tests (113/113 across the five 00172 test files). Gerund VP-object gating, bullet marker stripping, completed-record 24h reuse flagged created:false/reused:true, and single-line title collapse behave as described. Blocking defects found by probes on the active path: (CR-001) an exact-title match with a different body is adopted as the requested item, and the no-id create path reports created:true for a pre-existing issue; (CR-002) the separator-less directive strip discards the subject modifiers, so the criterion and title are over-general; (CR-003) the title keeps leading separators and relative clauses (for example ': the app should show a banner'); (CR-004) an aux-led question without '?' and with a noun-phrase subject is published as an invented criterion. CR-005 is an info-level, non-reproduced risk from search-index lag."
+}

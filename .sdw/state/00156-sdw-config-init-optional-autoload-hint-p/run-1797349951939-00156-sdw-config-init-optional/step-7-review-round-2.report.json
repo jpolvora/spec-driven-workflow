@@ -1,0 +1,31 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "findings": [
+    {
+      "id": "CR-003",
+      "defectClass": "init-hint-gate-fails-open-on-unreadable-candidate",
+      "file": "skills/sdw-config/scripts/sdw_config.cjs",
+      "line": 1817,
+      "evidence": "Residual info from round 1, non-blocking. candidateReferencesRouter swallows read errors and treats an unreadable candidate as having no router reference; scanAutoloadCandidate likewise returns alreadyConfigured 'none'. Reproduced: AGENTS.md containing 'Load @.agents/skills/sdw-router/SKILL.md' chmod 000 -> autoload-plan reports {exists:true, alreadyConfigured:'none', lineNumbers:[]} and init --json returns autoloadHint 'Optional: run autoload-plan to route skills at session start (skippable).'.",
+      "suggestedFix": "Track read errors separately: suppress the init hint (or emit a diagnostic) when an existing candidate cannot be read, and expose the unreadable state instead of reporting alreadyConfigured 'none'.",
+      "otherLocations": [
+        "skills/sdw-config/scripts/sdw_config.cjs:1788"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-004",
+      "defectClass": "duplicate-warning-misreports-sdw-rules-references",
+      "file": "skills/sdw-config/scripts/sdw_config.cjs",
+      "line": 1899,
+      "evidence": "Residual info from round 1, non-blocking. Duplicate warning/reason still names sdw-router even when configured candidates only reference sdw-rules. Reproduced: AGENTS.md and CLAUDE.md each containing 'Load skills/sdw-rules/SKILL.md' -> duplicateWarning true and reason 'Duplicate sdw-router references across 2 files; keep AGENTS.md as the single primary file.'; the text warning at line ~1945 repeats the same wording.",
+      "suggestedFix": "Use neutral wording such as 'Duplicate SDW autoload references across ${configured.length} files; keep ${primary} as the single primary file.' in both the JSON reason and the text warning, or compute referenced skill names per candidate.",
+      "otherLocations": [
+        "skills/sdw-config/scripts/sdw_config.cjs:1945"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Round 2 verified fix 157d7c3 on Node v22.23.5 (NODE_TEST_CONTEXT unset). CR-001 (ranking) fixed: rankAutoloadCandidates applies existence, harness evidence (.claude/ -> CLAUDE.md; .cursor/ -> .cursorrules or .cursor/rules/*), path depth (root over nested), and stable index tiebreak; all four round 1 repros inverted as expected (.agents/AGENTS.md+CLAUDE.md -> CLAUDE.md; .cursor/rules/x.mdc+.cursorrules -> .cursorrules; .claude/+AGENTS.md+CLAUDE.md -> CLAUDE.md; duplicate marker AGENTS.md + semantic CLAUDE.md with .claude/ -> CLAUDE.md), repeated-plan output byte-stable, tie ordering stable. CR-002 (marker regex) fixed: regex is anchored as a full HTML comment marker line and requires a start line with a later end line; all six round 1 repros inverted as expected (lone start, lone end, reversed end-before-start, prose 'sdw-autoload:started' all report none with empty lineNumbers), while genuine indented paired marker and CRLF paired marker still report marker with lineNumbers [2,4]. Tests: tests/sdw_config.test.cjs 34/34 pass. Independent CLI probes: 18 scenarios (12 primary + 6 edge/residual), zero blocking reproductions. Residual CR-003 and CR-004 remain info/non-blocking as reported above."
+}

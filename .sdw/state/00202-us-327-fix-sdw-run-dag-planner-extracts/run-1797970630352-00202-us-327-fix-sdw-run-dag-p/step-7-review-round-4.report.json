@@ -1,0 +1,98 @@
+{
+  "passed": false,
+  "blockingCount": 6,
+  "findings": [
+    {
+      "id": "CR-401",
+      "defectClass": "declared-new-files-ingress-bypasses-fence-and-descriptive-gates",
+      "file": "skills/sdw-run/scripts/dag_planner.cjs",
+      "line": 972,
+      "evidence": "The declared-new-files ingress is filtered only by isValidCandidatePath, never by the fence, excluded-heading, prose-only, or prohibition gates applied to every other ingress. Probe: a spec whose AC declares only skills/sdw-config/scripts/sdw_config.cjs plus a fenced ```markdown block containing 'New files: - `skills/sdw-rules/scripts/sdw_rules.cjs`' and a '### Why' section containing 'New files: `skills/sdw-spec/scripts/validate_spec.cjs`' and a bullet for skills/sdw-retro/scripts/find_session_transcript.cjs. specGrilling.extractDeclaredNewFiles returns all three paths; resolveDeclaredTargetFiles includes all three (so the CR-001 ingress gate at dag_planner.cjs:1000-1004 also waves them through); both the no-blueprint fallback plan and the real-blueprint plan put all three in task write sets. This is the CR-001/CR-206 defect class surviving through an untouched extractor: spec_grilling.cjs extractDeclaredNewFiles (lines 122-160) has no fence toggle and no excluded-section handling, and generateRefinementBlueprint falls back to it (line 232).",
+      "suggestedFix": "-  const declaredNewFiles = validCandidatePaths(readDeclaredNewFiles(opts, specContent));\n+  const declaredNewFiles = validCandidatePaths(readDeclaredNewFiles(opts, specContent))\n+    .filter((file) => declaredNewIngressAllowed(specContent, file)); // drop files whose only New-files declaration sits in a fence or excluded section\n// and in spec_grilling.cjs extractDeclaredNewFiles: skip fenced lines and lines under excluded headings (Evidence/Why/Description/descriptive titles + ancestors), mirroring extractFallbackTargetFiles",
+      "otherLocations": [
+        "skills/sdw-run/scripts/spec_grilling.cjs:122",
+        "skills/sdw-run/scripts/spec_grilling.cjs:230",
+        "skills/sdw-run/scripts/dag_planner.cjs:248",
+        "skills/sdw-run/scripts/dag_planner.cjs:1039"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-402",
+      "defectClass": "prose-only-and-negation-clause-lexicon-and-boundary-gaps",
+      "file": "skills/sdw-run/scripts/dag_planner.cjs",
+      "line": 263,
+      "evidence": "Residual CR-201/CR-202 shapes in isProseOnlyMentionClause and isProhibitedByClause, probed against extractSpecReferencedTargetFiles/extractSpecNamedTargetFiles/extractOrderedStepFiles. False keeps (prohibited or prose-only path enters referenced set): 'Update `README.md`, but not `AGENTS.md`.' and '... and not `AGENTS.md`' (also leaks through extractOrderedStepFiles targets); 'Update `README.md` without modifying `AGENTS.md`.'; '`AGENTS.md` is not to be updated' / 'is never to be edited'; 'Do not ever update `AGENTS.md`'; 'Leave `AGENTS.md` unchanged'; 'except `AGENTS.md`'; 'Make no changes to `AGENTS.md`'; 'Never synchronize/refresh `AGENTS.md`' and 'Do not synchronize `AGENTS.md`' (synchronize/refresh absent from EDIT_VERB_PATTERN, lines 137-154); prose markers 'For reference only', 'mentioned only in passing', 'Earlier references to' (no prior/historical word), 'contextual mention', 'background mention', 'appears only in this narrative'. False drops (affirmative path dropped): '...stay out of write sets and synchronize `README.md`', '...stay out, and refresh `README.md`', '...keeping `README.md` current', 'Never update `AGENTS.md`, but preserve `README.md`' (verbs absent from PROSE_CLAUSE_STARTERS), and AC/ordered-step 'shall not update `AGENTS.md` and update `README.md`' (no second modal, so isProhibitedByClause boundary at line 176 never resets and README.md is dropped; ordered-step variant yields zero targets).",
+      "suggestedFix": "-const PROSE_CLAUSE_STARTERS = '(?:prose(?:[- ]only)?|historical|prior|never|do|shall|must|will|should|load|update|modify|edit|touch|change|delete|write|add|create|document|remove|rename|extend|read|duplicate)';\n+const PROSE_CLAUSE_STARTERS = '(?:prose(?:[- ]only)?|historical|prior|earlier|background|never|do|shall|must|will|should|load|update|modify|edit|touch|change|delete|write|add|create|document|remove|rename|extend|read|duplicate|synchronize|refresh|preserve|keep|ensure|fix|generate|implement|refactor|migrate)';\n// plus: treat 'and/but (not|never|without|except) <path>' as prohibited objects, allow adverbs in imperative negation ('do not ever update'), cover passive 'not to be updated', and add prose markers 'for reference only|mentioned only|only in passing|contextual|background'",
+      "otherLocations": [
+        "skills/sdw-run/scripts/dag_planner.cjs:137",
+        "skills/sdw-run/scripts/dag_planner.cjs:155",
+        "skills/sdw-run/scripts/dag_planner.cjs:169",
+        "skills/sdw-run/scripts/dag_planner.cjs:305",
+        "skills/sdw-run/scripts/dag_planner.cjs:572"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-403",
+      "defectClass": "fence-toggle-ignores-marker-type-and-length",
+      "file": "skills/sdw-run/scripts/dag_planner.cjs",
+      "line": 378,
+      "evidence": "Every parser toggles fence state on any line starting with ``` or ~~~ regardless of marker character or fence length, so a fence of one type/length is 'closed' by another. Probes: (a) block opened with ```markdown containing a bare ~~~ line then `skills/sdw-rules/scripts/sdw_rules.cjs` illustrative: referenced set and fallback write sets include the illustrative path and DROP the following affirmative 'Update `README.md`'; (b) four-backtick ````markdown fence wrapping an inner ```markdown Exact-files example naming sdw_rules.cjs: extractExactFiles returns sdw_rules.cjs as declared, fallback write sets include it, and README.md is dropped from the referenced set; (c) blockquote fence ('> ```' ... '> `sdw_rules.cjs`' ... '> ```') is never recognized, so the illustrative path leaks into referenced and fallback write sets; (d) indented code line (4 spaces) naming sdw_rules.cjs leaks into the referenced set. CR-204 fixed heading-in-fence splitting but not fence identity.",
+      "suggestedFix": "-    if (/^\\s*(?:```|~~~)/.test(line)) {\n-      splitInFence = !splitInFence;\n+    const marker = fenceMarkerOf(line); // { char: '`'|'~', length } or null; open stores char+length\n+    if (marker && (!splitInFence || (marker.char === splitFence.char && marker.length >= splitFence.length))) {\n+      splitInFence = splitInFence ? null : marker;\n// apply the same typed fence state (shared helper) at every toggle site; allow an optional blockquote '>' prefix on fence lines",
+      "otherLocations": [
+        "skills/sdw-run/scripts/dag_planner.cjs:414",
+        "skills/sdw-run/scripts/dag_planner.cjs:468",
+        "skills/sdw-run/scripts/dag_planner.cjs:511",
+        "skills/sdw-run/scripts/dag_planner.cjs:544",
+        "skills/sdw-run/scripts/dag_planner.cjs:805",
+        "skills/sdw-run/scripts/spec_grilling.cjs:111"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-404",
+      "defectClass": "exact-label-declarations-under-excluded-sections-ungated",
+      "file": "skills/sdw-run/scripts/dag_planner.cjs",
+      "line": 866,
+      "evidence": "extractExactFiles computes excludedLines (descriptive-section ancestors) but the label branch never consults it; only the heading branch (line 849) is gated, despite the comment at lines 847-848 claiming an explicit label stays a declaration. Probes: '### Why' + inline 'Exact files and symbols: `GLOSSARY.md`' returns GLOSSARY.md from extractExactFiles and the plan REFUSES with exact-files-uncovered naming GLOSSARY.md (false refusal from an illustrative label); '### Evidence' + label-plus-list shape returns GLOSSARY.md with headingOnly source 'section', so it is assigned via the overflow task into a write set (false assignment). The parallel heading shape under Why (CR-206 test) is correctly excluded, so the three declaration shapes disagree.",
+      "suggestedFix": "-    const label = line.match(LABEL_RE);\n-    if (!label) continue;\n+    const label = line.match(LABEL_RE);\n+    if (!label) continue;\n+    if (excludedLines[i]) continue; // illustrative label under a descriptive section, mirror the heading branch\n// and skip label-list items while excludedLines[j] is true (lines 878-891)",
+      "otherLocations": [
+        "skills/sdw-run/scripts/dag_planner.cjs:815",
+        "skills/sdw-run/scripts/dag_planner.cjs:849",
+        "skills/sdw-run/scripts/dag_planner.cjs:878"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-405",
+      "defectClass": "exact-assignment-isolation-skipped-when-file-preseeded-or-precarried",
+      "file": "skills/sdw-run/scripts/dag_planner.cjs",
+      "line": 1428,
+      "evidence": "CR-205/CR-002 isolation only runs when the preferred task does not already carry the file. Probe with a REAL Step 2 blueprint (specGrilling.generateRefinementBlueprint) on the CR-205 fixture, segregateTests on: blueprint includes both tests/widget_ac1.test.cjs and tests/widget_ac6.test.cjs, testTargetFiles (line 1092) seeds both into EVERY test-author task via the slice at line 1231, and the test-file branch guard '!isCoveredByAnyTask(filePath)' (line 1428) then skips assignment entirely, so task-1-test and task-2-test both own both files and exactFileCoverage lists both tasks for each, contradicting the CR-205 assertion shape (only the AC-covering test task owns it) under the configured-run blueprint. Same shape in the production branch: in a complex 11-AC fixture where an ordered step names skills/sdw-config/scripts/sdw_config.cjs plus a non-derived file (so an ordered unit exists) and AC6 also names it, the preferred ordered task already carries it, the strip loop at lines 1450-1454 inside the '!carriesFile(preferredTask)' guard (line 1449) never runs, and the AC1-AC5 partition unit retains sdw_config.cjs alongside the ordered task (taskFileDisjointness overlappingPairs includes task-1/task-4).",
+      "suggestedFix": "-        if (testTask && !isCoveredByAnyTask(filePath)) {\n-          const existingTargets = Array.isArray(testTask.targetFiles) ? testTask.targetFiles : [];\n-          testTask.targetFiles = [...existingTargets, filePath];\n-        }\n+        if (testTask) {\n+          for (const task of tasks) {\n+            if (task === testTask || task.role !== 'test_author' || !Array.isArray(task.targetFiles)) continue;\n+            task.targetFiles = task.targetFiles.filter((entry) => normalizeCoveragePath(entry) !== filePath);\n+          }\n+          if (!carriesFile(testTask, filePath)) testTask.targetFiles = [...(testTask.targetFiles || []), filePath];\n+        }\n// and move the complex-mode strip loop (lines 1450-1454) outside the !carriesFile(preferredTask) guard so pre-carried preferred tasks still strip siblings",
+      "otherLocations": [
+        "skills/sdw-run/scripts/dag_planner.cjs:1092",
+        "skills/sdw-run/scripts/dag_planner.cjs:1231",
+        "skills/sdw-run/scripts/dag_planner.cjs:1449"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-406",
+      "defectClass": "candidate-validity-does-not-enforce-project-relative-paths",
+      "file": "skills/sdw-run/scripts/dag_planner.cjs",
+      "line": 94,
+      "evidence": "Spec 00202 plan (line 57 of the spec) requires a strict test that is project-relative, but isValidCandidatePath checks only whitespace/parens/quotes. Probe: inline declaration 'Exact files and symbols: `../outside.cjs`, `skills/*/x.cjs`, `/abs/path.cjs`' returns all three from extractExactFiles (normalizeExactFilePath at lines 730-739 rejects ()<>\"' and whitespace but accepts '..' segments, a leading '/', and '*' globs, unlike specGrilling.looksLikeProjectPath which rejects all three), resolveDeclaredTargetFiles declares them so the ingress gate passes them, and generateDagPlan places '../outside.cjs', 'skills/*/x.cjs', and '/abs/path.cjs' verbatim in task write sets (worker fences escaping the project root, or a glob fence matching unintended files).",
+      "suggestedFix": "-function isValidCandidatePath(candidate) {\n-  return typeof candidate === 'string' && candidate !== ''\n-    && !/\\s/.test(candidate) && !/[()'\"`]/.test(candidate);\n-}\n+function isValidCandidatePath(candidate) {\n+  return typeof candidate === 'string' && candidate !== ''\n+    && !/\\s/.test(candidate) && !/[()'\"`<>]/.test(candidate) && !candidate.includes('*') && !candidate.includes('{')\n+    && !candidate.startsWith('/') && !candidate.split('/').includes('..');\n+}\n// mirror the same rejections in normalizeExactFilePath (line 734)",
+      "otherLocations": [
+        "skills/sdw-run/scripts/dag_planner.cjs:730",
+        "skills/sdw-run/scripts/dag_planner.cjs:782",
+        "skills/sdw-run/scripts/dag_planner.cjs:1000",
+        "skills/sdw-run/scripts/spec_grilling.cjs:51"
+      ],
+      "severity": "warning"
+    }
+  ],
+  "summary": "Round 4: CR-001..CR-004, CR-101..CR-103 and CR-201..CR-206 fixes hold on their shipped tests (Node 22: exact-files coverage + round1/2/3 suites 32/32 pass, target-files/spec-named/ordered-steps suites 39/39 pass), but the same defect classes survive in adjacent shapes probed empirically: (CR-401) the declared-new-files extractor bypasses fence/descriptive-section/prose gates entirely and poisons both the declared set and the ingress gate; (CR-402) prose-only/negation lexicon and clause boundaries still leak 'but not', 'without modifying', 'is not to be updated', 'do not ever', 'never synchronize', 'for reference only', 'mentioned only in passing' shapes and drop affirmative 'synchronize/refresh/keeping/preserve' and second-clause 'and update' shapes across AC, referenced, fallback and ordered-step scanners; (CR-403) fence state toggles on any ``` or ~~~ line regardless of marker character/length, so mismatched or four-backtick fences leak illustrative paths and swallow affirmative ones, and blockquote fences are unrecognized; (CR-404) Exact-files label declarations under Evidence/Why headings are ungated (false exact-files-uncovered refusal for the inline shape, false overflow assignment for the label-list shape) while the heading shape is correctly excluded; (CR-405) Exact assignment isolation is skipped when a real blueprint pre-seeds test files into every test-author task or when the preferred ordered task already carries a file in complex mode; (CR-406) candidate validity never enforces project-relative paths, so ../, absolute, and glob tokens reach write sets. Probed and not counted: overflow tasks carrying more than maxFilesPerUnit files (intended per spec Assumptions grilled decision) and the slug fallback bucket (contracted legacy for pathless specs, tests/sdw_dag_target_files.test.cjs:60-79). memo was absent from PATH in this environment (recorded skip per brief; no vault lookup performed)."
+}

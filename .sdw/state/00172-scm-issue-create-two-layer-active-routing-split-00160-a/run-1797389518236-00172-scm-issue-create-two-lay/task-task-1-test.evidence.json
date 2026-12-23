@@ -1,0 +1,53 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": [
+    "AC1",
+    "AC2",
+    "AC3"
+  ],
+  "filesChanged": [
+    "tests/sdw_spec_issue_roundtrip.test.cjs",
+    "tests/sdw_spec_dual_layer_areas.test.cjs",
+    "tests/sdw_spec_dual_layer_workflows.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "00172 AC3 import round-trip suite (TDD red)",
+      "status": "failed",
+      "command": "node --test tests/sdw_spec_issue_roundtrip.test.cjs",
+      "result": "exit 1: 6 tests, 2 pass, 4 fail. Reds pin that importRemoteSpec() regenerates a scaffold instead of preserving the authored Part 1 narrative and the Part 2 AC count, order, and wording, and that the imported spec must pass authoring validation on the dual-layer path."
+    },
+    {
+      "name": "00172 AC1 dual-layer area suite (TDD red)",
+      "status": "failed",
+      "command": "node --test tests/sdw_spec_dual_layer_areas.test.cjs",
+      "result": "exit 1: 14 tests, 13 pass, 1 fail. The red is the missing remote create surface (createRemoteIssue in spec_creator.cjs) that must send the pinned two-layer issue body with Part 2 EARS criteria through the existing validator; 12 pre-existing 00149 tests and the no-new-template check pass."
+    },
+    {
+      "name": "00172 AC2 dual-layer workflow suite (TDD red)",
+      "status": "failed",
+      "command": "node --test tests/sdw_spec_dual_layer_workflows.test.cjs",
+      "result": "exit 1: 18 tests, 15 pass, 3 fail. The reds are the missing remote create surface for near-miss (area-malformed), missing Area 2 (area-missing), and multi-attempt fail-closed before createWorkItem; 15 pre-existing tests pass."
+    },
+    {
+      "name": "syntax check: round-trip test file",
+      "status": "passed",
+      "command": "node --check tests/sdw_spec_issue_roundtrip.test.cjs",
+      "result": "exit 0: syntax OK"
+    },
+    {
+      "name": "syntax check: dual-layer areas test file",
+      "status": "passed",
+      "command": "node --check tests/sdw_spec_dual_layer_areas.test.cjs",
+      "result": "exit 0: syntax OK"
+    },
+    {
+      "name": "syntax check: dual-layer workflows test file",
+      "status": "passed",
+      "command": "node --check tests/sdw_spec_dual_layer_workflows.test.cjs",
+      "result": "exit 0: syntax OK"
+    }
+  ],
+  "summary": "Authored 11 TDD-red tests across three test files: AC1 pins pinned-heading two-layer SCM issue bodies with Part 2 EARS criteria and no new template; AC2 pins fail-closed refusal of near-miss/partial markers before createWorkItem with area-malformed/area-missing; AC3 pins import round-trip preservation of Part 1 narrative and Part 2 AC count/order/wording plus authoring validation. Production code and other tasks' files were not touched; all 8 failing assertions are the intended TDD reds."
+}

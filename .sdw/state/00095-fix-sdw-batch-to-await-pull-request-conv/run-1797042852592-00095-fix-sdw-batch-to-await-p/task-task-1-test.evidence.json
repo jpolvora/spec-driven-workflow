@@ -1,0 +1,63 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4"],
+  "filesChanged": ["tests/sdw_batch_awaiting_merge.test.cjs"],
+  "tests": [
+    {
+      "name": "AC1: autoMerge enabled and a completed run with an open pull request records awaiting_merge, pauses, and does not delegate the next spec",
+      "status": "failed",
+      "command": "node --test tests/sdw_batch_awaiting_merge.test.cjs",
+      "result": "FAILED (intended TDD red): batch currently completes and delegates the next spec instead of pausing on awaiting_merge for open PR #122"
+    },
+    {
+      "name": "AC1: a pull request already observed MERGED at run completion does not pause the queue",
+      "status": "passed",
+      "command": "node --test tests/sdw_batch_awaiting_merge.test.cjs",
+      "result": "PASSED (guard): both specs delegated and completed when each PR already landed"
+    },
+    {
+      "name": "AC2: resume reconciles an awaiting_merge item against the observed MERGED state and clears it without re-executing its run",
+      "status": "failed",
+      "command": "node --test tests/sdw_batch_awaiting_merge.test.cjs",
+      "result": "FAILED (intended TDD red): cleared item does not record the observed MERGED state (no pull-request reconciliation on resume yet)"
+    },
+    {
+      "name": "AC3: after a merge the next spec is delegated from the synchronized work-branch tip containing the merged queue item",
+      "status": "failed",
+      "command": "node --test tests/sdw_batch_awaiting_merge.test.cjs",
+      "result": "FAILED (intended TDD red): local develop at delegation still at the stale fixture tip; merged commit is not an ancestor of develop"
+    },
+    {
+      "name": "AC4: failing required checks keep the item awaiting_merge naming the pull request and the blocking reason",
+      "status": "failed",
+      "command": "node --test tests/sdw_batch_awaiting_merge.test.cjs",
+      "result": "FAILED (intended TDD red): resume reports success and advances despite failing required checks on PR #122"
+    },
+    {
+      "name": "AC4: unresolved blocking review threads keep the item awaiting_merge naming the pull request and the blocking reason",
+      "status": "failed",
+      "command": "node --test tests/sdw_batch_awaiting_merge.test.cjs",
+      "result": "FAILED (intended TDD red): resume reports success and advances despite 3 unresolved blocking review threads on PR #122"
+    },
+    {
+      "name": "AC4: a refused merge keeps the item awaiting_merge naming the pull request and the blocking reason",
+      "status": "failed",
+      "command": "node --test tests/sdw_batch_awaiting_merge.test.cjs",
+      "result": "FAILED (intended TDD red): resume reports success and advances despite the refused merge on PR #122"
+    },
+    {
+      "name": "AC4/AC2: an unrecognized observed pull-request state is rejected descriptively and never treated as merged",
+      "status": "failed",
+      "command": "node --test tests/sdw_batch_awaiting_merge.test.cjs",
+      "result": "FAILED (intended TDD red): resume advances on the unrecognized observed state instead of rejecting it descriptively"
+    },
+    {
+      "name": "full suite (npm test)",
+      "status": "failed",
+      "command": "npm test",
+      "result": "892 tests: 884 passed, 7 failed (only the new AC1-AC4 red tests above), 1 skipped; exit 1. No pre-existing test regressed."
+    }
+  ],
+  "summary": "Authored TDD-red tests in tests/sdw_batch_awaiting_merge.test.cjs strictly asserting spec 00095 AC1-AC4 (awaiting_merge pause with autoMerge, resume-after-MERGED clearing without re-execution, next spec delegated from the synchronized work-branch tip containing merged work, and halt/keep-awaiting on failing checks, blocking threads, refused merge, or an unrecognized PR state) using the existing _invoke seam plus recorded/observed pull-request state; no production code modified. Seven of eight new tests fail against current behavior as intended; the MERGED-at-completion guard passes."
+}
