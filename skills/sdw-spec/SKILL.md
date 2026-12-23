@@ -26,7 +26,7 @@ Specification lifecycle, authoring, synchronization, and formatting manager inte
 - `list`: Displays registered specifications with statuses and validation health.
 - `new <text> [--type bugfix|feature|task]`: Synthesizes a canonical specification with autoincremented numerical prefix; defaults to `feature`; header status `draft`.
 - `issue create [--input <structured.json>] [--body-file <body.md>] [--provider <github|ado>] [--root <dir>] [--json]`: Creates a remote SCM issue only (GitHub or Azure DevOps) through the shared two-layer authoring path; the body is rendered and validated as a canonical spec (full title H1, human prose, `## Implementation Plan`), and no local specification, registry row, or tree change is written.
-- `import [--candidate <path>] [--invariants-touched <hint>]... [--known-consumers <hint>]...`: Imports remote tracker items from GitHub issues or Azure DevOps work items using unified SCM contract, scaffolding an `## Invariants & Edge Cases` section; optional retro `invariantsTouched` and `knownConsumers` hints from the retro candidate JSON at `--candidate`, the repeated hint flags, or the fetched item are lifted verbatim into that section on import. Untouched scaffold prompts are flagged by authoring validation (`invariants-scaffold`) until replaced with filled facts or `n/a because <reason>`.
+- `import [--candidate <path>] [--invariants-touched <hint>]... [--known-consumers <hint>]...`: Imports remote tracker items from GitHub issues or Azure DevOps work items using unified SCM contract, scaffolding an `## Invariants & Edge Cases` section; optional retro `invariantsTouched` and `knownConsumers` hints from the retro candidate JSON at `--candidate`, the repeated hint flags, or the fetched item are lifted verbatim into that section on import. Untouched scaffold prompts are flagged by authoring validation (`invariants-scaffold`) until replaced with filled facts or `n/a because <reason>`. Import refuses with a non-zero exit when `.sdw/state/*.state.json` records a completed or unmerged delivery for the same tracker item, naming the state file and advising restore/converge instead of re-import; failed or abandoned states without delivery evidence do not block.
 - `sync`: Reconciles `index.specs.md` against on-disk specification files and orchestrator run state files.
 - `validate <specPath>`: Enforces validation against YAML frontmatter, section hierarchy, and EARS syntax rules.
 - `status <slug> <status>`: Changes the spec header status through the defined transitions.
@@ -39,6 +39,10 @@ Specification lifecycle, authoring, synchronization, and formatting manager inte
 ## Imported Item Frontmatter
 
 `import` persists the tracker item in the specification frontmatter. `id` holds the provider item id as a string (`null` when the specification is not tracker-backed); `source` holds the provider (`github` or `azure-devops`, or `local`). Downstream, [`sdw-ship-pr`](../sdw-ship-pr/SKILL.md) reads those keys through `--spec <slug>` and appends the provider closing keyword (`Closes #<id>` for GitHub, `Fixes AB#<id>` for Azure DevOps). `local`, `null`, and any other `source` value emit no keyword. Contract details live in the [`sdw-ship-pr`](../sdw-ship-pr/SKILL.md) protocol, `skills/sdw-ship-pr/references/ship_protocol.md` § 3.
+
+## Prefix Allocation
+
+`new` and `import` allocate the next 5-digit prefix with exclusive file creation: when the target path already exists, allocation advances to the next sequential prefix and retries without overwriting any existing file, and a failed write removes the partial reservation so no dangling specification file remains. Concurrent or back-to-back invocations therefore produce distinct files with unique sequential prefixes. A refused delivery-state import writes no specification file, registry row, or prefix.
 
 ## Spec Status
 
