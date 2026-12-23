@@ -116,7 +116,7 @@ synchronized with every delivery.
 
 ## Architecture & stack
 
-- Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
+- Current stack choice: Node.js >=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
 - Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
 
 ## Business rules
@@ -146,7 +146,7 @@ Reads and writes `.sdw/specs/constitution.md` and `.sdw/specs/constitution/area-
 
 ## Constraints
 
-Node.js >=22.20.0 <23 standard library only with zero runtime npm dependencies.
+Node.js >=22.20.0 standard library only with zero runtime npm dependencies.
 Writes are atomic (temp file plus rename) and confined to the project root.
 
 ## Vocabulary

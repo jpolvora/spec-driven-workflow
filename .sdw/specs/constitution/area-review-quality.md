@@ -51,7 +51,7 @@ uncommitted working-tree changes against an auto-detected base branch.
 
 ## Architecture & stack
 
-- Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
+- Current stack choice: Node.js >=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
 - Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
 
 ## Business rules
@@ -80,7 +80,7 @@ Review behavior and iteration limits are configured under `codeReview` in `.sdw/
 
 ## Constraints
 
-Node.js >=22.20.0 <23 CommonJS with standard-library APIs only and zero runtime npm dependencies.
+Node.js >=22.20.0 CommonJS with standard-library APIs only and zero runtime npm dependencies.
 Review stays read-only unless an explicit fix loop is requested.
 
 ## Vocabulary

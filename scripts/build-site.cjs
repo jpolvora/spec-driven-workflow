@@ -3,7 +3,7 @@
 
 // Regenerate the drift-prone regions of docs/index.html: the skills catalog
 // cards, the embedded skill-text data island, and the footer version.
-// Node 22 CommonJS, standard library only. CI never bumps the version; it
+// Node 22.20+ CommonJS, standard library only. CI never bumps the version; it
 // only stamps package.json's version and verifies the match.
 
 const fs = require('fs');

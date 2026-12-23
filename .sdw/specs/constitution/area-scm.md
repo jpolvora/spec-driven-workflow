@@ -159,7 +159,7 @@ tracker items close through the delivering pull request.
 
 ## Architecture & stack
 
-- Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
+- Current stack choice: Node.js >=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
 - Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
 
 ## Features / behavior
@@ -190,7 +190,7 @@ tracker items close through the delivering pull request.
 
 ## Constraints
 
-- Node.js >=22.20.0 <23 with CommonJS `.cjs` modules and standard-library APIs only.
+- Node.js >=22.20.0 with CommonJS `.cjs` modules and standard-library APIs only.
 - Zero runtime npm dependencies and portable paths inside the project root.
 
 ## Vocabulary

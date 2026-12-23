@@ -237,7 +237,7 @@
 <p>The product is currently delivered by 166 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.</p>
 <h2 id="project-architecture">Project architecture</h2>
 <ul>
-<li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
+<li>Current stack choice: Node.js &gt;=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
 <li>Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.</li>
 </ul>
 <h2 id="areas">Areas</h2>
@@ -295,7 +295,7 @@
 </ul>
 <h2 id="architecture-stack">Architecture &amp; stack</h2>
 <ul>
-<li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
+<li>Current stack choice: Node.js &gt;=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
 <li>Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.</li>
 </ul>
 <h2 id="business-rules">Business rules</h2>
@@ -309,7 +309,7 @@
 <h2 id="interfaces">Interfaces</h2>
 <p>node skills/sdw-router/scripts/sdw_router.cjs scan|route &quot;&lt;prompt&gt;&quot; [--root &lt;path&gt;] [--json] node skills/sdw-rules/scripts/sdw_rules.cjs doctor|audit-spec &lt;spec&gt;|log-trap ...</p>
 <h2 id="constraints">Constraints</h2>
-<p>Node.js &gt;=22.20.0 &lt;23 with CommonJS .cjs modules and standard-library APIs only. Zero runtime npm dependencies; routing and rules remain harness-agnostic and file-based.</p>
+<p>Node.js &gt;=22.20.0 with CommonJS .cjs modules and standard-library APIs only. Zero runtime npm dependencies; routing and rules remain harness-agnostic and file-based.</p>
 <h2 id="vocabulary">Vocabulary</h2>
 <ul>
 <li>Entrypoint: always-loaded skill routing each prompt to the matching skill.</li>
@@ -811,7 +811,7 @@
 </ul>
 <h2 id="architecture-stack-2">Architecture &amp; stack</h2>
 <ul>
-<li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
+<li>Current stack choice: Node.js &gt;=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
 <li>Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.</li>
 </ul>
 <h2 id="features-behavior-2">Features / behavior</h2>
@@ -881,7 +881,7 @@
 </ul>
 <h2 id="constraints-2">Constraints</h2>
 <ul>
-<li>Node.js &gt;=22.20.0 &lt;23 with CommonJS .cjs modules and standard-library APIs only.</li>
+<li>Node.js &gt;=22.20.0 with CommonJS .cjs modules and standard-library APIs only.</li>
 <li>Zero runtime npm dependencies and portable paths inside the project root.</li>
 </ul>
 <h2 id="vocabulary-2">Vocabulary</h2>
@@ -925,7 +925,7 @@
 </ul>
 <h2 id="architecture-stack-3">Architecture &amp; stack</h2>
 <ul>
-<li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
+<li>Current stack choice: Node.js &gt;=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
 <li>Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.</li>
 </ul>
 <h2 id="business-rules-3">Business rules</h2>
@@ -939,7 +939,7 @@
 <h2 id="interfaces-3">Interfaces</h2>
 <p>npx skills add jpolvora/spec-driven-workflow -y installs skills into consumer directories. node scripts/build-site.cjs regenerates docs/index.html and the site catalog.</p>
 <h2 id="constraints-3">Constraints</h2>
-<p>Node.js &gt;=22.20.0 &lt;23 and standard-library-only packaging scripts; no runtime npm dependencies. Skill files remain plain Markdown and CommonJS files with portable relative paths.</p>
+<p>Node.js &gt;=22.20.0 and standard-library-only packaging scripts; no runtime npm dependencies. Skill files remain plain Markdown and CommonJS files with portable relative paths.</p>
 <h2 id="vocabulary-3">Vocabulary</h2>
 <ul>
 <li>Consumer install: skills copied into a consumer project .agents/skills/.</li>
@@ -991,7 +991,7 @@
 </ul>
 <h2 id="architecture-stack-4">Architecture &amp; stack</h2>
 <ul>
-<li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
+<li>Current stack choice: Node.js &gt;=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
 <li>Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.</li>
 </ul>
 <h2 id="business-rules-4">Business rules</h2>
@@ -1005,7 +1005,7 @@
 <h2 id="interfaces-4">Interfaces</h2>
 <p>node skills/sdw-code-review/scripts/sdw_code_review.cjs with base, target-root, report destination, auto-fix, and JSON options.</p>
 <h2 id="constraints-4">Constraints</h2>
-<p>Node.js &gt;=22.20.0 &lt;23 CommonJS with standard-library APIs only and zero runtime npm dependencies. Review stays read-only unless an explicit fix loop is requested.</p>
+<p>Node.js &gt;=22.20.0 CommonJS with standard-library APIs only and zero runtime npm dependencies. Review stays read-only unless an explicit fix loop is requested.</p>
 <h2 id="vocabulary-4">Vocabulary</h2>
 <ul>
 <li>Code review: fresh-context review of a diff against acceptance criteria and quality rules.</li>
@@ -1150,7 +1150,7 @@
 </ul>
 <h2 id="architecture-stack-5">Architecture &amp; stack</h2>
 <ul>
-<li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
+<li>Current stack choice: Node.js &gt;=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
 <li>Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.</li>
 </ul>
 <h2 id="features-behavior-5">Features / behavior</h2>
@@ -1181,7 +1181,7 @@
 </ul>
 <h2 id="constraints-5">Constraints</h2>
 <ul>
-<li>Node.js &gt;=22.20.0 &lt;23 with CommonJS .cjs modules and standard-library APIs only.</li>
+<li>Node.js &gt;=22.20.0 with CommonJS .cjs modules and standard-library APIs only.</li>
 <li>Zero runtime npm dependencies and portable paths inside the project root.</li>
 </ul>
 <h2 id="vocabulary-5">Vocabulary</h2>
@@ -1314,7 +1314,7 @@
 </ul>
 <h2 id="architecture-stack-6">Architecture &amp; stack</h2>
 <ul>
-<li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
+<li>Current stack choice: Node.js &gt;=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
 <li>Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.</li>
 </ul>
 <h2 id="features-behavior-6">Features / behavior</h2>
@@ -1345,7 +1345,7 @@
 </ul>
 <h2 id="constraints-6">Constraints</h2>
 <ul>
-<li>Node.js &gt;=22.20.0 &lt;23 with CommonJS .cjs modules and standard-library APIs only.</li>
+<li>Node.js &gt;=22.20.0 with CommonJS .cjs modules and standard-library APIs only.</li>
 <li>Zero runtime npm dependencies and portable paths inside the project root.</li>
 </ul>
 <h2 id="vocabulary-6">Vocabulary</h2>
@@ -1385,7 +1385,7 @@
 </ul>
 <h2 id="architecture-stack-7">Architecture &amp; stack</h2>
 <ul>
-<li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
+<li>Current stack choice: Node.js &gt;=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
 <li>Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.</li>
 </ul>
 <h2 id="business-rules-7">Business rules</h2>
@@ -1399,7 +1399,7 @@
 <h2 id="interfaces-7">Interfaces</h2>
 <p>node skills/sdw-changelog/scripts/append_changelog.cjs --prompt &lt;text&gt; --done &lt;text&gt; --result &lt;text&gt; [--agent &lt;name&gt;] [--date &lt;date&gt;] [--root &lt;path&gt;] [--json]</p>
 <h2 id="constraints-7">Constraints</h2>
-<p>Node.js &gt;=22.20.0 &lt;23 standard library only with zero runtime npm dependencies. Writes stay inside the project root and append atomically.</p>
+<p>Node.js &gt;=22.20.0 standard library only with zero runtime npm dependencies. Writes stay inside the project root and append atomically.</p>
 <h2 id="vocabulary-7">Vocabulary</h2>
 <ul>
 <li>Delivery record: one appended changelog entry describing prompt, work, and result.</li>
@@ -1417,7 +1417,7 @@
 </ul>
 <h2 id="architecture-stack-8">Architecture &amp; stack</h2>
 <ul>
-<li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
+<li>Current stack choice: Node.js &gt;=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
 <li>Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.</li>
 </ul>
 <h2 id="business-rules-8">Business rules</h2>
@@ -1436,7 +1436,7 @@
 <h2 id="interfaces-8">Interfaces</h2>
 <p>node skills/sdw-config/scripts/sdw_config.cjs init|sync|check|autoload-plan|autoload-apply ... [--root &lt;path&gt;] [--json] node skills/sdw-config/scripts/llm_config.cjs resolves per-role model and effort.</p>
 <h2 id="constraints-8">Constraints</h2>
-<p>Node.js &gt;=22.20.0 &lt;23 standard library only with zero runtime npm dependencies. Writes are atomic and confined to the project root; config schema mirrors stay synchronized.</p>
+<p>Node.js &gt;=22.20.0 standard library only with zero runtime npm dependencies. Writes are atomic and confined to the project root; config schema mirrors stay synchronized.</p>
 <h2 id="vocabulary-8">Vocabulary</h2>
 <ul>
 <li>Config schema: embedded DEFAULT_SCHEMA and its published mirrors.</li>
@@ -1482,7 +1482,7 @@
 </ul>
 <h2 id="architecture-stack-9">Architecture &amp; stack</h2>
 <ul>
-<li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
+<li>Current stack choice: Node.js &gt;=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
 <li>Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.</li>
 </ul>
 <h2 id="business-rules-9">Business rules</h2>
@@ -1496,7 +1496,7 @@
 <h2 id="interfaces-9">Interfaces</h2>
 <p>node skills/sdw-fixer/scripts/sdw_fixer.cjs CLI and the finding intake/report contract in skills/sdw-fixer/references/fixer_protocol.md.</p>
 <h2 id="constraints-9">Constraints</h2>
-<p>Node.js &gt;=22.20.0 &lt;23 standard library only with zero runtime npm dependencies. Fixes remain scoped to declared findings and preserve unrelated work.</p>
+<p>Node.js &gt;=22.20.0 standard library only with zero runtime npm dependencies. Fixes remain scoped to declared findings and preserve unrelated work.</p>
 <h2 id="vocabulary-9">Vocabulary</h2>
 <ul>
 <li>Fixer: single remediation authority for review, verification, and ship findings.</li>
@@ -1554,7 +1554,7 @@
 </ul>
 <h2 id="architecture-stack-10">Architecture &amp; stack</h2>
 <ul>
-<li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
+<li>Current stack choice: Node.js &gt;=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
 <li>Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.</li>
 </ul>
 <h2 id="business-rules-10">Business rules</h2>
@@ -1570,7 +1570,7 @@
 <h2 id="interfaces-10">Interfaces</h2>
 <p>node skills/sdw-memory/scripts/sdw_memory.cjs query|record|consolidate ... [--backend auto] [--json]</p>
 <h2 id="constraints-10">Constraints</h2>
-<p>Node.js &gt;=22.20.0 &lt;23 standard library only with zero runtime npm dependencies. Memory operations never leak secrets and never block a workflow when a backend is unavailable.</p>
+<p>Node.js &gt;=22.20.0 standard library only with zero runtime npm dependencies. Memory operations never leak secrets and never block a workflow when a backend is unavailable.</p>
 <h2 id="vocabulary-10">Vocabulary</h2>
 <ul>
 <li>Memory hint: trap, gap, pattern, or error record returned by a query.</li>
@@ -1651,7 +1651,7 @@
 </ul>
 <h2 id="architecture-stack-11">Architecture &amp; stack</h2>
 <ul>
-<li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
+<li>Current stack choice: Node.js &gt;=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
 <li>Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.</li>
 </ul>
 <h2 id="business-rules-11">Business rules</h2>
@@ -1668,7 +1668,7 @@
 <h2 id="interfaces-11">Interfaces</h2>
 <p>node skills/sdw-project/scripts/sdw_project.cjs &lt;update|bootstrap|check|reverse-specs|init&gt; [--root &lt;path&gt;] [--spec &lt;slug&gt;] [--force] [--strict] [--json]</p>
 <h2 id="constraints-11">Constraints</h2>
-<p>Node.js &gt;=22.20.0 &lt;23 standard library only with zero runtime npm dependencies. Writes are atomic (temp file plus rename) and confined to the project root.</p>
+<p>Node.js &gt;=22.20.0 standard library only with zero runtime npm dependencies. Writes are atomic (temp file plus rename) and confined to the project root.</p>
 <h2 id="vocabulary-11">Vocabulary</h2>
 <ul>
 <li>Constitution: current-state rollup in constitution.md and area files.</li>
@@ -1792,7 +1792,7 @@
 </ul>
 <h2 id="architecture-stack-12">Architecture &amp; stack</h2>
 <ul>
-<li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
+<li>Current stack choice: Node.js &gt;=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
 <li>Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.</li>
 </ul>
 <h2 id="configuration-12">Configuration</h2>
@@ -1824,7 +1824,7 @@
 </ul>
 <h2 id="constraints-12">Constraints</h2>
 <ul>
-<li>Node.js &gt;=22.20.0 &lt;23 with CommonJS .cjs modules and standard-library APIs only.</li>
+<li>Node.js &gt;=22.20.0 with CommonJS .cjs modules and standard-library APIs only.</li>
 <li>Zero runtime npm dependencies and portable paths inside the project root.</li>
 </ul>
 <h2 id="vocabulary-12">Vocabulary</h2>
@@ -2319,7 +2319,7 @@
 </ul>
 <h2 id="architecture-stack-13">Architecture &amp; stack</h2>
 <ul>
-<li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
+<li>Current stack choice: Node.js &gt;=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
 <li>Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.</li>
 </ul>
 <h2 id="features-behavior-13">Features / behavior</h2>
@@ -2369,7 +2369,7 @@
 </ul>
 <h2 id="constraints-13">Constraints</h2>
 <ul>
-<li>Node.js &gt;=22.20.0 &lt;23 with CommonJS .cjs modules and standard-library APIs only.</li>
+<li>Node.js &gt;=22.20.0 with CommonJS .cjs modules and standard-library APIs only.</li>
 <li>Zero runtime npm dependencies and portable paths inside the project root.</li>
 </ul>
 <h2 id="vocabulary-13">Vocabulary</h2>
@@ -2415,7 +2415,7 @@
 </ul>
 <h2 id="architecture-stack-14">Architecture &amp; stack</h2>
 <ul>
-<li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
+<li>Current stack choice: Node.js &gt;=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
 <li>Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.</li>
 </ul>
 <h2 id="business-rules-14">Business rules</h2>
@@ -2429,7 +2429,7 @@
 <h2 id="interfaces-14">Interfaces</h2>
 <p>node skills/sdw-security-checks/scripts/sdw_security_checks.cjs CLI used by the sdw-run security gate.</p>
 <h2 id="constraints-14">Constraints</h2>
-<p>Node.js &gt;=22.20.0 &lt;23 standard library only with zero runtime npm dependencies. Scanning never transmits repository contents off the machine.</p>
+<p>Node.js &gt;=22.20.0 standard library only with zero runtime npm dependencies. Scanning never transmits repository contents off the machine.</p>
 <h2 id="vocabulary-14">Vocabulary</h2>
 <ul>
 <li>Security check: deterministic pre-commit scan for secrets and leaks.</li>
@@ -2571,7 +2571,7 @@
 </ul>
 <h2 id="architecture-stack-15">Architecture &amp; stack</h2>
 <ul>
-<li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
+<li>Current stack choice: Node.js &gt;=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
 <li>Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.</li>
 </ul>
 <h2 id="features-behavior-15">Features / behavior</h2>
@@ -2601,7 +2601,7 @@
 </ul>
 <h2 id="constraints-15">Constraints</h2>
 <ul>
-<li>Node.js &gt;=22.20.0 &lt;23 with CommonJS .cjs modules and standard-library APIs only.</li>
+<li>Node.js &gt;=22.20.0 with CommonJS .cjs modules and standard-library APIs only.</li>
 <li>Zero runtime npm dependencies and portable paths inside the project root.</li>
 </ul>
 <h2 id="vocabulary-15">Vocabulary</h2>
@@ -2741,7 +2741,7 @@
 </ul>
 <h2 id="architecture-stack-16">Architecture &amp; stack</h2>
 <ul>
-<li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
+<li>Current stack choice: Node.js &gt;=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
 <li>Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.</li>
 </ul>
 <h2 id="business-rules-16">Business rules</h2>
@@ -2757,7 +2757,7 @@
 <h2 id="interfaces-16">Interfaces</h2>
 <p>node skills/sdw-spec/scripts/sdw_spec.cjs &lt;init|list|new|import|issue create|sync|validate|status|archive|update&gt; ... node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring &lt;spec&gt;</p>
 <h2 id="constraints-16">Constraints</h2>
-<p>Node.js &gt;=22.20.0 &lt;23 standard library only with zero runtime npm dependencies. Frontmatter keys and EARS acceptance criteria remain stable across lifecycle operations.</p>
+<p>Node.js &gt;=22.20.0 standard library only with zero runtime npm dependencies. Frontmatter keys and EARS acceptance criteria remain stable across lifecycle operations.</p>
 <h2 id="vocabulary-16">Vocabulary</h2>
 <ul>
 <li>Canonical specification: title-led H1, human prose, and one ## Implementation Plan area.</li>
