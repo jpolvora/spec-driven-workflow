@@ -192,6 +192,14 @@ test('AC3: --ndjson emits structured lifecycle transition events across state ch
   });
 
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const waitForEvents = async (wanted, timeoutMs = 2000) => {
+    const deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
+      const seen = new Set(parseNdjson(stdout).map((e) => e.event || e.type));
+      if (wanted.every((name) => seen.has(name))) return;
+      await sleep(25);
+    }
+  };
 
   try {
     await sleep(120);
@@ -214,7 +222,7 @@ test('AC3: --ndjson emits structured lifecycle transition events across state ch
         { spec: '00205', status: 'pending' },
       ],
     });
-    await sleep(120);
+    await waitForEvents(['run_started']);
 
     // 2. step_changed + task_completed
     writeJson(runFile, {
@@ -224,7 +232,7 @@ test('AC3: --ndjson emits structured lifecycle transition events across state ch
       updatedAt: '2026-12-23T06:02:00.000Z',
       tasks: [{ id: 't1', status: 'completed' }],
     });
-    await sleep(120);
+    await waitForEvents(['step_changed', 'task_completed']);
 
     // 3. run_paused
     writeJson(runFile, {
@@ -234,7 +242,7 @@ test('AC3: --ndjson emits structured lifecycle transition events across state ch
       updatedAt: '2026-12-23T06:03:00.000Z',
       tasks: [{ id: 't1', status: 'completed' }],
     });
-    await sleep(120);
+    await waitForEvents(['run_paused']);
 
     // 4. run_failed + batch_advanced
     writeJson(runFile, {
@@ -254,7 +262,7 @@ test('AC3: --ndjson emits structured lifecycle transition events across state ch
         { spec: '00205', status: 'running' },
       ],
     });
-    await sleep(120);
+    await waitForEvents(['run_failed', 'batch_advanced']);
 
     // 5. run_finished (failure-after-completion / retry sequence) + batch_finished
     writeJson(runFile, {
@@ -274,7 +282,7 @@ test('AC3: --ndjson emits structured lifecycle transition events across state ch
         { spec: '00205', status: 'completed' },
       ],
     });
-    await sleep(150);
+    await waitForEvents(['run_finished', 'batch_finished']);
   } finally {
     child.kill('SIGTERM');
     await new Promise((resolve) => child.once('exit', resolve));
