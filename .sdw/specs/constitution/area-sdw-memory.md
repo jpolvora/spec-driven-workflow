@@ -29,7 +29,7 @@ pluggable store backends.
 ## Acceptance criteria
 
 - AC1: The system shall provide a standalone skill `sdw-memory` under `skills/sdw-memory/` following the 3-tier progressive disclosure standard.
-- AC2: The system shall implement `sdw-memory` with zero external runtime dependencies using Node.js 22 standard library only.
+- AC2: The system shall implement `sdw-memory` with zero external runtime dependencies using Node.js 22.20+ standard library only.
 - AC3: When memory query is invoked, the system shall search enabled backends for related entries capped at the requested limit.
 - AC4: When memory record is invoked, the system shall validate kind, title, avoid, plus action before persisting.
 - AC5: When an entry with an existing slug is recorded, the system shall refuse duplication with an explicit reason.

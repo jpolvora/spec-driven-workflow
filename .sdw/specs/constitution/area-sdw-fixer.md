@@ -39,7 +39,7 @@ edits, and reports structured results.
 ## Acceptance criteria
 
 - AC1: The system shall provide a standalone skill `sdw-fixer` under `skills/sdw-fixer/` following the 3-tier progressive disclosure standard.
-- AC2: The system shall implement `sdw-fixer` with zero external runtime dependencies using Node.js 22 standard library only.
+- AC2: The system shall implement `sdw-fixer` with zero external runtime dependencies using Node.js 22.20+ standard library only.
 - AC3: When fixer receives a findings list, the system shall validate each entry for file path, rule identifier, plus evidence reference.
 - AC4: When validation succeeds, the system shall score findings through deterministic severity rubric.
 - AC5: When context gathering starts, the system shall search repository code for defect-class siblings through grep lookup.

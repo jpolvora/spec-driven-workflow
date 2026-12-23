@@ -71,7 +71,7 @@ handoff.
 ## Acceptance criteria
 
 - AC1: The system shall provide a standalone skill `sdw-ship-pr` under `skills/sdw-ship-pr/` conforming to the 3-Tier progressive disclosure standard.
-- AC2: The system shall implement `sdw-ship-pr` with zero external runtime npm dependencies using Node.js 22 standard library only.
+- AC2: The system shall implement `sdw-ship-pr` with zero external runtime npm dependencies using Node.js 22.20+ standard library only.
 - AC3: The system shall expose CLI subcommands for `sdw-ship-pr` (`ship`, `list-threads`, `resolve-thread`, `check-status`) accepting `--run-id`, `--spec`, `--head`, `--base`, `--title`, `--body`, `--push`, `--poll-pr`, `--dry-run`, and `--json`.
 - AC4: While executing pre-PR verification, the system shall evaluate `prePrInstructions`, `prePrCommand`, `requiredBuild`, `runAllTests`, and `securityChecksEnabled` from `.sdw/config.json`.
 - AC5: If pre-PR verification gates fail after maximum automated fix attempts, then the system shall halt and return a non-zero exit code with actionable error details.
@@ -138,7 +138,7 @@ handoff.
 - AC5: The system shall refuse unsupported SCM providers including `gitea` at the factory and config boundary, and shall document that refusal in `scm_contract.md` section 3.
 - AC6: The system shall document the `timeoutMs` option in `scm_contract.md` and the bounded GitHub watch, the Azure DevOps poll fallback, and the Gitea refusal in `ship_protocol.md`.
 - AC7: When the agentic code-review variant is resolved by CI, the workflow fallback, or the local dry-run helper, the system shall default it to `high` (repository variable `SDW_CODE_REVIEW_VARIANT=high` in CI).
-- AC8: The system shall pass regression coverage for rollup-link association, timeout bounding, poll fallback, and the high variant default, with the full `npm test` suite green on Node 22.
+- AC8: The system shall pass regression coverage for rollup-link association, timeout bounding, poll fallback, and the high variant default, with the full `npm test` suite green on Node 22.20+.
 - Producers: `GitHubProvider.watchPrChecks` in `skills/sdw-spec/scripts/providers/github.cjs` produces the watched-run list; `GitHubProvider.checkPrStatus` in the same file produces the check rollup (name/state/bucket/link) it consumes; `AzureDevOpsProvider` in `skills/sdw-spec/scripts/providers/ado.cjs` inherits `supportsNativeWatch() === false` and the throwing base `watchPrChecks` from `providers/base.cjs`.
 - Consumers: `sdw-ship-pr` convergence (`waitForNextRound`, confirmation settle, merge settle in `skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs`) consumes `watchPrChecks` results and falls back to `--poll-interval` polling on rejection; `tests/sdw_ship_pr.test.cjs` native-watch suites consume both paths with fake executors.
 - Ordering keys: no timestamp, mtime, or sequence selection changes; run-id derivation follows check-rollup order, deduplicated, exactly as the pre-fix link extraction did.

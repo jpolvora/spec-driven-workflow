@@ -40,7 +40,7 @@ secrets, credentials, and PII, run before delivery and review-fix commits when e
 - AC8: If the leak scan reports HIGH severity findings, then the system shall block the commit and return a non-zero exit code.
 - AC9: If the leak scanner cannot execute, then the system shall block the commit instead of reporting a clean result.
 - AC10: When the leak scan reports MEDIUM severity findings, the system shall print them as warnings and allow the commit.
-- AC11: The system shall implement the scanner using Node.js 22 standard library modules only, excluding external binaries such as ripgrep.
+- AC11: The system shall implement the scanner using Node.js 22.20+ standard library modules only, excluding external binaries such as ripgrep.
 - AC12: Where `--skip-security` is supplied to the orchestrator, the system shall bypass the pre-commit security gate and record the bypass in the run state file.
 - AC13: The system shall report each finding with file path, line number, pattern type, and severity without printing raw secret values.
 - AC14: The system shall provide reference documentation cataloging secret patterns, sensitive file types, PII patterns, and the `allowlist secret` suppression pragma.

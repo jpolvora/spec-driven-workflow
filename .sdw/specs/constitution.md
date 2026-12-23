@@ -127,7 +127,7 @@ The product is currently delivered by 166 implemented specification(s) across 16
 | 89 | 00119 | 00119-us-170-retro-retro-101-formalize-split | Retro RETRO-101: formalize split-judge completion for truncated Step 5 diffs | sdw-retro |
 | 90 | 00120 | 00120-us-171-retro-retro-102-sdw-run-resume-m | Retro RETRO-102: sdw-run resume must re-drive ship convergence/merge for review_pending runs | sdw-run |
 | 91 | 00121 | 00121-us-172-retro-retro-103-update-pr-descri | Retro RETRO-103: update PR descriptions via REST pulls endpoint (GraphQL Projects deprecation) | sdw-retro |
-| 92 | 00122 | 00122-us-173-retro-retro-104-pin-worker-envir | Retro RETRO-104: pin worker environment determinism (Node 22, clean NODE_TEST_CONTEXT, memo PATH) in dispatch prompts | sdw-retro |
+| 92 | 00122 | 00122-us-173-retro-retro-104-pin-worker-envir | Retro RETRO-104: pin worker environment determinism (Node 22.20+, clean NODE_TEST_CONTEXT, memo PATH) in dispatch prompts | sdw-retro |
 | 93 | 00123 | 00123-us-174-retro-retro-105-allow-no-change | Retro RETRO-105: allow no-change task completion in task finish for already-satisfied tasks | sdw-retro |
 | 94 | 00124 | 00124-us-179-llmconfig-xhigh-max-default-effort | Add xhigh, max, and default effort options to llmConfig | general |
 | 95 | 00125 | 00125-us-182-ship-pr-resolution-llm-model-attribution | sdw-ship-pr resolution comments show 'LLM model: sdw-ship-pr' instead of acting agent canonical model | sdw-ship-pr |
@@ -298,7 +298,7 @@ The product is currently delivered by 166 implemented specification(s) across 16
 | 00119-us-170-retro-retro-101-formalize-split | 00119 | Retro RETRO-101: formalize split-judge completion for truncated Step 5 diffs |
 | 00120-us-171-retro-retro-102-sdw-run-resume-m | 00120 | Retro RETRO-102: sdw-run resume must re-drive ship convergence/merge for review_pending runs |
 | 00121-us-172-retro-retro-103-update-pr-descri | 00121 | Retro RETRO-103: update PR descriptions via REST pulls endpoint (GraphQL Projects deprecation) |
-| 00122-us-173-retro-retro-104-pin-worker-envir | 00122 | Retro RETRO-104: pin worker environment determinism (Node 22, clean NODE_TEST_CONTEXT, memo PATH) in dispatch prompts |
+| 00122-us-173-retro-retro-104-pin-worker-envir | 00122 | Retro RETRO-104: pin worker environment determinism (Node 22.20+, clean NODE_TEST_CONTEXT, memo PATH) in dispatch prompts |
 | 00123-us-174-retro-retro-105-allow-no-change | 00123 | Retro RETRO-105: allow no-change task completion in task finish for already-satisfied tasks |
 | 00124-us-179-llmconfig-xhigh-max-default-effort | 00124 | Add xhigh, max, and default effort options to llmConfig |
 | 00125-us-182-ship-pr-resolution-llm-model-attribution | 00125 | sdw-ship-pr resolution comments show 'LLM model: sdw-ship-pr' instead of acting agent canonical model |
