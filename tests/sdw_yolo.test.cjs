@@ -1076,3 +1076,99 @@ test('CR-001 round 2 regression: sentence punctuation, /SKILL.md paths, and sdw-
     assert.match(res.stderr, /prompt/i, `expected prompt error for prefix-only "${input}", got: ${res.stderr}`);
   }
 });
+
+test('CR-001 round 3 regression: trailing punctuation requires whitespace or end-of-string in both stripInvocationPrefix and isLeadingYolo', (t) => {
+  const workDir = makeTempDir(t, 'sdw-yolo-cr001-r3-');
+  const missingYoloRoot = makeTempDir(t, 'sdw-yolo-cr001-r3-missing-');
+  writeSkill(missingYoloRoot, 'sdw-spec', 'Fixture spec skill.');
+
+  // Negative shapes must stay intact in stripInvocationPrefix (no mid-token truncation).
+  const preservedInputs = [
+    'sdw-yolo.cjs',
+    'sdw-yolo.cjs fix typo',
+    'sdw-yolo.md update',
+    '@skills/sdw-yolo/SKILL.md.bak update',
+    'sdw-yolo!important',
+    '@skills/sdw-yolo/SKILL.md-extra fix typo',
+    '@skills/sdw-yolo/scripts/sdw_yolo.cjs fix typo',
+    'sdw-yolo?foo',
+    'sdw-yolo:bar',
+    'sdw-yolo,baz',
+    'sdw-yolo;qux',
+    'sdw-yolo_extra fix typo',
+    'sdw-yolo123 fix typo',
+    '/sdw-yolo// fix typo',
+    '/sdw-yolo/SKILL.md/ fix typo',
+    '/sdw-yolo/SKILL.md.bak fix typo'
+  ];
+
+  for (const input of preservedInputs) {
+    const res = runYolo(['plan', input, '--json'], workDir);
+    const payload = parseJsonStdout(res, `CR-001 r3 preserve ${input}`);
+    assert.equal(payload.requestSummary, input, `expected unchanged summary for ${JSON.stringify(input)}`);
+  }
+
+  // Negative shapes must not trigger isLeadingYolo precedence over sdw-spec.
+  const nonLeadingYoloPrompts = [
+    'sdw-yolo.cjs fix sdw-spec',
+    'sdw-yolo.md update sdw-spec',
+    '@skills/sdw-yolo/SKILL.md.bak update sdw-spec',
+    'sdw-yolo!important sdw-spec',
+    '@skills/sdw-yolo/SKILL.md-extra fix sdw-spec',
+    '@skills/sdw-yolo/scripts/sdw_yolo.cjs fix sdw-spec',
+    '@.agents/skills/sdw-yolo/scripts/sdw_yolo.cjs fix sdw-spec'
+  ];
+
+  for (const prompt of nonLeadingYoloPrompts) {
+    const res = sdwRouter.routePrompt(prompt, { root: REPO_ROOT, homeDir: null, ignoreGlobal: true });
+    assert.equal(res.matched, true, `expected match for "${prompt}"`);
+    assert.ok(!res.hasError, `expected no error for "${prompt}", got: ${res.error}`);
+    assert.equal(res.targetSkill, 'sdw-spec', `expected isLeadingYolo not to hijack "${prompt}"`);
+    assert.equal(res.reason, 'explicit_invocation', `expected explicit_invocation for "${prompt}"`);
+  }
+
+  // @skills/ negative shapes also pass through cleanly when sdw-yolo is absent.
+  for (const prompt of [
+    '@skills/sdw-yolo/SKILL.md.bak update',
+    '@skills/sdw-yolo/SKILL.md-extra fix typo',
+    '@skills/sdw-yolo/scripts/sdw_yolo.cjs fix typo'
+  ]) {
+    const res = sdwRouter.routePrompt(prompt, { root: missingYoloRoot, homeDir: null, ignoreGlobal: true });
+    assert.equal(res.matched, false, `expected pass-through for "${prompt}"`);
+    assert.equal(res.passThrough, true, `expected passThrough=true for "${prompt}"`);
+  }
+
+  // Positive shapes still route to sdw-yolo with precedence and strip cleanly.
+  const positiveRouteCases = [
+    '/sdw-yolo.',
+    '/sdw-yolo. fix sdw-spec',
+    '/sdw-yolo: fix',
+    '/sdw-yolo: fix sdw-spec',
+    '@skills/sdw-yolo/SKILL.md fix',
+    '@skills/sdw-yolo/SKILL.md fix sdw-spec'
+  ];
+
+  for (const prompt of positiveRouteCases) {
+    const res = sdwRouter.routePrompt(prompt, { root: REPO_ROOT, homeDir: null, ignoreGlobal: true });
+    assert.equal(res.matched, true, `expected match for "${prompt}"`);
+    assert.ok(!res.hasError, `expected no error for "${prompt}", got: ${res.error}`);
+    assert.equal(res.targetSkill, 'sdw-yolo', `expected sdw-yolo for "${prompt}"`);
+    assert.equal(res.confidence, 1, `expected confidence 1 for "${prompt}"`);
+    assert.equal(res.reason, 'explicit_invocation', `expected explicit_invocation for "${prompt}"`);
+    assert.equal(res.isAmbiguous, false, `expected unambiguous route for "${prompt}"`);
+  }
+
+  for (const [input, expected] of [
+    ['/sdw-yolo: fix', 'fix'],
+    ['@skills/sdw-yolo/SKILL.md fix', 'fix']
+  ]) {
+    const res = runYolo(['plan', input, '--json'], workDir);
+    const payload = parseJsonStdout(res, `CR-001 r3 strip ${input}`);
+    assert.equal(payload.requestSummary, expected, `expected summary ${JSON.stringify(expected)} for ${JSON.stringify(input)}`);
+  }
+
+  const dotOnly = runYolo(['plan', '/sdw-yolo.'], workDir);
+  assert.equal(dotOnly.status, 1, `expected exit 1 for prefix-only "/sdw-yolo.", got ${dotOnly.status}`);
+  assert.equal(dotOnly.stdout, '', 'expected empty stdout for prefix-only "/sdw-yolo."');
+  assert.match(dotOnly.stderr, /prompt/i, `expected prompt error for "/sdw-yolo.", got: ${dotOnly.stderr}`);
+});

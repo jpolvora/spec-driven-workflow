@@ -1626,7 +1626,7 @@ function routePrompt(prompt, options) {
   // Leading explicit sdw-yolo invocation (Spec 00218 AC1) and natural-language
   // workflow-skip/yolo intents (AC2) take precedence over other SDW skill names
   // or keywords in the same prompt, unless another sdw-* skill leads explicitly.
-  const isLeadingYolo = /^(?:[/@]|@(?:skills\/|\.agents\/skills\/))?sdw-yolo(?![a-z0-9_-])/i.test(lower);
+  const isLeadingYolo = /^(?:[/@]|@(?:skills\/|\.agents\/skills\/))?sdw-yolo(?:\/SKILL\.md|\/)?(?:[:;,.!?]*(?:\s+|$))/i.test(lower);
   if (isLeadingYolo || isYoloIntentPrompt(lower)) {
     const confidence = isLeadingYolo ? 1.0 : 0.9;
     const reason = isLeadingYolo ? 'explicit_invocation' : 'intent_match';
