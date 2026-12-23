@@ -1,5 +1,10 @@
 # Changelog
 
+### [2026-12-23 00:01] Agent: agent
+- **Prompt**: Import and refine open GitHub issues into dual-layer specs, commit and push
+- **Done**: Imported GitHub issue #331 and split it per Round 1 decisions into three canonical dual-layer awaiting-approval specs: 00204 (read-only sdw-monitor core and sdw-router), 00205 (opt-in --capture-errors, fail-open emitter reusing redactHistorySecrets, and skill hooks), and 00206 (sdw-retro --events and retro.events schema/defaults, carrying sourceIssue 331). Synced index.specs.md, validated all three with validate_spec.cjs --mode=authoring, and recorded the split decision in memo.
+- **Result**: PASS on 00204 (8 ACs), 00205 (8 ACs), and 00206 (7 ACs); rules doctor 15/15 clean.
+
 ### [2026-12-22 23:30] Agent: deepseek-v4.1-flash
 - **Prompt**: Deliver revived issue #222 (spec 00147-v02): widen Node compatibility to >=22.20.0 (22/24/26 transparent), update docs/site/AGENTS/README/CI, then ship, converge, merge, and release v0.16.10
 - **Done**: Delivered spec 00147-v02 (PR #332 merged): widened `engines.node` and node_version_check fallback to `>=22.20.0`, kept `.nvmrc` 22 as the recommended default, added CI matrix 22/24/26, updated docs/constitution/site/AGENTS/README/FEATURES/tests, fixed Node 24/26 spec-reporter test-name parsing in fault_injection/out-of-fence probe, updated develop/master rulesets for matrix check contexts, regenerated docs site, and bumped package.json/package-lock to 0.16.10.

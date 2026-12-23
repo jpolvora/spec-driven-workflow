@@ -201,6 +201,9 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00201 | 00201-opencode-cheaper-and-opencode-max-llm-profiles | Add opencode-cheaper and opencode-max builtin LLM profiles (custom profiles resolve since 00200) | completed | medium | local | 2026-12-22 | PASS | - |
 | 00202 | 00202-us-327-fix-sdw-run-dag-planner-extracts | fix(sdw-run): dag_planner extracts prose/code fragments and drops declared Exact files from task write sets | completed | medium | github | 2026-12-22 | PASS | - |
 | 00203 | 00203-us-322-bin-review-dry-run-cjs-sync-loca | bin/review-dry-run.cjs: sync local dry-run with agentic-code-reviewers PR review workflow | completed | medium | github | 2026-12-22 | PASS | - |
+| 00204 | 00204-sdw-monitor-readonly-core-and-router | feat(sdw-monitor): add read-only monitoring skill core and sdw-router integration | pending | medium | local | 2026-12-23 | PASS | - |
+| 00205 | 00205-sdw-monitor-error-event-capture-hooks | feat(sdw-monitor): add opt-in --capture-errors mode, fail-open emitter, and skill error hooks | pending | medium | local | 2026-12-23 | PASS | - |
+| 00206 | 00206-us-331-feat-sdw-monitor-add-read-only-r | feat(sdw-retro,sdw-config): ingest explicit --events and retro.events monitor logs (closes #331) | pending | medium | github | 2026-12-23 | PASS | - |
 
 ## Lean-Core Cut (2026-10-25)
 
