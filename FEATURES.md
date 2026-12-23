@@ -17,7 +17,7 @@
 | **Bounded context** | Monolithic prompts consume the window every turn | Tier 1 `SKILL.md` ≤ 120 lines (`sdw-rules` ≤ 80) plus three-tier progressive disclosure, enforced by `sdw-rules doctor` and tested token budgets |
 | **Deterministic advancement** | Prompt suggestions decide when work is "done" | Empirical `Done when:` gates, build/test verification, a per-criterion score, and fail-closed verdicts |
 | **Portable harness support** | Vendor-specific IDE bindings | Harness-agnostic Markdown + Node.js scripts; auto-detected adapter shapes (Antigravity, Cursor, Claude Code, OpenCode, Codex, CLI, dsh via `DSH_USER_AGENT_SUFFIX`), refreshed command shapes (`dsh headless`, `opencode run --variant`, `claude -p`, `agent -p --trust --force`, `agy -p --effort` with `--disable-slash-commands`, role-based `--mode`, `--print-timeout`, and effort-suffix omission), and portable `{projectRoot}` path tokens |
-| **Lightweight runtime** | Heavy dependency trees | Zero runtime npm dependencies; Node.js 22 standard library only, checked by `sdw-rules doctor` and the native suite |
+| **Lightweight runtime** | Heavy dependency trees | Zero runtime npm dependencies; Node.js 22.20+ standard library only, checked by `sdw-rules doctor` and the native suite |
 | **Scored quality** | "Looks good to me" completions | A 0–10 judge score over ACs plus diff, `scoreMin` default 9/10; below it a feedback loop re-implements, and a missing verdict fails closed |
 | **Constitution-ready** | Docs drift from shipped behavior | Generated constitution bundle with an automatic delivery-time `sdw-project update` hook, area-split current-state with a reconstructive fold, memory query-back, and fenced reverse-specs |
 | **Flexible configuration** | Flags scattered across files | One schema-validated `.sdw/config.json` for named LLM profiles (`activeProfile` selecting `default`, `opencode-cheaper`, `opencode-max`, or `antigravity`, plus custom profiles such as `opencode-power`), per-role models and efforts, judge mode and thresholds, SCM provider, branching presets and lanes, execution modes, and feature toggles |
@@ -148,7 +148,7 @@
 
 *Deterministic, zero-dependency secret detection and leak prevention guarding against credential leaks before git commits.*
 
-- **Zero External Runtime Dependencies:** Pure Node.js 22 standard library regex scanner over git inventories; no `ripgrep` or external binary required.
+- **Zero External Runtime Dependencies:** Pure Node.js 22.20+ standard library regex scanner over git inventories; no `ripgrep` or external binary required.
 - **Configurable Workflow Gate (`securityChecksEnabled`):** Opt-in via `.sdw/config.json`. When enabled, enforces pre-commit inspections at delivery commit (Step 6) and review-fix commit (Step 7).
 - **Confidence Model & Fail-Closed Semantics:** HIGH findings (API keys, AWS credentials, Slack tokens, private keys, database passwords, `.env` files) block commits; MEDIUM findings warn; scanner failures fail closed.
 - **Redacted Audit Reporting:** Findings report file path, line number, pattern type, and severity without exposing raw secret values in output or logs.

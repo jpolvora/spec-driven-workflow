@@ -24,7 +24,7 @@ declared once in [package.json](package.json).
 | Skills | 15 `sdw-*` skills, installable with `npx skills` |
 | Pipeline | `sdw-run`: 8 steps from spec to converged PR (explicit `--turbo` short path for quick fixes; full path is the default) |
 | Quality gate | Conformance score per acceptance criterion; below the configured minimum (default 9/10) the work loops back for rework |
-| Runtime | Zero runtime dependencies; Node.js 22 standard library only |
+| Runtime | Zero runtime dependencies; Node.js 22.20+ standard library only |
 | SCM | GitHub or Azure DevOps through one provider contract (or `none`, local only) |
 | Agents | OpenCode, Claude Code, Cursor, Codex, Antigravity, dsh |
 
@@ -58,7 +58,7 @@ per-agent targets, and subsets are covered in [§4](#4-installing-skills-with-np
 
 Those virtues come from named mechanisms. **Gates** (build, test, secret scan, evidence validation) must pass before a step advances. An LLM **judge** scores every acceptance criterion against the diff; below the configured minimum (default 9/10) the work **loops** back for rework. A fresh **review** worker inspects the diff and a separate **fixer** applies surgical remediation, so no worker approves its own change (separation of duties). Each gate **fails closed**: a missing or malformed verdict stops the pipeline instead of approving weak work. The result is an **auditable trail** from spec, through scored gates and resolved review threads, to a converged, merged pull request.
 
-The same guardrails cover the shipped surface: a generated, area-split constitution with an automatic delivery-time update hook, memory query-back, and fenced reverse-specs; one schema-validated `.sdw/config.json` for named LLM profiles (`activeProfile` selecting `default`, `opencode-cheaper`, `opencode-max`, or `antigravity`, plus custom profiles such as `opencode-power`), per-role models and efforts, judge thresholds, SCM provider, branching presets and lanes, execution modes, and feature toggles; an explicit turbo fast path with size limits, a retained evidence gate, and PR disclosure; memory backends, batch, sandbox, and second-pass modes; ship, converge, and retro with evidence-bound candidates; a front-door router with a clarification gate and pass-through; resumable run state with checkpoint commits and tags; DAG decomposition with test-before-implementation pairing and one checkpoint commit per accepted task; delegated review with a separate fixer; and configurable, context-fenced subagents. The platform is harness-agnostic and zero-dependency: Markdown skills plus Node.js 22 standard-library scripts, with a fault-injection-proven native test suite behind every gate.
+The same guardrails cover the shipped surface: a generated, area-split constitution with an automatic delivery-time update hook, memory query-back, and fenced reverse-specs; one schema-validated `.sdw/config.json` for named LLM profiles (`activeProfile` selecting `default`, `opencode-cheaper`, `opencode-max`, or `antigravity`, plus custom profiles such as `opencode-power`), per-role models and efforts, judge thresholds, SCM provider, branching presets and lanes, execution modes, and feature toggles; an explicit turbo fast path with size limits, a retained evidence gate, and PR disclosure; memory backends, batch, sandbox, and second-pass modes; ship, converge, and retro with evidence-bound candidates; a front-door router with a clarification gate and pass-through; resumable run state with checkpoint commits and tags; DAG decomposition with test-before-implementation pairing and one checkpoint commit per accepted task; delegated review with a separate fixer; and configurable, context-fenced subagents. The platform is harness-agnostic and zero-dependency: Markdown skills plus Node.js 22.20+ standard-library scripts, with a fault-injection-proven native test suite behind every gate.
 
 ### Highlights
 
@@ -224,7 +224,7 @@ spec-driven-workflow/
 ### Key Principles
 
 - **`skills/` as Source of Truth:** Skills in development live in `skills/`. When packaged or installed into consumer repositories, they target `{projectRoot}/.agents/skills/`.
-- **Zero Heavy Dependencies:** All runtime skill scripts are lightweight **Node.js 22 CommonJS (`.cjs`)** using only Node standard library (`fs`, `path`, `process`, `child_process`). No npm installation overhead or external runtime dependencies.
+- **Zero Heavy Dependencies:** All runtime skill scripts are lightweight **Node.js 22.20+ CommonJS (`.cjs`)** using only Node standard library (`fs`, `path`, `process`, `child_process`). No npm installation overhead or external runtime dependencies.
 - **Portability:** Path resolution automatically supports Windows and POSIX environments with forward-slash normalization.
 
 ---
@@ -590,10 +590,10 @@ Backends are pluggable: `--backend auto` uses the `ws-memo` vault when the `memo
 
 ### Running the Test Suite
 
-The suite targets Node.js 22, pinned in `.nvmrc` and enforced by `engines` in `package.json`:
+The suite runs on Node.js 22.20 or later, enforced by `engines` in `package.json`; `.nvmrc` keeps Node 22 as the recommended default:
 
 ```bash
-nvm use          # resolves to the pinned Node 22 line
+nvm use          # selects the recommended Node 22 default from .nvmrc
 npm test         # node --test tests/*.test.cjs
 ```
 
