@@ -314,7 +314,7 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
       "properties": {
         "default": { "type": "object", "description": "All 9 roles inherit the host model (\"current\")." },
         "opencode-cheaper": { "type": "object", "description": "OpenCode preset using opencode-go/beam-contributor and opencode-go/subq-savant-1.4-free." },
-        "opencode-max": { "type": "object", "description": "OpenCode preset using opencode-go/muse-ember-1.1, opencode-go/deepseek-v4.1-flash, opencode-go/kimi-k3.1-pro-fast, opencode-go/hy4-flash, and opencode-go/beam-contributor." },
+        "opencode-max": { "type": "object", "description": "OpenCode preset using opencode-go/muse-ember-1.1, opencode-go/deepseek-v4.1-flash, opencode-go/hy4-flash, and opencode-go/beam-contributor." },
         "antigravity": { "type": "object", "description": "Antigravity preset using gemini-helium-* and gemini-4-hydrogen-low." }
       },
       "additionalProperties": { "type": "object" }
@@ -526,9 +526,9 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
       "orch": { "model": "current" },
       "implement": { "model": "opencode-go/muse-ember-1.1", "effort": "max" },
       "test": { "model": "opencode-go/deepseek-v4.1-flash", "effort": "max" },
-      "judge": { "model": "opencode-go/kimi-k3.1-pro-fast", "effort": "high" },
+      "judge": { "model": "opencode-go/deepseek-v4.1-flash", "effort": "high" },
       "reviewer": { "model": "opencode-go/muse-ember-1.1", "effort": "high" },
-      "fixer": { "model": "opencode-go/kimi-k3.1-pro-fast", "effort": "high" },
+      "fixer": { "model": "opencode-go/deepseek-v4.1-flash", "effort": "high" },
       "ship": { "model": "opencode-go/hy4-flash", "effort": "high" },
       "retro": { "model": "opencode-go/beam-contributor", "effort": "high" },
       "refine": { "model": "opencode-go/muse-ember-1.1", "effort": "high" }

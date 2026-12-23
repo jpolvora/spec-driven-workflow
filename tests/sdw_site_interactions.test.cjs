@@ -706,3 +706,84 @@ test('00147 AC5: generator propagates the widened Node wording from skill docs i
     assert.match(island[skill], /22\.20/, `generated island ${skill} entry must carry the widened range from skills/${skill}/SKILL.md`);
   }
 });
+
+// ---------------------------------------------------------------------------
+// 00207-task-2-test (AC4/AC6 consumer chain): docs/index.html is a named
+// consumer of docs/constitution.html, and the constitution page's shared
+// stylesheet is the smooth-scroll surface its go-to-top anchor relies on.
+// ---------------------------------------------------------------------------
+
+const constitutionPagePath00207 = path.join(repoRoot, 'docs', 'constitution.html');
+const constitutionCssPath00207 = path.join(repoRoot, 'docs', 'assets', 'css', 'style.css');
+
+test('00207 AC6: docs/index.html consumer link reaches the constitution page and its back link and anchors stay intact', () => {
+  const html = readRequired(indexPath, 'docs/index.html (00207 AC6 consumer link)');
+  assert.ok(
+    html.includes('href="./constitution.html"') || html.includes("href='./constitution.html'"),
+    'docs/index.html must link to the constitution page with the exact relative URL "./constitution.html"'
+  );
+  assert.ok(
+    fs.existsSync(constitutionPagePath00207),
+    'the constitution page linked from docs/index.html must resolve to an existing docs/constitution.html'
+  );
+  const page = readRequired(constitutionPagePath00207, 'docs/constitution.html (00207 AC6 consumer chain)');
+  assert.ok(
+    page.includes('href="./index.html"'),
+    'docs/constitution.html must link back to the main page with the exact relative URL "./index.html"'
+  );
+  const aside = page.match(/<aside\b[^>]*class=["'][^"']*\bconstitution-sidebar\b[^"']*["'][\s\S]*?<\/aside>/i);
+  assert.ok(aside, 'constitution page must keep its left-menu aside for anchor resolution');
+  const fragments = [...aside[0].matchAll(/href\s*=\s*"(#[^"]*)"/gi)].map((m) => m[1].replace(/^#/, ''));
+  const headingIds = [...page.matchAll(/<h[1-6][^>]*\bid\s*=\s*"([^"]*)"/gi)].map((m) => m[1]);
+  assert.ok(fragments.length > 0, 'left menu must carry topic links');
+  assert.deepEqual(fragments, headingIds, 'every left-menu link must resolve to a heading id in order (00198 AC3 preserved for the consumer chain)');
+});
+
+test('00207 AC4/AC6: the constitution go-to-top anchor targets #top exactly under the shared stylesheet reduced-motion fallback', () => {
+  const page = readRequired(constitutionPagePath00207, 'docs/constitution.html (00207 AC4 consumer chain)');
+  const control = page.match(/<a\b[^>]*aria-label=["']Back to top["'][^>]*>/i)
+    || page.match(/<a\b[^>]*class=["'][^"']*\bback-to-top\b[^"']*["'][^>]*>/i);
+  assert.ok(control, 'constitution page must render the labeled back-to-top anchor control');
+  assert.match(control[0], /\bhref=["']#top["']/, 'back-to-top anchor must target exactly "#top" so activation returns to the top');
+  const css = readRequired(constitutionCssPath00207, 'docs/assets/css/style.css (00207 AC4 shared stylesheet)');
+  assert.match(css, /html\s*\{[^}]*scroll-behavior:\s*smooth/, 'shared stylesheet html rule must carry the smooth scrolling the anchor relies on');
+  assert.match(
+    css,
+    /@media\s*\(\s*prefers-reduced-motion:\s*reduce\s*\)\s*\{[\s\S]{0,300}?html\s*\{[^}]*scroll-behavior:\s*auto\b/,
+    'shared stylesheet must set html scroll-behavior to the exact fallback "auto" under prefers-reduced-motion: reduce'
+  );
+});
+
+// ---------------------------------------------------------------------------
+// 00207-task-3-test (AC8): the interactions suite is one of the two declared
+// homes for the 00207 coverage. This guard pins that the sticky constraints
+// and the go-to-top presence, positioning, label, and top-navigation facets
+// stay covered in tests/sdw_site.test.cjs, and re-pins the committed-page
+// consumer surface (exact href "#top", exact label "Back to top") here.
+// ---------------------------------------------------------------------------
+
+test('00207 AC8: interactions suite coverages name the sticky constraints and go-to-top facets pinned in sdw_site.test.cjs', () => {
+  const siteSuite = readRequired(path.join(repoRoot, 'tests', 'sdw_site.test.cjs'), 'tests/sdw_site.test.cjs (00207 AC8 coverage)');
+  assert.match(siteSuite, /test\('00207 AC1:[^']*\bpinned\b[^']*sticky-safe/, 'sdw_site.test.cjs must cover sticky pinning under a sticky-safe overflow cascade (00207 AC1)');
+  assert.match(siteSuite, /test\('00207 AC2:[^']*height-bounded with internal scrolling/, 'sdw_site.test.cjs must cover the sidebar viewport bound and internal scrolling (00207 AC2)');
+  assert.match(siteSuite, /test\('00207 AC3:[^']*exactly one keyboard-focusable[^']*accessible label/, 'sdw_site.test.cjs must cover go-to-top presence and accessible label (00207 AC3)');
+  assert.match(siteSuite, /test\('00207 AC3:[^']*fixed bottom-right/, 'sdw_site.test.cjs must cover go-to-top fixed bottom-right positioning (00207 AC3)');
+  assert.match(siteSuite, /test\('00207 AC4:[^']*returns to the top/, 'sdw_site.test.cjs must cover go-to-top top-navigation behavior (00207 AC4)');
+
+  const page = readRequired(constitutionPagePath00207, 'docs/constitution.html (00207 AC8 consumer surface)');
+  assert.match(
+    page,
+    /<a\b[^>]*class=["'][^"']*\bback-to-top\b[^"']*["'][^>]*\bhref=["']#top["'][^>]*\baria-label=["']Back to top["']/i,
+    'committed constitution page must render the back-to-top anchor with the exact href "#top" and exact label "Back to top"'
+  );
+  assert.match(
+    page,
+    /\.back-to-top\s*\{[^}]*\bposition:\s*fixed\b[^}]*\bbottom:\s*[^;}]+;[^}]*\bright:\s*[^;}]+;/,
+    'back-to-top control must be fixed at the bottom-right corner (position:fixed with bottom and right offsets)'
+  );
+  assert.match(
+    page,
+    /\.constitution-sidebar\s*\{[^}]*\bposition:\s*sticky\b[^}]*\bmax-height:\s*calc\(100vh\b[^}]*\boverflow-y:\s*auto\b/,
+    'sidebar must be sticky, viewport-height bounded, and internally scrollable (sticky menu constraints)'
+  );
+});

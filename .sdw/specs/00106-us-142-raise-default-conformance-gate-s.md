@@ -16,7 +16,7 @@ specDate: 2026-12-13
 
 ## Summary
 
-Raise the default conformance gate from `scoreMin: 8` to `scoreMin: 9` everywhere a default is declared, seeded, fallen back to, or documented: config schema/template defaults, code fallbacks, this repository's `.sdw/config.json`, website, README, and docs. Custom configured values must continue to be respected unchanged (validation range stays integer 0–10).
+Raise the default conformance gate from `scoreMin: 8` to `scoreMin: 9` everywhere a default is declared, seeded, fallen back to, or documented: config schema/template defaults, code fallbacks, this repository's `.sdw/config.json`, website, README, and docs. Custom configured values must continue to be respected unchanged (validation range stays integer 0–10). Maintainer amendment (2026-12-23): this repository's `.sdw/config.json` is explicitly set to `scoreMin: 10`; the product default remains `9`.
 
 ## Motivation
 
@@ -59,7 +59,7 @@ Explicitly NOT to rewrite: historical delivered spec files under `.sdw/specs/` (
 - Criterion 1: New/generated configs (sdw-config init/seed/sync defaults, schema defaults, doctor defaults) shall default `scoreMin` to `9`.
 - Criterion 2: Code fallbacks used when `scoreMin` is absent (sdw-run settings/scoring, sandbox threshold, sdw-ship-pr run-state gate) shall resolve to `9`.
 - Criterion 3: An explicitly configured `scoreMin` (including `8`, `4`, or `7`) shall be preserved and enforced as-is; validation remains integer 0–10; `sync` shall not overwrite an explicit non-default value. Existing consumer configs that explicitly set `8` are *not* force-migrated; they stay `8` until edited (document this in the spec Notes).
-- Criterion 4: This repository's `.sdw/config.json` shall set `"scoreMin": 9`.
+- Criterion 4: This repository's `.sdw/config.json` shall set `"scoreMin": 10` (maintainer amendment 2026-12-23; product default stays `9`).
 - Criterion 5: All default mentions in README, GLOSSARY, FEATURES, WS-SKILLS, skill docs/protocols, docs/llms.txt, and docs/index.html (including regenerated skills-data island) shall state `9`/`9/10` consistently, with no remaining "default 8" claims outside historical spec records.
 - Criterion 6: Updated tests shall assert the new default; full suite (`npm test` on Node 22) passes.
 
@@ -88,7 +88,7 @@ Reviewed existing workspace implementations and tracker references prior to spec
 - AC1: The system shall default `scoreMin` to `9` in new and generated configurations, including sdw-config init/seed/sync defaults, schema defaults, and doctor defaults.
 - AC2: The system shall resolve absent `scoreMin` fallbacks to `9` in sdw-run settings and scoring, the sandbox threshold, and the sdw-ship-pr run-state gate.
 - AC3: The system shall preserve and enforce an explicitly configured `scoreMin` value (including `8`, `4`, or `7`) as-is, keep validation as integer 0-10, and never overwrite an explicit non-default value on sync; existing consumer configs that set `8` explicitly are not force-migrated.
-- AC4: The system shall set `"scoreMin": 9` in this repository's `.sdw/config.json`.
+- AC4: The system shall set `"scoreMin": 10` in this repository's `.sdw/config.json` while keeping the product default `9` (maintainer amendment 2026-12-23).
 - AC5: The system shall state the `9`/`9/10` default consistently in README, GLOSSARY, FEATURES, WS-SKILLS, skill docs and protocols, docs/llms.txt, and docs/index.html including the regenerated skills-data island, leaving no current-default 8 claims outside historical spec records.
 - AC6: The system shall pass the full test suite (`npm test` on Node 22), with updated tests asserting the new `scoreMin` default.
 
