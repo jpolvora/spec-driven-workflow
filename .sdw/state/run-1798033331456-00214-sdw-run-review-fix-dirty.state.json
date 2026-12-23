@@ -1,0 +1,761 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1798033331456-00214-sdw-run-review-fix-dirty",
+  "specSlug": "00214-sdw-run-review-fix-dirty-baseline",
+  "specPath": "/home/jone/source/sdw2/.sdw/specs/00214-sdw-run-review-fix-dirty-baseline.md",
+  "projectRoot": "/home/jone/source/sdw2",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-23T13:42:12.909Z",
+  "updatedAt": "2026-12-23T14:09:27.544Z",
+  "baseCommit": "dae25ab43f5031ec48df26ae8c19bceecbf52004",
+  "refineMode": false,
+  "mode": "turbo",
+  "turboForced": false,
+  "turboAuto": true,
+  "turboFallback": null,
+  "verification": {
+    "testScope": "affected",
+    "affectedTestCommandPresent": true,
+    "fullTests": false
+  },
+  "dag": {
+    "maxUnits": 5,
+    "maxAcsPerUnit": 8,
+    "maxFilesPerUnit": 5
+  },
+  "deliveryCommitCreated": true,
+  "branch": "feature/00214-sdw-run-review-fix-dirty-baseline",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00214-sdw-run-review-fix-dirty-baseline",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "blocked",
+    "reason": "working tree is dirty",
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-23T14:09:26.949Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": {
+    "useWorktrees": false,
+    "useFeatureBranches": true,
+    "worktreesSource": "turbo-default",
+    "featureBranchSource": "config"
+  },
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "c1601f54400932d0ee39b54eeacb77cfc045a445",
+  "reviewCommit": null,
+  "score": null,
+  "scoreIteration": 0,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-turbo",
+      "title": "Turbo: 00214-sdw-run-review-fix-dirty-baseline",
+      "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4",
+        "AC5"
+      ],
+      "dependencies": [],
+      "status": "pending",
+      "level": 0,
+      "parallelizable": false,
+      "turbo": true,
+      "targetFiles": [
+        "skills/sdw-run/scripts/sdw_run.cjs",
+        "skills/sdw-run/scripts/implementation_runner.cjs",
+        "skills/sdw-run/references/orchestrator_protocol.md",
+        "tests/sdw_run_review_fix_dirty_baseline.test.cjs",
+        "tests/sdw_review_fix_fence_regression_tests.test.cjs"
+      ],
+      "declaredTestFiles": [
+        "tests/sdw_run_review_fix_dirty_baseline.test.cjs",
+        "tests/sdw_review_fix_fence_regression_tests.test.cjs"
+      ],
+      "contextPrompt": "You are implementing the feature \"00214-sdw-run-review-fix-dirty-baseline\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: When `review submit` dispatches a fixer while the working tree has pre-existing dirty files, the system shall record each dirty file's path and content hash in the run state as the fixer baseline.\n- AC2: When `review fix-finish` evaluates a file that is in the fixer baseline with an unchanged hash, the system shall exclude it from scope validation and from the fix commit while leaving it dirty in the working tree.\n- AC3: When the fixer modifies a baseline-dirty file outside the target fence or adds any new out-of-fence file, the system shall reject the evidence with the existing scope-fence error.\n- AC4: When the run state has no fixer baseline (legacy state), the system shall preserve the existing `modifiedFiles` scope-validation behavior.\n- AC5: When `review fix-finish` succeeds, the recorded fix commit shall contain only in-scope changed files and shall not stage pre-existing unchanged dirt.\n\nScoped regression-test exception (turbo): the implementation non-goal \"Does not edit tests\" is waived only for these spec-declared regression test files, which this task must create or modify: tests/sdw_run_review_fix_dirty_baseline.test.cjs, tests/sdw_review_fix_fence_regression_tests.test.cjs. All other test files remain out of scope."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00214-sdw-run-review-fix-dirty-baseline/run-1798033331456-00214-sdw-run-review-fix-dirty",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-23T13:42:12.918Z",
+      "completedAt": "2026-12-23T13:42:12.923Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-23T13:42:12.925Z",
+      "completedAt": "2026-12-23T13:42:27.681Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            ".sdw/config.json",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "skills/sdw-run/scripts/implementation_runner.cjs",
+            "tests/sdw_run_review_fix_dirty_baseline.test.cjs",
+            "tests/sdw_review_fix_fence_regression_tests.test.cjs",
+            "tests/sdw_fresh_context_code_review.test.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs"
+          ],
+          "architecturalApproach": "`sdw-run review fix-finish` validates `evidence.modifiedFiles` (or all git-status files when that list is absent) against the fixer target fence, so unrelated dirty files that existed before the fixer ran, such as an operator-owned `.sdw/config.json` or a pending specification edit, are rejected as out-of-scope fixer edits. The gate cannot distinguish pre-existing unowned dirt from files the fixer actually changed, forcing operators to stash unrelated work before every fix-finish.",
+          "testPlan": "If an unchanged pre-existing dirty file is still rejected or staged/committed, then AC2/AC5 verification fails."
+        },
+        "advisory": {
+          "signals": [
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00040-sdw-branching-strategy",
+              "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00040-sdw-branching-strategy",
+              "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-spec",
+              "path": ".sdw/specs/constitution/area-sdw-spec.md",
+              "specSlug": "00002-sdw-spec-management",
+              "snippet": "Current state sdw-spec owns the specification lifecycle: authoring, validation, registry synchronization, status transitions, import, archival, and drift repair. init bootstraps {specsDir}/index.specs.md ; list shows registered specifications with statuses and validation health; sync reconciles the registry against on-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-spec",
+              "path": ".sdw/specs/constitution/area-sdw-spec.md",
+              "specSlug": "00002-sdw-spec-management",
+              "snippet": "Prefix Feature --- --- 00002 SDW Spec Management Skill 00038 SDW Spec Drift Repair 00077 Bugfix Specification Type and Router Intent Support 00082 sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes) 00131 sdw-spec import: synthesized acceptance criteria are"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "scm",
+              "path": ".sdw/specs/constitution/area-scm.md",
+              "specSlug": "00011-github-actions-integration",
+              "snippet": "Current state scm is the explicit source-control surface: one configured provider drives GitHub or Azure DevOps operations, repository automation runs through GitHub Actions, and imported tracker items close through the delivering pull request. scmProvider in .sdw/config.json selects the active provider ( github or azu"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "scm",
+              "path": ".sdw/specs/constitution/area-scm.md",
+              "specSlug": "00011-github-actions-integration",
+              "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-retro",
+              "path": ".sdw/specs/constitution/area-sdw-retro.md",
+              "specSlug": "00045-sdw-retro-auto-run",
+              "snippet": "Current state sdw-retro reviews one completed sdw-run run after delivery, reporting deterministic friction signals and evidence-bound improvement candidates from run state, step artifacts, and named transcripts. When retro.enabled is true , sdw-run runs the retrospective automatically and records the outcome in state.r"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-retro",
+              "path": ".sdw/specs/constitution/area-sdw-retro.md",
+              "specSlug": "00045-sdw-retro-auto-run",
+              "snippet": "Prefix Feature --- --- 00045 Automatic Retrospective After Delivery and Operational-Slip Detection 00047 Host-Aware Session Transcript Discovery and Context Fallback for Retrospectives 00048 Transcript Signal Precision — Command Shape and Repeated Invocation Matching 00049 Agent-Agnostic Transcript Discovery — Environm"
+            }
+          ]
+        }
+      },
+      "artifact": ".sdw/state/00214-sdw-run-review-fix-dirty-baseline/run-1798033331456-00214-sdw-run-review-fix-dirty/00214-sdw-run-review-fix-dirty-baseline-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-23T13:42:27.881Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo",
+        "acCount": 5,
+        "targetFileCount": 5,
+        "acLimit": 20,
+        "targetFileLimit": 12,
+        "targetFiles": [
+          "skills/sdw-run/scripts/sdw_run.cjs",
+          "skills/sdw-run/scripts/implementation_runner.cjs",
+          "skills/sdw-run/references/orchestrator_protocol.md",
+          "tests/sdw_run_review_fix_dirty_baseline.test.cjs",
+          "tests/sdw_review_fix_fence_regression_tests.test.cjs"
+        ],
+        "guardrail": "pass",
+        "declaredTestFiles": [
+          "tests/sdw_run_review_fix_dirty_baseline.test.cjs",
+          "tests/sdw_review_fix_fence_regression_tests.test.cjs"
+        ],
+        "tasks": [
+          {
+            "id": "task-turbo",
+            "title": "Turbo: 00214-sdw-run-review-fix-dirty-baseline",
+            "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [],
+            "status": "pending",
+            "level": 0,
+            "parallelizable": false,
+            "turbo": true,
+            "targetFiles": [
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-run/scripts/implementation_runner.cjs",
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              "tests/sdw_run_review_fix_dirty_baseline.test.cjs",
+              "tests/sdw_review_fix_fence_regression_tests.test.cjs"
+            ],
+            "declaredTestFiles": [
+              "tests/sdw_run_review_fix_dirty_baseline.test.cjs",
+              "tests/sdw_review_fix_fence_regression_tests.test.cjs"
+            ],
+            "contextPrompt": "You are implementing the feature \"00214-sdw-run-review-fix-dirty-baseline\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: When `review submit` dispatches a fixer while the working tree has pre-existing dirty files, the system shall record each dirty file's path and content hash in the run state as the fixer baseline.\n- AC2: When `review fix-finish` evaluates a file that is in the fixer baseline with an unchanged hash, the system shall exclude it from scope validation and from the fix commit while leaving it dirty in the working tree.\n- AC3: When the fixer modifies a baseline-dirty file outside the target fence or adds any new out-of-fence file, the system shall reject the evidence with the existing scope-fence error.\n- AC4: When the run state has no fixer baseline (legacy state), the system shall preserve the existing `modifiedFiles` scope-validation behavior.\n- AC5: When `review fix-finish` succeeds, the recorded fix commit shall contain only in-scope changed files and shall not stage pre-existing unchanged dirt.\n\nScoped regression-test exception (turbo): the implementation non-goal \"Does not edit tests\" is waived only for these spec-declared regression test files, which this task must create or modify: tests/sdw_run_review_fix_dirty_baseline.test.cjs, tests/sdw_review_fix_fence_regression_tests.test.cjs. All other test files remain out of scope."
+          }
+        ],
+        "totalTasks": 1
+      },
+      "artifact": null,
+      "tasks": [
+        {
+          "id": "task-turbo",
+          "title": "Turbo: 00214-sdw-run-review-fix-dirty-baseline",
+          "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [],
+          "status": "pending",
+          "level": 0,
+          "parallelizable": false,
+          "turbo": true,
+          "targetFiles": [
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/scripts/implementation_runner.cjs",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "tests/sdw_run_review_fix_dirty_baseline.test.cjs",
+            "tests/sdw_review_fix_fence_regression_tests.test.cjs"
+          ],
+          "declaredTestFiles": [
+            "tests/sdw_run_review_fix_dirty_baseline.test.cjs",
+            "tests/sdw_review_fix_fence_regression_tests.test.cjs"
+          ],
+          "contextPrompt": "You are implementing the feature \"00214-sdw-run-review-fix-dirty-baseline\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: When `review submit` dispatches a fixer while the working tree has pre-existing dirty files, the system shall record each dirty file's path and content hash in the run state as the fixer baseline.\n- AC2: When `review fix-finish` evaluates a file that is in the fixer baseline with an unchanged hash, the system shall exclude it from scope validation and from the fix commit while leaving it dirty in the working tree.\n- AC3: When the fixer modifies a baseline-dirty file outside the target fence or adds any new out-of-fence file, the system shall reject the evidence with the existing scope-fence error.\n- AC4: When the run state has no fixer baseline (legacy state), the system shall preserve the existing `modifiedFiles` scope-validation behavior.\n- AC5: When `review fix-finish` succeeds, the recorded fix commit shall contain only in-scope changed files and shall not stage pre-existing unchanged dirt.\n\nScoped regression-test exception (turbo): the implementation non-goal \"Does not edit tests\" is waived only for these spec-declared regression test files, which this task must create or modify: tests/sdw_run_review_fix_dirty_baseline.test.cjs, tests/sdw_review_fix_fence_regression_tests.test.cjs. All other test files remain out of scope."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-23T13:50:16.941Z",
+      "output": {
+        "tasks": {
+          "task-turbo": {
+            "id": "task-turbo",
+            "title": "Turbo: 00214-sdw-run-review-fix-dirty-baseline",
+            "status": "completed",
+            "promptPath": ".sdw/state/00214-sdw-run-review-fix-dirty-baseline/run-1798033331456-00214-sdw-run-review-fix-dirty/task-task-turbo.prompt.md",
+            "evidencePath": ".sdw/state/00214-sdw-run-review-fix-dirty-baseline/run-1798033331456-00214-sdw-run-review-fix-dirty/task-task-turbo.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-23T13:42:27.887Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "7792bb32727dc9fee294332a8d472f63c5f2e34e",
+            "checkpointTag": "sdw-checkpoint-run-1798033331456-00214-sdw-run-review-fix-dirty-task-turbo",
+            "filesChanged": [
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              "tests/sdw_run_review_fix_dirty_baseline.test.cjs",
+              "tests/sdw_review_fix_fence_regression_tests.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "acEvidence": {
+              "AC1": "tests/sdw_run_review_fix_dirty_baseline.test.cjs::00214 AC1: review submit records pre-existing dirty paths and content hashes as fixerBaseline",
+              "AC2": "tests/sdw_run_review_fix_dirty_baseline.test.cjs::00214 AC2/AC5: fix-finish excludes unchanged baseline dirt from validation and commit and leaves it dirty",
+              "AC3": "tests/sdw_run_review_fix_dirty_baseline.test.cjs::00214 AC3: fixer edit to a baseline-dirty file outside the fence is rejected",
+              "AC4": "tests/sdw_run_review_fix_dirty_baseline.test.cjs::00214 AC4: legacy state without fixerBaseline preserves the modifiedFiles rejection behavior",
+              "AC5": "tests/sdw_run_review_fix_dirty_baseline.test.cjs::00214 AC2/AC5: fix-finish excludes unchanged baseline dirt from validation and commit and leaves it dirty"
+            },
+            "summary": "review submit now persists captureDispatchBaseline as fixerBaseline in Step 7 output, and review fix-finish filters baseline-dirty files whose content hash is unchanged out of scope validation and staging while still rejecting changed/new out-of-fence files; protocol note and regression tests added.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-23T13:46:54.456Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 201552,
+            "scope": "affected",
+            "fallbackReason": "shared-delta",
+            "selected": [],
+            "total": 188,
+            "selectorMs": 322,
+            "treeFingerprint": "ff0166e51c98600e6fb693ed042ebe5a001ecd9d92aa92b198b1cee169520f40",
+            "treeHash": "08d94aa56787ff8186a80bbe738b8f63cdd95c05f599944fb9e492f5c9351b4d",
+            "head": "7792bb32727dc9fee294332a8d472f63c5f2e34e",
+            "recordedAt": "2026-12-23T13:50:16.936Z",
+            "gateRecordFile": ".sdw/state/00214-sdw-run-review-fix-dirty-baseline.gate-record.json"
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-turbo": {
+          "id": "task-turbo",
+          "title": "Turbo: 00214-sdw-run-review-fix-dirty-baseline",
+          "status": "completed",
+          "promptPath": ".sdw/state/00214-sdw-run-review-fix-dirty-baseline/run-1798033331456-00214-sdw-run-review-fix-dirty/task-task-turbo.prompt.md",
+          "evidencePath": ".sdw/state/00214-sdw-run-review-fix-dirty-baseline/run-1798033331456-00214-sdw-run-review-fix-dirty/task-task-turbo.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-23T13:42:27.887Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "7792bb32727dc9fee294332a8d472f63c5f2e34e",
+          "checkpointTag": "sdw-checkpoint-run-1798033331456-00214-sdw-run-review-fix-dirty-task-turbo",
+          "filesChanged": [
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "tests/sdw_run_review_fix_dirty_baseline.test.cjs",
+            "tests/sdw_review_fix_fence_regression_tests.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "acEvidence": {
+            "AC1": "tests/sdw_run_review_fix_dirty_baseline.test.cjs::00214 AC1: review submit records pre-existing dirty paths and content hashes as fixerBaseline",
+            "AC2": "tests/sdw_run_review_fix_dirty_baseline.test.cjs::00214 AC2/AC5: fix-finish excludes unchanged baseline dirt from validation and commit and leaves it dirty",
+            "AC3": "tests/sdw_run_review_fix_dirty_baseline.test.cjs::00214 AC3: fixer edit to a baseline-dirty file outside the fence is rejected",
+            "AC4": "tests/sdw_run_review_fix_dirty_baseline.test.cjs::00214 AC4: legacy state without fixerBaseline preserves the modifiedFiles rejection behavior",
+            "AC5": "tests/sdw_run_review_fix_dirty_baseline.test.cjs::00214 AC2/AC5: fix-finish excludes unchanged baseline dirt from validation and commit and leaves it dirty"
+          },
+          "summary": "review submit now persists captureDispatchBaseline as fixerBaseline in Step 7 output, and review fix-finish filters baseline-dirty files whose content hash is unchanged out of scope validation and staging while still rejecting changed/new out-of-fence files; protocol note and regression tests added.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-23T13:46:54.456Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 201552,
+          "scope": "affected",
+          "fallbackReason": "shared-delta",
+          "selected": [],
+          "total": 188,
+          "selectorMs": 322,
+          "treeFingerprint": "ff0166e51c98600e6fb693ed042ebe5a001ecd9d92aa92b198b1cee169520f40",
+          "treeHash": "08d94aa56787ff8186a80bbe738b8f63cdd95c05f599944fb9e492f5c9351b4d",
+          "head": "7792bb32727dc9fee294332a8d472f63c5f2e34e",
+          "recordedAt": "2026-12-23T13:50:16.936Z",
+          "gateRecordFile": ".sdw/state/00214-sdw-run-review-fix-dirty-baseline.gate-record.json"
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "activeTaskIds": [],
+        "sequence": 1,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {},
+          "head": "dae25ab43f5031ec48df26ae8c19bceecbf52004"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-23T14:00:27.165Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo"
+      },
+      "artifact": null
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-23T14:00:30.310Z",
+      "completedAt": "2026-12-23T14:00:30.710Z",
+      "output": {
+        "deliveryCommit": "c1601f54400932d0ee39b54eeacb77cfc045a445",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-23T14:00:30.715Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo"
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-23T14:09:27.015Z",
+      "completedAt": "2026-12-23T14:09:27.237Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00214-sdw-run-review-fix-dirty-baseline): implement 00214-sdw-run-review-fix-dirty-baseline",
+        "specSlug": "00214-sdw-run-review-fix-dirty-baseline",
+        "head": "feature/00214-sdw-run-review-fix-dirty-baseline",
+        "base": "master",
+        "baseCommit": "dae25ab43f5031ec48df26ae8c19bceecbf52004",
+        "deliveryCommit": "c1601f54400932d0ee39b54eeacb77cfc045a445",
+        "score": null,
+        "mode": "turbo",
+        "turboDisclosure": "Turbo delivery: judge scoring (Step 5) and local code review (Step 7) were skipped by explicit user choice; review is delegated to CI. A Step 8 loop converging with zero review threads is not a passed review.",
+        "completedAt": "2026-12-23T14:00:30.724Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "354",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/354",
+          "head": "feature/00214-sdw-run-review-fix-dirty-baseline",
+          "base": "develop",
+          "reused": false,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00214-sdw-run-review-fix-dirty-baseline",
+        "branchingSync": {
+          "status": "blocked",
+          "reason": "working tree is dirty",
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-23T14:09:26.949Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 354,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 7560,
+          "branchCleanup": {
+            "enabled": true,
+            "remoteDeleted": false,
+            "localDeleted": false,
+            "skippedReason": "branch sync did not succeed (status: blocked)"
+          }
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 2,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 6351,
+            "polls": 2
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "enableParallelDAG": true,
+  "parallelDag": {
+    "enabled": true,
+    "execMode": "sequential",
+    "fallbackReason": "small-work"
+  },
+  "worktreeDecision": {
+    "effective": false,
+    "source": "parallel-dag",
+    "fallbackReason": "turbo"
+  },
+  "harnessReload": {
+    "previousSlug": "00211-sdw-spec-import-dedupe-prefix-race",
+    "changedFiles": [
+      "skills/sdw-spec/SKILL.md",
+      "skills/sdw-spec/scripts/spec_creator.cjs"
+    ],
+    "atHead": "f4efa24be9de479129a3a8a90f4d28ca8be70844"
+  },
+  "step2": {
+    "advisory": {
+      "signals": [
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00040-sdw-branching-strategy",
+          "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00040-sdw-branching-strategy",
+          "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-spec",
+          "path": ".sdw/specs/constitution/area-sdw-spec.md",
+          "specSlug": "00002-sdw-spec-management",
+          "snippet": "Current state sdw-spec owns the specification lifecycle: authoring, validation, registry synchronization, status transitions, import, archival, and drift repair. init bootstraps {specsDir}/index.specs.md ; list shows registered specifications with statuses and validation health; sync reconciles the registry against on-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-spec",
+          "path": ".sdw/specs/constitution/area-sdw-spec.md",
+          "specSlug": "00002-sdw-spec-management",
+          "snippet": "Prefix Feature --- --- 00002 SDW Spec Management Skill 00038 SDW Spec Drift Repair 00077 Bugfix Specification Type and Router Intent Support 00082 sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes) 00131 sdw-spec import: synthesized acceptance criteria are"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "scm",
+          "path": ".sdw/specs/constitution/area-scm.md",
+          "specSlug": "00011-github-actions-integration",
+          "snippet": "Current state scm is the explicit source-control surface: one configured provider drives GitHub or Azure DevOps operations, repository automation runs through GitHub Actions, and imported tracker items close through the delivering pull request. scmProvider in .sdw/config.json selects the active provider ( github or azu"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "scm",
+          "path": ".sdw/specs/constitution/area-scm.md",
+          "specSlug": "00011-github-actions-integration",
+          "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-retro",
+          "path": ".sdw/specs/constitution/area-sdw-retro.md",
+          "specSlug": "00045-sdw-retro-auto-run",
+          "snippet": "Current state sdw-retro reviews one completed sdw-run run after delivery, reporting deterministic friction signals and evidence-bound improvement candidates from run state, step artifacts, and named transcripts. When retro.enabled is true , sdw-run runs the retrospective automatically and records the outcome in state.r"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-retro",
+          "path": ".sdw/specs/constitution/area-sdw-retro.md",
+          "specSlug": "00045-sdw-retro-auto-run",
+          "snippet": "Prefix Feature --- --- 00045 Automatic Retrospective After Delivery and Operational-Slip Detection 00047 Host-Aware Session Transcript Discovery and Context Fallback for Retrospectives 00048 Transcript Signal Precision — Command Shape and Repeated Invocation Matching 00049 Agent-Agnostic Transcript Discovery — Environm"
+        }
+      ]
+    }
+  },
+  "pullRequest": {
+    "number": "354",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/354",
+    "head": "feature/00214-sdw-run-review-fix-dirty-baseline",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 354,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 7560,
+    "branchCleanup": {
+      "enabled": true,
+      "remoteDeleted": false,
+      "localDeleted": false,
+      "skippedReason": "branch sync did not succeed (status: blocked)"
+    }
+  },
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00214-sdw-run-review-fix-dirty-baseline/run-1798033331456-00214-sdw-run-review-fix-dirty/run-1798033331456-00214-sdw-run-review-fix-dirty.retro.md",
+    "reportJson": ".sdw/state/00214-sdw-run-review-fix-dirty-baseline/run-1798033331456-00214-sdw-run-review-fix-dirty/run-1798033331456-00214-sdw-run-review-fix-dirty.retro.json",
+    "error": null,
+    "ranAt": "2026-12-23T14:09:27.261Z"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 2,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6351,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/sdw2/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1798033331456-00214-sdw-run-review-fix-dirty --root \"/home/jone/source/sdw2\""
+}

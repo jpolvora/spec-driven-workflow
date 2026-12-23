@@ -1,0 +1,49 @@
+{
+  "taskId": "task-turbo",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4", "AC5", "AC6"],
+  "filesChanged": [
+    "skills/sdw-spec/scripts/spec_creator.cjs",
+    "skills/sdw-spec/SKILL.md",
+    "tests/sdw_spec_import_prefix_guard.test.cjs",
+    "tests/sdw_spec.test.cjs"
+  ],
+  "acEvidence": {
+    "AC1": "tests/sdw_spec_import_prefix_guard.test.cjs::00211 AC1/AC2: completed delivery state refuses import naming the state file and writes nothing",
+    "AC2": "tests/sdw_spec_import_prefix_guard.test.cjs::00211 AC1/AC2: completed delivery state refuses import naming the state file and writes nothing",
+    "AC3": "tests/sdw_spec_import_prefix_guard.test.cjs::00211 AC3: no matching delivery state imports with frontmatter, source-aware dedupe, and registry row",
+    "AC4": "tests/sdw_spec.test.cjs::00211 AC4 & AC6: new allocates distinct sequential prefixes back-to-back and retries a raced target path",
+    "AC5": "tests/sdw_spec_import_prefix_guard.test.cjs::00211 AC5: failed write removes the partial reservation and leaves no dangling spec file",
+    "AC6": "tests/sdw_spec_import_prefix_guard.test.cjs::00211 AC6: concurrent imports under stale directory visibility allocate unique sequential prefixes"
+  },
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "node syntax check spec_creator.cjs",
+      "status": "passed",
+      "command": "node --check skills/sdw-spec/scripts/spec_creator.cjs",
+      "result": "exit 0"
+    },
+    {
+      "name": "focused spec tests (tests/sdw_spec.test.cjs, tests/sdw_spec_import_prefix_guard.test.cjs)",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; . \"${NVM_DIR:-$HOME/.nvm}/nvm.sh\" && nvm use >/dev/null && node --test tests/sdw_spec.test.cjs tests/sdw_spec_import_prefix_guard.test.cjs",
+      "result": "exit 0; Node v22.23.5; 33 tests, 33 pass, 0 fail"
+    },
+    {
+      "name": "related sdw-spec regression tests",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; . \"${NVM_DIR:-$HOME/.nvm}/nvm.sh\" && nvm use >/dev/null && node --test tests/sdw_spec_bugfix_type_and_router_intent.test.cjs tests/sdw_spec_import_no_duplicate_ac.test.cjs tests/sdw_spec_issue_roundtrip.test.cjs tests/sdw_spec_prepare_authoring_split.test.cjs tests/sdw_fix_round1_cli_wiring.test.cjs",
+      "result": "exit 0; Node v22.23.5; 43 tests, 43 pass, 0 fail"
+    },
+    {
+      "name": "authoring validation of specification 00211",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; . \"${NVM_DIR:-$HOME/.nvm}/nvm.sh\" && nvm use >/dev/null && node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring .sdw/specs/00211-sdw-spec-import-dedupe-prefix-race.md",
+      "result": "exit 0; PASS: .sdw/specs/00211-sdw-spec-import-dedupe-prefix-race.md (6 ACs)"
+    }
+  ],
+  "summary": "Added a fail-closed run-state delivery guard to importRemoteSpec and replaced non-exclusive spec writes with exclusive (wx) prefix allocation plus sequential retry and partial-file cleanup for new/import. Documented the guard and allocation behavior and added regression tests covering refusal, normal import, failed-state non-block, exclusive retry, write-failure cleanup, and concurrent allocation."
+}

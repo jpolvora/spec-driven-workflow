@@ -1,0 +1,347 @@
+{
+  "batchId": "batch-1798028727594",
+  "createdAt": "2026-12-23T12:25:27.594Z",
+  "startedAt": "2026-12-23T12:25:27.594Z",
+  "endedAt": "2026-12-23T14:09:29.226Z",
+  "updatedAt": "2026-12-23T14:09:29.226Z",
+  "status": "completed",
+  "policy": {
+    "continueOnError": false,
+    "syncIndex": true,
+    "autoMerge": true,
+    "turboBatch": "auto",
+    "turboBatchPresent": true,
+    "turboCli": false,
+    "acLimit": 20,
+    "targetFileLimit": 12
+  },
+  "total": 3,
+  "currentIndex": 2,
+  "queue": [
+    {
+      "index": 0,
+      "spec": ".sdw/specs/00213-sdw-run-task-finish-error-surface.md",
+      "slug": "00213-sdw-run-task-finish-error-surface",
+      "status": "completed",
+      "skipReason": null,
+      "runId": "run-1798028727629-00213-sdw-run-task-finish-erro",
+      "deliveryCommit": "d17ad2a1ceb9f8e10da471ff167c1cd017f4b64e",
+      "branch": "feature/00213-sdw-run-task-finish-error-surface",
+      "durationMs": 735986,
+      "startedAt": "2026-12-23T12:25:27.629Z",
+      "endedAt": "2026-12-23T13:02:44.110Z",
+      "error": null,
+      "modeDecision": {
+        "mode": "turbo",
+        "basis": "config-auto",
+        "forced": false,
+        "auto": true,
+        "acCount": 5,
+        "targetFileCount": 3,
+        "acLimit": 20,
+        "targetFileLimit": 12
+      },
+      "harnessDigest": "9dbda29bcd4dec6019904a218ec679b0741c9845a445cded6860077488572917",
+      "harnessHead": "c9f44e70b97ae30a80f855e7f4db027f7b20cf79",
+      "pullRequest": {
+        "number": 346,
+        "url": "https://github.com/jpolvora/spec-driven-workflow/pull/346",
+        "head": "feature/00213-sdw-run-task-finish-error-surface",
+        "base": "develop",
+        "reused": true,
+        "dryRun": false,
+        "state": "MERGED",
+        "merged": true,
+        "mergedAt": "2026-12-23T13:01:58Z"
+      },
+      "prNumber": 346,
+      "pullRequestNumber": 346,
+      "merge": {
+        "requested": true,
+        "attempted": true,
+        "ok": false,
+        "reason": null,
+        "settled": true,
+        "status": "awaiting_merge",
+        "error": "GitHub mergePullRequest failed: GraphQL: Auto merge is not allowed for this repository (enablePullRequestAutoMerge)",
+        "durationMs": 1813,
+        "branchCleanup": {
+          "enabled": true,
+          "remoteDeleted": false,
+          "localDeleted": false,
+          "skippedReason": "pull request not observed as MERGED"
+        }
+      },
+      "branchingSync": {
+        "status": "skipped",
+        "reason": "pull request not observed as MERGED",
+        "integrationBranch": "develop",
+        "workBranch": "develop",
+        "at": "2026-12-23T12:57:11.172Z"
+      },
+      "reviewConvergence": {
+        "enabled": true,
+        "converged": true,
+        "rounds": 1,
+        "resolvedThreads": 0,
+        "activeThreads": 0,
+        "pendingThreads": [],
+        "failingChecks": [],
+        "checksStart": {
+          "detected": true,
+          "waitedMs": 740,
+          "polls": 1
+        },
+        "issuesFixed": [],
+        "preemptions": 0,
+        "supersededChecks": []
+      },
+      "prState": "MERGED",
+      "pullRequestState": "MERGED",
+      "observedPrState": "MERGED",
+      "merged": true,
+      "prMerged": true,
+      "blockingReason": null,
+      "issueClosure": {
+        "status": "skipped",
+        "issueId": null,
+        "provider": null,
+        "prNumber": 346,
+        "reason": "specification has no tracker-backed source issue"
+      },
+      "workBranchSync": {
+        "status": "synced",
+        "workBranch": "develop",
+        "integrationBranch": "develop",
+        "sha": "27405727b447fd210a41ba8a4830cdfae0440283",
+        "target": "27405727b447fd210a41ba8a4830cdfae0440283"
+      },
+      "retroFollowUp": {
+        "status": "skipped"
+      },
+      "syncedWorkBranchTip": "27405727b447fd210a41ba8a4830cdfae0440283"
+    },
+    {
+      "index": 1,
+      "spec": ".sdw/specs/00211-sdw-spec-import-dedupe-prefix-race.md",
+      "slug": "00211-sdw-spec-import-dedupe-prefix-race",
+      "status": "completed",
+      "skipReason": null,
+      "runId": "run-1798030964614-00211-sdw-spec-import-dedupe-p",
+      "deliveryCommit": "3d8693f51884a02dfa866d793c1a301df09d712e",
+      "branch": "feature/00211-sdw-spec-import-dedupe-prefix-race",
+      "durationMs": 512808,
+      "startedAt": "2026-12-23T13:02:44.614Z",
+      "endedAt": "2026-12-23T13:42:10.907Z",
+      "error": null,
+      "modeDecision": {
+        "mode": "turbo",
+        "basis": "config-auto",
+        "forced": false,
+        "auto": true,
+        "acCount": 6,
+        "targetFileCount": 4,
+        "acLimit": 20,
+        "targetFileLimit": 12
+      },
+      "harnessDigest": "8fee71609cc335416f78808926c1d1716908cc32ef5a4a38e673ed4e7bf40d75",
+      "harnessHead": "27405727b447fd210a41ba8a4830cdfae0440283",
+      "harnessReload": {
+        "previousSlug": "00213-sdw-run-task-finish-error-surface",
+        "changedFiles": [
+          "AGENTS.md",
+          "skills/sdw-doctor/scripts/sdw_doctor.cjs",
+          "skills/sdw-router/SKILL.md",
+          "skills/sdw-router/references/routing_table.md",
+          "skills/sdw-router/scripts/sdw_router.cjs",
+          "skills/sdw-run/scripts/implementation_runner.cjs",
+          "skills/sdw-run/scripts/sdw_run.cjs",
+          "skills/sdw-yolo/SKILL.md",
+          "skills/sdw-yolo/evals/evals.json",
+          "skills/sdw-yolo/references/yolo_protocol.md",
+          "skills/sdw-yolo/scripts/sdw_yolo.cjs"
+        ],
+        "atHead": "27405727b447fd210a41ba8a4830cdfae0440283"
+      },
+      "pullRequest": {
+        "number": "349",
+        "url": "https://github.com/jpolvora/spec-driven-workflow/pull/349",
+        "head": "feature/00211-sdw-spec-import-dedupe-prefix-race",
+        "base": "develop",
+        "reused": true,
+        "dryRun": false,
+        "title": "feat(00211-sdw-spec-import-dedupe-prefix-race): deliver fix(sdw-spec): refuse duplicate imports from unmerged deliveries",
+        "merged": true,
+        "state": "MERGED",
+        "mergedAt": "2026-12-23T13:41:55Z"
+      },
+      "prNumber": "349",
+      "pullRequestNumber": "349",
+      "merge": {
+        "requested": true,
+        "attempted": false,
+        "ok": null,
+        "reason": "delivery did not reach merge step"
+      },
+      "branchingSync": {
+        "status": "skipped",
+        "reason": "pull request not observed as MERGED",
+        "integrationBranch": "develop",
+        "workBranch": "develop",
+        "at": "2026-12-23T13:26:11.695Z"
+      },
+      "prState": "MERGED",
+      "pullRequestState": "MERGED",
+      "observedPrState": "MERGED",
+      "merged": true,
+      "prMerged": true,
+      "reviewConvergence": {
+        "enabled": true,
+        "converged": false,
+        "rounds": 0,
+        "resolvedThreads": 0,
+        "activeThreads": 0,
+        "pendingThreads": [],
+        "failingChecks": [],
+        "checksStart": null,
+        "issuesFixed": []
+      },
+      "retroFollowUp": {
+        "status": "skipped"
+      },
+      "workBranchSync": {
+        "status": "synced",
+        "workBranch": "develop",
+        "integrationBranch": "develop",
+        "sha": "dae25ab43f5031ec48df26ae8c19bceecbf52004",
+        "target": "dae25ab43f5031ec48df26ae8c19bceecbf52004"
+      },
+      "syncedWorkBranchTip": "dae25ab43f5031ec48df26ae8c19bceecbf52004",
+      "issueClosure": {
+        "status": "skipped",
+        "issueId": null,
+        "provider": null,
+        "prNumber": 349,
+        "reason": "specification has no tracker-backed source issue"
+      },
+      "blockingReason": null
+    },
+    {
+      "index": 2,
+      "spec": ".sdw/specs/00214-sdw-run-review-fix-dirty-baseline.md",
+      "slug": "00214-sdw-run-review-fix-dirty-baseline",
+      "status": "completed",
+      "skipReason": null,
+      "runId": "run-1798033331456-00214-sdw-run-review-fix-dirty",
+      "deliveryCommit": "c1601f54400932d0ee39b54eeacb77cfc045a445",
+      "branch": "feature/00214-sdw-run-review-fix-dirty-baseline",
+      "durationMs": 566241,
+      "startedAt": "2026-12-23T13:42:11.456Z",
+      "endedAt": "2026-12-23T14:09:28.700Z",
+      "error": null,
+      "modeDecision": {
+        "mode": "turbo",
+        "basis": "config-auto",
+        "forced": false,
+        "auto": true,
+        "acCount": 5,
+        "targetFileCount": 5,
+        "acLimit": 20,
+        "targetFileLimit": 12
+      },
+      "harnessDigest": "c15f96dcd5a3304b59f4d23b91d538ed17a1a3947f05a9f742727859d55bb9cd",
+      "harnessHead": "f4efa24be9de479129a3a8a90f4d28ca8be70844",
+      "harnessReload": {
+        "previousSlug": "00211-sdw-spec-import-dedupe-prefix-race",
+        "changedFiles": [
+          "skills/sdw-spec/SKILL.md",
+          "skills/sdw-spec/scripts/spec_creator.cjs"
+        ],
+        "atHead": "f4efa24be9de479129a3a8a90f4d28ca8be70844"
+      },
+      "pullRequest": {
+        "number": 354,
+        "url": "https://github.com/jpolvora/spec-driven-workflow/pull/354",
+        "head": "feature/00214-sdw-run-review-fix-dirty-baseline",
+        "base": "develop",
+        "reused": false,
+        "dryRun": false,
+        "state": "MERGED",
+        "merged": true,
+        "mergedAt": "2026-12-23T14:09:22Z"
+      },
+      "prNumber": 354,
+      "pullRequestNumber": 354,
+      "merge": {
+        "requested": true,
+        "attempted": true,
+        "ok": true,
+        "reason": null,
+        "settled": true,
+        "result": {
+          "merged": true,
+          "dryRun": false,
+          "prNumber": 354,
+          "method": "merge",
+          "auto": true
+        },
+        "status": "merged",
+        "durationMs": 7560,
+        "branchCleanup": {
+          "enabled": true,
+          "remoteDeleted": false,
+          "localDeleted": false,
+          "skippedReason": "branch sync did not succeed (status: blocked)"
+        }
+      },
+      "reviewConvergence": {
+        "enabled": true,
+        "converged": true,
+        "rounds": 2,
+        "resolvedThreads": 0,
+        "activeThreads": 0,
+        "pendingThreads": [],
+        "failingChecks": [],
+        "checksStart": {
+          "detected": true,
+          "waitedMs": 6351,
+          "polls": 2
+        },
+        "issuesFixed": [],
+        "preemptions": 0,
+        "supersededChecks": []
+      },
+      "branchingSync": {
+        "status": "blocked",
+        "reason": "working tree is dirty",
+        "integrationBranch": "develop",
+        "workBranch": "develop",
+        "at": "2026-12-23T14:09:26.949Z"
+      },
+      "prState": "MERGED",
+      "pullRequestState": "MERGED",
+      "observedPrState": "MERGED",
+      "merged": true,
+      "prMerged": true,
+      "retroFollowUp": {
+        "status": "skipped"
+      },
+      "workBranchSync": {
+        "status": "synced",
+        "workBranch": "develop",
+        "integrationBranch": "develop",
+        "sha": "f3e4a46417c3802917782677196b873481860758",
+        "target": "f3e4a46417c3802917782677196b873481860758"
+      },
+      "syncedWorkBranchTip": "f3e4a46417c3802917782677196b873481860758",
+      "issueClosure": {
+        "status": "skipped",
+        "issueId": null,
+        "provider": null,
+        "prNumber": 354,
+        "reason": "specification has no tracker-backed source issue"
+      },
+      "blockingReason": null
+    }
+  ]
+}
