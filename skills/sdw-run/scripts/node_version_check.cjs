@@ -36,7 +36,7 @@ function compareVersions(a, b) {
 }
 
 // Supports space-separated comparators such as ">=22.20.0" or
-// ">=22.20.0 <23" (a partial version like "23" compares as 23.0.0). No other
+// ">=22.20.0 <25" (a partial version like "23" compares as 23.0.0). No other
 // range syntax is needed.
 function satisfiesRange(version, range) {
   const actual = Array.isArray(version) ? version : parseVersion(version);

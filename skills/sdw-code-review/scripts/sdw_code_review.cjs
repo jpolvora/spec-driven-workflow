@@ -330,7 +330,7 @@ function fixPrescription(rule, filePath, enableTestingFeatures = false) {
     case 'sensitive_filename':
       return `1. Remove the sensitive file from the diff (git rm --cached) and add it to .gitignore. 2. Rotate any committed credentials. 3. Re-run review.`;
     case 'no_python_in_skills':
-      return `1. Rewrite the helper in Node.js 22 CommonJS (.cjs) with stdlib only. 2. Delete the .py file under skills/. 3. Re-run review.`;
+      return `1. Rewrite the helper in Node.js 22.20+ CommonJS (.cjs) with stdlib only. 2. Delete the .py file under skills/. 3. Re-run review.`;
     case 'unrequested_scope_expansion':
       return `1. Remove the unrequested or speculative code, or confirm scope via ask_question. 2. Keep the diff minimal. 3. Re-run review.`;
     case 'oversized_diff':
