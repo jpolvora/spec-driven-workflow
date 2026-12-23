@@ -134,6 +134,18 @@ test('AC3: legacy state without codeReview.rounds preserves findings and reviewI
   });
 });
 
+test('AC3: legacy findings using the file key retain their path', () => {
+  const state = baseState({
+    findings: [{ id: 'CR-001', severity: 'warning', file: 'skills/x.cjs', line: 3, status: 'open' }],
+    blockingCount: 1
+  }, { reviewIteration: 2 });
+
+  const signals = collect(state);
+  assert.equal(signals.reviewFindings.total, 1);
+  assert.equal(signals.reviewFindings.findings[0].path, 'skills/x.cjs');
+  assert.equal(signals.reviewFindings.findings[0].ref, '#steps.7.output.findings[0]');
+});
+
 test('AC5: malformed or missing round reports are skipped without throwing', () => {
   const state = baseState({
     findings: [{ id: 'LEGACY-IGNORED', severity: 'warning', path: 'skills/legacy.cjs', line: 1, status: 'open' }],

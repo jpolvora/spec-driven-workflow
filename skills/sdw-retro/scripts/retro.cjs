@@ -955,7 +955,7 @@ function collectSignals(state, inspection, leftoverRuns = [], transcripts = {}, 
     findings = rawFindings.map((finding, index) => ({
       id: finding && finding.id ? finding.id : null,
       severity: finding && finding.severity ? finding.severity : null,
-      path: finding && finding.path ? finding.path : null,
+      path: finding && (finding.path || finding.file) ? (finding.path || finding.file) : null,
       line: finding && finding.line !== undefined ? finding.line : null,
       status: finding && finding.status ? finding.status : null,
       ref: `#steps.7.output.findings[${index}]`
