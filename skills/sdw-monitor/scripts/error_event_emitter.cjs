@@ -34,7 +34,7 @@ function fallbackRedactSecrets(text) {
   let out = String(text || '');
   out = out.replace(/-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----/g, '[redacted]');
   out = out.replace(/\bBearer\s+[A-Za-z0-9._~+/=-]+/gi, 'Bearer [redacted]');
-  out = out.replace(/\bAuthorization\s*:\s*[^\s,;"]+/gi, 'Authorization: [redacted]');
+  out = out.replace(/\bAuthorization\s*:\s*(?:Basic\s+)?[^\s,;"]+/gi, 'Authorization: [redacted]');
   out = out.replace(
     /\b([A-Za-z0-9_.-]*(?:token|secret|password|passwd|api[_-]?key|private[_-]?key|access[_-]?key|credential)[A-Za-z0-9_.-]*)\s*([:=])\s*(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s,;]+)/gi,
     '$1$2[redacted]',

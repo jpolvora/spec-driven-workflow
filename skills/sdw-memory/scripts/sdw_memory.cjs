@@ -909,8 +909,9 @@ function redactHistorySecretsInternal(text, depth) {
   let out = String(text || '');
   out = redactJsonStringTokens(out, depth);
   out = out.replace(new RegExp(String.raw`("${HISTORY_SENSITIVE_KEY}"\s*:\s*")(?:\\.|[^"\\])*(")`, 'gi'), '$1[redacted]$2');
+  out = out.replace(/-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----/g, '[redacted]');
   out = out.replace(/\bBearer\s+[A-Za-z0-9._~+/=-]+/gi, 'Bearer [redacted]');
-  out = out.replace(new RegExp(String.raw`\bAuthorization${HISTORY_SEPARATOR}(?![\["'{])(?!\s*[:=>](?:\s*[:=>])*(?=[\s\"'\[\{]|$))[^\s,;"]+`, 'gi'), 'Authorization: [redacted]');
+  out = out.replace(new RegExp(String.raw`\bAuthorization${HISTORY_SEPARATOR}(?![\["'{])(?!\s*[:=>](?:\s*[:=>])*(?=[\s\"'\[\{]|$))(?:Basic\s+)?[^\s,;"]+`, 'gi'), 'Authorization: [redacted]');
   out = redactQuotedHistoryAssignments(out);
   out = redactCompositeHistoryAssignments(out);
   out = out.replace(new RegExp(String.raw`${HISTORY_KEY_PREFIX}(?!\\*["']?\[redacted\])(?!\s*[:=>](?:\s*[:=>])*(?=[\s\"'\[\{]|$))(?:\\*["'])?[^\s,;"'\]]+`, 'gi'), '$1[redacted]');
