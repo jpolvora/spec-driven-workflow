@@ -30,7 +30,7 @@ try {
   memoryRedactor = null;
 }
 
-const FALLBACK_KEY_ASSIGN_RE = /\b([A-Za-z0-9_.-]*(?:token|secret|password|passwd|pwd|api[_-]?key|private[_-]?key|access[_-]?key|credential)[A-Za-z0-9_.-]*)(\\*["']?)\s*([:=])\s*/gi;
+const FALLBACK_KEY_ASSIGN_RE = /\b([A-Za-z0-9_.-]*(?:token|secret|password|passwd|pwd|api[_-]?key|private[_-]?key|access[_-]?key|credential|authorization)[A-Za-z0-9_.-]*)(\\*["']?)(?:\s*[:=]){1,3}\s*>*\s*/gi;
 
 function findEscapedQuotedValueEnd(text, valueStart, slashCount, quoteChar) {
   let i = valueStart + slashCount + 1;
@@ -52,6 +52,49 @@ function findEscapedQuotedValueEnd(text, valueStart, slashCount, quoteChar) {
   return -1;
 }
 
+function findLineEnd(text, from) {
+  let end = text.length;
+  const lf = text.indexOf('\n', from);
+  const cr = text.indexOf('\r', from);
+  if (lf !== -1 && lf < end) end = lf;
+  if (cr !== -1 && cr < end) end = cr;
+  return end;
+}
+
+function findBalancedCompositeEnd(text, start) {
+  let depth = 0;
+  let i = start;
+  while (i < text.length) {
+    const ch = text[i];
+    if (ch === '\\') {
+      const openEsc = text.slice(i).match(/^(\\*)(["'])/);
+      if (openEsc) {
+        const end = findEscapedQuotedValueEnd(text, i, openEsc[1].length, openEsc[2]);
+        if (end === -1) return -1;
+        i = end;
+        continue;
+      }
+      i += 1;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      const end = findEscapedQuotedValueEnd(text, i, 0, ch);
+      if (end === -1) return -1;
+      i = end;
+      continue;
+    }
+    if (ch === '{' || ch === '[') {
+      depth += 1;
+    } else if (ch === '}' || ch === ']') {
+      depth -= 1;
+      if (depth === 0) return i + 1;
+      if (depth < 0) return -1;
+    }
+    i += 1;
+  }
+  return -1;
+}
+
 function redactFallbackKeyValueAssignments(text) {
   let out = '';
   let cursor = 0;
@@ -59,15 +102,18 @@ function redactFallbackKeyValueAssignments(text) {
   let match;
   while ((match = FALLBACK_KEY_ASSIGN_RE.exec(text)) !== null) {
     const valueStart = FALLBACK_KEY_ASSIGN_RE.lastIndex;
-    const openMatch = text.slice(valueStart).match(/^(\\*)(["'])/);
+    const keyQuoteMatch = (match[2] || '').match(/(\\*)(["'])$/);
+    const qPrefix = keyQuoteMatch ? `${keyQuoteMatch[1]}${keyQuoteMatch[2]}` : '';
+    const rest = text.slice(valueStart);
+    const openMatch = rest.match(/^(\\*)(["'])/);
     if (openMatch) {
       const slashPrefix = openMatch[1];
       const quoteChar = openMatch[2];
       const closeSlashCount = slashPrefix.length;
       const valueEnd = findEscapedQuotedValueEnd(text, valueStart, closeSlashCount, quoteChar);
+      out += text.slice(cursor, valueStart);
       if (valueEnd !== -1) {
         const inner = text.slice(valueStart + closeSlashCount + 1, valueEnd - 1 - closeSlashCount);
-        out += text.slice(cursor, valueStart);
         if (inner === '[redacted]') {
           out += text.slice(valueStart, valueEnd);
         } else {
@@ -75,13 +121,35 @@ function redactFallbackKeyValueAssignments(text) {
         }
         cursor = valueEnd;
         FALLBACK_KEY_ASSIGN_RE.lastIndex = valueEnd;
-        continue;
+      } else {
+        const lineEnd = findLineEnd(text, valueStart);
+        out += `${slashPrefix}${quoteChar}[redacted]`;
+        cursor = lineEnd;
+        FALLBACK_KEY_ASSIGN_RE.lastIndex = lineEnd;
       }
+      continue;
     }
-    const rest = text.slice(valueStart);
-    if (/^\[redacted\](?:\\*["']|[\s,;}\]]|$)/.test(rest)) {
+    if (/^\[redacted\](?:\\*["']|[\s,;}]|$)/.test(rest)) {
       out += text.slice(cursor, valueStart);
       cursor = valueStart;
+      continue;
+    }
+    if (rest.startsWith('[') || rest.startsWith('{')) {
+      const compositeEnd = findBalancedCompositeEnd(text, valueStart);
+      out += text.slice(cursor, valueStart) + `${qPrefix}[redacted]${qPrefix}`;
+      if (compositeEnd !== -1) {
+        let valueEnd = compositeEnd;
+        if (!qPrefix) {
+          const tailMatch = text.slice(compositeEnd).match(/^(?:(?!\\+["'])[^\s,;}"'])+/);
+          if (tailMatch) valueEnd += tailMatch[0].length;
+        }
+        cursor = valueEnd;
+        FALLBACK_KEY_ASSIGN_RE.lastIndex = valueEnd;
+      } else {
+        const lineEnd = findLineEnd(text, valueStart);
+        cursor = lineEnd;
+        FALLBACK_KEY_ASSIGN_RE.lastIndex = lineEnd;
+      }
       continue;
     }
     const unquotedMatch = rest.match(/^(?:(?!\\+["'])[^\s,;}"'\]])+/);
@@ -99,11 +167,71 @@ function redactFallbackKeyValueAssignments(text) {
   return out;
 }
 
+function redactFallbackAuthHeaders(text) {
+  const re = /\bAuthorization\s*:\s*/gi;
+  let out = '';
+  let cursor = 0;
+  let match;
+  while ((match = re.exec(text)) !== null) {
+    const valueStart = re.lastIndex;
+    const rest = text.slice(valueStart);
+    if (/^\[redacted\](?:\\*["']|[\s,;}\]]|$)/.test(rest)) continue;
+    let valueEnd = -1;
+    const digestMatch = rest.match(/^Digest\s+/i);
+    if (digestMatch) {
+      let i = valueStart + digestMatch[0].length;
+      let inQuoted = false;
+      let paramSlashCount = -1;
+      while (i < text.length) {
+        const ch = text[i];
+        if (ch === '\r' || ch === '\n') break;
+        if (ch === '\\' || ch === '"') {
+          let slashStart = i;
+          while (i < text.length && text[i] === '\\') i += 1;
+          const slashCount = i - slashStart;
+          if (i < text.length && text[i] === '"') {
+            if (inQuoted) {
+              if (slashCount === paramSlashCount) {
+                inQuoted = false;
+                paramSlashCount = -1;
+              }
+              i += 1;
+              continue;
+            }
+            const prev = slashStart > valueStart ? text[slashStart - 1] : '';
+            if (prev === '=') {
+              inQuoted = true;
+              paramSlashCount = slashCount;
+              i += 1;
+              continue;
+            }
+            i = slashStart;
+            break;
+          }
+          continue;
+        }
+        i += 1;
+      }
+      valueEnd = i;
+    } else {
+      const simpleMatch = rest.match(/^(?:(?:Basic|Bearer)\s+)?(?:(?!\\+["'])[^\s,;}"'\]])+/i);
+      if (simpleMatch) valueEnd = valueStart + simpleMatch[0].length;
+    }
+    if (valueEnd > valueStart) {
+      out += text.slice(cursor, valueStart) + '[redacted]';
+      cursor = valueEnd;
+      re.lastIndex = valueEnd;
+    }
+  }
+  out += text.slice(cursor);
+  return out;
+}
+
 function fallbackRedactSecrets(text) {
   let out = String(text || '');
   out = out.replace(/-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z0-9 ]*PRIVATE KEY-----|$)/g, '[redacted]');
   out = out.replace(/\bBearer\s+(?!\[redacted\])[A-Za-z0-9._~+/=-]+/gi, 'Bearer [redacted]');
-  out = out.replace(/\bAuthorization\s*:\s*(?!\[redacted\])(?:Digest\s+[^\r\n]+|(?:(?:Basic|Bearer)\s+)?[^\s,;"]+)/gi, 'Authorization: [redacted]');
+  out = redactFallbackAuthHeaders(out);
   out = redactFallbackKeyValueAssignments(out);
   out = out.replace(/(\/\/[^:\s/@"'<>]+:)(?!\[redacted\]@)[^\s/"'<>]+@/gi, '$1[redacted]@');
   out = out.replace(/\bsk-[A-Za-z0-9_-]{4,}/g, '[redacted]');

@@ -1215,3 +1215,102 @@ test('CR-002 (R3): recordWarning deduplicates across state_manager and monitor d
   assert.equal(monitorRecords[0].severity, 'warning');
   assert.equal(monitorRecords[0].eventType, 'warning');
 });
+
+test('CR-001 (R4): fallbackRedactSecrets handles composite values, bracketed/[redacted]<suffix>, unclosed quotes, JSON Auth/Digest, and multi-char separators', () => {
+  const emitter = require(EMITTER_PATH);
+  const sdwMemory = require(path.resolve(__dirname, '../skills/sdw-memory/scripts/sdw_memory.cjs'));
+
+  const sec1 = ['val', 'One', 'R4'].join('_');
+  const sec2 = ['val', 'Two', 'R4'].join('_');
+  const sec3 = ['val', 'Three', 'R4'].join('_');
+
+  const jsonCases = [
+    // (1) Composite array/object values preserve valid JSON and redact nested values.
+    { input: JSON.stringify({ secret: { inner: sec1, nested: sec2 }, ok: true }), secrets: [sec1, sec2] },
+    { input: JSON.stringify({ password: [sec1, sec2], ok: true }), secrets: [sec1, sec2] },
+    { input: JSON.stringify({ apiKey: { items: [sec1, { token: sec2 }] }, ok: true }), secrets: [sec1, sec2] },
+    // (4) JSON-quoted Authorization headers and Digest headers inside JSON preserve trailing fields.
+    { input: JSON.stringify({ Authorization: ['Bearer', sec1].join(' '), ok: true }), secrets: [sec1] },
+    { input: JSON.stringify({ authorization: ['Basic', sec1].join(' '), ok: true }), secrets: [sec1] },
+    { input: JSON.stringify({ msg: ['Authorization: Digest username="u", response="', sec3, '"'].join(''), ok: true }), secrets: [sec3] },
+    { input: JSON.stringify({ Authorization: ['Digest username="u", response="', sec3, '"'].join(''), ok: true }), secrets: [sec3] },
+    { input: JSON.stringify({ msg: ['Authorization: Digest username="a\\"b", response="', sec3, '"'].join(''), ok: true }), secrets: [sec3] },
+  ];
+
+  for (const tc of jsonCases) {
+    const once = emitter.fallbackRedactSecrets(tc.input);
+    const twice = emitter.fallbackRedactSecrets(once);
+    assert.equal(twice, once, `non-idempotent JSON case: ${once} -> ${twice}`);
+    assert.equal(once.includes('[redacted]]'), false, `double bracket in JSON case: ${once}`);
+    for (const secret of tc.secrets) {
+      assert.equal(once.includes(secret), false, `fallback leaked ${secret} in: ${once}`);
+      assert.equal(sdwMemory.redactHistorySecrets(tc.input).includes(secret), false, `primary leaked ${secret}`);
+    }
+    const parsed = JSON.parse(once);
+    assert.equal(parsed.ok, true, `trailing JSON field lost in: ${once}`);
+  }
+
+  // Depth 0..3 escaped JSON with composite, Authorization, and Digest inside JSON.
+  for (let depth = 0; depth <= 3; depth += 1) {
+    let payload = JSON.stringify({
+      secret: { nested: sec1 },
+      password: [sec2],
+      Authorization: ['Bearer', sec1].join(' '),
+      msg: ['Authorization: Digest username="u", response="', sec3, '"'].join(''),
+      ok: true,
+    });
+    for (let i = 0; i < depth; i += 1) payload = JSON.stringify(payload);
+    const once = emitter.fallbackRedactSecrets(payload);
+    const twice = emitter.fallbackRedactSecrets(once);
+    assert.equal(twice, once, `non-idempotent depth-${depth}: ${once} -> ${twice}`);
+    assert.equal(once.includes('[redacted]]'), false, `double bracket depth-${depth}: ${once}`);
+    for (const secret of [sec1, sec2, sec3]) {
+      assert.equal(once.includes(secret), false, `fallback leaked ${secret} at depth-${depth}`);
+      assert.equal(sdwMemory.redactHistorySecrets(payload).includes(secret), false, `primary leaked ${secret} at depth-${depth}`);
+    }
+    let decoded = once;
+    for (let i = 0; i <= depth; i += 1) decoded = JSON.parse(decoded);
+    assert.equal(decoded.ok, true, `lost ok flag at depth-${depth}`);
+  }
+
+  // (1) Bare/unbalanced composites, (2) bracketed/[redacted]<suffix>, (3) unclosed quotes, (5) multi-char separators.
+  const textCases = [
+    { input: `secret=${JSON.stringify({ a: sec1 })} ok`, secrets: [sec1], keep: ['ok'] },
+    { input: `password=[${JSON.stringify(sec1)}, ${JSON.stringify(sec2)}] ok`, secrets: [sec1, sec2], keep: ['ok'] },
+    { input: `secret={"a":"${sec1}\nnext=keep`, secrets: [sec1], keep: ['next=keep'] },
+    { input: `token=[${sec1}]`, secrets: [sec1] },
+    { input: `token=[${sec1}]${sec2}`, secrets: [sec1, sec2] },
+    { input: `token=[redacted]${sec1}`, secrets: [sec1] },
+    { input: 'token=[redacted]]', secrets: [] },
+    { input: `token=[redacted]]${sec1}`, secrets: [sec1] },
+    { input: `token="${sec1} trailing words`, secrets: [sec1, 'trailing words'] },
+    { input: `password='${sec1}\nnext=keep`, secrets: [sec1], keep: ['next=keep'] },
+    { input: `apiKey=\\"${sec1}`, secrets: [sec1] },
+    { input: `token::${sec1}`, secrets: [sec1] },
+    { input: `secret=>${sec1}`, secrets: [sec1] },
+    { input: `password:=${sec1}`, secrets: [sec1] },
+    { input: `pwd==${sec1}`, secrets: [sec1] },
+    { input: `apiKey :: ${sec1}`, secrets: [sec1] },
+    { input: `token => "${sec1}"`, secrets: [sec1] },
+    { input: 'token=[redacted], other=ok', secrets: [], expect: 'token=[redacted], other=ok' },
+    { input: '{token:[redacted]}', secrets: [], expect: '{token:[redacted]}' },
+  ];
+
+  for (const tc of textCases) {
+    const once = emitter.fallbackRedactSecrets(tc.input);
+    const twice = emitter.fallbackRedactSecrets(once);
+    assert.equal(twice, once, `non-idempotent text case: ${tc.input} -> ${once} -> ${twice}`);
+    assert.equal(once.includes('[redacted]]'), false, `double bracket in text case: ${once}`);
+    for (const secret of tc.secrets) {
+      assert.equal(once.includes(secret), false, `fallback leaked ${secret} in: ${once}`);
+    }
+    if (tc.keep) {
+      for (const k of tc.keep) {
+        assert.equal(once.includes(k), true, `lost expected text ${k} in: ${once}`);
+      }
+    }
+    if (tc.expect !== undefined) {
+      assert.equal(once, tc.expect);
+    }
+  }
+});
