@@ -2265,6 +2265,188 @@ test('00207 AC3: back-to-top control is fixed bottom-right and rounded without c
   );
 });
 
+// 00207 AC3 horizontal clearance: the fixed bottom-right control occupies
+// `right` + `width` of viewport space. `.constitution-layout` must reserve
+// a right gutter at least that wide plus a visible clearance on desktop and
+// mobile (the max-width:768px block must not shrink it). Parses rem/px and
+// calc() lengths instead of matching a hardcoded string.
+function splitTopLevel00207(value) {
+  const parts = [];
+  let current = '';
+  let depth = 0;
+  for (const ch of value.trim()) {
+    if (ch === '(') depth++;
+    else if (ch === ')') depth = Math.max(0, depth - 1);
+    if (/\s/.test(ch) && depth === 0) {
+      if (current) { parts.push(current); current = ''; }
+    } else {
+      current += ch;
+    }
+  }
+  if (current) parts.push(current);
+  return parts;
+}
+
+function lengthPx00207(raw) {
+  if (typeof raw !== 'string') return null;
+  let value = raw.trim().toLowerCase().replace(/\s*!important$/, '');
+  if (!value) return null;
+  if (/^calc\(/.test(value) && value.endsWith(')')) value = value.slice(5, -1).trim();
+  value = value.replace(/(\d*\.?\d+)(px|rem|em)\b/g, (m, n, unit) => String(unit === 'px' ? Number(n) : Number(n) * 16));
+  if (!/^[\d\s.+-]+$/.test(value)) return null;
+  const tokens = value.match(/[+-]|\d*\.?\d+/g) || [];
+  let total = 0;
+  let sign = 1;
+  let matched = false;
+  for (const token of tokens) {
+    if (token === '+') sign = 1;
+    else if (token === '-') sign = -1;
+    else {
+      const n = Number(token);
+      if (!Number.isFinite(n)) return null;
+      total += sign * n;
+      sign = 1;
+      matched = true;
+    }
+  }
+  return matched ? total : null;
+}
+
+function rightPaddingFromRuleBody00207(body) {
+  let right = null;
+  for (const part of body.split(';')) {
+    const colon = part.indexOf(':');
+    if (colon === -1) continue;
+    const key = part.slice(0, colon).trim().toLowerCase();
+    const value = part.slice(colon + 1).trim().toLowerCase().replace(/\s*!important$/, '');
+    if (key === 'padding-right') right = value;
+    else if (key === 'padding') {
+      const parts = splitTopLevel00207(value);
+      if (parts.length === 1) right = parts[0];
+      else if (parts.length >= 2) right = parts[1];
+    }
+  }
+  return right;
+}
+
+function isLayoutSelector00207(selector) {
+  return selector.split(',').map((s) => s.trim().toLowerCase()).includes('.constitution-layout');
+}
+
+function mediaBlocks00207(cssText) {
+  const blocks = [];
+  const re = /@media\b/g;
+  let match;
+  while ((match = re.exec(cssText)) !== null) {
+    const openAt = cssText.indexOf('{', match.index);
+    if (openAt === -1) break;
+    let depth = 0;
+    let endAt = openAt;
+    for (; endAt < cssText.length; endAt++) {
+      if (cssText[endAt] === '{') depth++;
+      else if (cssText[endAt] === '}' && --depth === 0) break;
+    }
+    if (depth !== 0) break;
+    blocks.push({
+      condition: cssText.slice(match.index + 6, openAt).trim(),
+      body: cssText.slice(openAt + 1, endAt)
+    });
+    re.lastIndex = endAt + 1;
+  }
+  return blocks;
+}
+
+function isNarrowMedia00207(condition) {
+  const match = condition.match(/max-width\s*:\s*(\d+(?:\.\d+)?)px/i);
+  return Boolean(match) && Number(match[1]) <= 768;
+}
+
+function assertHorizontalClearance00207(page, globalCss, label) {
+  const inlineCss = inlineStyle00207(page);
+  const cascade = globalCss ? [globalCss, inlineCss] : [inlineCss];
+  const cascadeCss = cascade.join('\n');
+  const controls = findBackToTopControls00207(page);
+  assert.equal(controls.length, 1, `${label}: page must contain exactly one back-to-top control for clearance calculation`);
+  const [control] = controls;
+  const classTokens = (control.attr('class') ?? '').split(/\s+/).filter(Boolean);
+  const controlId = control.attr('id');
+  const controlStyle = mergedDeclarations00207(cssRules00207(cascadeCss), (selector) => {
+    const s = selector.toLowerCase();
+    return (controlId && s.includes(`#${controlId.toLowerCase()}`))
+      || classTokens.some((cls) => s.includes(`.${cls.toLowerCase()}`))
+      || /(?:back|go)-to-top|to-top/.test(s);
+  });
+  const rightPx = lengthPx00207(controlStyle.right);
+  const widthPx = lengthPx00207(controlStyle.width);
+  assert.ok(rightPx !== null, `${label}: back-to-top control right offset must resolve to px, got ${JSON.stringify(controlStyle.right ?? null)}`);
+  assert.ok(widthPx !== null, `${label}: back-to-top control width must resolve to px, got ${JSON.stringify(controlStyle.width ?? null)}`);
+  const clearancePx = 16; // at least 1rem of visible clearance between content and control
+  const requiredPx = rightPx + widthPx + clearancePx;
+
+  // Base (desktop) effective right padding of .constitution-layout across the cascade.
+  let baseRightValue = null;
+  for (const cssText of cascade) {
+    for (const rule of cssRules00207(cssText)) {
+      if (!isLayoutSelector00207(rule.selector)) continue;
+      const right = rightPaddingFromRuleBody00207(rule.body);
+      if (right !== null) baseRightValue = right;
+    }
+  }
+  const baseRightPx = lengthPx00207(baseRightValue);
+  assert.ok(
+    baseRightPx !== null,
+    `${label}: .constitution-layout must declare a resolvable right padding gutter for the fixed control, got ${JSON.stringify(baseRightValue)}`
+  );
+  assert.ok(
+    baseRightPx >= requiredPx,
+    `${label}: .constitution-layout right padding ${baseRightPx}px must cover fixed control right ${rightPx}px + width ${widthPx}px + clearance ${clearancePx}px (required ${requiredPx}px)`
+  );
+
+  // Mobile: apply narrow max-width media overrides on top of the base gutter.
+  let mobileRightValue = baseRightValue;
+  for (const cssText of cascade) {
+    for (const block of mediaBlocks00207(cssText)) {
+      if (!isNarrowMedia00207(block.condition)) continue;
+      for (const rule of cssRules00207(block.body)) {
+        if (!isLayoutSelector00207(rule.selector)) continue;
+        const right = rightPaddingFromRuleBody00207(rule.body);
+        if (right !== null) mobileRightValue = right;
+      }
+    }
+  }
+  const mobileRightPx = lengthPx00207(mobileRightValue);
+  assert.ok(
+    mobileRightPx !== null,
+    `${label}: mobile .constitution-layout right padding must resolve to px, got ${JSON.stringify(mobileRightValue)}`
+  );
+  assert.ok(
+    mobileRightPx >= baseRightPx,
+    `${label}: the mobile max-width media block must not reduce .constitution-layout right padding below the desktop gutter (desktop ${baseRightPx}px, mobile ${mobileRightPx}px)`
+  );
+  assert.ok(
+    mobileRightPx >= requiredPx,
+    `${label}: mobile .constitution-layout right padding ${mobileRightPx}px must cover fixed control right ${rightPx}px + width ${widthPx}px + clearance ${clearancePx}px (required ${requiredPx}px)`
+  );
+}
+
+test('00207 AC3: reserved right gutter keeps the fixed control clear of layout content on desktop and mobile', (t) => {
+  const globalCss = readRequired(cssPath, 'docs/assets/css/style.css (00207 AC3 gutter)');
+  assertHorizontalClearance00207(
+    readRequired(constitutionPagePath, 'docs/constitution.html (00207 AC3 gutter)'),
+    globalCss,
+    'committed docs/constitution.html'
+  );
+
+  const fixtureRoot = makeConstitutionFixture(t);
+  const proc = runGeneratorOn(fixtureRoot);
+  assert.equal(proc.status, 0, `generator must exit 0 on fixture: ${proc.stdout}${proc.stderr}`);
+  assertHorizontalClearance00207(
+    fs.readFileSync(path.join(fixtureRoot, 'docs', 'constitution.html'), 'utf8'),
+    globalCss,
+    'fixture docs/constitution.html'
+  );
+});
+
 // ---------------------------------------------------------------------------
 // 00207-task-2-test (AC4-AC6): go-to-top activation, visibility choice, and
 // preservation of 00114/00198 anchor, link, and freshness contracts.
