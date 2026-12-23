@@ -232,6 +232,35 @@ test('AC8: judge path falls back to current and logs role, requested model, and 
   assert.ok(/fallback/i.test(logs), `Judge fallback log must name the fallback source: ${logs}`);
 });
 
+test('00221 AC4: judge fallback provenance is recorded on resolveJudgeConfig and buildJudgeEnvelope', () => {
+  const requested = 'unavailable-judge-model-xyz';
+  const config = { llmConfig: { judge: requested } };
+
+  const { result: fbConfig } = captureConsole(() => scoreEvaluator.resolveJudgeConfig({
+    ...config, scoring: {}, availableModels: ['some-other-model']
+  }));
+  assert.equal(fbConfig.requestedModel, requested);
+  assert.equal(fbConfig.model, 'current');
+  assert.equal(fbConfig.fallback, true);
+
+  const { result: fbEnvelope } = captureConsole(() => scoreEvaluator.buildJudgeEnvelope({
+    slug: 'spec', runId: 'run-1', targetRoot: process.cwd(),
+    acs: [], diff: '', judge: fbConfig, config, skillsRoot: 'skills',
+    availableModels: ['some-other-model']
+  }));
+  assert.equal(fbEnvelope.requestedModel, requested);
+  assert.equal(fbEnvelope.model, 'current');
+  assert.equal(fbEnvelope.fallback, true);
+
+  const okConfig = scoreEvaluator.resolveJudgeConfig({
+    llmConfig: { judge: 'available-judge-model' },
+    scoring: {}, availableModels: ['available-judge-model']
+  });
+  assert.equal(okConfig.requestedModel, 'available-judge-model');
+  assert.equal(okConfig.model, 'available-judge-model');
+  assert.equal(okConfig.fallback, false);
+});
+
 test('AC8: reviewer path falls back to current and logs role, requested model, and source without failing', () => {
   const requested = 'unavailable-reviewer-model-xyz';
   const config = { llmConfig: { reviewer: requested } };

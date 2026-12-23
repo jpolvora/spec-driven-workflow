@@ -1,0 +1,366 @@
+'use strict';
+
+// Spec 00221: activeProfile models validated against the executing harness,
+// sdw-run pre-dispatch refusal, and judge fallback provenance.
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+const { spawnSync } = require('child_process');
+
+const llmConfig = require('../skills/sdw-config/scripts/llm_config.cjs');
+const scoreEvaluator = require('../skills/sdw-run/scripts/score_evaluator.cjs');
+const sdwRun = require('../skills/sdw-run/scripts/sdw_run.cjs');
+
+const REPO_ROOT = path.resolve(__dirname, '..');
+const SDW_CONFIG_SCRIPT = path.join(REPO_ROOT, 'skills', 'sdw-config', 'scripts', 'sdw_config.cjs');
+const SCHEMA_PATH = path.join(REPO_ROOT, '.sdw', 'config.schema.json');
+
+function builtinProfiles() {
+  return JSON.parse(JSON.stringify(llmConfig.BUILTIN_PROFILES));
+}
+
+function allBuiltinModels() {
+  const models = new Set();
+  for (const profile of Object.values(BUILTIN_PROFILES_COPY)) {
+    for (const value of Object.values(profile)) {
+      const model = typeof value === 'string' ? value : value && value.model;
+      if (model && model !== 'current') models.add(model);
+    }
+  }
+  return [...models];
+}
+
+const BUILTIN_PROFILES_COPY = builtinProfiles();
+const ALL_MODELS = allBuiltinModels();
+
+function configWith(activeProfile, overrides = {}) {
+  return {
+    specsDir: '{projectRoot}/.sdw/specs',
+    activeProfile,
+    profiles: builtinProfiles(),
+    availableModels: ALL_MODELS,
+    scmProvider: 'none',
+    harness: { adapter: 'auto' },
+    ...overrides
+  };
+}
+
+function captureConsole(fn) {
+  const lines = [];
+  const orig = { log: console.log, warn: console.warn, error: console.error };
+  const sink = (...args) => lines.push(args.map(String).join(' '));
+  console.log = sink;
+  console.warn = sink;
+  console.error = sink;
+  try {
+    return { result: fn(), output: lines.join('\n') };
+  } finally {
+    console.log = orig.log;
+    console.warn = orig.warn;
+    console.error = orig.error;
+  }
+}
+
+// ---------------------------------------------------------- AC1 helper ---
+
+test('AC1: opencode profile models mismatch under antigravity harness naming profile, role, model, harness', () => {
+  const mismatches = llmConfig.validateProfileHarnessCompatibility(
+    configWith('opencode-cheaper'), 'antigravity');
+  assert.ok(mismatches.length > 0, 'opencode-cheaper under antigravity must mismatch');
+  const judge = mismatches.find((m) => m.role === 'judge');
+  assert.ok(judge, 'judge role must be reported');
+  assert.equal(judge.profile, 'opencode-cheaper');
+  assert.equal(judge.model, 'opencode-go/subq-savant-1.4-free');
+  assert.equal(judge.harness, 'antigravity');
+  for (const token of ['opencode-cheaper', 'judge', judge.model, 'antigravity']) {
+    assert.ok(judge.message.includes(token), `message must name "${token}": ${judge.message}`);
+  }
+});
+
+test('AC1: antigravity profile gemini models mismatch under opencode harness', () => {
+  const mismatches = llmConfig.validateProfileHarnessCompatibility(
+    configWith('antigravity'), 'opencode');
+  assert.ok(mismatches.length > 0, 'antigravity under opencode must mismatch');
+  assert.ok(mismatches.every((m) => m.profile === 'antigravity' && m.harness === 'opencode'));
+  assert.ok(mismatches.some((m) => m.model.startsWith('gemini-')));
+});
+
+// ---------------------------------------------------------- AC3 skips ----
+
+test('AC3: matching harness, generic/undetected harness, and current models do not mismatch', () => {
+  assert.deepEqual(
+    llmConfig.validateProfileHarnessCompatibility(configWith('opencode-cheaper'), 'opencode'), []);
+  assert.deepEqual(
+    llmConfig.validateProfileHarnessCompatibility(configWith('antigravity'), 'antigravity'), []);
+  assert.deepEqual(
+    llmConfig.validateProfileHarnessCompatibility(configWith('opencode-cheaper'), 'generic'), []);
+  assert.deepEqual(
+    llmConfig.validateProfileHarnessCompatibility(configWith('opencode-cheaper'), null), []);
+  assert.deepEqual(
+    llmConfig.validateProfileHarnessCompatibility(configWith('opencode-cheaper'), ''), []);
+  assert.deepEqual(
+    llmConfig.validateProfileHarnessCompatibility(configWith('default'), 'antigravity'), [],
+    'all-current default profile must never block');
+  assert.deepEqual(
+    llmConfig.validateProfileHarnessCompatibility(
+      configWith('default', { llmConfig: { test: 'opencode-go/gpt-5.2' } }), 'antigravity'), [],
+    'default profile is not harness-specific and must never be guessed at');
+});
+
+test('AC3: explicit compatible llmConfig override passes for its role; incompatible override still fails', () => {
+  const cfg = configWith('opencode-cheaper', {
+    llmConfig: { judge: { model: 'gemini-helium-high', effort: 'high' } }
+  });
+  assert.deepEqual(
+    llmConfig.validateProfileHarnessCompatibility(cfg, 'antigravity', { roles: ['judge'] }), [],
+    'gemini judge override under antigravity must pass for the judge role');
+  assert.ok(
+    llmConfig.validateProfileHarnessCompatibility(cfg, 'antigravity').some((m) => m.role === 'implement'),
+    'other roles without overrides still mismatch');
+
+  const bad = configWith('opencode-cheaper', {
+    llmConfig: { judge: { model: 'opencode-go/beam-contributor', effort: 'high' } }
+  });
+  const badMismatches = llmConfig.validateProfileHarnessCompatibility(bad, 'antigravity', { roles: ['judge'] });
+  assert.equal(badMismatches.length, 1, 'opencode-go override under antigravity must still fail');
+  assert.equal(badMismatches[0].role, 'judge');
+});
+
+// ---------------------------------------------------------- AC5 read-only -
+
+test('AC5: compatibility validation is read-only and preserves profiles and overrides', () => {
+  const cfg = configWith('opencode-cheaper', {
+    llmConfig: { judge: { model: 'gemini-helium-high', effort: 'high' } }
+  });
+  const before = JSON.stringify(cfg);
+  llmConfig.validateProfileHarnessCompatibility(cfg, 'antigravity');
+  llmConfig.validateProfileHarnessCompatibility(cfg, 'opencode');
+  assert.equal(JSON.stringify(cfg), before, 'validation must not mutate config');
+  assert.deepEqual(Object.keys(cfg.profiles).sort(),
+    ['antigravity', 'default', 'opencode-cheaper', 'opencode-max']);
+});
+
+// ---------------------------------------------------------- AC1 check ----
+
+function makeCheckableProject() {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-221-check-'));
+  const sdwDir = path.join(tmpDir, '.sdw');
+  fs.mkdirSync(path.join(sdwDir, 'specs'), { recursive: true });
+  fs.copyFileSync(SCHEMA_PATH, path.join(sdwDir, 'config.schema.json'));
+  fs.writeFileSync(path.join(sdwDir, 'directory-structure.md'), '# Directory Structure\n', 'utf8');
+  return tmpDir;
+}
+
+function writeConfig(tmpDir, config) {
+  const configPath = path.join(tmpDir, '.sdw', 'config.json');
+  fs.writeFileSync(configPath, JSON.stringify(config, null, 2) + '\n', 'utf8');
+  return configPath;
+}
+
+function cleanEnv(tmpDir, markers = {}) {
+  return {
+    PATH: process.env.PATH || '',
+    HOME: tmpDir,
+    USERPROFILE: tmpDir,
+    ...markers
+  };
+}
+
+function runConfigCheck(tmpDir, env) {
+  const spawnEnv = { ...env };
+  delete spawnEnv.NODE_TEST_CONTEXT;
+  const res = spawnSync(
+    process.execPath,
+    [SDW_CONFIG_SCRIPT, 'check', '--json', '--skills-root', path.join(REPO_ROOT, 'skills')],
+    { cwd: tmpDir, encoding: 'utf8', env: spawnEnv }
+  );
+  let data = null;
+  try { data = JSON.parse(res.stdout); } catch (_) { data = null; }
+  return { res, data };
+}
+
+test('AC1/AC5: sdw-config check fails naming the mismatch under antigravity env, leaves config bytes unchanged, and passes for the matching profile', () => {
+  const tmpDir = makeCheckableProject();
+  try {
+    const configPath = writeConfig(tmpDir, configWith('opencode-cheaper'));
+    const before = fs.readFileSync(configPath, 'utf8');
+
+    const agy = runConfigCheck(tmpDir, cleanEnv(tmpDir, { ANTIGRAVITY_CONVERSATION_ID: 'ses-agy' }));
+    assert.ok(agy.data, `check --json must emit JSON, got: ${agy.res.stdout}${agy.res.stderr}`);
+    assert.equal(agy.res.status, 1, 'check must fail under antigravity with opencode profile');
+    assert.equal(agy.data.valid, false);
+    const harnessCheck = (agy.data.checks || []).find((c) => c.name === 'llm_profile_harness');
+    assert.ok(harnessCheck, 'check output must include llm_profile_harness');
+    assert.equal(harnessCheck.passed, false);
+    assert.equal(harnessCheck.status, 'fail');
+    const joined = (agy.data.errors || []).join('\n');
+    for (const token of ['opencode-cheaper', 'judge', 'opencode-go/subq-savant-1.4-free', 'antigravity']) {
+      assert.ok(joined.includes(token), `error output must name "${token}": ${joined}`);
+    }
+    assert.equal(fs.readFileSync(configPath, 'utf8'), before,
+      'check must leave .sdw/config.json byte-identical (read-only)');
+
+    // AC5: switching activeProfile to the matching harness profile passes.
+    writeConfig(tmpDir, configWith('antigravity'));
+    const matching = runConfigCheck(tmpDir, cleanEnv(tmpDir, { ANTIGRAVITY_CONVERSATION_ID: 'ses-agy' }));
+    assert.ok(matching.data, `check --json must emit JSON, got: ${matching.res.stdout}${matching.res.stderr}`);
+    const matchingCheck = (matching.data.checks || []).find((c) => c.name === 'llm_profile_harness');
+    assert.equal(matchingCheck.passed, true, `matching profile must pass: ${JSON.stringify(matchingCheck)}`);
+    assert.equal(matching.res.status, 0, `check must pass for matching profile: ${(matching.data.errors || []).join('; ')}`);
+
+    // AC3: generic env (no markers) skips the harness check.
+    writeConfig(tmpDir, configWith('opencode-cheaper'));
+    const generic = runConfigCheck(tmpDir, cleanEnv(tmpDir));
+    assert.ok(generic.data, `check --json must emit JSON, got: ${generic.res.stdout}${generic.res.stderr}`);
+    const genericCheck = (generic.data.checks || []).find((c) => c.name === 'llm_profile_harness');
+    assert.equal(genericCheck.passed, true);
+    assert.equal(genericCheck.status, 'skipped');
+    assert.equal(generic.res.status, 0, `generic harness must not block: ${(generic.data.errors || []).join('; ')}`);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+// ---------------------------------------------------------- AC2 run ------
+
+function listFilesRecursive(dir) {
+  const out = [];
+  if (!fs.existsSync(dir)) return out;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...listFilesRecursive(full));
+    else out.push(full);
+  }
+  return out;
+}
+
+test('AC2: sdw-run cmdRun exits non-zero before run state or prompt writes on harness mismatch', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-221-run-'));
+  try {
+    const slug = 'profile-harness-fixture';
+    const specsDir = path.join(tmpDir, '.sdw', 'specs');
+    fs.mkdirSync(specsDir, { recursive: true });
+    fs.writeFileSync(path.join(specsDir, `${slug}.md`), [
+      '---',
+      `slug: ${slug}`,
+      'title: profile harness fixture',
+      '---',
+      `# ${slug}`,
+      '',
+      'Fixture specification.',
+      '',
+      '## Acceptance Criteria',
+      '',
+      '- AC1: The system shall refuse mismatched dispatches.',
+      ''
+    ].join('\n'), 'utf8');
+    const configPath = writeConfig(tmpDir, configWith('opencode-cheaper'));
+    const before = fs.readFileSync(configPath, 'utf8');
+
+    const env = cleanEnv(tmpDir, { ANTIGRAVITY_CONVERSATION_ID: 'ses-agy' });
+    const { result, output } = captureConsole(() => sdwRun.cmdRun({
+      root: tmpDir,
+      specPath: `.sdw/specs/${slug}.md`,
+      runId: 'run-221-mismatch',
+      env
+    }));
+
+    assert.equal(result, 1, `cmdRun must exit non-zero on mismatch, output: ${output}`);
+    for (const token of ['opencode-cheaper', 'judge', 'opencode-go/subq-savant-1.4-free', 'antigravity']) {
+      assert.ok(output.includes(token), `refusal output must name "${token}": ${output}`);
+    }
+    const written = listFilesRecursive(path.join(tmpDir, '.sdw', 'state'));
+    assert.deepEqual(
+      written.filter((f) => f.endsWith('.state.json') || f.endsWith('.prompt.md')), [],
+      `no run state or prompt artifact may be written before refusal, found: ${written.join(', ')}`);
+    assert.equal(fs.readFileSync(configPath, 'utf8'), before, 'config must be unchanged');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('AC2/AC3: sdw-run profileHarnessMismatches honors configured harness.adapter and explicit compatible overrides', () => {
+  const env = { ANTIGRAVITY_CONVERSATION_ID: 'ses-agy' };
+  const mismatched = sdwRun.profileHarnessMismatches(
+    configWith('opencode-cheaper'), { env });
+  assert.ok(mismatched.length > 0, 'env-detected antigravity must mismatch opencode profile');
+
+  const configured = configWith('opencode-cheaper', { harness: { adapter: 'antigravity' } });
+  assert.ok(
+    sdwRun.profileHarnessMismatches(configured, { env: {} }).length > 0,
+    'configured harness.adapter antigravity must mismatch even with empty env');
+
+  const overridden = configWith('opencode-cheaper', {
+    llmConfig: { judge: { model: 'gemini-helium-high', effort: 'high' } }
+  });
+  assert.deepEqual(
+    sdwRun.profileHarnessMismatches(overridden, { env, roles: ['judge'] }), [],
+    'explicit compatible judge override must not block the judge dispatch');
+
+  assert.deepEqual(
+    sdwRun.profileHarnessMismatches(configWith('opencode-cheaper'), { env: {} }), [],
+    'undetected harness must not block');
+});
+
+// ---------------------------------------------------------- AC4 judge ----
+
+test('AC4: unavailable judge model records requestedModel, actual model, and fallback true in judge config, envelope, and verdict output', () => {
+  const requested = 'opencode-go/subq-savant-1.4-free';
+  const { result: judgeConfig } = captureConsole(() => scoreEvaluator.resolveJudgeConfig({
+    llmConfig: { judge: { model: requested, effort: 'high' } },
+    scoring: {},
+    availableModels: ['some-other-model']
+  }));
+  assert.equal(judgeConfig.requestedModel, requested);
+  assert.equal(judgeConfig.model, 'current', 'actual fallback model must be recorded, not the unavailable requested model');
+  assert.equal(judgeConfig.fallback, true);
+
+  const { result: envelope } = captureConsole(() => scoreEvaluator.buildJudgeEnvelope({
+    slug: 'spec', runId: 'run-1', targetRoot: process.cwd(),
+    acs: [], diff: '',
+    judge: judgeConfig,
+    config: { llmConfig: { judge: { model: requested, effort: 'high' } } },
+    skillsRoot: 'skills',
+    availableModels: ['some-other-model']
+  }));
+  assert.equal(envelope.requestedModel, requested);
+  assert.equal(envelope.model, 'current');
+  assert.equal(envelope.fallback, true);
+
+  const report = scoreEvaluator.applyVerdict(
+    { score: 10, notes: 'ok', verdicts: [{ id: 'AC1', verdict: 'verified', evidence: 'done' }] },
+    {
+      acs: [{ id: 'AC1', text: 'shall record fallback' }],
+      minScore: 9,
+      judge: { ...judgeConfig, mode: 'subagent' }
+    });
+  assert.equal(report.judge.requestedModel, requested);
+  assert.equal(report.judge.model, 'current');
+  assert.equal(report.judge.fallback, true);
+});
+
+test('AC4: available judge model records fallback false', () => {
+  const judgeConfig = scoreEvaluator.resolveJudgeConfig({
+    llmConfig: { judge: { model: 'avail-model', effort: 'high' } },
+    scoring: {},
+    availableModels: ['avail-model']
+  });
+  assert.equal(judgeConfig.requestedModel, 'avail-model');
+  assert.equal(judgeConfig.model, 'avail-model');
+  assert.equal(judgeConfig.fallback, false);
+
+  const envelope = scoreEvaluator.buildJudgeEnvelope({
+    slug: 'spec', runId: 'run-1', targetRoot: process.cwd(),
+    acs: [], diff: '',
+    judge: judgeConfig,
+    config: {},
+    skillsRoot: 'skills',
+    availableModels: ['avail-model']
+  });
+  assert.equal(envelope.requestedModel, 'avail-model');
+  assert.equal(envelope.model, 'avail-model');
+  assert.equal(envelope.fallback, false);
+});

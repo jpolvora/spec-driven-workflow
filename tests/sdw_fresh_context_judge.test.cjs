@@ -666,4 +666,45 @@ test('AC14: cmdScoreSubmit rejects late verdict after timeout fail-closed with e
   }
 });
 
+test('00221 AC4: judge envelope and verdict report carry requestedModel/fallback provenance', () => {
+  const requested = 'opencode-go/subq-savant-1.4-free';
+  const judgeConfig = scoreEvaluator.resolveJudgeConfig({
+    llmConfig: { judge: { model: requested, effort: 'high' } },
+    scoring: {},
+    availableModels: ['some-other-model']
+  });
+  assert.equal(judgeConfig.requestedModel, requested);
+  assert.equal(judgeConfig.model, 'current');
+  assert.equal(judgeConfig.fallback, true);
+
+  const envelope = scoreEvaluator.buildJudgeEnvelope({
+    slug: 'spec', runId: 'run-221', targetRoot: process.cwd(),
+    acs: [], diff: '', judge: judgeConfig,
+    config: { llmConfig: { judge: { model: requested, effort: 'high' } } },
+    skillsRoot: 'skills', availableModels: ['some-other-model']
+  });
+  assert.equal(envelope.requestedModel, requested);
+  assert.equal(envelope.model, 'current');
+  assert.equal(envelope.fallback, true);
+
+  const report = scoreEvaluator.applyVerdict(
+    { score: 10, notes: 'ok', verdicts: [{ id: 'AC1', verdict: 'verified', evidence: 'done' }] },
+    {
+      acs: [{ id: 'AC1', text: 'shall record fallback provenance' }],
+      minScore: 9,
+      judge: { ...judgeConfig, mode: 'subagent' }
+    });
+  assert.equal(report.judge.requestedModel, requested);
+  assert.equal(report.judge.model, 'current');
+  assert.equal(report.judge.fallback, true);
+
+  const okConfig = scoreEvaluator.resolveJudgeConfig({
+    llmConfig: { judge: { model: 'avail-model', effort: 'high' } },
+    scoring: {}, availableModels: ['avail-model']
+  });
+  assert.equal(okConfig.fallback, false);
+  assert.equal(okConfig.requestedModel, 'avail-model');
+  assert.equal(okConfig.model, 'avail-model');
+});
+
 

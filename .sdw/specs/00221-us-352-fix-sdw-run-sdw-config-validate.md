@@ -7,10 +7,9 @@ sourceIssue: 352
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/352
 type: bugfix
-status: draft
+status: implemented
 specDate: 2026-12-23
 ---
-
 # fix(sdw-run,sdw-config): validate activeProfile models against executing harness and record model fallback
 
 Goal: A dispatch shall not silently request a model the executing harness cannot run, and any model fallback shall be recorded in run and judge attribution instead of reporting the unavailable configured model as the model that produced the result.
