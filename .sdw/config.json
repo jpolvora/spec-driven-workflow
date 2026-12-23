@@ -124,7 +124,7 @@
       },
       "judge": {
         "model": "opencode-go/deepseek-v4.1-flash",
-        "effort": "max"
+        "effort": "default"
       },
       "reviewer": {
         "model": "opencode-go/beam-contributor",
