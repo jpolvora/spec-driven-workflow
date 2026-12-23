@@ -1587,6 +1587,11 @@ function applyActiveScmAuthoringDefault(route, prompt, options, root) {
   }
 }
 
+function isMonitorSessionPrompt(lower) {
+  if (/^\s*[/@]sdw-(?!monitor\b)[a-z0-9_-]+/i.test(lower)) return false;
+  return /\b(?:monitor|watch|observe)\b[^.]{0,60}\b(?:sdw-run|sdw-batch)\b/i.test(lower);
+}
+
 /**
  * Evaluates a user prompt and determines target skill, confidence, and ambiguity status.
  */
@@ -1603,6 +1608,22 @@ function routePrompt(prompt, options) {
   const availableSkills = (options && options.skills) || scanSkills({ root });
   const normalized = prompt.trim();
   const lower = normalized.toLowerCase();
+
+  // Monitoring intents referencing sdw-run/sdw-batch must not be hijacked as
+  // explicit invocations of the skill being observed (AC8).
+  if (isMonitorSessionPrompt(lower)) {
+    const monitorSkill = availableSkills.find(s => s.name === 'sdw-monitor');
+    if (monitorSkill) {
+      return {
+        matched: true,
+        targetSkill: 'sdw-monitor',
+        confidence: 0.9,
+        reason: 'monitor_intent',
+        skill: monitorSkill,
+        isAmbiguous: false
+      };
+    }
+  }
 
   // 1. Explicit Invocation Check (AC6)
   // Check for patterns like /sdw-config, @sdw-spec, sdw-run
