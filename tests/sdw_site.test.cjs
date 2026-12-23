@@ -2546,3 +2546,82 @@ test('00207 AC6: committed constitution page is byte-for-byte fresh across repea
     assert.deepEqual(fragments, headingIds, `build ${attempt}: every topic link must still resolve to a heading id in order`);
   }
 });
+
+// ---------------------------------------------------------------------------
+// 00207-task-3-test (AC7-AC8): regeneration from constitution sources with
+// no hand edits and no new runtime npm dependencies, plus the suite-coverage
+// guard AC8 requires. Producer: scripts/build-site.cjs writeConstitutionPage()
+// via runGeneratorOn() on a fixture copy of the current real sources.
+// Consumer: the committed docs/constitution.html byte stream.
+// ---------------------------------------------------------------------------
+
+test('00207 AC7: generator regenerates docs/constitution.html from current constitution sources without hand edits and adds no new runtime dependencies', (t) => {
+  const fixtureRoot = makeConstitutionFixture(t);
+  const specsDir = path.join(fixtureRoot, '.sdw', 'specs');
+  // Replace the seeded fixture sources with exactly the current real sources,
+  // so a fresh build must reproduce the committed page byte-for-byte.
+  for (const name of fs.readdirSync(path.join(specsDir, 'constitution'))) {
+    fs.rmSync(path.join(specsDir, 'constitution', name));
+  }
+  fs.copyFileSync(constitutionPath, path.join(specsDir, 'constitution.md'));
+  for (const name of fs.readdirSync(constitutionAreasDir).filter((n) => /^area-.*\.md$/.test(n)).sort()) {
+    fs.copyFileSync(path.join(constitutionAreasDir, name), path.join(specsDir, 'constitution', name));
+  }
+  const committed = fs.readFileSync(constitutionPagePath);
+  const fixturePage = path.join(fixtureRoot, 'docs', 'constitution.html');
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const proc = runGeneratorOn(fixtureRoot);
+    assert.equal(proc.status, 0, `build ${attempt} must exit 0 on the current sources: ${proc.stdout}${proc.stderr}`);
+    assert.ok(
+      fs.readFileSync(fixturePage).equals(committed),
+      `build ${attempt}: regenerated docs/constitution.html must equal the committed page byte-for-byte (regenerate with node scripts/build-site.cjs from the constitution sources, never hand-edit)`
+    );
+  }
+
+  // Source-mutation propagation: a token added only to the fixture source
+  // copy must appear after regeneration and the page must differ from the
+  // committed bytes, proving the page comes from the sources at build time.
+  const token = '00207-ac7-regeneration-token';
+  fs.appendFileSync(path.join(specsDir, 'constitution.md'), `\nRegeneration probe ${token}.\n`, 'utf8');
+  const mutated = runGeneratorOn(fixtureRoot);
+  assert.equal(mutated.status, 0, `generator must exit 0 after the source mutation: ${mutated.stdout}${mutated.stderr}`);
+  const regenerated = fs.readFileSync(fixturePage, 'utf8');
+  assert.ok(regenerated.includes(token), 'regenerated page must render the mutated fixture source token exactly (build-time generation from constitution sources)');
+  assert.ok(!fs.readFileSync(fixturePage).equals(committed), 'regenerated page must differ from the committed bytes after a source change (no stale committed copy)');
+
+  // No new runtime npm dependencies: the exact fallback is empty/absent
+  // dependency maps in package.json and a stdlib-only generator.
+  const pkg = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8'));
+  assert.deepEqual(pkg.dependencies ?? {}, {}, 'package.json runtime dependencies must stay exactly {} (AC7: no new runtime npm dependencies)');
+  assert.deepEqual(pkg.optionalDependencies ?? {}, {}, 'package.json optional runtime dependencies must stay exactly {} (AC7)');
+  assert.deepEqual(pkg.peerDependencies ?? {}, {}, 'package.json peer runtime dependencies must stay exactly {} (AC7)');
+  const fixturePkg = JSON.parse(fs.readFileSync(path.join(fixtureRoot, 'package.json'), 'utf8'));
+  assert.deepEqual(fixturePkg.dependencies ?? {}, {}, 'a generator run must not add runtime dependencies to package.json (AC7)');
+  const { builtinModules } = require('node:module');
+  const builtins = new Set(builtinModules.map((name) => name.replace(/^node:/, '')));
+  const generatorSource = fs.readFileSync(generatorPath, 'utf8');
+  for (const required of [...generatorSource.matchAll(/require\(\s*['"]([^'"]+)['"]\s*\)/g)].map((m) => m[1])) {
+    assert.ok(builtins.has(required.replace(/^node:/, '')), `generator must use Node stdlib only and add no runtime npm dependency; found non-stdlib require: ${required}`);
+  }
+  // The generated page itself must pull in no external runtime asset.
+  assert.doesNotMatch(regenerated, /<script\b[^>]*\bsrc\s*=/i, 'generated constitution page must load no external script asset (AC7)');
+  assert.doesNotMatch(regenerated, /<link\b[^>]*\bhref\s*=\s*["']https?:\/\//i, 'generated constitution page must load no external stylesheet asset (AC7)');
+  assert.doesNotMatch(regenerated, /@import\b/i, 'generated constitution page must contain no @import runtime asset load (AC7)');
+});
+
+test('00207 AC8: site suites cover the sticky menu constraints and the go-to-top presence, positioning, label, and top-navigation behavior', () => {
+  const siteSuite = fs.readFileSync(__filename, 'utf8');
+  const interactionsSuite = fs.readFileSync(path.join(repoRoot, 'tests', 'sdw_site_interactions.test.cjs'), 'utf8');
+  const combined = `${siteSuite}\n${interactionsSuite}`;
+  const facets = [
+    [/test\('00207 AC1:[^']*\bpinned\b[^']*sticky-safe/, 'sticky pinning under a sticky-safe overflow cascade (00207 AC1)'],
+    [/test\('00207 AC2:[^']*height-bounded with internal scrolling/, 'viewport-height bound with internal scrolling (00207 AC2)'],
+    [/test\('00207 AC3:[^']*exactly one keyboard-focusable[^']*accessible label/, 'go-to-top presence and accessible label (00207 AC3)'],
+    [/test\('00207 AC3:[^']*fixed bottom-right/, 'go-to-top fixed bottom-right positioning (00207 AC3)'],
+    [/test\('00207 AC4:[^']*returns to the top/, 'go-to-top top-navigation behavior (00207 AC4)'],
+    [/test\('00207 AC4\/AC6:[^']*#top/, 'go-to-top #top consumer check in the interactions suite (00207 AC4/AC6)']
+  ];
+  for (const [pattern, label] of facets) {
+    assert.match(combined, pattern, `the site suites must include a test covering ${label}`);
+  }
+});

@@ -753,3 +753,37 @@ test('00207 AC4/AC6: the constitution go-to-top anchor targets #top exactly unde
     'shared stylesheet must set html scroll-behavior to the exact fallback "auto" under prefers-reduced-motion: reduce'
   );
 });
+
+// ---------------------------------------------------------------------------
+// 00207-task-3-test (AC8): the interactions suite is one of the two declared
+// homes for the 00207 coverage. This guard pins that the sticky constraints
+// and the go-to-top presence, positioning, label, and top-navigation facets
+// stay covered in tests/sdw_site.test.cjs, and re-pins the committed-page
+// consumer surface (exact href "#top", exact label "Back to top") here.
+// ---------------------------------------------------------------------------
+
+test('00207 AC8: interactions suite coverages name the sticky constraints and go-to-top facets pinned in sdw_site.test.cjs', () => {
+  const siteSuite = readRequired(path.join(repoRoot, 'tests', 'sdw_site.test.cjs'), 'tests/sdw_site.test.cjs (00207 AC8 coverage)');
+  assert.match(siteSuite, /test\('00207 AC1:[^']*\bpinned\b[^']*sticky-safe/, 'sdw_site.test.cjs must cover sticky pinning under a sticky-safe overflow cascade (00207 AC1)');
+  assert.match(siteSuite, /test\('00207 AC2:[^']*height-bounded with internal scrolling/, 'sdw_site.test.cjs must cover the sidebar viewport bound and internal scrolling (00207 AC2)');
+  assert.match(siteSuite, /test\('00207 AC3:[^']*exactly one keyboard-focusable[^']*accessible label/, 'sdw_site.test.cjs must cover go-to-top presence and accessible label (00207 AC3)');
+  assert.match(siteSuite, /test\('00207 AC3:[^']*fixed bottom-right/, 'sdw_site.test.cjs must cover go-to-top fixed bottom-right positioning (00207 AC3)');
+  assert.match(siteSuite, /test\('00207 AC4:[^']*returns to the top/, 'sdw_site.test.cjs must cover go-to-top top-navigation behavior (00207 AC4)');
+
+  const page = readRequired(constitutionPagePath00207, 'docs/constitution.html (00207 AC8 consumer surface)');
+  assert.match(
+    page,
+    /<a\b[^>]*class=["'][^"']*\bback-to-top\b[^"']*["'][^>]*\bhref=["']#top["'][^>]*\baria-label=["']Back to top["']/i,
+    'committed constitution page must render the back-to-top anchor with the exact href "#top" and exact label "Back to top"'
+  );
+  assert.match(
+    page,
+    /\.back-to-top\s*\{[^}]*\bposition:\s*fixed\b[^}]*\bbottom:\s*[^;}]+;[^}]*\bright:\s*[^;}]+;/,
+    'back-to-top control must be fixed at the bottom-right corner (position:fixed with bottom and right offsets)'
+  );
+  assert.match(
+    page,
+    /\.constitution-sidebar\s*\{[^}]*\bposition:\s*sticky\b[^}]*\bmax-height:\s*calc\(100vh\b[^}]*\boverflow-y:\s*auto\b/,
+    'sidebar must be sticky, viewport-height bounded, and internally scrollable (sticky menu constraints)'
+  );
+});
