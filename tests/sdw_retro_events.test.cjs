@@ -241,7 +241,7 @@ test('AC3: grouped captured-error signals emit skill, category, step, runId, and
   const reportJson = readJson(run.retroJsonPath);
   const reportMd = fs.readFileSync(run.retroMdPath, 'utf8');
 
-  const signals = Array.isArray(reportJson.signals) ? reportJson.signals : [];
+  const signals = reportJson.signals && Array.isArray(reportJson.signals.events) ? reportJson.signals.events : [];
   const timeoutSignal = signals.find(
     (s) => s.skill === 'sdw-run' && s.category === 'transient-timeout' && String(s.step) === '4' && s.runId === run.runId
   );
