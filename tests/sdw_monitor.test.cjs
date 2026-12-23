@@ -419,3 +419,51 @@ test('AC6: --once --json emits valid pure JSON with runs, batches, git snapshot,
   assert.equal(payload.sandboxes[0].name, 'sbx-json');
   assert.ok(payload.processes && payload.processes.heuristic === true);
 });
+
+test('AC7: rejects non-positive/non-numeric --interval and unknown --until event with exit 1 and actionable stderr', (t) => {
+  const root = makeTempProject();
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  const cases = [
+    ['--interval', '0', '--root', root],
+    ['--interval', '-5', '--root', root],
+    ['--interval', 'abc', '--root', root],
+    ['--until', 'unknown_event', '--root', root],
+  ];
+
+  for (const args of cases) {
+    const res = runMonitor(args);
+    assert.equal(
+      res.status,
+      1,
+      `expected exit 1 for [${args.join(' ')}], got ${res.status} (stdout: ${res.stdout}, stderr: ${res.stderr})`
+    );
+    assert.ok(
+      res.stderr.trim().length > 0,
+      `expected actionable error message on stderr for [${args.join(' ')}]`
+    );
+  }
+});
+
+test('AC8: sdw-router routes explicit sdw-monitor and natural-language monitoring queries to sdw-monitor', () => {
+  const routerScript = path.resolve(__dirname, '../skills/sdw-router/scripts/sdw_router.cjs');
+  const queries = [
+    'sdw-monitor',
+    'monitor running sdw-run sessions',
+    'monitor active sdw-batch queues',
+  ];
+
+  for (const query of queries) {
+    const res = spawnSync(process.execPath, [routerScript, 'route', query, '--json'], {
+      encoding: 'utf8',
+      timeout: 5000,
+    });
+    assert.equal(res.status, 0, `expected router exit 0 for "${query}", got ${res.status}: ${res.stderr}`);
+    const payload = JSON.parse(res.stdout);
+    assert.equal(
+      payload.targetSkill,
+      'sdw-monitor',
+      `expected router to select sdw-monitor for "${query}", got ${JSON.stringify(payload)}`
+    );
+  }
+});
