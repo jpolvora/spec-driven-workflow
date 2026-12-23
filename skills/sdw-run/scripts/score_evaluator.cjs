@@ -103,6 +103,8 @@ function resolveJudgeConfig(config) {
     judgeMode,
     command,
     model: fb.model,
+    requestedModel: fb.requestedModel !== undefined ? fb.requestedModel : (baseModel || null),
+    fallback: fb.fallback === true,
     provider: normOpt(scoring.judgeProvider),
     effort: effortResolution.effectiveEffort,
     requestedEffort: effortResolution.requestedEffort,
@@ -118,14 +120,21 @@ function applyJudgeFallback(model, effort, config) {
   const requested = model || null;
   const available = config && Array.isArray(config.availableModels) ? config.availableModels : null;
   if (!requested || requested === 'current' || !available || available.length === 0) {
-    return { model: requested, effort: effort || null };
+    return { model: requested, effort: effort || null, requestedModel: requested, fallback: false };
   }
-  if (available.includes(requested)) return { model: requested, effort: effort || null };
+  if (available.includes(requested)) {
+    return { model: requested, effort: effort || null, requestedModel: requested, fallback: false };
+  }
   try {
     const llmMod = require('../../sdw-config/scripts/llm_config.cjs');
     if (llmMod && typeof llmMod.applyModelFallback === 'function') {
       const fb = llmMod.applyModelFallback('judge', { model: requested, effort: effort || null, source: null }, available);
-      return { model: fb.model, effort: fb.effort };
+      return {
+        model: fb.model,
+        effort: fb.effort,
+        requestedModel: fb.requestedModel || requested,
+        fallback: fb.fallback === true || fb.model !== requested
+      };
     }
   } catch (_) {
     // fall through
@@ -133,7 +142,7 @@ function applyJudgeFallback(model, effort, config) {
   console.warn(
     `[sdw-llm] Fallback: role "judge" requested model "${requested}" unavailable in active harness; using fallback source "current".`
   );
-  return { model: 'current', effort: effort || null };
+  return { model: 'current', effort: effort || null, requestedModel: requested, fallback: true };
 }
 
 function normOpt(value) {
@@ -194,6 +203,8 @@ function buildJudgeEnvelope(options) {
   let resolvedModel = (judge && judge.model) || null;
   let resolvedEffort = (judge && judge.effort) || null;
   let requestedEffort = (judge && judge.requestedEffort) || resolvedEffort || null;
+  let requestedModel = normOpt(judge && judge.requestedModel) || null;
+  let fallback = Boolean(judge && judge.fallback === true);
   const effectiveConfig = (options && options.config && typeof options.config === 'object')
     ? options.config
     : {};
@@ -232,6 +243,13 @@ function buildJudgeEnvelope(options) {
     // keep judge-provided values
   }
   // Spec 00080 AC8: unavailable configured model falls back to "current".
+  // Spec 00221 AC4: record requestedModel/fallback provenance on the envelope.
+  if (resolvedModel && resolvedModel !== 'current' && requestedModel && requestedModel !== resolvedModel) {
+    // A fresh llmConfig resolution superseded any stale judge fallback record.
+    fallback = false;
+    requestedModel = null;
+  }
+  const preFallbackModel = resolvedModel;
   try {
     const available = (options && Array.isArray(options.availableModels) && options.availableModels)
       || (options && options.config && Array.isArray(options.config.availableModels) && options.config.availableModels)
@@ -240,17 +258,27 @@ function buildJudgeEnvelope(options) {
       const llmMod = require('../../sdw-config/scripts/llm_config.cjs');
       if (llmMod && typeof llmMod.applyModelFallback === 'function') {
         const fb = llmMod.applyModelFallback('judge', { model: resolvedModel, effort: resolvedEffort, source: null }, available);
+        requestedModel = fb.requestedModel || resolvedModel;
+        fallback = fb.fallback === true || fb.model !== resolvedModel;
         resolvedModel = fb.model;
         resolvedEffort = fb.effort;
       } else {
         console.warn(
           `[sdw-llm] Fallback: role "judge" requested model "${resolvedModel}" unavailable in active harness; using fallback source "current".`
         );
+        requestedModel = resolvedModel;
+        fallback = true;
         resolvedModel = 'current';
       }
     }
   } catch (_) {
     // fallback must never fail the run
+  }
+  if (!fallback && !requestedModel) {
+    requestedModel = preFallbackModel || resolvedModel || null;
+  }
+  if (fallback && !requestedModel) {
+    requestedModel = preFallbackModel || null;
   }
   const explicitEffective = (judge && judge.effectiveEffort !== undefined)
     ? normOpt(judge.effectiveEffort)
@@ -265,6 +293,8 @@ function buildJudgeEnvelope(options) {
     slug,
     runId,
     model: resolvedModel,
+    requestedModel,
+    fallback,
     effort: effectiveEffort,
     requestedEffort: requestedEffort || effortResolution.requestedEffort,
     effectiveEffort,
@@ -1460,6 +1490,10 @@ function applyVerdict(verdict, options) {
       mode: judgeMeta.mode || 'agent',
       criticity: judgeMeta.criticity || DEFAULT_CRITICITY,
       model: judgeMeta.model || null,
+      requestedModel: judgeMeta.requestedModel !== undefined && judgeMeta.requestedModel !== null
+        ? judgeMeta.requestedModel
+        : (judgeMeta.model || null),
+      fallback: judgeMeta.fallback === true,
       provider: judgeMeta.provider || null,
       effort: judgeMeta.effort || null,
       apiEndpoint: judgeMeta.apiEndpoint || null,

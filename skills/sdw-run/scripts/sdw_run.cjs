@@ -1442,6 +1442,45 @@ function resolveDispatchConfig(targetRoot, options = {}, baseConfig = null) {
   };
 }
 
+// Spec 00221: profile/harness compatibility preflight. Resolves the harness
+// the same way sdw-config check does (explicit harness.adapter > detection)
+// and delegates to the central llm_config validator. Returns [] when the
+// helper is unavailable or the harness is generic/undetected.
+function resolveHarnessForCompatibility(config, options = {}) {
+  const env = (options && options.env && typeof options.env === 'object') ? options.env : process.env;
+  const configured = config && config.harness && typeof config.harness.adapter === 'string'
+    ? config.harness.adapter.trim().toLowerCase()
+    : '';
+  if (configured && configured !== 'auto') {
+    return (typeof harnessAdapters.resolveCanonicalAdapter === 'function'
+      ? harnessAdapters.resolveCanonicalAdapter(configured)
+      : null) || configured;
+  }
+  return typeof harnessAdapters.detectHarness === 'function' ? harnessAdapters.detectHarness(env) : null;
+}
+
+function profileHarnessMismatches(config, options = {}) {
+  try {
+    const llmMod = require('../../sdw-config/scripts/llm_config.cjs');
+    if (llmMod && typeof llmMod.validateProfileHarnessCompatibility === 'function') {
+      return llmMod.validateProfileHarnessCompatibility(
+        config || {},
+        resolveHarnessForCompatibility(config || {}, options),
+        options
+      );
+    }
+  } catch (_) {
+    // Validation helper unavailable: never block a dispatch on its absence.
+  }
+  return [];
+}
+
+function formatProfileHarnessMismatches(mismatches) {
+  return (mismatches || []).map((m) => (m && m.message)
+    ? m.message
+    : `Profile "${m.profile}" role "${m.role}" model "${m.model}" is incompatible with harness "${m.harness}".`).join('\n');
+}
+
 function resolveSpecPath(specInput, targetRoot, config) {
   if (!specInput) return null;
   const root = targetRoot ? path.resolve(targetRoot) : process.cwd();
@@ -1864,6 +1903,16 @@ function cmdRun(options) {
       // No remote default branch: keep the configuration-only lanes.
     }
     return printRunDryRunPlan({ targetRoot, resolvedSpec, specSlug, config, options, branching });
+  }
+
+  // Spec 00221 AC2: refuse before any branch, sandbox, index, or run-state
+  // writes when the active profile cannot run on the executing harness.
+  const startMismatches = profileHarnessMismatches(config, options);
+  if (startMismatches.length > 0) {
+    const message = formatProfileHarnessMismatches(startMismatches);
+    console.error(`[sdw-run] Error: activeProfile model/harness mismatch:\n${message}`);
+    options._runResult = { error: message };
+    return 1;
   }
 
   // Spec 00045 AC4: refuse to start a second run while another run for the same
@@ -3082,12 +3131,21 @@ function cmdRun(options) {
     console.log('[Step 5: Conformance Scoring] Turbo: judge scoring skipped; evidence completeness already gated at task finish and review is delegated to CI (Step 8 retained).');
     state = stateManager.updateStepState(targetRoot, state.runId, 5, 'skipped', { reason: 'turbo', mode: 'turbo' });
   } else if (!turboMode && startStep <= 5 && state.steps[5].status !== 'completed') {
-    state = stateManager.updateStepState(targetRoot, state.runId, 5, 'in_progress');
-
-    const specAcs = dagPlanner.parseAcceptanceCriteria(effectiveSpecContent);
     // Spec 00184: judge dispatch re-resolves llmConfig from the current config
     // instead of reusing the entry-time object captured at command start.
     const judgeDispatchConfig = resolveDispatchConfig(targetRoot, options, config);
+    // Spec 00221 AC2: refuse the judge dispatch before any Step 5 state or
+    // prompt writes when the resolved judge model cannot run on this harness.
+    const judgeMismatches = profileHarnessMismatches(judgeDispatchConfig, { ...options, roles: ['judge'] });
+    if (judgeMismatches.length > 0) {
+      const message = formatProfileHarnessMismatches(judgeMismatches);
+      console.error(`[sdw-run] Error: activeProfile model/harness mismatch:\n${message}`);
+      options._runResult = { runId: state.runId, error: message };
+      return 1;
+    }
+    state = stateManager.updateStepState(targetRoot, state.runId, 5, 'in_progress');
+
+    const specAcs = dagPlanner.parseAcceptanceCriteria(effectiveSpecContent);
     const judgeConfig = scoreEvaluator.resolveJudgeConfig({ ...judgeDispatchConfig, scoring: options.scoring || config.scoring, availableModels: options.availableModels || judgeDispatchConfig.availableModels });
     const judgePaths = scoreEvaluator.resolveJudgePaths({
       targetRoot,
@@ -3121,6 +3179,10 @@ function cmdRun(options) {
           mode: (judgeMeta && judgeMeta.mode) || judgeConfig.mode,
           criticity: (judgeMeta && judgeMeta.criticity) || judgeConfig.criticity,
           model: judgeConfig.model,
+          requestedModel: (judgeMeta && judgeMeta.requestedModel !== undefined && judgeMeta.requestedModel !== null)
+            ? judgeMeta.requestedModel
+            : (judgeConfig.requestedModel !== undefined ? judgeConfig.requestedModel : judgeConfig.model),
+          fallback: (judgeMeta && typeof judgeMeta.fallback === 'boolean') ? judgeMeta.fallback : judgeConfig.fallback === true,
           provider: judgeConfig.provider,
           effort: judgeConfig.effort,
           apiEndpoint: judgeConfig.apiEndpoint,
@@ -3165,6 +3227,8 @@ function cmdRun(options) {
       mode: judgeConfig.mode,
       criticity: judgeConfig.criticity,
       model: judgeConfig.model,
+      requestedModel: judgeConfig.requestedModel !== undefined ? judgeConfig.requestedModel : judgeConfig.model,
+      fallback: judgeConfig.fallback === true,
       provider: judgeConfig.provider,
       effort: judgeConfig.effort,
       apiEndpoint: judgeConfig.apiEndpoint,
@@ -3211,6 +3275,8 @@ function cmdRun(options) {
               mode: judgeConfig.judgeMode || judgeConfig.mode,
               criticity: judgeConfig.criticity,
               model: judgeConfig.model,
+              requestedModel: judgeConfig.requestedModel !== undefined ? judgeConfig.requestedModel : judgeConfig.model,
+              fallback: judgeConfig.fallback === true,
               provider: judgeConfig.provider,
               effort: judgeConfig.effort,
               apiEndpoint: judgeConfig.apiEndpoint,
@@ -3275,6 +3341,8 @@ function cmdRun(options) {
         mode: judgeConfig.judgeMode || judgeConfig.mode,
         criticity: judgeBundle.criticity,
         model: judgeConfig.model,
+        requestedModel: judgeConfig.requestedModel !== undefined ? judgeConfig.requestedModel : judgeConfig.model,
+        fallback: judgeConfig.fallback === true,
         provider: judgeConfig.provider,
         effort: judgeConfig.effort,
         apiEndpoint: judgeConfig.apiEndpoint,
@@ -3759,6 +3827,17 @@ function cmdRun(options) {
       }
 
       // Fresh reviewer subagent dispatch for current round
+      // Spec 00221 AC2: refuse before review prompt/dir writes on mismatch.
+      {
+        const reviewPreflightConfig = resolveDispatchConfig(targetRoot, options, config);
+        const reviewMismatches = profileHarnessMismatches(reviewPreflightConfig, { ...options, roles: ['reviewer'] });
+        if (reviewMismatches.length > 0) {
+          const message = formatProfileHarnessMismatches(reviewMismatches);
+          console.error(`[sdw-run] Error: activeProfile model/harness mismatch:\n${message}`);
+          options._runResult = { runId: state.runId, error: message };
+          return 1;
+        }
+      }
       const resolvedSkillsRoot = (skillsInfo && skillsInfo.skillsRoot) ? normalizePath(path.relative(targetRoot, skillsInfo.skillsRoot)) || 'skills' : 'skills';
       const dispatchAttempt = nextReviewAttempt({
         slug: specSlug,
@@ -4937,6 +5016,30 @@ function dispatchNextTask(context) {
   // Spec 00184: Step 4 / task-next dispatch resolves llmConfig from the config
   // as it reads now, even when a caller supplied an entry-time config object.
   const config = resolveDispatchConfig(targetRoot, options, context.config);
+  // Spec 00221 AC2/AC3: refuse this task dispatch before worktree/prompt
+  // writes when its role model cannot run on this harness. Explicit
+  // llmConfig overrides are evaluated through the resolved model.
+  {
+    const readyRole = String((ready && (ready.role || inferTaskRoleFromId(ready.id))) || '').trim().toLowerCase();
+    const llmRoleByTaskRole = {
+      implementation: 'implement', implement: 'implement', implementation_worker: 'implement',
+      test_author: 'test', test: 'test',
+      conformance_judge: 'judge', judge: 'judge',
+      code_reviewer: 'reviewer', reviewer: 'reviewer',
+      review_fixer: 'fixer', fixer: 'fixer'
+    };
+    const dispatchRole = llmRoleByTaskRole[readyRole]
+      || (harnessAdapters.taskRoleToLlmRole ? harnessAdapters.taskRoleToLlmRole(readyRole) : null)
+      || (['orch', 'implement', 'test', 'judge', 'reviewer', 'fixer', 'ship', 'retro', 'refine'].includes(readyRole) ? readyRole : null);
+    if (dispatchRole) {
+      const taskMismatches = profileHarnessMismatches(config, { ...(options || {}), roles: [dispatchRole] });
+      if (taskMismatches.length > 0) {
+        const message = formatProfileHarnessMismatches(taskMismatches);
+        console.error(`[sdw-run] Error: activeProfile model/harness mismatch:\n${message}`);
+        return { ok: false, state, reason: message };
+      }
+    }
+  }
   const testPatterns = (config && config.implementation && config.implementation.testPatterns) || undefined;
   const sandboxed = Boolean(options && (options._sandbox || options.sandbox))
     || Boolean(sandbox.readMarker(targetRoot));
@@ -6732,6 +6835,18 @@ function cmdReviewSubmit(options) {
     return 1;
   }
 
+  // Spec 00221 AC2: refuse the fixer dispatch before prompt writes when the
+  // resolved fixer model cannot run on this harness. In-memory round
+  // bookkeeping above is not persisted on this path.
+  {
+    const fixerMismatches = profileHarnessMismatches(config, { ...options, roles: ['fixer'] });
+    if (fixerMismatches.length > 0) {
+      const message = formatProfileHarnessMismatches(fixerMismatches);
+      console.error(`[sdw-run] Error: activeProfile model/harness mismatch:\n${message}`);
+      return 1;
+    }
+  }
+
   const paths = reviewEvaluator.resolveReviewPaths({
     slug: state.specSlug,
     runId: state.runId,
@@ -7546,6 +7661,8 @@ module.exports = {
   showHelp,
   loadProjectConfig,
   resolveDispatchConfig,
+  profileHarnessMismatches,
+  resolveHarnessForCompatibility,
   resolveSpecPath,
   collectDeliveryFiles,
   isAutonomousDelivery,

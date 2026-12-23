@@ -2009,3 +2009,33 @@ test('00199 AC15: orchestrator_protocol.md documents updated Antigravity session
   assert.ok(content.includes('--mode'), 'orchestrator_protocol.md must document --mode');
   assert.ok(content.includes('--print-timeout'), 'orchestrator_protocol.md must document --print-timeout');
 });
+
+test('00221 AC1/AC3: detected harness drives profile compatibility (generic env skips, antigravity session mismatches opencode profile)', () => {
+  const llmConfig = require('../skills/sdw-config/scripts/llm_config.cjs');
+  const profiles = JSON.parse(JSON.stringify(llmConfig.BUILTIN_PROFILES));
+  const cfg = { activeProfile: 'opencode-cheaper', profiles };
+
+  const genericEnv = {};
+  const detectedGeneric = harnessAdapters.detectHarness(genericEnv, { homedir: fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-221-home-')) });
+  assert.equal(detectedGeneric, 'generic');
+  assert.deepEqual(llmConfig.validateProfileHarnessCompatibility(cfg, detectedGeneric), [],
+    'generic harness must never block');
+
+  const agyEnv = { ANTIGRAVITY_CONVERSATION_ID: 'ses-agy-221' };
+  const detectedAgy = harnessAdapters.detectHarness(agyEnv);
+  assert.equal(detectedAgy, 'antigravity');
+  const mismatches = llmConfig.validateProfileHarnessCompatibility(cfg, detectedAgy);
+  assert.ok(mismatches.length > 0, 'detected antigravity must mismatch the opencode profile');
+  assert.ok(mismatches.every((m) => m.harness === 'antigravity' && m.profile === 'opencode-cheaper'));
+
+  const ocEnv = { OPENCODE_SESSION_ID: 'ses-oc-221' };
+  assert.equal(harnessAdapters.detectHarness(ocEnv), 'opencode');
+  assert.deepEqual(
+    llmConfig.validateProfileHarnessCompatibility(cfg, harnessAdapters.detectHarness(ocEnv)), [],
+    'detected opencode harness must pass the opencode profile');
+
+  // The canonical adapter name the compatibility helper reports is the
+  // adapter ids the registry owns (agy alias normalizes to antigravity).
+  assert.equal(harnessAdapters.resolveCanonicalAdapter('agy'), 'antigravity');
+  assert.ok(llmConfig.validateProfileHarnessCompatibility(cfg, 'agy').length > 0);
+});

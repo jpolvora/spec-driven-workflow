@@ -220,15 +220,103 @@ function resolveLlmConfig(a, b) {
 // never throws and never fails the run.
 function applyModelFallback(role, resolved, availableModels) {
   if (!resolved || typeof resolved.model !== 'string') return resolved;
-  if (!Array.isArray(availableModels) || availableModels.length === 0) return resolved;
+  if (!Array.isArray(availableModels) || availableModels.length === 0) {
+    return { ...resolved, requestedModel: resolved.model, fallback: false };
+  }
   const requested = resolved.model;
-  if (!requested || requested === 'current') return resolved;
-  if (availableModels.includes(requested)) return resolved;
+  if (!requested || requested === 'current') {
+    return { ...resolved, requestedModel: requested || resolved.model, fallback: false };
+  }
+  if (availableModels.includes(requested)) {
+    return { ...resolved, requestedModel: requested, fallback: false };
+  }
   const label = typeof role === 'string' && role.trim() ? role.trim() : 'unknown';
   console.warn(
     `[sdw-llm] Fallback: role "${label}" requested model "${requested}" unavailable in active harness; using fallback source "current".`
   );
-  return { model: 'current', effort: resolved.effort || null, source: 'fallback' };
+  return {
+    model: 'current',
+    effort: resolved.effort || null,
+    source: 'fallback',
+    requestedModel: requested,
+    fallback: true
+  };
+}
+
+function normalizeHarnessName(harness) {
+  if (typeof harness !== 'string') return null;
+  const trimmed = harness.trim().toLowerCase();
+  if (!trimmed) return null;
+  if (trimmed === 'agy') return 'antigravity';
+  if (trimmed === 'opencode2') return 'opencode';
+  if (trimmed === 'unknown') return 'generic';
+  return trimmed;
+}
+
+function expectedHarnessForProfile(profile) {
+  if (profile === 'antigravity') return 'antigravity';
+  if (profile === 'opencode' || profile.startsWith('opencode-')) return 'opencode';
+  return null;
+}
+
+// Spec 00221: read-only profile/harness compatibility validation. Resolves the
+// effective per-role model (explicit llmConfig overrides win) and reports a
+// mismatch for every role whose model cannot run on the given harness.
+// Skips current/empty models and generic or undetected harnesses; unknown
+// custom profiles are judged by model family only.
+function validateProfileHarnessCompatibility(config, harness, options = {}) {
+  const normalizedHarness = normalizeHarnessName(harness);
+  if (!normalizedHarness || normalizedHarness === 'generic' || normalizedHarness === 'auto') {
+    return [];
+  }
+  const safeConfig = isPlainObject(config) ? config : {};
+  const profile = resolveActiveProfileName(safeConfig);
+  const expectedHarness = expectedHarnessForProfile(profile);
+  // Only known harness-specific profiles are judged; the default profile and
+  // unknown/custom profiles are never guessed at (spec 00221 design intent).
+  if (!expectedHarness) return [];
+  let roles = LLM_ROLES;
+  if (options && Array.isArray(options.roles) && options.roles.length > 0) {
+    roles = options.roles.filter((role) => LLM_ROLES.includes(role));
+  }
+  const mismatches = [];
+  for (const role of roles) {
+    let resolved = null;
+    try {
+      resolved = resolveLlmConfig(safeConfig, role);
+    } catch (_) {
+      continue;
+    }
+    const model = resolved && typeof resolved.model === 'string' ? resolved.model.trim() : null;
+    if (!model || model === 'current') continue;
+    const reasons = [];
+    const modelLower = model.toLowerCase();
+    if (normalizedHarness === 'antigravity' && modelLower.startsWith('opencode-go/')) {
+      reasons.push(`model "${model}" uses the opencode-go provider, which the antigravity harness cannot run`);
+    }
+    if (normalizedHarness === 'opencode' && modelLower.startsWith('gemini-')) {
+      reasons.push(`model "${model}" is a slashless gemini model, which the opencode harness cannot run`);
+    }
+    // Explicit llmConfig overrides win over the profile-name rule (model
+    // family rules above still apply to the overridden model).
+    const llmSection = isPlainObject(safeConfig.llmConfig) ? safeConfig.llmConfig : {};
+    const hasExplicitOverride = Object.prototype.hasOwnProperty.call(llmSection, role)
+      && isExplicitOverride(llmSection[role]);
+    if (expectedHarness && normalizedHarness !== expectedHarness && !hasExplicitOverride) {
+      reasons.push(`profile "${profile}" requires the ${expectedHarness} harness`);
+    }
+    if (reasons.length === 0) continue;
+    const reason = reasons.join('; ');
+    mismatches.push({
+      profile,
+      role,
+      model,
+      harness: normalizedHarness,
+      reason,
+      message: `Profile "${profile}" role "${role}" model "${model}" is incompatible with harness "${normalizedHarness}": ${reason}. Set activeProfile to the matching harness profile or override llmConfig.${role} with a compatible model.`
+    });
+  }
+  return mismatches;
 }
 
 module.exports = {
@@ -238,5 +326,6 @@ module.exports = {
   resolveActiveProfileName,
   buildEffectiveLlmConfig,
   resolveLlmConfig,
-  applyModelFallback
+  applyModelFallback,
+  validateProfileHarnessCompatibility
 };
