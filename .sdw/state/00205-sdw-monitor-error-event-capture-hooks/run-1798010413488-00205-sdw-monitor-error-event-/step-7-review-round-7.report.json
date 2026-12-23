@@ -1,0 +1,29 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "fallback-redactor-bracket-suffix-idempotence",
+      "file": "skills/sdw-monitor/scripts/error_event_emitter.cjs",
+      "line": 143,
+      "evidence": "In redactFallbackKeyValueAssignments, the bracketDepth > 0 already-redacted guard requires a delimiter (quote, whitespace, comma, semicolon, closing brace/bracket, or end of string) after the closing bracket pair. When a bracket-enclosed unquoted assignment is immediately followed by identifier text with no separator, pass 1 produces a redacted value without leaking, but pass 2 misses the guard, enters the composite-value branch, and strips the trailing closing bracket plus suffix characters. The primary redactor in skills/sdw-memory/scripts/sdw_memory.cjs is unaffected and remains idempotent.",
+      "suggestedFix": "- || (bracketDepth > 0 && /^\\[redacted\\]\\](?:\\\\*[\"']|[\\s,;}\\]]|$)/.test(rest))\n+ || (bracketDepth > 0 && /^\\[redacted\\]\\](?:\\\\*[\"']|[\\s,;}\\]]|$)/.test(rest))\n(Optional follow-up only: if non-delimited suffixes immediately after an enclosing closing bracket matter for fallback mode, track exact stop position or relax the pass-2 guard when bracketDepth > 0; no change needed for AC7.)",
+      "otherLocations": [],
+      "severity": "info"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "fallback-redactor-size-and-synthetic-escape-scope",
+      "file": "skills/sdw-monitor/scripts/error_event_emitter.cjs",
+      "line": 1,
+      "evidence": "sdw_code_review.cjs reports a non-blocking oversized_diff suggestion because error_event_emitter.cjs adds 511 lines, largely from iterative hardening of the AC7 minimal fallback scrubber. Remaining probed gaps in fallbackRedactSecrets involve synthetic inputs outside standard HTTP header/JSON encoding (literal backslash-t or unicode-space escapes in plain text before quoted auth parameters, a literal backslash immediately before a real tab in JSON, and malformed unclosed quoted auth strings inside JSON that fail closed by truncating the malformed tail). The primary sdw_memory.cjs redactor handles real-world formats cleanly with zero leaks and full idempotence.",
+      "suggestedFix": "- Keep fallbackRedactSecrets scoped strictly as AC7's minimal fallback when sdw-memory is unavailable.\n+ Do not expand it into a full RFC/JSON parser; leave further hardening to sdw_memory.cjs.",
+      "otherLocations": [
+        "skills/sdw-monitor/scripts/error_event_emitter.cjs:213"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Round 7 review passed with 0 blocking findings (AC1-AC8 satisfied). Verified under Node v22.23.5: sdw-rules doctor passed (16 skills, 0 violations), tests/sdw_monitor.test.cjs and tests/sdw_monitor_capture.test.cjs passed (39/39), and read-only sdw_code_review.cjs passed with 0 critical/warning findings and 1 oversized_diff suggestion. Round 1-6 fixes hold cleanly, including Round 6 whitespace/escaped-tab handling in redactFallbackAuthHeaders (JSON depths 0..3) and prefix bracketDepth handling in redactFallbackKeyValueAssignments, and all 7 skill hooks remain strictly fail-open no-ops when inactive. Primary sdw_memory.cjs redaction passed all probed credential shapes with zero leaks and full idempotence. Two non-blocking info observations were recorded for fallback edge-case idempotence on non-delimited bracket suffixes and fallback module size/scope. Unrelated dirty spec 00206 and untracked .sdw/state artifacts were ignored."
+}

@@ -468,7 +468,7 @@ const HISTORY_SENSITIVE_KEY = (() => {
   const letter = (ch) => `(?:${ch}|\\\\u${hex(ch)}|\\\\u${hex(ch.toUpperCase())})`;
   const word = (value) => [...value].map(letter).join('');
   const separator = String.raw`(?:\s+|[_-]|\\u005f|\\u002d)?`;
-  return `(?:${word('password')}|${word('passwd')}|${word('pwd')}|${word('secret')}|${word('token')}|${word('api')}${separator}${word('key')}|${word('access')}${separator}${word('token')}|${word('authorization')})`;
+  return `(?:${word('password')}|${word('passwd')}|${word('pwd')}|${word('secret')}|${word('token')}|${word('api')}${separator}${word('key')}|${word('access')}${separator}${word('token')}|${word('access')}${separator}${word('key')}|${word('private')}${separator}${word('key')}|${word('credential')}|${word('authorization')})`;
 })();
 // Assignment separator: a run of ':'/'=' characters (length 1-3)
 // optionally space-separated, with an optional trailing '>' (`:`, `=`,
@@ -909,14 +909,15 @@ function redactHistorySecretsInternal(text, depth) {
   let out = String(text || '');
   out = redactJsonStringTokens(out, depth);
   out = out.replace(new RegExp(String.raw`("${HISTORY_SENSITIVE_KEY}"\s*:\s*")(?:\\.|[^"\\])*(")`, 'gi'), '$1[redacted]$2');
+  out = out.replace(/-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z0-9 ]*PRIVATE KEY-----|$)/g, '[redacted]');
   out = out.replace(/\bBearer\s+[A-Za-z0-9._~+/=-]+/gi, 'Bearer [redacted]');
-  out = out.replace(new RegExp(String.raw`\bAuthorization${HISTORY_SEPARATOR}(?![\["'{])(?!\s*[:=>](?:\s*[:=>])*(?=[\s\"'\[\{]|$))[^\s,;"]+`, 'gi'), 'Authorization: [redacted]');
+  out = out.replace(new RegExp(String.raw`\bAuthorization${HISTORY_SEPARATOR}(?![\["'{])(?!\s*[:=>](?:\s*[:=>])*(?=[\s\"'\[\{]|$))(?:Digest\s+[^\r\n]+|(?:(?:Basic|Bearer)\s+)?[^\s,;"]+)`, 'gi'), 'Authorization: [redacted]');
   out = redactQuotedHistoryAssignments(out);
   out = redactCompositeHistoryAssignments(out);
   out = out.replace(new RegExp(String.raw`${HISTORY_KEY_PREFIX}(?!\\*["']?\[redacted\])(?!\s*[:=>](?:\s*[:=>])*(?=[\s\"'\[\{]|$))(?:\\*["'])?[^\s,;"'\]]+`, 'gi'), '$1[redacted]');
   out = out.replace(/(\/\/[^:\s\/@"'<>]+:)[^\s\/\"'<>]+@/gi, '$1[redacted]@');
   out = out.replace(/\bsk-[A-Za-z0-9_-]{4,}/g, '[redacted]');
-  out = out.replace(/\b(?:ghp|github_pat)_[A-Za-z0-9_]+/g, '[redacted]');
+  out = out.replace(/\b(?:gh[pousr]|github_pat)_[A-Za-z0-9_]+|\bxox[baprs]-[A-Za-z0-9-]+|\bAKIA[0-9A-Z]{16}\b/g, '[redacted]');
   return out;
 }
 

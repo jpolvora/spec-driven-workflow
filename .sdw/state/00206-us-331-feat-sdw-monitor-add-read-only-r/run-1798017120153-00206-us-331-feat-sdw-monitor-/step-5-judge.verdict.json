@@ -1,0 +1,46 @@
+{
+  "score": 10,
+  "verdicts": [
+    {
+      "id": "AC1",
+      "verdict": "verified",
+      "evidence": "skills/sdw-retro/scripts/retro.cjs:391-430,1223-1226 (readConfiguredEvents reads only config.retro.events; runRetro passes only configured and --events entries to collectEventLogs; no directory scan or auto-discovery of monitor-events/ exists; duplicates deduplicated by resolved absolute path). Verified by tests/sdw_retro_events.test.cjs (2 AC1 tests passed)."
+    },
+    {
+      "id": "AC2",
+      "verdict": "verified",
+      "evidence": "skills/sdw-retro/scripts/retro.cjs:59-72,732,1223-1226 (HOST_LOG_PATTERNS, isHostLogPath, and inspectArtifacts host-log exclusion are unchanged; when no --events flag or retro.events entries are configured, collectEventLogs iterates zero entries and leaves unconfigured host logs excluded and unread). Verified by tests/sdw_retro_events.test.cjs (AC2) and tests/sdw_retro.test.cjs (AC3)."
+    },
+    {
+      "id": "AC3",
+      "verdict": "verified",
+      "evidence": "skills/sdw-retro/scripts/retro.cjs:457-504,917-918,1111-1132 (collectEventLogs groups records by skill, category, step, and runId with count and sorted file:line citations independently of state.errors; collectSignals emits signals.events; renderMarkdown writes the Captured Events table with Skill, Category, Step, Run ID, Count, and Citations columns in <runId>.retro.md and writeReports writes <runId>.retro.json). Verified by tests/sdw_retro_events.test.cjs (AC3)."
+    },
+    {
+      "id": "AC4",
+      "verdict": "verified",
+      "evidence": "skills/sdw-retro/scripts/retro.cjs:446-504,1117-1130 (collectEventLogs omits message, payload, context, commandOrTool, files, and raw malformed line text completely; only grouping keys skill, category, step, runId, count, and citations {path, lines} are emitted in both JSON and Markdown reports, satisfying the omit-raw-payload-bodies clause without emitting summary text). Verified by tests/sdw_retro_events.test.cjs (AC4)."
+    },
+    {
+      "id": "AC5",
+      "verdict": "verified",
+      "evidence": "skills/sdw-retro/scripts/retro.cjs:1339-1343,1352,1364-1368 (parseArgs rejects missing --events value, empty --events=, and empty/whitespace-only --events values; main writes the error to stderr and exits with code 1). Verified by tests/sdw_retro_events.test.cjs (2 AC5 tests passed)."
+    },
+    {
+      "id": "AC6",
+      "verdict": "verified",
+      "evidence": "skills/sdw-retro/scripts/retro.cjs:427-456,918,1117-1120 (collectEventLogs catches ENOENT/read errors as not-found/read-error, relative escapes as outside-project-root, and invalid JSON or non-object lines as malformed-json with 1-based line numbers in signals.event_warnings without throwing or failing the command; valid lines in the same file remain grouped). Verified by tests/sdw_retro_events.test.cjs (2 AC6 tests passed)."
+    },
+    {
+      "id": "AC7",
+      "verdict": "verified",
+      "evidence": ".sdw/config.json:310; .sdw/config.schema.json:174-181; skills/sdw-config/references/config.schema.json:174-181; skills/sdw-config/references/config_spec.md:88-95,390; skills/sdw-config/scripts/sdw_config.cjs:589,1065-1069 (all 5 files define retro.events as string array with default [] consistently; repo and skill schemas match byte-for-byte on retro.events; sdw_config.cjs check reports valid: true). Verified by tests/sdw_retro_events.test.cjs (AC7)."
+    }
+  ],
+  "qualitativeFindings": {
+    "quality": "Sound, consistent with existing retro.cjs conventions (mirrors readConfiguredTranscripts/resolveTranscript/collectTranscripts), zero runtime dependencies, Node built-ins only, and deterministic sorting of groups and line citations. Minor hardening notes (non-blocking): (1) redactHistorySecrets is not invoked on the 4 grouping keys (skill, category, step, runId), so a manually crafted unredacted .ndjson embedding a secret in one of those metadata fields would pass through verbatim; (2) renderMarkdown does not escape pipe characters or newlines in those 4 keys; (3) explicit absolute paths outside project root are allowed by resolveEventPath while relative traversal escapes emit outside-project-root (matching existing resolveTranscript behavior).",
+    "simplicity": "Follows YAGNI: minimal additive helpers (readConfiguredEvents, resolveEventPath, collectEventLogs), no unrequested subcommands, no speculative config keys, no wrapper classes. Skills/docs/schema updates are scoped strictly to retro.events and --events, plus the regenerated docs/index.html skills-data island; sdw-rules doctor passes with 0 violations across 16 skills.",
+    "performance": "Single pass per deduplicated declared file with O(n) Map grouping and deterministic sort of grouped entries. Minor redundant read: readProjectConfig(root) is called three times per run (readConfiguredTranscripts, readConfiguredEvents, and runRetro), which matches the existing pattern and is negligible for a small JSON config file. A very large non-JSON/binary file passed to --events could emit many malformed-json warning entries because line warnings are uncapped."
+  },
+  "notes": "Strict judge evaluation against the full visible diff (11 files, untruncated in prompt chunks). Step 4 gate passed on identical tree (184 tests, scope affected). Targeted checks run read-only on Node v22.23.5 with NODE_TEST_CONTEXT unset: tests/sdw_retro*.test.cjs (74/74 passed, including 10/10 in tests/sdw_retro_events.test.cjs), sdw-rules doctor (16 skills, 0 violations), and sdw_config.cjs check --json (valid: true). Note: sdw_config.cjs check emitted an unrelated pre-existing warning about absent retro.candidateMode/candidateModel/candidateEffort keys in .sdw/config.json. Verdict: 7/7 verified, score 10/10."
+}

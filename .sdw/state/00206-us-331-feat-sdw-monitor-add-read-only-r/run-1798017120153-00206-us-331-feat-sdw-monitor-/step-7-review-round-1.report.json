@@ -1,0 +1,68 @@
+{
+  "passed": false,
+  "blockingCount": 3,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "path-boundary-bypass",
+      "file": "skills/sdw-retro/scripts/retro.cjs",
+      "line": 405,
+      "evidence": "resolveEventPath expands the {projectRoot} token before computing path.isAbsolute(expanded) (lines 406-407). A project-relative traversal written as {projectRoot}/../outside.ndjson therefore evaluates isAbsolute as true and inside as false, bypassing the guard at line 427 (if (!resolved.isAbsolute && !resolved.inside)). Verified empirically: ../outside.ndjson returned warning outside-project-root (0 events), whereas {projectRoot}/../outside.ndjson ingested the external file (1 event, 0 warnings). This contradicts the retro.events schema contract that project-relative paths stay inside the project root. Sibling shapes probed: a symlink inside the project root pointing outside also bypassed the lexical isInside check (1 event, 0 warnings), while literal absolute paths are intentionally permitted (mirroring resolveTranscript at line 507).",
+      "suggestedFix": "- function resolveEventPath(root, declared) {\n-   const expanded = String(declared).trim().replace(/\\{projectRoot\\}/g, normalizePath(root));\n-   const isAbs = path.isAbsolute(expanded);\n-   const absolute = isAbs ? path.normalize(expanded) : path.resolve(root, expanded);\n-   const inside = isInside(root, absolute);\n-   return {\n-     absolute,\n-     isAbsolute: isAbs,\n-     inside,\n-     reported: inside ? normalizePath(path.relative(root, absolute)) : normalizePath(expanded)\n-   };\n- }\n+ function resolveEventPath(root, declared) {\n+   const raw = String(declared).trim();\n+   const usesProjectRootToken = /\\{projectRoot\\}/.test(raw);\n+   const expanded = raw.replace(/\\{projectRoot\\}/g, normalizePath(root));\n+   const isLiteralAbsolute = !usesProjectRootToken && path.isAbsolute(expanded);\n+   const absolute = isLiteralAbsolute ? path.normalize(expanded) : path.resolve(root, expanded);\n+   const inside = isInside(root, absolute);\n+   return {\n+     absolute,\n+     isAbsolute: isLiteralAbsolute,\n+     inside,\n+     reported: inside ? normalizePath(path.relative(root, absolute)) : normalizePath(expanded)\n+   };\n+ }\n  // Also verify fs.realpathSync(resolved.absolute) stays inside fs.realpathSync(root) when !resolved.isAbsolute and the file exists, reporting outside-project-root if a symlink escapes the root.",
+      "otherLocations": [
+        "skills/sdw-retro/scripts/retro.cjs:427",
+        "skills/sdw-retro/scripts/retro.cjs:433"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "unredacted-event-fields",
+      "file": "skills/sdw-retro/scripts/retro.cjs",
+      "line": 457,
+      "evidence": "Raw message and payload bodies are omitted, but collectEventLogs copies skill, category, step, and runId into both reportJson.signals.events and the Markdown report without calling redactHistorySecrets (from skills/sdw-memory/scripts/sdw_memory.cjs) and without checking for primitive types (lines 457-468). Verified empirically: an authorization-header-shaped credential placed in category was emitted verbatim into events[0].category, and non-primitive values (arrays/objects) were coerced via String(...) into joined strings or [object Object] (so an array carrying sensitive text would emit it). Sibling shape probed: line 469 joins grouping keys with NUL (\\0), which collided two distinct tuples containing embedded NUL bytes into a single group.",
+      "suggestedFix": "+ let redactHistorySecretsFn = null;\n+ try {\n+   const sdwMemory = require(path.join(__dirname, '..', '..', 'sdw-memory', 'scripts', 'sdw_memory.cjs'));\n+   if (sdwMemory && typeof sdwMemory.redactHistorySecrets === 'function') redactHistorySecretsFn = sdwMemory.redactHistorySecrets;\n+ } catch {\n+   redactHistorySecretsFn = null;\n+ }\n+ function normalizeEventField(value) {\n+   if (typeof value !== 'string' && typeof value !== 'number') return 'unknown';\n+   const trimmed = String(value).trim();\n+   if (!trimmed) return 'unknown';\n+   return redactHistorySecretsFn ? redactHistorySecretsFn(trimmed) : trimmed;\n+ }\n- const key = `${skill}\\0${category}\\0${step}\\0${runId}`;\n+ const skill = normalizeEventField(record.skill);\n+ const category = normalizeEventField(record.category);\n+ const step = normalizeEventField(record.step);\n+ const runId = normalizeEventField(record.runId);\n+ const key = JSON.stringify([skill, category, step, runId]);",
+      "otherLocations": [
+        "skills/sdw-retro/scripts/retro.cjs:460",
+        "skills/sdw-retro/scripts/retro.cjs:463",
+        "skills/sdw-retro/scripts/retro.cjs:466",
+        "skills/sdw-retro/scripts/retro.cjs:469"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "markdown-injection-unescaped",
+      "file": "skills/sdw-retro/scripts/retro.cjs",
+      "line": 1128,
+      "evidence": "renderMarkdown interpolates event fields (skill, category, step, runId), citation paths, and warning paths directly into Markdown table cells and inline backtick code spans without escaping pipes, newlines, or backticks. Verified empirically: a step value containing a pipe and a newline followed by a Markdown heading split the table row and injected a heading into the rendered Captured Events section; a warning path containing a backtick broke out of the inline code span.",
+      "suggestedFix": "+ function escapeMarkdownCell(value) {\n+   return String(value).replace(/\\r?\\n/g, ' ').replace(/\\|/g, '\\\\|').replace(/`/g, '\\\\`');\n+ }\n+ function escapeCodeSpan(value) {\n+   return String(value).replace(/\\r?\\n/g, ' ').replace(/`/g, '\\\\`');\n+ }\n- lines.push(`- \\`${warning.path}${lineRef}\\`: event log warning (${warning.reason}).`);\n+ lines.push(`- \\`${escapeCodeSpan(warning.path)}${lineRef}\\`: event log warning (${escapeMarkdownCell(warning.reason)}).`);\n- .map((c) => `\\`${c.path}:${toArray(c.lines).join(',')}\\``)\n+ .map((c) => `\\`${escapeCodeSpan(c.path)}:${toArray(c.lines).join(',')}\\``)\n- lines.push(`| ${item.skill} | ${item.category} | ${item.step} | ${item.runId} | ${item.count} | ${cites} |`);\n+ lines.push(`| ${escapeMarkdownCell(item.skill)} | ${escapeMarkdownCell(item.category)} | ${escapeMarkdownCell(item.step)} | ${escapeMarkdownCell(item.runId)} | ${item.count} | ${cites} |`);",
+      "otherLocations": [
+        "skills/sdw-retro/scripts/retro.cjs:1119",
+        "skills/sdw-retro/scripts/retro.cjs:1126"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-004",
+      "defectClass": "doc-drift-zstd-claim",
+      "file": "skills/sdw-retro/SKILL.md",
+      "line": 67,
+      "evidence": "SKILL.md line 67 states that retro.cjs 'never discovers either and decodes zstd frames in memory', implying zstd decoding applies to both transcripts and captured event logs. In practice, collectEventLogs reads event logs as plain UTF-8 via fs.readFileSync(resolved.absolute, 'utf8') (retro.cjs:433); only collectTranscripts decodes zstd frames.",
+      "suggestedFix": "- Name transcripts with `retro.transcripts` or repeated `--transcript`; name captured error-event logs with `retro.events` or repeated `--events`. The script never discovers either and decodes zstd frames in memory.\n+ Name transcripts with `retro.transcripts` or repeated `--transcript`; name captured error-event logs with `retro.events` or repeated `--events`. The script never discovers either. Transcripts decode zstd frames in memory; event logs are read as plain UTF-8 `.ndjson`.",
+      "otherLocations": [],
+      "severity": "info"
+    },
+    {
+      "id": "CR-005",
+      "defectClass": "test-coverage-gap",
+      "file": "tests/sdw_retro_events.test.cjs",
+      "line": 1,
+      "evidence": "The new test suite passes all 10 cases, and sdw_retro, sdw_config_defaults, sdw_site, sdw_site_interactions, sdw_config check, sdw_rules doctor, and validate_spec all pass (159/159 run, 1 manual skip). However, it omits coverage for repeatable --events flags and deduplication across retro.events and --events, path traversal (../ and {projectRoot}/../ and symlinks), credential-shaped text or non-primitive values in grouping keys, and Markdown escaping for pipes/newlines/backticks in renderMarkdown.",
+      "suggestedFix": "+ Add test cases in tests/sdw_retro_events.test.cjs covering: (1) repeatable --events plus deduplication with retro.events, (2) outside-project-root rejection for ../ and {projectRoot}/../ and symlink escapes, (3) redaction/primitive normalization on skill/category/step/runId grouping keys, and (4) Markdown table and code-span escaping when event fields or paths contain pipes, newlines, or backticks.",
+      "otherLocations": [],
+      "severity": "info"
+    }
+  ],
+  "summary": "Review blocked (3 warnings, 2 info) for 00206-us-331-feat-sdw-monitor-add-read-only-r. Verified clean: explicit-only --events and retro.events ingestion with zero auto-discovery of monitor-events/, HOST_LOG_PATTERNS intact, raw message/payload omitted, AC5 empty-flag rejection, AC6 missing/malformed line warnings, AC7 parity across all 5 config/schema files (two config.schema.json copies byte-identical), docs/index.html byte-identical to build-site.cjs output, zero runtime deps in retro.cjs, and 159 passing tests (1 manual skip) plus passing sdw_config check, sdw_rules doctor, and validate_spec. Blocking issues: (CR-001) {projectRoot}/../ and symlink traversal bypass the outside-project-root guard, (CR-002) grouping keys skip redactHistorySecrets and coerce non-primitives while using a NUL-delimited map key, and (CR-003) renderMarkdown does not escape pipes, newlines, or backticks in event rows or warning/citation spans."
+}

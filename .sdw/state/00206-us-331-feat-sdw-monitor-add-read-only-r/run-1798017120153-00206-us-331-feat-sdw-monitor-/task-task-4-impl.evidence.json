@@ -1,0 +1,17 @@
+{
+  "taskId": "task-4-impl",
+  "status": "success",
+  "acIds": [],
+  "filesChanged": [],
+  "noChange": true,
+  "noChangeReason": "Ordered Step 2 requirements are already implemented in skills/sdw-retro/scripts/retro.cjs: USAGE includes [--events <path>]..., parseArgs accepts repeatable --events <path> and --events=<path> and rejects missing/empty/whitespace values with exit 1, readConfiguredEvents(root) mirrors readConfiguredTranscripts(root), HOST_LOG_PATTERNS is unchanged with zero auto-discovery under {stateDir}/monitor-events/, resolveEventPath expands {projectRoot} and rejects relative paths escaping the project root, and collectEventLogs reads declared .ndjson files line by line with malformed-json and read-error warnings. All 40 tests in tests/sdw_retro_events.test.cjs and tests/sdw_retro.test.cjs pass.",
+  "tests": [
+    {
+      "name": "sdw_retro_events and sdw_retro tests",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && unset NODE_TEST_CONTEXT && node --test tests/sdw_retro_events.test.cjs tests/sdw_retro.test.cjs",
+      "result": "exit 0 (40/40 passed, 0 failed)"
+    }
+  ],
+  "summary": "No production change required for Ordered Step 2: skills/sdw-retro/scripts/retro.cjs already implements repeatable --events/--events= parsing with empty-value rejection, readConfiguredEvents(root), resolveEventPath({projectRoot} expansion and inside-root check for relative paths), collectEventLogs (line-by-line .ndjson parsing with structured warnings), and unchanged HOST_LOG_PATTERNS with zero monitor-events/ auto-discovery. Invariants checked: explicit-only opt-in, host-log exclusion regex intact, secret-safe path/line citations, legacy config defaulting. Sibling writers/consumers swept via grep across skills/, tests/, and .sdw/config*: retro.cjs, SKILL.md, retro_protocol.md, config_spec.md, monitor_contract.md, error_event_emitter.cjs, sdw_retro_events.test.cjs. memo step: skipped (no-change verification task; no new trap or decision)."
+}

@@ -1,0 +1,15 @@
+{
+  "taskId": "task-2-test",
+  "status": "success",
+  "acIds": ["AC4", "AC5", "AC6"],
+  "filesChanged": ["tests/sdw_monitor_capture.test.cjs"],
+  "tests": [
+    {
+      "name": "tests/sdw_monitor_capture.test.cjs (TDD red: AC4/AC5 pass, AC6 fails until state_manager.cjs emits pre-prune events)",
+      "status": "failed",
+      "command": "env -u NODE_TEST_CONTEXT node --test tests/sdw_monitor_capture.test.cjs",
+      "result": "exit 1: 8 tests, 6 passed (AC1, AC2, AC3x2, AC4, AC5), 2 failed (AC6 updateStepState, AC6 reconcileCompletedState)"
+    }
+  ],
+  "summary": "Added focused tests in tests/sdw_monitor_capture.test.cjs covering AC4 (--once --capture-errors exit 1 with no sentinel/output created), AC5 (deduplicated, secret-redacted state/batch/state_unreadable capture without mutating state files), and AC6 (pre-prune step_failure emission in updateStepState and reconcileCompletedState). AC4 and AC5 pass against task-1-impl; AC6 fails in TDD red awaiting state_manager.cjs hook wiring."
+}

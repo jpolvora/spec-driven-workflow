@@ -168,6 +168,11 @@ const INTENT_RULES = {
     secondaryKeywords: ['doctor check', 'missing skill', 'skill not found', 'hybrid install', 'global install check', 'broken install', 'npx reinstall', 'check skills'],
     recommendedOption: 'Audit the SDW installation and workspace health using sdw-doctor'
   },
+  'sdw-monitor': {
+    primaryKeywords: ['sdw-monitor', 'monitor run', 'monitor batch', 'active runs', 'watch run'],
+    secondaryKeywords: ['monitor', 'running sessions', 'running batch', 'observe run', 'poll state', 'lifecycle events', 'monitor runs'],
+    recommendedOption: 'Observe active sdw-run and sdw-batch sessions read-only using sdw-monitor'
+  },
   'sdw-spec': {
     primaryKeywords: ['spec', 'specification', 'index.specs.md', 'prd index', 'ears', 'authoring', 'grill'],
     secondaryKeywords: ['new spec', 'import spec', 'list specs', 'sync specs', 'validate spec', 'archive spec', 'formatting', 'acceptance criteria', 'format spec', 'grill me', 'refine spec', 'spec status', 'awaiting-approval', 'bugfix spec', 'bugfix specification', 'spec to fix'],
@@ -1582,6 +1587,11 @@ function applyActiveScmAuthoringDefault(route, prompt, options, root) {
   }
 }
 
+function isMonitorSessionPrompt(lower) {
+  if (/^\s*[/@]sdw-(?!monitor\b)[a-z0-9_-]+/i.test(lower)) return false;
+  return /\b(?:monitor|watch|observe)\b[^.]{0,60}\b(?:sdw-run|sdw-batch)\b/i.test(lower);
+}
+
 /**
  * Evaluates a user prompt and determines target skill, confidence, and ambiguity status.
  */
@@ -1598,6 +1608,22 @@ function routePrompt(prompt, options) {
   const availableSkills = (options && options.skills) || scanSkills({ root });
   const normalized = prompt.trim();
   const lower = normalized.toLowerCase();
+
+  // Monitoring intents referencing sdw-run/sdw-batch must not be hijacked as
+  // explicit invocations of the skill being observed (AC8).
+  if (isMonitorSessionPrompt(lower)) {
+    const monitorSkill = availableSkills.find(s => s.name === 'sdw-monitor');
+    if (monitorSkill) {
+      return {
+        matched: true,
+        targetSkill: 'sdw-monitor',
+        confidence: 0.9,
+        reason: 'monitor_intent',
+        skill: monitorSkill,
+        isAmbiguous: false
+      };
+    }
+  }
 
   // 1. Explicit Invocation Check (AC6)
   // Check for patterns like /sdw-config, @sdw-spec, sdw-run
@@ -1663,7 +1689,7 @@ function routePrompt(prompt, options) {
     }
   }
 
-  const knownExplicitSkills = ['sdw-config', 'sdw-doctor', 'sdw-spec', 'sdw-run', 'sdw-router', 'sdw-rules', 'sdw-security-checks', 'sdw-ship-pr', 'sdw-code-review', 'sdw-fixer'];
+  const knownExplicitSkills = ['sdw-config', 'sdw-doctor', 'sdw-monitor', 'sdw-spec', 'sdw-run', 'sdw-router', 'sdw-rules', 'sdw-security-checks', 'sdw-ship-pr', 'sdw-code-review', 'sdw-fixer'];
   for (const s of knownExplicitSkills) {
     if (new RegExp(`(?:^|\\s)[/@]?${s}\\b`, 'i').test(lower)) {
       // It was explicitly requested but might be missing on disk

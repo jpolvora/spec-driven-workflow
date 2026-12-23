@@ -201,10 +201,17 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00201 | 00201-opencode-cheaper-and-opencode-max-llm-profiles | Add opencode-cheaper and opencode-max builtin LLM profiles (custom profiles resolve since 00200) | completed | medium | local | 2026-12-22 | PASS | - |
 | 00202 | 00202-us-327-fix-sdw-run-dag-planner-extracts | fix(sdw-run): dag_planner extracts prose/code fragments and drops declared Exact files from task write sets | completed | medium | github | 2026-12-22 | PASS | - |
 | 00203 | 00203-us-322-bin-review-dry-run-cjs-sync-loca | bin/review-dry-run.cjs: sync local dry-run with agentic-code-reviewers PR review workflow | completed | medium | github | 2026-12-22 | PASS | - |
-| 00204 | 00204-sdw-monitor-readonly-core-and-router | feat(sdw-monitor): add read-only monitoring skill core and sdw-router integration | pending | medium | local | 2026-12-23 | PASS | - |
-| 00205 | 00205-sdw-monitor-error-event-capture-hooks | feat(sdw-monitor): add opt-in --capture-errors mode, fail-open emitter, and skill error hooks | pending | medium | local | 2026-12-23 | PASS | - |
-| 00206 | 00206-us-331-feat-sdw-monitor-add-read-only-r | feat(sdw-retro,sdw-config): ingest explicit --events and retro.events monitor logs (closes #331) | pending | medium | github | 2026-12-23 | PASS | - |
+| 00204 | 00204-sdw-monitor-readonly-core-and-router | feat(sdw-monitor): add read-only monitoring skill core and sdw-router integration | completed | medium | local | 2026-12-23 | PASS | - |
+| 00205 | 00205-sdw-monitor-error-event-capture-hooks | feat(sdw-monitor): add opt-in --capture-errors mode, fail-open emitter, and skill error hooks | completed | medium | local | 2026-12-23 | PASS | - |
+| 00206 | 00206-us-331-feat-sdw-monitor-add-read-only-r | feat(sdw-retro,sdw-config): ingest explicit --events and retro.events monitor logs (closes #331) | completed | medium | github | 2026-12-23 | PASS | - |
 | 00207 | 00207-us-333-enhance-docs-sticky-constitution | enhance(docs): sticky constitution left menu and floating go-to-top button | completed | medium | github | 2026-12-23 | PASS | - |
+| 00208 | 00208-us-334-chore-repo-track-sdw-state-run-a | chore(repo): track .sdw/state run artifacts in git and stop ignoring them | completed | medium | github | 2026-12-23 | PASS | 2026-12-23 |
+| 00209 | 00209-us-340-chore-memory-fix-occurrence-rank | chore(memory): fix occurrence-ranked unfixed spec-memo traps for spec-driven-workflow (2026-12-23 audit) | pending | medium | github | 2026-12-23 | PASS | - |
+| 00210 | 00210-sdw-ship-pr-help-unknown-flags | fix(sdw-ship-pr): add --help and reject unknown flags before shipping | pending | medium | local | 2026-12-23 | PASS | - |
+| 00211 | 00211-sdw-spec-import-dedupe-prefix-race | fix(sdw-spec): refuse duplicate imports from unmerged deliveries and allocate prefixes atomically | pending | medium | local | 2026-12-23 | PASS | - |
+| 00212 | 00212-test-memo-vault-isolation | fix(tests): keep sdw-fixer memo tests from minting vault projects | pending | medium | local | 2026-12-23 | PASS | - |
+| 00213 | 00213-sdw-run-task-finish-error-surface | fix(sdw-run): surface git commit stderr in task finish checkpoint failures | pending | medium | local | 2026-12-23 | PASS | - |
+| 00214 | 00214-sdw-run-review-fix-dirty-baseline | fix(sdw-run): ignore pre-existing unowned dirt in review fix-finish fence | pending | medium | local | 2026-12-23 | PASS | - |
 
 ## Lean-Core Cut (2026-10-25)
 

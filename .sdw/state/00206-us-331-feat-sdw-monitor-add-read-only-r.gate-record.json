@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "gate": "test",
+  "status": "passed",
+  "runId": "run-1798017120153-00206-us-331-feat-sdw-monitor-",
+  "specSlug": "00206-us-331-feat-sdw-monitor-add-read-only-r",
+  "treeHash": "232ce426e016e38f2c32c1049b79b604fdacf7a42efac5b3341e3f697a2b3a2a",
+  "head": "869999960638f8727b22f9422f6f83e62b994248",
+  "generatedAt": "2026-12-23T09:29:36.167Z",
+  "evidence": {
+    "scope": "affected",
+    "fallbackReason": "shared-delta",
+    "selected": [],
+    "total": 184,
+    "durationMs": 233190,
+    "selectorMs": 175
+  }
+}

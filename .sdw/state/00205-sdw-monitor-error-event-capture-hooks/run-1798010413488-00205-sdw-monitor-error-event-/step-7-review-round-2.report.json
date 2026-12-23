@@ -1,0 +1,67 @@
+{
+  "passed": false,
+  "blockingCount": 2,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "dedup-key-redaction-and-cross-source-mismatch",
+      "file": "skills/sdw-monitor/scripts/sdw_monitor.cjs",
+      "line": 673,
+      "evidence": "Three empirically reproduced deduplication mismatches cause duplicate .ndjson records across restarts and across emitter/monitor sources (violating AC5): (1) Redacted vs. unredacted diffKey/batch_content keys: buildEventRecord() redacts context.diffKey and message before writing to disk, so on restart syncFromFile() loads redacted values while diffSnapshotErrors() checks raw unredacted fp and contentKey. A batch_error and state_unreadable containing a redacted token duplicated from 2 lines to 4 on restart, and a cross-source batch_queue + monitor batch_error with a redacted token duplicated from 1 line to 2. (2) Batch specSlug mismatch: batch_queue.cjs:1339 emits specSlug from item.slug only, while sdw_monitor.cjs:800 computes item.slug || item.spec || null and feeds that into contentKey; when item.slug is null, item.spec is set, and item.runId is set, syncFromFile() keys on runId while diffSnapshotErrors() keys on item.spec, producing 2 records. (3) Missing batchId/shared timestamp on run-error emitters: state_manager.cjs omits batchId at lines 233, 260, 339, 402, and 437 while sdw_monitor.cjs:771 populates run.batchId; because computeEventFingerprint includes batchId, a batched run's recordError emitted 2 records (batchId null vs. batchId set). Similarly, sdw_ship_pr.cjs:3452 pushes a fresh timestamp into stateData.errors and then calls emitMonitorErrorEvent at line 3462 without sharing that timestamp or batchId. Sibling shapes probed: partial line without trailing newline deduplicated cleanly (1 line); run_error with non-standard object fields redacted cleanly.",
+      "suggestedFix": "- // sdw_monitor.cjs: compute diffKey and batch_content from redacted text (or hash it) and align batch slug fallback\n- seenDiffKeys.add(`batch_content|${existing.batchId}|${existing.specSlug || existing.runId || ''}|${existing.message || ''}`);\n+ seenDiffKeys.add(`batch_content|${existing.batchId}|${existing.specSlug || existing.runId || ''}|${emitter.redactSecrets(existing.message || '')}`);\n- const specSlug = item.slug || item.spec || null;\n- const contentKey = `batch_content|${batch.batchId}|${specSlug || item.runId || ''}|${errText}`;\n+ const specSlug = item.slug || null;\n+ const redactedErr = emitter.redactSecrets(errText);\n+ const contentKey = `batch_content|${batch.batchId}|${specSlug || item.runId || ''}|${redactedErr}`;\n+ // For diffKey, hash/redact before storing in context.diffKey and comparing against seenDiffKeys.\n+ // In state_manager.cjs (5 emitMonitorErrorEvent sites), include: batchId: state.batchId || null\n+ // In sdw_ship_pr.cjs:3452-3462, capture `const errTs = new Date().toISOString()` and pass `timestamp: errTs` (and `batchId: stateData.batchId || null` when loaded) to emitMonitorErrorEvent.",
+      "otherLocations": [
+        "skills/sdw-monitor/scripts/sdw_monitor.cjs:690",
+        "skills/sdw-monitor/scripts/sdw_monitor.cjs:771",
+        "skills/sdw-monitor/scripts/sdw_monitor.cjs:800",
+        "skills/sdw-monitor/scripts/sdw_monitor.cjs:802",
+        "skills/sdw-batch/scripts/batch_queue.cjs:1339",
+        "skills/sdw-run/scripts/state_manager.cjs:233",
+        "skills/sdw-run/scripts/state_manager.cjs:260",
+        "skills/sdw-run/scripts/state_manager.cjs:339",
+        "skills/sdw-run/scripts/state_manager.cjs:402",
+        "skills/sdw-run/scripts/state_manager.cjs:437",
+        "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:3452",
+        "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:3462"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "secret-redaction-gap-fallback",
+      "file": "skills/sdw-monitor/scripts/error_event_emitter.cjs",
+      "line": 39,
+      "evidence": "fallbackRedactSecrets omits `pwd` from its sensitive-key alternation (unlike primary redactHistorySecrets in skills/sdw-memory/scripts/sdw_memory.cjs:471, which includes `pwd`). When sdw-memory is unavailable or forceFallback is set, `pwd=<value>` is written unredacted to the .ndjson log (empirically verified: primary redacted it, fallback returned input unchanged). Sibling shapes probed: `passwd=`, `secret_key=`, `AKIA...` (16 alnum), `xox...`, Digest Authorization headers, and JSON-quoted `apiKey`/`token`/`password`/`secret` were redacted by both; note that GitHub OAuth prefix `gho_...` and truncated private-key headers lacking an `END ... PRIVATE KEY` footer pass through unredacted in both primary (sdw_memory.cjs:912, 920) and fallback (error_event_emitter.cjs:35, 44).",
+      "suggestedFix": "-   /\\b([A-Za-z0-9_.-]*(?:token|secret|password|passwd|api[_-]?key|private[_-]?key|access[_-]?key|credential)[A-Za-z0-9_.-]*)([\"']?)\\s*([:=])\\s*(?:\"(?:\\\\.|[^\"\\\\])*\"|'(?:\\\\.|[^'\\\\])*'|[^\\s,;}\\]]+)/gi,\n+   /\\b([A-Za-z0-9_.-]*(?:token|secret|password|passwd|pwd|api[_-]?key|private[_-]?key|access[_-]?key|credential)[A-Za-z0-9_.-]*)([\"']?)\\s*([:=])\\s*(?:\"(?:\\\\.|[^\"\\\\])*\"|'(?:\\\\.|[^'\\\\])*'|[^\\s,;}\\]]+)/gi,",
+      "otherLocations": [
+        "skills/sdw-monitor/scripts/error_event_emitter.cjs:35",
+        "skills/sdw-monitor/scripts/error_event_emitter.cjs:44",
+        "skills/sdw-memory/scripts/sdw_memory.cjs:912",
+        "skills/sdw-memory/scripts/sdw_memory.cjs:920"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "custom-state-dir-not-resolved-for-sentinel-only-emitters",
+      "file": "skills/sdw-monitor/scripts/error_event_emitter.cjs",
+      "line": 91,
+      "evidence": "resolveStateDir(options) falls back directly to path.join(root, '.sdw', 'state') when options.stateDir is omitted without consulting .sdw/config.json. Four hooked skill scripts (sdw_code_review.cjs, sdw_fixer.cjs, sdw_security_checks.cjs, sdw_spec.cjs) pass only { root } without stateDir, so when a consumer configures a custom stateDir and activates capture via sentinel only (without SDW_MONITOR_EVENTS_FILE), those four hooks silently skip emitting. Sibling shapes checked: state_manager.cjs, batch_queue.cjs, and sdw_ship_pr.cjs do pass resolved stateDir.",
+      "suggestedFix": "+ // Inside resolveStateDir(options) when options.stateDir is omitted:\n+ // read {root}/.sdw/config.json (fail-open, no mkdirSync) and honor raw.stateDir with {projectRoot} expansion.",
+      "otherLocations": [
+        "skills/sdw-code-review/scripts/sdw_code_review.cjs:758",
+        "skills/sdw-code-review/scripts/sdw_code_review.cjs:807",
+        "skills/sdw-fixer/scripts/sdw_fixer.cjs:559",
+        "skills/sdw-fixer/scripts/sdw_fixer.cjs:576",
+        "skills/sdw-security-checks/scripts/sdw_security_checks.cjs:311",
+        "skills/sdw-spec/scripts/sdw_spec.cjs:302",
+        "skills/sdw-spec/scripts/sdw_spec.cjs:354",
+        "skills/sdw-spec/scripts/sdw_spec.cjs:390",
+        "skills/sdw-spec/scripts/sdw_spec.cjs:443",
+        "skills/sdw-spec/scripts/sdw_spec.cjs:477",
+        "skills/sdw-spec/scripts/sdw_spec.cjs:511"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Round 2 review found 2 blocking warning findings (CR-001 dedup key redaction/cross-source mismatches causing duplicate .ndjson events on restart, batch spec-only items, batched run_errors, and Step 8 ship failures; CR-002 fallback redactor missing `pwd` key plus noted `gho_...`/truncated PEM gaps) and 1 non-blocking info finding (CR-003 custom stateDir not resolved for sentinel-only emitters). Automated checks: sdw_code_review.cjs passed (0 findings, report written to /tmp/sdw-00205-review-r2.md), sdw-rules doctor passed (16 skills, 0 violations), sdw-security-checks scan --staged exited 0, and 112/112 tests passed across sdw_memory, sdw_monitor, and sdw_monitor_capture under Node v22.23.5."
+}

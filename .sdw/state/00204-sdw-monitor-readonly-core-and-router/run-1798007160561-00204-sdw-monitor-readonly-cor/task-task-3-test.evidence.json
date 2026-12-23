@@ -1,0 +1,23 @@
+{
+  "taskId": "task-3-test",
+  "status": "success",
+  "acIds": [
+    "AC7",
+    "AC8"
+  ],
+  "filesChanged": [
+    "tests/sdw_monitor.test.cjs"
+  ],
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "tests/sdw_monitor.test.cjs (TDD red run for AC8)",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT && node --test tests/sdw_monitor.test.cjs",
+      "result": "exit 1; 8 passed (AC1-AC7), 1 failed (AC8: sdw-router routed \"monitor running sdw-run sessions\" to sdw-run instead of sdw-monitor)"
+    }
+  ],
+  "summary": "Added AC7 and AC8 tests to tests/sdw_monitor.test.cjs. AC7 passes against the existing sdw_monitor.cjs validation; AC8 fails as expected because sdw_router.cjs routes \"monitor running sdw-run sessions\" to sdw-run (explicit_invocation) instead of sdw-monitor."
+}

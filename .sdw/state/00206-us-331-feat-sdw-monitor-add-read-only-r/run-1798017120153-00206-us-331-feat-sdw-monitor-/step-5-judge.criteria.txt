@@ -1,0 +1,7 @@
+- AC1: When `sdw-retro run` receives `--events <path>` or `retro.events` entries, the system shall ingest only those explicitly declared `.ndjson` files and perform no auto-discovery of `{stateDir}/monitor-events/`.
+- AC2: While no `--events` flag and no `retro.events` config entries are supplied, the system shall leave unconfigured host logs matching `HOST_LOG_PATTERNS` excluded and unread.
+- AC3: When declared event logs contain captured error records, the system shall emit grouped signals by `skill`, `category`, `step`, `runId`, and `count` in `<runId>.retro.md` and `<runId>.retro.json` even when `state.errors` is empty.
+- AC4: The system shall cite only capture file paths and line numbers for ingested events and redact any emitted summary text via `redactHistorySecrets` (or omit raw payload bodies) so secrets never leak into retro reports.
+- AC5: If `--events` is passed with an empty value, then the system shall reject the invocation with exit code `1`.
+- AC6: If a declared `--events` file is unreadable or contains malformed `.ndjson` lines, then the system shall report a structured warning signal without failing the retrospective command.
+- AC7: The system shall define `retro.events` (default `[]`) consistently in `.sdw/config.schema.json`, `skills/sdw-config/references/config.schema.json`, `skills/sdw-config/references/config_spec.md`, `skills/sdw-config/scripts/sdw_config.cjs`, and `.sdw/config.json`.

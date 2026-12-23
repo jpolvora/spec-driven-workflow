@@ -3,11 +3,19 @@
 const fs = require('fs');
 const path = require('path');
 
+let emitMonitorErrorEvent = () => false;
+try {
+  const _errorEmitter = require('../../sdw-monitor/scripts/error_event_emitter.cjs');
+  if (_errorEmitter && typeof _errorEmitter.emitErrorEvent === 'function') {
+    emitMonitorErrorEvent = _errorEmitter.emitErrorEvent;
+  }
+} catch {}
+
 function normalizePath(p) {
   return p.replace(/\\/g, '/');
 }
 
-function resolveStateDir(targetRoot) {
+function resolveStateDirPath(targetRoot) {
   const root = targetRoot ? path.resolve(targetRoot) : process.cwd();
   let stateDir = path.join(root, '.sdw', 'state');
   try {
@@ -27,6 +35,11 @@ function resolveStateDir(targetRoot) {
       } catch (err) {}
     }
   }
+  return stateDir;
+}
+
+function resolveStateDir(targetRoot) {
+  const stateDir = resolveStateDirPath(targetRoot);
   if (!fs.existsSync(stateDir)) {
     fs.mkdirSync(stateDir, { recursive: true });
   }
@@ -209,11 +222,27 @@ function getResumptionStep(state) {
 function recordError(targetRoot, runId, stepNum, errorMessage) {
   const state = loadRunState(targetRoot, runId);
   const now = new Date().toISOString();
-  state.errors.push({ step: stepNum, timestamp: now, error: String(errorMessage), stepFailure: true });
+  const msg = String(errorMessage);
+  state.errors = state.errors || [];
+  state.errors.push({ step: stepNum, timestamp: now, error: msg, stepFailure: true });
+  emitMonitorErrorEvent({
+    skill: 'sdw-run',
+    eventType: 'step_failure',
+    severity: 'error',
+    category: 'step_failure',
+    runId,
+    batchId: state.batchId || null,
+    specSlug: state.specSlug || null,
+    branch: state.branch || null,
+    step: stepNum,
+    timestamp: now,
+    message: msg,
+    context: { source: 'recordError' }
+  }, { root: targetRoot, stateDir: resolveStateDirPath(targetRoot) });
   state.status = 'failed';
   if (state.steps[stepNum]) {
     state.steps[stepNum].status = 'failed';
-    state.steps[stepNum].error = String(errorMessage);
+    state.steps[stepNum].error = msg;
   }
   return saveRunState(targetRoot, state);
 }
@@ -221,8 +250,23 @@ function recordError(targetRoot, runId, stepNum, errorMessage) {
 function recordWarning(targetRoot, runId, stepNum, warningMessage) {
   const state = loadRunState(targetRoot, runId);
   const now = new Date().toISOString();
+  const msg = String(warningMessage);
   state.errors = state.errors || [];
-  state.errors.push({ step: stepNum, timestamp: now, error: String(warningMessage), warning: true });
+  state.errors.push({ step: stepNum, timestamp: now, error: msg, warning: true });
+  emitMonitorErrorEvent({
+    skill: 'sdw-run',
+    eventType: 'warning',
+    severity: 'warning',
+    category: 'warning',
+    runId,
+    batchId: state.batchId || null,
+    specSlug: state.specSlug || null,
+    branch: state.branch || null,
+    step: stepNum,
+    timestamp: now,
+    message: msg,
+    context: { source: 'recordWarning' }
+  }, { root: targetRoot, stateDir: resolveStateDirPath(targetRoot) });
   return saveRunState(targetRoot, state);
 }
 
@@ -240,7 +284,7 @@ function recordStepArtifact(targetRoot, runId, stepNum, artifactRelPath) {
 // superseded errors (and stale step errors) for completed/skipped steps.
 // Warning entries are history and are preserved. Returns true when the
 // state is terminal-completed (whether or not anything changed).
-function reconcileCompletedState(state) {
+function reconcileCompletedState(state, targetRoot) {
   if (!state || !state.steps) return false;
   const totalSteps = state.totalSteps || 8;
   for (let s = 1; s <= totalSteps; s++) {
@@ -266,22 +310,46 @@ function reconcileCompletedState(state) {
   const step8 = state.steps[8];
   const step8MergeOk = Boolean(step8 && step8.output && step8.output.merge && step8.output.merge.ok === true);
   if (Array.isArray(state.errors)) {
-    state.errors = state.errors.filter((entry) => {
-      if (!entry || entry.warning) return true;
-      const stepObj = state.steps[entry.step];
-      if (!stepObj || (stepObj.status !== 'completed' && stepObj.status !== 'skipped')) return true;
-      if (entry.stepFailure) {
-        const completedAt = stepObj.completedAt || stepObj.timestamp;
-        return !(entry.timestamp && completedAt
-          && String(entry.timestamp) <= String(completedAt));
+    const effectiveRoot = targetRoot || state.projectRoot || undefined;
+    const rootOpt = effectiveRoot ? { root: effectiveRoot, stateDir: resolveStateDirPath(effectiveRoot) } : undefined;
+    const kept = [];
+    for (const entry of state.errors) {
+      let keep = true;
+      if (entry && !entry.warning) {
+        const stepObj = state.steps[entry.step];
+        if (stepObj && (stepObj.status === 'completed' || stepObj.status === 'skipped')) {
+          if (entry.stepFailure) {
+            const completedAt = stepObj.completedAt || stepObj.timestamp;
+            keep = !(entry.timestamp && completedAt
+              && String(entry.timestamp) <= String(completedAt));
+          } else if (superseded.has(String(entry.error))) {
+            keep = false;
+          } else if (step8MergeOk && Number(entry.step) === 8
+            && !(typeof entry.error === 'string' && entry.error.startsWith('git push failed:'))) {
+            keep = false;
+          }
+        }
       }
-      if (superseded.has(String(entry.error))) return false;
-      if (step8MergeOk && Number(entry.step) === 8
-        && !(typeof entry.error === 'string' && entry.error.startsWith('git push failed:'))) {
-        return false;
+      if (keep) {
+        kept.push(entry);
+      } else {
+        emitMonitorErrorEvent({
+          skill: 'sdw-run',
+          eventType: entry.warning ? 'warning' : 'step_failure',
+          severity: entry.warning ? 'warning' : 'error',
+          category: entry.warning ? 'warning' : 'step_failure',
+          runId: state.runId || null,
+          batchId: state.batchId || null,
+          specSlug: state.specSlug || null,
+          branch: state.branch || null,
+          step: entry.step !== undefined ? entry.step : null,
+          timestamp: entry.timestamp || undefined,
+          message: String(entry.error || ''),
+          context: { superseded: true, source: 'reconcileCompletedState' }
+        }, rootOpt);
       }
-      return true;
-    });
+    }
+    state.errors = kept;
   }
   return true;
 }
@@ -327,7 +395,23 @@ function updateStepState(targetRoot, runId, stepNum, status, outputData, error, 
 
   if (error) {
     stepObj.error = error;
-    state.errors.push({ step: stepNum, timestamp: now, error: String(error), stepFailure: true });
+    const msg = String(error);
+    state.errors = state.errors || [];
+    state.errors.push({ step: stepNum, timestamp: now, error: msg, stepFailure: true });
+    emitMonitorErrorEvent({
+      skill: 'sdw-run',
+      eventType: 'step_failure',
+      severity: 'error',
+      category: 'step_failure',
+      runId,
+      batchId: state.batchId || null,
+      specSlug: state.specSlug || null,
+      branch: state.branch || null,
+      step: stepNum,
+      timestamp: now,
+      message: msg,
+      context: { source: 'updateStepState' }
+    }, { root: targetRoot, stateDir: resolveStateDirPath(targetRoot) });
     state.status = 'failed';
   } else {
     // A step that now completes supersedes only the error pinned on it
@@ -335,20 +419,43 @@ function updateStepState(targetRoot, runId, stepNum, status, outputData, error, 
     // (e.g. a failed git push after Step 8) are not superseded and stay.
     if ((status === 'completed' || status === 'skipped') && Array.isArray(state.errors)) {
       const supersededError = stepObj.error ? String(stepObj.error) : null;
-      state.errors = state.errors.filter((entry) => {
-        if (!entry || entry.warning || entry.step !== stepNum) return true;
-        if (entry.stepFailure) {
-          const completedAt = stepObj.completedAt || stepObj.timestamp;
-          return !(entry.timestamp && completedAt
-            && String(entry.timestamp) <= String(completedAt));
+      const kept = [];
+      for (const entry of state.errors) {
+        let keep = true;
+        if (entry && !entry.warning && entry.step === stepNum) {
+          if (entry.stepFailure) {
+            const completedAt = stepObj.completedAt || stepObj.timestamp;
+            keep = !(entry.timestamp && completedAt
+              && String(entry.timestamp) <= String(completedAt));
+          } else if (supersededError !== null && String(entry.error) === supersededError) {
+            keep = false;
+          }
         }
-        return supersededError === null || String(entry.error) !== supersededError;
-      });
+        if (keep) {
+          kept.push(entry);
+        } else {
+          emitMonitorErrorEvent({
+            skill: 'sdw-run',
+            eventType: entry.warning ? 'warning' : 'step_failure',
+            severity: entry.warning ? 'warning' : 'error',
+            category: entry.warning ? 'warning' : 'step_failure',
+            runId: state.runId || runId,
+            batchId: state.batchId || null,
+            specSlug: state.specSlug || null,
+            branch: state.branch || null,
+            step: entry.step !== undefined ? entry.step : stepNum,
+            timestamp: entry.timestamp || undefined,
+            message: String(entry.error || ''),
+            context: { superseded: true, source: 'updateStepState' }
+          }, { root: targetRoot, stateDir: resolveStateDirPath(targetRoot) });
+        }
+      }
+      state.errors = kept;
     }
     if ((status === 'completed' || status === 'skipped') && stepObj.error) {
       delete stepObj.error;
     }
-    reconcileCompletedState(state);
+    reconcileCompletedState(state, targetRoot);
   }
 
   state.currentStep = stepNum;

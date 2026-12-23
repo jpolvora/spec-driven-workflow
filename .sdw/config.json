@@ -96,7 +96,7 @@
   "prePrDiscovery": "block",
   "reviewFixCommand": "",
   "maxPreemptions": 10,
-  "activeProfile": "opencode",
+  "activeProfile": "antigravity",
   "profiles": {
     "default": {
       "orch": "current",
@@ -115,7 +115,7 @@
         "effort": "max"
       },
       "implement": {
-        "model": "opencode-go/deepseek-v4.1-flash",
+        "model": "opencode-go/muse-ember-1.1",
         "effort": "high"
       },
       "test": {
@@ -123,15 +123,15 @@
         "effort": "high"
       },
       "judge": {
-        "model": "opencode-go/deepseek-v4.1-flash",
-        "effort": "default"
+        "model": "opencode-go/subq-savant-1.4-free",
+        "effort": "high"
       },
       "reviewer": {
         "model": "opencode-go/beam-contributor",
         "effort": "high"
       },
       "fixer": {
-        "model": "opencode-go/deepseek-v4.1-flash",
+        "model": "opencode-go/muse-ember-1.1",
         "effort": "max"
       },
       "ship": {
@@ -260,15 +260,15 @@
     }
   },
   "llmConfig": {
-    "orch": { "model": "current", "effort": "high" },
-    "implement": { "model": "current", "effort": "high" },
-    "test": { "model": "opencode-go/hy4-flash", "effort": "low" },
-    "judge": { "model": "opencode-go/deepseek-v4.1-flash", "effort": "medium" },
-    "reviewer": { "model": "opencode-go/muse-ember-1.1", "effort": "medium" },
-    "fixer": { "model": "opencode-go/deepseek-v4.1-flash", "effort": "medium" },
-    "ship": { "model": "opencode-go/beam-contributor", "effort": "low" },
-    "retro": { "model": "opencode-go/muse-ember-1.1", "effort": "high" },
-    "refine": { "model": "opencode-go/subq-savant-1.4-free", "effort": "medium" }
+    "orch": "current",
+    "implement": "current",
+    "test": "current",
+    "judge": "current",
+    "reviewer": "current",
+    "fixer": "current",
+    "ship": "current",
+    "retro": "current",
+    "refine": "current"
   },
   "availableModels": [
     "gemini-4-carbon-high",
@@ -306,7 +306,8 @@
   "retro": {
     "enabled": true,
     "followUp": "none",
-    "transcripts": []
+    "transcripts": [],
+    "events": []
   },
   "memory": {
     "backends": {

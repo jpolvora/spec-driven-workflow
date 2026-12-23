@@ -1,0 +1,25 @@
+{
+  "taskId": "task-6-impl",
+  "status": "success",
+  "acIds": [],
+  "filesChanged": [],
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [],
+  "noChange": true,
+  "noChangeReason": "All seven target scripts (state_manager.cjs, batch_queue.cjs, sdw_ship_pr.cjs, sdw_code_review.cjs, sdw_fixer.cjs, sdw_spec.cjs, sdw_security_checks.cjs) already implement fail-open require of ../../sdw-monitor/scripts/error_event_emitter.cjs with a no-op fallback, emit accurate categories and fields (step_failure, warning, skill_anomaly) at every Ordered Step 3 hook site including pre-prune capture in state_manager.cjs (reconcileCompletedState and updateStepState), and preserve existing behavior and exit codes when capture is inactive. Verified by node --check on all 7 scripts, tests/sdw_monitor_capture.test.cjs (11/11 pass), and sdw_rules.cjs doctor (0 violations).",
+  "tests": [
+    {
+      "name": "sdw_monitor_capture.test.cjs",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT && node -v && node --test tests/sdw_monitor_capture.test.cjs && node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0; Node v26.14.0; tests 11, pass 11, fail 0; sdw-rules doctor passed: 16 skills verified with 0 violations."
+    },
+    {
+      "name": "node --check on 7 hooked scripts",
+      "status": "passed",
+      "command": "for f in skills/sdw-run/scripts/state_manager.cjs skills/sdw-batch/scripts/batch_queue.cjs skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs skills/sdw-code-review/scripts/sdw_code_review.cjs skills/sdw-fixer/scripts/sdw_fixer.cjs skills/sdw-spec/scripts/sdw_spec.cjs skills/sdw-security-checks/scripts/sdw_security_checks.cjs; do node --check \"$f\" || exit 1; done && echo \"ALL_7_SYNTAX_OK\"",
+      "result": "exit 0; ALL_7_SYNTAX_OK"
+    }
+  ],
+  "summary": "Audited all 7 hooked scripts against Ordered Step 3 with no edits required. Invariants checked: fail-open require of ../../sdw-monitor/scripts/error_event_emitter.cjs with () => false fallback, zero behavior/exit-code changes when capture is inactive, event categories/fields (step_failure, warning, skill_anomaly, runId/batchId, specSlug, branch, step, exitCode, message, commandOrTool, timestamp, context), and pre-prune emission of superseded state.errors entries in state_manager.cjs reconcileCompletedState and updateStepState. Sibling producers/consumers checked via grep for error_event_emitter, emitErrorEvent, SDW_MONITOR_EVENTS_FILE, monitor-capture, and emitMonitorErrorEvent across skills/ and tests/ (differential/corpus check not applicable)."
+}

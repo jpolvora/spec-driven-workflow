@@ -1,0 +1,32 @@
+{
+  "taskId": "task-5-impl",
+  "status": "success",
+  "acIds": [],
+  "filesChanged": [
+    "skills/sdw-monitor/scripts/sdw_monitor.cjs"
+  ],
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "sdw_monitor.cjs syntax check",
+      "status": "passed",
+      "command": "node --check skills/sdw-monitor/scripts/sdw_monitor.cjs",
+      "result": "exit 0"
+    },
+    {
+      "name": "tests/sdw_monitor.test.cjs",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT && node --test tests/sdw_monitor.test.cjs",
+      "result": "exit 0; 9 passed, 0 failed"
+    },
+    {
+      "name": "live repo piped --once --json check",
+      "status": "passed",
+      "command": "node skills/sdw-monitor/scripts/sdw_monitor.cjs --once --json | node -e \"const s = JSON.parse(require('fs').readFileSync(0,'utf8')); ...\"",
+      "result": "exit 0; valid JSON with 117 runs (stepDisplay, execMode, fallbackReason, dispatchedTaskAgeMs), 22 batches (items populated from queue), .sdw/config.json dirtyFiles unclipped, sandbox metadata status/branch populated, heuristic: true processes, 0 warnings"
+    }
+  ],
+  "summary": "Audited Ordered Step 2 collectors in skills/sdw-monitor/scripts/sdw_monitor.cjs against real repository schemas and fixed five gaps: (1) normalizeRun now reads currentStep, steps[4].tasks map fallback, steps[4].dispatch.dispatchedAt, and parallelDag.execMode/fallbackReason; (2) normalizeBatch now reads data.queue when data.items is absent; (3) collectSandboxes now reads sandbox.json for status and branch; (4) collectGit preserves leading whitespace on git status --porcelain so the first dirty file path is not clipped; (5) --once sets process.exitCode = 0 instead of calling process.exit(0) so large piped JSON payloads are flushed completely. Invariants considered: strictly read-only (zero disk writes), zero runtime npm dependencies (Node built-ins fs/path/child_process only), in-memory mtimeMs/size cache, legacy state tolerance, heuristic: true process hints, non-git/empty degradation. Sibling writers checked: sdw_run/state_manager.cjs (.state.json), sdw_batch/batch_queue.cjs (batch-*.json), sdw_run/sandbox.cjs (sandbox.json); sdw-router only routes to sdw-monitor. Differential check over live repo: 117 runs, 22 batches, 0 warnings."
+}

@@ -1,0 +1,24 @@
+{
+  "taskId": "task-2-test",
+  "status": "success",
+  "acIds": ["AC4", "AC5"],
+  "filesChanged": ["tests/sdw_retro_events.test.cjs"],
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "sdw_retro_events.test.cjs (initial run before lines array fix)",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && unset NODE_TEST_CONTEXT && node --test tests/sdw_retro_events.test.cjs",
+      "result": "exit 1: 6 passed, 1 failed (signal.citations[0].line was undefined; retro.cjs emits citations[].lines array)"
+    },
+    {
+      "name": "sdw_retro_events.test.cjs (AC4 and AC5 assertions)",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && unset NODE_TEST_CONTEXT && node --test tests/sdw_retro_events.test.cjs",
+      "result": "exit 0: 7 passed, 0 failed"
+    }
+  ],
+  "summary": "Added AC4 (path+line-only citations and raw payload secret omission using dynamically constructed synthetic tokens) and AC5 (empty and whitespace-only --events rejected with exit code 1) tests to tests/sdw_retro_events.test.cjs. All 7 tests pass on Node 22."
+}

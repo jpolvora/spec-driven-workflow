@@ -585,7 +585,8 @@ const DEFAULT_CONFIG = {
     candidateMode: 'none',
     candidateModel: null,
     candidateEffort: null,
-    transcripts: []
+    transcripts: [],
+    events: []
   },
   memory: {
     backends: { wsMemo: true, traps: true, files: true, constitution: true, history: true }
@@ -1057,6 +1058,11 @@ const DEFAULT_SCHEMA = {
           "default": null
         },
         "transcripts": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": []
+        },
+        "events": {
           "type": "array",
           "items": { "type": "string" },
           "default": []

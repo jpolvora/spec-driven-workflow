@@ -7,7 +7,7 @@ implementation, conformance scoring, delivery commit, code review, PR
 preparation) and only named gates decide whether work advances.
 
 Facts:
-- 15 sdw-* skills, installable with `npx skills` (16 discoverable including ws-memo)
+- 16 sdw-* skills, installable with `npx skills` (17 discoverable including ws-memo)
 - 8-step pipeline from spec to converged pull request
 - Conformance score per acceptance criterion; default gate 9/10, configurable
   in .sdw/config.json; below the minimum, work loops back for rework

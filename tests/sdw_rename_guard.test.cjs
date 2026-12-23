@@ -14,6 +14,7 @@ const RETIRED_NAME = /sdw[-_]orch|sdwOrch/i;
 const TEXT_FILE = /\.(md|cjs|js|json|ya?ml|txt)$/i;
 const ALLOWED = [
   /^\.sdw\/specs\//,
+  /^\.sdw\/state\//,
   /^CHANGELOG\.md$/,
   /^tests\/sdw_rename_guard\.test\.cjs$/
 ];

@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "gate": "test",
+  "status": "passed",
+  "runId": "run-1798007160561-00204-sdw-monitor-readonly-cor",
+  "specSlug": "00204-sdw-monitor-readonly-core-and-router",
+  "treeHash": "6421fe7b18a331e1e0002354aae96c2f04c40b46b59e4049d4638729cda063d3",
+  "head": "9aa8470773231cefd7e2386eb87969d85d9ee780",
+  "generatedAt": "2026-12-23T06:54:58.283Z",
+  "evidence": {
+    "scope": "affected",
+    "fallbackReason": "shared-delta",
+    "selected": [],
+    "total": 182,
+    "durationMs": 191924,
+    "selectorMs": 172
+  }
+}

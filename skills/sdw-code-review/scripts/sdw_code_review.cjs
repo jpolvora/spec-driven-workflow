@@ -5,6 +5,14 @@ const fs = require('fs');
 const path = require('path');
 const { execSync, spawnSync } = require('child_process');
 
+let emitMonitorErrorEvent = () => false;
+try {
+  const _errorEmitter = require('../../sdw-monitor/scripts/error_event_emitter.cjs');
+  if (_errorEmitter && typeof _errorEmitter.emitErrorEvent === 'function') {
+    emitMonitorErrorEvent = _errorEmitter.emitErrorEvent;
+  }
+} catch {}
+
 function normalizePath(p) {
   return String(p || '').replace(/\\/g, '/');
 }
@@ -747,6 +755,15 @@ function main() {
   const targetRoot = opts.target ? path.resolve(opts.target) : findProjectRoot();
   if (opts.target && (!fs.existsSync(targetRoot) || !fs.statSync(targetRoot).isDirectory())) {
     const msg = `Invalid target directory: "${opts.target}" does not exist or is not a directory.`;
+    emitMonitorErrorEvent({
+      skill: 'sdw-code-review',
+      eventType: 'skill_anomaly',
+      severity: 'error',
+      category: 'skill_anomaly',
+      exitCode: 1,
+      message: msg,
+      context: { source: 'cli_invalid_target' }
+    }, { root: findProjectRoot() });
     if (opts.json) {
       console.log(JSON.stringify({ passed: false, error: msg, findings: [], errorCount: 0, warningCount: 0, suggestionCount: 0 }, null, 2));
     } else {
@@ -787,6 +804,15 @@ function main() {
     }
     process.exit(report.passed ? 0 : 1);
   } catch (err) {
+    emitMonitorErrorEvent({
+      skill: 'sdw-code-review',
+      eventType: 'step_failure',
+      severity: 'error',
+      category: 'step_failure',
+      exitCode: 1,
+      message: err && err.message ? err.message : String(err),
+      context: { source: 'cli_main' }
+    }, { root: targetRoot });
     if (opts.json) {
       console.log(JSON.stringify({ passed: false, error: err.message, findings: [], errorCount: 0, warningCount: 0, suggestionCount: 0 }, null, 2));
     } else {

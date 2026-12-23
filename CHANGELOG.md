@@ -1,5 +1,10 @@
 # Changelog
 
+### [2026-12-23 05:49] Agent: antigravity
+- **Prompt**: Deliver split issue #331 specs 00204-00206 via full 8-step sdw-run on antigravity profile, commit valid state artifacts, and bump/release v0.17.0
+- **Done**: Delivered 00204 (PR #339 merged: read-only sdw-monitor core, sdw-router integration, 16-skill site/docs/doctor sync), 00205 (PR #343 merged: opt-in --capture-errors mode, fail-open error_event_emitter.cjs, secret-redacted NDJSON dedup, cross-skill hooks, state.errors guards), and 00206 (PR #344 merged, closes #331: explicit --events and retro.events ingestion in sdw-retro and sdw-config schema/docs with traversal/symlink/redaction/markdown escaping). Preserved antigravity activeProfile (068ab253), updated 00201 AC8 and rename-guard state exclusion (Option A), filed issue #338, tracked 00204-00206 .sdw/state artifacts, fixed docs/llms.txt skill count (16/17), and bumped package/README/site to v0.17.0.
+- **Result**: PASS: 00204/00205/00206 judges 10/10, reviews 0 blocking, CI green, PRs #339/#343/#344 merged, issue #331 closed; release tag v0.17.0
+
 ### [2026-12-23 01:42] Agent: deepseek-v4.1-flash
 - **Prompt**: Import issue #333 and deliver refined spec 00207 via sdw-run full ship, then bump and release v0.16.11 and sync branches
 - **Done**: Delivered spec 00207 (PR #335 merged): sticky constitution sidebar with viewport-bounded internal scrolling, sticky-safe overflow-x clip, accessible floating back-to-top control with always-visible choice, reduced-motion handling, reserved right gutter preventing content overlap, regenerated docs/constitution.html and site tests. Also removed kimi k3 from active profiles/catalog/builtin opencode-max, set explicit role llmConfig overrides (judge/fixer deepseek-v4.1-flash medium), raised scoreMin to 10, amended specs 00106/00201, filed issue #334, and bumped package/README/site to v0.16.11.

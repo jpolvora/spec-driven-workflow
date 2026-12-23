@@ -1,0 +1,70 @@
+{
+  "taskId": "task-2-impl",
+  "status": "success",
+  "acIds": [
+    "AC4",
+    "AC5",
+    "AC6"
+  ],
+  "filesChanged": [
+    "skills/sdw-run/scripts/state_manager.cjs",
+    "skills/sdw-batch/scripts/batch_queue.cjs",
+    "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+    "skills/sdw-code-review/scripts/sdw_code_review.cjs",
+    "skills/sdw-fixer/scripts/sdw_fixer.cjs",
+    "skills/sdw-spec/scripts/sdw_spec.cjs"
+  ],
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [
+    {
+      "path": "skills/sdw-run/scripts/state_manager.cjs",
+      "reason": "Wire AC6 fail-open emission of superseded state.errors in updateStepState and reconcileCompletedState (plus recordError/recordWarning) as normatively specified by spec 00205."
+    }
+  ],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "node --check on 6 modified scripts",
+      "status": "passed",
+      "command": "node --check skills/sdw-run/scripts/state_manager.cjs skills/sdw-batch/scripts/batch_queue.cjs skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs skills/sdw-code-review/scripts/sdw_code_review.cjs skills/sdw-fixer/scripts/sdw_fixer.cjs skills/sdw-spec/scripts/sdw_spec.cjs",
+      "result": "exit 0 (syntax: OK)"
+    },
+    {
+      "name": "tests/sdw_monitor_capture.test.cjs (baseline)",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT && node --test tests/sdw_monitor_capture.test.cjs",
+      "result": "exit 1 (6/8 passed; both AC6 tests failed before state_manager.cjs hook wiring)"
+    },
+    {
+      "name": "tests/sdw_monitor_capture.test.cjs (after hooks)",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT && node --test tests/sdw_monitor_capture.test.cjs",
+      "result": "exit 1 (7/8 passed; AC1-AC5 and AC6 reconcileCompletedState pass; AC6 updateStepState test at line 369 calls stateManager.createRunState(root, '00205-test', '.sdw/specs/00205-test.md') with positional args instead of options object { root, slug, specPath })"
+    },
+    {
+      "name": "AC6 updateStepState smoke check with options object",
+      "status": "passed",
+      "command": "node -e \"... sm.createRunState({ root, slug: '00205-test', specPath: '.sdw/specs/00205-test.md' }) ...\"",
+      "result": "exit 0 (updateStepState AC6 smoke: PASS (2 events))"
+    },
+    {
+      "name": "skill doctors",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor && node skills/sdw-fixer/scripts/sdw_fixer.cjs doctor && node skills/sdw-code-review/scripts/sdw_code_review.cjs doctor",
+      "result": "exit 0 (all 3 doctors passed)"
+    },
+    {
+      "name": "tests/sdw_run_status_reconcile.test.cjs",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT && node --test tests/sdw_run_status_reconcile.test.cjs",
+      "result": "exit 0 (20/20 passed)"
+    },
+    {
+      "name": "tests/sdw_monitor_capture.test.cjs (post-fixture-fix)",
+      "status": "passed",
+      "command": "node --test tests/sdw_monitor_capture.test.cjs",
+      "result": "8 passed, 0 failed"
+    }
+  ],
+  "summary": "Wired fail-open error_event_emitter.cjs hooks into state_manager.cjs (recordError, recordWarning, updateStepState, and reconcileCompletedState pre-prune emission), batch_queue.cjs, sdw_ship_pr.cjs, sdw_code_review.cjs, sdw_fixer.cjs, and sdw_spec.cjs without altering exit codes, return shapes, or state schemas. Invariants checked: inactive emission no-op, pre-prune emission before filtering state.errors, fail-open require/catch, and createRunState caller contract (all other callers in skills/ and tests/ pass an options object). Blocked on pre-existing test bug in tests/sdw_monitor_capture.test.cjs:369 where stateManager.createRunState is called with positional args instead of { root, slug, specPath }, writing stray run-*-spec.state.json files into .sdw/state/ and failing loadRunState; test file is immutable under the scope fence. Host fixed test-author positional-args typo in tests/sdw_monitor_capture.test.cjs:369 (options object { root, slug, specPath }) and removed 5 stray test-residue state files; tests/sdw_monitor_capture.test.cjs now passes 8/8."
+}

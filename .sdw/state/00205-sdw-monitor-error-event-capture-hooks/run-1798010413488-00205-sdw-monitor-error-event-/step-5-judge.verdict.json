@@ -1,0 +1,51 @@
+{
+  "score": 10,
+  "verdicts": [
+    {
+      "id": "AC1",
+      "verdict": "verified",
+      "evidence": "skills/sdw-monitor/scripts/error_event_emitter.cjs:103-122,193-220; skills/sdw-monitor/scripts/sdw_monitor.cjs:873-892; tests/sdw_monitor_capture.test.cjs (AC1 pass). Without SDW_MONITOR_EVENTS_FILE or a live-PID sentinel, emitErrorEvent returns false with zero writes and all 7 skill hooks fail open."
+    },
+    {
+      "id": "AC2",
+      "verdict": "verified",
+      "evidence": "skills/sdw-monitor/scripts/error_event_emitter.cjs:103-107; tests/sdw_monitor_capture.test.cjs (AC2 pass). resolveEventsFile checks process.env.SDW_MONITOR_EVENTS_FILE before reading monitor-capture.active.json and routes writes there."
+    },
+    {
+      "id": "AC3",
+      "verdict": "verified",
+      "evidence": "skills/sdw-monitor/scripts/error_event_emitter.cjs:81-89,109-121; tests/sdw_monitor_capture.test.cjs (both AC3 dead-PID and invalid-JSON tests pass). isPidAlive rejects non-positive/dead PIDs (ESRCH) and JSON.parse failures return null with zero writes."
+    },
+    {
+      "id": "AC4",
+      "verdict": "verified",
+      "evidence": "skills/sdw-monitor/scripts/sdw_monitor.cjs:601-605,829-833; tests/sdw_monitor_capture.test.cjs (AC4 pass). parseArgs rejects --capture-errors with --once (any flag order) with exit code 1 and an actionable message naming --watch/--until before creating sentinel or output files."
+    },
+    {
+      "id": "AC5",
+      "verdict": "verified",
+      "evidence": "skills/sdw-monitor/scripts/sdw_monitor.cjs:627-805,877-892,941-943; skills/sdw-monitor/scripts/error_event_emitter.cjs:157-219; tests/sdw_monitor_capture.test.cjs (AC5 snapshot, emitter dedup, and cross-source dedup tests pass). Both --watch and --until append redacted .ndjson records covering skill events, run/batch diffs, and state_unreadable without mutating state files, with shared computeEventFingerprint plus syncFromFile/hasDuplicateInFile deduplication."
+    },
+    {
+      "id": "AC6",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/state_manager.cjs:304-343,408-441; tests/sdw_monitor_capture.test.cjs (both AC6 updateStepState and reconcileCompletedState tests pass). Both paths emit superseded step_failure or warning events before assigning the pruned state.errors array."
+    },
+    {
+      "id": "AC7",
+      "verdict": "verified",
+      "evidence": "skills/sdw-monitor/scripts/error_event_emitter.cjs:23-79,154; skills/sdw-memory/scripts/sdw_memory.cjs:912,914; tests/sdw_monitor_capture.test.cjs (both AC7 primary and fallback redaction tests pass). buildEventRecord calls redactValue using redactHistorySecrets (with private-key and Basic auth coverage) or fallbackRedactSecrets when sdw-memory is unavailable."
+    },
+    {
+      "id": "AC8",
+      "verdict": "verified",
+      "evidence": "skills/sdw-monitor/scripts/sdw_monitor.cjs:618-625,877-891; skills/sdw-monitor/scripts/error_event_emitter.cjs:193-220; tests/sdw_monitor_capture.test.cjs (AC8 pass). Unwritable --capture-out causes ensureCaptureFileWritable to throw and sdw_monitor.cjs to exit 1 without leaving a sentinel, while emitErrorEvent catches all errors and returns false."
+    }
+  ],
+  "qualitativeFindings": {
+    "quality": "Sound fail-open implementation with consistent pre-fingerprint redaction, byte-accurate incremental syncFromFile offset tracking (handling truncation and partial lines), and supersede-before-prune emission in state_manager.cjs. Non-blocking residual gaps: (1) batch_queue.cjs:1333-1344 (finishFailure) omits timestamp and passes item.slug whereas sdw_monitor.cjs:766-783 emits batch_error with poll timestamp and item.spec, so a live batch failure can still produce two distinct fingerprints across sources; (2) state_unreadable uses poll timestamp, so restarting --capture-errors on the same log file re-emits it once per session.",
+    "simplicity": "Follows YAGNI and SDW guarantees: zero runtime npm dependencies, plain CommonJS modules, no speculative config keys or class hierarchies. Minor repetition of the 7-line fail-open require wrapper across skill scripts is appropriate to keep each skill isolated. Working-tree diff also shows an unrelated status edit in .sdw/specs/00206-us-331-feat-sdw-monitor-add-read-only-r.md (left untouched).",
+    "performance": "sdw_monitor.cjs syncFromFile reads incrementally from lastOffset (O(delta)). error_event_emitter.cjs hasDuplicateInFile (lines 172-191) reads and JSON-parses the full .ndjson file synchronously on every emitErrorEvent call (O(n) per emit); acceptable for typical run logs, though worth revisiting if event files grow large."
+  },
+  "notes": "Fresh re-judge on HEAD c6c0db71 (Node v22.23.5, NODE_TEST_CONTEXT unset). Step 4 gate reuse was unavailable (fingerprint-mismatch), so tests were executed directly: tests/sdw_monitor.test.cjs + tests/sdw_monitor_capture.test.cjs (26/26 passed), tests/sdw_memory.test.cjs + tests/sdw_memory_history_workflows.test.cjs (56/56 passed), and sdw-rules doctor (16/16 skills, 0 violations). memo step skipped: memo not found on PATH. Diff in prompt was complete (not truncated)."
+}

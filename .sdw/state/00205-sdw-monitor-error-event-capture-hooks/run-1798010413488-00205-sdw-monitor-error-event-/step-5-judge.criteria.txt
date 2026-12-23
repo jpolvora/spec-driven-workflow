@@ -1,0 +1,8 @@
+- AC1: While neither `SDW_MONITOR_EVENTS_FILE` nor a live-PID `{stateDir}/monitor-capture.active.json` sentinel is present, the system shall treat error-event emission as a fail-open no-op that writes zero files and preserves existing skill behavior and exit codes.
+- AC2: Where both `SDW_MONITOR_EVENTS_FILE` and `{stateDir}/monitor-capture.active.json` exist, the system shall route emitted events to `SDW_MONITOR_EVENTS_FILE`.
+- AC3: If `{stateDir}/monitor-capture.active.json` names a dead PID or contains invalid JSON, then the system shall ignore the sentinel and emit zero writes.
+- AC4: If `sdw-monitor` is invoked with `--once --capture-errors`, then the system shall reject the invocation with exit code `1` and an actionable message.
+- AC5: Where `--capture-errors` is active with `--watch` or `--until`, the system shall append deduplicated, secret-redacted `.ndjson` records covering skill events, state/batch error diffs, and `state_unreadable` events without mutating run or batch state.
+- AC6: When `state_manager.cjs` reconciles or completes a step that supersedes prior entries in `state.errors`, the system shall emit the superseded `step_failure` or `warning` events before pruning them.
+- AC7: If an emitted event payload contains secrets, tokens, API keys, passwords, or private keys, then the system shall redact those values via `redactHistorySecrets` (or its minimal fallback when `sdw-memory` is unavailable) before writing to disk.
+- AC8: If `--capture-out` points to an unwritable path, then the system shall exit `1` from `sdw-monitor --capture-errors` at startup while keeping skill emitters fail-open.

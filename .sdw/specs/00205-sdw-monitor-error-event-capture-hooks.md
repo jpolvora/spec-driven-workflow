@@ -4,10 +4,9 @@ slug: 00205-sdw-monitor-error-event-capture-hooks
 title: "feat(sdw-monitor): add opt-in --capture-errors mode, fail-open emitter, and skill error hooks"
 source: local
 type: feature
-status: awaiting-approval
+status: implemented
 specDate: 2026-12-23
 ---
-
 # feat(sdw-monitor): add opt-in --capture-errors mode, fail-open emitter, and skill error hooks
 
 **Goal:** Add an explicit opt-in `--capture-errors` subscription mode to `sdw-monitor` and a zero-dependency fail-open `error_event_emitter.cjs` wired into SDW skill scripts so transient tool errors, superseded `state.errors` entries, warnings, and skill anomalies are preserved in redacted append-only `.ndjson` logs without affecting inactive runs.

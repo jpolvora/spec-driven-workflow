@@ -1,0 +1,57 @@
+{
+  "passed": false,
+  "blockingCount": 2,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "fallback-secret-redaction-bypass-and-non-idempotency",
+      "file": "skills/sdw-monitor/scripts/error_event_emitter.cjs",
+      "line": 39,
+      "evidence": "Empirical verification shows two defects in fallbackRedactSecrets when sdw-memory is unavailable: (1) The key/value regex does not match backslash-escaped quotes around keys and values, so when sdw_monitor.cjs serializes a run.errors object with JSON.stringify(err) into context.diffKey (line 769), a secret inside a JSON-escaped credential field (e.g. an escaped apiKey entry) leaks verbatim into context.diffKey on disk even though record.message is redacted (violates AC7). (2) The same regex does not skip already-redacted [redacted] placeholders and its unquoted value branch does not exclude quotes or stop at the full placeholder, so re-redaction turns [redacted] into [redacted]] (and swallows closing double quotes inside serialized JSON strings). Because sdw_monitor.cjs runs redactSecrets again via buildEventRecord (line 701), effectiveExtraKeys (line 706), and syncFromFile batch_content reconstruction (line 673), persisted diffKey values under fallback mode contain corrupted double-bracket markers and malformed JSON quotes. The primary redactor in sdw_memory.cjs passed all idempotency and escaped-JSON leak probes.",
+      "suggestedFix": "- /\\b([A-Za-z0-9_.-]*(?:token|secret|password|passwd|pwd|api[_-]?key|private[_-]?key|access[_-]?key|credential)[A-Za-z0-9_.-]*)([\"']?)\\s*([:=])\\s*(?:\"(?:\\\\.|[^\"\\\\])*\"|'(?:\\\\.|[^'\\\\])*'|[^\\s,;}\\]]+)/gi\n+ /\\b([A-Za-z0-9_.-]*(?:token|secret|password|passwd|pwd|api[_-]?key|private[_-]?key|access[_-]?key|credential)[A-Za-z0-9_.-]*)((?:\\\\*[\"'])?)\\s*([:=])\\s*(?!\\\\*[\"']?\\[redacted\\])(?:\\\\*\"(?:\\\\\\\\.|[^\"\\\\])*\\\\*\"|\\\\*'(?:\\\\\\\\.|[^'\\\\])*\\\\*'|[^\\s,;}\\]\"']+)/gi\nAlso skip double-redacting already-redacted diffKey/extraKeys values in sdw_monitor.cjs (lines 701-706) where practical.",
+      "otherLocations": [
+        "skills/sdw-monitor/scripts/sdw_monitor.cjs:673",
+        "skills/sdw-monitor/scripts/sdw_monitor.cjs:701",
+        "skills/sdw-monitor/scripts/sdw_monitor.cjs:706",
+        "skills/sdw-monitor/scripts/sdw_monitor.cjs:769"
+      ],
+      "severity": "critical"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "cross-source-dedup-and-classification-mismatch",
+      "file": "skills/sdw-monitor/scripts/sdw_monitor.cjs",
+      "line": 765,
+      "evidence": "state_manager.recordWarning (skills/sdw-run/scripts/state_manager.cjs:254) appends { step, timestamp, error, warning: true } without category or severity fields, while emitting { category: 'warning', severity: 'warning' } to the monitor events file. diffSnapshotErrors ignores err.warning === true and defaults category to 'step_failure' (line 765) and severity to 'error' (line 766). Because computeEventFingerprint includes both category and severity, every recordWarning entry is emitted twice (verified empirically: 2 records for a single recordWarning call, one warning/warning from sdw-run and one step_failure/error from sdw_monitor.diffSnapshotErrors) and misclassifies warnings as errors (violates AC5). Other state.errors.push shapes across skills/ (recordError, updateStepState, sdw_ship_pr) are failure entries and match the default.",
+      "suggestedFix": "- const category = (isObj && err.category) || 'step_failure';\n+ const category = (isObj && err.category) || (isObj && err.warning ? 'warning' : 'step_failure');",
+      "otherLocations": [
+        "skills/sdw-monitor/scripts/sdw_monitor.cjs:766",
+        "skills/sdw-run/scripts/state_manager.cjs:254"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "cross-source-retry-collapse",
+      "file": "skills/sdw-monitor/scripts/sdw_monitor.cjs",
+      "line": 807,
+      "evidence": "batch_content dedup key omits runId whenever specSlug is populated (batch_content|batchId|specSlug|redactedErr). If the same spec is retried in the same batch under a new runId and fails with the exact same error text, the second distinct attempt is collapsed. This is a deliberate tradeoff because batch item records lack an error timestamp.",
+      "suggestedFix": "- const contentKey = `batch_content|${batch.batchId}|${specSlug || item.runId || ''}|${redactedErr}`;\n+ // Optional: include item.runId when present if both batch_queue and monitor always emit matching runId for the same failure.",
+      "otherLocations": [
+        "skills/sdw-monitor/scripts/sdw_monitor.cjs:673"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-004",
+      "defectClass": "linear-full-file-dedup-scan",
+      "file": "skills/sdw-monitor/scripts/error_event_emitter.cjs",
+      "line": 182,
+      "evidence": "hasDuplicateInFile reads and JSON-parses the entire events file on every emitErrorEvent call, making repeated emissions O(N^2) in file size. Acceptable for typical run event counts, but worth bounding if long-lived capture sessions grow large.",
+      "suggestedFix": "Track seen keys or tail only recent lines when the file exceeds a practical size threshold.",
+      "otherLocations": [],
+      "severity": "info"
+    }
+  ],
+  "summary": "Round 3 fresh-context review of 00205-sdw-monitor-error-event-capture-hooks (33/33 tests pass in sdw_monitor.test.cjs + sdw_monitor_capture.test.cjs; sdw-rules doctor and validate_spec pass). Prior Round 1/2 fixes hold on primary redaction, custom stateDir without mkdirSync, sentinel error attribution, and cross-source batch/run restart dedup under primary mode. Two blocking findings remain: (CR-001, critical) fallbackRedactSecrets leaks JSON-escaped credential fields inside serialized context.diffKey values and is non-idempotent on re-redaction (corrupting [redacted] to [redacted]] and eating quotes inside JSON strings); (CR-002, warning) sdw_monitor.diffSnapshotErrors ignores err.warning === true on state_manager.recordWarning entries, causing duplicate emission and misclassification as step_failure/error. Two non-blocking info notes added (CR-003, CR-004). Pre-existing unrelated dirty spec .sdw/specs/00206-us-331-feat-sdw-monitor-add-read-only-r.md and untracked .sdw/state/* artifacts were ignored."
+}

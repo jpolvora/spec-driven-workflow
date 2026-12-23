@@ -1,0 +1,20 @@
+{
+  "runId": "run-1798007160561-00204-sdw-monitor-readonly-cor",
+  "iteration": 2,
+  "modifiedFiles": [
+    "FEATURES.md",
+    "docs/index.html"
+  ],
+  "findingsFixed": [
+    "CR-001"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "node scripts/build-site.cjs (exit 0: generated 16 skill cards across 6 groups; stamped version 0.16.11 in docs/index.html; docs/constitution.html unchanged)",
+      "node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs (exit 0: 109 tests, 108 pass, 0 fail, 1 skipped manual AC14)",
+      "node skills/sdw-rules/scripts/sdw_rules.cjs doctor (exit 0: 16 skills verified with 0 violations)"
+    ]
+  },
+  "summary": "Fixed CR-001 by moving FEATURES.md section 20 (sdw-monitor) below section 19's last three bullets (Current-State Areas, Drift Check, Website Rendering) and updating three stale skill counts in docs/index.html (line 633 install subtitle 15->16, line 700 FAQ 15->16, line 708 FAQ 16 discoverable/15 sdw-* -> 17 discoverable/16 sdw-*). Left CR-002 (maintainer waiver preserving commits 068ab253 and 9aa84707), CR-003 (info), and CR-004 (info) untouched. Post-fix re-audit: re-checked producer/consumer docs against skills/sdw-* directory count (16) and ran build-site.cjs plus site tests and sdw-rules doctor. Same-class sweep considered README.md (clean: 16 sdw-* / 17 discoverable), FEATURES.md (clean after move), docs/index.html lines 1-730 (all 3 stale counts fixed; remaining 15/16 hits are turbo 15-AC guardrail, SVG viewBox 16, v0.16.11, and 16 skill count), and docs/llms.txt:10 (out-of-fence, still reads '15 sdw-* skills ... (16 discoverable including ws-memo)', not modified)."
+}

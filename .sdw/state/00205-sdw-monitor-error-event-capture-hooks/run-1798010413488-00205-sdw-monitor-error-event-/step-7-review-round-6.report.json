@@ -1,0 +1,49 @@
+{
+  "passed": false,
+  "blockingCount": 2,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "fallback-auth-header-early-exit",
+      "file": "skills/sdw-monitor/scripts/error_event_emitter.cjs",
+      "line": 205,
+      "evidence": "In redactFallbackAuthHeaders, the Digest quoted-parameter check inspects only the single character immediately before slashStart (text[slashStart - 1] === '='). When optional horizontal whitespace appears between '=' and the opening quote of a Digest parameter (for example, a header with a space after '=' before the quoted value, followed by a trailing sensitive parameter such as response), the parser exits early at lines 212-213 and leaves subsequent Digest parameters unredacted in both plain text and JSON-encoded payloads at nesting depths 0..3. The primary redactor in sdw_memory.cjs scrubs the entire Digest header value cleanly.",
+      "suggestedFix": "-            const prev = slashStart > valueStart ? text[slashStart - 1] : '';\n-            if (prev === '=') {\n+            let prevIdx = slashStart - 1;\n+            while (prevIdx >= valueStart && (text[prevIdx] === ' ' || text[prevIdx] === '\\t')) prevIdx -= 1;\n+            const prev = prevIdx >= valueStart ? text[prevIdx] : '';\n+            if (prev === '=') {",
+      "otherLocations": [
+        "skills/sdw-monitor/scripts/error_event_emitter.cjs:212"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "fallback-redaction-non-idempotent-bracket",
+      "file": "skills/sdw-monitor/scripts/error_event_emitter.cjs",
+      "line": 136,
+      "evidence": "In redactFallbackKeyValueAssignments, the '[redacted]' guard at line 136 omits ']', while unquotedMatch at line 159 stops before ']' and tailMatch at line 147 consumes ']'. For any enclosed bracketed assignment shaped like '[<key>=<value>]' (in plain text and JSON depths 0..3), pass 1 emits '[<key>=[redacted]]' preserving the enclosing ']', and pass 2 re-enters the composite branch at line 141 and strips the enclosing ']' to produce '[<key>=[redacted]'. In fallback mode this breaks redaction idempotency and visibly truncates context.diffKey in sdw_monitor.cjs (record message retains the closing ']' while context.diffKey loses it because buildEventRecord applies a second redaction pass over context.diffKey, and syncFromFile/effectiveExtraKeys at lines 673 and 706 also depend on second-pass output). Note: preserve the Round 4 test expectation for an unbalanced '<key>=[redacted]]' (no opening '[' before the assignment) rather than blindly re-adding ']' to line 136.",
+      "suggestedFix": "-    if (/^\\[redacted\\](?:\\\\*[\"']|[\\s,;}]|$)/.test(rest)) {\n+    const prefix = text.slice(0, match.index);\n+    const hasEnclosingBracket = prefix.lastIndexOf('[') > prefix.lastIndexOf(']');\n+    if (/^\\[redacted\\](?:\\\\*[\"']|[\\s,;}]|$)/.test(rest) || (hasEnclosingBracket && /^\\[redacted\\]\\](?:\\\\*[\"']|[\\s,;}\\]]|$)/.test(rest))) {",
+      "otherLocations": [
+        "skills/sdw-monitor/scripts/error_event_emitter.cjs:141",
+        "skills/sdw-monitor/scripts/error_event_emitter.cjs:147",
+        "skills/sdw-monitor/scripts/error_event_emitter.cjs:159",
+        "skills/sdw-monitor/scripts/sdw_monitor.cjs:673",
+        "skills/sdw-monitor/scripts/sdw_monitor.cjs:701",
+        "skills/sdw-monitor/scripts/sdw_monitor.cjs:706"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "fallback-composite-single-quote-truncation",
+      "file": "skills/sdw-monitor/scripts/error_event_emitter.cjs",
+      "line": 73,
+      "evidence": "When sdw-memory is unavailable and an already-JSON-serialized string contains a single-quoted composite with an escaped apostrophe (which JSON.stringify encodes as two backslashes plus a single quote) or an unquoted contraction apostrophe, findBalancedCompositeEnd loses quote parity, returns -1, and redactFallbackKeyValueAssignments falls back to findLineEnd (lines 153-155), discarding trailing JSON fields on the same line. Primary sdw_memory.cjs preserves valid JSON by parsing JSON string tokens first. Informational only: it over-redacts without leaking values and does not corrupt structured event fields redacted individually by buildEventRecord.",
+      "suggestedFix": "-    if (ch === '\"' || ch === \"'\") {\n-      const end = findEscapedQuotedValueEnd(text, i, 0, ch);\n-      if (end === -1) return -1;\n-      i = end;\n-      continue;\n-    }\n+    if (ch === '\"' || ch === \"'\") {\n+      const end = findEscapedQuotedValueEnd(text, i, 0, ch);\n+      if (end === -1) {\n+        // Keep scanning on unmatched apostrophe in unquoted prose instead of aborting the composite.\n+        if (ch === \"'\") { i += 1; continue; }\n+        return -1;\n+      }\n+      i = end;\n+      continue;\n+    }",
+      "otherLocations": [
+        "skills/sdw-monitor/scripts/error_event_emitter.cjs:84",
+        "skills/sdw-monitor/scripts/error_event_emitter.cjs:153"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Round 6 read-only review of 00205-sdw-monitor-error-event-capture-hooks (HEAD 32b1a72c vs develop, ignoring pre-existing dirty spec 00206 and untracked .sdw/state artifacts). AC1-AC8, zero runtime dependencies (Node >= 22.20 built-ins only), sdw-rules doctor (16 skills, 0 violations), and all 37 tests in tests/sdw_monitor.test.cjs and tests/sdw_monitor_capture.test.cjs pass under pinned Node 22.23.5. Static sdw_code_review.cjs reported 0 blocking findings (1 oversized_diff suggestion for error_event_emitter.cjs at 476 lines). Verified isMatchingEscapedQuote in error_event_emitter.cjs (step = 2 * (baseSlashCount + 1)) is mathematically exact for all valid JSON.stringify nesting depths (baseSlashCount = 2^d - 1) across all four call paths (findEscapedQuotedValueEnd, findBalancedCompositeEnd, redactFallbackKeyValueAssignments, redactFallbackAuthHeaders), and all Round 1-5 fixes in sdw_monitor.cjs, state_manager.cjs, sdw_memory.cjs, and hooked skill scripts hold cleanly. Two blocking warning-level fallback redaction defects remain: CR-001 (Digest whitespace after '=' exits early and leaves trailing params unredacted in fallback mode) and CR-002 (enclosed bracketed assignment '[<key>=<value>]' is non-idempotent in fallback mode and truncates context.diffKey during double-redaction), plus one non-blocking info note (CR-003) on single-quoted composite truncation."
+}

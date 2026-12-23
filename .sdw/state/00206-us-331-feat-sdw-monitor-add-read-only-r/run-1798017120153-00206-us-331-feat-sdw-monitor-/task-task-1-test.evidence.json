@@ -1,0 +1,18 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3"],
+  "filesChanged": ["tests/sdw_retro_events.test.cjs"],
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "tests/sdw_retro_events.test.cjs (TDD red)",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && unset NODE_TEST_CONTEXT && node --test tests/sdw_retro_events.test.cjs",
+      "result": "exit 1: 4 tests, 1 passed (AC2), 3 failed for intended reasons (AC1 --events unknown argument, AC1 retro.events not ingested, AC3 --events unknown argument)"
+    }
+  ],
+  "summary": "Authored failing-first unit tests in tests/sdw_retro_events.test.cjs covering AC1 (explicit --events and retro.events with no auto-discovery), AC2 (unconfigured .jsonl host logs and monitor-events/*.ndjson excluded), and AC3 (grouped signals by skill, category, step, runId, and count with empty state.errors)."
+}

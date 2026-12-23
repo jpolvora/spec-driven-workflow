@@ -1,0 +1,25 @@
+{
+  "taskId": "task-7-impl",
+  "status": "success",
+  "acIds": [],
+  "filesChanged": [],
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [],
+  "noChange": true,
+  "noChangeReason": "Ordered Step 4 test coverage in tests/sdw_monitor_capture.test.cjs already exists and covers all required scenarios (inactive zero-write no-op, SDW_MONITOR_EVENTS_FILE precedence over sentinel, dead-PID and invalid JSON sentinel handling, --once --capture-errors exit 1, unwritable --capture-out exit 1, fail-open emitter on disk error, pre-prune capture of superseded state.errors in updateStepState and reconcileCompletedState, exact-replay deduplication vs distinct retry attempts, state_unreadable capture, and secret redaction via redactHistorySecrets and its fallback). All tests and sdw-rules doctor pass without modifying test files.",
+  "tests": [
+    {
+      "name": "tests/sdw_monitor_capture.test.cjs and tests/sdw_monitor.test.cjs",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT && node --test tests/sdw_monitor_capture.test.cjs tests/sdw_monitor.test.cjs",
+      "result": "exit 0; 24 passed, 0 failed, 0 skipped"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0; 16 skills verified with 0 violations"
+    }
+  ],
+  "summary": "Audited tests/sdw_monitor_capture.test.cjs read-only against all Ordered Step 4 requirements with no changes needed; all 11 capture tests, 13 monitor tests, and sdw-rules doctor pass. Invariant sweep checked all producers/consumers of error_event_emitter, emitErrorEvent, SDW_MONITOR_EVENTS_FILE, and monitor-capture across skills/ (7 hooked scripts plus sdw_monitor.cjs and monitor_contract.md) and tests/ (differential/corpus check not applicable)."
+}
