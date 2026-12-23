@@ -2,7 +2,7 @@
   "$schema": "./config.schema.json",
   "specsDir": "{projectRoot}/.sdw/specs",
   "enableTestingFeatures": true,
-  "scoreMin": 9,
+  "scoreMin": 10,
   "scoring": {
     "judgeMode": "subagent",
     "judgeTimeoutMs": 600000,
