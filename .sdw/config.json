@@ -127,11 +127,11 @@
         "effort": "max"
       },
       "reviewer": {
-        "model": "opencode-go/muse-ember-1.1",
+        "model": "opencode-go/beam-contributor",
         "effort": "high"
       },
       "fixer": {
-        "model": "opencode-go/deepseek-v4.1-flash",
+        "model": "opencode-go/muse-ember-1.1",
         "effort": "max"
       },
       "ship": {

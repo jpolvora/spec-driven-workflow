@@ -681,4 +681,5 @@ review, and pull-request shipping.
 | 00192 | fix(sdw-run): stale prompt-contract assertions outside task fence surface only after worker runs full suite |
 | 00194 | sdw-run dag_planner: task write-sets omit files the implementation actually needs |
 | 00196 | fix(sdw-run): enforce spec-declared test obligations and exact-files list parsing |
+| 00202 | fix(sdw-run): dag_planner extracts prose/code fragments and drops declared Exact files from task write sets |
 <!-- /sdw-constitution:managed -->

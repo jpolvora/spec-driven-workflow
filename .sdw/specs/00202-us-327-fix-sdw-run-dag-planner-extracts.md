@@ -7,10 +7,9 @@ sourceIssue: 327
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/327
 type: bugfix
-status: draft
+status: implemented
 specDate: 2026-12-22
 ---
-
 # fix(sdw-run): dag_planner extracts prose/code fragments and drops declared Exact files from task write sets
 
 ### Goal
@@ -79,7 +78,7 @@ Tracker source (github #327): no prior spec fixes this extraction defect; spec 0
 - `skills/sdw-run/scripts/dag_planner.cjs`: `extractSpecNamedTargetFiles`, `extractSpecReferencedTargetFiles`, `extractOrderedStepFiles`, `extractExactFiles`, coverage refusal `exact-files-uncovered` (line 1151), `generateDagPlan` task grouping/overflow assignment.
 - `skills/sdw-run/scripts/sdw_run.cjs`: Step 3 coverage consumption of `plan.reason === 'exact-files-uncovered'` (line 1649), unchanged behavior.
 - `tests/sdw_dag_target_files.test.cjs`, `tests/sdw_dag_spec_named_target_files.test.cjs`, `tests/sdw_dag_ordered_steps.test.cjs`: existing suites kept green; new regression file `tests/sdw_dag_exact_files_coverage.test.cjs`.
-- Fixtures shaped like `.sdw/specs/00199-evaluate-gemini-helium-and-hydrogen-mode.md` and `.sdw/specs/00200-add-named-llm-configuration-profiles-def.md` (inline fixture content in tests, no new fixture files required).
+- Inline test fixtures shaped like specs 00199 and 00200 (fixture content lives inside the test files; those specification files are read-only references, not deliverables).
 
 ### Acceptance Criteria
 
