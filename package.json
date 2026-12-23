@@ -16,6 +16,6 @@
   "author": "",
   "license": "ISC",
   "devDependencies": {
-    "@opencode/cli": "2.5.1"
+    "@opencode/cli": "latest"
   }
 }

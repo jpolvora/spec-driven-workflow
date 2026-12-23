@@ -7,10 +7,9 @@ sourceIssue: 322
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/322
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-22
 ---
-
 # bin/review-dry-run.cjs: sync local dry-run with agentic-code-reviewers PR review workflow
 
 ### Goal
