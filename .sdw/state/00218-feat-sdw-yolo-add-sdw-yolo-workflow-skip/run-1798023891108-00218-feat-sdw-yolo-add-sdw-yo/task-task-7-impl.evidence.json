@@ -1,0 +1,83 @@
+{
+  "taskId": "task-7-impl",
+  "status": "success",
+  "acIds": [],
+  "filesChanged": [
+    "docs/index.html"
+  ],
+  "exactFileWaivers": [
+    {
+      "path": "skills/sdw-doctor/scripts/sdw_doctor.cjs",
+      "reason": "Already includes 'sdw-yolo' in EXPECTED_SKILLS (17 skills) as of commit bb92ce71 (task-3-impl); no further change needed."
+    },
+    {
+      "path": "scripts/build-site.cjs",
+      "reason": "Already includes 'sdw-yolo' in GROUPS ('Orchestration') as of commit cc931313 (task-1-impl); no further change needed."
+    },
+    {
+      "path": "README.md",
+      "reason": "Already updated to 17 sdw-* skills / 18 discoverable including sdw-yolo descriptions and install flags as of commit bb92ce71 (task-3-impl); no stale counts remain."
+    },
+    {
+      "path": "FEATURES.md",
+      "reason": "Already updated with section 21 describing sdw-yolo as of commit bb92ce71 (task-3-impl); no stale counts remain."
+    },
+    {
+      "path": "GLOSSARY.md",
+      "reason": "Already updated with the 'Workflow skip (sdw-yolo)' entry as of commit bb92ce71 (task-3-impl); no further change needed."
+    },
+    {
+      "path": "docs/llms.txt",
+      "reason": "Already updated to '17 sdw-* skills, installable with `npx skills` (18 discoverable including ws-memo)' as of commit cc931313 (task-1-impl); no further change needed."
+    },
+    {
+      "path": "tests/sdw_site.test.cjs",
+      "reason": "Already updated with 'sdw-yolo' in Orchestration and skill-count assertions set to 17 as of commit f7af347a (task-3-test), and modifying test files is forbidden in impl tasks."
+    },
+    {
+      "path": "tests/sdw_site_interactions.test.cjs",
+      "reason": "Already updated with 'sdw-yolo' in Orchestration and skill-count assertions set to 17 as of commit f7af347a (task-3-test), and modifying test files is forbidden in impl tasks."
+    }
+  ],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "build-site regeneration",
+      "status": "passed",
+      "command": "env -u NODE_TEST_CONTEXT node scripts/build-site.cjs",
+      "result": "exit 0; generated 17 skill cards across 6 groups, stamped version 0.17.0 in docs/index.html (updated only the sdw-router skills-data island entry from task-5-impl), and regenerated docs/constitution.html unchanged"
+    },
+    {
+      "name": "site, doctor, router, and yolo suites",
+      "status": "passed",
+      "command": "env -u NODE_TEST_CONTEXT node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs tests/sdw_doctor.test.cjs tests/sdw_router.test.cjs tests/sdw_yolo.test.cjs",
+      "result": "exit 0; 152 tests, 151 pass, 0 fail, 1 skipped (pre-existing manual post-deploy AC14)"
+    },
+    {
+      "name": "sdw-doctor check",
+      "status": "failed",
+      "command": "env -u NODE_TEST_CONTEXT node skills/sdw-doctor/scripts/sdw_doctor.cjs check",
+      "result": "exit 1; mode upstream, Skills 17/17 present, 0 non-spec findings, 0 findings for 00218; failed solely on pre-existing repository specification findings (163 spec-invalid errors, 6 spec-unregistered warnings), matching sdw_doctor.test.cjs"
+    },
+    {
+      "name": "sdw-doctor check --json summary",
+      "status": "failed",
+      "command": "env -u NODE_TEST_CONTEXT node -e \"... spawnSync sdw_doctor.cjs check --json ...\"",
+      "result": "exit 1 from sdw_doctor.cjs; verified ok=false, mode=upstream, skills=17/17, byCode={spec-unregistered:6, spec-invalid:163}, non-spec findings=[], 00218 findings=[]"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "env -u NODE_TEST_CONTEXT node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0; 17 skills verified with 0 violations"
+    },
+    {
+      "name": "verify_skills verify",
+      "status": "passed",
+      "command": "env -u NODE_TEST_CONTEXT node scripts/verify_skills.cjs verify",
+      "result": "exit 0; 17 skill(s) audited, 17 eval files across 17 skills, PASS"
+    }
+  ],
+  "summary": "Regenerated docs/index.html via node scripts/build-site.cjs so the skills-data island embeds task-5-impl's updated skills/sdw-router/SKILL.md verbatim (non-island HTML and docs/constitution.html unchanged); all other step-4 files were already synced in commits cc931313, bb92ce71, and f7af347a and are recorded in exactFileWaivers. Invariants considered: byte-for-byte build-site.cjs freshness, 17 sdw-* / 18 discoverable skill counts with zero stale 16-skill references, Orchestration group consistency, zero test-file edits, and zero unowned work loss. Sibling writers/consumers checked via git grep: skills/sdw-doctor/scripts/sdw_doctor.cjs, scripts/build-site.cjs, docs/index.html, docs/llms.txt, README.md, FEATURES.md, GLOSSARY.md, skills/sdw-run/scripts/dag_planner.cjs, tests/sdw_doctor.test.cjs, tests/sdw_llm_config.test.cjs, tests/sdw_llm_profiles.test.cjs, tests/sdw_site.test.cjs, tests/sdw_site_interactions.test.cjs, and tests/sdw_yolo.test.cjs. Differential diff count: n/a (no inference, parsing, or mapping code modified). Environment notes: node v26.14.0 (>=22.20.0), memo bootstrap succeeded and memo search \"sdw-yolo\" returned no matching records; sdw-doctor check exits 1 solely due to pre-existing spec-invalid (163) and spec-unregistered (6) findings with 0 skill/config/00218 findings."
+}

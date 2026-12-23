@@ -1,0 +1,56 @@
+{
+  "passed": false,
+  "blockingCount": 2,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "prefix-parsing-mismatch",
+      "file": "skills/sdw-router/scripts/sdw_router.cjs",
+      "line": 1619,
+      "evidence": "Leading explicit sdw-yolo precedence uses `/^[/@]?sdw-yolo(?:\\s|$)/i`, which is narrower than the explicit-invocation grammar right below at lines 1665-1666 (`[/@]?<name>\\b` and `@(?:skills/|\\.agents/skills/)?<name>\\b`). Verified with node under v22.23.5: `/sdw-yolo: fix sdw-spec formatting` -> target `sdw-spec`, `@sdw-yolo, fix sdw-run status` -> target `sdw-run`, `sdw-yolo: tweak sdw-ship-pr` -> target `sdw-ship-pr` (while `sdw-yolo: fix typo` routes to `sdw-yolo` with confidence 1), `@skills/sdw-yolo fix sdw-spec` -> target `sdw-spec`, and `@.agents/skills/sdw-yolo fix sdw-spec` -> target `sdw-spec`. Sibling `stripInvocationPrefix` in `skills/sdw-yolo/scripts/sdw_yolo.cjs:17` has the same narrow regex: `/sdw-yolo: fix typo`, `@sdw-yolo, fix typo`, and `@skills/sdw-yolo fix typo` are left unstripped, and `buildPlan({ prompt: '/sdw-yolo:' })` accepts `'/sdw-yolo:'` instead of rejecting prefix-only input (AC1, AC3, AC5). Sibling probes checked: `/sdw-yolo\\tfix sdw-spec` routes to `sdw-yolo`; `/sdw-yolo-extra something` matches `sdw-yolo` via the pre-existing `\\b` loop at line 1665 (same as `/sdw-spec-extra foo` -> `sdw-spec`, not introduced here).",
+      "suggestedFix": "- if (/^[/@]?sdw-yolo(?:\\s|$)/i.test(lower)) {\n+ if (/^(?:[/@]|@(?:skills\\/|\\.agents\\/skills\\/))?sdw-yolo(?:[\\s:;,]|$)/i.test(lower)) {\n// skills/sdw-yolo/scripts/sdw_yolo.cjs:17\n- return String(prompt || '').replace(/^\\s*(?:[/@])?sdw-yolo(?:\\s+|$)/i, '').trim();\n+ return String(prompt || '').replace(/^\\s*(?:[/@]|@(?:skills\\/|\\.agents\\/skills\\/))?sdw-yolo(?:[\\s:;,]+|$)/i, '').trim();",
+      "otherLocations": [
+        "skills/sdw-yolo/scripts/sdw_yolo.cjs:17"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "routing-precedence-loss",
+      "file": "skills/sdw-router/scripts/sdw_router.cjs",
+      "line": 186,
+      "evidence": "`INTENT_RULES['sdw-yolo']` scores a single AC2 phrase at `+3` with `secondaryKeywords: []` and executes after both the explicit-invocation loop and normal keyword scoring, so real task prompts containing AC2 phrases are overridden or turned ambiguous. Verified with node under v22.23.5: `skip workflow to update config.json` -> `sdw-config` (conf 1), `skip workflow; update config.json` -> `sdw-config` (conf 1), `run yolo and implement workflow execution` -> `sdw-run` (conf 1), `bypass sdw workflow and implement status check` -> ambiguous `['sdw-run', 'sdw-yolo']` with `recommendedDefault: 'sdw-run'`, `skip sdw workflow and update config` -> ambiguous `['sdw-config', 'sdw-yolo']`, and `yolo mode fix sdw-spec typo` / `skip workflow for sdw-run docs` / `run yolo on sdw-spec` -> hijacked to `sdw-spec` / `sdw-run` (AC2). Sibling `isMonitorSessionPrompt` at lines 1595-1598 and 1647-1658 already handles this cross-skill collision above both loops. Preserve `reason: 'intent_match'` and the missing-skill `hasError: true` response so existing tests (`tests/sdw_yolo.test.cjs:213,235`) stay intact.",
+      "suggestedFix": "Add `isYoloIntentPrompt(lower)` alongside `isMonitorSessionPrompt` (lines 1595-1598) returning `false` when `lower` starts with a non-yolo explicit `sdw-*` invocation and otherwise matching `INTENT_RULES['sdw-yolo'].primaryKeywords`; evaluate it right after the leading `sdw-yolo` check (returning `targetSkill: 'sdw-yolo'`, `reason: 'intent_match'`, `isAmbiguous: false`, or the standard `hasError: true` payload with `reason: 'intent_match'` when missing/unreadable).",
+      "otherLocations": [
+        "skills/sdw-router/scripts/sdw_router.cjs:1647"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "incomplete-readability-check",
+      "file": "skills/sdw-router/scripts/sdw_router.cjs",
+      "line": 1621,
+      "evidence": "The new leading `sdw-yolo` guard checks `yoloSkill && fs.existsSync(yoloSkill.path) && yoloSkill.hasSkillMd` instead of `yoloSkill.readable` (computed in `scanSkills` as `hasSkillMd && !metadata.readError`). Verified with a temp directory where `skills/sdw-yolo/SKILL.md` is a directory: `routePrompt('/sdw-yolo fix typo', ...)` returned `{ targetSkill: 'sdw-yolo', readable: false, hasSkillMd: true }` with `hasError` undefined, reporting success for an unreadable skill. Same pre-existing shape exists at lines 1682 and 1845.",
+      "suggestedFix": "- const isReadable = yoloSkill && fs.existsSync(yoloSkill.path) && yoloSkill.hasSkillMd;\n+ const isReadable = yoloSkill && fs.existsSync(yoloSkill.path) && yoloSkill.readable;",
+      "otherLocations": [
+        "skills/sdw-router/scripts/sdw_router.cjs:1682",
+        "skills/sdw-router/scripts/sdw_router.cjs:1845"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-004",
+      "defectClass": "cli-help-subcommand-handling",
+      "file": "skills/sdw-yolo/scripts/sdw_yolo.cjs",
+      "line": 130,
+      "evidence": "`main()` only checks `argv[0] === '--help' || argv[0] === '-h'`, so `node skills/sdw-yolo/scripts/sdw_yolo.cjs plan --help` prints `Error: unknown flag \"--help\". Supported flags: --step, --recommend, --json.` and exits `1`, even though `printUsage()` documents `--help, -h` alongside the `plan` options at line 83.",
+      "suggestedFix": "- if (argv.length === 0 || argv[0] === '--help' || argv[0] === '-h') {\n+ if (argv.length === 0 || argv[0] === '--help' || argv[0] === '-h' || (argv[0] === 'plan' && (argv.includes('--help') || argv.includes('-h')))) {",
+      "otherLocations": [
+        "skills/sdw-yolo/scripts/sdw_yolo.cjs:83"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Round 1 found 2 blocking warning findings (CR-001: leading sdw-yolo prefix regex misses punctuated and @skills/ @.agents/skills/ invocations in sdw_router.cjs and stripInvocationPrefix in sdw_yolo.cjs; CR-002: sdw-yolo natural-language intents in INTENT_RULES lose or tie against common task keywords and explicit skill mentions) and 2 non-blocking info findings (CR-003: unreadable SKILL.md passes hasSkillMd check instead of readable; CR-004: plan --help exits 1). Targeted tests (151 pass, 0 fail, 1 skipped), sdw-rules doctor, verify_skills.cjs verify, sdw-router doctor, spec 00218 authoring validation, and sdw-rules audit-spec all passed under Node v22.23.5; sdw-doctor check reported Skills: 17/17 present with zero 00218/sdw-yolo findings (163 pre-existing historical spec errors). No secrets, external dependencies, or harness coupling found. Note: memo is present on PATH (/home/jone/.nvm/versions/node/v26.14.0/bin/memo); no memory writes were performed during read-only review."
+}

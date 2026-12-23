@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "gate": "test",
+  "status": "passed",
+  "runId": "run-1798023891108-00218-feat-sdw-yolo-add-sdw-yo",
+  "specSlug": "00218-feat-sdw-yolo-add-sdw-yolo-workflow-skip",
+  "treeHash": "6093b04ee616bca0499ee2849e2a2059414e57bb4ef5c2277dc4a4cfaab76af3",
+  "head": "09cd3a02bda79a8c21d874b22e935f0b720ca181",
+  "generatedAt": "2026-12-23T11:27:57.372Z",
+  "evidence": {
+    "scope": "affected",
+    "fallbackReason": "shared-delta",
+    "selected": [],
+    "total": 185,
+    "durationMs": 192199,
+    "selectorMs": 312
+  }
+}

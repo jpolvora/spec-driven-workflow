@@ -1,0 +1,20 @@
+{
+  "passed": false,
+  "blockingCount": 1,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "incomplete-invocation-boundary-delimiter",
+      "file": "skills/sdw-router/scripts/sdw_router.cjs",
+      "line": 1629,
+      "evidence": "The trailing invocation delimiter class (?:[\\s:;,]|$) misses common sentence punctuation (. ! ?) and path separators (/), causing inconsistent routing and prefix stripping across all three guards. Verified on Node v22.23.5: routePrompt('/sdw-yolo. fix sdw-spec') and routePrompt('@sdw-yolo! fix sdw-spec') and routePrompt('@skills/sdw-yolo/SKILL.md fix sdw-spec') all route to sdw-spec instead of sdw-yolo (violating AC1); in sdw_router.cjs:1602, routePrompt('/sdw-spec/SKILL.md skip workflow'), routePrompt('sdw-config. skip workflow'), and routePrompt('sdw-spec? skip workflow') all route to sdw-yolo (intent_match) instead of honoring the leading skill; in sdw_yolo.cjs:17, stripInvocationPrefix('/sdw-yolo. fix typo') returns '/sdw-yolo. fix typo' (AC3) and `sdw_yolo.cjs plan '/sdw-yolo.'` exits 0 with requestSummary '/sdw-yolo.' instead of exiting 1 (AC5). Sibling shapes probed: sdw-yolo-extra (must not match sdw-yolo; pre-existing line 1678 \\b match left out of scope), ':'/';'/',' delimiters, '@skills/' and '@.agents/skills/' prefixes, multiline/whitespace collapse, long-prompt truncation, empty/flag errors, missing-skill error fallback, AC6 confirmation gate, AC7 counts (17/17 skills, 18 discoverable), docs/index.html freshness, and secret/path scan.",
+      "suggestedFix": "skills/sdw-router/scripts/sdw_router.cjs:1602\n- if (/^\\s*(?:[/@]|@(?:skills\\/|\\.agents\\/skills\\/))?sdw-(?!yolo(?:[\\s:;,]|$))[a-z0-9_-]+(?:[\\s:;,]|$)/i.test(lower)) {\n+ if (/^\\s*(?:[/@]|@(?:skills\\/|\\.agents\\/skills\\/))?sdw-(?!yolo(?![a-z0-9_-]))[a-z0-9_-]+(?![a-z0-9_-])/i.test(lower)) {\nskills/sdw-router/scripts/sdw_router.cjs:1629\n- const isLeadingYolo = /^(?:[/@]|@(?:skills\\/|\\.agents\\/skills\\/))?sdw-yolo(?:[\\s:;,]|$)/i.test(lower);\n+ const isLeadingYolo = /^(?:[/@]|@(?:skills\\/|\\.agents\\/skills\\/))?sdw-yolo(?![a-z0-9_-])/i.test(lower);\nskills/sdw-yolo/scripts/sdw_yolo.cjs:17\n- return String(prompt || '').replace(/^\\s*(?:[/@]|@(?:skills\\/|\\.agents\\/skills\\/))?sdw-yolo(?:[\\s:;,]+|$)/i, '').trim();\n+ return String(prompt || '').replace(/^\\s*(?:[/@]|@(?:skills\\/|\\.agents\\/skills\\/))?sdw-yolo(?:[\\s:;,.!?]+|$)/i, '').trim();",
+      "otherLocations": [
+        "skills/sdw-router/scripts/sdw_router.cjs:1602",
+        "skills/sdw-yolo/scripts/sdw_yolo.cjs:17"
+      ],
+      "severity": "warning"
+    }
+  ],
+  "summary": "1 blocking warning (CR-001: incomplete-invocation-boundary-delimiter) across sdw_router.cjs:1629, sdw_router.cjs:1602, and sdw_yolo.cjs:17. Missing . ! ? (and / in router guards) breaks leading sdw-yolo precedence, leading non-yolo skill protection against yolo intents, prefix stripping, and prefix-only exit-1 validation. Validation passed under Node v22.23.5: spec validate (7 ACs), sdw-rules audit-spec, sdw-rules doctor (17 skills), verify_skills.cjs verify (17 skills/evals), 153/154 tests passed (1 skipped; 0 failed) across sdw_yolo/sdw_site/sdw_site_interactions/sdw_doctor/sdw_router. sdw-doctor check reported 17/17 skills present and zero 00218/sdw-yolo findings (163 pre-existing legacy spec-format errors only). Note: memo search returned no matching records for sdw-yolo; sdw-router returned 3 archived traps and 1 active trap (never-implement-from-spec-request)."
+}

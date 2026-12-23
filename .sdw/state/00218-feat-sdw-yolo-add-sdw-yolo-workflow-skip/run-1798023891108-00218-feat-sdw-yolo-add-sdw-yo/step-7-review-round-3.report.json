@@ -1,0 +1,31 @@
+{
+  "passed": false,
+  "blockingCount": 1,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "invocation-prefix-boundary-mismatch",
+      "file": "skills/sdw-yolo/scripts/sdw_yolo.cjs",
+      "line": 17,
+      "evidence": "Round 2 (commit 13feb8cd) added sentence punctuation (., !, ?) to the trailing character class without requiring whitespace or end-of-string afterwards. Prompts starting with a filename or token containing punctuation are silently truncated mid-token in stripInvocationPrefix (verified with node): \"sdw-yolo.cjs fix typo\" -> \"cjs fix typo\", \"sdw-yolo.md update\" -> \"md update\", \"@skills/sdw-yolo/SKILL.md.bak update\" -> \"bak update\", \"sdw-yolo!important\" -> \"important\", and \"sdw-yolo.cjs\" -> \"cjs\". Sibling shape probed at skills/sdw-router/scripts/sdw_router.cjs:1629: isLeadingYolo uses (?![a-z0-9_-]) and routes \"sdw-yolo.cjs fix typo\", \"@skills/sdw-yolo/SKILL.md-extra fix typo\", and \"@skills/sdw-yolo/scripts/sdw_yolo.cjs fix typo\" to sdw-yolo with confidence 1 / explicit_invocation even though stripInvocationPrefix intentionally preserves the latter two (sdw-yolo-extra is handled cleanly on both sides).",
+      "suggestedFix": "- return String(prompt || '').replace(/^\\s*(?:[/@]|@(?:skills\\/|\\.agents\\/skills\\/))?sdw-yolo(?:\\/SKILL\\.md|\\/)?(?:[\\s:;,.!?]+|$)/i, '').trim();\n+ return String(prompt || '').replace(/^\\s*(?:[/@]|@(?:skills\\/|\\.agents\\/skills\\/))?sdw-yolo(?:\\/SKILL\\.md|\\/)?(?:[:;,.!?]*(?:\\s+|$))/i, '').trim();\n\n# Also align skills/sdw-router/scripts/sdw_router.cjs:1629:\n- const isLeadingYolo = /^(?:[/@]|@(?:skills\\/|\\.agents\\/skills\\/))?sdw-yolo(?![a-z0-9_-])/i.test(lower);\n+ const isLeadingYolo = /^(?:[/@]|@(?:skills\\/|\\.agents\\/skills\\/))?sdw-yolo(?:\\/SKILL\\.md|\\/)?(?:[:;,.!?]*(?:\\s+|$))/i.test(lower);",
+      "otherLocations": [
+        "skills/sdw-router/scripts/sdw_router.cjs:1629"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "yolo-intent-precedence-false-positive",
+      "file": "skills/sdw-router/scripts/sdw_router.cjs",
+      "line": 1602,
+      "evidence": "isYoloIntentPrompt runs before the generic explicit-invocation loop and only exempts leading sdw-* names, so declared non-sdw- invocation_names aliases (verified in skills/*/SKILL.md: ship-pr, batch, router, code-review, fixer, memory) are overridden by yolo keyword matching: \"/ship-pr skip workflow\", \"/batch skip workflow\", and \"/router skip workflow\" all return targetSkill \"sdw-yolo\" (confidence 0.9, reason \"intent_match\"). At line 1606, lower.includes(kw) also lacks word boundaries, matching \"rerun yolo check\" on \"run yolo\". Reported as info because isMonitorSessionPrompt (line 1596) and INTENT_RULES scoring (line 1798) share the same pre-existing convention in sdw_router.cjs.",
+      "suggestedFix": "- function isYoloIntentPrompt(lower) {\n-   // Respect a leading explicit invocation of any non-yolo sdw-* skill.\n-   if (/^\\s*(?:[/@]|@(?:skills\\/|\\.agents\\/skills\\/))?sdw-(?!yolo(?![a-z0-9_-]))[a-z0-9_-]+(?![a-z0-9_-])/i.test(lower)) {\n-     return false;\n-   }\n-   const keywords = (INTENT_RULES['sdw-yolo'] && INTENT_RULES['sdw-yolo'].primaryKeywords) || [];\n-   return keywords.some((kw) => lower.includes(kw));\n- }\n+ function isYoloIntentPrompt(lower, availableSkills) {\n+   // Respect a leading explicit invocation of any non-yolo sdw-* skill or declared alias.\n+   if (/^\\s*(?:[/@]|@(?:skills\\/|\\.agents\\/skills\\/))?sdw-(?!yolo(?![a-z0-9_-]))[a-z0-9_-]+(?![a-z0-9_-])/i.test(lower)) {\n+     return false;\n+   }\n+   const aliases = (availableSkills || []).flatMap((s) => (s.name === 'sdw-yolo' || !Array.isArray(s.invocationNames)) ? [] : s.invocationNames);\n+   if (aliases.some((inv) => !inv.includes(' ') && new RegExp(`^\\\\s*[/@]${inv.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&')}(?![a-z0-9_-])`, 'i').test(lower))) {\n+     return false;\n+   }\n+   const keywords = (INTENT_RULES['sdw-yolo'] && INTENT_RULES['sdw-yolo'].primaryKeywords) || [];\n+   return keywords.some((kw) => new RegExp(`\\\\b${kw.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&')}\\\\b`, 'i').test(lower));\n+ }",
+      "otherLocations": [
+        "skills/sdw-router/scripts/sdw_router.cjs:1606"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Round 3 read-only review found 1 blocking warning (CR-001: stripInvocationPrefix in skills/sdw-yolo/scripts/sdw_yolo.cjs:17 strips punctuation mid-token, corrupting prompts starting with sdw-yolo.cjs/sdw-yolo.md/SKILL.md.bak/sdw-yolo!important, with sibling boundary mismatch in sdw_router.cjs:1629) and 1 non-blocking info note (CR-002: isYoloIntentPrompt in skills/sdw-router/scripts/sdw_router.cjs:1602/1606 overrides non-sdw- invocation_names aliases like /ship-pr, /batch, /router and uses unanchored substring matching). Verified on Node v22.23.5 (NODE_TEST_CONTEXT unset): memo CLI absent on PATH (memo step skipped explicitly); sdw_rules.cjs doctor PASS (17 skills, 0 violations); verify_skills.cjs verify PASS (17 skills, 17 evals); validate_spec.cjs PASS (7 ACs); audit-spec PASS (0 findings); sdw_doctor.runDoctor 17/17 skills, 0 skill errors, 0 findings on 00218/yolo (full sdw-doctor check exits 1 solely due to 163 pre-existing legacy spec errors in 00001-00175); sdw_security_checks.cjs scan 0 high findings (1 pre-existing medium in tests/sdw_security_checks.test.cjs:122); tests/sdw_yolo.test.cjs, tests/sdw_site.test.cjs, tests/sdw_site_interactions.test.cjs, tests/sdw_doctor.test.cjs, and tests/sdw_router.test.cjs passed (154 pass, 1 skipped, 0 fail). Zero repo files modified."
+}

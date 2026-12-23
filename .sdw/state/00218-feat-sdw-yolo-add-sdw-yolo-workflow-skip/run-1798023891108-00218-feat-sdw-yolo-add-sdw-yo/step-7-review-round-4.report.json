@@ -1,0 +1,29 @@
+{
+  "passed": false,
+  "blockingCount": 1,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "intent-substring-and-negation-preemption",
+      "file": "skills/sdw-router/scripts/sdw_router.cjs",
+      "line": 1606,
+      "evidence": "isYoloIntentPrompt runs before the explicit invocation loop (line 1630 vs line 1675) and matches INTENT_RULES['sdw-yolo'].primaryKeywords with raw lower.includes(kw) (no word boundaries and no negation guard). Empirically verified with routePrompt: 'Check sdw-spec, do not skip workflow' routes to sdw-yolo (intent_match, confidence 0.9), preempting explicit sdw-spec; 'Use sdw-run to rerun yolo tests' routes to sdw-yolo (intent_match, confidence 0.9), preempting explicit sdw-run because 'run yolo' matches inside 'rerun yolo'; 'Ask sdw-spec to not skip workflow', \"don't skip workflow, use sdw-spec\", 'do not run yolo mode', 'never bypass sdw workflow', and 'overrun yolo buffer' also misroute to sdw-yolo. Sibling shapes probed: isMonitorSessionPrompt (line 1595) already uses word boundaries; isLeadingYolo (line 1629) and stripInvocationPrefix (skills/sdw-yolo/scripts/sdw_yolo.cjs:17) are symmetric and reject mid-token suffixes/paths (sdw-yolo.cjs, sdw-yolo.md, @skills/sdw-yolo/SKILL.md.bak, @skills/sdw-yolo/scripts/sdw_yolo.cjs, sdw-yolo-extra); isYoloIntentPrompt (line 1602) properly yields to leading non-yolo skills (sdw-spec.cjs skip workflow, sdw-yolo-extra skip workflow when only sdw-yolo-extra exists).",
+      "suggestedFix": "-  return keywords.some((kw) => lower.includes(kw));\n+  const negationPrefix = /\\b(?:do\\s+not|don't|dont|not|never|without|avoid|can't|cannot|won't|shouldn't)\\s+(?:(?:to|ever|really|just|simply|please|the|run|use)\\s+)*$/i;\n+  return keywords.some((kw) => {\n+    const pat = new RegExp(`\\\\b${kw.replace(/\\s+/g, '\\\\s+')}s?\\\\b`, 'gi');\n+    let match;\n+    while ((match = pat.exec(lower)) !== null) {\n+      const prefix = lower.slice(Math.max(0, match.index - 40), match.index);\n+      if (!negationPrefix.test(prefix)) return true;\n+    }\n+    return false;\n+  });",
+      "otherLocations": [
+        "skills/sdw-router/scripts/sdw_router.cjs:1630"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "utf16-surrogate-pair-truncation",
+      "file": "skills/sdw-yolo/scripts/sdw_yolo.cjs",
+      "line": 24,
+      "evidence": "summarizePrompt truncates with collapsed.slice(0, MAX_SUMMARY_LENGTH - 3), splitting UTF-16 surrogate pairs. Empirically verified: summarizePrompt('a'.repeat(136) + '😀' + 'b'.repeat(20)) returns a 140-unit string ending with an unpaired high surrogate ('\\ud83d...').",
+      "suggestedFix": "-  if (collapsed.length <= MAX_SUMMARY_LENGTH) return collapsed;\n-  return `${collapsed.slice(0, MAX_SUMMARY_LENGTH - 3).trimEnd()}...`;\n+  const chars = Array.from(collapsed);\n+  if (chars.length <= MAX_SUMMARY_LENGTH) return collapsed;\n+  return `${chars.slice(0, MAX_SUMMARY_LENGTH - 3).join('').trimEnd()}...`;",
+      "otherLocations": [],
+      "severity": "info"
+    }
+  ],
+  "summary": "Round 4 review found 1 blocking warning (CR-001: isYoloIntentPrompt raw substring/no-negation match preempting explicit sdw-spec/sdw-run invocations) and 1 non-blocking info finding (CR-002: UTF-16 surrogate-pair truncation in summarizePrompt). Verified on Node v22.23.5 (memo present, NODE_TEST_CONTEXT unset): sdw-rules doctor passed (17 skills, 0 violations), verify_skills.cjs verify passed (17 eval files across 17 skills), validate_spec.cjs passed for 00218 (7 ACs), sdw-doctor check reported Skills: 17/17 present with zero 00218/sdw-yolo errors (163 errors and 6 warnings are pre-existing legacy specs), and targeted test suites passed 155/156 (1 pre-existing manual AC14 skip). Prior round 1-3 prefix/punctuation fixes in isLeadingYolo and stripInvocationPrefix are symmetric and hold."
+}

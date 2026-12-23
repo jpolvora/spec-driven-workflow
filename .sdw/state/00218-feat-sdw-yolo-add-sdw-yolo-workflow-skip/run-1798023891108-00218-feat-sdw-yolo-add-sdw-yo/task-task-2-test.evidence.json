@@ -1,0 +1,38 @@
+{
+  "taskId": "task-2-test",
+  "status": "success",
+  "acIds": [
+    "AC4",
+    "AC5"
+  ],
+  "filesChanged": [
+    "tests/sdw_yolo.test.cjs"
+  ],
+  "exactFileWaivers": [
+    {
+      "path": "tests/sdw_site.test.cjs",
+      "reason": "AC7 is not assigned to task-2-test (assigned criteria are AC4 and AC5); its 3 failing assertions (hero '16 skills', catalog count 16 vs 17, and 00147 skill count 16 vs 17) plus the Orchestration group entry belong to the AC7 task."
+    },
+    {
+      "path": "tests/sdw_site_interactions.test.cjs",
+      "reason": "AC7 is not assigned to task-2-test (assigned criteria are AC4 and AC5); its 3 failing assertions (AC9 committed island 16 vs 17, AC9 fixture island 16 vs 17, and AC10 card count 16 vs 17) plus the Orchestration group entry belong to the AC7 task."
+    }
+  ],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "tests/sdw_yolo.test.cjs (TDD red run)",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT && node --test tests/sdw_yolo.test.cjs",
+      "result": "exit 1: 13 tests, 8 passed (existing AC1-AC3), 5 failed (new AC4-AC5 tests all fail because sdw_yolo.cjs rejects --json as an unknown flag)"
+    },
+    {
+      "name": "tests/sdw_site.test.cjs and tests/sdw_site_interactions.test.cjs (baseline check)",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT && node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "6 pre-existing failures (3 in sdw_site.test.cjs, 3 in sdw_site_interactions.test.cjs), all expecting 16 skills instead of 17 pending AC7"
+    }
+  ],
+  "summary": "Appended 5 failing-first tests for AC4 and AC5 to tests/sdw_yolo.test.cjs without modifying existing AC1-AC3 tests or production code; all 5 fail specifically because skills/sdw-yolo/scripts/sdw_yolo.cjs does not yet accept --json. Left tests/sdw_site.test.cjs and tests/sdw_site_interactions.test.cjs unchanged with exactFileWaivers because they belong to AC7."
+}
