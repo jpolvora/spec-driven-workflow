@@ -63,12 +63,12 @@ function resolvePrBaseTargetBranch(env = process.env, cwd = process.cwd()) {
 
     const prResult = spawnSync(
       'gh',
-      ['pr', 'view', headBranch, '--json', 'baseRefName', '--jq', '.baseRefName'],
+      ['pr', 'list', '--head', headBranch, '--state', 'open', '--json', 'baseRefName', '--jq', '.[0].baseRefName // empty'],
       { cwd, env, encoding: 'utf8', windowsHide: true },
     );
     if (prResult.error || prResult.status !== 0) return null;
     const baseRefName = String(prResult.stdout || '').trim();
-    if (!baseRefName || !/^[A-Za-z0-9._/-]+$/.test(baseRefName) || baseRefName.includes('..')) return null;
+    if (!baseRefName || baseRefName === 'null' || !/^[A-Za-z0-9._/-]+$/.test(baseRefName) || baseRefName.includes('..')) return null;
     return baseRefName.startsWith('refs/heads/') ? baseRefName : `refs/heads/${baseRefName}`;
   } catch {
     return null;

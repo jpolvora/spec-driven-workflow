@@ -2788,10 +2788,27 @@ function cmdRun(options) {
           return 1;
         }
 
-        // Validate evidence file
+        // Validate evidence file. Mirror cmdTaskFinish: ordered-step units
+        // carry their orderedStepNumber as the coverage key and overflow
+        // units (coveredAcs []) use the 0 sentinel, so empty acIds is valid
+        // for both; AC-assigned tasks keep the fail-closed empty-acIds rule.
+        const recordedStep4Task = (state.steps[4].tasks && state.steps[4].tasks[task.id]) || {};
+        const step4OrderedStepNumber = (task.orderedStepNumber !== undefined && task.orderedStepNumber !== null && task.orderedStepNumber !== '')
+          ? task.orderedStepNumber
+          : recordedStep4Task.orderedStepNumber;
+        const hasStep4OrderedStep = step4OrderedStepNumber !== undefined && step4OrderedStepNumber !== null && step4OrderedStepNumber !== '';
+        const step4AssignedAcIds = (Array.isArray(task.coveredAcs) && task.coveredAcs.length > 0)
+          ? task.coveredAcs
+          : (Array.isArray(recordedStep4Task.coveredAcs) && recordedStep4Task.coveredAcs.length > 0)
+            ? recordedStep4Task.coveredAcs
+            : (Array.isArray(task.coveredAcs) ? task.coveredAcs : []);
+        const isStep4OverflowTask = task.overflowUnit === true || recordedStep4Task.overflowUnit === true
+          || (step4AssignedAcIds.length === 0 && /exact files overflow/i.test(String(task.title || recordedStep4Task.title || '')));
         const evValidation = evidenceValidator.validateEvidenceFile(rendered.evidenceFileAbs, {
           expectedTaskId: task.id,
           specAcs,
+          ...((hasStep4OrderedStep || isStep4OverflowTask) ? { assignedAcIds: step4AssignedAcIds } : {}),
+          orderedStepNumber: hasStep4OrderedStep ? step4OrderedStepNumber : (isStep4OverflowTask ? 0 : undefined),
           projectRoot: targetRoot,
           taskRole: task.role || (task.id.endsWith('-impl') ? 'implementation' : (task.id.endsWith('-test') ? 'test_author' : undefined)),
           testPatterns: (config.implementation && config.implementation.testPatterns) || undefined,
