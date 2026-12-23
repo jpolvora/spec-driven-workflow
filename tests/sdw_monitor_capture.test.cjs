@@ -1314,3 +1314,73 @@ test('CR-001 (R4): fallbackRedactSecrets handles composite values, bracketed/[re
     }
   }
 });
+
+test('CR-001 (R5): fallbackRedactSecrets handles Digest escape parity and trailing JSON fields across depths 0..3', () => {
+  const emitter = require(EMITTER_PATH);
+  const sdwMemory = require(path.resolve(__dirname, '../skills/sdw-memory/scripts/sdw_memory.cjs'));
+
+  const digestVal = ['digest', 'Val', 'R5'].join('_');
+  const compVal = ['comp', 'Val', 'R5'].join('_');
+  const bs = '\\';
+  const usernames = [
+    `a${bs}${bs}`,
+    `a${bs}${bs}${bs}${bs}`,
+    `a${bs}${bs}${bs}"`,
+    `a${bs}"b${bs}${bs}`,
+  ];
+
+  // Plain-text Digest (depth 0) with quoted and unquoted trailing response params.
+  for (const user of usernames) {
+    for (const trailing of [`response="${digestVal}"`, `response=${digestVal}`]) {
+      const input = `Authorization: Digest username="${user}", realm="r", ${trailing}`;
+      const once = emitter.fallbackRedactSecrets(input);
+      const twice = emitter.fallbackRedactSecrets(once);
+      assert.equal(twice, once, `non-idempotent plain digest for user=${user}: ${once} -> ${twice}`);
+      assert.equal(once.includes(digestVal), false, `fallback leaked plain digest for user=${user}: ${once}`);
+      assert.equal(once.includes('realm='), false, `fallback exited early on plain digest for user=${user}: ${once}`);
+      assert.equal(sdwMemory.redactHistorySecrets(input).includes(digestVal), false, `primary leaked plain digest for user=${user}`);
+    }
+  }
+
+  // Escaped JSON Digest at depths 0, 1, 2, 3 (quoted and unquoted response) preserving trailing JSON fields.
+  for (let depth = 0; depth <= 3; depth += 1) {
+    for (const user of usernames) {
+      for (const trailing of [`response="${digestVal}"`, `response=${digestVal}`]) {
+        const msg = `Authorization: Digest username="${user}", realm="r", ${trailing}`;
+        let payload = JSON.stringify({ msg, ok: true });
+        for (let i = 0; i < depth; i += 1) {
+          payload = JSON.stringify(payload);
+        }
+        const once = emitter.fallbackRedactSecrets(payload);
+        const twice = emitter.fallbackRedactSecrets(once);
+        assert.equal(twice, once, `non-idempotent digest depth=${depth} user=${user}: ${once} -> ${twice}`);
+        assert.equal(once.includes(digestVal), false, `fallback leaked digest depth=${depth} user=${user}: ${once}`);
+        assert.equal(sdwMemory.redactHistorySecrets(payload).includes(digestVal), false, `primary leaked digest depth=${depth} user=${user}`);
+        let decoded = once;
+        for (let i = 0; i <= depth; i += 1) {
+          decoded = JSON.parse(decoded);
+        }
+        assert.equal(decoded.ok, true, `lost trailing ok field at depth=${depth} user=${user}: ${once}`);
+      }
+    }
+
+    // Composite objects/arrays containing trailing escaped backslashes inside quoted strings.
+    let compPayload = JSON.stringify({
+      secret: { path: `dir${bs}`, val: compVal },
+      password: [`end${bs}${bs}`, compVal],
+      ok: true,
+    });
+    for (let i = 0; i < depth; i += 1) {
+      compPayload = JSON.stringify(compPayload);
+    }
+    const compOnce = emitter.fallbackRedactSecrets(compPayload);
+    const compTwice = emitter.fallbackRedactSecrets(compOnce);
+    assert.equal(compTwice, compOnce, `non-idempotent composite depth=${depth}: ${compOnce} -> ${compTwice}`);
+    assert.equal(compOnce.includes(compVal), false, `fallback leaked composite depth=${depth}: ${compOnce}`);
+    let compDecoded = compOnce;
+    for (let i = 0; i <= depth; i += 1) {
+      compDecoded = JSON.parse(compDecoded);
+    }
+    assert.equal(compDecoded.ok, true, `lost composite ok field at depth=${depth}: ${compOnce}`);
+  }
+});

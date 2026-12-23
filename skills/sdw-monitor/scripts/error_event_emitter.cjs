@@ -32,9 +32,13 @@ try {
 
 const FALLBACK_KEY_ASSIGN_RE = /\b([A-Za-z0-9_.-]*(?:token|secret|password|passwd|pwd|api[_-]?key|private[_-]?key|access[_-]?key|credential|authorization)[A-Za-z0-9_.-]*)(\\*["']?)(?:\s*[:=]){1,3}\s*>*\s*/gi;
 
+function isMatchingEscapedQuote(slashCount, baseSlashCount) {
+  const step = 2 * (baseSlashCount + 1);
+  return slashCount >= baseSlashCount && (slashCount - baseSlashCount) % step === 0;
+}
+
 function findEscapedQuotedValueEnd(text, valueStart, slashCount, quoteChar) {
   let i = valueStart + slashCount + 1;
-  const step = 2 * (slashCount + 1);
   while (i < text.length) {
     if (text[i] === quoteChar) {
       let count = 0;
@@ -43,7 +47,7 @@ function findEscapedQuotedValueEnd(text, valueStart, slashCount, quoteChar) {
         count += 1;
         j -= 1;
       }
-      if (count >= slashCount && (count - slashCount) % step === 0) {
+      if (isMatchingEscapedQuote(count, slashCount)) {
         return i + 1;
       }
     }
@@ -191,7 +195,7 @@ function redactFallbackAuthHeaders(text) {
           const slashCount = i - slashStart;
           if (i < text.length && text[i] === '"') {
             if (inQuoted) {
-              if (slashCount === paramSlashCount) {
+              if (isMatchingEscapedQuote(slashCount, paramSlashCount)) {
                 inQuoted = false;
                 paramSlashCount = -1;
               }
