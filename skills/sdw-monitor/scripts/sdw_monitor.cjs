@@ -6,6 +6,7 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
 const DEFAULT_INTERVAL_SECONDS = 10;
+const MAX_TIMER_MS = 2147483647;
 
 const LIFECYCLE_EVENTS = [
   'run_started',
@@ -41,10 +42,20 @@ function normalizeRun(raw, fileName) {
   let rawTasks = [];
   if (Array.isArray(data.tasks)) {
     rawTasks = data.tasks;
-  } else if (Array.isArray(data.dagTasks) && data.dagTasks.length > 0) {
-    rawTasks = data.dagTasks;
-  } else if (step4 && step4.tasks && typeof step4.tasks === 'object' && !Array.isArray(step4.tasks)) {
-    rawTasks = Object.entries(step4.tasks).map(([id, task]) => ({ id, ...(task && typeof task === 'object' ? task : {}) }));
+  } else if (step4 && step4.tasks && typeof step4.tasks === 'object' && !Array.isArray(step4.tasks) && Object.keys(step4.tasks).length > 0) {
+    const dagById = new Map();
+    if (Array.isArray(data.dagTasks)) {
+      for (const dt of data.dagTasks) {
+        if (dt && typeof dt === 'object' && (dt.id || dt.taskId)) {
+          dagById.set(dt.id || dt.taskId, dt);
+        }
+      }
+    }
+    rawTasks = Object.entries(step4.tasks).map(([id, task]) => {
+      const live = task && typeof task === 'object' ? task : {};
+      const planned = dagById.get(id) || {};
+      return { ...planned, ...live, id };
+    });
   } else if (Array.isArray(data.dagTasks)) {
     rawTasks = data.dagTasks;
   }
@@ -84,7 +95,7 @@ function normalizeRun(raw, fileName) {
     score: data.score !== undefined ? data.score : null,
     parallelDag: data.parallelDag || null,
     updatedAt: data.updatedAt || null,
-    startedAt: data.startedAt || null,
+    startedAt: data.startedAt || data.createdAt || null,
     endedAt: data.endedAt || null,
     tasks,
     dispatchedTaskAgeMs,
@@ -113,7 +124,7 @@ function normalizeBatch(raw, fileName) {
     status: String(data.status || 'unknown').toLowerCase(),
     currentIndex: Number.isFinite(Number(data.currentIndex)) ? Number(data.currentIndex) : 0,
     updatedAt: data.updatedAt || null,
-    startedAt: data.startedAt || null,
+    startedAt: data.startedAt || data.createdAt || null,
     endedAt: data.endedAt || null,
     items,
     file: fileName,
@@ -582,6 +593,40 @@ function parseArgs(argv) {
   return opts;
 }
 
+function preserveTransientMissing(prev, next) {
+  if (!prev || !next) return next;
+  const warningFiles = new Set((next.warnings || []).map((w) => w.file));
+  const dirWarning = warningFiles.has(path.basename(next.stateDir));
+
+  const nextRunIds = new Set((next.runs || []).map((r) => r.runId));
+  let runsChanged = false;
+  const runs = (next.runs || []).slice();
+  for (const oldRun of (prev.runs || [])) {
+    if (!nextRunIds.has(oldRun.runId) && (dirWarning || (oldRun.file && warningFiles.has(oldRun.file)))) {
+      runs.push(oldRun);
+      runsChanged = true;
+    }
+  }
+  if (runsChanged) runs.sort((a, b) => compareByUpdatedDesc(a, b, 'runId'));
+
+  const nextBatchIds = new Set((next.batches || []).map((b) => b.batchId));
+  let batchesChanged = false;
+  const batches = (next.batches || []).slice();
+  for (const oldBatch of (prev.batches || [])) {
+    if (!nextBatchIds.has(oldBatch.batchId) && (dirWarning || (oldBatch.file && warningFiles.has(oldBatch.file)))) {
+      batches.push(oldBatch);
+      batchesChanged = true;
+    }
+  }
+  if (batchesChanged) batches.sort((a, b) => compareByUpdatedDesc(a, b, 'batchId'));
+
+  return (runsChanged || batchesChanged) ? { ...next, runs, batches } : next;
+}
+
+function clampTimerMs(ms, minMs = 1) {
+  return Math.min(MAX_TIMER_MS, Math.max(minMs, Math.round(ms)));
+}
+
 function main() {
   const opts = parseArgs(process.argv.slice(2));
   if (opts.error) {
@@ -596,10 +641,13 @@ function main() {
   }
 
   const cache = new Map();
+  const eventOnly = opts.mode === 'until' || opts.ndjson;
   const collectOpts = {
     cache,
     stateDir: opts.stateDir,
     sandboxDir: opts.sandboxDir,
+    skipGit: eventOnly,
+    skipProcesses: eventOnly,
   };
 
   if (opts.mode === 'once') {
@@ -618,7 +666,7 @@ function main() {
     return;
   }
 
-  const intervalMs = Math.max(10, Math.round(opts.intervalSeconds * 1000));
+  const intervalMs = clampTimerMs(opts.intervalSeconds * 1000, 10);
   let prev = collectSnapshot(opts.root, collectOpts);
   let stopped = false;
   let timer = null;
@@ -648,16 +696,18 @@ function main() {
   }
 
   if (opts.mode === 'until' && opts.timeoutMs !== null) {
+    const timeoutMs = clampTimerMs(opts.timeoutMs, 1);
     timeoutTimer = setTimeout(() => {
       cleanup();
       process.stderr.write(`Timed out after ${opts.timeoutMs}ms waiting for event "${opts.untilEvent}".\n`);
       process.exit(124);
-    }, opts.timeoutMs);
+    }, timeoutMs);
   }
 
   timer = setInterval(() => {
     if (stopped) return;
-    const next = collectSnapshot(opts.root, collectOpts);
+    const rawNext = collectSnapshot(opts.root, collectOpts);
+    const next = preserveTransientMissing(prev, rawNext);
     const events = diffSnapshots(prev, next);
 
     if (opts.mode === 'until') {
@@ -687,9 +737,12 @@ if (require.main === module) {
 
 module.exports = {
   DEFAULT_INTERVAL_SECONDS,
+  MAX_TIMER_MS,
   LIFECYCLE_EVENTS,
+  clampTimerMs,
   collectSnapshot,
   diffSnapshots,
   formatTable,
   parseArgs,
+  preserveTransientMissing,
 };

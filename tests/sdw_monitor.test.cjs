@@ -475,3 +475,211 @@ test('AC8: sdw-router routes explicit sdw-monitor and natural-language monitorin
     );
   }
 });
+
+test('CR-001 regression: normalizeRun prefers live steps[4].tasks over static dagTasks and falls back startedAt to createdAt', (t) => {
+  const monitor = require(MONITOR_SCRIPT);
+  const root = makeTempProject();
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  const runFile = path.join(root, '.sdw', 'state', 'run-real.state.json');
+  const dispatchedAt = '2026-12-23T06:20:00.000Z';
+  const createdAt = '2026-12-23T06:15:00.000Z';
+
+  writeJson(runFile, {
+    runId: 'run-real',
+    specSlug: '00204-real',
+    status: 'running',
+    currentStep: 4,
+    createdAt,
+    updatedAt: '2026-12-23T06:21:00.000Z',
+    dagTasks: [
+      { id: 'task-1', title: 'Static Title 1', status: 'pending', dependencies: [], targetFiles: ['a.cjs'] },
+      { id: 'task-2', title: 'Static Title 2', status: 'pending', dependencies: ['task-1'], targetFiles: ['b.cjs'] },
+    ],
+    steps: {
+      4: {
+        tasks: {
+          'task-1': { status: 'completed', dispatchedAt: '2026-12-23T06:16:00.000Z' },
+          'task-2': { status: 'in_progress', dispatchedAt },
+        },
+      },
+    },
+  });
+
+  const snap1 = monitor.collectSnapshot(root, { skipGit: true, skipProcesses: true });
+  assert.equal(snap1.runs.length, 1);
+  const run1 = snap1.runs[0];
+  assert.equal(run1.startedAt, createdAt, 'startedAt must fall back to createdAt');
+  const byId1 = new Map(run1.tasks.map((task) => [task.id, task]));
+  assert.equal(byId1.get('task-1').status, 'completed', 'live steps[4].tasks status must win over static dagTasks pending');
+  assert.equal(byId1.get('task-1').title, 'Static Title 1', 'metadata from dagTasks should be preserved');
+  assert.equal(byId1.get('task-2').status, 'in_progress');
+  assert.equal(byId1.get('task-2').startedAt, dispatchedAt);
+  assert.ok(typeof run1.dispatchedTaskAgeMs === 'number' && run1.dispatchedTaskAgeMs >= 0, 'dispatchedTaskAgeMs must reflect in_progress task');
+
+  writeJson(runFile, {
+    runId: 'run-real',
+    specSlug: '00204-real',
+    status: 'running',
+    currentStep: 4,
+    createdAt,
+    updatedAt: '2026-12-23T06:22:00.000Z',
+    dagTasks: [
+      { id: 'task-1', title: 'Static Title 1', status: 'pending', dependencies: [], targetFiles: ['a.cjs'] },
+      { id: 'task-2', title: 'Static Title 2', status: 'pending', dependencies: ['task-1'], targetFiles: ['b.cjs'] },
+    ],
+    steps: {
+      4: {
+        tasks: {
+          'task-1': { status: 'completed', dispatchedAt: '2026-12-23T06:16:00.000Z' },
+          'task-2': { status: 'completed', dispatchedAt },
+        },
+      },
+    },
+  });
+
+  const snap2 = monitor.collectSnapshot(root, { skipGit: true, skipProcesses: true });
+  const events = monitor.diffSnapshots(snap1, snap2);
+  const completed = events.find((e) => e.event === 'task_completed' && e.taskId === 'task-2');
+  assert.ok(completed, `expected task_completed for task-2, got ${JSON.stringify(events)}`);
+});
+
+test('CR-002 regression: transient parse error preserves prior run/batch snapshot and avoids spurious run_started on recovery', (t) => {
+  const monitor = require(MONITOR_SCRIPT);
+  const root = makeTempProject();
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  const runFile = path.join(root, '.sdw', 'state', 'run-transient.state.json');
+  const batchFile = path.join(root, '.sdw', 'state', 'batch-transient.json');
+  const cache = new Map();
+
+  writeJson(runFile, {
+    runId: 'run-transient',
+    status: 'running',
+    currentStep: 2,
+    updatedAt: '2026-12-23T06:00:00.000Z',
+    dagTasks: [],
+  });
+  writeJson(batchFile, {
+    batchId: 'batch-transient',
+    status: 'running',
+    currentIndex: 0,
+    updatedAt: '2026-12-23T06:00:00.000Z',
+    items: [{ spec: 'a', status: 'running' }, { spec: 'b', status: 'pending' }],
+  });
+
+  const prev = monitor.collectSnapshot(root, { cache, skipGit: true, skipProcesses: true });
+  assert.equal(prev.runs.length, 1);
+  assert.equal(prev.batches.length, 1);
+
+  // Simulate mid-write truncation for both run and batch files
+  fs.writeFileSync(runFile, '{"runId":"run-transient",', 'utf8');
+  fs.writeFileSync(batchFile, '{"batchId":"batch-transient",', 'utf8');
+  const midRaw = monitor.collectSnapshot(root, { cache, skipGit: true, skipProcesses: true });
+  const mid = monitor.preserveTransientMissing(prev, midRaw);
+  assert.equal(mid.runs.length, 1, 'prior run must be preserved during transient parse error');
+  assert.equal(mid.batches.length, 1, 'prior batch must be preserved during transient parse error');
+  assert.deepEqual(monitor.diffSnapshots(prev, mid), [], 'no spurious events during transient parse error');
+
+  // Recover with step and batch index transitions
+  writeJson(runFile, {
+    runId: 'run-transient',
+    status: 'running',
+    currentStep: 3,
+    updatedAt: '2026-12-23T06:01:00.000Z',
+    dagTasks: [],
+  });
+  writeJson(batchFile, {
+    batchId: 'batch-transient',
+    status: 'running',
+    currentIndex: 1,
+    updatedAt: '2026-12-23T06:01:00.000Z',
+    items: [{ spec: 'a', status: 'completed' }, { spec: 'b', status: 'running' }],
+  });
+  const recoveredRaw = monitor.collectSnapshot(root, { cache, skipGit: true, skipProcesses: true });
+  const recovered = monitor.preserveTransientMissing(mid, recoveredRaw);
+  const events = monitor.diffSnapshots(mid, recovered);
+  const types = events.map((e) => e.event);
+  assert.ok(!types.includes('run_started'), `must not emit spurious run_started on recovery, got ${JSON.stringify(events)}`);
+  assert.ok(types.includes('step_changed'), `expected step_changed across recovery, got ${JSON.stringify(events)}`);
+  assert.ok(types.includes('batch_advanced'), `expected batch_advanced across recovery, got ${JSON.stringify(events)}`);
+
+  // Removing the files cleanly drops them (no warning emitted)
+  fs.unlinkSync(runFile);
+  fs.unlinkSync(batchFile);
+  const afterDelete = monitor.preserveTransientMissing(
+    recovered,
+    monitor.collectSnapshot(root, { cache, skipGit: true, skipProcesses: true })
+  );
+  assert.equal(afterDelete.runs.length, 0);
+  assert.equal(afterDelete.batches.length, 0);
+});
+
+test('CR-003 regression: --until and --watch --ndjson skip blocking git and ps subprocesses', async (t) => {
+  const root = makeTempProject();
+  const fakeBin = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-monitor-fakebin-'));
+  const callLog = path.join(fakeBin, 'calls.log');
+  t.after(() => {
+    fs.rmSync(root, { recursive: true, force: true });
+    fs.rmSync(fakeBin, { recursive: true, force: true });
+  });
+
+  if (process.platform === 'win32') return;
+  for (const tool of ['git', 'ps']) {
+    const toolPath = path.join(fakeBin, tool);
+    fs.writeFileSync(toolPath, `#!/bin/sh\necho "${tool} $*" >> "${callLog}"\nexit 0\n`, { mode: 0o755 });
+  }
+  const env = { ...process.env, PATH: `${fakeBin}:${process.env.PATH}` };
+
+  // --until timeout run
+  const untilRes = runMonitor(
+    ['--until', 'batch_finished', '--interval', '0.05', '--timeout-ms', '200', '--root', root],
+    { env }
+  );
+  assert.equal(untilRes.status, 124);
+  assert.equal(fs.existsSync(callLog), false, '--until must not invoke git or ps');
+
+  // --watch --ndjson run
+  const child = spawn(
+    process.execPath,
+    [MONITOR_SCRIPT, '--watch', '--ndjson', '--interval', '0.05', '--root', root],
+    { env }
+  );
+  await new Promise((resolve) => setTimeout(resolve, 180));
+  child.kill('SIGTERM');
+  await new Promise((resolve) => child.once('exit', resolve));
+  assert.equal(fs.existsSync(callLog), false, '--watch --ndjson must not invoke git or ps');
+});
+
+test('CR-006 regression: cache skips re-parsing unchanged files, invalidates on rewrite, and timer delays are clamped', (t) => {
+  const monitor = require(MONITOR_SCRIPT);
+  const root = makeTempProject();
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  assert.equal(monitor.clampTimerMs(9999999999), 2147483647);
+  assert.equal(monitor.clampTimerMs(5, 10), 10);
+  assert.equal(monitor.clampTimerMs(150), 150);
+
+  const stateFile = path.join(root, '.sdw', 'state', 'run-cache-hit.state.json');
+  writeJson(stateFile, {
+    runId: 'run-cache-hit',
+    status: 'running',
+    step: 1,
+    updatedAt: '2026-12-23T06:00:00.000Z',
+  });
+
+  const cache = new Map();
+  const snap1 = monitor.collectSnapshot(root, { cache, skipGit: true, skipProcesses: true });
+  const snap2 = monitor.collectSnapshot(root, { cache, skipGit: true, skipProcesses: true });
+  assert.strictEqual(snap2.runs[0], snap1.runs[0], 'unchanged file must return cached object without re-parsing');
+
+  writeJson(stateFile, {
+    runId: 'run-cache-hit',
+    status: 'running',
+    step: 2,
+    updatedAt: '2026-12-23T06:01:00.000Z',
+  });
+  const snap3 = monitor.collectSnapshot(root, { cache, skipGit: true, skipProcesses: true });
+  assert.notStrictEqual(snap3.runs[0], snap1.runs[0], 'rewritten file must invalidate cache');
+  assert.equal(snap3.runs[0].step, 2);
+});
