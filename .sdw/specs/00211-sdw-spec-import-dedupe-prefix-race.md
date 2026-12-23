@@ -4,10 +4,9 @@ slug: 00211-sdw-spec-import-dedupe-prefix-race
 title: "fix(sdw-spec): refuse duplicate imports from unmerged deliveries and allocate prefixes atomically"
 source: local
 type: bugfix
-status: draft
+status: implemented
 specDate: 2026-12-23
 ---
-
 # fix(sdw-spec): refuse duplicate imports from unmerged deliveries and allocate prefixes atomically
 
 ## Description
