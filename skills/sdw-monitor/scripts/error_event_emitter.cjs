@@ -34,14 +34,14 @@ function fallbackRedactSecrets(text) {
   let out = String(text || '');
   out = out.replace(/-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----/g, '[redacted]');
   out = out.replace(/\bBearer\s+[A-Za-z0-9._~+/=-]+/gi, 'Bearer [redacted]');
-  out = out.replace(/\bAuthorization\s*:\s*(?:Basic\s+)?[^\s,;"]+/gi, 'Authorization: [redacted]');
+  out = out.replace(/\bAuthorization\s*:\s*(?:Digest\s+[^\r\n]+|(?:(?:Basic|Bearer)\s+)?[^\s,;"]+)/gi, 'Authorization: [redacted]');
   out = out.replace(
-    /\b([A-Za-z0-9_.-]*(?:token|secret|password|passwd|api[_-]?key|private[_-]?key|access[_-]?key|credential)[A-Za-z0-9_.-]*)\s*([:=])\s*(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s,;]+)/gi,
-    '$1$2[redacted]',
+    /\b([A-Za-z0-9_.-]*(?:token|secret|password|passwd|api[_-]?key|private[_-]?key|access[_-]?key|credential)[A-Za-z0-9_.-]*)(["']?)\s*([:=])\s*(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s,;}\]]+)/gi,
+    '$1$2$3[redacted]',
   );
   out = out.replace(/(\/\/[^:\s/@"'<>]+:)[^\s/"'<>]+@/gi, '$1[redacted]@');
   out = out.replace(/\bsk-[A-Za-z0-9_-]{4,}/g, '[redacted]');
-  out = out.replace(/\b(?:ghp|github_pat|AKIA)[A-Za-z0-9_]+/g, '[redacted]');
+  out = out.replace(/\b(?:ghp|github_pat)_[A-Za-z0-9_]+|\bxox[baprs]-[A-Za-z0-9-]+|\bAKIA[0-9A-Z]{16}\b/g, '[redacted]');
   return out;
 }
 

@@ -15,7 +15,7 @@ function normalizePath(p) {
   return p.replace(/\\/g, '/');
 }
 
-function resolveStateDir(targetRoot) {
+function resolveStateDirPath(targetRoot) {
   const root = targetRoot ? path.resolve(targetRoot) : process.cwd();
   let stateDir = path.join(root, '.sdw', 'state');
   try {
@@ -35,6 +35,11 @@ function resolveStateDir(targetRoot) {
       } catch (err) {}
     }
   }
+  return stateDir;
+}
+
+function resolveStateDir(targetRoot) {
+  const stateDir = resolveStateDirPath(targetRoot);
   if (!fs.existsSync(stateDir)) {
     fs.mkdirSync(stateDir, { recursive: true });
   }
@@ -231,7 +236,7 @@ function recordError(targetRoot, runId, stepNum, errorMessage) {
     timestamp: now,
     message: msg,
     context: { source: 'recordError' }
-  }, { root: targetRoot });
+  }, { root: targetRoot, stateDir: resolveStateDirPath(targetRoot) });
   state.status = 'failed';
   if (state.steps[stepNum]) {
     state.steps[stepNum].status = 'failed';
@@ -258,7 +263,7 @@ function recordWarning(targetRoot, runId, stepNum, warningMessage) {
     timestamp: now,
     message: msg,
     context: { source: 'recordWarning' }
-  }, { root: targetRoot });
+  }, { root: targetRoot, stateDir: resolveStateDirPath(targetRoot) });
   return saveRunState(targetRoot, state);
 }
 
@@ -276,7 +281,7 @@ function recordStepArtifact(targetRoot, runId, stepNum, artifactRelPath) {
 // superseded errors (and stale step errors) for completed/skipped steps.
 // Warning entries are history and are preserved. Returns true when the
 // state is terminal-completed (whether or not anything changed).
-function reconcileCompletedState(state) {
+function reconcileCompletedState(state, targetRoot) {
   if (!state || !state.steps) return false;
   const totalSteps = state.totalSteps || 8;
   for (let s = 1; s <= totalSteps; s++) {
@@ -302,7 +307,8 @@ function reconcileCompletedState(state) {
   const step8 = state.steps[8];
   const step8MergeOk = Boolean(step8 && step8.output && step8.output.merge && step8.output.merge.ok === true);
   if (Array.isArray(state.errors)) {
-    const rootOpt = state.projectRoot ? { root: state.projectRoot } : undefined;
+    const effectiveRoot = targetRoot || state.projectRoot || undefined;
+    const rootOpt = effectiveRoot ? { root: effectiveRoot, stateDir: resolveStateDirPath(effectiveRoot) } : undefined;
     const kept = [];
     for (const entry of state.errors) {
       let keep = true;
@@ -399,7 +405,7 @@ function updateStepState(targetRoot, runId, stepNum, status, outputData, error, 
       timestamp: now,
       message: msg,
       context: { source: 'updateStepState' }
-    }, { root: targetRoot });
+    }, { root: targetRoot, stateDir: resolveStateDirPath(targetRoot) });
     state.status = 'failed';
   } else {
     // A step that now completes supersedes only the error pinned on it
@@ -434,7 +440,7 @@ function updateStepState(targetRoot, runId, stepNum, status, outputData, error, 
             timestamp: entry.timestamp || undefined,
             message: String(entry.error || ''),
             context: { superseded: true, source: 'updateStepState' }
-          }, { root: targetRoot });
+          }, { root: targetRoot, stateDir: resolveStateDirPath(targetRoot) });
         }
       }
       state.errors = kept;
@@ -442,7 +448,7 @@ function updateStepState(targetRoot, runId, stepNum, status, outputData, error, 
     if ((status === 'completed' || status === 'skipped') && stepObj.error) {
       delete stepObj.error;
     }
-    reconcileCompletedState(state);
+    reconcileCompletedState(state, targetRoot);
   }
 
   state.currentStep = stepNum;

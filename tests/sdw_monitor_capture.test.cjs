@@ -745,3 +745,176 @@ test('AC8: unwritable --capture-out exits 1 from sdw-monitor --capture-errors wh
     assert.equal(emitted, false);
   });
 });
+
+test('CR-001: redacts AWS AKIA keys, Slack xox tokens, Digest Authorization headers, and JSON-quoted secret keys', () => {
+  const emitter = require(EMITTER_PATH);
+  const sdwMemory = require(path.resolve(__dirname, '../skills/sdw-memory/scripts/sdw_memory.cjs'));
+
+  const awsKey = ['AKIA', '1234567890ABCDEF'].join('');
+  const slackToken = ['xoxb', '123456', '789012', 'abcdef'].join('-');
+  const digestHeader = ['Authorization: Digest username="Mufasa", ', 'response="6629fae49393a05397450978507c4ef1"'].join('');
+  const jsonSecrets = JSON.stringify({
+    apiKey: ['super', 'secret', 'api'].join('-'),
+    token: ['json', 'tok', 'val'].join('-'),
+    password: ['json', 'pass', 'val'].join('-'),
+    secret: ['json', 'sec', 'val'].join('-'),
+  });
+
+  const primaryInputs = [
+    ['AWS_ACCESS_KEY_ID', awsKey].join('='),
+    awsKey,
+    slackToken,
+    digestHeader,
+    jsonSecrets,
+  ];
+  for (const input of primaryInputs) {
+    const out = sdwMemory.redactHistorySecrets(input);
+    assert.equal(out.includes(awsKey), false, `primary leaked awsKey in: ${out}`);
+    assert.equal(out.includes(slackToken), false, `primary leaked slackToken in: ${out}`);
+    assert.equal(out.includes('6629fae49393a05397450978507c4ef1'), false, `primary leaked digest response in: ${out}`);
+    assert.equal(out.includes('super-secret-api'), false, `primary leaked json apiKey in: ${out}`);
+    assert.equal(out.includes('json-tok-val'), false, `primary leaked json token in: ${out}`);
+    assert.equal(out.includes('json-pass-val'), false, `primary leaked json password in: ${out}`);
+    assert.equal(out.includes('json-sec-val'), false, `primary leaked json secret in: ${out}`);
+  }
+
+  for (const input of primaryInputs) {
+    const out = emitter.fallbackRedactSecrets(input);
+    assert.equal(out.includes(awsKey), false, `fallback leaked awsKey in: ${out}`);
+    assert.equal(out.includes(slackToken), false, `fallback leaked slackToken in: ${out}`);
+    assert.equal(out.includes('6629fae49393a05397450978507c4ef1'), false, `fallback leaked digest response in: ${out}`);
+    assert.equal(out.includes('super-secret-api'), false, `fallback leaked json apiKey in: ${out}`);
+    assert.equal(out.includes('json-tok-val'), false, `fallback leaked json token in: ${out}`);
+    assert.equal(out.includes('json-pass-val'), false, `fallback leaked json password in: ${out}`);
+    assert.equal(out.includes('json-sec-val'), false, `fallback leaked json secret in: ${out}`);
+  }
+});
+
+test('CR-002: state_manager routes monitor events to custom configured stateDir without mkdirSync side effects', (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-cr002-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  const customStateDir = path.join(root, 'custom-state');
+  fs.mkdirSync(path.join(root, '.sdw'), { recursive: true });
+  fs.mkdirSync(customStateDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(root, '.sdw', 'config.json'),
+    JSON.stringify({ stateDir: customStateDir }),
+    'utf8',
+  );
+
+  const eventsFile = path.join(customStateDir, 'monitor-events', 'cr002.ndjson');
+  const emitter = require(EMITTER_PATH);
+  emitter.writeSentinel(customStateDir, eventsFile, { pid: process.pid });
+
+  const stateManager = require(STATE_MANAGER_PATH);
+  const state = {
+    runId: 'run-cr002',
+    specSlug: '00205-cr002',
+    totalSteps: 8,
+    status: 'failed',
+    steps: {},
+    errors: [
+      { step: 8, timestamp: '2026-12-23T00:00:00.000Z', error: 'prior ship error', stepFailure: true },
+    ],
+  };
+  for (let s = 1; s <= 8; s++) {
+    state.steps[s] = { status: 'completed', completedAt: '2026-12-23T01:00:00.000Z' };
+  }
+
+  withEnv({ SDW_MONITOR_EVENTS_FILE: undefined }, () => {
+    const changed = stateManager.reconcileCompletedState(state, root);
+    assert.equal(changed, true);
+  });
+
+  assert.equal(fs.existsSync(eventsFile), true);
+  const records = fs.readFileSync(eventsFile, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+  assert.equal(records.length, 1);
+  assert.equal(records[0].runId, 'run-cr002');
+  assert.equal(records[0].context.superseded, true);
+});
+
+test('CR-003: capture session suppresses duplicates across restart, cross-source batch slug/timestamp mismatch, and blank batch item keys', (t) => {
+  const { root, stateDir } = makeTempStateDir();
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  const captureOut = path.join(stateDir, 'monitor-events', 'cr003.ndjson');
+  fs.mkdirSync(path.dirname(captureOut), { recursive: true });
+  const monitor = require(MONITOR_PATH);
+  const emitter = require(EMITTER_PATH);
+
+  // 1) Seed a batch_queue step_failure event with an earlier timestamp and specSlug: '001-a'.
+  withEnv({ SDW_MONITOR_EVENTS_FILE: captureOut }, () => {
+    const emitted = emitter.emitErrorEvent({
+      timestamp: '2026-12-23T00:00:00.000Z',
+      skill: 'sdw-batch',
+      eventType: 'step_failure',
+      severity: 'error',
+      category: 'step_failure',
+      batchId: 'batch-cr003',
+      specSlug: '001-a',
+      runId: 'run-a',
+      message: 'item failed',
+    }, { stateDir });
+    assert.equal(emitted, true);
+  });
+
+  const snap1 = {
+    timestamp: '2026-12-23T00:05:00.000Z',
+    warnings: [{ file: 'broken.state.json', message: 'Failed to parse JSON' }],
+    runs: [{ runId: 'run-tsless', specSlug: 's1', file: 'run-tsless.state.json', step: 4, errors: ['boom without timestamp'] }],
+    batches: [{
+      batchId: 'batch-cr003',
+      file: 'batch-cr003.json',
+      items: [
+        { slug: '001-a', spec: '.sdw/specs/001-a.md', runId: 'run-a', error: 'item failed' },
+        { slug: null, spec: null, runId: null, error: 'blank-key err 1' },
+        { slug: null, spec: null, runId: null, error: 'blank-key err 2' },
+      ],
+    }],
+  };
+
+  // First session emits state_unreadable, run_tsless error, and the 2 blank-key batch errors (skipping 001-a already seeded).
+  const session1 = monitor.createCaptureSession(captureOut);
+  session1.diffSnapshotErrors({ runs: [], batches: [], warnings: [] }, snap1);
+  // Identical poll with blank-key items must emit 0 additional records.
+  session1.diffSnapshotErrors(snap1, { ...snap1, timestamp: '2026-12-23T00:06:00.000Z' });
+
+  const afterSession1 = fs.readFileSync(captureOut, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l));
+  assert.equal(afterSession1.length, 5);
+
+  // Restarted session against same captureOut with new wall-clock timestamp must emit 0 duplicates.
+  const session2 = monitor.createCaptureSession(captureOut);
+  session2.diffSnapshotErrors({ runs: [], batches: [], warnings: [] }, { ...snap1, timestamp: '2026-12-23T01:00:00.000Z' });
+
+  const afterSession2 = fs.readFileSync(captureOut, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l));
+  assert.equal(afterSession2.length, 5);
+});
+
+test('CR-005: sentinel write failure is attributed to sentinel, not --capture-out', (t) => {
+  const { root, stateDir } = makeTempStateDir();
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  const captureOut = path.join(stateDir, 'monitor-events', 'cr005.ndjson');
+  const sentinelPath = path.join(stateDir, 'monitor-capture.active.json');
+  // Make sentinel path a directory so writeSentinel fails deterministically even as root.
+  fs.mkdirSync(sentinelPath, { recursive: true });
+
+  const result = spawnSync(
+    process.execPath,
+    [
+      MONITOR_PATH,
+      '--watch',
+      '--capture-errors',
+      '--state-dir',
+      stateDir,
+      '--capture-out',
+      captureOut,
+    ],
+    { encoding: 'utf8' },
+  );
+
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /Unable to initialize sentinel/i);
+  assert.equal(result.stderr.includes('Unable to initialize --capture-out'), false);
+});

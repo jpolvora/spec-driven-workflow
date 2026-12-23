@@ -114,6 +114,7 @@ function normalizeBatch(raw, fileName) {
   const items = rawItems
     .filter((item) => item && typeof item === 'object')
     .map((item) => ({
+      slug: item.slug || null,
       spec: item.spec || item.specPath || null,
       status: String(item.status || 'unknown').toLowerCase(),
       runId: item.runId || null,
@@ -665,6 +666,12 @@ function createCaptureSession(captureOut) {
           seenEventIds.add(existing.eventId.trim());
         }
         seenFingerprints.add(emitter.computeEventFingerprint(existing));
+        if (existing.context && typeof existing.context.diffKey === 'string' && existing.context.diffKey) {
+          seenDiffKeys.add(existing.context.diffKey);
+        }
+        if (existing.skill === 'sdw-batch' && existing.batchId && existing.category === 'step_failure') {
+          seenDiffKeys.add(`batch_content|${existing.batchId}|${existing.specSlug || existing.runId || ''}|${existing.message || ''}`);
+        }
       }
     } catch {
       // Fail-open on unreadable events file or corrupt lines.
@@ -673,14 +680,25 @@ function createCaptureSession(captureOut) {
 
   syncFromFile();
 
-  const append = (rawEvent, diffKey = null) => {
+  const append = (rawEvent, diffKey = null, extraKeys = []) => {
     try {
       syncFromFile();
       const explicitEventId = rawEvent && typeof rawEvent === 'object'
         && typeof rawEvent.eventId === 'string' && rawEvent.eventId.trim()
         ? rawEvent.eventId.trim()
         : null;
-      const record = emitter.buildEventRecord(rawEvent);
+      const eventWithDiffKey = (diffKey && rawEvent && typeof rawEvent === 'object')
+        ? {
+          ...rawEvent,
+          context: {
+            ...(rawEvent.context && typeof rawEvent.context === 'object' && !Array.isArray(rawEvent.context)
+              ? rawEvent.context
+              : {}),
+            diffKey,
+          },
+        }
+        : rawEvent;
+      const record = emitter.buildEventRecord(eventWithDiffKey);
       const recordFp = emitter.computeEventFingerprint(record);
 
       if (explicitEventId) {
@@ -690,10 +708,16 @@ function createCaptureSession(captureOut) {
         if (seenFingerprints.has(recordFp)) return false;
       }
       if (diffKey && seenDiffKeys.has(diffKey)) return false;
+      for (const k of extraKeys) {
+        if (k && seenDiffKeys.has(k)) return false;
+      }
 
       if (record.eventId) seenEventIds.add(record.eventId);
       seenFingerprints.add(recordFp);
       if (diffKey) seenDiffKeys.add(diffKey);
+      for (const k of extraKeys) {
+        if (k) seenDiffKeys.add(k);
+      }
 
       fs.appendFileSync(captureOut, `${JSON.stringify(record)}\n`, 'utf8');
       return true;
@@ -761,30 +785,34 @@ function createCaptureSession(captureOut) {
     const prevBatches = new Map(((prev && prev.batches) || []).map((b) => [b.batchId, b]));
     for (const batch of (next && next.batches) || []) {
       const oldBatch = prevBatches.get(batch.batchId);
-      const oldItems = new Map(((oldBatch && oldBatch.items) || []).map((it) => [it.spec || it.runId || '', it]));
-      for (const item of batch.items || []) {
+      const oldItems = new Map(((oldBatch && oldBatch.items) || []).map((it, idx) => [it.slug || it.spec || it.runId || `idx:${idx}`, it]));
+      const items = batch.items || [];
+      for (let idx = 0; idx < items.length; idx++) {
+        const item = items[idx];
         if (!item || !item.error) continue;
-        const key = item.spec || item.runId || '';
+        const key = item.slug || item.spec || item.runId || `idx:${idx}`;
         const oldItem = oldItems.get(key);
         const errText = typeof item.error === 'string' ? item.error : JSON.stringify(item.error);
         const oldErrText = oldItem && oldItem.error
           ? (typeof oldItem.error === 'string' ? oldItem.error : JSON.stringify(oldItem.error))
           : null;
         if (errText === oldErrText) continue;
+        const specSlug = item.slug || item.spec || null;
         const fp = `batch_error|${batch.batchId}|${key}|${errText}`;
+        const contentKey = `batch_content|${batch.batchId}|${specSlug || item.runId || ''}|${errText}`;
         append({
           timestamp: ts,
           skill: 'sdw-batch',
           eventType: 'step_failure',
           runId: item.runId || null,
           batchId: batch.batchId,
-          specSlug: item.spec || null,
+          specSlug,
           severity: 'error',
           category: 'step_failure',
           message: errText,
           files: batch.file ? [batch.file] : [],
           context: { evidenceRef: batch.file || null },
-        }, fp);
+        }, fp, [contentKey]);
       }
     }
   };
@@ -878,15 +906,22 @@ function main() {
     const targetPath = opts.captureOut
       ? path.resolve(opts.captureOut)
       : defaultCapturePath(resolvedStateDir, prev);
+    let initPhase = 'capture-out';
+    let initTarget = targetPath;
     try {
       const writablePath = ensureCaptureFileWritable(targetPath);
+      initPhase = 'sentinel';
+      initTarget = emitter.getSentinelPath(resolvedStateDir);
       emitter.writeSentinel(resolvedStateDir, writablePath, { pid: process.pid });
       sentinelCreated = true;
+      initPhase = 'capture-out';
+      initTarget = writablePath;
       captureSession = createCaptureSession(writablePath);
       captureSession.diffSnapshotErrors({ runs: [], batches: [], warnings: [] }, prev);
     } catch (err) {
       if (sentinelCreated) emitter.removeSentinel(resolvedStateDir, process.pid);
-      process.stderr.write(`Error: Unable to initialize --capture-out "${targetPath}": ${err.message}\n`);
+      const label = initPhase === 'sentinel' ? 'sentinel' : '--capture-out';
+      process.stderr.write(`Error: Unable to initialize ${label} "${initTarget}": ${err.message}\n`);
       process.exit(1);
     }
   }

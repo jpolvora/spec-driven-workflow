@@ -664,7 +664,7 @@ function applyRetroFollowUp({ config, manifest, item, options, deps } = {}) {
           runId: item && item.runId ? item.runId : null,
           message: msg,
           context: { source: 'applyRetroFollowUp', candidateId }
-        }, { root: config && config.projectRoot });
+        }, { root: config && config.root, stateDir: config && config.stateDir });
       }
       // Checkpoint by candidate id and persist the entry together with the
       // manifest: a resumed batch must neither re-create a queued spec nor
@@ -688,7 +688,7 @@ function applyRetroFollowUp({ config, manifest, item, options, deps } = {}) {
       runId: item && item.runId ? item.runId : null,
       message: msg,
       context: { source: 'applyRetroFollowUp' }
-    }, { root: config && config.projectRoot });
+    }, { root: config && config.root, stateDir: config && config.stateDir });
     return record({
       ...followUpRecord('failed'),
       failures: [{ candidateId: null, error: msg }]
@@ -1341,7 +1341,7 @@ function finishFailure(manifest, config, item, exitCode, message, options, conti
     exitCode: exitCode !== undefined ? exitCode : null,
     message: item.error,
     context: { source: 'finishFailure', continueOnError: Boolean(continueOnError) }
-  }, { root: config && config.projectRoot });
+  }, { root: config && config.root, stateDir: config && config.stateDir });
   stampItemEndedAt(item);
   saveManifest(config, manifest);
   if (!continueOnError) {

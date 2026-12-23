@@ -3469,7 +3469,7 @@ async function runShipPr(options = {}, customExecutor = null) {
       step: 8,
       message: err && err.message ? err.message : String(err),
       context: { source: 'shipPr', dryRun: Boolean(dryRun) }
-    }, { root: projectRoot });
+    }, { root: projectRoot, stateDir: resolveStateDir(projectRoot, config) });
 
     throw err;
   }
