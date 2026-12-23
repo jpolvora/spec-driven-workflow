@@ -1628,7 +1628,11 @@ function routePrompt(prompt, options) {
   }
 
   const root = path.resolve((options && options.root) || findProjectRoot());
-  const availableSkills = (options && options.skills) || scanSkills({ root });
+  const availableSkills = (options && options.skills) || scanSkills({
+    root,
+    ...(options && 'homeDir' in options ? { homeDir: options.homeDir } : {}),
+    ...(options && options.ignoreGlobal ? { ignoreGlobal: options.ignoreGlobal } : {})
+  });
   const normalized = prompt.trim();
   const lower = normalized.toLowerCase();
 

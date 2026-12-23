@@ -1304,3 +1304,24 @@ test('CR-002 round 4 regression: summarizePrompt truncates by Unicode code point
   assert.equal(payload.requestSummary, `${'a'.repeat(136)}\u{1F600}...`);
   assert.doesNotMatch(payload.requestSummary, unpairedSurrogate);
 });
+
+test('CR-001 r5: routePrompt forwards homeDir/ignoreGlobal so global sdw-yolo does not leak', (t) => {
+  const root = makeTempDir(t, 'sdw-yolo-r5-root-');
+  const home = makeTempDir(t, 'sdw-yolo-r5-home-');
+  const globalYolo = path.join(home, '.agents', 'skills', 'sdw-yolo');
+  fs.mkdirSync(globalYolo, { recursive: true });
+  fs.writeFileSync(path.join(globalYolo, 'SKILL.md'), '---\nname: sdw-yolo\ndescription: global\n---\n# sdw-yolo\n');
+
+  // Control: global skill is discovered when not ignored.
+  const leaked = sdwRouter.routePrompt('/sdw-yolo ship it', { root, homeDir: home });
+  assert.equal(leaked.hasError, undefined);
+  assert.equal(leaked.skill && leaked.skill.name, 'sdw-yolo');
+
+  const ignored = sdwRouter.routePrompt('/sdw-yolo ship it', { root, homeDir: home, ignoreGlobal: true });
+  assert.equal(ignored.hasError, true);
+  assert.equal(ignored.skill, undefined);
+
+  const noHome = sdwRouter.routePrompt('/sdw-yolo ship it', { root, homeDir: null });
+  assert.equal(noHome.hasError, true);
+  assert.equal(noHome.skill, undefined);
+});
