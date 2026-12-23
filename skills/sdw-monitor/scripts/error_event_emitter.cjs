@@ -153,6 +153,44 @@ function buildEventRecord(event = {}, options = {}) {
   return redactValue(rawRecord, options);
 }
 
+function computeEventFingerprint(record = {}) {
+  const src = record && typeof record === 'object' ? record : {};
+  const parts = [
+    src.runId === undefined || src.runId === null ? '' : String(src.runId),
+    src.batchId === undefined || src.batchId === null ? '' : String(src.batchId),
+    src.specSlug === undefined || src.specSlug === null ? '' : String(src.specSlug),
+    src.step === undefined || src.step === null ? '' : String(src.step),
+    src.taskId === undefined || src.taskId === null ? '' : String(src.taskId),
+    src.category === undefined || src.category === null ? '' : String(src.category).trim(),
+    src.severity === undefined || src.severity === null ? '' : String(src.severity).trim(),
+    src.message === undefined || src.message === null ? '' : String(src.message),
+    src.timestamp === undefined || src.timestamp === null ? '' : String(src.timestamp).trim(),
+  ];
+  return crypto.createHash('sha256').update(JSON.stringify(parts)).digest('hex');
+}
+
+function hasDuplicateInFile(target, explicitEventId, fingerprint) {
+  if (!fs.existsSync(target)) return false;
+  const content = fs.readFileSync(target, 'utf8');
+  if (!content) return false;
+  for (const line of content.split(/\r?\n/)) {
+    if (!line.trim()) continue;
+    let existing;
+    try {
+      existing = JSON.parse(line);
+    } catch {
+      continue;
+    }
+    if (!existing || typeof existing !== 'object') continue;
+    if (explicitEventId) {
+      if (existing.eventId === explicitEventId) return true;
+    } else if (computeEventFingerprint(existing) === fingerprint) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function emitErrorEvent(event, options = {}) {
   try {
     const target = (options && typeof options.eventsFile === 'string' && options.eventsFile.trim())
@@ -160,7 +198,19 @@ function emitErrorEvent(event, options = {}) {
       : resolveEventsFile(options);
     if (!target) return false;
 
+    const explicitEventId = event && typeof event === 'object'
+      && typeof event.eventId === 'string' && event.eventId.trim()
+      ? event.eventId.trim()
+      : null;
     const record = buildEventRecord(event, options);
+    const fingerprint = computeEventFingerprint(record);
+    try {
+      if (hasDuplicateInFile(target, explicitEventId, fingerprint)) {
+        return false;
+      }
+    } catch {
+      // Fail-open on unreadable existing target; let mkdir/append handle write errors.
+    }
     const dir = path.dirname(target);
     fs.mkdirSync(dir, { recursive: true });
     fs.appendFileSync(target, `${JSON.stringify(record)}\n`, 'utf8');
@@ -209,6 +259,7 @@ module.exports = {
   getSentinelPath,
   resolveEventsFile,
   buildEventRecord,
+  computeEventFingerprint,
   emitErrorEvent,
   writeSentinel,
   removeSentinel,

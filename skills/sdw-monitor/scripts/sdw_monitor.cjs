@@ -626,34 +626,75 @@ function ensureCaptureFileWritable(filePath) {
 
 function createCaptureSession(captureOut) {
   const seenEventIds = new Set();
-  const fingerprintMeta = new Map();
+  const seenFingerprints = new Set();
+  const seenDiffKeys = new Set();
+  let lastOffset = 0;
 
-  const append = (rawEvent, fingerprint = null) => {
+  const syncFromFile = () => {
     try {
-      const record = emitter.buildEventRecord(rawEvent);
-      if (record.eventId && seenEventIds.has(record.eventId)) {
-        return false;
+      if (!fs.existsSync(captureOut)) return;
+      const stat = fs.statSync(captureOut);
+      if (stat.size < lastOffset) {
+        lastOffset = 0;
       }
-      if (fingerprint) {
-        const prevMeta = fingerprintMeta.get(fingerprint);
-        if (prevMeta) {
-          prevMeta.count += 1;
-          prevMeta.lastSeen = record.timestamp;
-          return false;
+      if (stat.size <= lastOffset) return;
+      const length = stat.size - lastOffset;
+      const fd = fs.openSync(captureOut, 'r');
+      let chunk = '';
+      try {
+        const buf = Buffer.alloc(length);
+        const bytesRead = fs.readSync(fd, buf, 0, length, lastOffset);
+        chunk = buf.toString('utf8', 0, bytesRead);
+      } finally {
+        fs.closeSync(fd);
+      }
+      const lastNewline = chunk.lastIndexOf('\n');
+      if (lastNewline === -1) return;
+      const complete = chunk.slice(0, lastNewline);
+      lastOffset += Buffer.byteLength(chunk.slice(0, lastNewline + 1), 'utf8');
+      for (const line of complete.split(/\r?\n/)) {
+        if (!line.trim()) continue;
+        let existing;
+        try {
+          existing = JSON.parse(line);
+        } catch {
+          continue;
         }
-        fingerprintMeta.set(fingerprint, {
-          count: 1,
-          firstSeen: record.timestamp,
-          lastSeen: record.timestamp,
-        });
-        record.context = {
-          ...(record.context && typeof record.context === 'object' ? record.context : {}),
-          count: 1,
-          firstSeen: record.timestamp,
-          lastSeen: record.timestamp,
-        };
+        if (!existing || typeof existing !== 'object') continue;
+        if (typeof existing.eventId === 'string' && existing.eventId.trim()) {
+          seenEventIds.add(existing.eventId.trim());
+        }
+        seenFingerprints.add(emitter.computeEventFingerprint(existing));
       }
+    } catch {
+      // Fail-open on unreadable events file or corrupt lines.
+    }
+  };
+
+  syncFromFile();
+
+  const append = (rawEvent, diffKey = null) => {
+    try {
+      syncFromFile();
+      const explicitEventId = rawEvent && typeof rawEvent === 'object'
+        && typeof rawEvent.eventId === 'string' && rawEvent.eventId.trim()
+        ? rawEvent.eventId.trim()
+        : null;
+      const record = emitter.buildEventRecord(rawEvent);
+      const recordFp = emitter.computeEventFingerprint(record);
+
+      if (explicitEventId) {
+        if (seenEventIds.has(explicitEventId)) return false;
+      } else {
+        if (record.eventId && seenEventIds.has(record.eventId)) return false;
+        if (seenFingerprints.has(recordFp)) return false;
+      }
+      if (diffKey && seenDiffKeys.has(diffKey)) return false;
+
       if (record.eventId) seenEventIds.add(record.eventId);
+      seenFingerprints.add(recordFp);
+      if (diffKey) seenDiffKeys.add(diffKey);
+
       fs.appendFileSync(captureOut, `${JSON.stringify(record)}\n`, 'utf8');
       return true;
     } catch {

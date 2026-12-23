@@ -520,6 +520,190 @@ test('AC7: fallback redactor scrubs secrets when sdw-memory is unavailable', (t)
   assert.match(rawText, /\[redacted\]/);
 });
 
+test('AC5: emitErrorEvent deduplicates exact eventId and fingerprint replays while preserving distinct retries', (t) => {
+  const { root, stateDir } = makeTempStateDir();
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  const eventsFile = path.join(stateDir, 'monitor-events', 'ac5-emitter-dedup.ndjson');
+  const emitter = require(EMITTER_PATH);
+
+  const baseEvent = {
+    skill: 'sdw-run',
+    eventType: 'step_failure',
+    severity: 'error',
+    category: 'step_failure',
+    runId: 'run-ac5-dedup',
+    step: 4,
+    message: 'gate failed attempt',
+    timestamp: '2026-12-23T01:00:00.000Z',
+  };
+
+  withEnv({ SDW_MONITOR_EVENTS_FILE: eventsFile }, () => {
+    // 1. Fingerprint dedup when eventId is omitted.
+    assert.equal(emitter.emitErrorEvent(baseEvent, { stateDir }), true);
+    assert.equal(emitter.emitErrorEvent(baseEvent, { stateDir }), false);
+
+    // 2. Distinct retry with a new timestamp still appends.
+    assert.equal(
+      emitter.emitErrorEvent({ ...baseEvent, timestamp: '2026-12-23T01:00:05.000Z' }, { stateDir }),
+      true,
+    );
+
+    // 3. Explicit eventId replay deduplicates even if timestamp changes.
+    assert.equal(
+      emitter.emitErrorEvent({ ...baseEvent, eventId: 'evt-explicit-1' }, { stateDir }),
+      true,
+    );
+    assert.equal(
+      emitter.emitErrorEvent({ ...baseEvent, eventId: 'evt-explicit-1', timestamp: '2026-12-23T01:00:10.000Z' }, { stateDir }),
+      false,
+    );
+
+    // 4. Distinct retry with a new explicit eventId still appends even at the same timestamp.
+    assert.equal(
+      emitter.emitErrorEvent({ ...baseEvent, eventId: 'evt-explicit-2' }, { stateDir }),
+      true,
+    );
+  });
+
+  const records = fs
+    .readFileSync(eventsFile, 'utf8')
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => JSON.parse(line));
+
+  assert.equal(records.length, 4);
+  assert.deepEqual(
+    records.map((r) => r.eventId).filter((id) => id.startsWith('evt-explicit-')),
+    ['evt-explicit-1', 'evt-explicit-2'],
+  );
+});
+
+test('AC5: cross-source deduplication prevents duplicate lines between emitErrorEvent and createCaptureSession', (t) => {
+  const { root, stateDir } = makeTempStateDir();
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  const eventsFile = path.join(stateDir, 'monitor-events', 'ac5-cross-source.ndjson');
+  const emitter = require(EMITTER_PATH);
+  const monitor = require(MONITOR_PATH);
+
+  const sharedTs = '2026-12-23T02:00:00.000Z';
+  const stateFile = path.join(stateDir, 'run-cross.state.json');
+  fs.writeFileSync(
+    stateFile,
+    JSON.stringify({
+      runId: 'run-cross',
+      specSlug: '00205-test',
+      status: 'failed',
+      step: 4,
+      errors: [
+        {
+          step: 4,
+          timestamp: sharedTs,
+          error: 'emitted first by skill',
+          stepFailure: true,
+        },
+        {
+          step: 4,
+          timestamp: '2026-12-23T02:00:05.000Z',
+          error: 'observed first by monitor',
+          stepFailure: true,
+        },
+      ],
+    }),
+    'utf8',
+  );
+
+  const writablePath = monitor.ensureCaptureFileWritable(eventsFile);
+
+  withEnv({ SDW_MONITOR_EVENTS_FILE: writablePath }, () => {
+    // Direction A: skill emits first, then capture session seeds from file and diffs state.
+    const emittedFirst = emitter.emitErrorEvent({
+      skill: 'sdw-run',
+      eventType: 'step_failure',
+      severity: 'error',
+      category: 'step_failure',
+      runId: 'run-cross',
+      specSlug: '00205-test',
+      step: 4,
+      timestamp: sharedTs,
+      message: 'emitted first by skill',
+    }, { stateDir });
+    assert.equal(emittedFirst, true);
+
+    const session = monitor.createCaptureSession(writablePath);
+    const snap = monitor.collectSnapshot(root, {
+      stateDir,
+      skipGit: true,
+      skipProcesses: true,
+    });
+    session.diffSnapshotErrors({ runs: [], batches: [], warnings: [] }, snap);
+
+    // Direction B: monitor wrote "observed first by monitor"; skill replays matching event and is skipped.
+    const replayedBySkill = emitter.emitErrorEvent({
+      skill: 'sdw-run',
+      eventType: 'step_failure',
+      severity: 'error',
+      category: 'step_failure',
+      runId: 'run-cross',
+      specSlug: '00205-test',
+      step: 4,
+      timestamp: '2026-12-23T02:00:05.000Z',
+      message: 'observed first by monitor',
+    }, { stateDir });
+    assert.equal(replayedBySkill, false);
+
+    // Direction C: skill emits a new event AFTER session creation; monitor must sync before appending.
+    const laterTs = '2026-12-23T02:00:10.000Z';
+    const emittedLater = emitter.emitErrorEvent({
+      skill: 'sdw-run',
+      eventType: 'step_failure',
+      severity: 'error',
+      category: 'step_failure',
+      runId: 'run-cross',
+      specSlug: '00205-test',
+      step: 4,
+      timestamp: laterTs,
+      message: 'emitted after session start',
+    }, { stateDir });
+    assert.equal(emittedLater, true);
+
+    const snap2 = {
+      ...snap,
+      timestamp: laterTs,
+      runs: snap.runs.map((r) => ({
+        ...r,
+        errors: [
+          ...r.errors,
+          {
+            step: 4,
+            timestamp: laterTs,
+            error: 'emitted after session start',
+            stepFailure: true,
+          },
+        ],
+      })),
+    };
+    session.diffSnapshotErrors(snap, snap2);
+  });
+
+  const records = fs
+    .readFileSync(writablePath, 'utf8')
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => JSON.parse(line));
+
+  assert.equal(records.length, 3);
+  assert.deepEqual(
+    records.map((r) => r.message).sort(),
+    [
+      'emitted after session start',
+      'emitted first by skill',
+      'observed first by monitor',
+    ],
+  );
+});
+
 test('AC8: unwritable --capture-out exits 1 from sdw-monitor --capture-errors while emitter stays fail-open', (t) => {
   const { root, stateDir } = makeTempStateDir();
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
