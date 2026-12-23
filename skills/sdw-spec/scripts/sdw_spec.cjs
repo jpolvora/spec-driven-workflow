@@ -9,6 +9,14 @@ const { createNewSpec, createSpecRevision, importRemoteSpec, createRemoteIssue }
 const { syncIndex } = require('./spec_sync.cjs');
 const { validateFile, SPEC_STATUSES, normalizePriority, SPEC_TYPES, DEFAULT_TYPE, normalizeType } = require('./validate_spec.cjs');
 
+let emitMonitorErrorEvent = () => false;
+try {
+  const _errorEmitter = require('../../sdw-monitor/scripts/error_event_emitter.cjs');
+  if (_errorEmitter && typeof _errorEmitter.emitErrorEvent === 'function') {
+    emitMonitorErrorEvent = _errorEmitter.emitErrorEvent;
+  }
+} catch {}
+
 const SPEC_STATUS_TRANSITIONS = {
   draft: ['awaiting-approval', 'abandoned'],
   'awaiting-approval': ['ready-to-implement', 'draft', 'abandoned'],
@@ -291,6 +299,15 @@ async function cmdImport(options) {
     }
     return 0;
   } catch (err) {
+    emitMonitorErrorEvent({
+      skill: 'sdw-spec',
+      eventType: 'skill_anomaly',
+      severity: 'error',
+      category: 'skill_anomaly',
+      exitCode: 1,
+      message: err && err.message ? err.message : String(err),
+      context: { source: 'cmdImport' }
+    }, { root: options && options.root });
     if (options.json) {
       console.log(JSON.stringify({ status: 'error', error: err.message }, null, 2));
     } else {
@@ -334,6 +351,15 @@ async function cmdIssue(options) {
     }
     return 0;
   } catch (err) {
+    emitMonitorErrorEvent({
+      skill: 'sdw-spec',
+      eventType: 'skill_anomaly',
+      severity: 'error',
+      category: 'skill_anomaly',
+      exitCode: 1,
+      message: err && err.message ? err.message : String(err),
+      context: { source: 'cmdIssue' }
+    }, { root: options && options.root });
     if (options.json) {
       console.log(JSON.stringify({ status: 'error', error: err.message }, null, 2));
     } else {
@@ -361,6 +387,15 @@ function cmdSync(options) {
     }
     return 0;
   } catch (err) {
+    emitMonitorErrorEvent({
+      skill: 'sdw-spec',
+      eventType: 'skill_anomaly',
+      severity: 'error',
+      category: 'skill_anomaly',
+      exitCode: 1,
+      message: err && err.message ? err.message : String(err),
+      context: { source: 'cmdSync' }
+    }, { root: options && options.root });
     console.error(`[sdw-spec sync] Error: ${err.message}`);
     return 1;
   }
@@ -405,6 +440,15 @@ function cmdValidate(options) {
     }
     return result.ok ? 0 : 1;
   } catch (err) {
+    emitMonitorErrorEvent({
+      skill: 'sdw-spec',
+      eventType: 'skill_anomaly',
+      severity: 'error',
+      category: 'skill_anomaly',
+      exitCode: 1,
+      message: err && err.message ? err.message : String(err),
+      context: { source: 'cmdValidate' }
+    }, { root: options && options.root });
     console.error(`ERROR: ${err.message}`);
     return 1;
   }
@@ -430,6 +474,15 @@ function cmdUpdate(options) {
     }
     return 0;
   } catch (err) {
+    emitMonitorErrorEvent({
+      skill: 'sdw-spec',
+      eventType: 'skill_anomaly',
+      severity: 'error',
+      category: 'skill_anomaly',
+      exitCode: 1,
+      message: err && err.message ? err.message : String(err),
+      context: { source: 'cmdUpdate' }
+    }, { root: options && options.root });
     if (options.json) {
       console.log(JSON.stringify({ status: 'error', error: err.message }, null, 2));
     } else {
@@ -455,6 +508,15 @@ function cmdArchive(options) {
     }
     return 0;
   } catch (err) {
+    emitMonitorErrorEvent({
+      skill: 'sdw-spec',
+      eventType: 'skill_anomaly',
+      severity: 'error',
+      category: 'skill_anomaly',
+      exitCode: 1,
+      message: err && err.message ? err.message : String(err),
+      context: { source: 'cmdArchive' }
+    }, { root: options && options.root });
     if (options.json) {
       console.log(JSON.stringify({ status: 'error', error: err.message }, null, 2));
     } else {

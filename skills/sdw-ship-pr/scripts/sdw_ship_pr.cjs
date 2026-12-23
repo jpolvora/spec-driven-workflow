@@ -4,6 +4,14 @@ const path = require('path');
 const os = require('os');
 const { execSync, spawnSync } = require('child_process');
 
+let emitMonitorErrorEvent = () => false;
+try {
+  const _errorEmitter = require('../../sdw-monitor/scripts/error_event_emitter.cjs');
+  if (_errorEmitter && typeof _errorEmitter.emitErrorEvent === 'function') {
+    emitMonitorErrorEvent = _errorEmitter.emitErrorEvent;
+  }
+} catch {}
+
 // Import SCM provider contract from sdw-spec
 let scmContract;
 try {
@@ -3451,6 +3459,17 @@ async function runShipPr(options = {}, customExecutor = null) {
         } catch (e) {}
       }
     }
+    emitMonitorErrorEvent({
+      skill: 'sdw-ship-pr',
+      eventType: 'step_failure',
+      severity: 'error',
+      category: 'step_failure',
+      runId: options && options.runId ? options.runId : null,
+      specSlug: specSlug || null,
+      step: 8,
+      message: err && err.message ? err.message : String(err),
+      context: { source: 'shipPr', dryRun: Boolean(dryRun) }
+    }, { root: projectRoot });
 
     throw err;
   }
