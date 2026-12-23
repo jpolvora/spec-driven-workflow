@@ -5,10 +5,19 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { spawnSync } = require('node:child_process');
 
 const EMITTER_PATH = path.resolve(
   __dirname,
   '../skills/sdw-monitor/scripts/error_event_emitter.cjs',
+);
+const MONITOR_PATH = path.resolve(
+  __dirname,
+  '../skills/sdw-monitor/scripts/sdw_monitor.cjs',
+);
+const STATE_MANAGER_PATH = path.resolve(
+  __dirname,
+  '../skills/sdw-run/scripts/state_manager.cjs',
 );
 
 function makeTempStateDir() {
@@ -218,4 +227,222 @@ test('AC3: invalid JSON sentinel is ignored and emits zero writes', (t) => {
   });
 
   assert.deepEqual(listFilesRecursive(stateDir), ['monitor-capture.active.json']);
+});
+
+test('AC4: --once --capture-errors exits 1 before creating sentinel or output file', (t) => {
+  const { root, stateDir } = makeTempStateDir();
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  const captureOut = path.join(stateDir, 'monitor-events', 'once-rejected.ndjson');
+  const result = spawnSync(
+    process.execPath,
+    [
+      MONITOR_PATH,
+      '--once',
+      '--capture-errors',
+      '--state-dir',
+      stateDir,
+      '--capture-out',
+      captureOut,
+    ],
+    { encoding: 'utf8' },
+  );
+
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /--capture-errors.*--once/i);
+  assert.match(result.stderr, /--watch|--until/i);
+  assert.equal(fs.existsSync(captureOut), false);
+  assert.equal(fs.existsSync(path.join(stateDir, 'monitor-capture.active.json')), false);
+});
+
+test('AC5: capture session appends deduplicated, secret-redacted state/batch/state_unreadable events without mutating state', (t) => {
+  const { root, stateDir } = makeTempStateDir();
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  const stateFile = path.join(stateDir, 'run-ac5.state.json');
+  const batchFile = path.join(stateDir, 'batch-ac5.json');
+  const corruptFile = path.join(stateDir, 'run-corrupt.state.json');
+  const rawState = JSON.stringify({
+    runId: 'run-ac5',
+    specSlug: '00205-test',
+    status: 'failed',
+    step: 4,
+    errors: [
+      {
+        step: 4,
+        timestamp: '2026-12-23T00:00:01.000Z',
+        error: 'push failed with GITHUB_TOKEN=ghp_1234567890abcdef and Bearer secret-tok',
+        stepFailure: true,
+      },
+    ],
+  });
+  const rawBatch = JSON.stringify({
+    batchId: 'batch-ac5',
+    status: 'completed_with_errors',
+    items: [
+      {
+        spec: '00205-test',
+        status: 'failed',
+        runId: 'run-ac5',
+        error: 'batch item error attempt 1',
+      },
+    ],
+  });
+  fs.writeFileSync(stateFile, rawState, 'utf8');
+  fs.writeFileSync(batchFile, rawBatch, 'utf8');
+  fs.writeFileSync(corruptFile, '{bad json', 'utf8');
+
+  const captureOut = path.join(stateDir, 'monitor-events', 'ac5.ndjson');
+  const monitor = require(MONITOR_PATH);
+  const writablePath = monitor.ensureCaptureFileWritable(captureOut);
+  const session = monitor.createCaptureSession(writablePath);
+
+  const emptyPrev = { runs: [], batches: [], warnings: [] };
+  const snap1 = monitor.collectSnapshot(root, {
+    stateDir,
+    skipGit: true,
+    skipProcesses: true,
+  });
+
+  // First diff appends run error, batch error, and state_unreadable.
+  session.diffSnapshotErrors(emptyPrev, snap1);
+  // Exact replay of same snapshot must be deduplicated.
+  session.diffSnapshotErrors(emptyPrev, snap1);
+
+  // Distinct retry attempt must be preserved as a separate record.
+  const snap2 = {
+    ...snap1,
+    timestamp: '2026-12-23T00:00:05.000Z',
+    runs: snap1.runs.map((r) => ({
+      ...r,
+      errors: [
+        ...r.errors,
+        {
+          step: 4,
+          timestamp: '2026-12-23T00:00:05.000Z',
+          error: 'retry attempt 2 distinct failure',
+          stepFailure: true,
+        },
+      ],
+    })),
+  };
+  session.diffSnapshotErrors(snap1, snap2);
+
+  const records = fs
+    .readFileSync(writablePath, 'utf8')
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => JSON.parse(line));
+
+  assert.equal(records.length, 4);
+
+  const runErr = records.find((r) => r.skill === 'sdw-run' && r.runId === 'run-ac5' && /push failed/.test(r.message));
+  assert.ok(runErr, 'expected redacted run error event');
+  assert.equal(runErr.message.includes('ghp_1234567890abcdef'), false);
+  assert.equal(runErr.message.includes('secret-tok'), false);
+
+  const batchErr = records.find((r) => r.skill === 'sdw-batch' && r.batchId === 'batch-ac5');
+  assert.ok(batchErr, 'expected batch error event');
+  assert.equal(batchErr.message, 'batch item error attempt 1');
+
+  const corruptErr = records.find((r) => r.category === 'state_unreadable');
+  assert.ok(corruptErr, 'expected state_unreadable event');
+  assert.match(corruptErr.message, /Failed to parse run-corrupt\.state\.json/);
+
+  const retryErr = records.find((r) => r.message === 'retry attempt 2 distinct failure');
+  assert.ok(retryErr, 'expected distinct retry attempt event');
+
+  // Verify run/batch/corrupt state files were not mutated.
+  assert.equal(fs.readFileSync(stateFile, 'utf8'), rawState);
+  assert.equal(fs.readFileSync(batchFile, 'utf8'), rawBatch);
+  assert.equal(fs.readFileSync(corruptFile, 'utf8'), '{bad json');
+});
+
+test('AC6: state_manager emits superseded step_failure events before pruning in updateStepState', (t) => {
+  const { root, stateDir } = makeTempStateDir();
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  const eventsFile = path.join(stateDir, 'monitor-events', 'ac6-update.ndjson');
+  const stateManager = require(STATE_MANAGER_PATH);
+
+  withEnv({ SDW_MONITOR_EVENTS_FILE: eventsFile }, () => {
+    const created = stateManager.createRunState(root, '00205-test', '.sdw/specs/00205-test.md');
+    const runId = created.runId;
+    stateManager.recordError(root, runId, 3, 'transient step 3 failure');
+    const updated = stateManager.updateStepState(root, runId, 3, 'completed');
+
+    // Superseded error must be pruned from state.errors.
+    assert.equal(
+      updated.errors.some((e) => e.error === 'transient step 3 failure'),
+      false,
+    );
+  });
+
+  assert.equal(fs.existsSync(eventsFile), true);
+  const records = fs
+    .readFileSync(eventsFile, 'utf8')
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => JSON.parse(line));
+
+  const superseded = records.find(
+    (r) => r.category === 'step_failure' && r.message === 'transient step 3 failure',
+  );
+  assert.ok(superseded, 'expected superseded step_failure event to be emitted before pruning');
+  assert.equal(superseded.step, 3);
+});
+
+test('AC6: state_manager emits superseded step_failure events before pruning in reconcileCompletedState', (t) => {
+  const { root, stateDir } = makeTempStateDir();
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  const eventsFile = path.join(stateDir, 'monitor-events', 'ac6-reconcile.ndjson');
+  const stateManager = require(STATE_MANAGER_PATH);
+
+  const steps = {};
+  for (let s = 1; s <= 8; s++) {
+    steps[s] = {
+      name: `step_${s}`,
+      status: 'completed',
+      startedAt: '2026-12-23T00:00:00.000Z',
+      completedAt: '2026-12-23T00:01:00.000Z',
+      output: null,
+      artifact: null,
+    };
+  }
+  const state = {
+    runId: 'run-ac6-reconcile',
+    specSlug: '00205-test',
+    totalSteps: 8,
+    status: 'failed',
+    steps,
+    errors: [
+      {
+        step: 5,
+        timestamp: '2026-12-23T00:00:30.000Z',
+        error: 'superseded step 5 failure',
+        stepFailure: true,
+      },
+    ],
+  };
+
+  withEnv({ SDW_MONITOR_EVENTS_FILE: eventsFile }, () => {
+    const reconciled = stateManager.reconcileCompletedState(state);
+    assert.equal(reconciled, true);
+    assert.equal(state.status, 'completed');
+    assert.equal(state.errors.length, 0);
+  });
+
+  assert.equal(fs.existsSync(eventsFile), true);
+  const records = fs
+    .readFileSync(eventsFile, 'utf8')
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => JSON.parse(line));
+
+  const superseded = records.find(
+    (r) => r.category === 'step_failure' && r.message === 'superseded step 5 failure',
+  );
+  assert.ok(superseded, 'expected superseded step_failure event from reconcileCompletedState');
+  assert.equal(superseded.step, 5);
 });
