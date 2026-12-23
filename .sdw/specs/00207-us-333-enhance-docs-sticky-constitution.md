@@ -7,10 +7,9 @@ sourceIssue: 333
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/333
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-23
 ---
-
 # enhance(docs): sticky constitution left menu and floating go-to-top button
 
 Goal: Make the generated constitution page (`docs/constitution.html`) easier to navigate by keeping its left topic menu pinned while scrolling and adding a floating rounded "go to top" button in the bottom-right corner.
