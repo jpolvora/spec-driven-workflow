@@ -615,7 +615,7 @@ function normalizeExactFilePath(raw) {
   const trimmed = String(raw || '').trim()
     .replace(/^[("'`\[]+/, '')
     .replace(/[)"'`\],.;:]+$/, '');
-  if (!trimmed || /\s/.test(trimmed) || /[()<>"'{*}]/.test(trimmed)) return '';
+  if (!trimmed || /\s/.test(trimmed) || /[()<>"'`{}*]/.test(trimmed)) return '';
   if (trimmed.startsWith('/') || trimmed.startsWith('~') || /^[A-Za-z]:[\\/]/.test(trimmed)) return '';
   const normalized = trimmed.replace(/\\/g, '/').replace(/^\.\//, '');
   if (!normalized) return '';

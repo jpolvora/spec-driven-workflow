@@ -241,6 +241,16 @@ function isFrontedSubjectBefore(text, index) {
   return !new RegExp(`\\b(?:${PROHIBITION_VERB_PATTERN})\\b`, 'i').test(masked);
 }
 
+// A sentence-initial reference-only qualifier ("For reference only, load
+// `X`") governs the fresh clause after its comma; a comma-starter boundary
+// must not split the qualifier from the token it governs (CR-710).
+function isSoleReferenceQualifierBefore(text, index) {
+  const before = String(text.slice(0, index));
+  const segmentStart = Math.max(before.lastIndexOf('.'), before.lastIndexOf(';'), before.lastIndexOf('\n')) + 1;
+  const segment = before.slice(segmentStart).replace(/^\s*(?:[-*+]|\d+[.)])?[ \t]*/, '');
+  return /^(?:for|as)\s+reference\s+only\s*,?\s*$/i.test(segment);
+}
+
 function starterIsIncluding(text, position) {
   return /^including\b/i.test(String(text.slice(position, position + 24)));
 }
@@ -550,6 +560,7 @@ function isProseOnlyMentionClause(text, tokenIndex, tokenEnd) {
   for (const match of masked.matchAll(/\r?\n[ \t]*(?:[-*+]|\d+[.)])[ \t]+/g)) {
     const contentStart = match.index + match[0].length;
     if (isLineContinuationBefore(masked, match.index) || isFrontedSubjectBefore(masked, match.index)) continue;
+    if (isSoleReferenceQualifierBefore(masked, match.index)) continue;
     if (isBareListItemContent(masked, contentStart)) continue;
     boundaries.push({ start: match.index, end: contentStart });
   }
@@ -557,6 +568,7 @@ function isProseOnlyMentionClause(text, tokenIndex, tokenEnd) {
     const contentStart = match.index + match[0].length;
     if (starterIsIncluding(masked, contentStart)) continue;
     if (isLineContinuationBefore(masked, match.index) || isFrontedSubjectBefore(masked, match.index)) continue;
+    if (isSoleReferenceQualifierBefore(masked, match.index)) continue;
     boundaries.push({ start: match.index, end: contentStart });
   }
   for (const pattern of [
@@ -566,6 +578,7 @@ function isProseOnlyMentionClause(text, tokenIndex, tokenEnd) {
     for (const match of masked.matchAll(pattern)) {
       if (starterIsIncluding(masked, match.index + match[0].length)) continue;
       if (isFrontedSubjectBefore(masked, match.index)) continue;
+      if (isSoleReferenceQualifierBefore(masked, match.index)) continue;
       boundaries.push({ start: match.index, end: match.index + match[0].length });
     }
   }
@@ -573,7 +586,8 @@ function isProseOnlyMentionClause(text, tokenIndex, tokenEnd) {
   // line ends mid-phrase; mirrors the prohibition guard so both agree on
   // where a clause starts.
   for (const match of masked.matchAll(/\r?\n[ \t]*(?=[A-Z`*_(])/g)) {
-    if (!isLineContinuationBefore(masked, match.index) && !isFrontedSubjectBefore(masked, match.index)) {
+    if (!isLineContinuationBefore(masked, match.index) && !isFrontedSubjectBefore(masked, match.index)
+      && !isSoleReferenceQualifierBefore(masked, match.index)) {
       boundaries.push({ start: match.index, end: match.index + match[0].length });
     }
   }
@@ -619,7 +633,7 @@ function isProseOnlyMentionClause(text, tokenIndex, tokenEnd) {
   ).test(maskedBeforeToken);
   if ((markerAdjectiveGoverns.test(beforeToken) || mentionNounPhraseGoverns.test(beforeToken))
     && !editGovernedReferenceDestination) return true;
-  if (/\b(?:for\s+reference\s+only|informational(?:\s+only)?|context\s+only|only\s+as\s+context|prose[- ]only|in\s+passing|incidental(?:ly)?)\s*:?\s*$/i.test(beforeToken)) return true;
+  if (/\b(?:for\s+reference\s+only|as\s+reference\s+only|informational(?:\s+only)?|context\s+only|only\s+as\s+context|prose[- ]only|in\s+passing|incidental(?:ly)?)\s*[:;,]?\s*$/i.test(beforeToken)) return true;
   // A plain mention verb governing the token ("Mention `X` in the guide",
   // "Update the guide to mention `X`") classifies it prose-only: the edited
   // object is elsewhere and no later edit verb governs this token (CR-705).
@@ -659,7 +673,12 @@ function isProseOnlyMentionClause(text, tokenIndex, tokenEnd) {
       }
     }
   }
-  if (!affirmativeEditBefore && /^\s*,?\s*(?:only\s+as\s+context|context\s+only|incidental(?:ly)?\b|in\s+passing\b|in\s+prose\s+only\b|for\s+context\b|for\s+reference\s+only\b)/i.test(afterToken)) return true;
+  if (!affirmativeEditBefore && /^\s*,?\s*(?:only\s+as\s+context|context\s+only|incidental(?:ly)?\b|in\s+passing\b|in\s+prose\s+only\b|for\s+context\b)/i.test(afterToken)) return true;
+  // A passive reference-only predicate ("`X` is loaded as reference only",
+  // CR-710) may carry the participle between the be-verb and the qualifier;
+  // the intervening-word allowance stays scoped to the reference-only
+  // family so a passive edit ("`X` is updated for context") stays declared.
+  if (!affirmativeEditBefore && /^\s*,?\s*(?:(?:is|are|was|were|be|been)\s+(?:\w+\s+){0,2})?(?:for\s+reference\s+only|as\s+reference\s+only)\b/i.test(afterToken)) return true;
   // Passive mention predicates classify the fronted token prose-only on
   // their own ("`X` is mentioned in the guide", CR-707); no extra qualifier
   // is required. An affirmative edit governing the token, handled above,
@@ -667,7 +686,7 @@ function isProseOnlyMentionClause(text, tokenIndex, tokenEnd) {
   // mention verb, so "Note that `X` is updated" stays declared.
   if (!affirmativeEditBefore && /^\s*,?\s*(?:(?:(?:is|are|was|were|be|been|being|has|have|had|shall|must|will|should|can|could)\s+(?:(?:only|briefly|also|just|simply|merely|incidentally)\s+)?)?(?:(?:to\s+be|be|been|being)\s+)?)?(?:mentioned|referenced|noted|cited|listed|quoted)\b/i.test(afterToken)) return true;
   if (!affirmativeEditBefore && /^\s*,?\s*(?:appears?|seems?)\s+only\b/i.test(afterToken)) return true;
-  if (!affirmativeEditBefore && /^\s*,?\s*(?:is|are|was|were|be|been)\s+(?:for\s+)?(?:context|reference)\s+only\b/i.test(afterToken)) return true;
+  if (!affirmativeEditBefore && /^\s*,?\s*(?:is|are|was|were|be|been)\s+(?:(?:for|as)\s+)?(?:context|reference)\s+only\b/i.test(afterToken)) return true;
   if (!affirmativeEditBefore && /^\s*,?\s*stays?\s+out\b/i.test(afterToken)) return true;
   if (matches(NEVER_EDIT_RE)) return true;
   // Clause-wide markers are a fallback for shapes whose marker does not sit
@@ -678,7 +697,7 @@ function isProseOnlyMentionClause(text, tokenIndex, tokenEnd) {
   if (matches(/\bprose\b/i) && matches(/\bmention/i)) return true;
   if (matches(/\b(?:historical|prior|earlier|previous|contextual|background)\b/i)
     && matches(/\b(?:mention(?:s|ed|ing)?|references?|referenced|noted|noting)\b/i)) return true;
-  if (matches(/\b(?:for\s+reference\s+only|only\s+in\s+passing|in\s+passing)\b/i)) return true;
+  if (matches(/\b(?:for\s+reference\s+only|as\s+reference\s+only|only\s+in\s+passing|in\s+passing)\b/i)) return true;
   if (matches(/\bappears?\s+only\b|\bonly\s+in\s+(?:this|the)\s+narrative\b/i)) return true;
   if (matches(/\bmention/i) && matches(/\bcontext[- ]only\b|\bfor context\b/i)) return true;
   if (matches(/\b(?:only\s+as\s+context|context\s+only|incidental(?:ly)?|passing\s+mention|informational(?:\s+only)?|mentioned\s*,?\s+not\s+(?:edited|updated|modified|changed))\b/i)) return true;
@@ -733,7 +752,7 @@ function looksLikeProjectPath(rawToken) {
   const token = String(rawToken || '').replace(/^[("'`\[]+/, '').replace(/[)"'`\],.;:]+$/, '');
   if (!token) return null;
   if (/\s/.test(token)) return null;
-  if (token.includes('*') || token.includes('{') || token.includes('<') || token.includes('>')) return null;
+  if (/[()'"`<>{}*]/.test(token)) return null;
   if (/^(https?:|git@)/i.test(token)) return null;
   if (/^[a-zA-Z]:[\\/]/.test(token)) return null;
   if (token.startsWith('/') || token.startsWith('-') || token.startsWith('~')) return null;
