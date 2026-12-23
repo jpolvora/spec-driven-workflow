@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-23 · Specs folded: 170 · Areas: 16
+- Updated: 2026-12-23 · Specs folded: 171 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 170 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 171 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -28,7 +28,7 @@ The product is currently delivered by 170 implemented specification(s) across 16
 | sdw-memory | `sdw-memory` is the central product-knowledge wrapper: `query`, `record`, `consolidate`, | 2 | [area-sdw-memory.md](constitution/area-sdw-memory.md) |
 | sdw-changelog | `sdw-changelog` appends delivery records to the project changelog: one prompt, work, and | 1 | [area-sdw-changelog.md](constitution/area-sdw-changelog.md) |
 | sdw-batch | `sdw-batch` coordinates a queue of specifications by delegating each item to `sdw-run` | 8 | [area-sdw-batch.md](constitution/area-sdw-batch.md) |
-| sdw-retro | `sdw-retro` reviews one completed `sdw-run` run after delivery, reporting deterministic | 13 | [area-sdw-retro.md](constitution/area-sdw-retro.md) |
+| sdw-retro | `sdw-retro` reviews one completed `sdw-run` run after delivery, reporting deterministic | 14 | [area-sdw-retro.md](constitution/area-sdw-retro.md) |
 | sdw-project | `sdw-project` maintains the optional Product Constitution: a mutable, always-current | 4 | [area-sdw-project.md](constitution/area-sdw-project.md) |
 | sdw-config | Publish `retro.candidateMode`, `retro.candidateModel`, and `retro.candidateEffort` in both shipped `config.schema.json` copies exactly as the embedded `DEFAU... | 2 | [area-sdw-config.md](constitution/area-sdw-config.md) |
 
@@ -206,6 +206,7 @@ The product is currently delivered by 170 implemented specification(s) across 16
 | 168 | 00207 | 00207-us-333-enhance-docs-sticky-constitution | enhance(docs): sticky constitution left menu and floating go-to-top button | general |
 | 169 | 00204 | 00204-sdw-monitor-readonly-core-and-router | feat(sdw-monitor): add read-only monitoring skill core and sdw-router integration | agent-entrypoints |
 | 170 | 00205 | 00205-sdw-monitor-error-event-capture-hooks | feat(sdw-monitor): add opt-in --capture-errors mode, fail-open emitter, and skill error hooks | general |
+| 171 | 00206 | 00206-us-331-feat-sdw-monitor-add-read-only-r | feat(sdw-retro,sdw-config): ingest explicit --events and retro.events monitor logs (closes #331) | sdw-retro |
 
 ## Delivered features
 
@@ -381,4 +382,5 @@ The product is currently delivered by 170 implemented specification(s) across 16
 | 00207-us-333-enhance-docs-sticky-constitution | 00207 | enhance(docs): sticky constitution left menu and floating go-to-top button |
 | 00204-sdw-monitor-readonly-core-and-router | 00204 | feat(sdw-monitor): add read-only monitoring skill core and sdw-router integration |
 | 00205-sdw-monitor-error-event-capture-hooks | 00205 | feat(sdw-monitor): add opt-in --capture-errors mode, fail-open emitter, and skill error hooks |
+| 00206-us-331-feat-sdw-monitor-add-read-only-r | 00206 | feat(sdw-retro,sdw-config): ingest explicit --events and retro.events monitor logs (closes #331) |
 <!-- /sdw-constitution:managed -->

@@ -7,10 +7,9 @@ sourceIssue: 331
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/331
 type: feature
-status: awaiting-approval
+status: implemented
 specDate: 2026-12-23
 ---
-
 # feat(sdw-retro,sdw-config): ingest explicit --events and retro.events monitor logs (closes #331)
 
 **Goal:** Extend `sdw-retro` to ingest captured `sdw-monitor` `.ndjson` error-event logs passed explicitly via `--events <path>` or configured via `retro.events`, surfacing grouped transient error and skill-anomaly signals in retrospective reports without weakening host-log exclusions or adding auto-discovery.

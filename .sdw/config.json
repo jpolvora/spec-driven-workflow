@@ -306,7 +306,8 @@
   "retro": {
     "enabled": true,
     "followUp": "none",
-    "transcripts": []
+    "transcripts": [],
+    "events": []
   },
   "memory": {
     "backends": {
