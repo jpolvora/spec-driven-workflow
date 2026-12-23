@@ -7,10 +7,9 @@ sourceIssue: 351
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/351
 type: bugfix
-status: draft
+status: implemented
 specDate: 2026-12-23
 ---
-
 # fix(sdw-run): prevent duplicate Step 7 review round records and overwritten reports
 
 Goal: Step 7 shall record at most one entry per local review round and shall never overwrite an earlier round's report artifact when a review round is retried or resumed.
