@@ -197,7 +197,7 @@
         "effort": "max"
       },
       "judge": {
-        "model": "opencode-go/kimi-k3.1-pro-fast",
+        "model": "opencode-go/deepseek-v4.1-flash",
         "effort": "high"
       },
       "reviewer": {
@@ -205,7 +205,7 @@
         "effort": "high"
       },
       "fixer": {
-        "model": "opencode-go/kimi-k3.1-pro-fast",
+        "model": "opencode-go/deepseek-v4.1-flash",
         "effort": "high"
       },
       "ship": {
@@ -260,15 +260,15 @@
     }
   },
   "llmConfig": {
-    "orch": "current",
-    "implement": "current",
-    "test": "current",
-    "judge": "current",
-    "reviewer": "current",
-    "fixer": "current",
-    "ship": "current",
-    "retro": "current",
-    "refine": "current"
+    "orch": { "model": "current", "effort": "high" },
+    "implement": { "model": "current", "effort": "high" },
+    "test": { "model": "opencode-go/hy4-flash", "effort": "low" },
+    "judge": { "model": "opencode-go/deepseek-v4.1-flash", "effort": "medium" },
+    "reviewer": { "model": "opencode-go/muse-ember-1.1", "effort": "medium" },
+    "fixer": { "model": "opencode-go/deepseek-v4.1-flash", "effort": "medium" },
+    "ship": { "model": "opencode-go/beam-contributor", "effort": "low" },
+    "retro": { "model": "opencode-go/muse-ember-1.1", "effort": "high" },
+    "refine": { "model": "opencode-go/subq-savant-1.4-free", "effort": "medium" }
   },
   "availableModels": [
     "gemini-4-carbon-high",
@@ -296,8 +296,6 @@
     "opencode-go/gpt-6-luna",
     "opencode-go/hy4-flash",
     "opencode-go/iceman-contributor-free",
-    "opencode-go/kimi-k3.1-pro-fast",
-    "opencode-go/kimi-k3.2-flash",
     "opencode-go/longcat-2.5",
     "opencode-go/mimo-v2.6-flash",
     "opencode-go/minimax-m3.1-flash",

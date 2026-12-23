@@ -695,9 +695,9 @@ const EXPECTED_OPENCODE_MAX = {
   orch: { model: 'current', effort: null },
   implement: { model: 'opencode-go/muse-ember-1.1', effort: 'max' },
   test: { model: 'opencode-go/deepseek-v4.1-flash', effort: 'max' },
-  judge: { model: 'opencode-go/kimi-k3.1-pro-fast', effort: 'high' },
+  judge: { model: 'opencode-go/deepseek-v4.1-flash', effort: 'high' },
   reviewer: { model: 'opencode-go/muse-ember-1.1', effort: 'high' },
-  fixer: { model: 'opencode-go/kimi-k3.1-pro-fast', effort: 'high' },
+  fixer: { model: 'opencode-go/deepseek-v4.1-flash', effort: 'high' },
   ship: { model: 'opencode-go/hy4-flash', effort: 'high' },
   retro: { model: 'opencode-go/beam-contributor', effort: 'high' },
   refine: { model: 'opencode-go/muse-ember-1.1', effort: 'high' }
@@ -752,7 +752,7 @@ test('00201 AC1: novel custom profile key resolves through activeProfile and omi
   const customProfile = {
     orch: 'current',
     implement: { model: 'opencode-go/muse-ember-1.1', effort: 'max' },
-    judge: { model: 'opencode-go/kimi-k3.1-pro-fast', effort: 'high' }
+    judge: { model: 'opencode-go/deepseek-v4.1-flash', effort: 'high' }
   };
   assert.equal(
     Object.prototype.hasOwnProperty.call(llmConfig.BUILTIN_PROFILES, 'opencode-power'),
@@ -780,7 +780,7 @@ test('00201 AC1: novel custom profile key resolves through activeProfile and omi
   );
   assert.deepEqual(
     llmConfig.resolveLlmConfig(config, 'judge'),
-    { model: 'opencode-go/kimi-k3.1-pro-fast', effort: 'high', source: 'llmConfig' }
+    { model: 'opencode-go/deepseek-v4.1-flash', effort: 'high', source: 'llmConfig' }
   );
   for (const role of ['test', 'reviewer', 'fixer', 'ship', 'retro', 'refine']) {
     assert.deepEqual(
@@ -1206,7 +1206,7 @@ test('00201 AC7: rejects any profile effort outside the closed enum in validatio
       default: baseProfile,
       'opencode-max': {
         ...llmConfig.BUILTIN_PROFILES['opencode-max'],
-        judge: { model: 'opencode-go/kimi-k3.1-pro-fast', effort: 'ultra' }
+        judge: { model: 'opencode-go/deepseek-v4.1-flash', effort: 'ultra' }
       }
     }
   });
@@ -1370,8 +1370,6 @@ const EXPECTED_REPO_OPENCODE_GO_MODELS = [
   'opencode-go/gpt-6-luna',
   'opencode-go/hy4-flash',
   'opencode-go/iceman-contributor-free',
-  'opencode-go/kimi-k3.1-pro-fast',
-  'opencode-go/kimi-k3.2-flash',
   'opencode-go/longcat-2.5',
   'opencode-go/mimo-v2.6-flash',
   'opencode-go/minimax-m3.1-flash',
@@ -1419,7 +1417,7 @@ test('00201 AC8: repository .sdw/config.json carries pinned opencode-cheaper and
       Object.prototype.hasOwnProperty.call(config.profiles, name),
       `repository .sdw/config.json must carry profiles.${name}`
     );
-    const withProfile = { ...config, activeProfile: name };
+    const withProfile = { ...config, activeProfile: name, llmConfig: {} };
     for (const role of LLM_ROLES) {
       assert.deepEqual(
         llmConfig.resolveLlmConfig(withProfile, role),
@@ -1454,10 +1452,15 @@ test('00201 AC8: repository availableModels opencode-go subset matches the live 
     false,
     'stale opencode-go/hy4 must be removed from repository availableModels'
   );
+  assert.equal(
+    opencodeGo.some((m) => /kimi-k3/i.test(m)),
+    false,
+    'repository availableModels must not use kimi k3 models'
+  );
   assert.deepEqual(
     [...opencodeGo].sort(),
     EXPECTED_REPO_OPENCODE_GO_MODELS,
-    'opencode-go/* subset of availableModels must equal the 16-ID live catalog (adds glm-5.3-fast, kimi-k3.1-pro-fast, kimi-k3.2-flash; drops hy4)'
+    'opencode-go/* subset of availableModels must equal the pinned kimi-free catalog (adds glm-5.3-fast; drops hy4 and kimi k3 models)'
   );
   const gemini = models.filter((m) => typeof m === 'string' && !m.startsWith('opencode-go/'));
   assert.deepEqual(
@@ -1470,12 +1473,12 @@ test('00201 AC8: repository availableModels opencode-go subset matches the live 
     const liveGo = liveCatalog
       .split(/\r?\n/)
       .map((line) => line.trim())
-      .filter((line) => line.startsWith('opencode-go/'))
+      .filter((line) => line.startsWith('opencode-go/') && !/kimi-k3/i.test(line))
       .sort();
     assert.deepEqual(
       [...opencodeGo].sort(),
       liveGo,
-      'opencode-go/* subset of availableModels must equal the live "opencode models" catalog'
+      'opencode-go/* subset of availableModels must equal the kimi-free live "opencode models" catalog'
     );
   }
 });
@@ -1554,7 +1557,6 @@ test('00201 AC9: cheap/max/custom recipes in sdw-config docs agree with the pinn
   for (const token of [
     'opencode-go/muse-ember-1.1',
     'opencode-go/deepseek-v4.1-flash',
-    'opencode-go/kimi-k3.1-pro-fast',
     'opencode-go/hy4-flash',
     'opencode-go/beam-contributor',
     '`max`',

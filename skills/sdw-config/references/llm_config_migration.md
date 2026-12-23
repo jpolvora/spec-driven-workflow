@@ -39,8 +39,8 @@ named 9-role presets under top-level `profiles` and pick one with
   6 roles `opencode-go/beam-contributor` (`high`).
 - **`opencode-max`**: `orch` `"current"`, `implement` `opencode-go/muse-ember-1.1`
   (`max`), `test` `opencode-go/deepseek-v4.1-flash` (`max`), `judge`
-  `opencode-go/kimi-k3.1-pro-fast` (`high`), `reviewer` `opencode-go/muse-ember-1.1`
-  (`high`), `fixer` `opencode-go/kimi-k3.1-pro-fast` (`high`), `ship`
+  `opencode-go/deepseek-v4.1-flash` (`high`), `reviewer` `opencode-go/muse-ember-1.1`
+  (`high`), `fixer` `opencode-go/deepseek-v4.1-flash` (`high`), `ship`
   `opencode-go/hy4-flash` (`high`), `retro` `opencode-go/beam-contributor`
   (`high`), `refine` `opencode-go/muse-ember-1.1` (`high`).
 - **`antigravity`**: `orch` `"current"`, `judge`/`reviewer`
