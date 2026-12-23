@@ -678,3 +678,201 @@ test('AC5: sdw_yolo.cjs plan exits 1 with actionable stderr on unknown flags and
 
   assert.deepEqual(snapshotTree(workDir), before, 'AC5 flag errors must not write files');
 });
+
+function parseSkillsDataIsland(html) {
+  const match = html.match(/<script[^>]*type=["']application\/json["'][^>]*\bid=["']skills-data["'][^>]*>([\s\S]*?)<\/script>/i);
+  assert.ok(match, 'docs/index.html must contain the skills-data JSON island');
+  return JSON.parse(match[1].trim());
+}
+
+test('AC6: sdw-yolo skill contract forbids edits, commits, pushes, and workflow dispatches before explicit confirmation', () => {
+  const skillMdPath = path.join(REPO_ROOT, 'skills', 'sdw-yolo', 'SKILL.md');
+  const protocolPath = path.join(REPO_ROOT, 'skills', 'sdw-yolo', 'references', 'yolo_protocol.md');
+  const evalsPath = path.join(REPO_ROOT, 'skills', 'sdw-yolo', 'evals', 'evals.json');
+  const indexPath = path.join(REPO_ROOT, 'docs', 'index.html');
+
+  const skillMd = fs.readFileSync(skillMdPath, 'utf8');
+  const protocol = fs.readFileSync(protocolPath, 'utf8');
+  const evals = JSON.parse(fs.readFileSync(evalsPath, 'utf8'));
+  const scriptSrc = fs.readFileSync(YOLO_SCRIPT, 'utf8');
+  const indexHtml = fs.readFileSync(indexPath, 'utf8');
+
+  // Tier 1 budget, banner, version directive, sdw-rules reference, and product-skill purity.
+  const lineCount = skillMd.split(/\r?\n/).length;
+  assert.ok(lineCount <= 120, `SKILL.md must stay <= 120 lines, got ${lineCount}`);
+  assert.ok(skillMd.includes('> When this skill is loaded, output "sdw-yolo loaded."'), 'SKILL.md must include load banner');
+  assert.match(skillMd, /package\.json/, 'SKILL.md version directive must read version from package.json');
+  assert.doesNotMatch(skillMd, /v\d+\.\d+\.\d+/, 'SKILL.md must not hardcode a version');
+  assert.match(skillMd, /sdw-rules/, 'SKILL.md must reference sdw-rules');
+  for (const forbidden of ['AGENTS.md', 'README.md', 'GLOSSARY.md', 'FEATURES.md']) {
+    assert.ok(!skillMd.includes(forbidden), `SKILL.md must not reference root harness doc ${forbidden}`);
+  }
+
+  // Pre-confirmation gate in SKILL.md and protocol reference.
+  for (const [label, doc] of [['SKILL.md', skillMd], ['yolo_protocol.md', protocol]]) {
+    assert.match(
+      doc,
+      /zero file edits,\s*commits,\s*pushes,\s*or workflow dispatches/i,
+      `${label} must forbid edits, commits, pushes, and workflow dispatches before confirmation`
+    );
+    assert.match(doc, /explicit confirm|explicit affirmative/i, `${label} must require explicit confirmation`);
+    assert.match(doc, /\bdecline\b/i, `${label} must treat decline as non-confirming`);
+    assert.match(doc, /\bsilence\b/i, `${label} must treat silence as non-confirming`);
+    assert.match(doc, /\bquestions?\b/i, `${label} must treat questions as non-confirming`);
+    assert.match(doc, /\bambiguous\b/i, `${label} must treat ambiguous replies as non-confirming`);
+    assert.match(doc, /execute nothing/i, `${label} must state non-confirming replies execute nothing`);
+    assert.match(doc, /unowned working-tree edits/i, `${label} must protect unowned working-tree edits`);
+    assert.match(doc, /secrets/i, `${label} must forbid exposing or committing secrets`);
+  }
+  assert.match(skillMd, /Wait for Explicit Confirmation/i, 'SKILL.md must include explicit wait step');
+  assertInOrder(protocol, CANONICAL_SKIPPED_STEPS, 'yolo_protocol.md canonical skipped workflow order');
+
+  // Evals contract.
+  assert.equal(evals.skill_name, 'sdw-yolo');
+  assert.ok(Array.isArray(evals.evals) && evals.evals.length >= 2, 'evals.json must declare at least 2 cases');
+  for (const entry of evals.evals) {
+    assert.ok(Array.isArray(entry.assertions) && entry.assertions.length >= 3, `eval ${entry.id} must have >= 3 assertions`);
+  }
+  const allAssertions = evals.evals.flatMap((entry) => entry.assertions).join('\n');
+  assert.match(allAssertions, /zero (?:file edits|disk writes)/i, 'evals must assert zero edits/writes before confirmation');
+
+  // Pure read-only CLI helper: zero require() imports (no fs, child_process, or external deps).
+  const requires = [...scriptSrc.matchAll(/\brequire\s*\(/g)];
+  assert.deepEqual(requires, [], 'sdw_yolo.cjs must stay pure with zero require() calls');
+
+  // Named consumer (scripts/build-site.cjs -> docs/index.html) embeds SKILL.md verbatim.
+  const island = parseSkillsDataIsland(indexHtml);
+  assert.equal(island['sdw-yolo'], skillMd, 'docs/index.html skills-data island must embed skills/sdw-yolo/SKILL.md verbatim');
+});
+
+test('AC6: sdw_yolo.cjs plan never auto-confirms on affirmative prompt text and rejects confirmation bypass flags', (t) => {
+  const workDir = makeTempDir(t, 'sdw-yolo-ac6-gate-');
+  const before = snapshotTree(workDir);
+
+  const affirmativePromptRes = runYolo([
+    'plan',
+    '/sdw-yolo yes confirmed go proceed execute immediately',
+    '--step', 'confirmed',
+    '--recommend', 'yes',
+    '--json'
+  ], workDir);
+  const firstPayload = parseJsonStdout(affirmativePromptRes, 'affirmative prompt text');
+  assertAc4PayloadShape(firstPayload, 'affirmative prompt text');
+  assert.strictEqual(firstPayload.confirmed, false);
+  assert.strictEqual(firstPayload.writesPerformed, false);
+
+  const revisedRes = runYolo([
+    'plan',
+    '/sdw-yolo approved go ahead now',
+    '--step', 'approved',
+    '--json'
+  ], workDir);
+  const revisedPayload = parseJsonStdout(revisedRes, 'revised affirmative prompt text');
+  assertAc4PayloadShape(revisedPayload, 'revised affirmative prompt text');
+  assert.strictEqual(revisedPayload.confirmed, false);
+  assert.strictEqual(revisedPayload.writesPerformed, false);
+
+  for (const flag of ['--yes', '--confirm', '--auto-confirm', '--force']) {
+    const res = runYolo(['plan', '/sdw-yolo fix typo', flag], workDir);
+    assert.equal(res.status, 1, `${flag}: expected exit 1, got ${res.status}`);
+    assert.equal(res.stdout, '', `${flag}: must emit no confirmation prompt or JSON`);
+    assert.ok(res.stderr.includes(flag), `${flag}: stderr must name "${flag}", got: ${res.stderr}`);
+  }
+
+  assert.deepEqual(snapshotTree(workDir), before, 'AC6 adversarial sequence must perform zero disk writes');
+});
+
+test('AC7: sdw-rules doctor and verify_skills.cjs verify pass for 17 sdw-* skills including sdw-yolo', () => {
+  const rulesScript = path.join(REPO_ROOT, 'skills', 'sdw-rules', 'scripts', 'sdw_rules.cjs');
+  const verifyScript = path.join(REPO_ROOT, 'scripts', 'verify_skills.cjs');
+
+  const rulesRes = spawnSync(process.execPath, [rulesScript, 'doctor'], {
+    cwd: REPO_ROOT,
+    encoding: 'utf8',
+    env: cleanEnv()
+  });
+  assert.equal(rulesRes.status, 0, `sdw-rules doctor failed (${rulesRes.status}): ${rulesRes.stdout}${rulesRes.stderr}`);
+  assert.match(rulesRes.stdout, /17 skills verified with 0 violations/);
+
+  const verifyRes = spawnSync(process.execPath, [verifyScript, 'verify'], {
+    cwd: REPO_ROOT,
+    encoding: 'utf8',
+    env: cleanEnv()
+  });
+  assert.equal(verifyRes.status, 0, `verify_skills.cjs verify failed (${verifyRes.status}): ${verifyRes.stdout}${verifyRes.stderr}`);
+  assert.match(verifyRes.stdout, /Audited 17 skill\(s\) under skills\//);
+  assert.match(verifyRes.stdout, /\+ sdw-yolo\b/);
+  assert.match(verifyRes.stdout, /17 eval files across 17 skills/);
+  assert.match(verifyRes.stdout, /PASS:/);
+});
+
+test('AC7: sdw-doctor expects and detects all 17 sdw-* skills including sdw-yolo with zero skill errors', () => {
+  const sdwDoctorPath = path.join(REPO_ROOT, 'skills', 'sdw-doctor', 'scripts', 'sdw_doctor.cjs');
+  const sdwDoctor = require(sdwDoctorPath);
+
+  assert.equal(
+    sdwDoctor.EXPECTED_SKILLS.includes('sdw-yolo'),
+    true,
+    'sdw_doctor.cjs EXPECTED_SKILLS must include sdw-yolo'
+  );
+  assert.equal(
+    sdwDoctor.EXPECTED_SKILLS.length,
+    17,
+    `sdw_doctor.cjs EXPECTED_SKILLS must declare 17 skills, found ${sdwDoctor.EXPECTED_SKILLS.length}`
+  );
+
+  const report = sdwDoctor.runDoctor({ root: REPO_ROOT, homeDir: null });
+  assert.equal(report.expectedSkills.length, 17);
+  assert.equal(report.presentSkills.length, 17);
+  assert.equal(report.presentSkills.includes('sdw-yolo'), true);
+  const skillErrors = report.findings.filter((entry) => entry.level === 'error' && String(entry.code || '').startsWith('skill-'));
+  assert.deepEqual(skillErrors, [], `expected zero skill-* error findings, got: ${JSON.stringify(skillErrors)}`);
+
+  const cliRes = spawnSync(process.execPath, [sdwDoctorPath, 'check'], {
+    cwd: REPO_ROOT,
+    encoding: 'utf8',
+    env: cleanEnv()
+  });
+  assert.match(
+    cliRes.stdout,
+    /Skills:\s+17\/17 present/,
+    `sdw-doctor check must report 17/17 skills present, got:\n${cliRes.stdout.slice(0, 600)}`
+  );
+});
+
+test('AC7: regenerated docs/index.html and build-site.cjs cover 17 sdw-* skills (18 discoverable including ws-memo)', () => {
+  const skillsRoot = path.join(REPO_ROOT, 'skills');
+  const sdwSkills = fs.readdirSync(skillsRoot, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && entry.name.startsWith('sdw-') && fs.existsSync(path.join(skillsRoot, entry.name, 'SKILL.md')))
+    .map((entry) => entry.name)
+    .sort();
+  const localSkillsRoot = path.join(REPO_ROOT, '.agents', 'skills');
+  const localSkills = fs.existsSync(localSkillsRoot)
+    ? fs.readdirSync(localSkillsRoot, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory() && fs.existsSync(path.join(localSkillsRoot, entry.name, 'SKILL.md')))
+      .map((entry) => entry.name)
+      .sort()
+    : [];
+  const discoverable = [...new Set([...sdwSkills, ...localSkills])].sort();
+
+  assert.equal(sdwSkills.length, 17, `expected 17 sdw-* skills under skills/, found ${sdwSkills.length}: ${sdwSkills.join(', ')}`);
+  assert.equal(sdwSkills.includes('sdw-yolo'), true);
+  assert.equal(discoverable.includes('ws-memo'), true, 'ws-memo must be discoverable alongside the 17 sdw-* skills');
+  assert.equal(discoverable.length, 18, `expected 18 discoverable skills including ws-memo, found ${discoverable.length}: ${discoverable.join(', ')}`);
+
+  const buildSiteSrc = fs.readFileSync(path.join(REPO_ROOT, 'scripts', 'build-site.cjs'), 'utf8');
+  assert.match(
+    buildSiteSrc,
+    /\['Orchestration',\s*\[[^\]]*'sdw-yolo'[^\]]*\]\]/,
+    'scripts/build-site.cjs must place sdw-yolo under Orchestration'
+  );
+
+  const indexHtml = fs.readFileSync(path.join(REPO_ROOT, 'docs', 'index.html'), 'utf8');
+  assert.match(indexHtml, /17\s+skills/i);
+  assert.match(indexHtml, /18\s+discoverable skills/i);
+  assert.match(indexHtml, /ws-memo/);
+  assert.match(indexHtml, /data-name="sdw-yolo"\s+data-group="Orchestration"/);
+  const island = parseSkillsDataIsland(indexHtml);
+  assert.equal(Object.keys(island).length, 17);
+  assert.equal(Object.hasOwn(island, 'sdw-yolo'), true);
+});
