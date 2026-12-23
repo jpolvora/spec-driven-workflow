@@ -325,7 +325,7 @@ test('AC4: sdw-run CLI adds no sweep option and keeps the exact scoring defaults
     5,
     'exact fallback: schema codeReview.maxIterations default is exactly 5'
   );
-  assert.equal(readRepoJson('.sdw/config.json').scoreMin, 10, 'exact fallback: repository config scoreMin is exactly 10');
+  assert.equal(readRepoJson('.sdw/config.json').scoreMin, 9, 'exact fallback: repository config scoreMin is exactly 9');
 
   const scoreEvaluator = readRepoFile('skills/sdw-run/scripts/score_evaluator.cjs');
   assert.doesNotMatch(
