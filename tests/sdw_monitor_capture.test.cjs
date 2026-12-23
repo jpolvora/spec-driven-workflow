@@ -446,3 +446,118 @@ test('AC6: state_manager emits superseded step_failure events before pruning in 
   assert.ok(superseded, 'expected superseded step_failure event from reconcileCompletedState');
   assert.equal(superseded.step, 5);
 });
+
+test('AC7: emitErrorEvent redacts secrets, tokens, API keys, passwords, and private keys before writing to disk', (t) => {
+  const { root, stateDir } = makeTempStateDir();
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  const eventsFile = path.join(stateDir, 'monitor-events', 'ac7-redact.ndjson');
+  const emitter = require(EMITTER_PATH);
+  const rawPrivateKey = ['-----BEGIN RSA', 'PRIVATE KEY-----\nMIIEowIBAAKCAQEAtest\n-----END RSA', 'PRIVATE KEY-----'].join(' ');
+
+  withEnv({ SDW_MONITOR_EVENTS_FILE: eventsFile }, () => {
+    const emitted = emitter.emitErrorEvent(
+      {
+        skill: 'sdw-run',
+        eventType: 'tool_call_error',
+        severity: 'error',
+        category: 'tool_call_error',
+        message: 'GITHUB_TOKEN=ghp_SecretToken123456 Bearer eyJhbGciOiJIUzI1NiJ9.payload API_KEY=sk-test123456789 password=hunter2',
+        context: {
+          privateKey: rawPrivateKey,
+          authHeader: 'Authorization: Basic dXNlcjpwYXNz',
+        },
+      },
+      { stateDir },
+    );
+    assert.equal(emitted, true);
+  });
+
+  const rawText = fs.readFileSync(eventsFile, 'utf8');
+  assert.equal(rawText.includes('ghp_SecretToken123456'), false);
+  assert.equal(rawText.includes('eyJhbGciOiJIUzI1NiJ9.payload'), false);
+  assert.equal(rawText.includes('sk-test123456789'), false);
+  assert.equal(rawText.includes('hunter2'), false);
+  assert.equal(rawText.includes('MIIEowIBAAKCAQEAtest'), false);
+  assert.equal(rawText.includes('dXNlcjpwYXNz'), false);
+
+  const record = JSON.parse(rawText.trim());
+  assert.equal(record.skill, 'sdw-run');
+  assert.equal(record.category, 'tool_call_error');
+});
+
+test('AC7: fallback redactor scrubs secrets when sdw-memory is unavailable', (t) => {
+  const { root, stateDir } = makeTempStateDir();
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  const eventsFile = path.join(stateDir, 'monitor-events', 'ac7-fallback.ndjson');
+  const emitter = require(EMITTER_PATH);
+  const rawPrivateKey = ['-----BEGIN', 'PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0B\n-----END', 'PRIVATE KEY-----'].join(' ');
+
+  withEnv({ SDW_MONITOR_EVENTS_FILE: eventsFile }, () => {
+    const emitted = emitter.emitErrorEvent(
+      {
+        skill: 'sdw-ship-pr',
+        eventType: 'step_failure',
+        severity: 'error',
+        category: 'step_failure',
+        message: 'GITHUB_TOKEN=ghp_FallbackTok98765 Bearer fallback-bearer-tok API_KEY=sk-fallback9999 password=s3cr3tPass',
+        context: {
+          privateKey: rawPrivateKey,
+        },
+      },
+      { stateDir, forceFallback: true },
+    );
+    assert.equal(emitted, true);
+  });
+
+  const rawText = fs.readFileSync(eventsFile, 'utf8');
+  assert.equal(rawText.includes('ghp_FallbackTok98765'), false);
+  assert.equal(rawText.includes('fallback-bearer-tok'), false);
+  assert.equal(rawText.includes('sk-fallback9999'), false);
+  assert.equal(rawText.includes('s3cr3tPass'), false);
+  assert.equal(rawText.includes('MIIEvQIBADANBgkqhkiG9w0B'), false);
+  assert.match(rawText, /\[redacted\]/);
+});
+
+test('AC8: unwritable --capture-out exits 1 from sdw-monitor --capture-errors while emitter stays fail-open', (t) => {
+  const { root, stateDir } = makeTempStateDir();
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  // Point --capture-out at an existing directory so appending/opening as a file fails deterministically even as root.
+  const unwritableCaptureOut = path.join(stateDir, 'not-a-file-dir');
+  fs.mkdirSync(unwritableCaptureOut, { recursive: true });
+
+  const result = spawnSync(
+    process.execPath,
+    [
+      MONITOR_PATH,
+      '--watch',
+      '--capture-errors',
+      '--state-dir',
+      stateDir,
+      '--capture-out',
+      unwritableCaptureOut,
+    ],
+    { encoding: 'utf8' },
+  );
+
+  assert.equal(result.status, 1);
+  assert.equal(fs.existsSync(path.join(stateDir, 'monitor-capture.active.json')), false);
+
+  // Skill emitter must remain fail-open and return false without throwing.
+  const emitter = require(EMITTER_PATH);
+  withEnv({ SDW_MONITOR_EVENTS_FILE: unwritableCaptureOut }, () => {
+    const emitted = emitter.emitErrorEvent(
+      {
+        skill: 'sdw-run',
+        eventType: 'step_failure',
+        severity: 'error',
+        category: 'step_failure',
+        message: 'must not throw on unwritable target',
+      },
+      { stateDir },
+    );
+    assert.equal(emitted, false);
+  });
+});
