@@ -223,6 +223,7 @@ function recordError(targetRoot, runId, stepNum, errorMessage) {
   const state = loadRunState(targetRoot, runId);
   const now = new Date().toISOString();
   const msg = String(errorMessage);
+  state.errors = state.errors || [];
   state.errors.push({ step: stepNum, timestamp: now, error: msg, stepFailure: true });
   emitMonitorErrorEvent({
     skill: 'sdw-run',
@@ -395,6 +396,7 @@ function updateStepState(targetRoot, runId, stepNum, status, outputData, error, 
   if (error) {
     stepObj.error = error;
     const msg = String(error);
+    state.errors = state.errors || [];
     state.errors.push({ step: stepNum, timestamp: now, error: msg, stepFailure: true });
     emitMonitorErrorEvent({
       skill: 'sdw-run',

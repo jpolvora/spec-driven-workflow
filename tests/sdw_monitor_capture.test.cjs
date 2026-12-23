@@ -1483,3 +1483,32 @@ test('CR-002 (R6): enclosed bracketed assignments stay balanced and idempotent w
   assert.equal(record.message, '[token=[redacted]]');
   assert.equal(record.context.diffKey, 'step|4|[token=[redacted]]');
 });
+
+test('PR-343: recordError and updateStepState guard missing state.errors on legacy state', (t) => {
+  const { root, stateDir } = makeTempStateDir();
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  const stateManager = require(STATE_MANAGER_PATH);
+  const created = stateManager.createRunState({ root, slug: '00205-legacy', specPath: '.sdw/specs/00205-legacy.md' });
+  const runStatePath = path.join(stateDir, `${created.runId}.state.json`);
+
+  const stripErrors = () => {
+    const loaded = JSON.parse(fs.readFileSync(runStatePath, 'utf8'));
+    delete loaded.errors;
+    fs.writeFileSync(runStatePath, JSON.stringify(loaded, null, 2), 'utf8');
+  };
+
+  stripErrors();
+  const afterRecord = stateManager.recordError(root, created.runId, 4, 'legacy recordError failure');
+  assert.equal(Array.isArray(afterRecord.errors), true);
+  assert.equal(afterRecord.errors.length, 1);
+  assert.equal(afterRecord.errors[0].error, 'legacy recordError failure');
+  assert.equal(afterRecord.errors[0].stepFailure, true);
+
+  stripErrors();
+  const afterUpdate = stateManager.updateStepState(root, created.runId, 4, 'failed', null, 'legacy updateStepState failure');
+  assert.equal(Array.isArray(afterUpdate.errors), true);
+  assert.equal(afterUpdate.errors.length, 1);
+  assert.equal(afterUpdate.errors[0].error, 'legacy updateStepState failure');
+  assert.equal(afterUpdate.errors[0].stepFailure, true);
+});
