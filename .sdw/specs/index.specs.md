@@ -209,7 +209,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00209 | 00209-us-340-chore-memory-fix-occurrence-rank | chore(memory): fix occurrence-ranked unfixed spec-memo traps for spec-driven-workflow (2026-12-23 audit) | pending | medium | github | 2026-12-23 | PASS | - |
 | 00210 | 00210-sdw-ship-pr-help-unknown-flags | fix(sdw-ship-pr): add --help and reject unknown flags before shipping | pending | medium | local | 2026-12-23 | PASS | - |
 | 00211 | 00211-sdw-spec-import-dedupe-prefix-race | fix(sdw-spec): refuse duplicate imports from unmerged deliveries and allocate prefixes atomically | pending | medium | local | 2026-12-23 | PASS | - |
-| 00212 | 00212-test-memo-vault-isolation | fix(tests): keep sdw-fixer memo tests from minting vault projects | pending | medium | local | 2026-12-23 | PASS | - |
+| 00212 | 00212-test-memo-vault-isolation | fix(tests): keep sdw-fixer memo tests from minting vault projects | completed | medium | local | 2026-12-23 | PASS | - |
 | 00213 | 00213-sdw-run-task-finish-error-surface | fix(sdw-run): surface git commit stderr in task finish checkpoint failures | pending | medium | local | 2026-12-23 | PASS | - |
 | 00214 | 00214-sdw-run-review-fix-dirty-baseline | fix(sdw-run): ignore pre-existing unowned dirt in review fix-finish fence | pending | medium | local | 2026-12-23 | PASS | - |
 | 00215 | 00215-us-338-fix-sdw-run-infer-dispatch-ident | fix(sdw-run): infer dispatch identity provider for slashless model IDs (e.g., Google Gemini on antigravity) | pending | medium | github | 2026-12-23 | PASS | - |

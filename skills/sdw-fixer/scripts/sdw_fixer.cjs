@@ -216,6 +216,16 @@ function consultKnowledge(root, rule, file) {
 }
 
 function recordTrap(root, rule, summary) {
+  // The Node test runner marks test processes with NODE_TEST_CONTEXT. A test
+  // may clear SDW_FIXER_NO_MEMO and SDW_MEMORY_NO_MEMO to exercise a live vault
+  // consult; keep that consult read-only so a temporary test root cannot mint
+  // a spec-memo vault project. Non-test runs keep the existing learn behavior.
+  const slug = sdwMemory.slugOf(rule);
+  if (process.env.NODE_TEST_CONTEXT &&
+      process.env.SDW_FIXER_NO_MEMO !== '1' &&
+      process.env.SDW_MEMORY_NO_MEMO !== '1') {
+    return { recorded: false, slug, reason: 'test live-vault consult is read-only' };
+  }
   const catalog = TRIVIAL_RULES[rule];
   const res = sdwMemory.recordTrap({
     kind: 'trap',
