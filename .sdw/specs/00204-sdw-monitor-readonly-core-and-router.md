@@ -4,10 +4,9 @@ slug: 00204-sdw-monitor-readonly-core-and-router
 title: "feat(sdw-monitor): add read-only monitoring skill core and sdw-router integration"
 source: local
 type: feature
-status: awaiting-approval
+status: implemented
 specDate: 2026-12-23
 ---
-
 # feat(sdw-monitor): add read-only monitoring skill core and sdw-router integration
 
 **Goal:** Add a strictly read-only `sdw-monitor` skill that lets any agent (OpenCode, Cursor, Antigravity CLI, or a human terminal) observe active `sdw-run` and `sdw-batch` sessions from the same project directory without writing files, and register it in `sdw-router`.
