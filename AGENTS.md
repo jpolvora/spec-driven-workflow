@@ -43,6 +43,10 @@
    - Dependencies point one way: this harness may reference product skills and specifications; product skills may reference only other `skills/` content, their own files, and generic consumer paths.
    - Documentation may *describe* how a consumer configures its own `AGENTS.md`; it must never load one at runtime or assume it exists.
 
+6. **Project Reference Name (`package.json`):**
+   - Every time an agent or subagent writes the project name or project identifier into docs, state artifacts, specs, constitution files, or similar outputs, use the `name` field from the project root `package.json`.
+   - Never infer the project name from the parent directory basename (for example `path.basename(projectRoot)`); use the `package.json` `name` value.
+
 ---
 
 ## 3. Skill Authoring Standard (3-Tier Progressive Disclosure)
