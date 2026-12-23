@@ -25,7 +25,8 @@ const EXPECTED_SKILLS = [
   'sdw-rules',
   'sdw-security-checks',
   'sdw-ship-pr',
-  'sdw-spec'
+  'sdw-spec',
+  'sdw-yolo'
 ];
 
 const CORE_SKILLS = ['sdw-config', 'sdw-run', 'sdw-router', 'sdw-rules', 'sdw-spec'];
