@@ -1597,6 +1597,15 @@ function isMonitorSessionPrompt(lower) {
   return /\b(?:monitor|watch|observe)\b[^.]{0,60}\b(?:sdw-run|sdw-batch)\b/i.test(lower);
 }
 
+function isYoloIntentPrompt(lower) {
+  // Respect a leading explicit invocation of any non-yolo sdw-* skill.
+  if (/^\s*(?:[/@]|@(?:skills\/|\.agents\/skills\/))?sdw-(?!yolo(?:[\s:;,]|$))[a-z0-9_-]+(?:[\s:;,]|$)/i.test(lower)) {
+    return false;
+  }
+  const keywords = (INTENT_RULES['sdw-yolo'] && INTENT_RULES['sdw-yolo'].primaryKeywords) || [];
+  return keywords.some((kw) => lower.includes(kw));
+}
+
 /**
  * Evaluates a user prompt and determines target skill, confidence, and ambiguity status.
  */
@@ -1614,9 +1623,13 @@ function routePrompt(prompt, options) {
   const normalized = prompt.trim();
   const lower = normalized.toLowerCase();
 
-  // Leading explicit sdw-yolo invocation takes precedence over any SDW skill
-  // names mentioned later in the request body (Spec 00218 AC1).
-  if (/^[/@]?sdw-yolo(?:\s|$)/i.test(lower)) {
+  // Leading explicit sdw-yolo invocation (Spec 00218 AC1) and natural-language
+  // workflow-skip/yolo intents (AC2) take precedence over other SDW skill names
+  // or keywords in the same prompt, unless another sdw-* skill leads explicitly.
+  const isLeadingYolo = /^(?:[/@]|@(?:skills\/|\.agents\/skills\/))?sdw-yolo(?:[\s:;,]|$)/i.test(lower);
+  if (isLeadingYolo || isYoloIntentPrompt(lower)) {
+    const confidence = isLeadingYolo ? 1.0 : 0.9;
+    const reason = isLeadingYolo ? 'explicit_invocation' : 'intent_match';
     const yoloSkill = availableSkills.find(s => s.name === 'sdw-yolo');
     const isReadable = yoloSkill && fs.existsSync(yoloSkill.path) && yoloSkill.hasSkillMd;
     if (!isReadable) {
@@ -1626,8 +1639,8 @@ function routePrompt(prompt, options) {
       return {
         matched: true,
         targetSkill: 'sdw-yolo',
-        confidence: 1.0,
-        reason: 'explicit_invocation',
+        confidence,
+        reason,
         hasError: true,
         error: `Routed skill "sdw-yolo" directory is missing or unreadable on disk ${locationHint}. Please ensure the skill is installed under skills/, .agents/skills/, or $HOME/.agents/skills/.`
       };
@@ -1635,8 +1648,8 @@ function routePrompt(prompt, options) {
     return {
       matched: true,
       targetSkill: 'sdw-yolo',
-      confidence: 1.0,
-      reason: 'explicit_invocation',
+      confidence,
+      reason,
       skill: yoloSkill,
       isAmbiguous: false
     };

@@ -876,3 +876,113 @@ test('AC7: regenerated docs/index.html and build-site.cjs cover 17 sdw-* skills 
   assert.equal(Object.keys(island).length, 17);
   assert.equal(Object.hasOwn(island, 'sdw-yolo'), true);
 });
+
+test('CR-001 regression: leading sdw-yolo punctuation and @skills/@.agents prefixes route and strip consistently', (t) => {
+  const workDir = makeTempDir(t, 'sdw-yolo-cr001-');
+
+  const routePrompts = [
+    '/sdw-yolo: fix sdw-spec formatting',
+    '@sdw-yolo, fix sdw-run status',
+    'sdw-yolo: tweak sdw-ship-pr',
+    'sdw-yolo; update sdw-config defaults',
+    '@skills/sdw-yolo fix sdw-spec',
+    '@.agents/skills/sdw-yolo fix sdw-spec',
+    '@skills/sdw-yolo: fix sdw-spec formatting',
+    '@.agents/skills/sdw-yolo, fix sdw-run status'
+  ];
+
+  for (const prompt of routePrompts) {
+    const res = sdwRouter.routePrompt(prompt, { root: REPO_ROOT, homeDir: null, ignoreGlobal: true });
+    assert.equal(res.matched, true, `expected match for "${prompt}"`);
+    assert.ok(!res.hasError, `expected no error for "${prompt}", got: ${res.error}`);
+    assert.equal(res.targetSkill, 'sdw-yolo', `expected sdw-yolo for "${prompt}"`);
+    assert.equal(res.confidence, 1, `expected confidence 1 for "${prompt}"`);
+    assert.equal(res.reason, 'explicit_invocation', `expected explicit_invocation for "${prompt}"`);
+    assert.equal(res.isAmbiguous, false, `expected unambiguous route for "${prompt}"`);
+  }
+
+  const stripCases = [
+    ['/sdw-yolo: fix typo', 'fix typo'],
+    ['@sdw-yolo, fix typo', 'fix typo'],
+    ['sdw-yolo; fix typo', 'fix typo'],
+    ['@skills/sdw-yolo fix typo', 'fix typo'],
+    ['@.agents/skills/sdw-yolo: fix typo', 'fix typo']
+  ];
+
+  for (const [input, expected] of stripCases) {
+    const res = runYolo(['plan', input, '--json'], workDir);
+    const payload = parseJsonStdout(res, `CR-001 strip ${input}`);
+    assert.equal(payload.requestSummary, expected, `expected prefix stripped for "${input}"`);
+  }
+
+  const prefixOnlyCases = [
+    '/sdw-yolo:',
+    '@sdw-yolo,',
+    'sdw-yolo;',
+    '@skills/sdw-yolo',
+    '@.agents/skills/sdw-yolo:'
+  ];
+
+  for (const input of prefixOnlyCases) {
+    const res = runYolo(['plan', input], workDir);
+    assert.equal(res.status, 1, `expected exit 1 for prefix-only "${input}", got ${res.status}`);
+    assert.equal(res.stdout, '', `expected empty stdout for prefix-only "${input}"`);
+    assert.match(res.stderr, /prompt/i, `expected prompt error for prefix-only "${input}", got: ${res.stderr}`);
+  }
+});
+
+test('CR-002 regression: yolo intents keep precedence over competing keywords and skill names while yielding to leading non-yolo explicit invocations', (t) => {
+  const yoloPrompts = [
+    'skip workflow to update config.json',
+    'skip workflow; update config.json',
+    'run yolo and implement workflow execution',
+    'bypass sdw workflow and implement status check',
+    'skip sdw workflow and update config',
+    'yolo mode fix sdw-spec typo',
+    'skip workflow for sdw-run docs',
+    'run yolo on sdw-spec'
+  ];
+
+  for (const prompt of yoloPrompts) {
+    const res = sdwRouter.routePrompt(prompt, { root: REPO_ROOT, homeDir: null, ignoreGlobal: true });
+    assert.equal(res.matched, true, `expected match for "${prompt}"`);
+    assert.ok(!res.hasError, `expected no error for "${prompt}", got: ${res.error}`);
+    assert.equal(res.targetSkill, 'sdw-yolo', `expected sdw-yolo for "${prompt}"`);
+    assert.equal(res.reason, 'intent_match', `expected intent_match for "${prompt}"`);
+    assert.equal(res.isAmbiguous, false, `expected unambiguous route for "${prompt}"`);
+    assert.ok(res.confidence > 0, `expected positive confidence for "${prompt}"`);
+  }
+
+  // Leading explicit invocation of another sdw-* skill keeps precedence.
+  const otherSkillCases = [
+    ['/sdw-spec skip workflow', 'sdw-spec'],
+    ['@sdw-run bypass sdw workflow', 'sdw-run'],
+    ['@skills/sdw-spec run yolo', 'sdw-spec'],
+    ['@.agents/skills/sdw-run skip sdw workflow', 'sdw-run'],
+    ['sdw-spec: skip workflow', 'sdw-spec']
+  ];
+
+  for (const [prompt, expectedSkill] of otherSkillCases) {
+    const res = sdwRouter.routePrompt(prompt, { root: REPO_ROOT, homeDir: null, ignoreGlobal: true });
+    assert.equal(res.matched, true, `expected match for "${prompt}"`);
+    assert.ok(!res.hasError, `expected no error for "${prompt}", got: ${res.error}`);
+    assert.equal(res.targetSkill, expectedSkill, `expected ${expectedSkill} for "${prompt}"`);
+    assert.equal(res.reason, 'explicit_invocation', `expected explicit_invocation for "${prompt}"`);
+  }
+
+  // Missing sdw-yolo still fails closed with reason: 'intent_match' when competing keywords appear.
+  const missingRoot = makeTempDir(t, 'sdw-yolo-cr002-missing-');
+  writeSkill(missingRoot, 'sdw-config', 'Fixture config skill.');
+  writeSkill(missingRoot, 'sdw-run', 'Fixture run skill.');
+  const missing = sdwRouter.routePrompt('skip workflow to update config.json', {
+    root: missingRoot,
+    homeDir: null,
+    ignoreGlobal: true
+  });
+  assert.equal(missing.matched, true);
+  assert.equal(missing.targetSkill, 'sdw-yolo');
+  assert.equal(missing.reason, 'intent_match');
+  assert.equal(missing.hasError, true);
+  assert.match(missing.error, /sdw-yolo/);
+  assert.match(missing.error, /missing or unreadable/i);
+});
