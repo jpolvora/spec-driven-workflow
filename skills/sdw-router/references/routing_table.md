@@ -95,6 +95,16 @@ When evaluating a user turn, the router applies four strict precedence tiers:
   - "Resume interrupted run run-1792396125490"
   - "Check status of the current orchestrator execution"
 
+### Skill: `sdw-yolo`
+- **Domain**: Opt-in workflow-skip fast path for small, ad-hoc requests. Presents a request summary, bulleted plan, optional recommendations, skipped SDW steps (`sdw-spec`, `sdw-run`, `sdw-code-review`, `sdw-ship-pr`), and a responsibility notice, then waits for explicit confirmation before executing.
+- **Explicit Invocations**: `/sdw-yolo`, `@sdw-yolo`, `sdw-yolo` (leading explicit invocation takes precedence over other SDW skill names mentioned later in the prompt)
+- **Trigger Keywords**:
+  - `skip workflow`, `skip sdw workflow`, `yolo mode`, `run yolo`, `bypass sdw workflow`
+- **Typical Prompts**:
+  - "/sdw-yolo fix sdw-spec formatting"
+  - "Skip SDW workflow for this tiny typo"
+  - "Use yolo mode to update the button label"
+
 ### Skill: `sdw-batch`
 - **Domain**: Queue multiple specifications and run each one through the full `sdw-run` single-spec pipeline in sequence.
 - **Explicit Invocations**: `/sdw-batch`, `@sdw-batch`, `sdw-batch`, `/batch`, `@batch`, `batch`
