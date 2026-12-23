@@ -176,7 +176,7 @@ test('sdw-fixer - records spec-memo consult status before fixing', () => {
     const root = setupRoot(true);
     try {
       const reportPath = path.join(root, 'result.json');
-      const r = fixer.cmdRun({ root, findings: writeFindings(root), report: reportPath });
+      const r = fixer.cmdRun({ root, findings: writeFindings(root), report: reportPath, learn: false });
       assert.strictEqual(r.exit, 0);
       const d = r.report.details[0];
       assert.ok(d.sourcesConsulted.some(s => /^spec-memo:(consult-skipped|\d+ hints)$/.test(s)), JSON.stringify(d.sourcesConsulted));
@@ -253,7 +253,7 @@ test('sdw-fixer - emits resolution comments, an amendment log, and a markdown re
   }
 });
 
-test('sdw-fixer - consult-status test does not execute the learn write path', () => {
+test('sdw-fixer - consult-status test does not execute the learn write path under any runner', () => {
   const work = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-fixer-consult-guard-'));
   try {
     const repoRoot = path.resolve(__dirname, '..');
@@ -290,21 +290,22 @@ test('sdw-fixer - consult-status test does not execute the learn write path', ()
     delete env.SDW_FIXER_NO_MEMO;
     delete env.SDW_MEMORY_NO_MEMO;
     delete env.NODE_TEST_CONTEXT;
+    const pattern = '^sdw-fixer - records spec-memo consult status before fixing$';
+    const invocations = [
+      ['node --test runner', ['--require', preload, '--test', '--test-reporter=tap', '--test-name-pattern', pattern, testFile]],
+      ['direct node invocation', ['--require', preload, '--test-name-pattern', pattern, testFile]],
+      ['in-process test runner', ['--require', preload, '--test', '--experimental-test-isolation=none', '--test-reporter=tap', '--test-name-pattern', pattern, testFile]]
+    ];
 
-    const res = spawnSync(process.execPath, [
-      '--require', preload,
-      '--test',
-      '--test-reporter=tap',
-      '--test-name-pattern', '^sdw-fixer - records spec-memo consult status before fixing$',
-      testFile
-    ], { cwd: repoRoot, env, encoding: 'utf8', timeout: 60000 });
-
-    assert.strictEqual(res.status, 0, `consult-status test failed:\n${res.stdout}\n${res.stderr}`);
-    assert.match(res.stdout, /^ok 1 - sdw-fixer - records spec-memo consult status before fixing$/m);
-    assert.match(res.stdout, /^# pass 1$/m);
-    assert.ok(!fs.existsSync(spyLog),
-      `consult-status test executed the fixer learn write path: ${fs.existsSync(spyLog) ? fs.readFileSync(spyLog, 'utf8').trim() : ''}`);
-    assert.strictEqual(countProjects(), before, 'consult-status test must not mint a vault project');
+    for (const [label, args] of invocations) {
+      if (fs.existsSync(spyLog)) fs.rmSync(spyLog);
+      const res = spawnSync(process.execPath, args, { cwd: repoRoot, env, encoding: 'utf8', timeout: 60000 });
+      assert.strictEqual(res.status, 0, `${label} consult-status test failed:\n${res.stdout}\n${res.stderr}`);
+      assert.match(res.stdout, /sdw-fixer - records spec-memo consult status before fixing/, `${label} did not run the consult-status test`);
+      assert.ok(!fs.existsSync(spyLog),
+        `${label} consult-status test executed the fixer learn write path: ${fs.existsSync(spyLog) ? fs.readFileSync(spyLog, 'utf8').trim() : ''}`);
+      assert.strictEqual(countProjects(), before, `${label} consult-status test must not mint a vault project`);
+    }
   } finally {
     fs.rmSync(work, { recursive: true, force: true });
   }
