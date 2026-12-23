@@ -1,0 +1,24 @@
+{
+  "taskId": "task-6-impl",
+  "status": "success",
+  "acIds": [],
+  "filesChanged": [],
+  "exactFileWaivers": [
+    {
+      "path": "tests/sdw_yolo.test.cjs",
+      "reason": "Already exists on HEAD (878 lines, 18 tests authored across checkpoint commits 4e2b6970/task-1-test, 5f09b4e6/task-2-test, and f7af347a/task-3-test) and covers every Ordered Step 3 deliverable: sdw_yolo.cjs plan Markdown output, --json schema, leading prefix stripping (/sdw-yolo, @sdw-yolo, sdw-yolo), prompt summarization/truncation, repeatable --step and --recommend flags, canonical skippedSteps disclosure, responsibility notice, zero disk writes, exit 1 on missing/empty/whitespace/prefix-only prompts and unknown/incomplete flags, plus sdw-router tests for leading explicit /sdw-yolo (including prompts mentioning sdw-spec, sdw-run, and sdw-ship-pr), natural-language workflow-skip/yolo phrases, and missing-skill error handling. Modifying test files is also prohibited for impl tasks."
+    }
+  ],
+  "writeSetDeclarations": [],
+  "noChange": true,
+  "noChangeReason": "Ordered Step 3 is already completely satisfied on HEAD (commit 48f8a739) by tests/sdw_yolo.test.cjs (authored in task-1-test 4e2b6970, task-2-test 5f09b4e6, and task-3-test f7af347a), which passes 18/18 tests with exit 0; no production or test edits are needed, and modifying test files is prohibited by the impl role scope fence.",
+  "tests": [
+    {
+      "name": "tests/sdw_yolo.test.cjs",
+      "status": "passed",
+      "command": "env -u NODE_TEST_CONTEXT node --test tests/sdw_yolo.test.cjs",
+      "result": "exit 0; 18 passed, 0 failed, 0 skipped (12394.040232ms)"
+    }
+  ],
+  "summary": "No files changed: tests/sdw_yolo.test.cjs already exists on HEAD (commits 4e2b6970, 5f09b4e6, f7af347a), covers every clause of Ordered Step 3 (AC1-AC7 including Markdown/--json output, prefix stripping, summarization/truncation, repeatable --step/--recommend, skippedSteps order, responsibility notice, zero disk writes, exit 1 error paths, sdw-router leading-invocation precedence, natural-language phrases, and missing-skill errors), and passes 18/18 tests with exit 0; modifying test files is also prohibited in impl tasks. Invariants considered: zero disk writes, explicit confirmation (confirmed: false, writesPerformed: false), canonical skippedSteps order (sdw-spec, sdw-run, sdw-code-review, sdw-ship-pr), leading explicit routing precedence and fail-closed missing-skill errors, immutable test assertions, and zero-dependency Node.js >=22.20 CommonJS. Sibling writers/consumers checked via git grep: skills/sdw-yolo/scripts/sdw_yolo.cjs, skills/sdw-yolo/SKILL.md, skills/sdw-yolo/references/yolo_protocol.md, skills/sdw-yolo/evals/evals.json, skills/sdw-router/scripts/sdw_router.cjs, skills/sdw-router/SKILL.md, skills/sdw-router/references/routing_table.md, skills/sdw-doctor/scripts/sdw_doctor.cjs, scripts/build-site.cjs, docs/index.html, README.md, FEATURES.md, GLOSSARY.md, .sdw/specs/index.specs.md, tests/sdw_site.test.cjs, and tests/sdw_site_interactions.test.cjs (0 references to sdw_yolo.test.cjs outside .sdw/state and the untracked spec). Differential diff count: n/a (no inference, parsing, or mapping code modified). Environment notes: node v26.14.0 (>=22.20.0); memo bootstrap succeeded and memo search \"sdw-yolo\" returned no matching records."
+}

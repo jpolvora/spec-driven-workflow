@@ -1,0 +1,80 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": [
+    "AC1",
+    "AC2",
+    "AC3"
+  ],
+  "filesChanged": [
+    "scripts/build-site.cjs",
+    "docs/index.html",
+    "docs/llms.txt",
+    "skills/sdw-router/scripts/sdw_router.cjs",
+    "skills/sdw-yolo/evals/evals.json",
+    "skills/sdw-yolo/SKILL.md",
+    "skills/sdw-yolo/references/yolo_protocol.md",
+    "skills/sdw-yolo/scripts/sdw_yolo.cjs"
+  ],
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [
+    {
+      "path": "skills/sdw-yolo/SKILL.md",
+      "reason": "Referenced in spec 00218 Exact Files; required by AC1/AC2 so sdw_router.cjs resolves sdw-yolo on REPO_ROOT without hasError, by scripts/build-site.cjs for catalog generation, and by sdw-rules doctor and verify_skills.cjs."
+    },
+    {
+      "path": "skills/sdw-yolo/references/yolo_protocol.md",
+      "reason": "Referenced in spec 00218 Exact Files; required by verify_skills.cjs Tier 2 references/ check and referenced from skills/sdw-yolo/SKILL.md."
+    },
+    {
+      "path": "skills/sdw-yolo/scripts/sdw_yolo.cjs",
+      "reason": "Referenced in spec 00218 Exact Files; required directly by AC3 and tests/sdw_yolo.test.cjs (YOLO_SCRIPT), and by verify_skills.cjs Tier 3 scripts/ check."
+    }
+  ],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "build-site regeneration",
+      "status": "passed",
+      "command": "node scripts/build-site.cjs",
+      "result": "exit 0; generated 17 skill cards across 6 groups; stamped version 0.17.0 in docs/index.html"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0; 17 skills verified with 0 violations"
+    },
+    {
+      "name": "verify_skills verify",
+      "status": "passed",
+      "command": "node scripts/verify_skills.cjs verify",
+      "result": "exit 0; audited 17 skills and 17 eval files with zero external dependencies"
+    },
+    {
+      "name": "sdw_yolo unit tests (AC1-AC3)",
+      "status": "passed",
+      "command": "node --test tests/sdw_yolo.test.cjs",
+      "result": "exit 0; 8 passed, 0 failed"
+    },
+    {
+      "name": "sdw_router unit tests",
+      "status": "passed",
+      "command": "node --test tests/sdw_router.test.cjs",
+      "result": "exit 0; 12 passed, 0 failed"
+    },
+    {
+      "name": "sdw_router differential corpus check",
+      "status": "passed",
+      "command": "node inline differential script vs git show HEAD:skills/sdw-router/scripts/sdw_router.cjs",
+      "result": "exit 0; CORPUS_COUNT=34 DIFF_COUNT=6 (all 6 diffs are intended sdw-yolo routes; 0 regressions on existing routes)"
+    },
+    {
+      "name": "sdw_yolo CLI flag rejection check",
+      "status": "passed",
+      "command": "node inline spawnSync check for --step (missing value) and --force (unknown flag)",
+      "result": "exit 0; both exited 1 with empty stdout and actionable stderr messages"
+    }
+  ],
+  "summary": "Implemented sdw-yolo (SKILL.md, references/yolo_protocol.md, scripts/sdw_yolo.cjs, evals/evals.json), added leading explicit sdw-yolo precedence, knownExplicitSkills entry, and INTENT_RULES natural-language phrases in skills/sdw-router/scripts/sdw_router.cjs, and synced scripts/build-site.cjs, docs/index.html (regenerated via build-site.cjs after prose count updates), and docs/llms.txt to 17 sdw-* skills (18 discoverable). Invariants considered: zero disk writes and zero external deps in sdw_yolo.cjs; leading sdw-yolo match runs before isMonitorSessionPrompt and the alphabetical availableSkills loop while preserving missing/unreadable skill fallback errors naming sdw-yolo; INTENT_RULES uses exact AC2 phrases without affecting non-yolo routes; SKILL.md follows product-skill purity (no root harness doc refs, <=120 lines, banner, version directive, sdw-rules link); skills-data island regenerated via build-site.cjs rather than hand-edited. Sibling consumers checked: scripts/build-site.cjs, skills/sdw-rules/scripts/sdw_rules.cjs, scripts/verify_skills.cjs, scripts/validate_evals.cjs, docs/index.html, docs/llms.txt (left AC7/other-task files untouched: skills/sdw-doctor/scripts/sdw_doctor.cjs, README.md, FEATURES.md, GLOSSARY.md, skills/sdw-router/SKILL.md, skills/sdw-router/references/routing_table.md, tests/sdw_site.test.cjs, tests/sdw_site_interactions.test.cjs; note those two site tests still expect 16 skills until AC7 updates them). Differential check against HEAD sdw_router.cjs: CORPUS_COUNT=34 DIFF_COUNT=6 (all 6 diffs are the intended sdw-yolo routes)."
+}

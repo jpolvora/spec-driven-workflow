@@ -1,0 +1,19 @@
+{
+  "runId": "run-1798023891108-00218-feat-sdw-yolo-add-sdw-yo",
+  "iteration": 2,
+  "modifiedFiles": [
+    "skills/sdw-router/scripts/sdw_router.cjs",
+    "skills/sdw-yolo/scripts/sdw_yolo.cjs",
+    "tests/sdw_yolo.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && unset NODE_TEST_CONTEXT && node -v && node --check skills/sdw-router/scripts/sdw_router.cjs && node --check skills/sdw-yolo/scripts/sdw_yolo.cjs && node --test tests/sdw_yolo.test.cjs tests/sdw_router.test.cjs"
+    ]
+  },
+  "summary": "Fixed CR-001 by switching sdw_router.cjs:1602,1629 to the negative boundary (?![a-z0-9_-]) and updating sdw_yolo.cjs:17 stripInvocationPrefix to handle (?:\\/SKILL\\.md|\\/)?(?:[\\s:;,.!?]+|$) with a Round 2 regression test in tests/sdw_yolo.test.cjs. Post-fix re-audit re-checked neighboring consumers isYoloIntentPrompt, routePrompt (isLeadingYolo, generic explicitPatterns at lines 1678-1679, explicitSdwMatch at line 1722, knownExplicitSkills at lines 1738-1740), isMonitorSessionPrompt (line 1596), summarizePrompt, buildPlan, and main. Shapes considered and fixed in-fence: sentence punctuation (., !, ?, ?!), :, ;, ,, whitespace, EOF, /SKILL.md and trailing / path delimiters across /sdw-*, @sdw-*, @skills/sdw-*, and @.agents/skills/sdw-*, and safe non-matching of sdw-yolo-extra, sdw-yolo/SKILL.md-extra, and sdw-yolo/scripts/sdw_yolo.cjs; noted out-of-fence or pre-existing without modification: sdw_router.cjs:1596,1678-1679,1722,1740 (\\b and prefix gaps), bare skills/ without @, dot-joined filenames like sdw-yolo.md, and rare closing brackets/quotes in stripInvocationPrefix."
+}

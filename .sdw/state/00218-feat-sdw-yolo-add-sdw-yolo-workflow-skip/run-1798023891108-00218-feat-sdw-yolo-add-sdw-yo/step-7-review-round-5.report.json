@@ -1,0 +1,22 @@
+{
+  "passed": false,
+  "blockingCount": 1,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "option-propagation-dropped-test-isolation",
+      "file": "skills/sdw-router/scripts/sdw_router.cjs",
+      "line": 1631,
+      "evidence": "Re-verified: routePrompt calls scanSkills({ root }) and drops options.homeDir/options.ignoreGlobal. scanSkills (lines 88-93) honors both, but routePrompt never forwards them. tests/sdw_yolo.test.cjs passes { homeDir: null, ignoreGlobal: true } to routePrompt in ~25 places (e.g. lines 109, 167, 1136, 1225), including missing-skill tests using missingRoot/missingYoloRoot that assert hasError:true for absent sdw-yolo. The options are silently ignored, so those tests are not hermetic: on a host with a global $HOME/.agents/skills/sdw-yolo the missing-skill assertions would find the global skill and fail. Passing here only because ~/.agents/skills holds no sdw-yolo (36/36 pass in tests/sdw_yolo.test.cjs + tests/sdw_router.test.cjs). The line itself predates the diff, but the new yolo missing-skill contract and tests depend on it.",
+      "suggestedFix": "- const availableSkills = (options && options.skills) || scanSkills({ root });\n+ const availableSkills = (options && options.skills) || scanSkills({\n+   root,\n+   ...(options && 'homeDir' in options ? { homeDir: options.homeDir } : {}),\n+   ...(options && options.ignoreGlobal ? { ignoreGlobal: true } : {})\n+ });",
+      "otherLocations": [
+        "skills/sdw-router/scripts/sdw_router.cjs:1982",
+        "skills/sdw-router/scripts/sdw_router.cjs:2005",
+        "tests/sdw_yolo.test.cjs:167",
+        "tests/sdw_yolo.test.cjs:1136"
+      ],
+      "severity": "warning"
+    }
+  ],
+  "summary": "One blocking warning: routePrompt drops homeDir/ignoreGlobal when scanning skills, so the isolation options in tests/sdw_yolo.test.cjs are no-ops (latent environment-dependent failures for missing-sdw-yolo tests). Siblings probed: CLI route path (lines 1982, 2005) uses root only; runDoctor homeDir (test line 824) unaffected. The prompt's diff was truncated at 120000 bytes, so later files were only spot-checked; no other defects found in the inspected portion. Tests: 36/36 pass locally."
+}

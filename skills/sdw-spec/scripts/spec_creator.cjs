@@ -22,12 +22,103 @@ function getNextPrefix(specsDir) {
     }
   }
 
+  // Spec 00211 AC6: a stale directory read during concurrent allocation must
+  // not reuse a prefix already recorded in the registry.
+  try {
+    const indexPath = path.join(specsDir, 'index.specs.md');
+    if (fs.existsSync(indexPath)) {
+      const indexText = fs.readFileSync(indexPath, 'utf8');
+      for (const line of indexText.split('\n')) {
+        const m = line.match(/^\|\s*(\d{5})\s*\|/);
+        if (m) prefixes.push(parseInt(m[1], 10));
+      }
+    }
+  } catch (e) {}
+
   if (prefixes.length === 0) {
     return '00001';
   }
 
   const highest = Math.max(...prefixes);
   return String(highest + 1).padStart(5, '0');
+}
+
+// Spec 00211 AC4/AC5: reserve a new spec file with exclusive create (`wx`) so
+// concurrent allocators never overwrite each other. A collision advances to
+// the next sequential prefix and rebuilds the slug/content; any other write
+// failure removes the partial reservation before rethrowing.
+function writeNewSpecExclusive(specsDir, startPrefix, makeSpec) {
+  let prefix = startPrefix;
+  for (;;) {
+    const spec = makeSpec(prefix);
+    const targetFile = path.join(specsDir, `${spec.slug}.md`);
+    try {
+      fs.writeFileSync(targetFile, spec.content, { encoding: 'utf8', flag: 'wx' });
+    } catch (err) {
+      if (err && err.code === 'EEXIST') {
+        prefix = String(parseInt(prefix, 10) + 1).padStart(5, '0');
+        continue;
+      }
+      try { fs.unlinkSync(targetFile); } catch (e) {}
+      throw err;
+    }
+    return { ...spec, prefix, filePath: targetFile };
+  }
+}
+
+// Spec 00211 AC1/AC2/AC3: a matching run state proves the tracker item was
+// already delivered or is waiting on an unmerged delivery, so import must
+// refuse before allocating a prefix or writing any file/registry row.
+function stateMatchesItemSlug(state, itemId) {
+  const marker = `-us-${itemId}-`;
+  const slugPart = typeof state.specSlug === 'string' ? state.specSlug : '';
+  const pathSlug = (typeof state.specPath === 'string' && state.specPath)
+    ? path.basename(state.specPath, path.extname(state.specPath))
+    : '';
+  return slugPart.includes(marker) || pathSlug.includes(marker);
+}
+
+function stateHasDeliveryEvidence(state) {
+  if (!state || typeof state !== 'object') return false;
+  if (state.status === 'completed') return true;
+  if (state.deliveryCommit) return true;
+  if (state.pullRequest) return true;
+  if (state.shipStatus === 'review_pending' || state.shipStatus === 'awaiting_merge') return true;
+  const step8 = state.steps && state.steps[8];
+  return Boolean(step8 && step8.status === 'completed');
+}
+
+function findMatchingDeliveryState(root, itemId) {
+  const { stateDir } = resolvePaths(root);
+  if (!fs.existsSync(stateDir)) return null;
+  const files = fs.readdirSync(stateDir).filter((f) => f.endsWith('.state.json')).sort();
+  for (const file of files) {
+    const fullPath = path.join(stateDir, file);
+    let state;
+    try {
+      state = JSON.parse(fs.readFileSync(fullPath, 'utf8'));
+    } catch (e) {
+      continue;
+    }
+    if (!state || typeof state !== 'object') continue;
+    if (!stateMatchesItemSlug(state, itemId)) continue;
+    if (!stateHasDeliveryEvidence(state)) continue;
+    const slug = (typeof state.specSlug === 'string' && state.specSlug)
+      || ((typeof state.specPath === 'string' && state.specPath)
+        ? path.basename(state.specPath, path.extname(state.specPath))
+        : '');
+    const branch = (typeof state.branch === 'string' && state.branch)
+      || (state.pullRequest && typeof state.pullRequest === 'object' && state.pullRequest.head
+        ? String(state.pullRequest.head)
+        : '');
+    let pr = '';
+    if (typeof state.pullRequest === 'string') pr = state.pullRequest;
+    else if (state.pullRequest && typeof state.pullRequest === 'object') {
+      pr = state.pullRequest.url || (state.pullRequest.number ? `#${state.pullRequest.number}` : '');
+    }
+    return { file, fullPath, state, slug, branch, pr };
+  }
+  return null;
 }
 
 function slugify(text) {
@@ -488,7 +579,6 @@ function createNewSpec(inputText, options = {}) {
     fs.mkdirSync(specsDir, { recursive: true });
   }
 
-  const prefix = getNextPrefix(specsDir);
   const text = String(inputText || options.text || '').trim();
   if (!text) {
     throw new Error('Input text or requirements description is required to create a new specification.');
@@ -496,9 +586,6 @@ function createNewSpec(inputText, options = {}) {
 
   // Derive title from options or first line of text
   const firstLine = text.split('\n')[0].replace(/^#+\s*/, '').trim();
-  const title = options.title || firstLine || `Feature ${prefix}`;
-  const rawSlug = options.slug || slugify(title);
-  const slug = `${prefix}-${rawSlug.replace(/^\d{5}-/, '')}`;
 
   // Extract raw list items if present. Markers are stripped later, in one
   // place, by sketchItems (shared with the import surface).
@@ -512,31 +599,32 @@ function createNewSpec(inputText, options = {}) {
     throw new Error(`Unrecognized specification type "${options.type}". Allowed types: ${SPEC_TYPES.join(', ')}.`);
   }
 
-  const specContent = synthesizeCanonicalSpec({
-    id: null,
-    slug,
-    title,
-    source: 'local',
-    type: specType,
-    description: text,
-    acceptanceCriteria: criteria,
-    isTracker: false
-  });
+  const makeSpec = (prefix) => {
+    const title = options.title || firstLine || `Feature ${prefix}`;
+    const rawSlug = options.slug || slugify(title);
+    const slug = `${prefix}-${rawSlug.replace(/^\d{5}-/, '')}`;
+    const content = synthesizeCanonicalSpec({
+      id: null,
+      slug,
+      title,
+      source: 'local',
+      type: specType,
+      description: text,
+      acceptanceCriteria: criteria,
+      isTracker: false
+    });
+    return { slug, title, content };
+  };
 
-  const targetFile = path.join(specsDir, `${slug}.md`);
-  if (fs.existsSync(targetFile) && !options.force) {
-    throw new Error(`Specification file already exists at ${targetFile}. Use --force to overwrite.`);
-  }
-
-  fs.writeFileSync(targetFile, specContent, 'utf8');
+  const allocated = writeNewSpecExclusive(specsDir, getNextPrefix(specsDir), makeSpec);
 
   // Register in index.specs.md (AC12). Spec 00131: a prepared draft carries
   // no authored criteria yet, so it registers FAIL; PASS is earned only
   // after refine authoring passes authoring validation (see spec_sync).
   registerSpec({
-    prefix,
-    slug,
-    title,
+    prefix: allocated.prefix,
+    slug: allocated.slug,
+    title: allocated.title,
     type: specType,
     status: 'pending',
     source: 'local',
@@ -545,12 +633,12 @@ function createNewSpec(inputText, options = {}) {
   }, options);
 
   return {
-    filePath: targetFile,
-    prefix,
-    slug,
-    title,
+    filePath: allocated.filePath,
+    prefix: allocated.prefix,
+    slug: allocated.slug,
+    title: allocated.title,
     type: specType,
-    content: specContent
+    content: allocated.content
   };
 }
 
@@ -1131,9 +1219,6 @@ function dualLayerImportContent(item, { slug, title, providerName, options = {} 
 
 async function importRemoteSpec(options = {}) {
   const { root, specsDir } = resolvePaths(options.root);
-  if (!fs.existsSync(specsDir)) {
-    fs.mkdirSync(specsDir, { recursive: true });
-  }
 
   const itemId = options.id;
   if (!itemId) {
@@ -1184,11 +1269,31 @@ async function importRemoteSpec(options = {}) {
     throw new Error(`SCM Import Failed: Provider returned empty or invalid data for item #${itemId}.`);
   }
 
+  // Spec 00211 AC1/AC2: fail closed when a local run state proves this
+  // tracker item was already delivered or waits on an unmerged delivery.
+  // Refusal happens before prefix allocation or any spec/registry write.
+  const deliveryState = findMatchingDeliveryState(root, String(item.id));
+  if (deliveryState) {
+    const details = [
+      `state file ${deliveryState.fullPath}`,
+      deliveryState.slug ? `spec ${deliveryState.slug}` : null,
+      deliveryState.branch ? `branch ${deliveryState.branch}` : null,
+      deliveryState.pr ? `pull request ${deliveryState.pr}` : null
+    ].filter(Boolean).join(', ');
+    throw new Error(
+      `SCM Import Refused: tracker item #${item.id} matches an existing delivery state (${details}). ` +
+      `Restore or converge the existing delivery from its branch or pull request instead of re-importing. ` +
+      `No specification file, registry row, or prefix was written.`
+    );
+  }
+
   // Check if a spec already exists for this remote work item (AC17).
   // Only frontmatter counts, and only when its source matches this provider:
   // local specs carry sequential string ids (e.g. id: "47" on a 00047-... file)
   // that must not collide with tracker item numbers from the provider.
-  const existingFiles = fs.readdirSync(specsDir).filter(f => f.endsWith('.md') && f !== 'index.specs.md');
+  const existingFiles = fs.existsSync(specsDir)
+    ? fs.readdirSync(specsDir).filter(f => f.endsWith('.md') && f !== 'index.specs.md')
+    : [];
   for (const f of existingFiles) {
     const fullPath = path.join(specsDir, f);
     const content = fs.readFileSync(fullPath, 'utf8');
@@ -1206,10 +1311,8 @@ async function importRemoteSpec(options = {}) {
     }
   }
 
-  const prefix = getNextPrefix(specsDir);
   const title = options.title || item.title || `Work Item ${item.id}`;
   const cleanTitleSlug = slugify(item.title || `us-${item.id}`);
-  const slug = `${prefix}-us-${item.id}-${cleanTitleSlug}`.slice(0, 45).replace(/-+$/, '');
 
   // Spec 00131: no checklist on the source means an empty sketch, never a
   // fabricated default criterion.
@@ -1229,27 +1332,36 @@ async function importRemoteSpec(options = {}) {
   // Spec 00172 AC3: an authored dual-layer body is preserved verbatim behind
   // the import envelope; every other body keeps the existing scaffold path.
   const preservedDualLayer = isPreservableDualLayerBody(item.description);
-  const specContent = preservedDualLayer
-    ? dualLayerImportContent(item, { slug, title, providerName, options })
-    : synthesizeCanonicalSpec({
-      id: String(item.id),
-      slug,
-      title,
-      source: item.source,
-      sourceIssue: /^\d+$/.test(String(item.id)) ? String(item.id) : null,
-      sourceRepo: item.repo || null,
-      sourceOrg: item.org || null,
-      sourceProject: item.project || null,
-      sourceUrl: item.url || null,
-      description: item.description || `Imported remote item #${item.id} from ${item.source}.`,
-      acceptanceCriteria,
-      invariantsTouched,
-      knownConsumers,
-      isTracker: true
-    });
 
-  const targetFile = path.join(specsDir, `${slug}.md`);
-  fs.writeFileSync(targetFile, specContent, 'utf8');
+  if (!fs.existsSync(specsDir)) {
+    fs.mkdirSync(specsDir, { recursive: true });
+  }
+
+  const makeSpec = (prefix) => {
+    const slug = `${prefix}-us-${item.id}-${cleanTitleSlug}`.slice(0, 45).replace(/-+$/, '');
+    const content = preservedDualLayer
+      ? dualLayerImportContent(item, { slug, title, providerName, options })
+      : synthesizeCanonicalSpec({
+        id: String(item.id),
+        slug,
+        title,
+        source: item.source,
+        sourceIssue: /^\d+$/.test(String(item.id)) ? String(item.id) : null,
+        sourceRepo: item.repo || null,
+        sourceOrg: item.org || null,
+        sourceProject: item.project || null,
+        sourceUrl: item.url || null,
+        description: item.description || `Imported remote item #${item.id} from ${item.source}.`,
+        acceptanceCriteria,
+        invariantsTouched,
+        knownConsumers,
+        isTracker: true
+      });
+    return { slug, content };
+  };
+
+  const allocated = writeNewSpecExclusive(specsDir, getNextPrefix(specsDir), makeSpec);
+  const { prefix, slug, content: specContent, filePath: targetFile } = allocated;
 
   // Register in index.specs.md (AC12). Spec 00131: a prepared draft carries
   // no authored criteria yet, so it registers FAIL; PASS is earned only

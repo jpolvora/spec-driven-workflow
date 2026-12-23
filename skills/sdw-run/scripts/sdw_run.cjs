@@ -633,7 +633,7 @@ function stageAndCommitOnly(targetRoot, files, message) {
   if (stageable.length === 0) {
     return { committed: false, commitSha: getBaseCommit(targetRoot), files: [] };
   }
-  git(targetRoot, ['add', '--', ...stageable], { stdio: 'ignore' });
+  git(targetRoot, ['add', '--', ...stageable], { stdio: ['ignore', 'pipe', 'pipe'] });
   let staged = '';
   try {
     staged = execSync('git diff --cached --name-only', { cwd: targetRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
@@ -643,7 +643,7 @@ function stageAndCommitOnly(targetRoot, files, message) {
   if (!staged) {
     return { committed: false, commitSha: getBaseCommit(targetRoot), files: stageable };
   }
-  git(targetRoot, ['commit', '-m', message], { stdio: 'ignore' });
+  git(targetRoot, ['commit', '-m', message], { stdio: ['ignore', 'pipe', 'pipe'] });
   return { committed: true, commitSha: getBaseCommit(targetRoot), files: stageable };
 }
 
@@ -6728,7 +6728,8 @@ function cmdReviewSubmit(options) {
   state.steps[7].output = {
     ...validation.data,
     codeReview: codeReviewState,
-    fixerEnvelope
+    fixerEnvelope,
+    fixerBaseline: implementationRunner.captureDispatchBaseline(targetRoot)
   };
   state.status = 'paused';
   stateManager.saveRunState(targetRoot, state);
@@ -6911,6 +6912,23 @@ function cmdReviewFixFinish(options) {
   let modifiedFiles = Array.isArray(evidence.modifiedFiles) && evidence.modifiedFiles.length > 0
     ? evidence.modifiedFiles
     : getStatusFiles(targetRoot);
+
+  // Pre-existing unowned dirt captured at fixer dispatch is excluded from
+  // scope validation and staging while its content hash is unchanged. Legacy
+  // states without fixerBaseline keep the prior modifiedFiles behavior.
+  const fixerBaseline = priorOutput.fixerBaseline;
+  if (fixerBaseline && typeof fixerBaseline === 'object' && Array.isArray(fixerBaseline.dirty)) {
+    const baselineHashes = fixerBaseline.hashes && typeof fixerBaseline.hashes === 'object' ? fixerBaseline.hashes : {};
+    const baselineDirty = new Set(fixerBaseline.dirty.map(normalizeRel));
+    const inheritedDirt = new Set();
+    for (const [relPath, baselineHash] of Object.entries(baselineHashes)) {
+      const rel = normalizeRel(relPath);
+      if (baselineDirty.has(rel) && baselineHash === implementationRunner.hashFile(targetRoot, rel)) {
+        inheritedDirt.add(rel);
+      }
+    }
+    modifiedFiles = modifiedFiles.filter(f => !inheritedDirt.has(normalizeRel(f)));
+  }
 
   const config = loadProjectConfig(targetRoot, options);
   const scopeValidation = reviewEvaluator.validateFixScope(modifiedFiles, targetFiles, {

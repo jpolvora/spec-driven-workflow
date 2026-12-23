@@ -1,0 +1,22 @@
+{
+  "runId": "run-1798023891108-00218-feat-sdw-yolo-add-sdw-yo",
+  "iteration": 4,
+  "modifiedFiles": [
+    "skills/sdw-router/scripts/sdw_router.cjs",
+    "skills/sdw-yolo/scripts/sdw_yolo.cjs",
+    "tests/sdw_yolo.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001",
+    "CR-002"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "node --check skills/sdw-router/scripts/sdw_router.cjs",
+      "node --check skills/sdw-yolo/scripts/sdw_yolo.cjs",
+      "unset NODE_TEST_CONTEXT && node --test tests/sdw_yolo.test.cjs tests/sdw_router.test.cjs tests/sdw_router_issue_default.test.cjs tests/sdw_spec_bugfix_type_and_router_intent.test.cjs"
+    ]
+  },
+  "summary": "Fixed CR-001 in skills/sdw-router/scripts/sdw_router.cjs by updating isYoloIntentPrompt to match INTENT_RULES['sdw-yolo'].primaryKeywords with identifier boundaries ((?<![a-z0-9_-])...s?(?![a-z0-9_-])) and a negation prefix guard (do not, don't/don’t/dont, not, to not, not to, never, without, no, avoid, can't/can’t/cant, cannot, won't/won’t/wont, shouldn't/shouldn’t/shouldnt plus optional filler words to/ever/really/just/simply/please/the/run/use over a 64-char lookback) checking every match occurrence, and by skipping skillName === 'sdw-yolo' in Step 2 raw keyword scoring so negated or substring hits cannot leak through INTENT_RULES['sdw-yolo'] after isYoloIntentPrompt returns false. Fixed CR-002 in skills/sdw-yolo/scripts/sdw_yolo.cjs by truncating summarizePrompt over Array.from(collapsed) Unicode code points instead of UTF-16 code units. Re-audited neighboring producers/consumers: INTENT_RULES['sdw-yolo'] (only read by isYoloIntentPrompt, Step 2 scoring, ambiguity recommendedOption, and module export; kept intact), routePrompt branches (isLeadingYolo, isYoloIntentPrompt, isMonitorSessionPrompt, explicit invocation loops, explicitSdwMatch, knownExplicitSkills, multiSpecRequest, isProjectCreationPrompt, Step 2 scoring), and summarizePrompt callers (buildPlan and module export; parsePlanArgs/argv slices only touch fixed ASCII prefixes or argv arrays). Same-class shapes considered and covered with regression tests: leading explicit skill preemption (do not skip workflow, rerun yolo, to not skip workflow, not to skip workflow, don't/curly don’t skip workflow), yolo-only pass-through and missing-sdw-yolo checks (do not run yolo mode, overrun yolo buffer, rerun yolo tests, no yolo mode please, without yolo mode, can't/cannot run yolo, avoid yolo mode/run yolo, do not use yolo mode, never run yolo, won't/shouldn't run yolo, run yolo-tests, foo-run yolo), non-yolo workflow prompts (never bypass sdw workflow, do not skip workflow, dont skip sdw workflow, without/no/cannot/can't skip workflow, avoid bypass sdw workflow, skip workflow-check, sdw-skip workflow), positive cases (no, skip workflow; know skip workflow; negated first occurrence with later positive occurrence; negated first keyword with positive second keyword; punctuation/paren boundaries), and surrogate-pair truncation boundaries (136+emoji+20, 137+emoji+5, 139+emoji exact 140 code points, CLI plan --json). Out-of-scope observations noted only: Step 2 still uses lower.includes for non-yolo skills (so prompts containing 'workflow' such as 'do not skip workflow' and 'never bypass sdw workflow' may score sdw-run's secondary keyword 'workflow' at 0.167 confidence instead of passing through), and skills/sdw-router/scripts/sdw_router.cjs:1526 uses title.slice(0, 120) for remote issue titles. memo step skipped because memo is not on PATH (memo:missing); no SKILL.md or docs files changed, so build-site.cjs was not run."
+}

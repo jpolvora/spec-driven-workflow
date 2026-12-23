@@ -321,6 +321,15 @@
 - **Structured Events (`--ndjson`):** Emits `run_started`, `step_changed`, `task_completed`, `run_paused`, `run_failed`, `run_finished`, `batch_advanced`, and `batch_finished` without writing any files.
 - **Event-Only Low Overhead:** Skips `git` and process subprocess polling during `--until` and `--ndjson` modes, and preserves prior snapshot entries across transient mid-write parse errors.
 
+### 21. ⚡ `sdw-yolo` — Opt-In Workflow-Skip Fast Path
+
+*Explicit, confirmation-gated bypass of the full `sdw-spec -> sdw-run -> sdw-ship-pr` pipeline for small, ad-hoc requests.*
+
+- **Deterministic Read-Only Plan CLI (`sdw_yolo.cjs plan`):** Strips any leading `/sdw-yolo`, `@sdw-yolo`, or `sdw-yolo` prefix, renders a one-line request summary, bulleted `--step` items, optional `--recommend` items, the canonical skipped-workflow list (`sdw-spec`, `sdw-run`, `sdw-code-review`, `sdw-ship-pr`), a responsibility notice, and an explicit confirmation question in Markdown or `--json` (`confirmed: false`, `writesPerformed: false`), with zero disk writes and exit `1` on empty/prefix-only prompts or invalid flags.
+- **Pre-Confirmation Gate:** Forbids file edits, commits, pushes, or workflow dispatches until the developer gives an explicit affirmative; decline, silence, questions, or ambiguous replies execute nothing.
+- **Leading-Invocation Routing Precedence:** `sdw-router` routes leading explicit `sdw-yolo` invocations and workflow-skip/yolo intent phrases to `sdw-yolo` before iterating other skill names, keeping prompts that mention `sdw-spec`, `sdw-run`, or `sdw-ship-pr` attached to `sdw-yolo`.
+- **Non-Destructive Safety Floor:** Even after confirmation, unowned working-tree edits remain protected, secrets must never be exposed or committed, and host/OS access controls are never bypassed.
+
 ---
 
 ## 🗺️ Product Roadmap & Upcoming Horizons

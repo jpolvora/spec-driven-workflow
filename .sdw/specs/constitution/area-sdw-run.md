@@ -682,4 +682,6 @@ review, and pull-request shipping.
 | 00194 | sdw-run dag_planner: task write-sets omit files the implementation actually needs |
 | 00196 | fix(sdw-run): enforce spec-declared test obligations and exact-files list parsing |
 | 00202 | fix(sdw-run): dag_planner extracts prose/code fragments and drops declared Exact files from task write sets |
+| 00213 | fix(sdw-run): surface git commit stderr in task finish checkpoint failures |
+| 00214 | fix(sdw-run): ignore pre-existing unowned dirt in review fix-finish fence |
 <!-- /sdw-constitution:managed -->
