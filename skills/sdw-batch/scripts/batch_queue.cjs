@@ -9,6 +9,14 @@ const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
 
+let emitMonitorErrorEvent = () => false;
+try {
+  const _errorEmitter = require('../../sdw-monitor/scripts/error_event_emitter.cjs');
+  if (_errorEmitter && typeof _errorEmitter.emitErrorEvent === 'function') {
+    emitMonitorErrorEvent = _errorEmitter.emitErrorEvent;
+  }
+} catch {}
+
 // Spec 00113 (issue 153): the harness surface whose change between items must
 // be signalled to the next delegation. Fixed paths only (spec out of scope:
 // no consumer-side surfaces beyond these three).
@@ -641,10 +649,22 @@ function applyRetroFollowUp({ config, manifest, item, options, deps } = {}) {
         const entry = appendFollowUpQueueEntry(manifest, item, candidate, created, config);
         followUp.queued.push({ candidateId, spec: entry.spec, slug: entry.slug });
       } catch (err) {
+        const msg = err && err.message ? err.message : String(err);
         followUp.failures.push({
           candidateId,
-          error: err && err.message ? err.message : String(err)
+          error: msg
         });
+        emitMonitorErrorEvent({
+          skill: 'sdw-batch',
+          eventType: 'warning',
+          severity: 'warning',
+          category: 'warning',
+          batchId: manifest && manifest.batchId ? manifest.batchId : null,
+          specSlug: item ? (item.slug || item.spec || null) : null,
+          runId: item && item.runId ? item.runId : null,
+          message: msg,
+          context: { source: 'applyRetroFollowUp', candidateId }
+        }, { root: config && config.root, stateDir: config && config.stateDir });
       }
       // Checkpoint by candidate id and persist the entry together with the
       // manifest: a resumed batch must neither re-create a queued spec nor
@@ -657,9 +677,21 @@ function applyRetroFollowUp({ config, manifest, item, options, deps } = {}) {
     }
     return record(followUp);
   } catch (err) {
+    const msg = err && err.message ? err.message : String(err);
+    emitMonitorErrorEvent({
+      skill: 'sdw-batch',
+      eventType: 'skill_anomaly',
+      severity: 'error',
+      category: 'skill_anomaly',
+      batchId: manifest && manifest.batchId ? manifest.batchId : null,
+      specSlug: item ? (item.slug || item.spec || null) : null,
+      runId: item && item.runId ? item.runId : null,
+      message: msg,
+      context: { source: 'applyRetroFollowUp' }
+    }, { root: config && config.root, stateDir: config && config.stateDir });
     return record({
       ...followUpRecord('failed'),
-      failures: [{ candidateId: null, error: err && err.message ? err.message : String(err) }]
+      failures: [{ candidateId: null, error: msg }]
     });
   }
 }
@@ -1298,6 +1330,18 @@ function stampManifestEndedAt(manifest) {
 function finishFailure(manifest, config, item, exitCode, message, options, continueOnError) {
   item.status = 'failed';
   item.error = message || `sdw-run exited with code ${exitCode}`;
+  emitMonitorErrorEvent({
+    skill: 'sdw-batch',
+    eventType: 'step_failure',
+    severity: 'error',
+    category: 'step_failure',
+    batchId: manifest && manifest.batchId ? manifest.batchId : null,
+    specSlug: item ? (item.slug || item.spec || null) : null,
+    runId: item && item.runId ? item.runId : null,
+    exitCode: exitCode !== undefined ? exitCode : null,
+    message: item.error,
+    context: { source: 'finishFailure', continueOnError: Boolean(continueOnError) }
+  }, { root: config && config.root, stateDir: config && config.stateDir });
   stampItemEndedAt(item);
   saveManifest(config, manifest);
   if (!continueOnError) {

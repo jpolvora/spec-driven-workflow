@@ -4,7 +4,8 @@
 
 ## Read-Only Guarantee
 
-- Never writes, creates, renames, deletes, or locks any file under `--root`, `{stateDir}`, `{sandboxDir}`, or `.git`.
+- By default (without `--capture-errors`), never writes, creates, renames, deletes, or locks any file under `--root`, `{stateDir}`, `{sandboxDir}`, or `.git`.
+- Even with `--capture-errors`, never mutates run or batch state files; writes are limited to the capture sentinel and append-only `.ndjson` log.
 - Polling cache (`mtimeMs` + `size` keyed by absolute file path) lives strictly in memory and is discarded on exit.
 - Legacy state records missing optional fields (`parallelDag`, `batchId`, `mode`, `dagTasks`, `errors`) normalize safely with defaults.
 - Corrupt or partially written state files record a warning entry without aborting other runs or crashing `--watch`; parsing is retried when `mtimeMs` or `size` changes.
@@ -24,6 +25,8 @@
 | `--root <path>` | cwd | Target project root directory. |
 | `--state-dir <path>` | `{root}/.sdw/state` | Override run/batch state directory. |
 | `--sandbox-dir <path>` | `{root}/.sdw/sandbox` | Override sandbox directory. |
+| `--capture-errors` | off | Opt-in error-event capture for `--watch` or `--until` (rejected with `--once`, exit `1`). |
+| `--capture-out <path>` | `{stateDir}/monitor-events/{runId\|session}-{timestamp}.ndjson` | Destination append-only `.ndjson` log for `--capture-errors` (unwritable path exits `1` at startup). |
 
 ## Snapshot Schema (`--json`)
 
@@ -71,8 +74,18 @@ Each event emits as a JSON object with `timestamp` (UTC ISO-8601), `event`, `typ
 | `batch_advanced` | Batch `currentIndex` advances between polls |
 | `batch_finished` | Batch `status` transitions to a terminal status (`completed`, `completed_with_errors`, `failed`, `halted`) |
 
+## Error-Event Capture (`--capture-errors`)
+
+- **Opt-in only:** omitting `--capture-errors` writes zero sentinel or `.ndjson` files.
+- **Target precedence:** emitting skills resolve the destination `.ndjson` path as `SDW_MONITOR_EVENTS_FILE` > `{stateDir}/monitor-capture.active.json`.
+- **Sentinel format & PID liveness:** `{stateDir}/monitor-capture.active.json` stores `{ pid, eventsFile, startedAt }`. Emitters ignore the sentinel when JSON is invalid or `process.kill(pid, 0)` indicates a dead PID. On clean exit, `sdw_monitor.cjs` removes the sentinel only when `pid === process.pid`.
+- **Fail-open emission:** `skills/sdw-monitor/scripts/error_event_emitter.cjs` never throws on disk, permission, or serialization errors and writes zero files when inactive.
+- **Redaction:** payloads are scrubbed via `redactHistorySecrets` from `skills/sdw-memory/scripts/sdw_memory.cjs` (fail-open `require` with a minimal regex fallback for bearer tokens, API keys, passwords, env secrets, and private keys).
+- **Schema:** each append-only `.ndjson` line contains `eventId`, `timestamp`, `skill`, `eventType`, `runId`, `batchId`, `specSlug`, `branch`, `step`, `taskId`, `severity`, `category`, `message`, `commandOrTool`, `exitCode`, `files`, and `context`.
+- **Deduplication:** exact replays by `eventId` or identical error fingerprint are collapsed while distinct attempts and post-success failures are preserved. Corrupt state files emit `state_unreadable` without crashing the monitor loop.
+
 ## Exit Codes
 
 - `0`: snapshot succeeded (`--once`), watcher stopped cleanly, or `--until` observed the requested event.
-- `1`: invalid CLI arguments (e.g., non-positive/non-numeric `--interval`, unknown `--until` event, invalid `--timeout-ms`).
+- `1`: invalid CLI arguments (e.g., non-positive/non-numeric `--interval`, unknown `--until` event, invalid `--timeout-ms`, `--once --capture-errors`, or unwritable `--capture-out`).
 - `124`: `--until` timed out before observing the requested event.

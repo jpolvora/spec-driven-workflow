@@ -176,6 +176,15 @@ test('AC3: --ndjson emits structured lifecycle transition events across state ch
   const runFile = path.join(root, '.sdw', 'state', 'run-evt.state.json');
   const batchFile = path.join(root, '.sdw', 'state', 'batch-evt.json');
 
+  const warmupFile = path.join(root, '.sdw', 'state', 'run-warmup.state.json');
+  writeJson(warmupFile, {
+    runId: 'run-warmup',
+    status: 'running',
+    step: 1,
+    updatedAt: '2026-12-23T06:00:00.000Z',
+    tasks: [],
+  });
+
   const child = spawn(
     process.execPath,
     [MONITOR_SCRIPT, '--watch', '--ndjson', '--interval', '0.05', '--root', root],
@@ -192,7 +201,7 @@ test('AC3: --ndjson emits structured lifecycle transition events across state ch
   });
 
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-  const waitForEvents = async (wanted, timeoutMs = 2000) => {
+  const waitForEvents = async (wanted, timeoutMs = 5000) => {
     const deadline = Date.now() + timeoutMs;
     while (Date.now() < deadline) {
       const seen = new Set(parseNdjson(stdout).map((e) => e.event || e.type));
@@ -202,7 +211,25 @@ test('AC3: --ndjson emits structured lifecycle transition events across state ch
   };
 
   try {
-    await sleep(120);
+    // Wait until the child has completed its initial baseline poll by toggling
+    // run-warmup until step_changed is observed on stdout.
+    let warmupStep = 1;
+    const warmupDeadline = Date.now() + 8000;
+    while (Date.now() < warmupDeadline) {
+      const seenWarmup = parseNdjson(stdout).some(
+        (e) => (e.event || e.type) === 'step_changed' && e.runId === 'run-warmup'
+      );
+      if (seenWarmup) break;
+      warmupStep += 1;
+      writeJson(warmupFile, {
+        runId: 'run-warmup',
+        status: 'running',
+        step: warmupStep,
+        updatedAt: `2026-12-23T06:00:${String(warmupStep % 60).padStart(2, '0')}.000Z`,
+        tasks: [],
+      });
+      await sleep(60);
+    }
 
     // 1. run_started + batch started
     writeJson(runFile, {
@@ -324,7 +351,7 @@ test('AC4: --until <event> emits the requested event and exits 0 when observed',
 
   const child = spawn(
     process.execPath,
-    [MONITOR_SCRIPT, '--until', 'run_finished', '--interval', '0.05', '--timeout-ms', '3000', '--root', root],
+    [MONITOR_SCRIPT, '--until', 'run_finished', '--interval', '0.05', '--timeout-ms', '8000', '--root', root],
     { encoding: 'utf8' }
   );
 
@@ -341,7 +368,7 @@ test('AC4: --until <event> emits the requested event and exits 0 when observed',
     child.once('exit', (code, signal) => resolve({ code, signal }));
   });
 
-  setTimeout(() => {
+  const writeTimer = setTimeout(() => {
     writeJson(runFile, {
       runId: 'run-until',
       status: 'completed',
@@ -349,9 +376,10 @@ test('AC4: --until <event> emits the requested event and exits 0 when observed',
       updatedAt: '2026-12-23T06:05:00.000Z',
       tasks: [],
     });
-  }, 150);
+  }, 800);
 
   const { code, signal } = await exitPromise;
+  clearTimeout(writeTimer);
   assert.equal(signal, null, `expected clean exit, got signal ${signal}`);
   assert.equal(code, 0, `expected exit 0, got ${code}: ${stderr}`);
 

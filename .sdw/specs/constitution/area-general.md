@@ -685,4 +685,5 @@ dispatch, and model configuration.
 | 00201 | Add opencode-cheaper and opencode-max builtin LLM profiles (custom profiles resolve since 00200) |
 | 00147 | feat: check, analyze and adapt project for Node 22, 24 and 26 compatibility (22+) |
 | 00207 | enhance(docs): sticky constitution left menu and floating go-to-top button |
+| 00205 | feat(sdw-monitor): add opt-in --capture-errors mode, fail-open emitter, and skill error hooks |
 <!-- /sdw-constitution:managed -->

@@ -4,6 +4,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
+const emitter = require('./error_event_emitter.cjs');
 
 const DEFAULT_INTERVAL_SECONDS = 10;
 const MAX_TIMER_MS = 2147483647;
@@ -113,6 +114,7 @@ function normalizeBatch(raw, fileName) {
   const items = rawItems
     .filter((item) => item && typeof item === 'object')
     .map((item) => ({
+      slug: item.slug || null,
       spec: item.spec || item.specPath || null,
       status: String(item.status || 'unknown').toLowerCase(),
       runId: item.runId || null,
@@ -537,6 +539,8 @@ function parseArgs(argv) {
     root: process.cwd(),
     stateDir: null,
     sandboxDir: null,
+    captureErrors: false,
+    captureOut: null,
     help: false,
   };
 
@@ -550,6 +554,11 @@ function parseArgs(argv) {
       opts.json = true;
     } else if (arg === '--ndjson') {
       opts.ndjson = true;
+    } else if (arg === '--capture-errors') {
+      opts.captureErrors = true;
+    } else if (arg === '--capture-out') {
+      opts.captureOut = argv[++i];
+      if (!opts.captureOut) return { error: 'Missing value for --capture-out.' };
     } else if (arg === '--help' || arg === '-h') {
       opts.help = true;
     } else if (arg === '--interval') {
@@ -590,7 +599,230 @@ function parseArgs(argv) {
     }
   }
 
+  if (opts.captureErrors && opts.mode === 'once') {
+    return {
+      error: '--capture-errors cannot be used with --once. Use --watch or --until <event>.',
+    };
+  }
+
   return opts;
+}
+
+function defaultCapturePath(stateDir, snapshot) {
+  const runs = snapshot && Array.isArray(snapshot.runs) ? snapshot.runs : [];
+  const label = runs.length === 1 && runs[0].runId ? runs[0].runId : 'session';
+  const safeLabel = String(label).replace(/[^A-Za-z0-9._-]/g, '-');
+  const ts = new Date().toISOString().replace(/[:.]/g, '-');
+  return path.join(stateDir, emitter.DEFAULT_EVENTS_SUBDIR, `${safeLabel}-${ts}.ndjson`);
+}
+
+function ensureCaptureFileWritable(filePath) {
+  const resolved = path.resolve(filePath);
+  const dir = path.dirname(resolved);
+  fs.mkdirSync(dir, { recursive: true });
+  const fd = fs.openSync(resolved, 'a');
+  fs.closeSync(fd);
+  return resolved;
+}
+
+function createCaptureSession(captureOut) {
+  const seenEventIds = new Set();
+  const seenFingerprints = new Set();
+  const seenDiffKeys = new Set();
+  let lastOffset = 0;
+
+  const syncFromFile = () => {
+    try {
+      if (!fs.existsSync(captureOut)) return;
+      const stat = fs.statSync(captureOut);
+      if (stat.size < lastOffset) {
+        lastOffset = 0;
+      }
+      if (stat.size <= lastOffset) return;
+      const length = stat.size - lastOffset;
+      const fd = fs.openSync(captureOut, 'r');
+      let chunk = '';
+      try {
+        const buf = Buffer.alloc(length);
+        const bytesRead = fs.readSync(fd, buf, 0, length, lastOffset);
+        chunk = buf.toString('utf8', 0, bytesRead);
+      } finally {
+        fs.closeSync(fd);
+      }
+      const lastNewline = chunk.lastIndexOf('\n');
+      if (lastNewline === -1) return;
+      const complete = chunk.slice(0, lastNewline);
+      lastOffset += Buffer.byteLength(chunk.slice(0, lastNewline + 1), 'utf8');
+      for (const line of complete.split(/\r?\n/)) {
+        if (!line.trim()) continue;
+        let existing;
+        try {
+          existing = JSON.parse(line);
+        } catch {
+          continue;
+        }
+        if (!existing || typeof existing !== 'object') continue;
+        if (typeof existing.eventId === 'string' && existing.eventId.trim()) {
+          seenEventIds.add(existing.eventId.trim());
+        }
+        seenFingerprints.add(emitter.computeEventFingerprint(existing));
+        if (existing.context && typeof existing.context.diffKey === 'string' && existing.context.diffKey) {
+          seenDiffKeys.add(existing.context.diffKey);
+        }
+        if (existing.skill === 'sdw-batch' && existing.batchId && existing.category === 'step_failure') {
+          seenDiffKeys.add(`batch_content|${existing.batchId}|${existing.specSlug || existing.runId || ''}|${emitter.redactSecrets(existing.message || '')}`);
+        }
+      }
+    } catch {
+      // Fail-open on unreadable events file or corrupt lines.
+    }
+  };
+
+  syncFromFile();
+
+  const append = (rawEvent, diffKey = null, extraKeys = []) => {
+    try {
+      syncFromFile();
+      const explicitEventId = rawEvent && typeof rawEvent === 'object'
+        && typeof rawEvent.eventId === 'string' && rawEvent.eventId.trim()
+        ? rawEvent.eventId.trim()
+        : null;
+      const eventWithDiffKey = (diffKey && rawEvent && typeof rawEvent === 'object')
+        ? {
+          ...rawEvent,
+          context: {
+            ...(rawEvent.context && typeof rawEvent.context === 'object' && !Array.isArray(rawEvent.context)
+              ? rawEvent.context
+              : {}),
+            diffKey,
+          },
+        }
+        : rawEvent;
+      const record = emitter.buildEventRecord(eventWithDiffKey);
+      const recordFp = emitter.computeEventFingerprint(record);
+      const effectiveDiffKey = (record.context && typeof record.context.diffKey === 'string' && record.context.diffKey)
+        ? record.context.diffKey
+        : null;
+      const effectiveExtraKeys = extraKeys.map((k) => (k ? emitter.redactSecrets(k) : null)).filter(Boolean);
+
+      if (explicitEventId) {
+        if (seenEventIds.has(explicitEventId)) return false;
+      } else {
+        if (record.eventId && seenEventIds.has(record.eventId)) return false;
+        if (seenFingerprints.has(recordFp)) return false;
+      }
+      if (effectiveDiffKey && seenDiffKeys.has(effectiveDiffKey)) return false;
+      for (const k of effectiveExtraKeys) {
+        if (seenDiffKeys.has(k)) return false;
+      }
+
+      if (record.eventId) seenEventIds.add(record.eventId);
+      seenFingerprints.add(recordFp);
+      if (effectiveDiffKey) seenDiffKeys.add(effectiveDiffKey);
+      for (const k of effectiveExtraKeys) {
+        seenDiffKeys.add(k);
+      }
+
+      fs.appendFileSync(captureOut, `${JSON.stringify(record)}\n`, 'utf8');
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  const diffSnapshotErrors = (prev, next) => {
+    const ts = (next && next.timestamp) || new Date().toISOString();
+
+    for (const warning of (next && next.warnings) || []) {
+      const file = warning && warning.file ? String(warning.file) : '';
+      const message = warning && warning.message ? String(warning.message) : '';
+      if (/Failed to parse\b/i.test(message) && (/\.state\.json/i.test(file) || /^batch-.*\.json$/i.test(file))) {
+        const fp = `state_unreadable|${file}|${emitter.redactSecrets(message)}`;
+        append({
+          timestamp: ts,
+          skill: 'sdw-monitor',
+          eventType: 'state_unreadable',
+          severity: 'error',
+          category: 'state_unreadable',
+          message,
+          files: file ? [file] : [],
+          context: { evidenceRef: file || null },
+        }, fp);
+      }
+    }
+
+    const prevRuns = new Map(((prev && prev.runs) || []).map((r) => [r.runId, r]));
+    for (const run of (next && next.runs) || []) {
+      const oldRun = prevRuns.get(run.runId);
+      const oldErrors = new Set(
+        ((oldRun && oldRun.errors) || []).map((e) => JSON.stringify(e)),
+      );
+      for (const err of run.errors || []) {
+        const serialized = JSON.stringify(err);
+        if (oldErrors.has(serialized)) continue;
+        const isObj = err && typeof err === 'object';
+        const message = isObj ? String(err.message || err.error || serialized) : String(err);
+        const category = (isObj && err.category) || (isObj && err.warning ? 'warning' : 'step_failure');
+        const severity = (isObj && err.severity) || (category === 'warning' ? 'warning' : 'error');
+        const step = isObj && err.step !== undefined ? err.step : run.step;
+        const taskId = isObj && err.taskId !== undefined ? err.taskId : null;
+        const fp = `run_error|${run.runId}|${step}|${taskId || ''}|${emitter.redactSecrets(serialized)}`;
+        append({
+          timestamp: (isObj && err.timestamp) || ts,
+          skill: (isObj && err.skill) || 'sdw-run',
+          eventType: category,
+          runId: run.runId,
+          batchId: run.batchId || null,
+          specSlug: run.specSlug || null,
+          branch: run.branch || null,
+          step: step !== undefined ? step : null,
+          taskId,
+          severity,
+          category,
+          message,
+          files: run.file ? [run.file] : [],
+          context: { evidenceRef: run.file || null },
+        }, fp);
+      }
+    }
+
+    const prevBatches = new Map(((prev && prev.batches) || []).map((b) => [b.batchId, b]));
+    for (const batch of (next && next.batches) || []) {
+      const oldBatch = prevBatches.get(batch.batchId);
+      const oldItems = new Map(((oldBatch && oldBatch.items) || []).map((it, idx) => [it.slug || it.spec || it.runId || `idx:${idx}`, it]));
+      const items = batch.items || [];
+      for (let idx = 0; idx < items.length; idx++) {
+        const item = items[idx];
+        if (!item || !item.error) continue;
+        const key = item.slug || item.spec || item.runId || `idx:${idx}`;
+        const oldItem = oldItems.get(key);
+        const errText = typeof item.error === 'string' ? item.error : JSON.stringify(item.error);
+        const oldErrText = oldItem && oldItem.error
+          ? (typeof oldItem.error === 'string' ? oldItem.error : JSON.stringify(oldItem.error))
+          : null;
+        if (errText === oldErrText) continue;
+        const specSlug = item.slug || item.spec || null;
+        const redactedErr = emitter.redactSecrets(errText);
+        const fp = `batch_error|${batch.batchId}|${key}|${redactedErr}`;
+        const contentKey = `batch_content|${batch.batchId}|${specSlug || item.runId || ''}|${redactedErr}`;
+        append({
+          timestamp: ts,
+          skill: 'sdw-batch',
+          eventType: 'step_failure',
+          runId: item.runId || null,
+          batchId: batch.batchId,
+          specSlug,
+          severity: 'error',
+          category: 'step_failure',
+          message: errText,
+          files: batch.file ? [batch.file] : [],
+          context: { evidenceRef: batch.file || null },
+        }, fp, [contentKey]);
+      }
+    }
+  };
+
+  return { append, diffSnapshotErrors, seenEventIds };
 }
 
 function preserveTransientMissing(prev, next) {
@@ -635,7 +867,7 @@ function main() {
   }
   if (opts.help) {
     process.stdout.write(
-      'Usage: sdw_monitor.cjs [--once | --watch | --until <event>] [--interval <s>] [--timeout-ms <ms>] [--json | --ndjson] [--root <path>] [--state-dir <path>] [--sandbox-dir <path>]\n'
+      'Usage: sdw_monitor.cjs [--once | --watch | --until <event>] [--interval <s>] [--timeout-ms <ms>] [--json | --ndjson] [--capture-errors [--capture-out <path>]] [--root <path>] [--state-dir <path>] [--sandbox-dir <path>]\n'
     );
     process.exit(0);
   }
@@ -671,12 +903,50 @@ function main() {
   let stopped = false;
   let timer = null;
   let timeoutTimer = null;
+  let captureSession = null;
+  let sentinelCreated = false;
+  const resolvedStateDir = prev.stateDir;
+
+  if (opts.captureErrors) {
+    const targetPath = opts.captureOut
+      ? path.resolve(opts.captureOut)
+      : defaultCapturePath(resolvedStateDir, prev);
+    let initPhase = 'capture-out';
+    let initTarget = targetPath;
+    try {
+      const writablePath = ensureCaptureFileWritable(targetPath);
+      initPhase = 'sentinel';
+      initTarget = emitter.getSentinelPath(resolvedStateDir);
+      emitter.writeSentinel(resolvedStateDir, writablePath, { pid: process.pid });
+      sentinelCreated = true;
+      initPhase = 'capture-out';
+      initTarget = writablePath;
+      captureSession = createCaptureSession(writablePath);
+      captureSession.diffSnapshotErrors({ runs: [], batches: [], warnings: [] }, prev);
+    } catch (err) {
+      if (sentinelCreated) emitter.removeSentinel(resolvedStateDir, process.pid);
+      const label = initPhase === 'sentinel' ? 'sentinel' : '--capture-out';
+      process.stderr.write(`Error: Unable to initialize ${label} "${initTarget}": ${err.message}\n`);
+      process.exit(1);
+    }
+  }
 
   const cleanup = () => {
     stopped = true;
     if (timer) clearInterval(timer);
     if (timeoutTimer) clearTimeout(timeoutTimer);
+    if (sentinelCreated) {
+      emitter.removeSentinel(resolvedStateDir, process.pid);
+      sentinelCreated = false;
+    }
   };
+
+  process.on('exit', () => {
+    if (sentinelCreated) {
+      emitter.removeSentinel(resolvedStateDir, process.pid);
+      sentinelCreated = false;
+    }
+  });
 
   process.on('SIGINT', () => {
     cleanup();
@@ -708,6 +978,9 @@ function main() {
     if (stopped) return;
     const rawNext = collectSnapshot(opts.root, collectOpts);
     const next = preserveTransientMissing(prev, rawNext);
+    if (captureSession) {
+      captureSession.diffSnapshotErrors(prev, next);
+    }
     const events = diffSnapshots(prev, next);
 
     if (opts.mode === 'until') {
@@ -741,7 +1014,10 @@ module.exports = {
   LIFECYCLE_EVENTS,
   clampTimerMs,
   collectSnapshot,
+  createCaptureSession,
+  defaultCapturePath,
   diffSnapshots,
+  ensureCaptureFileWritable,
   formatTable,
   parseArgs,
   preserveTransientMissing,

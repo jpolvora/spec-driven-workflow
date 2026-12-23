@@ -12,6 +12,14 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 const sdwMemory = require('../../sdw-memory/scripts/sdw_memory.cjs');
 
+let emitMonitorErrorEvent = () => false;
+try {
+  const _errorEmitter = require('../../sdw-monitor/scripts/error_event_emitter.cjs');
+  if (_errorEmitter && typeof _errorEmitter.emitErrorEvent === 'function') {
+    emitMonitorErrorEvent = _errorEmitter.emitErrorEvent;
+  }
+} catch {}
+
 const SEVERITY_SCORE = { critical: 100, high: 75, medium: 50, low: 25 };
 const RULE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const CORE_MODULES = new Set(['fs', 'path', 'os', 'child_process', 'util']);
@@ -547,13 +555,33 @@ Usage:
   }
   if (options.subcommand === 'run') {
     const r = cmdRun(options);
-    if (r.error) console.error(`[sdw-fixer] Error: ${r.error}`);
+    if (r.error) {
+      emitMonitorErrorEvent({
+        skill: 'sdw-fixer',
+        eventType: 'skill_anomaly',
+        severity: 'error',
+        category: 'skill_anomaly',
+        exitCode: r.exit,
+        message: String(r.error),
+        context: { source: 'cmdRun' }
+      }, { root: options.root || process.cwd() });
+      console.error(`[sdw-fixer] Error: ${r.error}`);
+    }
     process.exit(r.exit);
   }
   if (options.subcommand === 'doctor') {
     const r = cmdDoctor(options);
     process.exit(r.exit);
   }
+  emitMonitorErrorEvent({
+    skill: 'sdw-fixer',
+    eventType: 'skill_anomaly',
+    severity: 'error',
+    category: 'skill_anomaly',
+    exitCode: 1,
+    message: `Unknown subcommand "${options.subcommand}".`,
+    context: { source: 'cli_main' }
+  }, { root: options.root || process.cwd() });
   console.error(`[sdw-fixer] Unknown subcommand "${options.subcommand}". Use run or doctor.`);
   process.exit(1);
 }
