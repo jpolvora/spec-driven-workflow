@@ -20,8 +20,9 @@ function stripInvocationPrefix(prompt) {
 function summarizePrompt(rawPrompt) {
   const collapsed = stripInvocationPrefix(rawPrompt).replace(/\s+/g, ' ').trim();
   if (!collapsed) return '';
-  if (collapsed.length <= MAX_SUMMARY_LENGTH) return collapsed;
-  return `${collapsed.slice(0, MAX_SUMMARY_LENGTH - 3).trimEnd()}...`;
+  const chars = Array.from(collapsed);
+  if (chars.length <= MAX_SUMMARY_LENGTH) return collapsed;
+  return `${chars.slice(0, MAX_SUMMARY_LENGTH - 3).join('').trimEnd()}...`;
 }
 
 function buildPlan({ prompt, steps = [], recommendations = [] }) {

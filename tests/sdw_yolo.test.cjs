@@ -1172,3 +1172,135 @@ test('CR-001 round 3 regression: trailing punctuation requires whitespace or end
   assert.equal(dotOnly.stdout, '', 'expected empty stdout for prefix-only "/sdw-yolo."');
   assert.match(dotOnly.stderr, /prompt/i, `expected prompt error for "/sdw-yolo.", got: ${dotOnly.stderr}`);
 });
+
+test('CR-001 round 4 regression: isYoloIntentPrompt enforces word boundaries, negation guards, and prevents Step 2 scoring leakage', (t) => {
+  const missingYoloRoot = makeTempDir(t, 'sdw-yolo-cr001-r4-missing-');
+  writeSkill(missingYoloRoot, 'sdw-spec', 'Fixture spec skill.');
+  writeSkill(missingYoloRoot, 'sdw-run', 'Fixture run skill.');
+
+  // Negated or substring yolo keywords must not preempt explicit sdw-* skills.
+  const explicitPrecedenceCases = [
+    ['Check sdw-spec, do not skip workflow', 'sdw-spec'],
+    ['Use sdw-run to rerun yolo tests', 'sdw-run'],
+    ['Ask sdw-spec to not skip workflow', 'sdw-spec'],
+    ['Ask sdw-spec not to skip workflow', 'sdw-spec'],
+    ["don't skip workflow, use sdw-spec", 'sdw-spec'],
+    ['don\u2019t skip workflow, use sdw-spec', 'sdw-spec']
+  ];
+
+  for (const [prompt, expectedSkill] of explicitPrecedenceCases) {
+    const res = sdwRouter.routePrompt(prompt, { root: REPO_ROOT, homeDir: null, ignoreGlobal: true });
+    assert.equal(res.matched, true, `expected match for "${prompt}"`);
+    assert.ok(!res.hasError, `expected no error for "${prompt}", got: ${res.error}`);
+    assert.equal(res.targetSkill, expectedSkill, `expected ${expectedSkill} for "${prompt}", got ${res.targetSkill}`);
+    assert.equal(res.reason, 'explicit_invocation', `expected explicit_invocation for "${prompt}"`);
+    assert.equal(res.confidence, 1, `expected confidence 1 for "${prompt}"`);
+  }
+
+  // Negated or boundary-rejected yolo-only prompts must pass through cleanly
+  // without leaking through Step 2 keyword scoring.
+  const passThroughPrompts = [
+    'do not run yolo mode',
+    'overrun yolo buffer',
+    'rerun yolo tests',
+    'no yolo mode please',
+    'without yolo mode',
+    "can't run yolo",
+    'cannot run yolo',
+    'avoid yolo mode',
+    'avoid run yolo',
+    'do not use yolo mode',
+    'never run yolo',
+    "won't run yolo",
+    "shouldn't run yolo",
+    'run yolo-tests',
+    'foo-run yolo'
+  ];
+
+  for (const prompt of passThroughPrompts) {
+    const res = sdwRouter.routePrompt(prompt, { root: REPO_ROOT, homeDir: null, ignoreGlobal: true });
+    assert.equal(res.matched, false, `expected pass-through for "${prompt}", got targetSkill=${res.targetSkill}`);
+    assert.equal(res.passThrough, true, `expected passThrough=true for "${prompt}"`);
+
+    const missingRes = sdwRouter.routePrompt(prompt, { root: missingYoloRoot, homeDir: null, ignoreGlobal: true });
+    assert.equal(missingRes.matched, false, `expected pass-through without sdw-yolo for "${prompt}", got targetSkill=${missingRes.targetSkill}`);
+    assert.equal(missingRes.passThrough, true, `expected passThrough=true without sdw-yolo for "${prompt}"`);
+  }
+
+  // Negated or boundary-rejected workflow prompts must not route to sdw-yolo
+  // (Step 2 may still score sdw-run's secondary keyword "workflow").
+  const nonYoloWorkflowPrompts = [
+    'never bypass sdw workflow',
+    'do not skip workflow',
+    'dont skip sdw workflow',
+    'without skip workflow',
+    'no skip workflow',
+    'cannot skip workflow',
+    "can't skip workflow",
+    'avoid bypass sdw workflow',
+    'skip workflow-check',
+    'sdw-skip workflow'
+  ];
+
+  for (const prompt of nonYoloWorkflowPrompts) {
+    const res = sdwRouter.routePrompt(prompt, { root: REPO_ROOT, homeDir: null, ignoreGlobal: true });
+    assert.notEqual(res.targetSkill, 'sdw-yolo', `expected "${prompt}" not to route to sdw-yolo`);
+
+    const missingRes = sdwRouter.routePrompt(prompt, { root: missingYoloRoot, homeDir: null, ignoreGlobal: true });
+    assert.notEqual(missingRes.targetSkill, 'sdw-yolo', `expected "${prompt}" not to error on missing sdw-yolo`);
+  }
+
+  // Positive prompts (including non-negated "no," / "know", later positive
+  // occurrences, and punctuation boundaries) still route to sdw-yolo.
+  const positivePrompts = [
+    'skip workflow',
+    'skip sdw workflow',
+    'yolo mode',
+    'run yolo',
+    'bypass sdw workflow',
+    'no, skip workflow',
+    'I know skip workflow is faster',
+    'do not skip workflow, actually skip workflow',
+    'do not skip workflow, just use yolo mode',
+    'please skip sdw workflow.',
+    '(run yolo)'
+  ];
+
+  for (const prompt of positivePrompts) {
+    const res = sdwRouter.routePrompt(prompt, { root: REPO_ROOT, homeDir: null, ignoreGlobal: true });
+    assert.equal(res.matched, true, `expected match for "${prompt}"`);
+    assert.ok(!res.hasError, `expected no error for "${prompt}", got: ${res.error}`);
+    assert.equal(res.targetSkill, 'sdw-yolo', `expected sdw-yolo for "${prompt}", got ${res.targetSkill}`);
+    assert.equal(res.reason, 'intent_match', `expected intent_match for "${prompt}"`);
+    assert.equal(res.confidence, 0.9, `expected confidence 0.9 for "${prompt}"`);
+    assert.equal(res.isAmbiguous, false, `expected unambiguous route for "${prompt}"`);
+  }
+});
+
+test('CR-002 round 4 regression: summarizePrompt truncates by Unicode code points without splitting UTF-16 surrogate pairs', (t) => {
+  const { summarizePrompt } = require('../skills/sdw-yolo/scripts/sdw_yolo.cjs');
+  const unpairedSurrogate = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+
+  const emojiAtBoundary = `${'a'.repeat(136)}\u{1F600}${'b'.repeat(20)}`;
+  const truncated = summarizePrompt(emojiAtBoundary);
+  assert.equal(truncated, `${'a'.repeat(136)}\u{1F600}...`);
+  assert.equal(Array.from(truncated).length, 140);
+  assert.doesNotMatch(truncated, unpairedSurrogate);
+
+  const emojiAfterBoundary = `${'a'.repeat(137)}\u{1F600}${'b'.repeat(5)}`;
+  const truncatedAfter = summarizePrompt(emojiAfterBoundary);
+  assert.equal(truncatedAfter, `${'a'.repeat(137)}...`);
+  assert.equal(Array.from(truncatedAfter).length, 140);
+  assert.doesNotMatch(truncatedAfter, unpairedSurrogate);
+
+  const exactCodePointLimit = `${'a'.repeat(139)}\u{1F600}`;
+  assert.equal(Array.from(exactCodePointLimit).length, 140);
+  assert.equal(exactCodePointLimit.length, 141);
+  assert.equal(summarizePrompt(exactCodePointLimit), exactCodePointLimit);
+
+  const workDir = makeTempDir(t, 'sdw-yolo-cr002-r4-');
+  const cliRes = runYolo(['plan', `/sdw-yolo ${emojiAtBoundary}`, '--json'], workDir);
+  const payload = parseJsonStdout(cliRes, 'CR-002 r4 surrogate pair CLI');
+  assert.equal(payload.requestSummary, `${'a'.repeat(136)}\u{1F600}...`);
+  assert.doesNotMatch(payload.requestSummary, unpairedSurrogate);
+});

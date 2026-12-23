@@ -1603,7 +1603,16 @@ function isYoloIntentPrompt(lower) {
     return false;
   }
   const keywords = (INTENT_RULES['sdw-yolo'] && INTENT_RULES['sdw-yolo'].primaryKeywords) || [];
-  return keywords.some((kw) => lower.includes(kw));
+  const negationPrefix = /\b(?:do\s+not|don['’]?t|not|never|without|no|avoid|can['’]?t|cannot|won['’]?t|shouldn['’]?t)\s+(?:(?:to|ever|really|just|simply|please|the|run|use)\s+)*$/i;
+  return keywords.some((kw) => {
+    const pat = new RegExp(`(?<![a-z0-9_-])${kw.replace(/\s+/g, '\\s+')}s?(?![a-z0-9_-])`, 'gi');
+    let match;
+    while ((match = pat.exec(lower)) !== null) {
+      const prefix = lower.slice(Math.max(0, match.index - 64), match.index);
+      if (!negationPrefix.test(prefix)) return true;
+    }
+    return false;
+  });
 }
 
 /**
@@ -1793,6 +1802,9 @@ function routePrompt(prompt, options) {
   // 2. Keyword & Intent Scoring (AC3, AC4, AC5)
   const scores = {};
   for (const [skillName, rules] of Object.entries(INTENT_RULES)) {
+    // sdw-yolo intent matching is decided exclusively by isYoloIntentPrompt
+    // above so negated or substring hits cannot leak through raw scoring.
+    if (skillName === 'sdw-yolo') continue;
     let score = 0;
     for (const pk of rules.primaryKeywords) {
       if (lower.includes(pk)) score += 3;
