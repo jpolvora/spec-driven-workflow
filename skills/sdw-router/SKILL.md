@@ -31,6 +31,7 @@ Always-autoloaded entrypoint and traffic controller routing agent tasks across a
 | Monitor active runs/batches, watch run, `sdw-monitor`, live polling, `--until` | `sdw-monitor` | Read-only monitoring of active `sdw-run` and `sdw-batch` sessions |
 | Spec implementation, orchestration, DAG tasks, scoring, review, PR | `sdw-run` | End-to-end implementation and delivery pipeline for one specification |
 | Explicit turbo wording (`--turbo`, turbo run, short path) | `sdw-run` | Same pipeline on the explicit turbo short path (Steps 3, 5, 7 skipped); urgency wording alone never selects turbo |
+| Skip workflow, skip SDW workflow, yolo mode, run yolo, bypass SDW workflow | `sdw-yolo` | Opt-in workflow-skip fast path that shows a plan, discloses skipped SDW steps, and waits for explicit confirmation |
 | Multiple specifications, spec queue, batch, sequential delivery | `sdw-batch` | Loops a specification list through single `sdw-run` runs |
 | Behavioral rules, simplicity, YAGNI, anti-overengineering, trap log | `sdw-rules` | Shared engineering principles, simplicity, and traps |
 | Product constitution, current-state document, project rollup, constitution check, experimental reverse-specs | `sdw-project` | Optional auto-maintained current-state rollup: update, bootstrap, drift check, and experimental bundle-only reverse-specs generation |

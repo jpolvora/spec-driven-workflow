@@ -1,0 +1,19 @@
+{
+  "runId": "run-1798023891108-00218-feat-sdw-yolo-add-sdw-yo",
+  "iteration": 3,
+  "modifiedFiles": [
+    "skills/sdw-router/scripts/sdw_router.cjs",
+    "skills/sdw-yolo/scripts/sdw_yolo.cjs",
+    "tests/sdw_yolo.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && unset NODE_TEST_CONTEXT && node -v && node --check skills/sdw-yolo/scripts/sdw_yolo.cjs && node --check skills/sdw-router/scripts/sdw_router.cjs && node --test tests/sdw_yolo.test.cjs tests/sdw_router.test.cjs"
+    ]
+  },
+  "summary": "Fixed blocking CR-001 by aligning stripInvocationPrefix (skills/sdw-yolo/scripts/sdw_yolo.cjs:17) and isLeadingYolo (skills/sdw-router/scripts/sdw_router.cjs:1629) on (?:\\/SKILL\\.md|\\/)?(?:[:;,.!?]*(?:\\s+|$)), leaving non-blocking CR-002 untouched, and added a Round 3 regression test in tests/sdw_yolo.test.cjs covering all negative and positive shapes. Post-fix re-audit re-checked neighboring producers/consumers: summarizePrompt, buildPlan, and main in sdw_yolo.cjs, plus isYoloIntentPrompt (:1602), generic explicitPatterns loop (:1677-1678), explicitSdwMatch (:1722), and knownExplicitSkills (:1739) in sdw_router.cjs. Shapes considered and verified in-fence: sdw-yolo.cjs, sdw-yolo.md, @skills/sdw-yolo/SKILL.md.bak, sdw-yolo!important, @skills/sdw-yolo/SKILL.md-extra, @skills/sdw-yolo/scripts/sdw_yolo.cjs, @.agents/skills/sdw-yolo/scripts/sdw_yolo.cjs, sdw-yolo?foo, sdw-yolo:bar, sdw-yolo,baz, sdw-yolo;qux, sdw-yolo_extra, sdw-yolo123, /sdw-yolo//, /sdw-yolo/SKILL.md/, /sdw-yolo/SKILL.md.bak, /sdw-yolo., /sdw-yolo: fix, and @skills/sdw-yolo/SKILL.md fix; shapes noted without modification (out-of-fence or pre-existing): isYoloIntentPrompt (:1602) kept unchanged to avoid altering non-blocking CR-002 behavior or flipping sdw-spec.cjs skip workflow to sdw-yolo, generic \\b matching at sdw_router.cjs:1677-1678,1722,1739 (where standalone sdw-yolo.cjs/sdw-yolo.md/sdw-yolo!important without a competing earlier skill still matches sdw-yolo), and interleaved punctuation/whitespace like sdw-yolo: , fix."
+}

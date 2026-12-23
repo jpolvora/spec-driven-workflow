@@ -1,0 +1,14 @@
+{
+  "runId": "run-1798023891108-00218-feat-sdw-yolo-add-sdw-yo",
+  "iteration": 5,
+  "modifiedFiles": ["skills/sdw-router/scripts/sdw_router.cjs", "tests/sdw_yolo.test.cjs"],
+  "findingsFixed": ["CR-001"],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "node --check skills/sdw-router/scripts/sdw_router.cjs",
+      "unset NODE_TEST_CONTEXT && node --test tests/sdw_yolo.test.cjs tests/sdw_router.test.cjs (Node v22.23.5, 37 pass, 0 fail)"
+    ]
+  },
+  "summary": "CR-001: routePrompt now forwards options.homeDir (when present, including null) and options.ignoreGlobal into scanSkills, so a global HOME/.agents/skills/sdw-yolo no longer leaks. Added regression test using temp root and temp HOME fixture: control (global found), ignoreGlobal:true and homeDir:null both yield the missing-skill error. Other scanSkills callers (lines ~1898, ~1982) already pass options or a custom root. CR-002 untouched per instruction. memo skipped (not invoked in this fixer pass); requested model unavailable, session model used."
+}

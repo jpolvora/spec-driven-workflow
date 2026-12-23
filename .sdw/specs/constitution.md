@@ -17,7 +17,7 @@ The product is currently delivered by 172 implemented specification(s) across 16
 |---|---|---|---|
 | sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed | 47 | [area-sdw-run.md](constitution/area-sdw-run.md) |
 | sdw-spec | `sdw-spec` owns the specification lifecycle: authoring, validation, registry | 11 | [area-sdw-spec.md](constitution/area-sdw-spec.md) |
-| agent-entrypoints | `agent-entrypoints` is the always-loaded front door of SDW: `sdw-router` routes each | 3 | [area-agent-entrypoints.md](constitution/area-agent-entrypoints.md) |
+| agent-entrypoints | `agent-entrypoints` is the always-loaded front door of SDW: `sdw-router` routes each | 4 | [area-agent-entrypoints.md](constitution/area-agent-entrypoints.md) |
 | packaging | `packaging` keeps SDW distributable as plain Markdown and Node.js files, installable | 2 | [area-packaging.md](constitution/area-packaging.md) |
 | sdw-security-checks | `sdw-security-checks` is a deterministic, standard-library-only pre-commit scanner for | 1 | [area-sdw-security-checks.md](constitution/area-sdw-security-checks.md) |
 | scm | `scm` is the explicit source-control surface: one configured provider drives GitHub or | 7 | [area-scm.md](constitution/area-scm.md) |
@@ -207,7 +207,8 @@ The product is currently delivered by 172 implemented specification(s) across 16
 | 169 | 00204 | 00204-sdw-monitor-readonly-core-and-router | feat(sdw-monitor): add read-only monitoring skill core and sdw-router integration | agent-entrypoints |
 | 170 | 00205 | 00205-sdw-monitor-error-event-capture-hooks | feat(sdw-monitor): add opt-in --capture-errors mode, fail-open emitter, and skill error hooks | general |
 | 171 | 00206 | 00206-us-331-feat-sdw-monitor-add-read-only-r | feat(sdw-retro,sdw-config): ingest explicit --events and retro.events monitor logs (closes #331) | sdw-retro |
-| 172 | 00213 | 00213-sdw-run-task-finish-error-surface | fix(sdw-run): surface git commit stderr in task finish checkpoint failures | sdw-run |
+| 172 | 00218 | 00218-feat-sdw-yolo-add-sdw-yolo-workflow-skip | feat(sdw-yolo): add sdw-yolo workflow-skip skill and sdw-router integration | agent-entrypoints |
+| 173 | 00213 | 00213-sdw-run-task-finish-error-surface | fix(sdw-run): surface git commit stderr in task finish checkpoint failures | sdw-run |
 
 ## Delivered features
 
@@ -384,5 +385,6 @@ The product is currently delivered by 172 implemented specification(s) across 16
 | 00204-sdw-monitor-readonly-core-and-router | 00204 | feat(sdw-monitor): add read-only monitoring skill core and sdw-router integration |
 | 00205-sdw-monitor-error-event-capture-hooks | 00205 | feat(sdw-monitor): add opt-in --capture-errors mode, fail-open emitter, and skill error hooks |
 | 00206-us-331-feat-sdw-monitor-add-read-only-r | 00206 | feat(sdw-retro,sdw-config): ingest explicit --events and retro.events monitor logs (closes #331) |
+| 00218-feat-sdw-yolo-add-sdw-yolo-workflow-skip | 00218 | feat(sdw-yolo): add sdw-yolo workflow-skip skill and sdw-router integration |
 | 00213-sdw-run-task-finish-error-surface | 00213 | fix(sdw-run): surface git commit stderr in task finish checkpoint failures |
 <!-- /sdw-constitution:managed -->

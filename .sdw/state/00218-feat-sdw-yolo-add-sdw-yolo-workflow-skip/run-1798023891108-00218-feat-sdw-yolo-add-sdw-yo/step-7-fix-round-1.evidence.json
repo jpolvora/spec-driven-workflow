@@ -1,0 +1,23 @@
+{
+  "runId": "run-1798023891108-00218-feat-sdw-yolo-add-sdw-yo",
+  "iteration": 1,
+  "modifiedFiles": [
+    "skills/sdw-router/scripts/sdw_router.cjs",
+    "skills/sdw-yolo/scripts/sdw_yolo.cjs",
+    "tests/sdw_yolo.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001",
+    "CR-002"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "unset NODE_TEST_CONTEXT && export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && node --check skills/sdw-router/scripts/sdw_router.cjs",
+      "unset NODE_TEST_CONTEXT && export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && node --check skills/sdw-yolo/scripts/sdw_yolo.cjs",
+      "unset NODE_TEST_CONTEXT && export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && node --test tests/sdw_yolo.test.cjs tests/sdw_router.test.cjs",
+      "unset NODE_TEST_CONTEXT && export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && node --test tests/sdw_router_issue_default.test.cjs tests/sdw_spec_bugfix_type_and_router_intent.test.cjs"
+    ]
+  },
+  "summary": "Fixed CR-001 and CR-002 surgically (leaving info findings CR-003 and CR-004 untouched per caller scope): aligned leading sdw-yolo prefix parsing in skills/sdw-router/scripts/sdw_router.cjs and stripInvocationPrefix in skills/sdw-yolo/scripts/sdw_yolo.cjs to accept @skills/, @.agents/skills/, and trailing [:;,] delimiters while rejecting prefix-only prompts, and added isYoloIntentPrompt(lower) reading INTENT_RULES['sdw-yolo'].primaryKeywords above both routing loops while preserving reason 'intent_match' (confidence 0.9) and missing-skill hasError responses; added regression tests for both findings in tests/sdw_yolo.test.cjs. Post-fix re-audit re-checked summarizePrompt/buildPlan consumers in sdw_yolo.cjs, explicit-invocation/missing-skill/isMonitorSessionPrompt/INTENT_RULES scoring paths in sdw_router.cjs, and neighboring router suites (tests/sdw_router.test.cjs, tests/sdw_router_issue_default.test.cjs, tests/sdw_spec_bugfix_type_and_router_intent.test.cjs; 89/89 passing under Node v22.23.5). Same-class sweep shapes considered: /sdw-yolo:, @sdw-yolo,, sdw-yolo;, @skills/sdw-yolo, @.agents/skills/sdw-yolo, tab whitespace, prefix-only inputs (/sdw-yolo:, @sdw-yolo,, sdw-yolo;, @skills/sdw-yolo, @.agents/skills/sdw-yolo:), leading non-yolo explicit invocations (/sdw-spec, @sdw-run, @skills/sdw-spec, @.agents/skills/sdw-run, sdw-spec:), and sdw-yolo-extra (kept unstripped by stripInvocationPrefix and rejected by isYoloIntentPrompt's negative lookahead, though routePrompt('sdw-yolo-extra skip workflow') still hits the pre-existing \\b explicit-invocation loop in sdw_router.cjs; noted only, not fixed). Out-of-scope info findings CR-003 (hasSkillMd vs readable at sdw_router.cjs:1621,1682,1845) and CR-004 (sdw_yolo.cjs plan --help) left untouched. Memory check: memo was on PATH and memo search \"sdw-yolo\" returned no matching records."
+}

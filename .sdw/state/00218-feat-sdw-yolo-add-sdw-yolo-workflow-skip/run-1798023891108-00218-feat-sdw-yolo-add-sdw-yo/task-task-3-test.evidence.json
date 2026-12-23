@@ -1,0 +1,61 @@
+{
+  "taskId": "task-3-test",
+  "status": "success",
+  "acIds": [
+    "AC6",
+    "AC7"
+  ],
+  "filesChanged": [
+    "tests/sdw_yolo.test.cjs",
+    "tests/sdw_site.test.cjs",
+    "tests/sdw_site_interactions.test.cjs"
+  ],
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "tests/sdw_yolo.test.cjs (full suite, TDD red)",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT && node --test tests/sdw_yolo.test.cjs",
+      "result": "exit 1; 17 passed, 1 failed (AC7: sdw_doctor.cjs EXPECTED_SKILLS must include sdw-yolo: false !== true)"
+    },
+    {
+      "name": "tests/sdw_yolo.test.cjs (AC6 subset)",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT && node --test --test-name-pattern=\"AC6:\" tests/sdw_yolo.test.cjs",
+      "result": "exit 0; 2 passed, 0 failed"
+    },
+    {
+      "name": "tests/sdw_site.test.cjs",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; node --test tests/sdw_site.test.cjs",
+      "result": "exit 0; 79 passed, 0 failed"
+    },
+    {
+      "name": "tests/sdw_site_interactions.test.cjs",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; node --test tests/sdw_site_interactions.test.cjs",
+      "result": "exit 0; 29 passed, 0 failed, 1 skipped (AC14 manual post-deploy)"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0; 17 skills verified with 0 violations"
+    },
+    {
+      "name": "verify_skills.cjs verify",
+      "status": "passed",
+      "command": "node scripts/verify_skills.cjs verify",
+      "result": "exit 0; Audited 17 skill(s) under skills/; 17 eval files across 17 skills; PASS"
+    },
+    {
+      "name": "sdw-doctor check",
+      "status": "failed",
+      "command": "node skills/sdw-doctor/scripts/sdw_doctor.cjs check",
+      "result": "exit 1; Skills: 17/16 present; 163 error(s), 6 warning(s) (sdw-yolo missing from EXPECTED_SKILLS plus pre-existing legacy spec validation errors)"
+    }
+  ],
+  "summary": "Added AC6 and AC7 tests to tests/sdw_yolo.test.cjs and updated Orchestration group and 16->17 skill-count assertions in tests/sdw_site.test.cjs and tests/sdw_site_interactions.test.cjs without modifying production code. All site tests and AC6 pass; tests/sdw_yolo.test.cjs fails on the intended TDD red check because skills/sdw-doctor/scripts/sdw_doctor.cjs EXPECTED_SKILLS still has 16 entries without sdw-yolo."
+}

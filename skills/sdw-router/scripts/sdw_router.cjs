@@ -183,6 +183,11 @@ const INTENT_RULES = {
     secondaryKeywords: ['workflow', 'implement', 'implementation', 'execute', 'execution', 'resumption', 'resume', 'status', 'dag', 'conformance', 'delivery commit', 'automated review', 'pull request', 'push', '--turbo', 'turbo mode', 'turbo run', 'short path'],
     recommendedOption: 'Orchestrate end-to-end implementation and delivery using sdw-run'
   },
+  'sdw-yolo': {
+    primaryKeywords: ['skip workflow', 'skip sdw workflow', 'yolo mode', 'run yolo', 'bypass sdw workflow'],
+    secondaryKeywords: [],
+    recommendedOption: 'Skip the full SDW workflow after plan confirmation using sdw-yolo'
+  },
   'sdw-batch': {
     primaryKeywords: ['multiple specs', 'multiple specifications', 'spec queue', 'specification queue', 'all specs', 'implement all specs', 'queue specs', 'run specs in sequence'],
     secondaryKeywords: ['batch', 'multi-spec', 'resume batch', 'batch status', 'sequential delivery', 'specs in sequence'],
@@ -1592,6 +1597,24 @@ function isMonitorSessionPrompt(lower) {
   return /\b(?:monitor|watch|observe)\b[^.]{0,60}\b(?:sdw-run|sdw-batch)\b/i.test(lower);
 }
 
+function isYoloIntentPrompt(lower) {
+  // Respect a leading explicit invocation of any non-yolo sdw-* skill.
+  if (/^\s*(?:[/@]|@(?:skills\/|\.agents\/skills\/))?sdw-(?!yolo(?![a-z0-9_-]))[a-z0-9_-]+(?![a-z0-9_-])/i.test(lower)) {
+    return false;
+  }
+  const keywords = (INTENT_RULES['sdw-yolo'] && INTENT_RULES['sdw-yolo'].primaryKeywords) || [];
+  const negationPrefix = /\b(?:do\s+not|don['’]?t|not|never|without|no|avoid|can['’]?t|cannot|won['’]?t|shouldn['’]?t)\s+(?:(?:to|ever|really|just|simply|please|the|run|use)\s+)*$/i;
+  return keywords.some((kw) => {
+    const pat = new RegExp(`(?<![a-z0-9_-])${kw.replace(/\s+/g, '\\s+')}s?(?![a-z0-9_-])`, 'gi');
+    let match;
+    while ((match = pat.exec(lower)) !== null) {
+      const prefix = lower.slice(Math.max(0, match.index - 64), match.index);
+      if (!negationPrefix.test(prefix)) return true;
+    }
+    return false;
+  });
+}
+
 /**
  * Evaluates a user prompt and determines target skill, confidence, and ambiguity status.
  */
@@ -1605,9 +1628,45 @@ function routePrompt(prompt, options) {
   }
 
   const root = path.resolve((options && options.root) || findProjectRoot());
-  const availableSkills = (options && options.skills) || scanSkills({ root });
+  const availableSkills = (options && options.skills) || scanSkills({
+    root,
+    ...(options && 'homeDir' in options ? { homeDir: options.homeDir } : {}),
+    ...(options && options.ignoreGlobal ? { ignoreGlobal: options.ignoreGlobal } : {})
+  });
   const normalized = prompt.trim();
   const lower = normalized.toLowerCase();
+
+  // Leading explicit sdw-yolo invocation (Spec 00218 AC1) and natural-language
+  // workflow-skip/yolo intents (AC2) take precedence over other SDW skill names
+  // or keywords in the same prompt, unless another sdw-* skill leads explicitly.
+  const isLeadingYolo = /^(?:[/@]|@(?:skills\/|\.agents\/skills\/))?sdw-yolo(?:\/SKILL\.md|\/)?(?:[:;,.!?]*(?:\s+|$))/i.test(lower);
+  if (isLeadingYolo || isYoloIntentPrompt(lower)) {
+    const confidence = isLeadingYolo ? 1.0 : 0.9;
+    const reason = isLeadingYolo ? 'explicit_invocation' : 'intent_match';
+    const yoloSkill = availableSkills.find(s => s.name === 'sdw-yolo');
+    const isReadable = yoloSkill && fs.existsSync(yoloSkill.path) && yoloSkill.hasSkillMd;
+    if (!isReadable) {
+      const locationHint = yoloSkill
+        ? `at "${yoloSkill.path}"`
+        : 'at "skills/sdw-yolo", ".agents/skills/sdw-yolo", or "$HOME/.agents/skills/sdw-yolo"';
+      return {
+        matched: true,
+        targetSkill: 'sdw-yolo',
+        confidence,
+        reason,
+        hasError: true,
+        error: `Routed skill "sdw-yolo" directory is missing or unreadable on disk ${locationHint}. Please ensure the skill is installed under skills/, .agents/skills/, or $HOME/.agents/skills/.`
+      };
+    }
+    return {
+      matched: true,
+      targetSkill: 'sdw-yolo',
+      confidence,
+      reason,
+      skill: yoloSkill,
+      isAmbiguous: false
+    };
+  }
 
   // Monitoring intents referencing sdw-run/sdw-batch must not be hijacked as
   // explicit invocations of the skill being observed (AC8).
@@ -1689,7 +1748,7 @@ function routePrompt(prompt, options) {
     }
   }
 
-  const knownExplicitSkills = ['sdw-config', 'sdw-doctor', 'sdw-monitor', 'sdw-spec', 'sdw-run', 'sdw-router', 'sdw-rules', 'sdw-security-checks', 'sdw-ship-pr', 'sdw-code-review', 'sdw-fixer'];
+  const knownExplicitSkills = ['sdw-config', 'sdw-doctor', 'sdw-monitor', 'sdw-spec', 'sdw-run', 'sdw-router', 'sdw-rules', 'sdw-security-checks', 'sdw-ship-pr', 'sdw-code-review', 'sdw-fixer', 'sdw-yolo'];
   for (const s of knownExplicitSkills) {
     if (new RegExp(`(?:^|\\s)[/@]?${s}\\b`, 'i').test(lower)) {
       // It was explicitly requested but might be missing on disk
@@ -1747,6 +1806,9 @@ function routePrompt(prompt, options) {
   // 2. Keyword & Intent Scoring (AC3, AC4, AC5)
   const scores = {};
   for (const [skillName, rules] of Object.entries(INTENT_RULES)) {
+    // sdw-yolo intent matching is decided exclusively by isYoloIntentPrompt
+    // above so negated or substring hits cannot leak through raw scoring.
+    if (skillName === 'sdw-yolo') continue;
     let score = 0;
     for (const pk of rules.primaryKeywords) {
       if (lower.includes(pk)) score += 3;

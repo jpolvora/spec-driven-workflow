@@ -1,0 +1,56 @@
+{
+  "taskId": "task-3-impl",
+  "status": "success",
+  "acIds": [
+    "AC6",
+    "AC7"
+  ],
+  "filesChanged": [
+    "skills/sdw-doctor/scripts/sdw_doctor.cjs",
+    "README.md",
+    "FEATURES.md",
+    "GLOSSARY.md"
+  ],
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "TDD red baseline: tests/sdw_yolo.test.cjs",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT && node --test tests/sdw_yolo.test.cjs",
+      "result": "exit 1; 18 tests, 17 pass, 1 fail (EXPECTED_SKILLS lacked sdw-yolo)"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0; 17 skills verified with 0 violations"
+    },
+    {
+      "name": "verify_skills.cjs verify",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; node scripts/verify_skills.cjs verify",
+      "result": "exit 0; Audited 17 skill(s) under skills/, 17 eval files across 17 skills, PASS"
+    },
+    {
+      "name": "sdw-doctor check",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT; node skills/sdw-doctor/scripts/sdw_doctor.cjs check",
+      "result": "exit 1; Skills: 17/17 present; 0 skill-* or workspace-* findings; 163 pre-existing spec-* errors and 6 spec-* warnings outside task scope"
+    },
+    {
+      "name": "sdw-doctor runDoctor non-spec audit",
+      "status": "passed",
+      "command": "node -e \"const r = require('./skills/sdw-doctor/scripts/sdw_doctor.cjs').runDoctor({ root: process.cwd(), homeDir: null }); console.log({ ok: r.ok, present: r.presentSkills.length, expected: r.expectedSkills.length, nonSpec: r.findings.filter(f => !f.code.startsWith('spec-')), specErrors: r.findings.filter(f => f.code.startsWith('spec-') && f.level === 'error').length, specWarnings: r.findings.filter(f => f.code.startsWith('spec-') && f.level === 'warning').length });\"",
+      "result": "exit 0; present: 17, expected: 17, nonSpec: [] (163 pre-existing specErrors, 6 specWarnings)"
+    },
+    {
+      "name": "Focused suite (sdw_yolo, sdw_doctor, sdw_site, sdw_site_interactions, sdw_router)",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; node --test tests/sdw_yolo.test.cjs tests/sdw_doctor.test.cjs tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs tests/sdw_router.test.cjs",
+      "result": "exit 0; 152 tests, 151 pass, 0 fail, 1 skipped (AC14 manual post-deploy)"
+    }
+  ],
+  "summary": "Added 'sdw-yolo' to EXPECTED_SKILLS in skills/sdw-doctor/scripts/sdw_doctor.cjs and synced README.md (17 sdw-* / 18 discoverable counts, tree, table, npx skills commands), FEATURES.md (section 21), and GLOSSARY.md (Workflow skip entry); AC6 contract in skills/sdw-yolo/ and site artifacts (scripts/build-site.cjs, docs/index.html, docs/llms.txt) were already satisfied by prior tasks. Invariants considered: 17 sdw-* / 18 discoverable consistency, canonical skippedSteps order (sdw-spec, sdw-run, sdw-code-review, sdw-ship-pr), zero-write/pre-confirmation gate in sdw-yolo, zero external deps, and zero unowned edits (note: sdw-doctor check still exits 1 only on 163 pre-existing spec-* errors and 6 spec-* warnings with nonSpec: []); sibling writers/consumers checked: skills/sdw-doctor/scripts/sdw_doctor.cjs (EXPECTED_SKILLS, listSdwSkills), tests/sdw_doctor.test.cjs, tests/sdw_llm_config.test.cjs, scripts/build-site.cjs, docs/index.html, docs/llms.txt, scripts/verify_skills.cjs, skills/sdw-rules/scripts/sdw_rules.cjs, and skills/sdw-router/scripts/sdw_router.cjs. Differential diff count: n/a (no general inference, mapping, parsing, or classification logic changed)."
+}
