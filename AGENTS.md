@@ -149,7 +149,7 @@ Admins may push directly to `develop` for quick chores without a branch ([`.gith
 
 Run the same reviewer recipe as [`.github/workflows/agentic-code-review.yml`](.github/workflows/agentic-code-review.yml) locally, without publishing PR threads.
 
-**Prerequisites:** Node.js 22 (pinned in `.nvmrc`; run `nvm use`) and `npm install` (pinned `@opencode/cli@2.5.1`, the OpenCode 2 `opencode2` binary); `OPENCODE_API_KEY` in the OS environment (authenticates through the `opencode-go` provider); `bash` and `curl` on `PATH`.
+**Prerequisites:** Node.js 22 (pinned in `.nvmrc`; run `nvm use`) and `npm install` (latest `@opencode/cli`, the OpenCode 2 `opencode2` binary); `OPENCODE_API_KEY` in the OS environment (authenticates through the `opencode-go` provider); `bash` and `curl` on `PATH`.
 
 **Command:**
 
@@ -158,7 +158,7 @@ npm run review:dry
 # Alias: npm run review
 ```
 
-**What it does:** downloads `agentic-code-reviewers/release/run.sh` to a temporary file; forces the pinned OpenCode 2 `opencode2` binary (`@opencode/cli@2.5.1`) from `node_modules` via `AGENTIC_CODE_REVIEWERS_OPENCODE_V2_BIN`; reviews the current branch against `refs/heads/master` with the `opencode-v2` engine, the `Custom` stack, and [`.github/agentic-code-reviewers-prompt.md`](.github/agentic-code-reviewers-prompt.md); runs with `--dry-run` and `--score-min 5`; creates no review threads; exits `0` even when findings exist (findings are printed as `::error` / `::warning`). Defaults mirror the CI PR review configuration (`SDW_CODE_REVIEW_ENGINE`, `SDW_CODE_REVIEW_MODEL`, `SDW_CODE_REVIEW_VARIANT` repository variables).
+**What it does:** downloads `agentic-code-reviewers/release/run.sh` to a temporary file; resolves the latest OpenCode 2 `opencode2` binary (`@opencode/cli`) from `node_modules` via `AGENTIC_CODE_REVIEWERS_OPENCODE_V2_BIN`, matching CI version resolution; reviews the current branch against the open PR's base branch when one exists, otherwise `refs/heads/master`, with the `opencode-v2` engine, the `Custom` stack, and [`.github/agentic-code-reviewers-prompt.md`](.github/agentic-code-reviewers-prompt.md); runs with `--dry-run` and `--score-min 5`; creates no review threads; exits `0` even when findings exist (findings are printed as `::error` / `::warning`). Defaults mirror the CI PR review configuration (`SDW_CODE_REVIEW_ENGINE`, `SDW_CODE_REVIEW_MODEL`, `SDW_CODE_REVIEW_VARIANT` repository variables).
 
 | Variable | Default |
 |---|---|
@@ -166,11 +166,15 @@ npm run review:dry
 | `AGENTIC_CODE_REVIEWERS_MODEL` | `opencode-go/beam-contributor` |
 | `AGENTIC_CODE_REVIEWERS_VARIANT` | `max` |
 | `AGENTIC_CODE_REVIEWERS_TARGET_BRANCH` | `refs/heads/master` |
-| `AGENTIC_CODE_REVIEWERS_OPENCODE_V2_BIN` | pinned `@opencode/cli@2.5.1` binary (`opencode2`) |
+| `AGENTIC_CODE_REVIEWERS_OPENCODE_V2_BIN` | latest `@opencode/cli` binary (`opencode2`) from `node_modules` |
 | `AGENTIC_CODE_REVIEWERS_TIMEOUT_MS` | `180000` |
 | `AGENTIC_CODE_REVIEWERS_MAX_ROUNDS` | `20` |
 
 The default model is `opencode-go/beam-contributor` at the `max` variant on the `opencode-go` connection, matching the configured CI PR review. `AGENTIC_CODE_REVIEWERS_ENGINE=opencode` selects the legacy v1 engine (resolved by the runner, unpinned locally); `cursor-sdk` selects Cursor.
+
+**Version policy:** the dry-run resolves the latest `@opencode/cli` at run time, matching CI, instead of forcing a fixed version. Accepted risk: local and CI can resolve different versions across a release boundary, so a local dry-run may skew from CI until both pick up the same release; that skew risk is accepted in exchange for always matching CI's latest-resolution policy. The timeout has a single source likewise: `vars.SDW_CODE_REVIEW_TIMEOUT_MS` in CI (default `180000`), mirrored locally by `AGENTIC_CODE_REVIEWERS_TIMEOUT_MS` or the `180000` default, with no hardcoded workflow override.
+
+**Local-only runner patch:** for non-v2 engines, the dry-run locally patches the downloaded `run.sh` to add the plain `'opencode'` provider that legacy engines need. CI runs v2 only, so that patch stays local-only by design and parity is scoped to the v2 engine path CI actually runs.
 
 ---
 
@@ -225,7 +229,7 @@ Rules:
 - Run skill scripts and validators with `node`, never through an npm wrapper: `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <specFile>`, `node skills/sdw-rules/scripts/sdw_rules.cjs doctor`.
 - Delivery, pre-PR gates, and review go through `node skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs ...` and `npm run review:dry` (§8, §9); do not reproduce their gates by hand.
 - A completed sandbox run lands with `node skills/sdw-run/scripts/sdw_run.cjs sandbox promote --run-id <runId>`, which merges its branch into the spec feature branch and re-runs gates, judge, and review there; it never pushes (shipping stays with `sdw-ship-pr`).
-- Use the `opencode2` binary from `node_modules` (`@opencode/cli@2.5.1`), never a global install.
+- Use the `opencode2` binary from `node_modules` (latest `@opencode/cli`, matching CI version resolution), never a global install.
 
 ### Memory (`memo`)
 
