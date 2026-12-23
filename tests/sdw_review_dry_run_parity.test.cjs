@@ -424,3 +424,108 @@ test('AC6: v2 invocation parameters stay identical between local dry-run and CI 
   assert.equal(env.AGENTIC_CODE_REVIEWERS_MAX_ROUNDS, ciMaxRounds[1]);
   assert.equal(env.AGENTIC_CODE_REVIEWERS_EXTRA_EXCLUDE_PATTERNS, ciExtraExcludes[1]);
 });
+
+test('AC7: dry-run verbose env defaults to true when unset and preserves explicit override', () => {
+  const baseEnv = { OPENCODE_API_KEY: 'test-key' };
+  const config = REVIEW_DRY_RUN.resolveReviewerConfig(baseEnv);
+
+  const unsetEnv = REVIEW_DRY_RUN.buildReviewerEnv(config, null, baseEnv);
+  assert.equal(unsetEnv.AGENTIC_CODE_REVIEWERS_VERBOSE, 'true');
+
+  for (const blank of ['', '   ']) {
+    const blankEnv = REVIEW_DRY_RUN.buildReviewerEnv(config, null, {
+      ...baseEnv,
+      AGENTIC_CODE_REVIEWERS_VERBOSE: blank,
+    });
+    assert.equal(
+      blankEnv.AGENTIC_CODE_REVIEWERS_VERBOSE,
+      'true',
+      `blank verbose value ${JSON.stringify(blank)} must fall back to exact value true`,
+    );
+  }
+
+  for (const explicit of ['false', '0']) {
+    const explicitEnv = REVIEW_DRY_RUN.buildReviewerEnv(config, null, {
+      ...baseEnv,
+      AGENTIC_CODE_REVIEWERS_VERBOSE: explicit,
+    });
+    assert.equal(explicitEnv.AGENTIC_CODE_REVIEWERS_VERBOSE, explicit);
+  }
+});
+
+test('AC7: dry-run passes verbose=true to the runner when unset, matching CI var-or-true', () => {
+  const workflow = fs.readFileSync(WORKFLOW, 'utf8');
+  const ciVerbose = workflow.match(
+    /AGENTIC_CODE_REVIEWERS_VERBOSE:\s*\$\{\{\s*vars\.AGENTIC_CODE_REVIEWERS_VERBOSE\s*\|\|\s*'([^']+)'\s*\}\}/,
+  );
+  assert.ok(ciVerbose, 'workflow must define AGENTIC_CODE_REVIEWERS_VERBOSE from repo var with a default');
+  assert.equal(ciVerbose[1], 'true');
+
+  const verboseAssignments = workflow
+    .split(/\r?\n/)
+    .filter((line) => /^\s*AGENTIC_CODE_REVIEWERS_VERBOSE\s*:/.test(line));
+  assert.ok(verboseAssignments.length >= 1, 'workflow must assign AGENTIC_CODE_REVIEWERS_VERBOSE at least once');
+  for (const line of verboseAssignments) {
+    assert.match(
+      line,
+      /\$\{\{\s*vars\.AGENTIC_CODE_REVIEWERS_VERBOSE\s*\|\|\s*'true'\s*\}\}/,
+      `unexpected verbose assignment: ${line.trim()}`,
+    );
+  }
+
+  const stubs = createStubs();
+  const repo = createTempRepo();
+  try {
+    const defaultResult = runDryRun(stubs, repo, {
+      AGENTIC_CODE_REVIEWERS_TARGET_BRANCH: 'refs/heads/master',
+      SDW_REVIEW_TEST_GH_FAIL: '1',
+    });
+    assert.equal(defaultResult.status, 0, `dry-run failed: ${defaultResult.stderr}`);
+    assert.equal(readBashLog(stubs.bashLog).env.VERBOSE, 'true');
+
+    const explicitResult = runDryRun(stubs, repo, {
+      AGENTIC_CODE_REVIEWERS_TARGET_BRANCH: 'refs/heads/master',
+      AGENTIC_CODE_REVIEWERS_VERBOSE: 'false',
+      SDW_REVIEW_TEST_GH_FAIL: '1',
+    });
+    assert.equal(explicitResult.status, 0, `dry-run failed: ${explicitResult.stderr}`);
+    assert.equal(readBashLog(stubs.bashLog).env.VERBOSE, 'false');
+  } finally {
+    cleanup([stubs.dir, repo]);
+  }
+});
+
+test(
+  'AC8: parity suite passes on Node 22 without network access to the review runner',
+  { skip: process.env.SDW_REVIEW_PARITY_NESTED === '1' },
+  () => {
+    assert.match(
+      process.versions.node,
+      /^22\./,
+      `parity suite must run on pinned Node 22, got ${process.versions.node}`,
+    );
+    assert.equal(fs.readFileSync(path.join(REPO_ROOT, '.nvmrc'), 'utf8').trim(), '22');
+
+    const pkg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8'));
+    assert.equal(pkg.engines.node, '>=22.20.0 <23');
+    assert.equal(pkg.scripts.test, 'node --test tests/*.test.cjs');
+
+    const nestedEnv = cleanBaseEnv();
+    nestedEnv.SDW_REVIEW_PARITY_NESTED = '1';
+    nestedEnv.HTTP_PROXY = 'http://127.0.0.1:9';
+    nestedEnv.HTTPS_PROXY = 'http://127.0.0.1:9';
+    nestedEnv.NO_PROXY = '';
+
+    const result = spawnSync(process.execPath, ['--test', __filename], {
+      cwd: REPO_ROOT,
+      env: nestedEnv,
+      encoding: 'utf8',
+      timeout: 60000,
+    });
+    assert.equal(
+      result.status,
+      0,
+      `parity suite must pass on Node 22 offline:\n${result.stdout || ''}\n${result.stderr || ''}`,
+    );
+  },
+);
