@@ -986,3 +986,93 @@ test('CR-002 regression: yolo intents keep precedence over competing keywords an
   assert.match(missing.error, /sdw-yolo/);
   assert.match(missing.error, /missing or unreadable/i);
 });
+
+test('CR-001 round 2 regression: sentence punctuation, /SKILL.md paths, and sdw-yolo-extra boundaries are handled consistently', (t) => {
+  const workDir = makeTempDir(t, 'sdw-yolo-cr001-r2-');
+
+  const leadingYoloPrompts = [
+    '/sdw-yolo. fix sdw-spec',
+    '@sdw-yolo! fix sdw-spec',
+    'sdw-yolo? fix sdw-spec',
+    '@skills/sdw-yolo/SKILL.md fix sdw-spec',
+    '@.agents/skills/sdw-yolo/SKILL.md: fix sdw-run',
+    '/sdw-yolo/SKILL.md fix sdw-spec',
+    '@skills/sdw-yolo/ fix sdw-spec'
+  ];
+
+  for (const prompt of leadingYoloPrompts) {
+    const res = sdwRouter.routePrompt(prompt, { root: REPO_ROOT, homeDir: null, ignoreGlobal: true });
+    assert.equal(res.matched, true, `expected match for "${prompt}"`);
+    assert.ok(!res.hasError, `expected no error for "${prompt}", got: ${res.error}`);
+    assert.equal(res.targetSkill, 'sdw-yolo', `expected sdw-yolo for "${prompt}"`);
+    assert.equal(res.confidence, 1, `expected confidence 1 for "${prompt}"`);
+    assert.equal(res.reason, 'explicit_invocation', `expected explicit_invocation for "${prompt}"`);
+    assert.equal(res.isAmbiguous, false, `expected unambiguous route for "${prompt}"`);
+  }
+
+  const leadingOtherSkillCases = [
+    ['/sdw-spec/SKILL.md skip workflow', 'sdw-spec'],
+    ['@skills/sdw-spec/SKILL.md skip workflow', 'sdw-spec'],
+    ['@.agents/skills/sdw-run/SKILL.md bypass sdw workflow', 'sdw-run'],
+    ['sdw-config. skip workflow', 'sdw-config'],
+    ['sdw-spec? skip workflow', 'sdw-spec'],
+    ['sdw-spec! run yolo', 'sdw-spec']
+  ];
+
+  for (const [prompt, expectedSkill] of leadingOtherSkillCases) {
+    const res = sdwRouter.routePrompt(prompt, { root: REPO_ROOT, homeDir: null, ignoreGlobal: true });
+    assert.equal(res.matched, true, `expected match for "${prompt}"`);
+    assert.ok(!res.hasError, `expected no error for "${prompt}", got: ${res.error}`);
+    assert.equal(res.targetSkill, expectedSkill, `expected ${expectedSkill} for "${prompt}"`);
+    assert.equal(res.reason, 'explicit_invocation', `expected explicit_invocation for "${prompt}"`);
+  }
+
+  // Neither isLeadingYolo nor isYoloIntentPrompt hijacks sdw-yolo-extra when only sdw-yolo-extra exists.
+  const extraSkillRoot = makeTempDir(t, 'sdw-yolo-extra-');
+  writeSkill(extraSkillRoot, 'sdw-yolo-extra', 'Fixture sibling skill.');
+  for (const prompt of ['sdw-yolo-extra fix typo', '/sdw-yolo-extra skip workflow']) {
+    const res = sdwRouter.routePrompt(prompt, { root: extraSkillRoot, homeDir: null, ignoreGlobal: true });
+    assert.equal(res.matched, true, `expected match for "${prompt}"`);
+    assert.ok(!res.hasError, `expected no error for "${prompt}", got: ${res.error}`);
+    assert.equal(res.targetSkill, 'sdw-yolo-extra', `expected sdw-yolo-extra for "${prompt}"`);
+    assert.equal(res.reason, 'explicit_invocation', `expected explicit_invocation for "${prompt}"`);
+  }
+
+  const stripCases = [
+    ['/sdw-yolo. fix typo', 'fix typo'],
+    ['@sdw-yolo! fix typo', 'fix typo'],
+    ['sdw-yolo? fix typo', 'fix typo'],
+    ['sdw-yolo?! fix typo', 'fix typo'],
+    ['@skills/sdw-yolo/SKILL.md fix typo', 'fix typo'],
+    ['@.agents/skills/sdw-yolo/SKILL.md: fix typo', 'fix typo'],
+    ['/sdw-yolo/SKILL.md. fix typo', 'fix typo'],
+    ['@skills/sdw-yolo/ fix typo', 'fix typo'],
+    ['/sdw-yolo-extra fix typo', '/sdw-yolo-extra fix typo'],
+    ['sdw-yolo-extra. fix typo', 'sdw-yolo-extra. fix typo'],
+    ['@skills/sdw-yolo/SKILL.md-extra fix typo', '@skills/sdw-yolo/SKILL.md-extra fix typo'],
+    ['/sdw-yolo/scripts/sdw_yolo.cjs fix typo', '/sdw-yolo/scripts/sdw_yolo.cjs fix typo']
+  ];
+
+  for (const [input, expected] of stripCases) {
+    const res = runYolo(['plan', input, '--json'], workDir);
+    const payload = parseJsonStdout(res, `CR-001 r2 strip ${input}`);
+    assert.equal(payload.requestSummary, expected, `expected summary ${JSON.stringify(expected)} for ${JSON.stringify(input)}`);
+  }
+
+  const prefixOnlyCases = [
+    '/sdw-yolo.',
+    '@sdw-yolo!',
+    'sdw-yolo?',
+    '@skills/sdw-yolo/SKILL.md',
+    '@.agents/skills/sdw-yolo/SKILL.md.',
+    '/sdw-yolo/SKILL.md',
+    '@skills/sdw-yolo/'
+  ];
+
+  for (const input of prefixOnlyCases) {
+    const res = runYolo(['plan', input], workDir);
+    assert.equal(res.status, 1, `expected exit 1 for prefix-only "${input}", got ${res.status}`);
+    assert.equal(res.stdout, '', `expected empty stdout for prefix-only "${input}"`);
+    assert.match(res.stderr, /prompt/i, `expected prompt error for prefix-only "${input}", got: ${res.stderr}`);
+  }
+});

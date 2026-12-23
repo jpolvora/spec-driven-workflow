@@ -14,7 +14,7 @@ const SKIPPED_STEPS = [
 ];
 
 function stripInvocationPrefix(prompt) {
-  return String(prompt || '').replace(/^\s*(?:[/@]|@(?:skills\/|\.agents\/skills\/))?sdw-yolo(?:[\s:;,]+|$)/i, '').trim();
+  return String(prompt || '').replace(/^\s*(?:[/@]|@(?:skills\/|\.agents\/skills\/))?sdw-yolo(?:\/SKILL\.md|\/)?(?:[\s:;,.!?]+|$)/i, '').trim();
 }
 
 function summarizePrompt(rawPrompt) {

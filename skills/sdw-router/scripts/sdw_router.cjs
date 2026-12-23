@@ -1599,7 +1599,7 @@ function isMonitorSessionPrompt(lower) {
 
 function isYoloIntentPrompt(lower) {
   // Respect a leading explicit invocation of any non-yolo sdw-* skill.
-  if (/^\s*(?:[/@]|@(?:skills\/|\.agents\/skills\/))?sdw-(?!yolo(?:[\s:;,]|$))[a-z0-9_-]+(?:[\s:;,]|$)/i.test(lower)) {
+  if (/^\s*(?:[/@]|@(?:skills\/|\.agents\/skills\/))?sdw-(?!yolo(?![a-z0-9_-]))[a-z0-9_-]+(?![a-z0-9_-])/i.test(lower)) {
     return false;
   }
   const keywords = (INTENT_RULES['sdw-yolo'] && INTENT_RULES['sdw-yolo'].primaryKeywords) || [];
@@ -1626,7 +1626,7 @@ function routePrompt(prompt, options) {
   // Leading explicit sdw-yolo invocation (Spec 00218 AC1) and natural-language
   // workflow-skip/yolo intents (AC2) take precedence over other SDW skill names
   // or keywords in the same prompt, unless another sdw-* skill leads explicitly.
-  const isLeadingYolo = /^(?:[/@]|@(?:skills\/|\.agents\/skills\/))?sdw-yolo(?:[\s:;,]|$)/i.test(lower);
+  const isLeadingYolo = /^(?:[/@]|@(?:skills\/|\.agents\/skills\/))?sdw-yolo(?![a-z0-9_-])/i.test(lower);
   if (isLeadingYolo || isYoloIntentPrompt(lower)) {
     const confidence = isLeadingYolo ? 1.0 : 0.9;
     const reason = isLeadingYolo ? 'explicit_invocation' : 'intent_match';
