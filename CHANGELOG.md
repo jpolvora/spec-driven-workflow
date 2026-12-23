@@ -1,5 +1,10 @@
 # Changelog
 
+### [2026-12-22 23:30] Agent: deepseek-v4.1-flash
+- **Prompt**: Deliver revived issue #222 (spec 00147-v02): widen Node compatibility to >=22.20.0 (22/24/26 transparent), update docs/site/AGENTS/README/CI, then ship, converge, merge, and release v0.16.10
+- **Done**: Delivered spec 00147-v02 (PR #332 merged): widened `engines.node` and node_version_check fallback to `>=22.20.0`, kept `.nvmrc` 22 as the recommended default, added CI matrix 22/24/26, updated docs/constitution/site/AGENTS/README/FEATURES/tests, fixed Node 24/26 spec-reporter test-name parsing in fault_injection/out-of-fence probe, updated develop/master rulesets for matrix check contexts, regenerated docs site, and bumped package.json/package-lock to 0.16.10.
+- **Result**: PASS (judge 10/10, review 0 blocking, CI matrix 22/24/26 green, PR #332 merged, released v0.16.10, issue #222 closed)
+
 ### [2026-12-22 21:42] Agent: muse-ember-1.1
 - **Prompt**: Set llmConfig activeProfile to opencode, then sdw-batch the 3 new specs (full ship, converge, merge, release) and finish with sdw-retro
 - **Done**: Delivered 00202 (dag_planner extraction/coverage fix, PR #328), 00203 (review dry-run/CI parity: repo-var timeout, PR-base target, unpinned @opencode/cli, documented local patch, PR #329), and 00201 (opencode-cheaper/opencode-max builtin profiles with repo custom opencode key kept, PR #330) via sdw-batch full mode, each judge 10/10 and converged with 0 review threads. Reviewer aligned to CI model (beam-contributor/high) and fixer to muse-ember-1.1/max mid-batch. Host manual fixes landed for the 00202 review-loop exhaustions (CR-501..CR-506, CR-706..CR-708 under raised ceilings), the 00203 AC4 bin unpin, and the overflow-unit finish gate. Restored turboBatch auto, bumped package.json/package-lock to 0.16.9, regenerated docs site.
