@@ -1353,12 +1353,12 @@ const EXPECTED_REPO_CUSTOM_OPENCODE = {
   orch: { model: 'opencode-go/deepseek-v4.1-flash', effort: 'max' },
   implement: { model: 'opencode-go/deepseek-v4.1-flash', effort: 'high' },
   test: { model: 'opencode-go/muse-ember-1.1', effort: 'high' },
-  judge: { model: 'opencode-go/deepseek-v4.1-flash', effort: 'max' },
+  judge: { model: 'opencode-go/deepseek-v4.1-flash', effort: 'default' },
   reviewer: { model: 'opencode-go/beam-contributor', effort: 'high' },
   fixer: { model: 'opencode-go/deepseek-v4.1-flash', effort: 'max' },
   ship: { model: 'opencode-go/hy4-flash', effort: 'high' },
   retro: { model: 'opencode-go/hy4-flash', effort: 'high' },
-  refine: { model: 'opencode-go/deepseek-v4.1-flash', effort: 'high' }
+  refine: { model: 'opencode-go/deepseek-v4.1-flash', effort: 'max' }
 };
 
 const EXPECTED_REPO_OPENCODE_GO_MODELS = [
@@ -1792,7 +1792,7 @@ test('00201 AC10: legacy 00200 consumer config with a custom profiles.opencode a
     );
     assert.deepEqual(
       llmConfig.resolveLlmConfig(dispatch, 'judge'),
-      { model: 'opencode-go/deepseek-v4.1-flash', effort: 'max', source: 'llmConfig' }
+      { model: 'opencode-go/deepseek-v4.1-flash', effort: 'default', source: 'llmConfig' }
     );
     assert.deepEqual(
       llmConfig.resolveLlmConfig(dispatch, 'reviewer'),

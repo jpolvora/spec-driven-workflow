@@ -983,15 +983,15 @@ test('00156 AC1-AC3 sequence: repeated plan/init attempts, legacy record, and re
   }
 });
 
-test('00106 AC4: repository .sdw/config.json sets scoreMin to exactly 9 (named consumers resolve exactly 9)', () => {
+test('00106 AC4: repository .sdw/config.json sets scoreMin to exactly 10 (named consumers resolve exactly 10)', () => {
   const repoRoot = path.join(__dirname, '..');
   const config = JSON.parse(fs.readFileSync(path.join(repoRoot, '.sdw', 'config.json'), 'utf8'));
-  assert.equal(config.scoreMin, 9, 'this repository .sdw/config.json sets "scoreMin": 9 exactly');
+  assert.equal(config.scoreMin, 10, 'this repository .sdw/config.json sets "scoreMin": 10 exactly');
 
   // Named consumers outside this file: sdw-config's loader and sdw-run's
-  // project-config loader must both resolve the repository config to 9.
-  assert.equal(sdwConfig.loadConfig(repoRoot).scoreMin, 9, 'sdw-config loadConfig resolves the repository config to exactly 9');
-  assert.equal(sdwRun.loadProjectConfig(repoRoot, {}).scoreMin, 9, 'sdw-run loadProjectConfig resolves the repository config to exactly 9');
+  // project-config loader must both resolve the repository config to 10.
+  assert.equal(sdwConfig.loadConfig(repoRoot).scoreMin, 10, 'sdw-config loadConfig resolves the repository config to exactly 10');
+  assert.equal(sdwRun.loadProjectConfig(repoRoot, {}).scoreMin, 10, 'sdw-run loadProjectConfig resolves the repository config to exactly 10');
 });
 
 // ---------------------------------------------------------------------------
