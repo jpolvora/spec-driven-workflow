@@ -335,14 +335,16 @@ function checkWorkspace(root, findings) {
   const legacyExemptions = new Map();
   let exemptionsValid = true;
   if (fs.existsSync(exemptionsPath)) {
-    let parsedExemptions = null;
+    let parsedExemptions;
+    let exemptionsParseOk = false;
     try {
       parsedExemptions = JSON.parse(fs.readFileSync(exemptionsPath, 'utf8'));
+      exemptionsParseOk = true;
     } catch (e) {
       exemptionsValid = false;
       findings.push(finding('error', 'spec-legacy-exemption-invalid', exemptionsRel, `Invalid legacy exemptions JSON: ${e.message}`));
     }
-    if (parsedExemptions !== null) {
+    if (exemptionsParseOk) {
       if (!Array.isArray(parsedExemptions)) {
         exemptionsValid = false;
         findings.push(finding('error', 'spec-legacy-exemption-invalid', exemptionsRel, 'Legacy exemptions must be a JSON array of {slug, reason, approvedAt} entries'));

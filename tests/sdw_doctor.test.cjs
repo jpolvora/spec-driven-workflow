@@ -393,6 +393,21 @@ test('sdw-doctor: malformed allowlist fails closed with spec-legacy-exemption-in
   }
 });
 
+test('sdw-doctor: JSON null allowlist fails closed with spec-legacy-exemption-invalid', () => {
+  const { root, home } = tempDirs();
+  try {
+    makeInstall(path.join(root, '.agents', 'skills'));
+    makeWorkspace(root);
+    writeExemptions(root, 'null');
+    const result = runDoctor({ root, homeDir: home });
+    assert.equal(result.ok, false);
+    assert.ok(result.findings.some((f) => f.code === 'spec-legacy-exemption-invalid' && /JSON array/.test(f.message)));
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
 test('sdw-doctor: allowlist entry naming an unknown spec fails with spec-legacy-exemption-invalid', () => {
   const { root, home } = tempDirs();
   try {
