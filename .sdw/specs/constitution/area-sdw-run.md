@@ -418,7 +418,7 @@ review, and pull-request shipping.
 - AC2: When the same fixture inputs are rendered before and after the refactor, the system shall produce byte-identical prompts for all 14 matrix variants (implementation roles and modes, judge primary and supplementary, reviewer, fixer), proven by an empty golden diff.
 - AC3: The system shall add `tests/sdw_run_prompt_templates.test.cjs` pinning SHA-256 hashes of the pre-refactor rendered prompts for representative fixtures (implementation testing-on normalized for the checkout-absolute finish-command path `2d10e0f4d1dcd1c48dc37a05af5903118f3187732f49ee20d1b4fb1de104a198`, supplementary judge `06ec81b79fb7245f4d05b3c997626abe3937b8ea72f05c277d613a713b8e7ec1`, reviewer full `0982acd354dd59ef9fe2079d79bca23e824ab0e5cecdd17dd2899538adc1c3ff`, fixer full `23325273a422bc5dbe8c47b2df58cfc77ac35b7e81f0a7bed4c605453ea1d40b`), asserting template inventory and loader behavior with fixtures mirroring the golden harness.
 - AC4: When a template file is missing, unreadable, or invalidly named, the system shall fail closed with a descriptive error naming the template path, shall not return or persist a partial prompt, and shall keep no embedded fallback copy.
-- AC6: The system shall not add configuration keys, consumer template override paths, or new CLI surface, and shall not change dispatch section order, scope fences, evidence schema, judge verdict contract, or reviewer/fixer contracts; product guarantees shall be preserved (zero runtime dependencies, Node.js 22 standard library only, CommonJS, deterministic CLI anchors, portable paths, Tier-1 line budgets).
+- AC6: The system shall not add configuration keys, consumer template override paths, or new CLI surface, and shall not change dispatch section order, scope fences, evidence schema, judge verdict contract, or reviewer/fixer contracts; product guarantees shall be preserved (zero runtime dependencies, Node.js 22.20+ standard library only, CommonJS, deterministic CLI anchors, portable paths, Tier-1 line budgets).
 - AC7: When `templates/` and `references/split_judge_protocol.md` are present, the system shall pass `node scripts/verify_skills.cjs verify` and `node skills/sdw-rules/scripts/sdw_rules.cjs doctor`, each with exit code 0.
 - AC8: The system shall pass exhaustive verification after the refactor: the full `npm test` suite green (against a recorded pre-refactor baseline run), the targeted prompt suites green, the golden before/after diff empty, and `validate_spec.cjs --mode=authoring` passing for this specification.
 - AC9: The implementation report shall state the measured net line delta for `skills/sdw-run` (scripts, templates, and references counted separately) from `git diff --stat` and line counts; no net-decrease threshold applies.
@@ -437,9 +437,9 @@ review, and pull-request shipping.
 - Ordering keys: `n/a because` hashing follows fixed fixture construction order and no selection logic reads timestamps, mtimes, or sequence fields.
 - Multi-attempt and failure-after-success sequences: re-renders are deterministic after normalization; repeated test runs are idempotent, and failure-after-success is `n/a because` no completion state is recorded by hashing.
 - Known consumers (retro hint): implementation_runner.cjs finish command path
-- AC1: When the test suite starts under a Node version outside `>=22.20.0 <23`, the system shall fail before any test executes with one error naming the required range and the `nvm use` fix.
-- AC2: When an `sdw-run` verification gate starts under a Node version outside `>=22.20.0 <23`, the gate shall apply the same shared check and fail before gate work begins.
-- AC3: While running under Node 22.x, the system shall behave exactly as today for the test suite and the gates, with no new failures.
+- AC1: When the test suite starts under a Node version outside `>=22.20.0`, the system shall fail before any test executes with one error naming the required range and the `nvm use` fix.
+- AC2: When an `sdw-run` verification gate starts under a Node version outside `>=22.20.0`, the gate shall apply the same shared check and fail before gate work begins.
+- AC3: While running under a supported Node version (22.20+), the system shall behave exactly as today for the test suite and the gates, with no new failures.
 - AC4: When the version check is tested, the regression test shall reject a wrong-major version with the actionable message and shall accept a 22.x version without depending on the runner host Node.
 - Producers: `package.json` engines and `.nvmrc` declare the pin; the shared check reads the declared range rather than a second hard-coded copy where feasible.
 - Consumers: `npm test`, direct `node --test tests/*.test.cjs`, and every `sdw-run` verification gate entry point.
@@ -471,7 +471,7 @@ review, and pull-request shipping.
 - AC1: When a changed test file contains `require(` only inside string literals (including escaped-quote forms such as `require(\'fs\')`), the system shall select that test file with `mode: "affected"`, `fallbackReason: null`, and the file present in `selected`.
 - AC2: When a fixture contains a genuine dynamic specifier in code (`require(variable)` or dynamic `import(variable)`), the system shall widen to the full suite with `fallbackReason: "shared-delta"`.
 - AC3: While the existing affected-selection fixtures (direct, transitive, shared-delta, empty-selection, selection-too-broad, selector-error) are exercised, the system shall keep their recorded `fallbackReason` values.
-- AC4: When the targeted 00152/00153 test files and the full `npm test` suite run on Node 22, the system shall report no test failures.
+- AC4: When the targeted 00152/00153 test files and the full `npm test` suite run on Node 22.20+, the system shall report no test failures.
 - Producers: `hasDynamicSpecifier` in `skills/sdw-run/scripts/test_selection.cjs` is the single producer of the dynamic-specifier signal; `stripStringsAndComments` is a private helper with no other caller.
 - Consumers: `selectAffectedTests` is the only in-module consumer, and `runVerificationGates` (`skills/sdw-run/scripts/sdw_run.cjs`), `sdw-ship-pr` review-fix verification, and `sandbox.cjs` promote gates consume its `{ selected, total, mode, fallbackReason }` result. The result shape and reason values do not change.
 - Ordering keys: none. Selection is a pure function of the changed-path set, file contents, and config; the changed list is deduplicated and sorted, so no timestamp, mtime, or sequence ordering applies.
@@ -528,7 +528,7 @@ review, and pull-request shipping.
 - AC2: When Step 3 DAG generation finishes for a specification whose Exact files include a sync-owed template or config path, the system shall assign that path to at least one task write set, record it waived with a reason, or refuse Step 3 or record a blocking advisory surfaced at task dispatch.
 - AC3: When an implementation task finishes, the system shall reject a filesChanged entry outside the task write set and shall flag each Exact-files path inside the write set that the evidence neither changed nor waived.
 - AC4: When a fixture specification mirroring 00162 is planned, the system shall produce DAG tasks whose write sets cover `.sdw/config.json` and shall keep the complete-coverage happy path passing.
-- AC5: The sdw-run system shall keep existing DAG and task-finish test expectations unchanged and pass the full npm test suite on Node 22.
+- AC5: The sdw-run system shall keep existing DAG and task-finish test expectations unchanged and pass the full npm test suite on Node 22.20+.
 - Producers: `dagPlanner.generateDagPlan` produces each task write set (`targetFiles`); `sdw_run.cjs` Step 3 produces the coverage record in run state and the Step 3 artifact; `cmdTaskFinish` produces the write-set verdict; `buildFixerPrompt` renders the fixer fence.
 - Consumers: `implementation_runner.cjs` consumes write sets to build task prompts; `review_evaluator.validateFixScope` consumes the fixer envelope; `artifact_writer.writeStep3Artifact` renders the coverage table; `sdw-batch` consumes only the specification registry status; sandbox and ship gates consume task evidence and commits.
 - Ordering keys: coverage compares normalized project-relative paths (forward slashes, no leading `./`, case-sensitive) deduplicated in specification order; tasks order by `level` then id; advisory and waiver rows sort in specification order so the artifact is byte-stable across re-runs.
@@ -545,7 +545,7 @@ review, and pull-request shipping.
 - AC5: While a constitution delivered-feature hint matches a pending specification at Step 2, the sdw-run command shall record an advisory naming each signal in console output, the Step 2 artifact, and run state.
 - AC6: While no already-satisfied signal fires at Step 2, the sdw-run command shall emit no advisory and keep dispatch prompts byte-identical to the hint-free shape.
 - Advisory false positive (constitution hint matches keywords but work is genuinely undone): expect the run to proceed normally with the advisory recorded; no pause, no exit-code change.
-- AC8: The sdw-run and sdw-batch registry, outcome, continuation, and skip regression tests and the full npm test suite shall pass on Node 22.
+- AC8: The sdw-run and sdw-batch registry, outcome, continuation, and skip regression tests and the full npm test suite shall pass on Node 22.20+.
 - Producers: Step 6 delivery sync writes registry `completed` plus header `implemented` (`sdw_run.cjs` 2926-2960); batch `sync` reconciles the registry from run states. Consumers: this gate (single run), batch `implementedStatuses` and delegation mapping, and the `--second-pass` qualification.
 - Ordering keys: registry status and the prior-delivery scan are read at run startup before branch/run creation; the per-item batch re-check remains the cheaper first line inside a queue, and run-level detection is the backstop for registry drift and specs completed externally mid-batch. A spec completed mid-batch by an earlier item is skipped by batch re-check or by run detection, consistently marked `already_implemented`.
 - Legacy data: run states and registry rows written before this change carry no forced/advisory/outcome fields; they read as absent and resume normally. Specs completed before registry sync existed may show `pending` with a prior delivery commit; interactive runs refuse with remedies on that detection, batch runs skip-and-continue.
@@ -573,7 +573,7 @@ review, and pull-request shipping.
 
 ## Architecture & stack
 
-- Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
+- Current stack choice: Node.js >=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
 - Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
 
 ## Features / behavior
@@ -623,7 +623,7 @@ review, and pull-request shipping.
 
 ## Constraints
 
-- Node.js >=22.20.0 <23 with CommonJS `.cjs` modules and standard-library APIs only.
+- Node.js >=22.20.0 with CommonJS `.cjs` modules and standard-library APIs only.
 - Zero runtime npm dependencies and portable paths inside the project root.
 
 ## Vocabulary

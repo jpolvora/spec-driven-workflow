@@ -39,7 +39,7 @@ edits, and reports structured results.
 ## Acceptance criteria
 
 - AC1: The system shall provide a standalone skill `sdw-fixer` under `skills/sdw-fixer/` following the 3-tier progressive disclosure standard.
-- AC2: The system shall implement `sdw-fixer` with zero external runtime dependencies using Node.js 22 standard library only.
+- AC2: The system shall implement `sdw-fixer` with zero external runtime dependencies using Node.js 22.20+ standard library only.
 - AC3: When fixer receives a findings list, the system shall validate each entry for file path, rule identifier, plus evidence reference.
 - AC4: When validation succeeds, the system shall score findings through deterministic severity rubric.
 - AC5: When context gathering starts, the system shall search repository code for defect-class siblings through grep lookup.
@@ -56,7 +56,7 @@ edits, and reports structured results.
 
 ## Architecture & stack
 
-- Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
+- Current stack choice: Node.js >=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
 - Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
 
 ## Business rules
@@ -84,7 +84,7 @@ Fixer role model and effort resolve through `llmConfig.fixer` in `.sdw/config.js
 
 ## Constraints
 
-Node.js >=22.20.0 <23 standard library only with zero runtime npm dependencies.
+Node.js >=22.20.0 standard library only with zero runtime npm dependencies.
 Fixes remain scoped to declared findings and preserve unrelated work.
 
 ## Vocabulary

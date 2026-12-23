@@ -341,17 +341,17 @@ dispatch, and model configuration.
 - AC3: The system shall preserve and enforce an explicitly configured `scoreMin` value (including `8`, `4`, or `7`) as-is, keep validation as integer 0-10, and never overwrite an explicit non-default value on sync; existing consumer configs that set `8` explicitly are not force-migrated.
 - AC3: The system shall keep `skills/sdw-config/references/config.schema.json` byte-identical to `.sdw/config.schema.json`, and both shall enumerate the full effort set in sync with `sdw_config.cjs` validation and `config_spec.md`.
 - AC5: The system shall state the `9`/`9/10` default consistently in README, GLOSSARY, FEATURES, WS-SKILLS, skill docs and protocols, docs/llms.txt, and docs/index.html including the regenerated skills-data island, leaving no current-default 8 claims outside historical spec records.
-- AC6: The system shall pass the full test suite (`npm test` on Node 22), with updated tests asserting the new `scoreMin` default.
+- AC6: The system shall pass the full test suite (`npm test` on Node 22.20+), with updated tests asserting the new `scoreMin` default.
 - AC1: The system shall prompt, on successful promote to `ship-ready`, whether to remove the promoted run's sandbox clone, with default `no`.
 - AC2: The system shall delete the clone directory and retain sandbox metadata/report on confirmation, equivalent to `sandbox clean --run-id <runId>`.
 - AC3: The system shall not block on a prompt in non-interactive/unattended contexts, shall keep the files, and shall print the `sandbox clean` follow-up command.
 - AC4: The system shall never offer removal after a refused, conflicted, or `pending-eval` promotion.
-- AC5: The system shall pass the full test suite (`npm test` on Node 22), with tests covering prompt-confirm removal, prompt-decline retention, non-interactive skip, and no prompt on failed promote.
+- AC5: The system shall pass the full test suite (`npm test` on Node 22.20+), with tests covering prompt-confirm removal, prompt-decline retention, non-interactive skip, and no prompt on failed promote.
 - AC1: The system shall generate a dedicated constitution page from `.sdw/ and `.sdw/ sources during `node scripts/build-site.cjs`, with no hand-maintained copy of constitution content in `docs/`.
 - AC2: The main page shall link to the constitution page, and the constitution page shall link back to the main page, using relative URLs.
 - Criterion 3: Site tests shall assert the page exists, the main-page link resolves, and rendered content matches the constitution sources (freshness check in the same spirit as the skills-data island test), failing when sources change without regeneration.
 - AC4: The rendered page shall preserve constitution structure (headings, area sections in order, tables, lists) for the Markdown subset present in the generated constitution files.
-- AC5: The system shall add no new runtime npm dependencies and shall pass the full test suite (`npm test` on Node 22).
+- AC5: The system shall add no new runtime npm dependencies and shall pass the full test suite (`npm test` on Node 22.20+).
 - AC3: The system shall fail site tests when the constitution page is missing, the main-page link does not resolve, or rendered content differs from the constitution sources without regeneration.
 - AC1: The system shall cLI anchor exists with documented exit codes: `0` = all faults detected, `1` = at least one fault undetected, `2` = invalid fault or isolation failure (fail closed, no mutations).
 - AC2: The system shall `--json` report carries the per-fault schema above, including `restored: true` with a hash check for every applied fault.
@@ -367,7 +367,7 @@ dispatch, and model configuration.
 - AC3: The system shall delete the remote and local PR head feature branches and record the outcome when the option is `true`, after observed `MERGED` plus successful branch sync.
 - AC4: The system shall never delete protected refs (`develop`, `main`, `master`, `staging`, configured work/integration branches, default branch, `release/*`, `hotfix/*`) under any configuration, proven by tests per protected name.
 - AC5: The system shall not run cleanup when the PR is open, closed-unmerged, still `awaiting_merge`, or branch sync failed/blocked, and shall warn without failing delivery when cleanup after merge fails.
-- AC6: The system shall delete nothing in dry-run and report intended deletions, and shall pass the full test suite (`npm test` on Node 22).
+- AC6: The system shall delete nothing in dry-run and report intended deletions, and shall pass the full test suite (`npm test` on Node 22.20+).
 - Consumers: name every known consumer of each touched field, symbol, or state file (including other skills), or state `n/a because...` when none applies.
 - Ordering keys: name the ordering keys selection logic depends on (timestamps, mtimes, sequence fields) and how ties or stale values are handled, or state `n/a because...`.
 - Legacy data: describe legacy on-disk data written before this change and how it is read or handled, or state `n/a because...`.
@@ -376,7 +376,7 @@ dispatch, and model configuration.
 - AC2: The system shall embed the sweep instruction in `sdw-ship-pr` PR-thread fixer guidance (`ship_protocol.md`), with the same bounded scope.
 - AC3: The system shall embed the defect-class/sibling-shapes instruction in reviewer prompt generation for Step 7 and the CI review prompt guidance shipped in `.github/agentic-code-reviewers-prompt.md` (or record why the CI prompt is runner-owned and out of scope here).
 - AC4: The system shall keep sweep fixes fence-bound, with regression tests for in-fence gaps, summary notes only for out-of-fence suspicions, and no new config keys, CLI surface, or scoring changes.
-- AC5: The system shall pass the full test suite (`npm test` on Node 22), with tests asserting the sweep wording exists in generated fixer/reviewer prompts and protocol docs.
+- AC5: The system shall pass the full test suite (`npm test` on Node 22.20+), with tests asserting the sweep wording exists in generated fixer/reviewer prompts and protocol docs.
 - AC1: The system shall accept `effort` values `low`, `medium`, `high`, `xhigh`, `max`, and `default` for every `llmConfig` role and for `harness.subagent.defaultEffort` in `sdw-config check`, and shall reject any other value.
 - AC2: The system shall carry the configured effort verbatim into dispatch envelopes for judge, reviewer, fixer, implement, and test roles, with no clamping to `high` or silent translation, so `xhigh`/`max`/`default` reach the harness adapter unchanged.
 - AC4: The system shall leave legacy free-form effort keys (`scoring.judgeEffort`, `codeReview.effort`) behaving exactly as today.
@@ -489,7 +489,7 @@ dispatch, and model configuration.
 - Consumer `check` without a router reference: expect only the added warning with exit code and other findings unchanged, never an error-level failure.
 - AC3: The canonical snippet text shall exist in exactly one place under `skills/sdw-config/`, `consumer_agents_setup.md` shall link to it instead of carrying a second copy, and the routing-protocol summary duplicated there shall be removed or reduced to a link to the router.
 - AC4: The implementation shall update install documentation so the optional autoload step appears after `sdw-config init` and before `sdw-doctor check` in README Quickstart and section 5 `sdw-config` usage, the website install section, and the `FEATURES.md` `sdw-config` entry, and each mention shall state that skipping is supported.
-- AC5: The system shall add the terms "harness instruction file" and "autoload block" to `GLOSSARY.md` and shall keep `sdw-config` Tier 1 within its 120-line budget and zero runtime dependencies (Node 22 standard library only).
+- AC5: The system shall add the terms "harness instruction file" and "autoload block" to `GLOSSARY.md` and shall keep `sdw-config` Tier 1 within its 120-line budget and zero runtime dependencies (Node 22.20+ standard library only).
 - AC6: If skill descriptions change, then the system shall regenerate the website skills-data island with `node scripts/build-site.cjs` (never hand-edit it) and shall run `tests/sdw_site.test.cjs` and `tests/sdw_site_interactions.test.cjs` before delivery.
 - Producers: `autoload-apply` from companion 00154 remains the only SDW producer of the marker block in a consumer instruction file; this split constrains its refusals and check visibility, and `sdw-config init` produces no instruction file. The single canonical snippet under `skills/sdw-config/` is the only source rendered by code and linked from docs.
 - Consumers: consumer harnesses loading the instruction file, `sdw-config check` (warning only, exit unchanged), `sdw-config` skill placement flow, and install-doc readers. `sdw-router/references/consumer_agents_setup.md` consumes the snippet via a link rather than a copy.
@@ -548,7 +548,7 @@ dispatch, and model configuration.
 
 ## Architecture & stack
 
-- Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
+- Current stack choice: Node.js >=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
 - Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
 
 ## Features / behavior
@@ -558,7 +558,7 @@ dispatch, and model configuration.
 - Criterion 3: An explicitly configured `scoreMin` (including `8`, `4`, or `7`) shall be preserved and enforced as-is; validation remains integer 0–10; `sync` shall not overwrite an explicit non-default value. Existing consumer configs that explicitly set `8` are *not* force-migrated; they stay `8` until edited (document this in the spec Notes).
 - Criterion 4: This repository's `.sdw/config.json` shall set `"scoreMin": 9`.
 - Criterion 5: All default mentions in README, GLOSSARY, FEATURES, WS-SKILLS, skill docs/protocols, docs/llms.txt, and docs/index.html (including regenerated skills-data island) shall state `9`/`9/10` consistently, with no remaining "default 8" claims outside historical spec records.
-- Criterion 6: Updated tests shall assert the new default; full suite (`npm test` on Node 22) passes.
+- Criterion 6: Updated tests shall assert the new default; full suite (`npm test` on Node 22.20+) passes.
 - Parallel DAG work (issue #234) and this optimization are independent features, but they share the delta/fallback plumbing: whichever lands first defines the module the other reuses. This foundation owns `test_selection.cjs` for split 00151-a.
 - Complete the affected-file test selection feature for issue #235 by finishing the worker-prompt, run-state/`--full-tests`, and documentation surfaces left after the foundation split (companion spec 00152).
 - The foundation split (00152) adds the config keys, the selection module, and the during-run gate wiring. The feature is still incomplete while worker prompts tell every task and fixer to run the full suite before reporting, while absent verification config behaves without an announcement, while a run has no per-run way to force the full suite at Step 4, and while docs and the site still describe during-run full-suite gates. This specification closes those gaps without re-opening the foundation work.
@@ -566,7 +566,7 @@ dispatch, and model configuration.
 - Run banner, `--dry-run`, skill docs, README/FEATURES claims, and the generated site reflect the affected-during-run, full-at-ship behavior.
 - In scope, split from parent spec 00151 as its AC6-AC9 (renumbered AC1-AC4 in Part 2 with an explicit parent mapping): the worker prompt rewrite in `skills/sdw-run/templates/test-discipline.md` and the matching paragraph in `skills/sdw-run/references/orchestrator_protocol.md`; the run-state snapshot of resolved `verification.testScope`, `affectedTestCommand` presence, and the `--full-tests` override; `--full-tests` parsing, Step 4 forcing, `resume` mismatch refusal, and `--dry-run`/banner reporting; absent-`testScope` resolution announcement and the `enableTestingFeatures: false` selector short-circuit; and the docs/site sync from parent step 7.
 - User-visible change: A consumer whose file already carries a hand-written router reference or whose apply target escapes the project root gets a clear non-zero refusal and no writes; `sdw-config check` warns `autoload-not-configured` with an optional remediation without changing exit behavior; README, website, and `FEATURES.md` show the optional autoload step between `init` and `sdw-doctor check` and state that skipping is supported; `GLOSSARY.md` defines "harness instruction file" and "autoload block".
-- Scope: Parent acceptance criteria AC8 through AC13, renumbered locally as AC1 through AC6: (AC1 / parent AC8) `autoload-apply` refusals for semantic-reference-no-marker and root-escaping paths (plus absolute, unknown-flag, and unresolved-skills refusal cases already required by the apply contract) with a non-zero exit naming the reason and no writes; (AC2 / parent AC9) `sdw-config check` warning `autoload-not-configured` in consumer projects with no router reference and optional remediation, with exit code and other findings unchanged; (AC3 / parent AC10) canonical snippet single-source under `skills/sdw-config/`, `consumer_agents_setup.md` linking instead of carrying a second copy, and the duplicated routing-protocol summary reduced to a router link; (AC4 / parent AC11) install docs order `init` -> optional autoload -> `sdw-doctor check`, stating skip is supported, in README Quickstart and section 5 `sdw-config` usage, the website install section, and the `FEATURES.md` `sdw-config` entry; (AC5 / parent AC12) `GLOSSARY.md` terms "harness instruction file" and "autoload block", `sdw-config` Tier 1 within its 120-line budget, and zero runtime dependencies on Node 22 standard library only; (AC6 / parent AC13) website skills-data island regeneration with `node scripts/build-site.cjs` (script-generated, not hand-edited) and site tests when skill descriptions change.
+- Scope: Parent acceptance criteria AC8 through AC13, renumbered locally as AC1 through AC6: (AC1 / parent AC8) `autoload-apply` refusals for semantic-reference-no-marker and root-escaping paths (plus absolute, unknown-flag, and unresolved-skills refusal cases already required by the apply contract) with a non-zero exit naming the reason and no writes; (AC2 / parent AC9) `sdw-config check` warning `autoload-not-configured` in consumer projects with no router reference and optional remediation, with exit code and other findings unchanged; (AC3 / parent AC10) canonical snippet single-source under `skills/sdw-config/`, `consumer_agents_setup.md` linking instead of carrying a second copy, and the duplicated routing-protocol summary reduced to a router link; (AC4 / parent AC11) install docs order `init` -> optional autoload -> `sdw-doctor check`, stating skip is supported, in README Quickstart and section 5 `sdw-config` usage, the website install section, and the `FEATURES.md` `sdw-config` entry; (AC5 / parent AC12) `GLOSSARY.md` terms "harness instruction file" and "autoload block", `sdw-config` Tier 1 within its 120-line budget, and zero runtime dependencies on Node 22.20+ standard library only; (AC6 / parent AC13) website skills-data island regeneration with `node scripts/build-site.cjs` (script-generated, not hand-edited) and site tests when skill descriptions change.
 - The parent specification (00159, issue #232) makes `turboGuardrailMaxAcs` and `turboGuardrailMaxTargetFiles` configurable. Configurability alone is not enough: a batch manifest is long-lived, so a config edit while it runs would silently change the guardrail for later items unless the resolved limits are snapshotted at creation; a run state that records only AC and target-file counts cannot explain which limit produced a refusal or a bypassed warning; and no consumer can trust the feature while the docs still say the limits are fixed and the tests only exercise constants. This split closes those gaps without re-opening the config or resolution work.
 - `skills/sdw-batch/SKILL.md`, `skills/sdw-batch/references/batch_protocol.md`, the `skills/sdw-run` turbo documentation, `FEATURES.md`, and the generated site describe the configurable limits, their defaults, and the snapshot rule.
 
@@ -618,7 +618,7 @@ dispatch, and model configuration.
 
 ## Constraints
 
-- Node.js >=22.20.0 <23 with CommonJS `.cjs` modules and standard-library APIs only.
+- Node.js >=22.20.0 with CommonJS `.cjs` modules and standard-library APIs only.
 - Zero runtime npm dependencies and portable paths inside the project root.
 
 ## Vocabulary
@@ -683,4 +683,5 @@ dispatch, and model configuration.
 | 00200 | Add named LLM configuration profiles (default, opencode, antigravity) and top-level activeProfile selector in config.json |
 | 00203 | bin/review-dry-run.cjs: sync local dry-run with agentic-code-reviewers PR review workflow |
 | 00201 | Add opencode-cheaper and opencode-max builtin LLM profiles (custom profiles resolve since 00200) |
+| 00147 | feat: check, analyze and adapt project for Node 22, 24 and 26 compatibility (22+) |
 <!-- /sdw-constitution:managed -->

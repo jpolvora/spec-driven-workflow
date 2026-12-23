@@ -149,7 +149,7 @@ Admins may push directly to `develop` for quick chores without a branch ([`.gith
 
 Run the same reviewer recipe as [`.github/workflows/agentic-code-review.yml`](.github/workflows/agentic-code-review.yml) locally, without publishing PR threads.
 
-**Prerequisites:** Node.js 22 (pinned in `.nvmrc`; run `nvm use`) and `npm install` (latest `@opencode/cli`, the OpenCode 2 `opencode2` binary); `OPENCODE_API_KEY` in the OS environment (authenticates through the `opencode-go` provider); `bash` and `curl` on `PATH`.
+**Prerequisites:** Node.js 22.20 or later (`.nvmrc` keeps Node 22 as the recommended default; run `nvm use`) and `npm install` (latest `@opencode/cli`, the OpenCode 2 `opencode2` binary); `OPENCODE_API_KEY` in the OS environment (authenticates through the `opencode-go` provider); `bash` and `curl` on `PATH`.
 
 **Command:**
 
@@ -224,7 +224,7 @@ Rules:
 
 ### Runtime and scripts
 
-- Node is pinned to `>=22.20.0 <23` ([`package.json`](package.json), [`.nvmrc`](.nvmrc)): run `nvm use` before any script.
+- Node is supported on `>=22.20.0` with no upper bound ([`package.json`](package.json)); `.nvmrc` keeps Node 22 as the recommended default: run `nvm use` before any script.
 - `npm test` runs `node --test tests/*.test.cjs`; a failure blocks delivery.
 - Run skill scripts and validators with `node`, never through an npm wrapper: `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <specFile>`, `node skills/sdw-rules/scripts/sdw_rules.cjs doctor`.
 - Delivery, pre-PR gates, and review go through `node skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs ...` and `npm run review:dry` (§8, §9); do not reproduce their gates by hand.

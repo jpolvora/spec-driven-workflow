@@ -44,7 +44,7 @@ IDE.
 
 ## Architecture & stack
 
-- Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
+- Current stack choice: Node.js >=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
 - Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
 
 ## Business rules
@@ -74,7 +74,7 @@ Uses shared `.sdw/config.json` `skillsRoot` resolution; the area declares no ded
 
 ## Constraints
 
-Node.js >=22.20.0 <23 and standard-library-only packaging scripts; no runtime npm dependencies.
+Node.js >=22.20.0 and standard-library-only packaging scripts; no runtime npm dependencies.
 Skill files remain plain Markdown and CommonJS files with portable relative paths.
 
 ## Vocabulary

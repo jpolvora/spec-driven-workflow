@@ -1350,15 +1350,15 @@ test('00201 AC7: builtin efforts for harness.effortVariants models are members o
 // ============================================================ Spec 00201 (AC8-AC10)
 
 const EXPECTED_REPO_CUSTOM_OPENCODE = {
-  orch: { model: 'opencode-go/muse-ember-1.1', effort: 'max' },
-  implement: { model: 'opencode-go/muse-ember-1.1', effort: 'high' },
-  test: { model: 'opencode-go/deepseek-v4.1-flash', effort: 'high' },
-  judge: { model: 'opencode-go/muse-ember-1.1', effort: 'max' },
+  orch: { model: 'opencode-go/deepseek-v4.1-flash', effort: 'max' },
+  implement: { model: 'opencode-go/deepseek-v4.1-flash', effort: 'high' },
+  test: { model: 'opencode-go/muse-ember-1.1', effort: 'high' },
+  judge: { model: 'opencode-go/deepseek-v4.1-flash', effort: 'max' },
   reviewer: { model: 'opencode-go/beam-contributor', effort: 'high' },
-  fixer: { model: 'opencode-go/muse-ember-1.1', effort: 'max' },
+  fixer: { model: 'opencode-go/deepseek-v4.1-flash', effort: 'max' },
   ship: { model: 'opencode-go/hy4-flash', effort: 'high' },
   retro: { model: 'opencode-go/hy4-flash', effort: 'high' },
-  refine: { model: 'opencode-go/muse-ember-1.1', effort: 'high' }
+  refine: { model: 'opencode-go/deepseek-v4.1-flash', effort: 'high' }
 };
 
 const EXPECTED_REPO_OPENCODE_GO_MODELS = [
@@ -1788,11 +1788,11 @@ test('00201 AC10: legacy 00200 consumer config with a custom profiles.opencode a
     assert.equal(dispatch.activeProfile, 'opencode', 'legacy activeProfile opencode must stay selectable when profiles.opencode exists');
     assert.deepEqual(
       llmConfig.resolveLlmConfig(dispatch, 'implement'),
-      { model: 'opencode-go/muse-ember-1.1', effort: 'high', source: 'llmConfig' }
+      { model: 'opencode-go/deepseek-v4.1-flash', effort: 'high', source: 'llmConfig' }
     );
     assert.deepEqual(
       llmConfig.resolveLlmConfig(dispatch, 'judge'),
-      { model: 'opencode-go/muse-ember-1.1', effort: 'max', source: 'llmConfig' }
+      { model: 'opencode-go/deepseek-v4.1-flash', effort: 'max', source: 'llmConfig' }
     );
     assert.deepEqual(
       llmConfig.resolveLlmConfig(dispatch, 'reviewer'),

@@ -1735,3 +1735,254 @@ test('00198 AC6: committed docs/constitution.html is byte-identical to a fresh r
   const committed = readRequired(constitutionPagePath, 'docs/constitution.html (00198 AC6 freshness)');
   assert.equal(committed, fresh, 'committed docs/constitution.html must equal a fresh render of the current constitution sources byte-for-byte');
 });
+
+// ---------------------------------------------------------------------------
+// 00147-v02-task-2-test (AC5-AC6, issue #222): widened Node >=22.20.0
+// compatibility. AC5 pins that .nvmrc stays 22 as the recommended developer
+// default while every live claim agrees on >=22.20.0 with no remaining
+// `>=22.20.0 <23` or Node-22-only claims, including the generated
+// docs/index.html island, docs/constitution.html, skills docs/prompts,
+// product guarantees, and constitution stack claims. AC6 pins zero runtime
+// dependencies, standard-library-only .cjs scripts, deterministic CLI
+// anchors, and version-agnostic tests/configuration with no per-major
+// branching. TDD red: live docs/skills/constitution still state Node 22 /
+// `>=22.20.0 <23` until the task-2-impl, task-3-impl, and task-4-impl
+// implementation surfaces land.
+// ---------------------------------------------------------------------------
+
+const STALE_NODE_CLAIM_PATTERNS = [
+  { re: /22\.20\.0\s*<23/, label: 'retired >=22.20.0 <23 ceiling' },
+  { re: /Node\.js\s*22\s+(?:standard|stdlib|standard-library|CommonJS)/i, label: 'Node-22-only standard-library/CommonJS claim' },
+  { re: /Node\s+22\s+standard/i, label: 'Node 22 standard claim' },
+  { re: /pinned\s+Node(?:\s*\.?js)?\s*22\b/i, label: 'pinned Node 22 claim' },
+  { re: /targets\s+Node\.js\s*22\b/i, label: 'suite targets Node.js 22 claim' },
+  { re: /Node\.js\s*22\s*\(pinned/i, label: 'Node.js 22 prerequisite pin claim' }
+];
+
+function listFilesRecursive00147(dir, predicate) {
+  const files = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const abs = path.join(dir, entry.name);
+    if (entry.isDirectory()) files.push(...listFilesRecursive00147(abs, predicate));
+    else if (predicate(abs)) files.push(abs);
+  }
+  return files;
+}
+
+function staleNodeClaimViolations00147(rel, text) {
+  const violations = [];
+  const lines = text.split(/\r?\n/);
+  lines.forEach((line, index) => {
+    for (const { re, label } of STALE_NODE_CLAIM_PATTERNS) {
+      if (re.test(line)) violations.push(`${rel}:${index + 1}: ${label}: ${line.trim().slice(0, 120)}`);
+    }
+  });
+  return violations;
+}
+
+test('00147 AC5: .nvmrc stays 22 and live docs, skills, prompts, workflows, and package metadata state >=22.20.0 without stale Node-22-only claims', () => {
+  assert.equal(
+    fs.readFileSync(path.join(repoRoot, '.nvmrc'), 'utf8').trim(),
+    '22',
+    '.nvmrc must keep 22 as the recommended developer default'
+  );
+
+  const widenedSurfaces = [
+    'README.md',
+    'FEATURES.md',
+    'AGENTS.md',
+    'docs/index.html',
+    'skills/sdw-rules/SKILL.md',
+    'skills/sdw-rules/references/product_guarantees.md',
+    'skills/sdw-security-checks/SKILL.md',
+    'skills/sdw-code-review/scripts/sdw_code_review.cjs',
+    'skills/sdw-run/templates/worker-environment.md',
+    'skills/sdw-run/references/orchestrator_protocol.md'
+  ];
+  for (const rel of widenedSurfaces) {
+    const text = readRequired(path.join(repoRoot, rel), rel);
+    assert.match(text, /22\.20/, `${rel} must state the widened >=22.20.0 compatibility range`);
+  }
+
+  const sweeps = [
+    ...['README.md', 'FEATURES.md', 'AGENTS.md', 'docs/index.html', 'package.json']
+      .map((rel) => path.join(repoRoot, rel)),
+    ...listFilesRecursive00147(skillsDir, (abs) => abs.endsWith('.md') || abs.endsWith('.cjs')),
+    ...listFilesRecursive00147(
+      path.join(repoRoot, '.github', 'workflows'),
+      (abs) => abs.endsWith('.yml') || abs.endsWith('.yaml')
+    )
+  ];
+  const violations = [];
+  for (const abs of sweeps) {
+    const rel = path.relative(repoRoot, abs).split(path.sep).join('/');
+    violations.push(...staleNodeClaimViolations00147(rel, fs.readFileSync(abs, 'utf8')));
+  }
+  assert.deepEqual(
+    violations,
+    [],
+    `live files must not retain stale Node-22-only or >=22.20.0 <23 claims:\n${violations.join('\n')}`
+  );
+});
+
+test('00147 AC5: worker-environment prompt wiring names a supported Node with .nvmrc/nvm use as the recommended default', () => {
+  const prompts = [
+    'skills/sdw-run/templates/worker-environment.md',
+    'skills/sdw-run/references/orchestrator_protocol.md'
+  ];
+  for (const rel of prompts) {
+    const text = readRequired(path.join(repoRoot, rel), rel);
+    assert.match(text, /supported\s+Node[^\n]{0,80}>=\s*22\.20\.0/i, `${rel} must name a supported Node >=22.20.0`);
+    assert.match(text, /recommended\s+(?:developer\s+)?default/i, `${rel} must call .nvmrc/nvm use the recommended developer default`);
+    assert.match(text, /\.nvmrc/, `${rel} must reference .nvmrc`);
+    assert.match(text, /nvm\s+use/, `${rel} must name the nvm use command`);
+    assert.doesNotMatch(
+      text,
+      /repo-pinned Node 22|Node 22 only|never use the newest installed Node/i,
+      `${rel} must not pin dispatch to Node 22 exclusively`
+    );
+  }
+});
+
+test('00147 AC5: constitution sources and generated docs/constitution.html state Node.js >=22.20.0 with no <23 ceiling', () => {
+  for (const sourceFile of constitutionSourceFiles()) {
+    const rel = path.relative(repoRoot, sourceFile).split(path.sep).join('/');
+    const lines = fs.readFileSync(sourceFile, 'utf8').split(/\r?\n/);
+    const stackLines = lines.filter((line) => /Current stack choice:/i.test(line));
+    assert.ok(stackLines.length > 0, `${rel} must declare a Current stack choice line`);
+    for (const line of stackLines) {
+      assert.match(
+        line,
+        /Current stack choice:\s*Node\.js\s*>=\s*22\.20\.0\b/,
+        `${rel} stack choice must state Node.js >=22.20.0, got: ${line}`
+      );
+      assert.doesNotMatch(line, /<23/, `${rel} stack choice must not keep the retired <23 ceiling: ${line}`);
+    }
+    const staleCeilingLines = lines
+      .map((line, index) => ({ line, index }))
+      .filter(({ line }) => /Node\.js\s*>=\s*22\.20\.0\s*<23/.test(line))
+      .map(({ line, index }) => `${rel}:${index + 1}: ${line.trim()}`);
+    assert.deepEqual(staleCeilingLines, [], `${rel} must not state Node.js >=22.20.0 <23`);
+  }
+
+  const page = readRequired(constitutionPagePath, 'docs/constitution.html (00147 AC5 stack claims)');
+  const rendered = htmlToText(page);
+  assert.doesNotMatch(
+    rendered,
+    /Node\.js\s*>=\s*22\.20\.0\s*<23/,
+    'docs/constitution.html must not render the retired Node.js >=22.20.0 <23 stack claim'
+  );
+  assert.match(
+    rendered,
+    /Current stack choice: Node\.js >=22\.20\.0\b/,
+    'docs/constitution.html must render the widened Current stack choice claim'
+  );
+});
+
+test('00147 AC6: repository preserves zero runtime dependencies and deterministic CLI anchors', () => {
+  const pkg = JSON.parse(readRequired(packageJsonPath, 'package.json (00147 AC6)'));
+  assert.deepEqual(pkg.dependencies ?? {}, {}, 'package.json runtime dependencies must stay empty');
+  assert.deepEqual(pkg.optionalDependencies ?? {}, {}, 'package.json optional runtime dependencies must stay empty');
+  assert.deepEqual(pkg.peerDependencies ?? {}, {}, 'package.json peer dependencies must stay empty');
+  assert.equal(
+    pkg.scripts.pretest,
+    'node skills/sdw-run/scripts/node_version_check.cjs',
+    'pretest CLI anchor must remain the single Node version check'
+  );
+  assert.equal(
+    pkg.scripts.test,
+    'node --test tests/*.test.cjs',
+    'test CLI anchor must remain the deterministic native runner command'
+  );
+
+  const guarantees = readRequired(
+    path.join(skillsDir, 'sdw-rules', 'references', 'product_guarantees.md'),
+    'product_guarantees.md (00147 AC6)'
+  );
+  assert.match(guarantees, /Zero runtime dependencies/i);
+  assert.match(guarantees, /Deterministic tool anchors/i);
+  assert.match(guarantees, /Node\.js 22\.20\+|>=\s*22\.20\.0/i);
+
+  const skillDirs = fs.readdirSync(skillsDir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && fs.existsSync(path.join(skillsDir, entry.name, 'SKILL.md')));
+  assert.equal(skillDirs.length, 15, `repo must ship 15 skills, found ${skillDirs.length}`);
+  for (const dir of skillDirs) {
+    const scriptsDir = path.join(skillsDir, dir.name, 'scripts');
+    assert.ok(fs.existsSync(scriptsDir), `skill ${dir.name} must keep its deterministic scripts/ CLI anchor directory`);
+    const scripts = fs.readdirSync(scriptsDir).filter((name) => name.endsWith('.cjs'));
+    assert.ok(scripts.length > 0, `skill ${dir.name} must ship at least one .cjs CLI anchor script`);
+  }
+});
+
+test('00147 AC6: every production .cjs script uses Node standard library or relative modules only', () => {
+  const { builtinModules } = require('node:module');
+  const builtins = new Set(builtinModules.map((name) => name.replace(/^node:/, '')));
+  const scriptRoots = ['skills', 'scripts', 'bin']
+    .map((dir) => path.join(repoRoot, dir))
+    .filter((dir) => fs.existsSync(dir));
+  const files = scriptRoots.flatMap((dir) => listFilesRecursive00147(dir, (abs) => abs.endsWith('.cjs')));
+  assert.ok(files.length >= 50, `sanity: expected production scripts to scan, found ${files.length}`);
+  const violations = [];
+  for (const abs of files) {
+    const rel = path.relative(repoRoot, abs).split(path.sep).join('/');
+    const source = fs.readFileSync(abs, 'utf8');
+    for (const match of source.matchAll(/require\(\s*['"]([^'"]+)['"]\s*\)/g)) {
+      const required = match[1];
+      if (required.startsWith('.')) continue;
+      if (builtins.has(required.replace(/^node:/, ''))) continue;
+      violations.push(`${rel}: non-standard-library require ${required}`);
+    }
+  }
+  assert.deepEqual(
+    violations,
+    [],
+    `production .cjs scripts must use Node standard library only:\n${violations.join('\n')}`
+  );
+});
+
+test('00147 AC6: tests stay version-agnostic across Node 22, 24, and 26 with no per-major branching or version-specific configuration', () => {
+  const testsDir = path.join(repoRoot, 'tests');
+  const testFiles = fs.readdirSync(testsDir).filter((name) => name.endsWith('.test.cjs')).sort();
+  assert.ok(testFiles.length >= 100, `sanity: expected test files to scan, found ${testFiles.length}`);
+  const hostPinPatterns = [
+    /process\.version\s*,\s*\/\^?v?22/,
+    /process\.versions\.node\s*,\s*\/\^?22/,
+    /process\.version\.startsWith\(\s*['"]v22/,
+    /process\.versions\.node\.startsWith\(\s*['"]22/
+  ];
+  const testViolations = [];
+  for (const name of testFiles) {
+    const source = fs.readFileSync(path.join(testsDir, name), 'utf8');
+    for (const pattern of hostPinPatterns) {
+      if (pattern.test(source)) testViolations.push(`tests/${name}: host Node major pinned by ${pattern}`);
+    }
+  }
+  assert.deepEqual(
+    testViolations,
+    [],
+    `tests must not pin the host Node major (version-agnostic across 22/24/26):\n${testViolations.join('\n')}`
+  );
+
+  const productionScripts = listFilesRecursive00147(skillsDir, (abs) => abs.endsWith('.cjs'));
+  const hostVersionReaders = productionScripts
+    .filter((abs) => /process\.(?:version|versions\.node)\b/.test(fs.readFileSync(abs, 'utf8')))
+    .map((abs) => path.relative(repoRoot, abs).split(path.sep).join('/'))
+    .sort();
+  assert.deepEqual(
+    hostVersionReaders,
+    [
+      'skills/sdw-doctor/scripts/sdw_doctor.cjs',
+      'skills/sdw-run/scripts/node_version_check.cjs'
+    ],
+    'only the shared version check and doctor diagnostic may read the host Node version; no other production script may branch per Node major'
+  );
+
+  for (const rel of ['.sdw/config.json', '.sdw/config.schema.json']) {
+    const text = readRequired(path.join(repoRoot, rel), rel);
+    assert.doesNotMatch(
+      text,
+      /node[-_ ]?(?:version|major)|"node"\s*:\s*"(?:22|24|26)/i,
+      `${rel} must not add Node-version-specific configuration`
+    );
+  }
+});

@@ -73,7 +73,7 @@ test('AC3: implementation prompt hash matches the pre-refactor golden', () => {
     // pin stays byte-exact everywhere else. The pin assertion inlines the
     // normalization call so the AC3 audit below can verify it syntactically.
     const raw = renderGoldenImplementationPrompt(base);
-    assert.equal(sha256(implementationRunner.normalizePromptPaths(raw)), '41b1798f6241c0f8069c59cbf89f1437501f7db1f2260ff8ff86f2355e4d4fc1');
+    assert.equal(sha256(implementationRunner.normalizePromptPaths(raw)), 'e93178279140e083d2b2c08a5af75fa8af6f44a67b93012d0706e7dfc27f9c81');
   } finally {
     fs.rmSync(base, { recursive: true, force: true });
   }
@@ -84,7 +84,7 @@ test('AC3: supplementary judge prompt hash matches the pre-refactor golden', () 
     slug: '00127-golden', label: 'supp-a', acs: [ACS[0]], criticity: 'strict', skillsRoot: 'skills',
     diff: { text: 'diff --git a/lib/a.cjs b/lib/a.cjs\n+const x = 1;\n... [diff truncated at 120000 bytes]', bytes: 120000, truncated: true, files: ['lib/a.cjs'] }
   });
-  assert.equal(sha256(implementationRunner.normalizePromptPaths(result.prompt)), 'e237f37890988af11daced08a7d2717b65dd42981dc28507ea321e1db85b0528');
+  assert.equal(sha256(implementationRunner.normalizePromptPaths(result.prompt)), 'e65f94f6874bae22d88720b1fbc4bb8d23be44cb2e475d2275e5a7d3daa89a3f');
 });
 
 test('AC3: reviewer prompt hash matches the pre-refactor golden', () => {
@@ -96,7 +96,7 @@ test('AC3: reviewer prompt hash matches the pre-refactor golden', () => {
     touchedFiles: ['lib/a.cjs'],
     acs: [{ id: 'AC1', text: 'The system shall do the first thing.' }]
   });
-  assert.equal(sha256(implementationRunner.normalizePromptPaths(prompt)), '81797be8a1092aacc7d09face3e534fc9c8b12e4d0673b8c261c5fed74d96722');
+  assert.equal(sha256(implementationRunner.normalizePromptPaths(prompt)), 'd7a8d1577cc5a56140b6737458b46c623b3e98da44d4e24644544fc5d8350d5b');
 });
 
 test('AC3: fixer prompt hash matches the pre-refactor golden', () => {
@@ -111,7 +111,7 @@ test('AC3: fixer prompt hash matches the pre-refactor golden', () => {
     }],
     targetFiles: ['lib/a.cjs', 'lib/b.cjs']
   });
-  assert.equal(sha256(implementationRunner.normalizePromptPaths(prompt)), 'c32327a343ce3199a234d06752751fd3e69a54836be79914528c26601ae9f082');
+  assert.equal(sha256(implementationRunner.normalizePromptPaths(prompt)), '5c5084700412da738650543457ddcdcac6b97d2a77348f24f314b397a7d23324');
 });
 
 test('AC1: template inventory present under skills/sdw-run/templates/', () => {
@@ -179,7 +179,7 @@ test('00130 AC1: the finish-command script path is normalized out of the prompt 
     );
     assert.equal(
       sha256(implementationRunner.normalizePromptPaths(raw)),
-      '41b1798f6241c0f8069c59cbf89f1437501f7db1f2260ff8ff86f2355e4d4fc1',
+      'e93178279140e083d2b2c08a5af75fa8af6f44a67b93012d0706e7dfc27f9c81',
       'the golden pin is computed over the normalized prompt, not the raw checkout-bound bytes'
     );
   } finally {

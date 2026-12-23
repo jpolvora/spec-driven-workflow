@@ -32,7 +32,7 @@ uncommitted working-tree changes against an auto-detected base branch.
 ## Acceptance criteria
 
 - AC1: The system shall provide a standalone skill sdw-code-review under skills/sdw-code-review/ adhering to the 3-Tier progressive disclosure standard.
-- AC2: The system shall implement sdw-code-review using Node.js 22 CommonJS with zero external runtime npm dependencies.
+- AC2: The system shall implement sdw-code-review using Node.js 22.20+ CommonJS with zero external runtime npm dependencies.
 - AC3: The system shall expose a CLI entrypoint for sdw-code-review supporting options for base reference, target root, report destination, automated fixes, and structured JSON output.
 - AC4: When resolving the base comparison target without an explicit base reference, the system shall auto-detect the base branch using configured settings, tracking remotes, or standard default branches.
 - AC5: The system shall inspect both uncommitted working directory changes and committed branch diffs against the resolved base reference.
@@ -51,7 +51,7 @@ uncommitted working-tree changes against an auto-detected base branch.
 
 ## Architecture & stack
 
-- Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
+- Current stack choice: Node.js >=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
 - Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
 
 ## Business rules
@@ -80,7 +80,7 @@ Review behavior and iteration limits are configured under `codeReview` in `.sdw/
 
 ## Constraints
 
-Node.js >=22.20.0 <23 CommonJS with standard-library APIs only and zero runtime npm dependencies.
+Node.js >=22.20.0 CommonJS with standard-library APIs only and zero runtime npm dependencies.
 Review stays read-only unless an explicit fix loop is requested.
 
 ## Vocabulary

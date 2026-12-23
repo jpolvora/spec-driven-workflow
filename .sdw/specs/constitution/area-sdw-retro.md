@@ -41,7 +41,7 @@ artifacts, and named transcripts.
   into the integration branch.
 - Review-loop exhaustion recovery is documented in the run and batch protocols: a
   run paused at the review ceiling resumes with `--review-max-iterations`.
-- Worker dispatch prompts pin environment determinism: Node 22 via nvm, a clean
+- Worker dispatch prompts pin environment determinism: Node 22.20+ via nvm, a clean
   `NODE_TEST_CONTEXT` for nested test runs, and memo PATH presence (recorded skip
   when absent), so worker evidence is reproducible across hosts.
 - A truncated Step 5 judge diff completes through the formalized split-judge:
@@ -130,7 +130,7 @@ artifacts, and named transcripts.
 - Legacy data: describe legacy on-disk data written before this change and how it is read or handled, or state `n/a because...`.
 - Multi-attempt and failure-after-success sequences: repeated finder invocations are idempotent and read-only; failure-after-success is `n/a because` the finder has no persistent state or success record to invalidate.
 - AC1: The system shall deliver requirements for remote work item #172: Retro RETRO-103: update PR descriptions via REST pulls endpoint (GraphQL Projects deprecation)
-- AC1: The system shall deliver requirements for remote work item #173: Retro RETRO-104: pin worker environment determinism (Node 22, clean NODE_TEST_CONTEXT, memo PATH) in dispatch prompts
+- AC1: The system shall deliver requirements for remote work item #173: Retro RETRO-104: pin worker environment determinism (Node 22.20+, clean NODE_TEST_CONTEXT, memo PATH) in dispatch prompts
 - AC1: The system shall deliver requirements for remote work item #174: Retro RETRO-105: allow no-change task completion in task finish for already-satisfied tasks
 - AC1: When the host is OpenCode, the system shall include the OpenCode data directory roots in transcript-finder search roots ahead of generic environment-variable roots.
 - AC2: When the current OpenCode session transcript exists under the searched roots, the system shall return found:true with its path, source, sessionId, and score, and shall print no transcript content.
@@ -144,7 +144,7 @@ artifacts, and named transcripts.
 
 ## Architecture & stack
 
-- Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
+- Current stack choice: Node.js >=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
 - Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
 
 ## Configuration
@@ -176,7 +176,7 @@ artifacts, and named transcripts.
 
 ## Constraints
 
-- Node.js >=22.20.0 <23 with CommonJS `.cjs` modules and standard-library APIs only.
+- Node.js >=22.20.0 with CommonJS `.cjs` modules and standard-library APIs only.
 - Zero runtime npm dependencies and portable paths inside the project root.
 
 ## Vocabulary

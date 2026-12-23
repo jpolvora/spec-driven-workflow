@@ -236,11 +236,12 @@ test('Planning protocol: interaction modes define plan, confirmation, read-only,
   assert.match(modes, /Destructive actions \(confirm unless explicitly ordered\)/i);
 });
 
-test('Product guarantees: zero dependencies, Node.js 22, and harness agnosticism are documented', (t) => {
+test('Product guarantees: zero dependencies, Node.js 22.20+, and harness agnosticism are documented', (t) => {
   const repoRoot = path.resolve(__dirname, '..');
   const guarantees = fs.readFileSync(path.join(repoRoot, 'skills', 'sdw-rules', 'references', 'product_guarantees.md'), 'utf8');
   assert.match(guarantees, /Zero runtime dependencies/i);
-  assert.match(guarantees, /Node\.js 22/i);
+  assert.match(guarantees, /Node\.js 22\.20\+|>=\s*22\.20\.0/i);
+  assert.doesNotMatch(guarantees, /Node\.js 22(?!\.20)/i, 'guarantees must not retain the Node 22 pin wording');
   assert.match(guarantees, /Harness & agent agnostic/i);
 });
 

@@ -10,7 +10,7 @@ const { execFileSync, spawnSync } = require('child_process');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
 const CLI = path.join(REPO_ROOT, 'skills', 'sdw-run', 'scripts', 'fault_injection.cjs');
-const { normalizeFault, structuralError } = require(CLI);
+const { normalizeFault, structuralError, extractFailingTests } = require(CLI);
 
 function sha256(data) {
   return crypto.createHash('sha256').update(data).digest('hex');
@@ -820,4 +820,32 @@ test('00116 regression: alias-only faults, explicit-null optionals, empty replac
   } finally {
     removeTree(fx.dir);
   }
+});
+
+test('00147 AC3: extractFailingTests ignores spec-reporter headings and keeps test names', () => {
+  const namedFailure = [
+    '✖ gate allows equal score (3.5715ms)',
+    '✔ another test (1.0ms)',
+    '✖ failing tests:',
+    'test at lib.test.cjs:5:1',
+    '✖ gate allows equal score (3.5715ms)',
+    'ℹ pass 1'
+  ].join('\n');
+  assert.deepEqual(extractFailingTests(namedFailure), ['gate allows equal score']);
+
+  const loadFailure = [
+    '✖ lib.test.cjs (86.68ms)',
+    '✖ failing tests:',
+    'test at lib.test.cjs:1:1',
+    '✖ lib.test.cjs (86.68ms)',
+    'ℹ fail 1'
+  ].join('\n');
+  assert.deepEqual(extractFailingTests(loadFailure), ['lib.test.cjs']);
+
+  const tapFailure = [
+    'TAP version 13',
+    'not ok 1 - gate allows equal score',
+    'not ok 2 - lib.test.cjs'
+  ].join('\n');
+  assert.deepEqual(extractFailingTests(tapFailure), ['gate allows equal score', 'lib.test.cjs']);
 });

@@ -115,7 +115,12 @@ function extractFailingTests(output) {
     const tap = line.match(/^\s*not ok\s+\d+\s*-\s*(.+)$/i) || line.match(/^\s*not ok\s+(.+)$/i);
     if (tap) { push(tap[1]); continue; }
     const spec = line.match(/^\s*[✖✗×]\s+(.+)$/);
-    if (spec) push(spec[1]);
+    if (spec) {
+      // The spec reporter repeats failures under a "failing tests:" heading;
+      // that heading is output chrome, not a failing test name.
+      const name = spec[1].trim().replace(/\s+\(\d+(?:\.\d+)?\s*m?s\)\s*$/, '').trim();
+      if (!/^failing tests:\s*$/i.test(name)) push(spec[1]);
+    }
   }
   return names;
 }
