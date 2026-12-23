@@ -253,7 +253,11 @@ test('sdw-fixer - emits resolution comments, an amendment log, and a markdown re
   }
 });
 
-test('sdw-fixer - consult-status test does not execute the learn write path under any runner', () => {
+test('sdw-fixer - consult-status test does not execute the learn write path under any runner', {
+  skip: process.env.SDW_FIXER_VAULT_REGRESSION_CHILD === '1'
+    ? 'nested vault-count regression guard'
+    : false
+}, () => {
   const work = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-fixer-consult-guard-'));
   try {
     const repoRoot = path.resolve(__dirname, '..');
@@ -407,7 +411,11 @@ test('sdw-fixer - repeated test file runs leave vault project count unchanged', 
   }
 });
 
-test('sdw-fixer - consult-status test restores no-memo env defaults in teardown', () => {
+test('sdw-fixer - consult-status test restores no-memo env defaults in teardown', {
+  skip: process.env.SDW_FIXER_VAULT_REGRESSION_CHILD === '1'
+    ? 'nested vault-count regression guard'
+    : false
+}, () => {
   const work = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-fixer-env-teardown-'));
   try {
     const repoRoot = path.resolve(__dirname, '..');
