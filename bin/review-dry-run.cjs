@@ -13,7 +13,6 @@ const DEFAULT_VARIANT = 'max';
 const DEFAULT_TIMEOUT_MS = '180000';
 const DEFAULT_MAX_ROUNDS = '20';
 const DEFAULT_TARGET_BRANCH = 'refs/heads/master';
-const PINNED_OPENCODE_V2_VERSION = '2.5.1';
 const EXTRA_EXCLUDES = '.sdw/state/**';
 const INCLUDE_PATTERNS = '**/*.md,**/*.yml,**/*.yaml,**/*.json,**/*.js,**/*.ts,**/*.cjs,**/*.sh';
 const SCORE_MIN = '5';
@@ -125,22 +124,16 @@ function resolvePinnedOpencodeV2(env = process.env) {
 
   const bin = path.join(path.dirname(packagePath), 'bin', 'opencode.exe');
   if (!fs.existsSync(bin)) {
-    throw new Error(`Pinned OpenCode 2 binary not found at ${bin}. Run \`npm install\` again.`);
+    throw new Error(`OpenCode 2 binary not found at ${bin}. Run \`npm install\` again.`);
   }
 
   const version = readVersion(bin);
-  if (version !== PINNED_OPENCODE_V2_VERSION) {
-    throw new Error(
-      `Expected OpenCode ${PINNED_OPENCODE_V2_VERSION}, found ${version || 'unknown'}. ` +
-        'Run `npm install` or set AGENTIC_CODE_REVIEWERS_OPENCODE_V2_BIN explicitly.',
-    );
-  }
 
-  return { bin, shimDir: ensureOpencodeShim(bin), version };
+  return { bin, shimDir: ensureOpencodeShim(bin, version), version };
 }
 
-function ensureOpencodeShim(bin) {
-  const shimDir = path.join(REPO_ROOT, 'node_modules', '.cache', `sdw-opencode-${PINNED_OPENCODE_V2_VERSION}`, 'bin');
+function ensureOpencodeShim(bin, version) {
+  const shimDir = path.join(REPO_ROOT, 'node_modules', '.cache', `sdw-opencode-${version || 'unknown'}`, 'bin');
   fs.mkdirSync(shimDir, { recursive: true });
 
   const shimNames = process.platform === 'win32' ? ['opencode2.exe', 'opencode.exe'] : ['opencode2', 'opencode'];
