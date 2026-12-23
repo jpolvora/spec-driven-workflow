@@ -1,7 +1,7 @@
 'use strict';
 
-// Spec 00200: Add named LLM configuration profiles (default, opencode, antigravity)
-// and top-level activeProfile selector in config.json.
+// Spec 00200: Add named LLM configuration profiles (default, opencode-cheaper, opencode-max, antigravity)
+// and top-level activeProfile selector in config.json. (00201 renamed the opencode builtin to opencode-cheaper.)
 // Task 1 (Test Authoring): TDD red tests strictly asserting AC1-AC8.
 
 const test = require('node:test');
@@ -20,7 +20,7 @@ const WORKSPACE_SCHEMA_PATH = path.join(REPO_ROOT, '.sdw', 'config.schema.json')
 const SKILL_SCHEMA_PATH = path.join(REPO_ROOT, 'skills', 'sdw-config', 'references', 'config.schema.json');
 
 const LLM_ROLES = ['orch', 'implement', 'test', 'judge', 'reviewer', 'fixer', 'ship', 'retro', 'refine'];
-const BUILTIN_PROFILE_NAMES = ['default', 'opencode', 'antigravity'];
+const BUILTIN_PROFILE_NAMES = ['default', 'opencode-cheaper', 'opencode-max', 'antigravity'];
 
 const EXPECTED_OPENCODE = {
   orch: { model: 'current', effort: null },
@@ -97,7 +97,7 @@ test('AC1: activeProfile string property with default "default" exists in all th
 
 // ---------------------------------------------------------------- AC2 ---
 
-test('AC2: profiles object property with default, opencode, antigravity defaults and custom additionalProperties exists in all three schemas', () => {
+test('AC2: profiles object property with default, opencode-cheaper, opencode-max, antigravity defaults and custom additionalProperties exists in all three schemas', () => {
   for (const [label, schema] of loadAllSchemas()) {
     assert.ok(schema && schema.properties, `${label} must define properties`);
     const profiles = schema.properties.profiles;
@@ -147,19 +147,19 @@ test('AC3: default profile preset sets all 9 roles to "current" without override
 
 // ---------------------------------------------------------------- AC4 ---
 
-test('AC4: opencode profile preset resolves expected models and efforts for all 9 roles', () => {
+test('AC4: opencode-cheaper profile preset resolves expected models and efforts for all 9 roles', () => {
   const workspaceSchema = JSON.parse(fs.readFileSync(WORKSPACE_SCHEMA_PATH, 'utf8'));
-  const opencodePreset = defaultProfileOf(workspaceSchema, 'opencode');
+  const opencodePreset = defaultProfileOf(workspaceSchema, 'opencode-cheaper');
   const config = {
-    activeProfile: 'opencode',
-    profiles: { opencode: opencodePreset }
+    activeProfile: 'opencode-cheaper',
+    profiles: { 'opencode-cheaper': opencodePreset }
   };
   for (const role of LLM_ROLES) {
     const expected = EXPECTED_OPENCODE[role];
     const resolved = llmConfig.resolveLlmConfig(config, role);
-    assert.equal(resolved.model, expected.model, `opencode/${role} model mismatch`);
-    assert.equal(resolved.effort, expected.effort, `opencode/${role} effort mismatch`);
-    assert.equal(resolved.source, 'llmConfig', `opencode/${role} source must be "llmConfig"`);
+    assert.equal(resolved.model, expected.model, `opencode-cheaper/${role} model mismatch`);
+    assert.equal(resolved.effort, expected.effort, `opencode-cheaper/${role} effort mismatch`);
+    assert.equal(resolved.source, 'llmConfig', `opencode-cheaper/${role} source must be "llmConfig"`);
   }
 });
 
