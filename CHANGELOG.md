@@ -1,5 +1,10 @@
 # Changelog
 
+### [2026-12-23 09:10] Agent: antigravity
+- **Prompt**: Create the sdw-yolo skill (workflow skip with confirmation), deliver spec 00218 via full 8-step sdw-run, then bump and release v0.18.0
+- **Done**: Delivered 00218 (PR #347 merged): new sdw-yolo skill (confirmation-gated plan, skipped-steps and responsibility notice, no edits before confirm), sdw-router yolo routing with word-boundary and negation guards, homeDir/ignoreGlobal forwarding fix in routePrompt, sdw-doctor, site, README, FEATURES, GLOSSARY and llms.txt sync (17 sdw-* skills, 18 discoverable), AGENTS.md harness activeProfile rule, tracked 00218 state artifacts, and bumped package/README/site to v0.18.0. Release also carries spec 00213 (PR #346, sdw-run task-finish error surface).
+- **Result**: PASS: judge 10/10, review 0 blocking (round 6/7), CI 4/4 green, PR #347 merged; release tag v0.18.0
+
 ### [2026-12-23 05:49] Agent: antigravity
 - **Prompt**: Deliver split issue #331 specs 00204-00206 via full 8-step sdw-run on antigravity profile, commit valid state artifacts, and bump/release v0.17.0
 - **Done**: Delivered 00204 (PR #339 merged: read-only sdw-monitor core, sdw-router integration, 16-skill site/docs/doctor sync), 00205 (PR #343 merged: opt-in --capture-errors mode, fail-open error_event_emitter.cjs, secret-redacted NDJSON dedup, cross-skill hooks, state.errors guards), and 00206 (PR #344 merged, closes #331: explicit --events and retro.events ingestion in sdw-retro and sdw-config schema/docs with traversal/symlink/redaction/markdown escaping). Preserved antigravity activeProfile (068ab253), updated 00201 AC8 and rename-guard state exclusion (Option A), filed issue #338, tracked 00204-00206 .sdw/state artifacts, fixed docs/llms.txt skill count (16/17), and bumped package/README/site to v0.17.0.
