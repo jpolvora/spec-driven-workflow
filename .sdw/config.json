@@ -41,6 +41,11 @@
   "skillsRoot": "{projectRoot}/skills",
   "autoResolveGaps": true,
   "strictMode": false,
+  "contextCompaction": {
+    "enabled": false,
+    "thresholdPercent": 50,
+    "mode": "contract"
+  },
   "securityChecksEnabled": true,
   "useWorktrees": true,
   "enableParallelDAG": true,

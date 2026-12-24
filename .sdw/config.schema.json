@@ -296,6 +296,31 @@
       "description": "When true, sdw-run refuses to start a new run on a specification whose header status is not ready-to-implement. When false or absent (default), sdw-run advances draft or awaiting-approval specifications to ready-to-implement through the defined status transitions before running.",
       "default": false
     },
+    "contextCompaction": {
+      "type": "object",
+      "description": "Feasibility spike gate (spec 00216) for agent-agnostic host session context checks before workflow advancement. Disabled by default; no vendor-specific compaction command is hardcoded.",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Enable the host self-report context checkpoint gate. When false or absent, workflow behavior, exit codes, scores, and delivery gates are unchanged.",
+          "default": false
+        },
+        "thresholdPercent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Host context usage percentage above which native compaction is requested when available (default 50).",
+          "default": 50
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["contract"],
+          "description": "Response acquisition mode for the spike gate (spec 00216): contract self-report.",
+          "default": "contract"
+        }
+      },
+      "additionalProperties": false
+    },
     "securityChecksEnabled": {
       "type": "boolean",
       "description": "Enable pre-commit secrets and credentials leak scanning.",
