@@ -20,6 +20,9 @@ const REPO_ROOT = path.resolve(__dirname, '..');
 const sdwConfig = require('../skills/sdw-config/scripts/sdw_config.cjs');
 const sdwShipPr = require('../skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs');
 const sdwRun = require('../skills/sdw-run/scripts/sdw_run.cjs');
+const codeReview = require('../skills/sdw-code-review/scripts/sdw_code_review.cjs');
+const scoreEvaluator = require('../skills/sdw-run/scripts/score_evaluator.cjs');
+const sdwFixer = require('../skills/sdw-fixer/scripts/sdw_fixer.cjs');
 const CONFIG_CLI = path.join(REPO_ROOT, 'skills', 'sdw-config', 'scripts', 'sdw_config.cjs');
 const SKILLS_ROOT = path.join(REPO_ROOT, 'skills');
 
@@ -516,7 +519,7 @@ function bareRef(bareDir, ref) {
   return proc.status === 0 ? String(proc.stdout).trim() : null;
 }
 
-function setupDeliveryRepo(t, { ignored = false, scmProvider = 'github', pushDelivery = true, codeReview = true } = {}) {
+function setupDeliveryRepo(t, { ignored = false, scmProvider = 'github', pushDelivery = true, codeReview = true, includeStateArtifacts = true } = {}) {
   const dir = makeTemp(t, 'sdw-00223-delivery-repo-');
   const bare = makeTemp(t, 'sdw-00223-delivery-bare-') + '.git';
   const slug = '00223-test-spec';
@@ -527,7 +530,7 @@ function setupDeliveryRepo(t, { ignored = false, scmProvider = 'github', pushDel
   const config = {
     specsDir: '{projectRoot}/.sdw/specs',
     stateDir: '{projectRoot}/.sdw/state',
-    includeStateArtifacts: true,
+    ...(includeStateArtifacts === undefined ? {} : { includeStateArtifacts }),
     scmProvider,
     baseBranch: 'master',
     pushDelivery,
@@ -1121,4 +1124,310 @@ test('AC11 e2e: a forced complement push failure records artifactCommit.ok false
     'failed push leaves the origin PR head branch untouched');
   assert.deepEqual(headFiles(env.dir), env.expectedArtifacts,
     'the local complement commit landed before the failed push and contains exactly the active artifacts');
+});
+
+// ------------------------------------------------------- AC12 / AC13 / AC14
+// AC12: reviewing a head that already contains the complement commit, the
+// resolved stateDir paths are excluded from SDW-owned code-review, judge,
+// and fixer diffs and marked out of review scope in the PR body.
+// AC13: with a custom stateDir, collection, filtering, and review exclusion
+// resolve against the expanded configured path, not the .sdw/state literal.
+// AC14: while includeStateArtifacts is absent, existing delivery, ship, and
+// commit behavior is preserved exactly (no complement commit, no PR-body
+// state-artifact note, HEAD and dirty selection unchanged).
+
+const AC12_SLUG = '00223-test-spec';
+const AC12_RUN = 'run-1';
+const AC12_MARKER = 'STATE_ARTIFACT_MARKER_00223';
+
+function ac12Write(dir, rel, content) {
+  const full = path.join(dir, ...rel.split('/'));
+  fs.mkdirSync(path.dirname(full), { recursive: true });
+  fs.writeFileSync(full, content, 'utf8');
+}
+
+// Temp repo whose feature head already contains a complement-style commit:
+// implementation files plus state artifacts under the configured stateDir.
+// Returns the exact expected reviewable (non-state) file set.
+function ac12SetupRepo(t, { stateRel = '.sdw/state', siblingRel = '.sdw/stateful/keep.js', include = true, writeConfig = true } = {}) {
+  const dir = makeTemp(t, 'sdw-00223-ac12-');
+  initGitRepo(dir);
+  if (writeConfig) writeRepoConfig(dir, { include, stateRel });
+  ac12Write(dir, 'src/impl.js', 'base\n');
+  git(dir, 'add -A');
+  git(dir, 'commit -qm baseline');
+  const baseSha = git(dir, 'rev-parse HEAD').trim();
+  git(dir, 'switch -qc feature/review-scope');
+
+  ac12Write(dir, 'src/impl.js', 'implementation change\ndebugger;\n');
+  ac12Write(dir, 'src/new.js', 'new implementation file\n');
+  ac12Write(dir, `${stateRel}/${AC12_SLUG}/${AC12_RUN}/evidence.json`,
+    JSON.stringify({ marker: AC12_MARKER, note: 'debugger;' }) + '\n');
+  ac12Write(dir, `${stateRel}/${AC12_RUN}.state.json`,
+    JSON.stringify({ runId: AC12_RUN, specSlug: AC12_SLUG, marker: AC12_MARKER }) + '\n');
+  ac12Write(dir, siblingRel, 'sibling-prefix implementation file\ndebugger;\n');
+  git(dir, 'add -A');
+  git(dir, 'commit -qm "feat: implementation plus complement"');
+
+  const stateFiles = [
+    `${stateRel}/${AC12_SLUG}/${AC12_RUN}/evidence.json`,
+    `${stateRel}/${AC12_RUN}.state.json`
+  ];
+  const implFiles = ['src/impl.js', 'src/new.js', siblingRel].sort();
+  return { dir, baseSha, stateRel, stateFiles, implFiles };
+}
+
+function ac12PrBody(dir, config, files) {
+  return sdwShipPr.buildPrBody({
+    projectRoot: dir,
+    specSlug: AC12_SLUG,
+    specTitle: 'State artifacts delivery',
+    head: 'feature/review-scope',
+    base: 'master',
+    commits: [{ short: 'abc1234', subject: 'feat: implementation plus complement', author: 'Test', date: '2026-12-23' }],
+    files,
+    config,
+    issueLink: null
+  });
+}
+
+test('AC12: code-review and judge diffs on a head containing the complement commit exclude resolved stateDir paths exactly, keep implementation and sibling paths, stay read-only, and hold across repeated calls and a later worktree change', (t) => {
+  const env = ac12SetupRepo(t, {});
+  const config = { stateDir: '{projectRoot}/.sdw/state', includeStateArtifacts: true };
+  const headTreeBefore = git(env.dir, 'ls-tree -r --name-only HEAD');
+
+  for (const attempt of ['first', 'second']) {
+    const changed = codeReview.getChangedFiles({ projectRoot: env.dir, base: env.baseSha, config });
+    assert.deepEqual([...changed].sort(), env.implFiles,
+      `${attempt}: getChangedFiles returns exactly the implementation files: ${changed.join(', ')}`);
+    for (const rel of env.stateFiles) {
+      assert.ok(!changed.includes(rel), `${attempt}: getChangedFiles excludes ${rel}`);
+    }
+
+    const raw = scoreEvaluator.collectRawDiff(env.dir, env.baseSha);
+    assert.deepEqual([...raw.files].sort(), env.implFiles,
+      `${attempt}: judge raw diff files are exactly the implementation files: ${raw.files.join(', ')}`);
+    assert.ok(!raw.text.includes(AC12_MARKER),
+      `${attempt}: judge raw diff text carries no state-artifact content`);
+    for (const rel of env.stateFiles) {
+      assert.ok(!raw.text.includes(rel), `${attempt}: judge raw diff text excludes ${rel}`);
+    }
+
+    const capped = scoreEvaluator.collectDiff(env.dir, env.baseSha);
+    assert.deepEqual([...capped.files].sort(), env.implFiles,
+      `${attempt}: capped judge diff files are exactly the implementation files`);
+    assert.ok(!capped.text.includes(AC12_MARKER),
+      `${attempt}: capped judge diff text carries no state-artifact content`);
+
+    const touched = scoreEvaluator.getTouchedFiles(env.baseSha, env.dir);
+    assert.deepEqual([...touched].sort(), env.implFiles,
+      `${attempt}: judge touched files are exactly the implementation files: ${touched.join(', ')}`);
+  }
+
+  assert.equal(git(env.dir, 'ls-tree -r --name-only HEAD'), headTreeBefore,
+    'review collection is read-only: repeated calls change no committed tree');
+  assert.equal(statusPorcelain(env.dir).trim(), '',
+    'review collection is read-only: repeated calls leave a clean working tree');
+
+  // Failure-after-completion analogue: a later worktree change to an
+  // implementation file still surfaces, while state paths stay excluded.
+  ac12Write(env.dir, 'src/impl.js', 'implementation change after review\ndebugger;\n');
+  ac12Write(env.dir, `${env.stateRel}/${AC12_SLUG}/${AC12_RUN}/evidence.json`,
+    JSON.stringify({ marker: AC12_MARKER, note: 'changed after review' }) + '\n');
+  const afterChange = codeReview.getChangedFiles({ projectRoot: env.dir, base: env.baseSha, config });
+  assert.deepEqual([...afterChange].sort(), env.implFiles,
+    `after later worktree edits, getChangedFiles still returns exactly: ${env.implFiles.join(', ')}`);
+  const rawAfter = scoreEvaluator.collectRawDiff(env.dir, env.baseSha);
+  assert.ok(!rawAfter.text.includes(AC12_MARKER),
+    'after later worktree edits, judge diff still carries no state-artifact content');
+  assert.deepEqual([...rawAfter.files].sort(), env.implFiles,
+    'after later worktree edits, judge diff files remain exactly the implementation files');
+});
+
+test('AC12 legacy fallback: with no config file at all, code-review and judge diffs fall back to excluding the literal .sdw/state directory exactly', (t) => {
+  const env = ac12SetupRepo(t, { writeConfig: false });
+  const changed = codeReview.getChangedFiles({ projectRoot: env.dir, base: env.baseSha });
+  assert.deepEqual([...changed].sort(), env.implFiles,
+    `legacy no-config repo: getChangedFiles excludes literal .sdw/state exactly: ${changed.join(', ')}`);
+  const raw = scoreEvaluator.collectRawDiff(env.dir, env.baseSha);
+  assert.deepEqual([...raw.files].sort(), env.implFiles,
+    'legacy no-config repo: judge diff excludes literal .sdw/state exactly');
+  assert.ok(!raw.text.includes(AC12_MARKER),
+    'legacy no-config repo: judge diff text carries no state-artifact content');
+});
+
+test('AC12: fixer sibling sweep never targets stateDir files on a complement head, but still hits implementation and sibling-prefix files with the exact token', (t) => {
+  const dir = makeTemp(t, 'sdw-00223-ac12-fixer-');
+  writeRepoConfig(dir, { include: true });
+  ac12Write(dir, 'src/impl.js', 'debugger;\n');
+  ac12Write(dir, '.sdw/stateful/keep.js', 'debugger;\n');
+  ac12Write(dir, `.sdw/state/${AC12_SLUG}/${AC12_RUN}/evidence.js`, 'debugger;\n');
+  ac12Write(dir, `.sdw/state/${AC12_RUN}.state.js`, 'debugger;\n');
+  ac12Write(dir, '.sdw/sandbox/junk.js', 'debugger;\n');
+
+  for (const attempt of ['first', 'second']) {
+    const result = sdwFixer.grepSiblings(dir, 'no_debugger_statements');
+    assert.deepEqual(result.hits.map(h => h.file).sort(), ['.sdw/stateful/keep.js', 'src/impl.js'],
+      `${attempt}: fixer hits exactly the implementation files, never stateDir files: ${result.hits.map(h => h.file).join(', ')}`);
+  }
+});
+
+test('AC12: PR body marks the resolved stateDir out of review scope when includeStateArtifacts is true (default stateDir)', (t) => {
+  const env = ac12SetupRepo(t, {});
+  const body = ac12PrBody(env.dir,
+    { stateDir: '{projectRoot}/.sdw/state', includeStateArtifacts: true },
+    [...env.implFiles, ...env.stateFiles]);
+  assert.match(body, /## State artifacts/, 'PR body carries the State artifacts section');
+  assert.ok(body.includes('.sdw/state'), 'PR body note names the resolved state directory .sdw/state');
+  assert.match(body, /excluded from code review/i,
+    'PR body note marks state artifacts excluded from code review');
+  assert.match(body, /data/i, 'PR body note states state artifacts are data');
+  assert.match(body, /## Summary/, 'PR body keeps its existing Summary section');
+});
+
+test('AC13: custom stateDir drives code-review and judge exclusion against the expanded configured path, while literal .sdw/state files remain reviewable', (t) => {
+  const env = ac12SetupRepo(t, {
+    stateRel: 'custom/state',
+    siblingRel: '.sdw/state/ordinary.js'
+  });
+  const config = { stateDir: '{projectRoot}/custom/state', includeStateArtifacts: true };
+
+  for (const attempt of ['first', 'second']) {
+    const changed = codeReview.getChangedFiles({ projectRoot: env.dir, base: env.baseSha, config });
+    assert.deepEqual([...changed].sort(), env.implFiles,
+      `${attempt}: custom getChangedFiles returns exactly ${env.implFiles.join(', ')} (got ${changed.join(', ')})`);
+    assert.ok(changed.includes('.sdw/state/ordinary.js'),
+      `${attempt}: literal .sdw/state file is reviewable when stateDir is custom`);
+    for (const rel of env.stateFiles) {
+      assert.ok(!changed.includes(rel), `${attempt}: custom getChangedFiles excludes ${rel}`);
+    }
+
+    const raw = scoreEvaluator.collectRawDiff(env.dir, env.baseSha);
+    assert.deepEqual([...raw.files].sort(), env.implFiles,
+      `${attempt}: custom judge diff files are exactly the implementation files`);
+    assert.ok(!raw.text.includes(AC12_MARKER),
+      `${attempt}: custom judge diff text carries no state-artifact content`);
+
+    const touched = scoreEvaluator.getTouchedFiles(env.baseSha, env.dir);
+    assert.deepEqual([...touched].sort(), env.implFiles,
+      `${attempt}: custom judge touched files are exactly the implementation files`);
+  }
+});
+
+test('AC13: custom stateDir drives fixer skip logic and ship filtering against the expanded configured path, not the .sdw/state literal', (t) => {
+  const dir = makeTemp(t, 'sdw-00223-ac13-fixer-');
+  writeRepoConfig(dir, { include: true, stateRel: 'custom/state' });
+  ac12Write(dir, 'src/impl.js', 'debugger;\n');
+  ac12Write(dir, '.sdw/state/ordinary.js', 'debugger;\n');
+  ac12Write(dir, 'custom/state/run-1/evidence.js', 'debugger;\n');
+  ac12Write(dir, 'custom/stateful/keep.js', 'debugger;\n');
+
+  const result = sdwFixer.grepSiblings(dir, 'no_debugger_statements');
+  assert.deepEqual(result.hits.map(h => h.file).sort(),
+    ['.sdw/state/ordinary.js', 'custom/stateful/keep.js', 'src/impl.js'],
+    `fixer with custom stateDir hits exactly the non-state files: ${result.hits.map(h => h.file).join(', ')}`);
+  assert.ok(!result.hits.some(h => h.file.startsWith('custom/state/')),
+    'fixer never targets files under the resolved custom stateDir');
+
+  const status = ' M src/impl.js\n?? custom/state/run-1/evidence.json\n?? .sdw/state/ordinary.js\n';
+  const sel = sdwShipPr.selectDirtyFiles(status, shipOptions(REPO_ROOT, {
+    include: true,
+    stateRel: 'custom/state',
+    approved: ['src/impl.js', 'custom/state/run-1/evidence.json', '.sdw/state/ordinary.js']
+  }));
+  assert.deepEqual(sel.selected.map(e => e.path), ['src/impl.js', '.sdw/state/ordinary.js'],
+    'ship filtering with custom stateDir (true) selects exactly the non-custom-state paths');
+  assert.deepEqual(sel.excluded.map(e => e.path), ['custom/state/run-1/evidence.json'],
+    'ship filtering with custom stateDir (true) reports exactly the custom artifact excluded');
+});
+
+test('AC13: collectStateArtifacts resolves collection against the expanded custom stateDir and ignores a decoy same-run tree under the default .sdw/state literal', (t) => {
+  const dir = makeTemp(t, 'sdw-00223-ac13-collect-');
+  const slug = AC12_SLUG;
+  const runId = AC12_RUN;
+  const config = { stateDir: '{projectRoot}/custom/state' };
+
+  ac12Write(dir, `custom/state/${runId}.state.json`, JSON.stringify({ runId, specSlug: slug }));
+  ac12Write(dir, `custom/state/${slug}/${runId}/evidence.json`, '{"ok":true}\n');
+  ac12Write(dir, `custom/state/${slug}.gate-record.json`, '{}\n');
+  ac12Write(dir, `custom/state/ship-pr-${runId}.log`, 'ship log\n');
+  ac12Write(dir, `.sdw/state/${runId}.state.json`, JSON.stringify({ runId, specSlug: slug, decoy: true }));
+  ac12Write(dir, `.sdw/state/${slug}/${runId}/evidence.json`, '{"decoy":true}\n');
+
+  const expected = [
+    `custom/state/${slug}.gate-record.json`,
+    `custom/state/${slug}/${runId}/evidence.json`,
+    `custom/state/${runId}.state.json`,
+    `custom/state/ship-pr-${runId}.log`
+  ].sort();
+  for (const attempt of ['first', 'second']) {
+    const collected = sdwShipPr.collectStateArtifacts(dir, { runId, specSlug: slug, config });
+    assert.deepEqual(collected, expected,
+      `${attempt}: collection returns exactly the custom-stateDir artifacts: ${collected.join(', ')}`);
+    assert.ok(!collected.some(f => f.startsWith('.sdw/state/')),
+      `${attempt}: collection never falls back to the .sdw/state literal`);
+  }
+});
+
+test('AC13: PR body note names the expanded custom stateDir when includeStateArtifacts is true', (t) => {
+  const env = ac12SetupRepo(t, { stateRel: 'custom/state', siblingRel: '.sdw/state/ordinary.js' });
+  const body = ac12PrBody(env.dir,
+    { stateDir: '{projectRoot}/custom/state', includeStateArtifacts: true },
+    [...env.implFiles, ...env.stateFiles]);
+  assert.match(body, /## State artifacts/, 'custom PR body carries the State artifacts section');
+  assert.ok(body.includes('custom/state'),
+    'custom PR body note names the expanded configured stateDir custom/state');
+  assert.match(body, /excluded from code review/i,
+    'custom PR body note marks state artifacts excluded from code review');
+});
+
+test('AC14: while includeStateArtifacts is absent or false, the PR body carries exactly no State artifacts section and keeps its existing sections', (t) => {
+  const dir = makeTemp(t, 'sdw-00223-ac14-prbody-');
+  const files = ['src/impl.js', '.sdw/state/run-1/evidence.json'];
+  for (const [label, config] of [
+    ['absent', { stateDir: '{projectRoot}/.sdw/state' }],
+    ['false', { stateDir: '{projectRoot}/.sdw/state', includeStateArtifacts: false }]
+  ]) {
+    const body = ac12PrBody(dir, config, files);
+    assert.doesNotMatch(body, /## State artifacts/,
+      `${label}: PR body has exactly no State artifacts section (existing behavior preserved)`);
+    assert.match(body, /## Summary/, `${label}: PR body keeps the existing Summary section`);
+    assert.match(body, /- Files changed: 2/, `${label}: PR body keeps the existing files-changed count`);
+    assert.match(body, /## Verification/, `${label}: PR body keeps the existing Verification section`);
+  }
+});
+
+test('AC14 sequence: with includeStateArtifacts absent (legacy config), repeated ship runs preserve existing behavior exactly - delivery succeeds, HEAD stays at the implementation commit, and no complement commit is created', async (t) => {
+  const env = setupDeliveryRepo(t, {
+    ignored: false, scmProvider: 'none', pushDelivery: false, codeReview: false
+  });
+  // Legacy delivery predating the key: strip it from the passed config and
+  // from the on-disk config ship reads, so the key is truly absent.
+  delete env.config.includeStateArtifacts;
+  writeJson(path.join(env.dir, '.sdw', 'config.json'), env.config);
+  assert.ok(!Object.prototype.hasOwnProperty.call(env.config, 'includeStateArtifacts'),
+    'setup: delivery config predates the includeStateArtifacts key entirely');
+  assert.ok(!Object.prototype.hasOwnProperty.call(readJson(path.join(env.dir, '.sdw', 'config.json')), 'includeStateArtifacts'),
+    'setup: on-disk delivery config predates the includeStateArtifacts key entirely');
+
+  for (const attempt of ['first', 'second']) {
+    const report = await sdwShipPr.runShipPr({
+      projectRoot: env.dir, config: env.config, head: env.head, base: 'master',
+      runId: env.runId, specSlug: env.slug, spec: env.slug,
+      maxIterations: 1, pollIntervalMs: 0
+    });
+    assert.equal(report.success, true, `${attempt}: absent-key delivery succeeds: ${JSON.stringify(report.error || null)}`);
+    assert.equal(report.shipStatus, 'delivered_local', `${attempt}: absent-key delivery keeps the existing local status`);
+    assert.equal(git(env.dir, 'rev-parse HEAD').trim(), env.implSha,
+      `${attempt}: absent key creates no complement commit (HEAD is exactly the implementation commit)`);
+    assert.deepEqual(headFiles(env.dir), ['src/impl.js'],
+      `${attempt}: absent key leaves the implementation commit as HEAD`);
+    assert.ok(!report.artifactCommit || report.artifactCommit.status !== 'committed' || !report.artifactCommit.commit,
+      `${attempt}: absent key records no committed artifactCommit: ${JSON.stringify(report.artifactCommit)}`);
+    const tree = headTree(env.dir);
+    for (const rel of env.expectedArtifacts) {
+      if (rel === `.sdw/state/${env.slug}/${env.runId}/task.prompt.md`) continue; // tracked baseline fixture
+      assert.ok(!tree.includes(rel), `${attempt}: absent key keeps ${rel} out of the PR head tree`);
+    }
+  }
 });
