@@ -943,6 +943,57 @@ function syncSpecHeaderImplemented(targetRoot, specSlug, options = {}) {
   }
 }
 
+// Spec 00225 AC3-AC5: read the header status and evaluate the strictMode
+// readiness guard for a new run start. Only `ready-to-implement` is ready;
+// a missing status reports as `missing` with currentStatus null.
+function evaluateSpecReadiness(config, specContent) {
+  const frontmatter = parseSpecFrontmatter(specContent || '');
+  const rawStatus = frontmatter.status !== undefined && frontmatter.status !== null
+    ? String(frontmatter.status).trim()
+    : '';
+  const currentStatus = rawStatus || null;
+  const strictMode = Boolean(config && config.strictMode === true);
+  const ready = currentStatus === 'ready-to-implement';
+  return {
+    strictMode,
+    status: currentStatus || 'missing',
+    currentStatus,
+    ready,
+    blocked: strictMode && !ready
+  };
+}
+
+// Spec 00225 AC5: advance a draft or awaiting-approval header to
+// ready-to-implement through the defined sdw-spec transitions (never
+// hand-edited YAML, never --force). Any refused transition aborts the start.
+function advanceSpecToReady(targetRoot, specSlug, currentStatus, options = {}) {
+  const root = path.resolve(targetRoot);
+  const transitions = currentStatus === 'draft'
+    ? ['awaiting-approval', 'ready-to-implement']
+    : (currentStatus === 'awaiting-approval' ? ['ready-to-implement'] : []);
+  if (transitions.length === 0) return { ok: true, transitions: [] };
+  try {
+    const scriptPath = resolveSkillScript(root, 'sdw-spec', path.join('scripts', 'sdw_spec.cjs'), options);
+    const cli = scriptPath && fs.existsSync(scriptPath)
+      ? scriptPath
+      : path.resolve(__dirname, '../../sdw-spec/scripts/sdw_spec.cjs');
+    if (!fs.existsSync(cli)) return { ok: false, error: 'sdw-spec CLI unavailable' };
+    for (const next of transitions) {
+      const proc = spawnSync(process.execPath, [
+        cli, 'status', specSlug, next, '--root', root
+      ], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+      if (proc.status !== 0) {
+        const detail = String((proc.stderr || proc.stdout || '')).trim()
+          || `sdw-spec status ${specSlug} ${next} exited ${proc.status}`;
+        return { ok: false, error: detail, transitions };
+      }
+    }
+    return { ok: true, transitions };
+  } catch (e) {
+    return { ok: false, error: e.message, transitions };
+  }
+}
+
 function collectDeliveryFiles(targetRoot, specSlug, state) {
   const files = new Set();
   const stateDirRel = resolveScopedStateDirRel(targetRoot);
@@ -1388,6 +1439,7 @@ function loadProjectConfig(targetRoot, options = {}) {
       pushDelivery: false,
       stateDir: path.join(root, '.sdw', 'state').replace(/\\/g, '/'),
       autoResolveGaps: false,
+      strictMode: false,
       securityChecksEnabled: false,
       useWorktrees: false,
       enableParallelDAG: false,
@@ -1417,6 +1469,10 @@ function loadProjectConfig(targetRoot, options = {}) {
       }
     };
   }
+
+  // Spec 00225: an absent strictMode (legacy config predating the key, or an
+  // older sdw-config without the default) resolves to exactly false.
+  if (config.strictMode === undefined) config.strictMode = false;
 
   // Every subcommand that reads configuration from a sandbox clone must inherit
   // the isolation, not only cmdRun. The marker is the single source of truth.
@@ -1575,7 +1631,13 @@ function buildBranchPlan(branching, specSlug) {
 }
 
 function printRunDryRunPlan(context) {
-  const { targetRoot, resolvedSpec, specSlug, config, options, branching: resolvedBranching } = context;
+  const { targetRoot, resolvedSpec, specSlug, config, options, branching: resolvedBranching, readiness: providedReadiness } = context;
+  let readiness = providedReadiness || null;
+  if (!readiness) {
+    let specContent = '';
+    try { specContent = fs.readFileSync(resolvedSpec, 'utf8'); } catch (e) {}
+    readiness = evaluateSpecReadiness(config, specContent);
+  }
   let branching = resolvedBranching;
   if (!branching) {
     try {
@@ -1647,6 +1709,7 @@ function printRunDryRunPlan(context) {
     scmProvider: config.scmProvider || 'none',
     useFeatureBranches: Boolean(config.useFeatureBranches),
     useWorktrees: Boolean(config.useWorktrees),
+    strictMode: Boolean(readiness.strictMode),
     branching: branchPlan.strategy,
     mode: turbo ? 'turbo' : 'full'
   };
@@ -1663,6 +1726,14 @@ function printRunDryRunPlan(context) {
       specPath: normalizePath(path.relative(targetRoot, resolvedSpec)),
       root: normalizePath(targetRoot),
       settings,
+      strictMode: Boolean(readiness.strictMode),
+      specStatus: readiness.status,
+      readiness: {
+        strictMode: Boolean(readiness.strictMode),
+        status: readiness.status,
+        ready: Boolean(readiness.ready),
+        blocked: Boolean(readiness.blocked)
+      },
       verification: verificationSummary,
       branchPlan,
       steps,
@@ -1684,6 +1755,10 @@ function printRunDryRunPlan(context) {
   console.log(`[sdw-run dry-run] Specification: ${normalizePath(path.relative(targetRoot, resolvedSpec))} (${specSlug})`);
   console.log(`[sdw-run dry-run] Target root: ${normalizePath(targetRoot)}`);
   console.log(`[sdw-run dry-run] Settings: scoreMin=${settings.scoreMin}, pushDelivery=${settings.pushDelivery}, scmProvider=${settings.scmProvider}, useFeatureBranches=${settings.useFeatureBranches}, useWorktrees=${settings.useWorktrees}, branching=${settings.branching}`);
+  console.log(`[sdw-run dry-run] Readiness: strictMode=${settings.strictMode}, status=${readiness.status}, ready=${readiness.ready ? 'yes' : 'no'}`);
+  if (readiness.blocked) {
+    console.log(`[sdw-run dry-run] Warning: the spec ${normalizePath(path.relative(targetRoot, resolvedSpec))} is not ready/refined to be implemented (status: ${readiness.status}). Refine it with /sdw-spec grill ${normalizePath(path.relative(targetRoot, resolvedSpec))}.`);
+  }
   console.log(`[sdw-run dry-run] ${formatVerificationSummary(verificationSummary)}.`);
   console.log(`[sdw-run dry-run] Strategy: ${branchPlan.strategy}`);
   console.log(`[sdw-run dry-run] Start lane: ${branchPlan.startLane} (update: ${branchPlan.update ? 'yes' : 'no'})`);
@@ -1876,7 +1951,7 @@ function cmdRun(options) {
     return 1;
   }
 
-  const rawSpecContent = fs.readFileSync(resolvedSpec, 'utf8');
+  let rawSpecContent = fs.readFileSync(resolvedSpec, 'utf8');
   const specBasename = path.basename(resolvedSpec, path.extname(resolvedSpec));
   const slugMatch = rawSpecContent.match(/slug:\s*([^\r\n]+)/);
   const specSlug = slugMatch ? slugMatch[1].trim() : specBasename.replace(/^step-\d+-/, '');
@@ -1904,6 +1979,40 @@ function cmdRun(options) {
   }
   const featureBranchName = `${branching.featurePrefix}${specSlug}`;
 
+  // Spec 00225 AC3-AC5: strictMode readiness guard for new run starts,
+  // evaluated after spec resolution and before profile checks, branch,
+  // sandbox, index, and run-state writes. Dry-run only reports the verdict
+  // read-only; resuming an existing run state (--run-id on disk without
+  // --new-run) skips the guard, and --force/--allow-archived never bypass it.
+  const readinessStateDir = path.resolve((config && config.stateDir) || path.join(targetRoot, '.sdw', 'state'));
+  const resumesExistingRunForReadiness = Boolean(options.runId && !options.newRun
+    && fs.existsSync(path.join(readinessStateDir, `${options.runId}.state.json`)));
+  const specReadiness = evaluateSpecReadiness(config, rawSpecContent);
+  if (!options.dryRun && !resumesExistingRunForReadiness) {
+    const relSpecForReadiness = normalizePath(path.relative(targetRoot, resolvedSpec));
+    const specLabelForReadiness = relSpecForReadiness && !relSpecForReadiness.startsWith('..')
+      ? relSpecForReadiness
+      : normalizePath(resolvedSpec);
+    if (specReadiness.blocked) {
+      const message = `the spec ${specLabelForReadiness} is not ready/refined to be implemented (status: ${specReadiness.status}, strictMode: true). Refine it with /sdw-spec grill ${specLabelForReadiness}.`;
+      console.error(`[sdw-run] Warning: ${message}`);
+      options._runResult = { error: message };
+      return 1;
+    }
+    if (!specReadiness.strictMode
+      && (specReadiness.currentStatus === 'draft' || specReadiness.currentStatus === 'awaiting-approval')) {
+      const advanced = advanceSpecToReady(targetRoot, specSlug, specReadiness.currentStatus, resolveOptions);
+      if (!advanced.ok) {
+        const message = `failed to advance the spec ${specLabelForReadiness} from ${specReadiness.currentStatus} to ready-to-implement: ${advanced.error}`;
+        console.error(`[sdw-run] Error: ${message}`);
+        options._runResult = { error: message };
+        return 1;
+      }
+      try { rawSpecContent = fs.readFileSync(resolvedSpec, 'utf8'); } catch (e) {}
+      console.log(`[sdw-run] Advanced spec ${specLabelForReadiness} to ready-to-implement via defined status transitions (strictMode: false).`);
+    }
+  }
+
   // Plan-only dry run: validate the specification and print the plan without
   // touching run state, artifacts, branches, worktrees, or clones (spec 029 AC1-AC3).
   if (options.dryRun) {
@@ -1925,7 +2034,7 @@ function cmdRun(options) {
     } catch (autoErr) {
       // No remote default branch: keep the configuration-only lanes.
     }
-    return printRunDryRunPlan({ targetRoot, resolvedSpec, specSlug, config, options, branching });
+    return printRunDryRunPlan({ targetRoot, resolvedSpec, specSlug, config, options, branching, readiness: specReadiness });
   }
 
   // Spec 00221 AC2: refuse before any branch, sandbox, index, or run-state
@@ -7695,6 +7804,8 @@ module.exports = {
   clearBlockedGate,
   cleanupNoChangeTaskWorktree,
   syncSpecHeaderImplemented,
+  evaluateSpecReadiness,
+  advanceSpecToReady,
   stageAndCommitOnly,
   getStatusFiles,
   snapshotStats,
