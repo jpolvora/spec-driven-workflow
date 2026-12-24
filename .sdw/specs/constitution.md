@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-24 · Specs folded: 187 · Areas: 16
+- Updated: 2026-12-24 · Specs folded: 188 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 187 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 188 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -15,7 +15,7 @@ The product is currently delivered by 187 implemented specification(s) across 16
 
 | Area | Summary | Specs | Details |
 |---|---|---|---|
-| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed | 52 | [area-sdw-run.md](constitution/area-sdw-run.md) |
+| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed | 53 | [area-sdw-run.md](constitution/area-sdw-run.md) |
 | sdw-spec | `sdw-spec` owns the specification lifecycle: authoring, validation, registry | 13 | [area-sdw-spec.md](constitution/area-sdw-spec.md) |
 | agent-entrypoints | `agent-entrypoints` is the always-loaded front door of SDW: `sdw-router` routes each | 4 | [area-agent-entrypoints.md](constitution/area-agent-entrypoints.md) |
 | packaging | `packaging` keeps SDW distributable as plain Markdown and Node.js files, installable | 2 | [area-packaging.md](constitution/area-packaging.md) |
@@ -223,6 +223,7 @@ The product is currently delivered by 187 implemented specification(s) across 16
 | 185 | 00224 | 00224-us-366-feat-repo-add-repository-local-s | feat(repo): add repository-local sdw-release skill for automated version releases | general |
 | 186 | 00217 | 00217-us-341-enhance-sdw-spec-collision-free | enhance(sdw-spec): collision-free spec prefixes for concurrent SCM imports across developers | sdw-spec |
 | 187 | 00216 | 00216-us-342-feat-sdw-run-brainstorm-native-h | feat(sdw-run): brainstorm native harness auto-compaction between workflow steps (agent-agnostic context check) | sdw-run |
+| 188 | 00226 | 00226-us-368-feat-sdw-run-honor-useworktrees | feat(sdw-run): honor useWorktrees in every run mode with safe per-task worktree isolation | sdw-run |
 
 ## Delivered features
 
@@ -415,4 +416,5 @@ The product is currently delivered by 187 implemented specification(s) across 16
 | 00224-us-366-feat-repo-add-repository-local-s | 00224 | feat(repo): add repository-local sdw-release skill for automated version releases |
 | 00217-us-341-enhance-sdw-spec-collision-free | 00217 | enhance(sdw-spec): collision-free spec prefixes for concurrent SCM imports across developers |
 | 00216-us-342-feat-sdw-run-brainstorm-native-h | 00216 | feat(sdw-run): brainstorm native harness auto-compaction between workflow steps (agent-agnostic context check) |
+| 00226-us-368-feat-sdw-run-honor-useworktrees | 00226 | feat(sdw-run): honor useWorktrees in every run mode with safe per-task worktree isolation |
 <!-- /sdw-constitution:managed -->
