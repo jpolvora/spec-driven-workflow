@@ -4,11 +4,11 @@
   "specSlug": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec",
   "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00225-us-367-feat-sdw-config-sdw-run-sdw-spec.md",
   "projectRoot": "/home/jone/source/spec-driven-workflow",
-  "status": "failed",
+  "status": "completed",
   "currentStep": 8,
   "totalSteps": 8,
   "createdAt": "2026-12-24T02:54:04.333Z",
-  "updatedAt": "2026-12-24T04:48:33.790Z",
+  "updatedAt": "2026-12-24T05:01:23.234Z",
   "baseCommit": "2b83ae85c2006fa12c063f30d75924b804bcbfe2",
   "refineMode": false,
   "mode": "full",
@@ -41,11 +41,11 @@
     "pushSyncedWorkBranch": false
   },
   "branchingSync": {
-    "status": "skipped",
-    "reason": "pull request not observed as MERGED",
+    "status": "synced",
+    "reason": null,
     "integrationBranch": "develop",
     "workBranch": "develop",
-    "at": "2026-12-24T04:42:14.635Z"
+    "at": "2026-12-24T05:01:23.234Z"
   },
   "worktrees": [],
   "worktreeSkipReason": null,
@@ -68,7 +68,7 @@
     {
       "id": "task-1-test",
       "role": "test_author",
-      "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Test Authoring (Core Logic & Foundation)",
+      "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec \u2014 Test Authoring (Core Logic & Foundation)",
       "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
       "coveredAcs": [
         "AC1",
@@ -106,7 +106,7 @@
     {
       "id": "task-1-impl",
       "role": "implementation",
-      "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Core Logic & Foundation",
+      "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec \u2014 Core Logic & Foundation",
       "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
       "coveredAcs": [
         "AC1",
@@ -140,7 +140,7 @@
     {
       "id": "task-2-test",
       "role": "test_author",
-      "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Test Authoring (Workflows & Integration)",
+      "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec \u2014 Test Authoring (Workflows & Integration)",
       "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
       "coveredAcs": [
         "AC6",
@@ -179,7 +179,7 @@
     {
       "id": "task-2-impl",
       "role": "implementation",
-      "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Workflows & Integration",
+      "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec \u2014 Workflows & Integration",
       "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
       "coveredAcs": [
         "AC6",
@@ -215,7 +215,7 @@
     {
       "id": "task-3-test",
       "role": "test_author",
-      "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Test Authoring (Task 3)",
+      "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec \u2014 Test Authoring (Task 3)",
       "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
       "coveredAcs": [
         "AC10",
@@ -254,7 +254,7 @@
     {
       "id": "task-3-impl",
       "role": "implementation",
-      "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Task 3",
+      "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec \u2014 Task 3",
       "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
       "coveredAcs": [
         "AC10",
@@ -288,7 +288,7 @@
     {
       "id": "task-4-impl",
       "role": "test_author",
-      "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Ordered Step 5",
+      "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec \u2014 Ordered Step 5",
       "description": "Execute the ordered-step deliverable assigned to this task unit.",
       "coveredAcs": [],
       "orderedStepNumber": 5,
@@ -406,7 +406,7 @@
               "area": "sdw-run",
               "path": ".sdw/specs/constitution/area-sdw-run.md",
               "specSlug": "00001-sdw-implement-initial-version",
-              "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+              "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy \u2014 Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
             },
             {
               "kind": "constitution-delivered-feature",
@@ -422,7 +422,7 @@
               "area": "general",
               "path": ".sdw/specs/constitution/area-general.md",
               "specSlug": "00040-sdw-branching-strategy",
-              "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+              "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy \u2014 Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
             },
             {
               "kind": "constitution-delivered-feature",
@@ -454,7 +454,7 @@
               "area": "sdw-ship-pr",
               "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
               "specSlug": "00024-sdw-ship-pr",
-              "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+              "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill \u2014 Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity \u2014 Full Thread Content in list-threads and the Fixer I"
             },
             {
               "kind": "constitution-delivered-feature",
@@ -470,7 +470,7 @@
               "area": "scm",
               "path": ".sdw/specs/constitution/area-scm.md",
               "specSlug": "00011-github-actions-integration",
-              "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
+              "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration \u2014 CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection \u2014 Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
             }
           ]
         }
@@ -914,7 +914,7 @@
           {
             "id": "task-1-test",
             "role": "test_author",
-            "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Test Authoring (Core Logic & Foundation)",
+            "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec \u2014 Test Authoring (Core Logic & Foundation)",
             "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
             "coveredAcs": [
               "AC1",
@@ -952,7 +952,7 @@
           {
             "id": "task-1-impl",
             "role": "implementation",
-            "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Core Logic & Foundation",
+            "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec \u2014 Core Logic & Foundation",
             "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
             "coveredAcs": [
               "AC1",
@@ -986,7 +986,7 @@
           {
             "id": "task-2-test",
             "role": "test_author",
-            "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Test Authoring (Workflows & Integration)",
+            "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec \u2014 Test Authoring (Workflows & Integration)",
             "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
             "coveredAcs": [
               "AC6",
@@ -1025,7 +1025,7 @@
           {
             "id": "task-2-impl",
             "role": "implementation",
-            "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Workflows & Integration",
+            "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec \u2014 Workflows & Integration",
             "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
             "coveredAcs": [
               "AC6",
@@ -1061,7 +1061,7 @@
           {
             "id": "task-3-test",
             "role": "test_author",
-            "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Test Authoring (Task 3)",
+            "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec \u2014 Test Authoring (Task 3)",
             "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
             "coveredAcs": [
               "AC10",
@@ -1100,7 +1100,7 @@
           {
             "id": "task-3-impl",
             "role": "implementation",
-            "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Task 3",
+            "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec \u2014 Task 3",
             "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
             "coveredAcs": [
               "AC10",
@@ -1134,7 +1134,7 @@
           {
             "id": "task-4-impl",
             "role": "test_author",
-            "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Ordered Step 5",
+            "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec \u2014 Ordered Step 5",
             "description": "Execute the ordered-step deliverable assigned to this task unit.",
             "coveredAcs": [],
             "orderedStepNumber": 5,
@@ -1170,7 +1170,7 @@
         {
           "id": "task-1-test",
           "role": "test_author",
-          "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Test Authoring (Core Logic & Foundation)",
+          "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec \u2014 Test Authoring (Core Logic & Foundation)",
           "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
           "coveredAcs": [
             "AC1",
@@ -1208,7 +1208,7 @@
         {
           "id": "task-1-impl",
           "role": "implementation",
-          "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Core Logic & Foundation",
+          "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec \u2014 Core Logic & Foundation",
           "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
           "coveredAcs": [
             "AC1",
@@ -1242,7 +1242,7 @@
         {
           "id": "task-2-test",
           "role": "test_author",
-          "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Test Authoring (Workflows & Integration)",
+          "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec \u2014 Test Authoring (Workflows & Integration)",
           "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
           "coveredAcs": [
             "AC6",
@@ -1281,7 +1281,7 @@
         {
           "id": "task-2-impl",
           "role": "implementation",
-          "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Workflows & Integration",
+          "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec \u2014 Workflows & Integration",
           "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
           "coveredAcs": [
             "AC6",
@@ -1314,7 +1314,7 @@
         {
           "id": "task-3-test",
           "role": "test_author",
-          "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Test Authoring (Task 3)",
+          "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec \u2014 Test Authoring (Task 3)",
           "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
           "coveredAcs": [
             "AC10",
@@ -1353,7 +1353,7 @@
         {
           "id": "task-3-impl",
           "role": "implementation",
-          "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Task 3",
+          "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec \u2014 Task 3",
           "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
           "coveredAcs": [
             "AC10",
@@ -1385,7 +1385,7 @@
         {
           "id": "task-4-impl",
           "role": "implementation",
-          "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Ordered Step 5",
+          "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec \u2014 Ordered Step 5",
           "description": "Execute the ordered-step deliverable assigned to this task unit.",
           "coveredAcs": [],
           "orderedStepNumber": 5,
@@ -1426,7 +1426,7 @@
           "task-1-test": {
             "id": "task-1-test",
             "role": "test_author",
-            "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Test Authoring (Core Logic & Foundation)",
+            "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec \u2014 Test Authoring (Core Logic & Foundation)",
             "status": "completed",
             "promptPath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/task-task-1-test.prompt.md",
             "evidencePath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/task-task-1-test.evidence.json",
@@ -1467,7 +1467,7 @@
           "task-1-impl": {
             "id": "task-1-impl",
             "role": "implementation",
-            "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Core Logic & Foundation",
+            "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec \u2014 Core Logic & Foundation",
             "status": "completed",
             "promptPath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/task-task-1-impl.prompt.md",
             "evidencePath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/task-task-1-impl.evidence.json",
@@ -1507,7 +1507,7 @@
           "task-2-test": {
             "id": "task-2-test",
             "role": "test_author",
-            "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Test Authoring (Workflows & Integration)",
+            "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec \u2014 Test Authoring (Workflows & Integration)",
             "status": "completed",
             "promptPath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/task-task-2-test.prompt.md",
             "evidencePath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/task-task-2-test.evidence.json",
@@ -1547,7 +1547,7 @@
           "task-2-impl": {
             "id": "task-2-impl",
             "role": "implementation",
-            "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Workflows & Integration",
+            "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec \u2014 Workflows & Integration",
             "status": "completed",
             "promptPath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/task-task-2-impl.prompt.md",
             "evidencePath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/task-task-2-impl.evidence.json",
@@ -1593,7 +1593,7 @@
           "task-3-test": {
             "id": "task-3-test",
             "role": "test_author",
-            "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Test Authoring (Task 3)",
+            "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec \u2014 Test Authoring (Task 3)",
             "status": "completed",
             "promptPath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/task-task-3-test.prompt.md",
             "evidencePath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/task-task-3-test.evidence.json",
@@ -1632,7 +1632,7 @@
           "task-3-impl": {
             "id": "task-3-impl",
             "role": "implementation",
-            "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Task 3",
+            "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec \u2014 Task 3",
             "status": "completed",
             "promptPath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/task-task-3-impl.prompt.md",
             "evidencePath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/task-task-3-impl.evidence.json",
@@ -1675,7 +1675,7 @@
           "task-4-impl": {
             "id": "task-4-impl",
             "role": "test_author",
-            "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Ordered Step 5",
+            "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec \u2014 Ordered Step 5",
             "status": "completed",
             "promptPath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/task-task-4-impl.prompt.md",
             "evidencePath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/task-task-4-impl.evidence.json",
@@ -1728,7 +1728,7 @@
         "task-1-test": {
           "id": "task-1-test",
           "role": "test_author",
-          "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Test Authoring (Core Logic & Foundation)",
+          "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec \u2014 Test Authoring (Core Logic & Foundation)",
           "status": "completed",
           "promptPath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/task-task-1-test.prompt.md",
           "evidencePath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/task-task-1-test.evidence.json",
@@ -1769,7 +1769,7 @@
         "task-1-impl": {
           "id": "task-1-impl",
           "role": "implementation",
-          "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Core Logic & Foundation",
+          "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec \u2014 Core Logic & Foundation",
           "status": "completed",
           "promptPath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/task-task-1-impl.prompt.md",
           "evidencePath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/task-task-1-impl.evidence.json",
@@ -1809,7 +1809,7 @@
         "task-2-test": {
           "id": "task-2-test",
           "role": "test_author",
-          "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Test Authoring (Workflows & Integration)",
+          "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec \u2014 Test Authoring (Workflows & Integration)",
           "status": "completed",
           "promptPath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/task-task-2-test.prompt.md",
           "evidencePath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/task-task-2-test.evidence.json",
@@ -1849,7 +1849,7 @@
         "task-2-impl": {
           "id": "task-2-impl",
           "role": "implementation",
-          "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Workflows & Integration",
+          "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec \u2014 Workflows & Integration",
           "status": "completed",
           "promptPath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/task-task-2-impl.prompt.md",
           "evidencePath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/task-task-2-impl.evidence.json",
@@ -1895,7 +1895,7 @@
         "task-3-test": {
           "id": "task-3-test",
           "role": "test_author",
-          "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Test Authoring (Task 3)",
+          "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec \u2014 Test Authoring (Task 3)",
           "status": "completed",
           "promptPath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/task-task-3-test.prompt.md",
           "evidencePath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/task-task-3-test.evidence.json",
@@ -1934,7 +1934,7 @@
         "task-3-impl": {
           "id": "task-3-impl",
           "role": "implementation",
-          "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Task 3",
+          "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec \u2014 Task 3",
           "status": "completed",
           "promptPath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/task-task-3-impl.prompt.md",
           "evidencePath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/task-task-3-impl.evidence.json",
@@ -1977,7 +1977,7 @@
         "task-4-impl": {
           "id": "task-4-impl",
           "role": "test_author",
-          "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Ordered Step 5",
+          "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec \u2014 Ordered Step 5",
           "status": "completed",
           "promptPath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/task-task-4-impl.prompt.md",
           "evidencePath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/task-task-4-impl.evidence.json",
@@ -2357,25 +2357,82 @@
     "8": {
       "step": 8,
       "name": "pr_preparation",
-      "status": "in_progress",
-      "timestamp": "2026-12-24T04:42:14.640Z",
-      "completedAt": "2026-12-24T04:42:14.640Z",
+      "status": "completed",
+      "timestamp": "2026-12-24T04:58:21.862Z",
+      "completedAt": "2026-12-24T04:58:21.895Z",
       "artifact": null,
       "output": {
-        "error": "Pull request did not converge: 1 failing check(s), 1 active thread(s) remain"
-      },
-      "error": "Pull request did not converge: 1 failing check(s), 1 active thread(s) remain",
-      "startedAt": "2026-12-24T04:48:33.338Z"
+        "title": "feat(00225-us-367-feat-sdw-config-sdw-run-sdw-spec): implement 00225-us-367-feat-sdw-config-sdw-run-sdw-spec",
+        "specSlug": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec",
+        "head": "feature/00225-us-367-feat-sdw-config-sdw-run-sdw-spec",
+        "base": "master",
+        "baseCommit": "2b83ae85c2006fa12c063f30d75924b804bcbfe2",
+        "deliveryCommit": "e7e83190043c96e9a45064412cf5476652d0fd84",
+        "score": 10,
+        "mode": "full",
+        "completedAt": "2026-12-24T04:48:33.342Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "369",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/369",
+          "head": "feature/00225-us-367-feat-sdw-config-sdw-run-sdw-spec",
+          "base": "develop",
+          "reused": true,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00225-us-367-feat-sdw-config-sdw-run-sdw-spec",
+        "branchingSync": {
+          "status": "synced",
+          "reason": null,
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-24T05:01:23.234Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "status": "merged",
+          "durationMs": 4583,
+          "branchCleanup": {
+            "enabled": true,
+            "remoteDeleted": true,
+            "localDeleted": true,
+            "skippedReason": null
+          },
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 369,
+            "method": "merge",
+            "auto": true
+          }
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 2,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 6938,
+            "polls": 2
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
     }
   },
-  "errors": [
-    {
-      "step": 8,
-      "timestamp": "2026-12-24T04:42:14.677Z",
-      "error": "Pull request did not converge: 1 failing check(s), 1 active thread(s) remain",
-      "stepFailure": true
-    }
-  ],
+  "errors": [],
   "enableParallelDAG": true,
   "parallelDag": {
     "enabled": true
@@ -2401,7 +2458,7 @@
           "area": "sdw-run",
           "path": ".sdw/specs/constitution/area-sdw-run.md",
           "specSlug": "00001-sdw-implement-initial-version",
-          "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+          "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy \u2014 Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
         },
         {
           "kind": "constitution-delivered-feature",
@@ -2417,7 +2474,7 @@
           "area": "general",
           "path": ".sdw/specs/constitution/area-general.md",
           "specSlug": "00040-sdw-branching-strategy",
-          "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+          "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy \u2014 Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
         },
         {
           "kind": "constitution-delivered-feature",
@@ -2449,7 +2506,7 @@
           "area": "sdw-ship-pr",
           "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
           "specSlug": "00024-sdw-ship-pr",
-          "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+          "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill \u2014 Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity \u2014 Full Thread Content in list-threads and the Fixer I"
         },
         {
           "kind": "constitution-delivered-feature",
@@ -2465,7 +2522,7 @@
           "area": "scm",
           "path": ".sdw/specs/constitution/area-scm.md",
           "specSlug": "00011-github-actions-integration",
-          "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
+          "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration \u2014 CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection \u2014 Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
         }
       ]
     }
@@ -2748,12 +2805,6 @@
       ]
     }
   ],
-  "blockedGate": {
-    "gate": "convergence",
-    "step": 8,
-    "detail": "Pull request did not converge: 1 failing check(s), 1 active thread(s) remain",
-    "at": "2026-12-24T04:42:14.689Z"
-  },
   "codeReviewSkillsRoot": "skills",
   "pullRequest": {
     "number": "369",
@@ -2763,17 +2814,52 @@
     "reused": true,
     "dryRun": false
   },
-  "shipStatus": "review_pending",
+  "shipStatus": "delivered",
   "merge": {
     "requested": true,
-    "attempted": false,
-    "ok": null,
-    "reason": "review did not converge",
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "status": "merged",
+    "durationMs": 4583,
     "branchCleanup": {
       "enabled": true,
-      "remoteDeleted": false,
-      "localDeleted": false,
-      "skippedReason": "pull request not observed as MERGED"
+      "remoteDeleted": true,
+      "localDeleted": true,
+      "skippedReason": null
+    },
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 369,
+      "method": "merge",
+      "auto": true
     }
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 2,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6938,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1798080844330-00225-us-367-feat-sdw-config-s --root \"/home/jone/source/spec-driven-workflow\"",
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/run-1798080844330-00225-us-367-feat-sdw-config-s.retro.md",
+    "reportJson": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/run-1798080844330-00225-us-367-feat-sdw-config-s.retro.json",
+    "error": null,
+    "ranAt": "2026-12-24T04:58:21.938Z"
   }
 }
