@@ -8,7 +8,7 @@
   "currentStep": 8,
   "totalSteps": 8,
   "createdAt": "2026-12-24T03:56:23.486Z",
-  "updatedAt": "2026-12-24T06:51:15.806Z",
+  "updatedAt": "2026-12-24T07:09:34.354Z",
   "baseCommit": "2b83ae85c2006fa12c063f30d75924b804bcbfe2",
   "refineMode": false,
   "mode": "full",
@@ -40,7 +40,13 @@
     "syncWorkBranchAfterMerge": true,
     "pushSyncedWorkBranch": false
   },
-  "branchingSync": null,
+  "branchingSync": {
+    "status": "skipped",
+    "reason": "pull request not observed as MERGED",
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-24T07:03:58.485Z"
+  },
   "worktrees": [],
   "worktreeSkipReason": null,
   "runtimeOverrides": {
@@ -1203,16 +1209,17 @@
       "artifact": null
     },
     "8": {
+      "step": 8,
       "name": "pr_preparation",
       "status": "in_progress",
-      "startedAt": "2026-12-24T04:20:27.960Z",
-      "completedAt": null,
-      "output": {
-        "error": "Pre-PR enforcement refused to push or create a pull request. runAllTests failed: spawnSync /bin/sh ETIMEDOUT"
-      },
+      "timestamp": "2026-12-24T07:03:58.495Z",
+      "completedAt": "2026-12-24T07:03:58.495Z",
       "artifact": null,
-      "step": 8,
-      "error": "Pre-PR enforcement refused to push or create a pull request. runAllTests failed: spawnSync /bin/sh ETIMEDOUT"
+      "output": {
+        "error": "Malformed or empty check rollup after 5 poll attempt(s) over 25176ms (bounded retries exhausted): empty check rollup: no checks reported; raw output: []; stderr: no checks reported on the 'feature/00224-us-366-feat-repo-add-repository-local-s' branch\n"
+      },
+      "error": "Malformed or empty check rollup after 5 poll attempt(s) over 25176ms (bounded retries exhausted): empty check rollup: no checks reported; raw output: []; stderr: no checks reported on the 'feature/00224-us-366-feat-repo-add-repository-local-s' branch\n",
+      "startedAt": "2026-12-24T07:09:30.866Z"
     }
   },
   "errors": [
@@ -1226,6 +1233,12 @@
       "step": 8,
       "timestamp": "2026-12-24T04:30:41.199Z",
       "error": "Pre-PR enforcement refused to push or create a pull request. runAllTests failed: spawnSync /bin/sh ETIMEDOUT",
+      "stepFailure": true
+    },
+    {
+      "step": 8,
+      "timestamp": "2026-12-24T07:04:01.266Z",
+      "error": "Malformed or empty check rollup after 5 poll attempt(s) over 25176ms (bounded retries exhausted): empty check rollup: no checks reported; raw output: []; stderr: no checks reported on the 'feature/00224-us-366-feat-repo-add-repository-local-s' branch\n",
       "stepFailure": true
     }
   ],
@@ -1375,7 +1388,28 @@
   "blockedGate": {
     "gate": "convergence",
     "step": 8,
-    "detail": "Pre-PR enforcement refused to push or create a pull request. runAllTests failed: spawnSync /bin/sh ETIMEDOUT",
-    "at": "2026-12-24T04:30:41.448Z"
+    "detail": "Malformed or empty check rollup after 5 poll attempt(s) over 25176ms (bounded retries exhausted): empty check rollup: no checks reported; raw output: []; stderr: no checks reported on the 'feature/00224-us-366-feat-repo-add-repository-local-s' branch\n",
+    "at": "2026-12-24T07:04:04.205Z"
+  },
+  "pullRequest": {
+    "number": "370",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/370",
+    "head": "feature/00224-us-366-feat-repo-add-repository-local-s",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "review_pending",
+  "merge": {
+    "requested": true,
+    "attempted": false,
+    "ok": null,
+    "reason": "review did not converge",
+    "branchCleanup": {
+      "enabled": true,
+      "remoteDeleted": false,
+      "localDeleted": false,
+      "skippedReason": "pull request not observed as MERGED"
+    }
   }
 }

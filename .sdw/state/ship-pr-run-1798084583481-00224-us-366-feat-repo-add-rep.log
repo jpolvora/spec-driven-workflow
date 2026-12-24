@@ -16,3 +16,35 @@
 [sdw-ship-pr] Pushing branch feature/00224-us-366-feat-repo-add-repository-local-s to remote origin...
 [sdw-ship-pr] Preparing pull request via github...
 [sdw-ship-pr] Pull request created: https://github.com/jpolvora/spec-driven-workflow/pull/370
+[sdw-ship-pr] Committed 20 state artifact(s) as d09b63c8291fceca7c5fb524ce1d302b88948437 and pushed to the pull request head branch before review convergence.
+[sdw-ship-pr] SCM review convergence enabled for PR #370.
+[sdw-ship-pr] Native check watch budget: if supported, watching until checks settle (refresh every 20s); otherwise the bounded poll interval (20000ms) applies.
+[sdw-ship-pr] Convergence round 1/3...
+[sdw-ship-pr] Waiting for checks to start: elapsed 992ms; attempt 1; no checks reported yet (checks-start timeout 30000ms).
+[sdw-ship-pr] Waiting for checks to start: elapsed 7147ms; attempt 2; no checks reported yet (checks-start timeout 30000ms).
+[sdw-ship-pr] Waiting for checks to start: elapsed 13143ms; attempt 3; no checks reported yet (checks-start timeout 30000ms).
+[sdw-ship-pr] Waiting for checks to start: elapsed 19175ms; attempt 4; no checks reported yet (checks-start timeout 30000ms).
+[sdw-ship-pr] Waiting for checks to start: elapsed 25176ms; attempt 5; no checks reported yet (checks-start timeout 30000ms).
+[sdw-ship-pr] Malformed or empty check rollup after 5 poll attempt(s) over 25176ms (bounded retries exhausted): empty check rollup: no checks reported; raw output: []; stderr: no checks reported on the 'feature/00224-us-366-feat-repo-add-repository-local-s' branch
+
+[sdw-ship-pr] Malformed or empty check rollup after 5 poll attempt(s) over 25176ms (bounded retries exhausted): empty check rollup: no checks reported; raw output: []; stderr: no checks reported on the 'feature/00224-us-366-feat-repo-add-repository-local-s' branch
+
+[sdw-ship-pr] Merge skipped: review did not converge.
+[Branch Sync] skipped: the pull request is not MERGED yet.
+[Branch Cleanup] pull request not observed as MERGED
+[sdw-ship-pr] Updated run state at /root/source/spec-driven-workflow/.sdw/state/run-1798084583481-00224-us-366-feat-repo-add-rep.state.json
+[sdw-ship-pr] progress log: /root/source/spec-driven-workflow/.sdw/state/ship-pr-run-1798084583481-00224-us-366-feat-repo-add-rep.log
+[sdw-ship-pr] Active pull request #370 exists for feature/00224-us-366-feat-repo-add-repository-local-s -> develop; converging the open PR instead of reporting a historical MERGED delivery.
+[sdw-ship-pr] Evaluating pre-PR requirements...
+[sdw-ship-pr] Running runAllTests test gate (npm test); expected duration up to 1200000ms (timeout budget); gate record: tree-hash-mismatch.
+[sdw-ship-pr] runAllTests test gate finished after 705996ms.
+[sdw-ship-pr] Evaluating security leak checks...
+[sdw-ship-pr] Run-state gate passed: step 4, step 6 and step 7 completed, score 10 >= scoreMin 10.
+[sdw-ship-pr] No prepare obligations discovered.
+[sdw-ship-pr] Active PR #370 detected (https://github.com/jpolvora/spec-driven-workflow/pull/370). Notice: Amending an active pull request while review/approval is pending is not a recommended practice, but adapting as a non-blocking operation: complementing PR with new commits and delivery details.
+[sdw-ship-pr] Working tree is dirty; commit skipped (no approved or run-scoped file is currently dirty).
+[sdw-ship-pr] Pushing branch feature/00224-us-366-feat-repo-add-repository-local-s to remote origin (complementing active PR #370)...
+[sdw-ship-pr] Preparing pull request via github...
+[sdw-ship-pr] Pull request reused: https://github.com/jpolvora/spec-driven-workflow/pull/370
+[sdw-ship-pr] Notice: Amending an active pull request while review/approval is pending is not a recommended practice, but adapting as a non-blocking operation: updating PR #370 description with the current head summary...
+[sdw-ship-pr] Successfully updated PR description for PR #370.
