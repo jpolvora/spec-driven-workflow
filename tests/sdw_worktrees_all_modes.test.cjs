@@ -27,7 +27,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { execSync, spawnSync } = require('node:child_process');
+const { execSync, spawn, spawnSync } = require('node:child_process');
 
 const dagPlanner = require('../skills/sdw-run/scripts/dag_planner.cjs');
 const sandbox = require('../skills/sdw-run/scripts/sandbox.cjs');
@@ -813,6 +813,787 @@ test('AC4 unwritable worktree root: a blocking file fails closed without overwri
     assertNoActiveDispatch(readStateIfExists(fixture.root, runId), taskId);
     assert.equal(fs.readFileSync(unownedAbs, 'utf8'), 'unowned primary content\n',
       'unowned primary file stays byte-identical');
+  } finally {
+    fs.rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
+// ======================================================================
+// task-2-test lane: workflows & integration for AC6-AC10
+// AC6: worktree lease metadata in run state + envelope bindings.
+// AC7: edits confined to the worktree; prompt/evidence/state stay primary.
+// AC8: parallel wave shares one recorded base commit; primary free until integration.
+// AC9: task finish locks, validates in the worktree, commits, cherry-picks, tags.
+// AC10: cherry-pick conflict exits non-zero, preserves worktree/branch, records
+//       the conflict, and creates no checkpoint.
+// ======================================================================
+
+function escapeRegExp(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function leaseFor(state, taskId) {
+  const leases = Array.isArray(state && state.worktrees) ? state.worktrees : [];
+  return leases.find((entry) => entry && entry.taskId === taskId) || null;
+}
+
+function dagTaskFor(state, taskId) {
+  return (Array.isArray(state && state.dagTasks) ? state.dagTasks : [])
+    .find((task) => task && task.id === taskId) || null;
+}
+
+function taskTargetFiles(state, taskId) {
+  const task = dagTaskFor(state, taskId);
+  return (task && Array.isArray(task.targetFiles) ? task.targetFiles : []).map(normalizePath);
+}
+
+function writeEvidenceForTask(root, state, taskId, filesChanged, overrides = {}) {
+  const record = (state.steps && state.steps[4] && state.steps[4].tasks && state.steps[4].tasks[taskId]) || {};
+  const dagTask = dagTaskFor(state, taskId) || {};
+  const evidenceRel = record.evidencePath || `.sdw/state/${state.specSlug}/${state.runId}/task-${taskId}.evidence.json`;
+  const evidenceAbs = path.resolve(root, evidenceRel);
+  fs.mkdirSync(path.dirname(evidenceAbs), { recursive: true });
+  const evidence = {
+    taskId,
+    status: 'success',
+    acIds: Array.isArray(dagTask.coveredAcs) ? dagTask.coveredAcs : [],
+    filesChanged,
+    tests: [{ name: `${taskId} focused check`, status: 'passed', command: 'node --test focused', result: 'exit 0' }],
+    summary: `${taskId} completed inside its assigned worktree.`,
+    ...overrides
+  };
+  fs.writeFileSync(evidenceAbs, JSON.stringify(evidence, null, 2), 'utf8');
+  return evidenceAbs;
+}
+
+function setupParallelWorktreeFixture(slug, extraConfig = {}) {
+  return setupRepo({
+    slug,
+    acCount: 7,
+    files: fileList(4),
+    config: {
+      useWorktrees: true,
+      enableParallelDAG: true,
+      dag: { maxUnits: 5, maxAcsPerUnit: 5, maxFilesPerUnit: 3 },
+      ...extraConfig
+    }
+  });
+}
+
+function dispatchParallelWave(slug, extraConfig = {}) {
+  const fixture = setupParallelWorktreeFixture(slug, extraConfig);
+  const runId = `run-${slug}`;
+  const run = withCapturedConsole(() => sdwRun.cmdRun({
+    root: fixture.root, specPath: fixture.specRel, runId, segregateTests: false,
+    skipReview: true, skipPr: true
+  }));
+  assert.equal(run.result, 4, `parallel fixture pauses at Step 4 dispatch: ${run.output}`);
+  const state = stateManager.loadRunState(fixture.root, runId);
+  const activeIds = Array.isArray(state.steps[4].dispatch.activeTaskIds)
+    ? state.steps[4].dispatch.activeTaskIds
+    : [];
+  assert.ok(activeIds.length >= 2,
+    `parallel fixture dispatches a wave of at least two tasks (got ${JSON.stringify(activeIds)})`);
+  return { fixture, runId, state, activeIds };
+}
+
+function prepareSingleTaskStep4(slug) {
+  const fixture = setupRepo({
+    slug, acCount: 1, files: ['src/app.cjs'], config: { useWorktrees: true }
+  });
+  const config = sdwRun.loadProjectConfig(fixture.root, {});
+  const plan = dagPlanner.generateDagPlan(fixture.specContent, {
+    slug: fixture.slug,
+    blueprint: { targetFiles: fixture.files },
+    targetRoot: fixture.root,
+    segregateTests: false,
+    config,
+    quiet: true
+  });
+  assert.notEqual(plan.refused, true, `fixture plan is valid: ${plan.error || ''}`);
+  const runId = `run-${slug}`;
+  const baseCommit = gitResult(fixture.root, ['rev-parse', 'HEAD']).stdout;
+  const state = stateManager.createRunState({
+    root: fixture.root, specPath: fixture.specRel, slug: fixture.slug, runId, overwrite: true, baseCommit
+  });
+  state.specPath = fixture.specRel;
+  state.status = 'paused';
+  state.currentStep = 4;
+  state.dagTasks = plan.tasks;
+  state.useWorktrees = true;
+  const policy = sdwRun.resolveWorktreePolicy({ targetRoot: fixture.root, config, options: {}, state });
+  state.worktreePolicy = policy;
+  state.worktreeSkipReason = policy.effective ? null : (policy.skipReason || null);
+  state.steps[3].status = 'completed';
+  state.steps[3].output = { tasks: plan.tasks, execMode: plan.execMode, levels: plan.levels };
+  state.steps[4].status = 'awaiting_implementation';
+  return { fixture, config, plan, runId, baseCommit, state };
+}
+
+function taskFinishArgs(root, runId, taskId, evidencePath) {
+  const scriptPath = path.resolve(__dirname, '..', 'skills', 'sdw-run', 'scripts', 'sdw_run.cjs');
+  return [
+    scriptPath, 'task', 'finish',
+    '--run-id', runId,
+    '--task', taskId,
+    '--evidence', evidencePath,
+    '--root', root
+  ];
+}
+
+function cliEnv() {
+  const env = { ...process.env };
+  delete env.NODE_TEST_CONTEXT;
+  return env;
+}
+
+function runTaskFinishCli(root, runId, taskId, evidencePath, timeoutMs = 30000) {
+  const proc = spawnSync(process.execPath, taskFinishArgs(root, runId, taskId, evidencePath), {
+    cwd: root,
+    encoding: 'utf8',
+    env: cliEnv(),
+    timeout: timeoutMs
+  });
+  return {
+    status: proc.status,
+    signal: proc.signal,
+    output: `${proc.stdout || ''}\n${proc.stderr || ''}`.trim()
+  };
+}
+
+async function waitForFile(filePath, timeoutMs = 15000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (fs.existsSync(filePath)) return true;
+    await new Promise((resolve) => setTimeout(resolve, 40));
+  }
+  return fs.existsSync(filePath);
+}
+
+// ------------------------------------------------------------ AC6: lease ---
+
+test('AC6 worktree creation records lease metadata and task envelope worktree bindings', () => {
+  const prepared = prepareSingleTaskStep4('wt-ac6');
+  const { fixture, config, plan, runId, baseCommit, state } = prepared;
+  try {
+    const task = plan.tasks[0];
+    const expectedWorktreeRel = normalizePath(`.sdw/worktrees/${runId}/${task.id}`);
+    const expectedBranch = `task/${runId}/${task.id}`;
+    const result = sdwRun.dispatchNextTask({
+      targetRoot: fixture.root,
+      state,
+      dagPlan: { tasks: plan.tasks, execMode: plan.execMode },
+      specAcs: dagPlanner.parseAcceptanceCriteria(fixture.specContent),
+      specSlug: fixture.slug,
+      specPath: fixture.specRel,
+      options: {},
+      config
+    });
+    assert.equal(result.ok, true, `dispatch succeeds: ${result.reason || ''}`);
+    stateManager.saveRunState(fixture.root, result.state);
+    const persisted = stateManager.loadRunState(fixture.root, runId);
+
+    const lease = leaseFor(persisted, task.id);
+    assert.ok(lease, 'run state records a worktree lease for the created task worktree');
+    assert.equal(lease.taskId, task.id, 'lease records the task id');
+    assert.equal(normalizePath(lease.path), expectedWorktreeRel, 'lease records the exact worktree path');
+    assert.equal(lease.branch, expectedBranch, 'lease records the exact task branch');
+    assert.equal(lease.baseCommit, baseCommit, 'lease records the base commit the worktree branched from');
+    assert.equal(lease.status, 'active', 'lease records the active status');
+    assert.match(String(lease.createdAt || ''), /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/,
+      'lease records an ISO createdAt timestamp');
+    assert.match(String(lease.updatedAt || ''), /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/,
+      'lease records an ISO updatedAt timestamp');
+    assert.ok(Date.parse(lease.createdAt) <= Date.parse(lease.updatedAt),
+      'lease updatedAt is not earlier than createdAt');
+    assert.equal(gitResult(fixture.root, ['rev-parse', 'HEAD']).stdout, baseCommit,
+      'worktree creation does not advance the primary HEAD');
+
+    const taskRecord = persisted.steps[4].tasks[task.id];
+    assert.equal(taskRecord.worktree, expectedWorktreeRel, 'task record carries the worktree path');
+    assert.equal(taskRecord.worktreeBranch, expectedBranch, 'task record carries the worktree branch');
+    assert.equal(normalizePath(taskRecord.workingDir), expectedWorktreeRel,
+      'task record workingDir is the assigned worktree');
+
+    const envelope = result.envelope;
+    assert.ok(envelope, 'dispatch returns the task envelope');
+    assert.equal(envelope.worktree, expectedWorktreeRel, 'envelope includes the worktree path');
+    assert.equal(envelope.worktreeBranch, expectedBranch, 'envelope includes the worktree branch');
+    assert.equal(normalizePath(envelope.workingDir), expectedWorktreeRel,
+      'envelope workingDir is the assigned worktree, not the primary tree');
+  } finally {
+    fs.rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
+// ------------------------------------------------------- AC7: path fence ---
+
+test('AC7 sequential subagent keeps edits in the worktree while prompt, evidence, and run state stay primary', () => {
+  const fixture = setupRepo({
+    slug: 'wt-ac7-sub', acCount: 1, files: ['src/app.cjs'], config: { useWorktrees: true }
+  });
+  try {
+    const runId = 'run-wt-ac7-sub';
+    const run = withCapturedConsole(() => sdwRun.cmdRun({
+      root: fixture.root, specPath: fixture.specRel, runId, segregateTests: false,
+      skipReview: true, skipPr: true
+    }));
+    assert.equal(run.result, 4, `subagent run pauses at dispatch: ${run.output}`);
+
+    const state = stateManager.loadRunState(fixture.root, runId);
+    const taskId = state.dagTasks[0].id;
+    const record = state.steps[4].tasks[taskId];
+    const wtRel = normalizePath(`.sdw/worktrees/${runId}/${taskId}`);
+    const wtAbs = path.resolve(fixture.root, wtRel);
+    const promptRel = normalizePath(record.promptPath);
+    const evidenceRel = normalizePath(record.evidencePath);
+
+    assert.equal(promptRel, normalizePath(`.sdw/state/${fixture.slug}/${runId}/task-${taskId}.prompt.md`),
+      'prompt file lives under the primary project state directory');
+    assert.equal(evidenceRel, normalizePath(`.sdw/state/${fixture.slug}/${runId}/task-${taskId}.evidence.json`),
+      'evidence file destination lives under the primary project state directory');
+    assert.equal(fs.existsSync(path.resolve(fixture.root, promptRel)), true, 'prompt file exists in primary state');
+    assert.equal(fs.readFileSync(path.resolve(fixture.root, promptRel), 'utf8').includes(wtRel), true,
+      'prompt names the assigned worktree working directory');
+    const promptText = fs.readFileSync(path.resolve(fixture.root, promptRel), 'utf8');
+    assert.match(promptText, /exclusive/i, 'prompt declares an exclusive write fence');
+    assert.match(promptText, /primary/i, 'prompt keeps task edits out of the primary working tree');
+    assert.equal(fs.existsSync(path.join(wtAbs, '.sdw', 'state')), false,
+      'no prompt, evidence, or run-state files are created inside the task worktree');
+
+    // Worker edits only inside the worktree and writes evidence to the primary path.
+    fs.appendFileSync(path.join(wtAbs, 'src/app.cjs'), '// worker edit in worktree\n', 'utf8');
+    fs.writeFileSync(path.resolve(fixture.root, evidenceRel), JSON.stringify({
+      taskId,
+      status: 'success',
+      acIds: dagTaskFor(state, taskId).coveredAcs,
+      filesChanged: ['src/app.cjs'],
+      tests: [{ name: 'worktree fence check', status: 'passed' }],
+      summary: 'Edited only the assigned worktree and wrote evidence under primary state.'
+    }, null, 2), 'utf8');
+    assert.equal(fs.readFileSync(path.join(fixture.root, 'src/app.cjs'), 'utf8'), '// baseline\n',
+      'primary target file stays untouched while the worker edits the worktree');
+    assert.equal(fs.existsSync(path.resolve(fixture.root, evidenceRel)), true,
+      'evidence file exists in primary state before finish');
+    assert.equal(fs.existsSync(path.join(wtAbs, evidenceRel)), false,
+      'evidence file is not written inside the worktree');
+
+    const finish = withCapturedConsole(() => sdwRun.cmdTaskFinish({
+      root: fixture.root, runId, taskId, evidencePath: evidenceRel
+    }));
+    assert.equal(finish.result, 0, `worktree task finish accepts the evidence: ${finish.output}`);
+    const committedNames = gitResult(fixture.root, ['show', '--name-only', '--format=', 'HEAD']).stdout
+      .split('\n').map((line) => line.trim()).filter(Boolean);
+    assert.deepEqual(committedNames, ['src/app.cjs'],
+      'the integrated commit carries only task edits, never prompt/evidence/state files');
+    assert.equal(fs.existsSync(path.resolve(fixture.root, promptRel)), true, 'prompt remains under primary state');
+    assert.equal(fs.existsSync(path.resolve(fixture.root, evidenceRel)), true, 'evidence remains under primary state');
+    assert.equal(fs.existsSync(stateFile(fixture.root, runId)), true, 'run state remains under primary state');
+  } finally {
+    fs.rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
+test('AC7 command mode executes with the worktree cwd and keeps prompt/evidence/state in primary state', () => {
+  const workerCode = [
+    "const fs=require('fs'),path=require('path');",
+    "const cwd=process.cwd();",
+    "const primary=process.env.SDW_TARGET_ROOT;",
+    "const promptFile=process.env.SDW_PROMPT_FILE;",
+    "const evidenceFile=process.env.SDW_EVIDENCE_FILE;",
+    "const promptText=fs.readFileSync(promptFile,'utf8');",
+    "const primaryFile=path.join(primary,'src','file1.cjs');",
+    "const before=fs.readFileSync(primaryFile,'utf8');",
+    "fs.appendFileSync('src/file1.cjs','// command edit'+String.fromCharCode(10));",
+    "const during=fs.readFileSync(primaryFile,'utf8');",
+    "const obs={cwd,workingDir:process.env.SDW_WORKING_DIR,primaryRoot:primary,promptFile,evidenceFile,before,during,",
+    "  promptText,stateInsideWorktree:fs.existsSync(path.join(cwd,'.sdw','state')),",
+    "  promptInsideWorktree:path.resolve(promptFile).startsWith(cwd),",
+    "  evidenceInsideWorktree:path.resolve(evidenceFile).startsWith(cwd),",
+    "  stateInsidePrimary:fs.existsSync(path.join(primary,'.sdw','state'))};",
+    "fs.writeFileSync(path.join(primary,'.sdw','state','observe-ac7.json'),JSON.stringify(obs));",
+    "const acs=(process.env.SDW_AC_IDS||'').split(',').filter(Boolean);",
+    "fs.writeFileSync(evidenceFile,JSON.stringify({taskId:process.env.SDW_TASK_ID,status:'success',acIds:acs,filesChanged:['src/file1.cjs'],tests:[{name:'command isolation',status:'passed'}],summary:'command worker edited only its worktree'}));"
+  ].join('');
+  const fixture = setupRepo({
+    slug: 'wt-ac7-cmd',
+    acCount: 1,
+    files: ['src/file1.cjs'],
+    config: {
+      useWorktrees: true,
+      implementation: { mode: 'command', command: `node -e "${workerCode}"`, timeoutMs: 30000 }
+    }
+  });
+  try {
+    const runId = 'run-wt-ac7-cmd';
+    const run = withCapturedConsole(() => sdwRun.cmdRun({
+      root: fixture.root, specPath: fixture.specRel, runId, segregateTests: false,
+      skipReview: true, skipPr: true, minScore: 0
+    }));
+    assert.equal(run.result, 0, `command mode completes: ${run.output}`);
+
+    const observeAbs = path.join(fixture.root, '.sdw', 'state', 'observe-ac7.json');
+    assert.equal(fs.existsSync(observeAbs), true, 'command worker recorded its isolation observation');
+    const obs = JSON.parse(fs.readFileSync(observeAbs, 'utf8'));
+    const wtRel = normalizePath(`.sdw/worktrees/${runId}/task-1`);
+    const wtAbs = normalizePath(path.resolve(fixture.root, wtRel));
+    const promptRel = normalizePath(`.sdw/state/${fixture.slug}/${runId}/task-task-1.prompt.md`);
+    const evidenceRel = normalizePath(`.sdw/state/${fixture.slug}/${runId}/task-task-1.evidence.json`);
+
+    assert.equal(normalizePath(obs.cwd), wtAbs, 'command runs with cwd at the assigned worktree');
+    assert.equal(normalizePath(obs.workingDir), wtAbs, 'SDW_WORKING_DIR names the assigned worktree');
+    assert.equal(normalizePath(obs.promptFile), normalizePath(path.resolve(fixture.root, promptRel)),
+      'prompt file is under primary project state, not the worktree');
+    assert.equal(normalizePath(obs.evidenceFile), normalizePath(path.resolve(fixture.root, evidenceRel)),
+      'evidence file is under primary project state, not the worktree');
+    assert.equal(obs.promptInsideWorktree, false, 'prompt is not written inside the worktree');
+    assert.equal(obs.evidenceInsideWorktree, false, 'evidence is not written inside the worktree');
+    assert.equal(obs.stateInsideWorktree, false, 'no run-state directory exists inside the worktree');
+    assert.equal(obs.stateInsidePrimary, true, 'run state exists under the primary project state directory');
+    assert.equal(obs.before, '// baseline\n', 'primary target file is untouched before the command runs');
+    assert.equal(obs.during, '// baseline\n', 'primary target file stays untouched while the worker edits the worktree');
+    assert.match(obs.promptText, new RegExp(escapeRegExp(wtRel)), 'command prompt names the worktree working directory');
+    assert.match(obs.promptText, /exclusive/i, 'command prompt declares an exclusive write fence');
+    assert.match(obs.promptText, /primary/i, 'command prompt keeps edits out of the primary tree');
+    assert.match(fs.readFileSync(path.join(fixture.root, 'src/file1.cjs'), 'utf8'), /\/\/ command edit/,
+      'the worktree edit integrates into the primary tree after finish');
+  } finally {
+    fs.rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
+// --------------------------------------------------- AC8: parallel base ---
+
+test('AC8 parallel wave branches every task from one recorded base commit and leaves primary untouched until integration', () => {
+  const slug = 'wt-ac8';
+  const fixture = setupParallelWorktreeFixture(slug);
+  const runId = `run-${slug}`;
+  try {
+    const baseHead = gitResult(fixture.root, ['rev-parse', 'HEAD']).stdout;
+    const unownedAbs = path.join(fixture.root, 'unowned-keep.txt');
+    fs.writeFileSync(unownedAbs, 'unowned primary content\n', 'utf8');
+
+    const run = withCapturedConsole(() => sdwRun.cmdRun({
+      root: fixture.root, specPath: fixture.specRel, runId, segregateTests: false,
+      skipReview: true, skipPr: true
+    }));
+    assert.equal(run.result, 4, `parallel run pauses at Step 4 dispatch: ${run.output}`);
+    const state = stateManager.loadRunState(fixture.root, runId);
+    const activeIds = state.steps[4].dispatch.activeTaskIds;
+    assert.ok(activeIds.length >= 2, 'parallel wave holds multiple active tasks');
+
+    for (const taskId of activeIds) {
+      const lease = leaseFor(state, taskId);
+      assert.ok(lease, `task ${taskId} has an active lease`);
+      assert.equal(lease.baseCommit, baseHead,
+        `task ${taskId} lease records the shared wave base commit`);
+      const branchRef = gitResult(fixture.root, ['rev-parse', `refs/heads/${lease.branch}`]);
+      assert.equal(branchRef.status, 0, `task branch ${lease.branch} exists`);
+      assert.equal(branchRef.stdout, baseHead, `task branch ${lease.branch} starts at the shared base commit`);
+      const wtHead = gitResult(path.resolve(fixture.root, lease.path), ['rev-parse', 'HEAD']).stdout;
+      assert.equal(wtHead, baseHead, `task ${taskId} worktree HEAD starts at the shared base commit`);
+    }
+
+    for (const taskId of activeIds) {
+      const files = taskTargetFiles(state, taskId);
+      assert.ok(files.length > 0, `task ${taskId} declares target files`);
+      const wtAbs = path.resolve(fixture.root, leaseFor(state, taskId).path);
+      for (const file of files) {
+        fs.appendFileSync(path.join(wtAbs, file), `// ${taskId} worktree edit\n`, 'utf8');
+      }
+    }
+    for (const file of fixture.files) {
+      assert.equal(fs.readFileSync(path.join(fixture.root, file), 'utf8'), '// baseline\n',
+        `primary file ${file} stays untouched while wave workers edit their worktrees`);
+    }
+    const statusBeforeIntegration = gitResult(fixture.root, ['status', '--porcelain', '--untracked-files=all']).stdout;
+    assert.equal(statusBeforeIntegration.includes('src/'), false,
+      `primary tree has no task edits before integration: ${statusBeforeIntegration}`);
+
+    const finishOrder = activeIds.slice().reverse();
+    let expectedParent = baseHead;
+    for (const taskId of finishOrder) {
+      const files = taskTargetFiles(state, taskId);
+      const currentState = stateManager.loadRunState(fixture.root, runId);
+      const evidencePath = writeEvidenceForTask(fixture.root, currentState, taskId, files);
+      const beforeHead = gitResult(fixture.root, ['rev-parse', 'HEAD']).stdout;
+      assert.equal(beforeHead, expectedParent,
+        `primary HEAD is the previous integrated commit before finishing ${taskId}`);
+      const finish = withCapturedConsole(() => sdwRun.cmdTaskFinish({
+        root: fixture.root, runId, taskId, evidencePath
+      }));
+      assert.equal(finish.result, 0, `finish ${taskId} succeeds: ${finish.output}`);
+      const afterState = stateManager.loadRunState(fixture.root, runId);
+      const record = afterState.steps[4].tasks[taskId];
+      const headAfter = gitResult(fixture.root, ['rev-parse', 'HEAD']).stdout;
+      const tag = `sdw-checkpoint-${runId}-${taskId}`;
+      assert.equal(record.status, 'completed', `task ${taskId} completes`);
+      assert.equal(record.commitSha, headAfter, `task ${taskId} records the integrated commit`);
+      assert.equal(record.checkpointTag, tag, `task ${taskId} records its checkpoint tag`);
+      assert.equal(gitResult(fixture.root, ['rev-parse', tag]).stdout, headAfter,
+        `checkpoint tag ${tag} points at the integrated commit`);
+      assert.equal(gitResult(fixture.root, ['rev-parse', `${headAfter}~1`]).stdout, beforeHead,
+        `task ${taskId} cherry-picks onto the current primary HEAD`);
+      assert.equal(gitResult(fixture.root, ['log', '-1', '--format=%s', headAfter]).stdout,
+        `task(${slug}): ${taskId}`, `task ${taskId} lands as one cherry-picked commit`);
+      const lease = leaseFor(afterState, taskId);
+      assert.equal(lease.baseCommit, baseHead,
+        `task ${taskId} keeps its recorded shared base commit after integration`);
+      for (const file of files) {
+        assert.match(fs.readFileSync(path.join(fixture.root, file), 'utf8'),
+          new RegExp(`// ${escapeRegExp(taskId)} worktree edit`),
+          `primary file ${file} carries task ${taskId} after its integration`);
+      }
+      expectedParent = headAfter;
+    }
+
+    for (const file of fixture.files) {
+      assert.match(fs.readFileSync(path.join(fixture.root, file), 'utf8'),
+        /\/\/ .* worktree edit/,
+        `primary file ${file} holds integrated task edits`);
+    }
+    assert.equal(fs.readFileSync(unownedAbs, 'utf8'), 'unowned primary content\n',
+      'unowned primary file survives every integration byte-identically');
+    const subjects = gitResult(fixture.root, ['log', '--format=%s', `-n`, String(finishOrder.length)]).stdout
+      .split('\n').filter(Boolean);
+    assert.deepEqual(subjects, finishOrder.slice().reverse().map((taskId) => `task(${slug}): ${taskId}`),
+      'primary history advances only through serialized task cherry-picks in finish order');
+  } finally {
+    fs.rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
+// ------------------------------------------- AC9: finish lock/validation ---
+
+test('AC9 task finish validates new-file evidence in the worktree, commits there, cherry-picks onto primary HEAD, and tags the integrated commit', () => {
+  const slug = 'wt-ac9-evidence';
+  const specContent = buildSpec(slug, 1, ['src/app.cjs', 'src/newfile.cjs']);
+  const fixture = setupRepo({
+    slug, files: ['src/app.cjs'], specContent, config: { useWorktrees: true }
+  });
+  try {
+    const runId = 'run-wt-ac9-evidence';
+    const baseHead = gitResult(fixture.root, ['rev-parse', 'HEAD']).stdout;
+    const run = withCapturedConsole(() => sdwRun.cmdRun({
+      root: fixture.root, specPath: fixture.specRel, runId, segregateTests: false,
+      skipReview: true, skipPr: true
+    }));
+    assert.equal(run.result, 4, `run pauses at dispatch: ${run.output}`);
+    const state = stateManager.loadRunState(fixture.root, runId);
+    const taskId = state.dagTasks[0].id;
+    const wtRel = normalizePath(`.sdw/worktrees/${runId}/${taskId}`);
+    const wtAbs = path.resolve(fixture.root, wtRel);
+    const createdFile = path.join(wtAbs, 'src/newfile.cjs');
+
+    // The new file exists ONLY inside the task worktree before task finish.
+    fs.mkdirSync(path.dirname(createdFile), { recursive: true });
+    fs.writeFileSync(createdFile, '// created inside worktree\n', 'utf8');
+    fs.appendFileSync(path.join(wtAbs, 'src/app.cjs'), '// worktree edit\n', 'utf8');
+    assert.equal(fs.existsSync(path.join(fixture.root, 'src/newfile.cjs')), false,
+      'new file is not present in the primary tree before finish');
+
+    const evidencePath = writeEvidenceForTask(
+      fixture.root, state, taskId, ['src/app.cjs', 'src/newfile.cjs']
+    );
+    const finish = withCapturedConsole(() => sdwRun.cmdTaskFinish({
+      root: fixture.root, runId, taskId, evidencePath
+    }));
+    assert.equal(finish.result, 0,
+      `worktree evidence validation accepts the worktree-only new file: ${finish.output}`);
+
+    const after = stateManager.loadRunState(fixture.root, runId);
+    const headAfter = gitResult(fixture.root, ['rev-parse', 'HEAD']).stdout;
+    const tag = `sdw-checkpoint-${runId}-${taskId}`;
+    const record = after.steps[4].tasks[taskId];
+    assert.notEqual(headAfter, baseHead, 'integration advances the primary HEAD');
+    assert.equal(gitResult(fixture.root, ['rev-parse', `${headAfter}~1`]).stdout, baseHead,
+      'exactly one cherry-picked commit lands on the primary HEAD');
+    assert.equal(gitResult(fixture.root, ['log', '-1', '--format=%s']).stdout,
+      `task(${slug}): ${taskId}`, 'the integrated commit is the cherry-picked task commit');
+    const committedNames = gitResult(fixture.root, ['show', '--name-only', '--format=', 'HEAD']).stdout
+      .split('\n').map((line) => line.trim()).filter(Boolean).sort();
+    assert.deepEqual(committedNames, ['src/app.cjs', 'src/newfile.cjs'],
+      'both worktree files are part of the integrated commit, with no second checkpoint commit');
+    assert.equal(fs.readFileSync(path.join(fixture.root, 'src/newfile.cjs'), 'utf8'),
+      '// created inside worktree\n', 'the worktree new file is present in the primary tree after integration');
+    assert.equal(gitResult(fixture.root, ['rev-parse', tag]).stdout, headAfter,
+      'the checkpoint tag points at the integrated primary commit');
+    assert.equal(record.status, 'completed', 'the task is recorded completed');
+    assert.equal(record.commitSha, headAfter, 'the task record stores the integrated commit SHA');
+    assert.equal(record.checkpointTag, tag, 'the task record stores the checkpoint tag');
+    const lease = leaseFor(after, taskId);
+    assert.ok(lease, 'the worktree lease remains recorded in run state');
+    assert.equal(lease.baseCommit, baseHead, 'the lease keeps the recorded base commit');
+    assert.equal(fs.existsSync(wtAbs), false, 'the integrated worktree is removed');
+    assert.equal(branchExists(fixture.root, `task/${runId}/${taskId}`), false,
+      'the integrated task branch is removed');
+  } finally {
+    fs.rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
+test('AC9 task finish validates security in the worktree, rejects before any commit or tag, and releases its lock for retry', () => {
+  const fixture = setupRepo({
+    slug: 'wt-ac9-security',
+    acCount: 1,
+    files: ['src/app.cjs'],
+    config: { useWorktrees: true, securityChecksEnabled: true }
+  });
+  try {
+    const runId = 'run-wt-ac9-security';
+    const run = withCapturedConsole(() => sdwRun.cmdRun({
+      root: fixture.root, specPath: fixture.specRel, runId, segregateTests: false,
+      skipReview: true, skipPr: true
+    }));
+    assert.equal(run.result, 4, `run pauses at dispatch: ${run.output}`);
+    const state = stateManager.loadRunState(fixture.root, runId);
+    const taskId = state.dagTasks[0].id;
+    const wtRel = normalizePath(`.sdw/worktrees/${runId}/${taskId}`);
+    const wtAbs = path.resolve(fixture.root, wtRel);
+    const headBefore = gitResult(fixture.root, ['rev-parse', 'HEAD']).stdout;
+    const fakeKey = 'AKIA' + 'W7C3R9T5Y2N8Q4LP';
+    fs.appendFileSync(path.join(wtAbs, 'src/app.cjs'), `const key = "${fakeKey}";\n`, 'utf8');
+    const evidencePath = writeEvidenceForTask(fixture.root, state, taskId, ['src/app.cjs']);
+
+    const rejected = withCapturedConsole(() => sdwRun.cmdTaskFinish({
+      root: fixture.root, runId, taskId, evidencePath
+    }));
+    assert.notEqual(rejected.result, 0, `security rejection exits non-zero: ${rejected.output}`);
+    assert.equal(gitResult(fixture.root, ['rev-parse', 'HEAD']).stdout, headBefore,
+      'no commit or cherry-pick reaches the primary tree on security rejection');
+    assert.equal(gitResult(fixture.root, ['tag', '--list', `sdw-checkpoint-${runId}-${taskId}`]).stdout, '',
+      'no checkpoint tag is created on security rejection');
+    assert.equal(fs.existsSync(wtAbs), true, 'the rejected worktree is preserved');
+    assert.equal(branchExists(fixture.root, `task/${runId}/${taskId}`), true,
+      'the rejected task branch is preserved');
+    const afterReject = stateManager.loadRunState(fixture.root, runId);
+    assert.equal(afterReject.steps[4].tasks[taskId].status, 'dispatched',
+      'the task stays dispatched after security rejection');
+    assert.equal(afterReject.steps[4].securityGate && afterReject.steps[4].securityGate.scanRoot, wtRel,
+      'the security gate scanned the task worktree');
+
+    // Retry after cleaning the secret proves the per-run integration lock was released.
+    fs.writeFileSync(path.join(wtAbs, 'src/app.cjs'), '// clean worktree edit\n', 'utf8');
+    const retry = withCapturedConsole(() => sdwRun.cmdTaskFinish({
+      root: fixture.root, runId, taskId, evidencePath
+    }));
+    assert.equal(retry.result, 0, `retry after security rejection succeeds: ${retry.output}`);
+    const afterRetry = stateManager.loadRunState(fixture.root, runId);
+    assert.equal(afterRetry.steps[4].tasks[taskId].status, 'completed',
+      'the clean retry completes the task');
+    const headAfter = gitResult(fixture.root, ['rev-parse', 'HEAD']).stdout;
+    assert.equal(gitResult(fixture.root, ['rev-parse', `sdw-checkpoint-${runId}-${taskId}`]).stdout, headAfter,
+      'the retry tags the integrated primary commit');
+  } finally {
+    fs.rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
+test('AC9 task finish acquires a per-run integration lock, fails closed while held, and serializes integration', async () => {
+  const slug = 'wt-ac9-lock';
+  const { fixture, runId, state, activeIds } = dispatchParallelWave(slug);
+  const hookAbs = path.join(fixture.root, '.git', 'hooks', 'post-commit');
+  const holdFile = path.join(fixture.root, '.git', 'sdw-lock-hold');
+  const startedFile = path.join(fixture.root, '.git', 'sdw-lock-started');
+  let firstChild = null;
+  try {
+    const firstId = activeIds[0];
+    const secondId = activeIds[1];
+    const firstFiles = taskTargetFiles(state, firstId);
+    const secondFiles = taskTargetFiles(state, secondId);
+    const firstWtAbs = path.resolve(fixture.root, leaseFor(state, firstId).path);
+    const secondWtAbs = path.resolve(fixture.root, leaseFor(state, secondId).path);
+    for (const file of firstFiles) fs.appendFileSync(path.join(firstWtAbs, file), `// ${firstId} work\n`, 'utf8');
+    for (const file of secondFiles) fs.appendFileSync(path.join(secondWtAbs, file), `// ${secondId} work\n`, 'utf8');
+    const firstEvidence = writeEvidenceForTask(fixture.root, state, firstId, firstFiles);
+    const secondEvidence = writeEvidenceForTask(fixture.root, state, secondId, secondFiles);
+    const baseHead = gitResult(fixture.root, ['rev-parse', 'HEAD']).stdout;
+
+    // The repo-wide post-commit hook blocks the first task's worktree commit
+    // while the hold file exists so the integration lock is held deterministically.
+    fs.mkdirSync(path.dirname(hookAbs), { recursive: true });
+    fs.writeFileSync(hookAbs, [
+      '#!/bin/sh',
+      'subject=$(git log -1 --pretty=%s)',
+      `case "$subject" in *${firstId}*) ;; *) exit 0 ;; esac`,
+      'gitdir=$(git rev-parse --git-common-dir)',
+      'case "$gitdir" in /*) ;; *) gitdir=$(cd "$gitdir" && pwd) ;; esac',
+      `if [ -f "$gitdir/${path.basename(holdFile)}" ]; then`,
+      `  : > "$gitdir/${path.basename(startedFile)}"`,
+      `  while [ -f "$gitdir/${path.basename(holdFile)}" ]; do sleep 0.05; done`,
+      'fi',
+      ''
+    ].join('\n'), 'utf8');
+    fs.chmodSync(hookAbs, 0o755);
+    fs.writeFileSync(holdFile, 'hold\n', 'utf8');
+
+    firstChild = spawn(process.execPath, taskFinishArgs(fixture.root, runId, firstId, firstEvidence), {
+      cwd: fixture.root,
+      env: cliEnv(),
+      stdio: ['ignore', 'pipe', 'pipe']
+    });
+    let firstStdout = '';
+    let firstStderr = '';
+    firstChild.stdout.on('data', (chunk) => { firstStdout += String(chunk); });
+    firstChild.stderr.on('data', (chunk) => { firstStderr += String(chunk); });
+    const firstExit = new Promise((resolve) => {
+      firstChild.on('exit', (code, signal) => resolve({ code, signal }));
+    });
+
+    const hookStarted = await waitForFile(startedFile, 15000);
+    assert.equal(hookStarted, true, 'first task finish reached its integration commit and holds the lock');
+
+    const contender = runTaskFinishCli(fixture.root, runId, secondId, secondEvidence, 6000);
+    assert.notEqual(contender.status, 0,
+      `a concurrent task finish fails closed while the integration lock is held: ${contender.output}`);
+    assert.equal(contender.signal, null, 'the lock contender is not killed by timeout');
+    assert.match(contender.output, /lock|integration.*progress|already.*running|another.*task finish/i,
+      `the lock failure gives actionable guidance: ${contender.output}`);
+    assert.equal(gitResult(fixture.root, ['tag', '--list', `sdw-checkpoint-${runId}-${secondId}`]).stdout, '',
+      'the lock contender creates no checkpoint tag');
+    assert.equal(fs.existsSync(secondWtAbs), true, 'the lock contender preserves its worktree');
+    assert.equal(branchExists(fixture.root, `task/${runId}/${secondId}`), true,
+      'the lock contender preserves its task branch');
+    assert.equal(gitResult(fixture.root, ['rev-parse', 'HEAD']).stdout, baseHead,
+      'the lock contender does not change primary HEAD');
+    const duringContention = stateManager.loadRunState(fixture.root, runId);
+    assert.equal(duringContention.steps[4].tasks[secondId].status, 'dispatched',
+      'the lock contender does not mark its task completed');
+    assert.equal(duringContention.steps[4].tasks[firstId].status, 'dispatched',
+      'the lock holder has not yet saved task completion');
+
+    fs.rmSync(holdFile, { force: true });
+    const firstResult = await Promise.race([
+      firstExit,
+      new Promise((resolve) => setTimeout(() => resolve({ code: null, signal: 'TIMEOUT' }), 20000))
+    ]);
+    assert.equal(firstResult.code, 0,
+      `the lock holder completes after release: ${firstStdout}\n${firstStderr}`);
+
+    const retried = runTaskFinishCli(fixture.root, runId, secondId, secondEvidence, 30000);
+    assert.equal(retried.status, 0,
+      `the retry succeeds after the integration lock is released: ${retried.output}`);
+    const finalState = stateManager.loadRunState(fixture.root, runId);
+    assert.equal(finalState.steps[4].tasks[firstId].status, 'completed', 'first task completed');
+    assert.equal(finalState.steps[4].tasks[secondId].status, 'completed', 'second task completed after lock release');
+    assert.equal(gitResult(fixture.root, ['rev-parse', `sdw-checkpoint-${runId}-${firstId}`]).stdout,
+      finalState.steps[4].tasks[firstId].commitSha, 'first task tag points at its integrated commit');
+    assert.equal(gitResult(fixture.root, ['rev-parse', `sdw-checkpoint-${runId}-${secondId}`]).stdout,
+      finalState.steps[4].tasks[secondId].commitSha, 'second task tag points at its integrated commit');
+    assert.equal(gitResult(fixture.root, ['rev-parse', `${finalState.steps[4].tasks[secondId].commitSha}~1`]).stdout,
+      finalState.steps[4].tasks[firstId].commitSha,
+      'the second finish cherry-picks serially onto the first integrated commit');
+    assert.equal(gitResult(fixture.root, ['rev-parse', `${finalState.steps[4].tasks[firstId].commitSha}~1`]).stdout,
+      baseHead, 'the first finish cherry-picks onto the recorded base commit');
+  } finally {
+    if (fs.existsSync(holdFile)) fs.rmSync(holdFile, { force: true });
+    if (firstChild && firstChild.exitCode === null && firstChild.signalCode === null) {
+      try { firstChild.kill('SIGKILL'); } catch (e) {}
+    }
+    try { fs.rmSync(hookAbs, { force: true }); } catch (e) {}
+    fs.rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
+// ------------------------------------------- AC10: conflict preservation ---
+
+test('AC10 cherry-pick conflict exits non-zero, preserves worktree and branch, records the conflict, and creates no checkpoint', () => {
+  const slug = 'wt-ac10-conflict';
+  const { fixture, runId, state, activeIds } = dispatchParallelWave(slug);
+  try {
+    const firstId = activeIds[0];
+    const secondId = activeIds[1];
+    const firstFiles = taskTargetFiles(state, firstId);
+    const secondFiles = taskTargetFiles(state, secondId);
+    const firstWtAbs = path.resolve(fixture.root, leaseFor(state, firstId).path);
+    const secondWtAbs = path.resolve(fixture.root, leaseFor(state, secondId).path);
+
+    // First task integrates cleanly (failure-after-success sequence setup).
+    for (const file of firstFiles) fs.appendFileSync(path.join(firstWtAbs, file), `// ${firstId} work\n`, 'utf8');
+    const firstEvidence = writeEvidenceForTask(fixture.root, state, firstId, firstFiles);
+    const firstFinish = withCapturedConsole(() => sdwRun.cmdTaskFinish({
+      root: fixture.root, runId, taskId: firstId, evidencePath: firstEvidence
+    }));
+    assert.equal(firstFinish.result, 0, `first task integrates: ${firstFinish.output}`);
+    const afterFirst = stateManager.loadRunState(fixture.root, runId);
+    const firstRecord = { ...afterFirst.steps[4].tasks[firstId] };
+    const firstHead = gitResult(fixture.root, ['rev-parse', 'HEAD']).stdout;
+    const firstTag = firstRecord.checkpointTag;
+    assert.ok(firstTag, 'first task has a checkpoint tag');
+
+    // Second task edits its worktree file while the primary tree commits a
+    // different value for that same file, guaranteeing a cherry-pick conflict.
+    for (const file of secondFiles) {
+      fs.writeFileSync(path.join(secondWtAbs, file), `// ${secondId} worktree version\n`, 'utf8');
+    }
+    const conflictFile = secondFiles[0];
+    fs.writeFileSync(path.join(fixture.root, conflictFile), '// PRIMARY CONFLICT VERSION\n', 'utf8');
+    execSync(`git add "${conflictFile}"`, { cwd: fixture.root, stdio: 'ignore' });
+    execSync('git commit -qm "operator conflict change"', { cwd: fixture.root, stdio: 'ignore' });
+    const conflictHead = gitResult(fixture.root, ['rev-parse', 'HEAD']).stdout;
+    const secondEvidence = writeEvidenceForTask(fixture.root, state, secondId, secondFiles);
+
+    const conflict = withCapturedConsole(() => sdwRun.cmdTaskFinish({
+      root: fixture.root, runId, taskId: secondId, evidencePath: secondEvidence
+    }));
+    assert.notEqual(conflict.result, 0, `cherry-pick conflict exits non-zero: ${conflict.output}`);
+    assert.match(conflict.output, /conflict/i, `conflict output names the conflict: ${conflict.output}`);
+
+    const afterConflict = stateManager.loadRunState(fixture.root, runId);
+    const secondTag = `sdw-checkpoint-${runId}-${secondId}`;
+    assert.equal(gitResult(fixture.root, ['tag', '--list', secondTag]).stdout, '',
+      'no checkpoint tag is created for the conflicted task');
+    assert.equal(gitResult(fixture.root, ['rev-parse', 'HEAD']).stdout, conflictHead,
+      'the conflict creates no checkpoint commit on the primary tree');
+    assert.equal(afterConflict.steps[4].tasks[secondId].status, 'dispatched',
+      'the conflicted task stays dispatched');
+    assert.ok(!afterConflict.steps[4].tasks[secondId].checkpointTag,
+      'the conflicted task records no checkpoint tag');
+    assert.equal(afterConflict.steps[4].tasks[firstId].status, 'completed',
+      'the previously completed task stays completed');
+    assert.equal(afterConflict.steps[4].tasks[firstId].commitSha, firstRecord.commitSha,
+      'the previous task commit SHA is unchanged');
+    assert.equal(gitResult(fixture.root, ['rev-parse', firstTag]).stdout, firstHead,
+      'the previous task checkpoint tag still points at its integrated commit');
+    assert.equal(afterConflict.steps[4].dispatch.activeTaskIds.includes(secondId), true,
+      'the conflicted task remains in the active set');
+
+    const lease = leaseFor(afterConflict, secondId);
+    assert.ok(lease, 'the conflicted task keeps its worktree lease record');
+    assert.equal(lease.status, 'conflict', 'the lease records the conflict status');
+    assert.ok(lease.conflict && typeof lease.conflict === 'object',
+      'the lease records conflict details');
+    assert.match(JSON.stringify(lease.conflict), /conflict|could not apply/i,
+      'the recorded conflict detail names the cherry-pick conflict');
+
+    assert.equal(fs.existsSync(secondWtAbs), true, 'the conflicted worktree is preserved for inspection');
+    const branchName = `task/${runId}/${secondId}`;
+    assert.equal(branchExists(fixture.root, branchName), true, 'the conflicted task branch is preserved');
+    const branchHead = gitResult(fixture.root, ['rev-parse', `refs/heads/${branchName}`]).stdout;
+    const wtHead = gitResult(secondWtAbs, ['rev-parse', 'HEAD']).stdout;
+    assert.equal(branchHead, wtHead, 'the preserved branch points at the worktree task commit');
+    assert.equal(gitResult(secondWtAbs, ['log', '-1', '--format=%s']).stdout, `task(${slug}): ${secondId}`,
+      'the preserved worktree carries the task commit');
+    assert.equal(fs.readFileSync(path.join(secondWtAbs, conflictFile), 'utf8'),
+      `// ${secondId} worktree version\n`, 'the worktree edit is preserved intact');
+    assert.equal(fs.readFileSync(path.join(fixture.root, firstFiles[0]), 'utf8').includes('work'),
+      true, 'the previously integrated task work remains in the primary tree');
+
+    // A second attempt after conflict preserves both worktree and branch and
+    // still creates no checkpoint.
+    const retry = withCapturedConsole(() => sdwRun.cmdTaskFinish({
+      root: fixture.root, runId, taskId: secondId, evidencePath: secondEvidence
+    }));
+    assert.notEqual(retry.result, 0, `a second finish after conflict exits non-zero: ${retry.output}`);
+    assert.equal(fs.existsSync(secondWtAbs), true, 'the worktree stays preserved after the second attempt');
+    assert.equal(branchExists(fixture.root, branchName), true, 'the branch stays preserved after the second attempt');
+    assert.equal(gitResult(fixture.root, ['tag', '--list', secondTag]).stdout, '',
+      'the second attempt still creates no checkpoint tag');
+    assert.equal(gitResult(fixture.root, ['rev-parse', 'HEAD']).stdout, conflictHead,
+      'the second attempt creates no checkpoint commit');
+    const afterRetry = stateManager.loadRunState(fixture.root, runId);
+    assert.equal(leaseFor(afterRetry, secondId).status, 'conflict',
+      'the conflict remains recorded after the second attempt');
   } finally {
     fs.rmSync(fixture.root, { recursive: true, force: true });
   }
