@@ -481,6 +481,25 @@ test('CR-001: evaluateSpecReadiness treats implemented as ready and keeps other 
   assert.equal(readyVerdict.blocked, false, 'ready-to-implement stays not blocked under strictMode');
 });
 
+test('CR-001 follow-up: evaluateSpecReadiness strips only a matching quote pair from status', () => {
+  const contentFor = (statusLine) => `---\nslug: strict-fixture\n${statusLine}---\n# Strict Mode Fixture\n`;
+  const matched = sdwRun.evaluateSpecReadiness({ strictMode: true }, contentFor('status: "draft"\n'));
+  assert.equal(matched.currentStatus, 'draft', 'matching double quotes strip to the bare status');
+  assert.equal(matched.blocked, true, 'matching-quoted draft stays strict-blocked');
+  for (const [statusLine, expected] of [
+    ['status: "draft\'\n', '"draft\''],
+    ['status: \'draft"\n', '\'draft"']
+  ]) {
+    const mismatched = sdwRun.evaluateSpecReadiness({ strictMode: true }, contentFor(statusLine));
+    assert.equal(mismatched.currentStatus, expected,
+      `mismatched quotes stay intact as ${expected}, matching sdw-spec readHeaderStatus`);
+    assert.equal(mismatched.ready, false, 'mismatched-quoted status is not treated as ready');
+    assert.equal(mismatched.blocked, true, 'mismatched-quoted status stays strict-blocked');
+    const nonStrict = sdwRun.evaluateSpecReadiness({ strictMode: false }, contentFor(statusLine));
+    assert.equal(nonStrict.currentStatus, expected, 'non-strict readiness keeps the mismatched status intact');
+  }
+});
+
 // CR-001 regression (integration): a strictMode + implemented start with
 // --force is not stopped by the readiness guard; the existing lifecycle
 // gates govern the rerun instead.

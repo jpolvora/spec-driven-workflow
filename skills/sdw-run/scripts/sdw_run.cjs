@@ -299,7 +299,15 @@ function parseSpecFrontmatter(content) {
   for (const line of match[1].split(/\r?\n/)) {
     const item = line.match(/^([A-Za-z][A-Za-z0-9_-]*):\s*(.*)$/);
     if (!item) continue;
-    let value = item[2].trim().replace(/^['"]|['"]$/g, '');
+    const raw = item[2].trim();
+    let value = raw;
+    if (raw.length >= 2) {
+      const first = raw[0];
+      const last = raw[raw.length - 1];
+      if ((first === '"' || first === "'") && first === last) {
+        value = raw.slice(1, -1);
+      }
+    }
     if (value === 'null' || value === '~') value = null;
     values[item[1]] = value;
   }
