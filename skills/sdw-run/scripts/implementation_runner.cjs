@@ -895,21 +895,78 @@ function integrateTaskWorktree(options) {
     throw conflictErr;
   }
 
-  // 3. Safe cleanup of worktree and branch (argv form: no shell interpolation)
-  try {
-    const rmProc = spawnSync('git', ['worktree', 'remove', taskWorktreeRel], { cwd: root, stdio: 'ignore' });
-    if (rmProc.status !== 0) throw new Error('git worktree remove failed');
+  // 3. Conservative cleanup: remove the worktree only after verified
+  // integration (the cherry-pick above) and observed cleanliness, then delete
+  // the branch only after the worktree is gone. Any refusal preserves both the
+  // worktree and branch and is returned for orphan recording.
+  const cleanup = {
+    worktreeRemoved: false,
+    branchesDeleted: [],
+    branchesRemaining: [],
+    pruneRequired: false,
+    reason: null
+  };
+  let worktreeClean = false;
+  const statusProc = spawnSync('git', ['status', '--porcelain', '--untracked-files=all'], {
+    cwd: taskWorktreeAbs,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+  if (statusProc.error || statusProc.status !== 0) {
+    cleanup.reason = 'unable to verify task worktree cleanliness';
+  } else if (String(statusProc.stdout || '').trim() !== '') {
+    cleanup.reason = 'task worktree contains uncommitted or untracked changes';
+  } else {
+    worktreeClean = true;
+  }
+  if (worktreeClean) {
+    const rmProc = spawnSync('git', ['worktree', 'remove', taskWorktreeRel], {
+      cwd: root,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe']
+    });
+    if (rmProc.status === 0) {
+      cleanup.worktreeRemoved = true;
+    } else {
+      cleanup.reason = String(rmProc.stderr || '').trim() || 'git worktree remove refused';
+    }
+  }
+  if (cleanup.worktreeRemoved) {
     // The cherry-pick above integrated the task commit as a new SHA, so the task
-    // branch tip is never an ancestor of HEAD: `-d` would always refuse (AC13).
-    const delProc = spawnSync('git', ['branch', '-D', taskBranch], { cwd: root, stdio: 'ignore' });
-    if (delProc.status !== 0) throw new Error('git branch delete failed');
-  } catch (rmErr) {
-    console.warn(`[sdw-run] Warning: Failed to cleanly remove worktree ${taskWorktreeRel}: ${rmErr.message}`);
+    // branch tip is not an ancestor of HEAD; deleting it is safe only after the
+    // verified cherry-pick and clean worktree removal above.
+    const delProc = spawnSync('git', ['branch', '-D', taskBranch], {
+      cwd: root,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe']
+    });
+    if (delProc.status === 0) {
+      cleanup.branchesDeleted.push(taskBranch);
+    } else {
+      cleanup.branchesRemaining.push(taskBranch);
+      cleanup.pruneRequired = true;
+      cleanup.reason = String(delProc.stderr || '').trim() || 'git branch delete failed';
+    }
+  } else {
+    const branchCheck = spawnSync('git', ['rev-parse', '--verify', '--quiet', `refs/heads/${taskBranch}`], {
+      cwd: root,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore']
+    });
+    if (branchCheck.status === 0) cleanup.branchesRemaining.push(taskBranch);
+    cleanup.pruneRequired = true;
+  }
+  if (cleanup.pruneRequired && !cleanup.reason) {
+    cleanup.reason = 'worktree cleanup refused; preserved for manual inspection';
+  }
+  if (cleanup.pruneRequired) {
+    console.warn(`[sdw-run] Warning: Failed to cleanly remove worktree ${taskWorktreeRel}${cleanup.reason ? `: ${cleanup.reason}` : ''}. Preserving worktree and branch for inspection.`);
   }
 
   return {
     commitSha: taskCommitSha,
-    integrated: true
+    integrated: true,
+    cleanup
   };
 }
 

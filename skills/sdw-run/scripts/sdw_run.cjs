@@ -2795,6 +2795,7 @@ function cmdRun(options) {
       state = stateManager.updateStepState(targetRoot, state.runId, 3, 'skipped', {
         reason: 'turbo',
         mode: 'turbo',
+        worktreePolicy: step3WorktreePolicyFor(targetRoot, config, options, state),
         acCount: turboAcs.length,
         targetFileCount: turboTargetFiles.length,
         acLimit: verdict.acLimit,
@@ -2818,6 +2819,7 @@ function cmdRun(options) {
     dagPlan = {
       complexity: { level: 'refinement', score: 0 },
       totalTasks: 1,
+      worktreePolicy: step3WorktreePolicyFor(targetRoot, config, options, state),
       tasks: [{
         id: 'task-refine',
         title: `Second pass: ${specSlug}`,
@@ -2862,6 +2864,8 @@ function cmdRun(options) {
       }
     }
     console.log(`[Step 3: DAG Generation] Complexity: ${dagPlan.complexity.level}. Generated ${dagPlan.totalTasks} task(s).`);
+    const step3WorktreePolicy = step3WorktreePolicyFor(targetRoot, config, options, state);
+    dagPlan.worktreePolicy = step3WorktreePolicy;
     state.dagTasks = dagPlan.tasks;
     state.exactFileCoverage = dagPlan.exactFileCoverage;
     state.orderedStepCoverage = dagPlan.orderedStepCoverage;
@@ -2873,6 +2877,7 @@ function cmdRun(options) {
       dagPlan,
       artifactsDir: state.artifactsDir
     });
+    appendWorktreePolicyToStep3Artifact(targetRoot, step3Artifact, step3WorktreePolicy);
     state = stateManager.updateStepState(targetRoot, state.runId, 3, 'completed', dagPlan, null, { artifact: step3Artifact });
   } else if (state.steps[3].output) {
     dagPlan = state.steps[3].output;
@@ -3171,15 +3176,26 @@ function cmdRun(options) {
               taskBranch: wtInfo.branch
             });
             commitSha = intRes.commitSha;
+            const cleanup = intRes.cleanup || {
+              worktreeRemoved: true,
+              branchesDeleted: [wtInfo.branch],
+              branchesRemaining: [],
+              pruneRequired: false
+            };
+            const cleanupComplete = cleanup.worktreeRemoved !== false
+              && !cleanup.pruneRequired
+              && (!Array.isArray(cleanup.branchesRemaining) || cleanup.branchesRemaining.length === 0);
             recordWorktreeLease(state, {
               taskId: task.id,
               path: wtInfo.worktreeRel,
               worktreeRel: wtInfo.worktreeRel,
               branch: wtInfo.branch,
               baseCommit: wtInfo.baseCommit,
-              status: 'integrated',
+              status: cleanupComplete ? 'integrated' : 'orphaned',
+              ...(cleanupComplete ? {} : { orphaned: true }),
               commitSha,
-              integratedCommit: commitSha
+              integratedCommit: commitSha,
+              cleanup
             });
           } catch (cpErr) {
             console.error(`[Step 4: Worktree] ${cpErr.message}`);
@@ -3193,7 +3209,8 @@ function cmdRun(options) {
           if (useWorktrees && wtInfo && commandNoChange) {
             const cleaned = cleanupNoChangeTaskWorktree(targetRoot, {
               worktreeRel: wtInfo.worktreeRel,
-              branches: [wtInfo.branch]
+              branches: [wtInfo.branch],
+              baseCommit: wtInfo.baseCommit
             });
             recordWorktreeLease(state, {
               taskId: task.id,
@@ -3204,7 +3221,8 @@ function cmdRun(options) {
               status: cleaned.pruneRequired ? 'prune_required_no_change' : 'removed_no_change',
               branchesDeleted: cleaned.branchesDeleted,
               branchesRemaining: cleaned.branchesRemaining,
-              noChange: true
+              noChange: true,
+              cleanup: cleaned
             });
           }
           commitSha = getBaseCommit(targetRoot);
@@ -4871,6 +4889,178 @@ function recordWorktreeLease(state, lease) {
   return merged;
 }
 
+function findRecordedWorktreeLease(state, taskId) {
+  const leases = state && Array.isArray(state.worktrees) ? state.worktrees : [];
+  return leases.find((entry) => entry && entry.taskId === taskId && (entry.path || entry.worktreeRel)) || null;
+}
+
+// Spec 00226 AC13/AC14: validate a recorded active worktree lease without
+// mutating git or the filesystem. Missing, corrupt/invalid, or branch-mismatched
+// worktrees fail closed with the recorded path and recovery guidance.
+function validateActiveWorktreeLease(targetRoot, lease) {
+  const root = targetRoot ? path.resolve(targetRoot) : process.cwd();
+  const taskId = lease && lease.taskId ? lease.taskId : 'unknown';
+  const rawRel = lease && (lease.path || lease.worktreeRel) ? String(lease.path || lease.worktreeRel) : '';
+  const rel = normalizePath(rawRel);
+  const branch = lease && lease.branch ? String(lease.branch) : null;
+  const recovery = 'Recover by restoring the recorded worktree at that path or abandon the task with "task abandon", then retry.';
+  if (!rel) {
+    return {
+      ok: false,
+      status: 'missing',
+      reason: `Recorded active worktree for task ${taskId} is missing a recorded path. ${recovery}`
+    };
+  }
+  const abs = path.resolve(root, rel);
+  if (!fs.existsSync(abs)) {
+    return {
+      ok: false,
+      status: 'missing',
+      reason: `Recorded active worktree for task ${taskId} is missing at "${rel}"${branch ? ` (expected branch ${branch})` : ''}. ${recovery}`
+    };
+  }
+  const gitMarker = path.join(abs, '.git');
+  if (!fs.existsSync(gitMarker)) {
+    return {
+      ok: false,
+      status: 'corrupt',
+      reason: `Recorded active worktree for task ${taskId} at "${rel}" is corrupt or not a valid git worktree (missing .git link)${branch ? ` (expected branch ${branch})` : ''}. ${recovery}`
+    };
+  }
+  const insideProc = spawnSync('git', ['rev-parse', '--is-inside-work-tree'], {
+    cwd: abs,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+  if (insideProc.error || insideProc.status !== 0 || String(insideProc.stdout || '').trim() !== 'true') {
+    return {
+      ok: false,
+      status: 'corrupt',
+      reason: `Recorded active worktree for task ${taskId} at "${rel}" is corrupt or not a valid git worktree (git cannot read it)${branch ? ` (expected branch ${branch})` : ''}. ${recovery}`
+    };
+  }
+  const topProc = spawnSync('git', ['rev-parse', '--show-toplevel'], {
+    cwd: abs,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+  if (topProc.status !== 0 || !String(topProc.stdout || '').trim()) {
+    return {
+      ok: false,
+      status: 'corrupt',
+      reason: `Recorded active worktree for task ${taskId} at "${rel}" is corrupt or not a valid git worktree (cannot resolve its toplevel). ${recovery}`
+    };
+  }
+  let topAbs = path.resolve(String(topProc.stdout).trim());
+  let expectedAbs = abs;
+  try { topAbs = fs.realpathSync(topAbs); } catch (e) {}
+  try { expectedAbs = fs.realpathSync(expectedAbs); } catch (e) {}
+  if (normalizePath(topAbs) !== normalizePath(expectedAbs)) {
+    return {
+      ok: false,
+      status: 'corrupt',
+      reason: `Recorded active worktree for task ${taskId} at "${rel}" is invalid: git resolves its toplevel to "${normalizePath(topAbs)}" instead of the recorded worktree path. ${recovery}`
+    };
+  }
+  if (branch) {
+    const branchProc = spawnSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], {
+      cwd: abs,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe']
+    });
+    if (branchProc.status !== 0) {
+      return {
+        ok: false,
+        status: 'corrupt',
+        reason: `Recorded active worktree for task ${taskId} at "${rel}" is corrupt or unreadable (cannot resolve its current branch). ${recovery}`
+      };
+    }
+    const currentBranch = String(branchProc.stdout || '').trim();
+    if (currentBranch !== branch) {
+      return {
+        ok: false,
+        status: 'mismatch',
+        reason: `Recorded active worktree for task ${taskId} at "${rel}" is on branch "${currentBranch}", which does not match expected branch "${branch}" (branch mismatch). ${recovery}`
+      };
+    }
+  }
+  return { ok: true, status: 'active' };
+}
+
+// Spec 00226 AC14: one read-only status view combining policy, computed lease
+// state (never reporting a missing/corrupt/mismatched worktree as active), and
+// the executing tasks that lack a valid worktree.
+function buildStatusWorktreeView(targetRoot, state, config, options) {
+  const leases = state && Array.isArray(state.worktrees) ? state.worktrees : [];
+  const view = leases.map((lease) => {
+    const copy = { ...lease };
+    if (lease && lease.status === 'active') {
+      const check = validateActiveWorktreeLease(targetRoot, lease);
+      if (!check.ok) {
+        copy.status = check.status;
+        copy.issue = check.reason;
+      }
+    }
+    return copy;
+  });
+  const basePolicy = resolveWorktreePolicy({ targetRoot, config, options, state });
+  const originalByTask = new Map();
+  for (const lease of leases) if (lease && lease.taskId) originalByTask.set(lease.taskId, lease);
+  const viewByTask = new Map();
+  for (const lease of view) if (lease && lease.taskId) viewByTask.set(lease.taskId, lease);
+  const dispatch = (state && state.steps && state.steps[4] && state.steps[4].dispatch) || {};
+  const taskRecords = (state && state.steps && state.steps[4] && state.steps[4].tasks) || {};
+  const activeIds = new Set([
+    ...(Array.isArray(dispatch.activeTaskIds) ? dispatch.activeTaskIds : []),
+    ...(dispatch.activeTaskId ? [dispatch.activeTaskId] : [])
+  ]);
+  for (const [id, record] of Object.entries(taskRecords)) {
+    if (record && record.status === 'dispatched') activeIds.add(id);
+  }
+  const executingWithoutWorktree = [];
+  let degradedReason = null;
+  for (const id of activeIds) {
+    const original = originalByTask.get(id);
+    const viewLease = viewByTask.get(id);
+    if (!original) {
+      executingWithoutWorktree.push(id);
+      degradedReason = degradedReason || 'missing-worktree';
+      continue;
+    }
+    if (original.status === 'active' && viewLease && viewLease.status !== 'active') {
+      executingWithoutWorktree.push(id);
+      degradedReason = viewLease.status || 'missing-worktree';
+    }
+  }
+  let policy = basePolicy;
+  if (basePolicy && basePolicy.effective === true && executingWithoutWorktree.length > 0) {
+    const reason = degradedReason === 'mismatch'
+      ? 'mismatched-worktree'
+      : (degradedReason === 'corrupt' ? 'corrupt-worktree' : 'missing-worktree');
+    policy = { ...basePolicy, effective: false, skipReason: reason };
+  }
+  return { leases: view, policy, executingWithoutWorktree };
+}
+
+function appendWorktreePolicyToStep3Artifact(targetRoot, artifactRelPath, policy) {
+  if (!artifactRelPath || !policy) return;
+  try {
+    const abs = path.isAbsolute(artifactRelPath) ? artifactRelPath : path.resolve(targetRoot, artifactRelPath);
+    if (!fs.existsSync(abs)) return;
+    const summary = policy.effective === true
+      ? `effective (source=${policy.source || 'unknown'}; root=${policy.root || '.sdw/worktrees'})`
+      : `skipped (reason=${policy.skipReason || 'unknown'}; source=${policy.source || 'unknown'})`;
+    fs.appendFileSync(abs, `\n## Worktree Policy\n\n- **Worktree policy:** ${summary}\n`, 'utf8');
+  } catch (e) {}
+}
+
+function step3WorktreePolicyFor(targetRoot, config, options, state) {
+  if (state && state.worktreePolicy && typeof state.worktreePolicy.effective === 'boolean') {
+    return state.worktreePolicy;
+  }
+  return resolveWorktreePolicy({ targetRoot, config, options, state });
+}
+
 // Spec 00226 AC9: one per-run integration lock serializes task finish calls.
 // Contention fails closed with actionable guidance; release runs in finally.
 function runIntegrationLockPath(targetRoot, runId) {
@@ -5497,19 +5687,20 @@ function dispatchNextTask(context) {
 
   let worktrees = new Map();
   if (worktreesEffective) {
-    const existingLeases = Array.isArray(state.worktrees) ? state.worktrees : [];
     const reusedLeases = new Map();
     for (const task of selected) {
-      const lease = existingLeases.find((entry) => entry && entry.taskId === task.id
-        && entry.status === 'active'
-        && typeof entry.path === 'string'
-        && fs.existsSync(path.resolve(targetRoot, entry.path)));
-      if (lease) {
+      const lease = findRecordedWorktreeLease(state, task.id);
+      if (lease && (!lease.status || lease.status === 'active')) {
+        const validation = validateActiveWorktreeLease(targetRoot, { ...lease, taskId: task.id });
+        if (!validation.ok) {
+          return { ok: false, state, reason: validation.reason };
+        }
+        const leaseRel = normalizePath(lease.path || lease.worktreeRel);
         reusedLeases.set(task.id, {
           taskId: task.id,
-          worktreeRel: lease.path,
-          worktreeAbs: path.resolve(targetRoot, lease.path),
-          path: lease.path,
+          worktreeRel: leaseRel,
+          worktreeAbs: path.resolve(targetRoot, leaseRel),
+          path: leaseRel,
           branch: lease.branch || `task/${state.runId}/${task.id}`,
           baseCommit: lease.baseCommit || null
         });
@@ -5537,7 +5728,8 @@ function dispatchNextTask(context) {
       for (const wtInfo of createdFresh) {
         const cleaned = cleanupNoChangeTaskWorktree(targetRoot, {
           worktreeRel: wtInfo.worktreeRel,
-          branches: [wtInfo.branch]
+          branches: [wtInfo.branch],
+          baseCommit: wtInfo.baseCommit
         });
         worktreeCleanup.push({
           taskId: wtInfo.taskId,
@@ -5723,6 +5915,9 @@ function dispatchNextTask(context) {
       envelope.worktree = wtInfo.worktreeRel;
       envelope.worktreeBranch = wtInfo.branch;
     }
+    envelope.worktreePolicy = (taskWorktreePolicy.effective === true && !wtInfo)
+      ? { ...taskWorktreePolicy, effective: false, skipReason: 'no-worktree-lease' }
+      : taskWorktreePolicy;
     if (parallelFallbackReason) {
       envelope.fallbackReason = parallelFallbackReason;
     }
@@ -5918,34 +6113,128 @@ function cmdTaskAbandon(options) {
 // record them for pruning when git refuses, e.g. stray untracked files) and
 // leave a run-state record either way. Uncommitted-but-real edits are never
 // force-discarded; `git worktree remove` without --force refuses instead.
-function cleanupNoChangeTaskWorktree(targetRoot, { worktreeRel, branches, force = false }) {
+function cleanupNoChangeTaskWorktree(targetRoot, { worktreeRel, branches, baseCommit } = {}) {
   const root = targetRoot ? path.resolve(targetRoot) : process.cwd();
-  const rel = String(worktreeRel || '');
+  const rel = normalizePath(String(worktreeRel || ''));
   const branchList = Array.isArray(branches) ? branches.filter(Boolean) : [];
   const result = { worktreeRel: rel, worktreeRemoved: false, branchesDeleted: [], branchesRemaining: [], pruneRequired: false };
+  let wtHead = null;
+  let reason = null;
   if (rel) {
-    const rmArgs = ['worktree', 'remove'];
-    if (force) rmArgs.push('--force');
-    rmArgs.push(rel);
-    const rmProc = spawnSync('git', rmArgs, { cwd: root, stdio: 'ignore' });
-    if (rmProc.status === 0) {
-      result.worktreeRemoved = true;
-    } else {
+    const wtAbs = path.resolve(root, rel);
+    const branchHint = branchList.length > 0 ? ` (branch ${branchList.join(', ')})` : '';
+    if (!fs.existsSync(wtAbs)) {
       result.pruneRequired = true;
-      console.warn(`[sdw-run] Warning: task worktree ${rel} could not be removed; recorded for manual pruning.`);
+      reason = `recorded worktree is missing${branchHint}`;
+    } else {
+      let canRemoveWorktree = true;
+      const statusProc = spawnSync('git', ['status', '--porcelain', '--untracked-files=all'], {
+        cwd: wtAbs,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe']
+      });
+      if (statusProc.error || statusProc.status !== 0) {
+        canRemoveWorktree = false;
+        reason = `worktree is corrupt or unreadable${branchHint}`;
+      } else if (String(statusProc.stdout || '').trim() !== '') {
+        canRemoveWorktree = false;
+        reason = `worktree has uncommitted or untracked changes${branchHint}`;
+      }
+      if (canRemoveWorktree) {
+        const headProc = spawnSync('git', ['rev-parse', 'HEAD'], {
+          cwd: wtAbs,
+          encoding: 'utf8',
+          stdio: ['ignore', 'pipe', 'pipe']
+        });
+        if (headProc.status === 0 && String(headProc.stdout || '').trim()) {
+          wtHead = String(headProc.stdout).trim();
+        } else {
+          canRemoveWorktree = false;
+          reason = `unable to resolve worktree HEAD${branchHint}`;
+        }
+      }
+      if (canRemoveWorktree) {
+        if (baseCommit) {
+          const expectedBase = String(baseCommit).trim();
+          if (wtHead !== expectedBase) {
+            canRemoveWorktree = false;
+            reason = `worktree HEAD ${wtHead} is not at its recorded base commit ${expectedBase}${branchHint}`;
+          }
+        } else {
+          const ancestorProc = spawnSync('git', ['merge-base', '--is-ancestor', wtHead, 'HEAD'], {
+            cwd: root,
+            stdio: 'ignore'
+          });
+          if (ancestorProc.status !== 0) {
+            canRemoveWorktree = false;
+            reason = `worktree has commits not integrated into the primary tree${branchHint}`;
+          }
+        }
+      }
+      if (canRemoveWorktree) {
+        const rmProc = spawnSync('git', ['worktree', 'remove', rel], {
+          cwd: root,
+          encoding: 'utf8',
+          stdio: ['ignore', 'pipe', 'pipe']
+        });
+        if (rmProc.status === 0) {
+          result.worktreeRemoved = true;
+        } else {
+          reason = String(rmProc.stderr || '').trim() || `git worktree remove refused${branchHint}`;
+        }
+      }
+      if (!result.worktreeRemoved) {
+        result.pruneRequired = true;
+      }
     }
   }
   for (const branch of branchList) {
-    const delProc = spawnSync('git', ['branch', '-D', branch], { cwd: root, stdio: 'ignore' });
+    if (!branchExistsLocally(root, branch)) continue;
+    if (rel && !result.worktreeRemoved) {
+      result.branchesRemaining.push(branch);
+      result.pruneRequired = true;
+      continue;
+    }
+    const base = baseCommit ? String(baseCommit).trim() : wtHead;
+    let branchTip = null;
+    const tipProc = spawnSync('git', ['rev-parse', '--verify', `refs/heads/${branch}`], {
+      cwd: root,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe']
+    });
+    if (tipProc.status === 0) branchTip = String(tipProc.stdout || '').trim();
+    if (!branchTip || (base && branchTip !== base)) {
+      result.branchesRemaining.push(branch);
+      result.pruneRequired = true;
+      if (!reason) reason = `task branch ${branch} does not point at the expected no-change base commit`;
+      continue;
+    }
+    const ancestorProc = spawnSync('git', ['merge-base', '--is-ancestor', branchTip, 'HEAD'], {
+      cwd: root,
+      stdio: 'ignore'
+    });
+    if (ancestorProc.status !== 0) {
+      result.branchesRemaining.push(branch);
+      result.pruneRequired = true;
+      if (!reason) reason = `task branch ${branch} is not integrated into the primary tree`;
+      continue;
+    }
+    const delProc = spawnSync('git', ['branch', '-d', branch], {
+      cwd: root,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe']
+    });
     if (delProc.status === 0) {
       result.branchesDeleted.push(branch);
     } else if (branchExistsLocally(root, branch)) {
-      // The branch still exists after a failed delete (checked out elsewhere,
-      // locked, or a stale lock file): surface it so state records the leak.
       result.branchesRemaining.push(branch);
       result.pruneRequired = true;
-      console.warn(`[sdw-run] Warning: task branch ${branch} could not be deleted; recorded for manual pruning.`);
+      if (!reason) reason = String(delProc.stderr || '').trim() || `task branch ${branch} could not be deleted`;
     }
+  }
+  if (reason) result.reason = reason;
+  if (result.pruneRequired) {
+    console.warn(`[sdw-run] Warning: task worktree ${rel || '(none)'} could not be cleaned up${result.reason ? `: ${result.reason}` : ''}; recorded for manual pruning.`);
   }
   return result;
 }
@@ -6379,12 +6668,15 @@ function runTaskFinishUnlocked(options) {
 
   // Integrate worktree if used (AC10, AC11)
   let checkpointTag = null;
+  const recordedFinishLease = findRecordedWorktreeLease(state, taskId);
   if (effectiveUseWorktrees && noChangeCompletion) {
     // Spec 00123 (CR-002): no integration runs for a no-change completion, so
     // clean up the task worktree and branch (or record them for pruning).
+    const noChangeBaseCommit = (recordedFinishLease && recordedFinishLease.baseCommit) || state.baseCommit || null;
     const cleaned = cleanupNoChangeTaskWorktree(targetRoot, {
       worktreeRel: taskWorktreeRel,
-      branches: [taskBranch]
+      branches: [taskBranch],
+      ...(noChangeBaseCommit ? { baseCommit: noChangeBaseCommit } : {})
     });
     recordWorktreeLease(state, {
       taskId,
@@ -6394,7 +6686,8 @@ function runTaskFinishUnlocked(options) {
       status: cleaned.pruneRequired ? 'prune_required_no_change' : 'removed_no_change',
       branchesDeleted: cleaned.branchesDeleted,
       branchesRemaining: cleaned.branchesRemaining,
-      noChange: true
+      noChange: true,
+      cleanup: cleaned
     });
   }
   if (effectiveUseWorktrees && !noChangeCompletion) {
@@ -6408,14 +6701,25 @@ function runTaskFinishUnlocked(options) {
         taskBranch
       });
       commitSha = intRes.commitSha;
+      const cleanup = intRes.cleanup || {
+        worktreeRemoved: true,
+        branchesDeleted: [taskBranch],
+        branchesRemaining: [],
+        pruneRequired: false
+      };
+      const cleanupComplete = cleanup.worktreeRemoved !== false
+        && !cleanup.pruneRequired
+        && (!Array.isArray(cleanup.branchesRemaining) || cleanup.branchesRemaining.length === 0);
       recordWorktreeLease(state, {
         taskId,
         path: taskWorktreeRel,
         worktreeRel: taskWorktreeRel,
         branch: taskBranch,
-        status: 'integrated',
+        status: cleanupComplete ? 'integrated' : 'orphaned',
+        ...(cleanupComplete ? {} : { orphaned: true }),
         commitSha,
-        integratedCommit: commitSha
+        integratedCommit: commitSha,
+        cleanup
       });
     } catch (cpErr) {
       if (cpErr && cpErr.isConflict) {
@@ -6659,6 +6963,7 @@ function cmdResume(options) {
         if (activeIds.length > 0) {
           const resumeAdapter = (resumeConfig && resumeConfig.harness && resumeConfig.harness.adapter) || 'auto';
           const resumeSandboxed = Boolean(sandbox.readMarker(targetRoot));
+          const resumeWorktreePolicy = resolveWorktreePolicy({ targetRoot, config: resumeConfig, options, state });
           let resumeSpecFrontmatter = {};
           if (state.specPath) {
             try {
@@ -6672,6 +6977,38 @@ function cmdResume(options) {
           for (const activeTaskId of activeIds) {
             const activeRecord = (state.steps[4].tasks || {})[activeTaskId] || {};
             const activeTask = dagTasks.find(t => t.id === activeTaskId) || {};
+            let recordedLease = findRecordedWorktreeLease(state, activeTaskId);
+            if (!recordedLease && (activeRecord.worktree || activeRecord.worktreeBranch)) {
+              recordedLease = {
+                taskId: activeTaskId,
+                path: activeRecord.worktree || null,
+                branch: activeRecord.worktreeBranch || null,
+                status: 'active'
+              };
+            }
+            const recordedWorktreeRel = recordedLease
+              ? normalizePath(recordedLease.path || recordedLease.worktreeRel || activeRecord.worktree || '')
+              : null;
+            const recordedWorktreeBranch = recordedLease
+              ? (recordedLease.branch || activeRecord.worktreeBranch || null)
+              : null;
+            if (recordedLease) {
+              if (recordedLease.status && recordedLease.status !== 'active') {
+                const leasePath = recordedWorktreeRel || '(unknown)';
+                console.error(`[sdw-run resume] Error: Recorded worktree for task ${activeTaskId} at "${leasePath}" is ${recordedLease.status}, not active. Recover by inspecting/repairing it or abandon the task with "task abandon", then retry.`);
+                return 1;
+              }
+              const validation = validateActiveWorktreeLease(targetRoot, {
+                ...recordedLease,
+                taskId: activeTaskId,
+                path: recordedWorktreeRel,
+                branch: recordedWorktreeBranch
+              });
+              if (!validation.ok) {
+                console.error(`[sdw-run resume] Error: ${validation.reason}`);
+                return 1;
+              }
+            }
             const resumeModel = activeRecord.model || activeTask.model || resumeSpecFrontmatter.model;
             const resumeEffort = activeRecord.requestedEffort
               || activeRecord.effort
@@ -6686,7 +7023,7 @@ function cmdResume(options) {
               effort: resumeEffort
             }, { config: resumeConfig, env: options && options.env ? options.env : process.env, availableModels: (options && options.availableModels) || resumeConfig.availableModels });
             const resumeModelEffort = formatModelEffortInstruction(resumeDispatch.model, resumeDispatch.effort);
-            const resumeWorkingDir = activeRecord.workingDir || '.';
+            const resumeWorkingDir = recordedWorktreeRel || activeRecord.workingDir || '.';
 
             const envelope = {
               runId: state.runId,
@@ -6699,13 +7036,22 @@ function cmdResume(options) {
               promptBytes: null,
               evidenceFile: activeRecord.evidencePath || null,
               specPath: state.specPath,
-              workingDir: activeRecord.workingDir || '.',
+              workingDir: resumeWorkingDir,
               acIds: activeRecord.coveredAcs || activeTask.coveredAcs || [],
               dependencies: activeRecord.dependencies || activeTask.dependencies || [],
               harness: resumeDispatch,
               subagentBrief: `Spawn one subagent for this task only. Give it: read ${activeRecord.promptPath} and execute it exactly as written, then report back per its report contract.${resumeModelEffort ? ` ${resumeModelEffort}` : ''}${resumeSandboxed ? ` Run every command with cwd "${resumeWorkingDir}". Sandbox fence: exclusive write directory and working directory "${resumeWorkingDir}"; never write outside the fence, to the source workspace, OS locations, or through the linked node_modules junction.` : ''}`,
               finishCommand: `node "${runCommandPath()}" task finish --run-id ${state.runId} --task ${activeTaskId} --evidence ${resumeSandboxed ? `"${activeRecord.evidencePath}"` : activeRecord.evidencePath}${followUpRootFlag(targetRoot)}`
             };
+            if (recordedWorktreeRel) {
+              envelope.worktree = recordedWorktreeRel;
+            }
+            if (recordedWorktreeBranch) {
+              envelope.worktreeBranch = recordedWorktreeBranch;
+            }
+            envelope.worktreePolicy = (resumeWorktreePolicy.effective === true && !recordedWorktreeRel)
+              ? { ...resumeWorktreePolicy, effective: false, skipReason: 'no-worktree-lease' }
+              : resumeWorktreePolicy;
             if (resumeSandboxed) {
               const fenceOpts = sandboxFenceOptionsFor(targetRoot, options);
               const fenceRootValue = fenceOpts.fenceRoot || resumeWorkingDir;
@@ -6853,9 +7199,11 @@ function cmdDagPreview(options) {
     quiet: true
   });
   const effectiveFallbackReason = previewFallbackReason || plan.fallbackReason || null;
+  const previewWorktreePolicy = resolveWorktreePolicy({ targetRoot, config, options, state: null });
   const previewPlan = {
     ...plan,
     ...(effectiveFallbackReason ? { fallbackReason: effectiveFallbackReason } : {}),
+    worktreePolicy: previewWorktreePolicy,
     tasks: (plan.tasks || []).map((task) => ({
       ...task,
       acIds: task.coveredAcs || task.acIds || [],
@@ -6871,6 +7219,10 @@ function cmdDagPreview(options) {
 
   const level = plan.complexity && (typeof plan.complexity === 'string' ? plan.complexity : plan.complexity.level);
   console.log(`[dag preview] complexity=${level || 'unknown'} execMode=${plan.execMode || 'sequential'} tasks=${plan.taskCount !== undefined ? plan.taskCount : plan.totalTasks}`);
+  const previewPolicyLabel = previewWorktreePolicy.effective === true
+    ? `effective (source=${previewWorktreePolicy.source})`
+    : `skipped (reason=${previewWorktreePolicy.skipReason || 'unknown'}; source=${previewWorktreePolicy.source || 'unknown'})`;
+  console.log(`[dag preview] worktree policy: ${previewPolicyLabel}`);
   if (effectiveFallbackReason) {
     console.log(`[dag preview] fallbackReason=${effectiveFallbackReason} execMode=${plan.execMode || 'sequential'}`);
   }
@@ -6952,10 +7304,15 @@ function cmdStatus(options) {
   }
 
   const parallelFallbackReason = resolveStateParallelFallbackReason(targetRoot, state);
+  const statusConfig = loadProjectConfig(targetRoot, options);
+  const statusWorktreeView = buildStatusWorktreeView(targetRoot, state, statusConfig, options);
   if (options.json) {
-    const reportedState = parallelFallbackReason
-      ? { ...state, parallelFallbackReason }
-      : state;
+    const reportedState = {
+      ...state,
+      ...(parallelFallbackReason ? { parallelFallbackReason } : {}),
+      worktreePolicy: statusWorktreeView.policy,
+      worktrees: statusWorktreeView.leases
+    };
     console.log(JSON.stringify(reportedState, null, 2));
     return 0;
   }
@@ -6991,11 +7348,41 @@ function cmdStatus(options) {
     );
     console.log(`Queue: ${queueTasks.filter((task) => !completedQueueIds.has(task.id)).length} remaining`);
   }
-  if (state.worktrees && state.worktrees.length > 0) {
-    console.log(`\nWorktrees:`);
-    state.worktrees.forEach(w => {
-      console.log(`  [${w.taskId}] ${w.path} (${w.status}) -> commit: ${w.commitSha || 'none'}`);
-    });
+  console.log(`\nWorktrees:`);
+  const statusPolicy = statusWorktreeView.policy;
+  if (statusPolicy && statusPolicy.effective === true) {
+    console.log(`  Worktree policy: effective (source=${statusPolicy.source || 'unknown'}, root=${statusPolicy.root || '.sdw/worktrees'})`);
+  } else if (statusPolicy) {
+    console.log(`  Worktree policy: skipped (reason=${statusPolicy.skipReason || 'unknown'}; source=${statusPolicy.source || 'unknown'})`);
+  }
+  if (statusWorktreeView.leases.length === 0) {
+    console.log('  (none)');
+  } else {
+    for (const w of statusWorktreeView.leases) {
+      const pathValue = w.path || w.worktreeRel || 'unknown';
+      const branchValue = w.branch || 'none';
+      const commitValue = w.commitSha || w.integratedCommit || 'none';
+      let line = `  [${w.taskId || 'unknown'}] ${pathValue} (${w.status || 'unknown'}) branch=${branchValue} -> commit: ${commitValue}`;
+      if (w.conflict) {
+        const files = Array.isArray(w.conflict.files) && w.conflict.files.length > 0
+          ? ` [files: ${w.conflict.files.join(', ')}]`
+          : '';
+        line += ` ; conflict: ${w.conflict.reason || 'cherry-pick conflict'}${files}`;
+      }
+      if (w.cleanup) {
+        const reason = w.cleanup.reason || (w.cleanup.pruneRequired ? 'manual cleanup required' : 'cleanup recorded');
+        const extra = [];
+        if (w.cleanup.pruneRequired) extra.push('pruneRequired=true');
+        if (Array.isArray(w.cleanup.branchesRemaining) && w.cleanup.branchesRemaining.length > 0) {
+          extra.push(`branchesRemaining=${w.cleanup.branchesRemaining.join(',')}`);
+        }
+        line += ` ; cleanup: ${reason}${extra.length ? ` (${extra.join('; ')})` : ''}`;
+      }
+      if (w.issue) {
+        line += ` ; detail: ${w.issue}`;
+      }
+      console.log(line);
+    }
   }
   console.log(`\nSteps:`);
 
