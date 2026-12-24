@@ -211,4 +211,5 @@ Frontmatter keys and EARS acceptance criteria remain stable across lifecycle ope
 | 00185 | fix(sdw-spec): issue create derives the remote title from the body H1 |
 | 00195 | fix(sdw-spec generator): generated specs must be right at generation, not fail validation later |
 | 00211 | fix(sdw-spec): refuse duplicate imports from unmerged deliveries and allocate prefixes atomically |
+| 00217 | enhance(sdw-spec): collision-free spec prefixes for concurrent SCM imports across developers |
 <!-- /sdw-constitution:managed -->

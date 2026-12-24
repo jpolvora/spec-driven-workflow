@@ -3,9 +3,43 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { resolvePaths, registerSpec, readIndex, parseFrontmatter, findSpecGroupFiles, versionedFilename } = require('./spec_index.cjs');
+const {
+  resolvePaths,
+  registerSpec,
+  readIndex,
+  parseFrontmatter,
+  parseTableRow,
+  findSpecGroupFiles,
+  versionedFilename,
+  parseSpecFilename,
+  normalizeSpecSource,
+  scmIdentityFromFrontmatter,
+  readSpecGroupSummaries,
+  assertNoDuplicatePrefixCollisions,
+  DuplicatePrefixCollisionError
+} = require('./spec_index.cjs');
 const { createScmProvider, resolveScmProvider, checkScmCapability, extractAcceptanceCriteria } = require('./scm_provider_contract.cjs');
 const { validate, dualLayerFindings, validateFile, splitCanonical, SPEC_TYPES, DEFAULT_TYPE, normalizeType, PLAN_HEADING } = require('./validate_spec.cjs');
+
+function incrementPrefix(prefix) {
+  const digits = String(prefix == null ? '' : prefix).trim();
+  const value = /^\d+$/.test(digits) ? BigInt(digits) : 0n;
+  return (value + 1n).toString().padStart(5, '0');
+}
+
+// Option A2: derived numeric prefix from (source, provider id), zero-padded to
+// at least five digits and widened when the id needs more digits. GitHub uses
+// the provider id directly; Azure DevOps prepends the source discriminator `9`
+// so equal numeric ids from different providers never share a prefix.
+function deriveScmPrefix(source, providerId) {
+  const normalizedSource = normalizeSpecSource(source) || 'local';
+  const rawId = String(providerId == null ? '' : providerId).trim();
+  if (!/^\d+$/.test(rawId)) {
+    throw new Error(`Cannot derive a specification prefix for non-numeric provider id "${providerId}".`);
+  }
+  const digits = (rawId.replace(/^0+(?=\d)/, '') || '0').padStart(5, '0');
+  return normalizedSource === 'azure-devops' ? `9${digits}` : digits;
+}
 
 function getNextPrefix(specsDir) {
   if (!fs.existsSync(specsDir)) {
@@ -13,41 +47,83 @@ function getNextPrefix(specsDir) {
   }
 
   const files = fs.readdirSync(specsDir);
-  const prefixes = [];
+  const used = new Set();
+  const localPrefixes = new Set();
 
   for (const f of files) {
-    const m = f.match(/^(\d{5})-.*\.md$/);
-    if (m) {
-      prefixes.push(parseInt(m[1], 10));
-    }
+    const m = f.match(/^(\d{5,})-.*\.md$/);
+    if (!m) continue;
+    const prefix = m[1];
+    used.add(BigInt(prefix).toString());
+    let source = 'local';
+    try {
+      const fm = parseFrontmatter(fs.readFileSync(path.join(specsDir, f), 'utf8'));
+      source = normalizeSpecSource(fm.source) || 'local';
+    } catch (e) {}
+    if (source === 'local') localPrefixes.add(prefix);
   }
 
   // Spec 00211 AC6: a stale directory read during concurrent allocation must
-  // not reuse a prefix already recorded in the registry.
+  // not reuse a prefix already recorded in the registry. Derived SCM prefixes
+  // are skipped by the local sequence; they never push the local counter.
   try {
     const indexPath = path.join(specsDir, 'index.specs.md');
     if (fs.existsSync(indexPath)) {
       const indexText = fs.readFileSync(indexPath, 'utf8');
-      for (const line of indexText.split('\n')) {
-        const m = line.match(/^\|\s*(\d{5})\s*\|/);
-        if (m) prefixes.push(parseInt(m[1], 10));
+      const lines = indexText.split('\n');
+      let prefixCol = 0;
+      let sourceCol = 5;
+      let inTable = false;
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!inTable) {
+          if (trimmed.startsWith('|') && /prefix/i.test(trimmed) && /slug/i.test(trimmed)) {
+            const headers = trimmed.split('|').slice(1, -1).map((c) => c.trim().toLowerCase());
+            const pIdx = headers.indexOf('prefix');
+            if (pIdx >= 0) prefixCol = pIdx;
+            const sIdx = headers.indexOf('source');
+            if (sIdx >= 0) sourceCol = sIdx;
+            inTable = true;
+          }
+          continue;
+        }
+        if (!trimmed.startsWith('|')) {
+          if (trimmed) inTable = false;
+          continue;
+        }
+        if (/^\|[\s:-]+\|$/.test(trimmed) || trimmed.includes('---')) continue;
+        const cells = parseTableRow(line);
+        const rawPrefix = String(cells[prefixCol] || '').trim();
+        if (!/^\d{5,}$/.test(rawPrefix)) continue;
+        used.add(BigInt(rawPrefix).toString());
+        const source = normalizeSpecSource(cells[sourceCol] || 'local') || 'local';
+        if (source === 'local') localPrefixes.add(rawPrefix);
       }
     }
   } catch (e) {}
 
-  if (prefixes.length === 0) {
-    return '00001';
+  let highest = 0n;
+  for (const prefix of localPrefixes) {
+    try {
+      const value = BigInt(prefix);
+      if (value > highest) highest = value;
+    } catch (e) {}
   }
-
-  const highest = Math.max(...prefixes);
-  return String(highest + 1).padStart(5, '0');
+  let next = highest + 1n;
+  for (;;) {
+    if (!used.has(next.toString())) {
+      return next.toString().padStart(5, '0');
+    }
+    next += 1n;
+  }
 }
 
 // Spec 00211 AC4/AC5: reserve a new spec file with exclusive create (`wx`) so
 // concurrent allocators never overwrite each other. A collision advances to
 // the next sequential prefix and rebuilds the slug/content; any other write
-// failure removes the partial reservation before rethrowing.
-function writeNewSpecExclusive(specsDir, startPrefix, makeSpec) {
+// failure removes the partial reservation before rethrowing. SCM-derived
+// prefixes are fixed and fail closed with a named collision error instead.
+function writeNewSpecExclusive(specsDir, startPrefix, makeSpec, options = {}) {
   let prefix = startPrefix;
   for (;;) {
     const spec = makeSpec(prefix);
@@ -56,7 +132,12 @@ function writeNewSpecExclusive(specsDir, startPrefix, makeSpec) {
       fs.writeFileSync(targetFile, spec.content, { encoding: 'utf8', flag: 'wx' });
     } catch (err) {
       if (err && err.code === 'EEXIST') {
-        prefix = String(parseInt(prefix, 10) + 1).padStart(5, '0');
+        if (options.incrementOnCollision === false) {
+          throw new DuplicatePrefixCollisionError(prefix, [
+            { file: path.basename(targetFile), identity: options.identity || '' }
+          ]);
+        }
+        prefix = incrementPrefix(prefix);
         continue;
       }
       try { fs.unlinkSync(targetFile); } catch (e) {}
@@ -602,7 +683,7 @@ function createNewSpec(inputText, options = {}) {
   const makeSpec = (prefix) => {
     const title = options.title || firstLine || `Feature ${prefix}`;
     const rawSlug = options.slug || slugify(title);
-    const slug = `${prefix}-${rawSlug.replace(/^\d{5}-/, '')}`;
+    const slug = `${prefix}-${rawSlug.replace(/^\d{5,}-/, '')}`;
     const content = synthesizeCanonicalSpec({
       id: null,
       slug,
@@ -711,7 +792,14 @@ function createSpecRevision(key, options = {}) {
     // carried over untouched, otherwise `--force` would silently reset a
     // completed row to pending and replace its title with the slug.
     const { entries } = readIndex(options);
-    const existing = entries.find(e => e.prefix === group.prefix || e.slug === latest.slug) || {};
+    const metaParsed = parseSpecFilename(`${latest.slug}.md`);
+    const metaKey = metaParsed ? `${metaParsed.prefix}-${metaParsed.baseSlug}` : null;
+    const existing = entries.find(e => e.slug === latest.slug)
+      || entries.find(e => {
+        const parsed = parseSpecFilename(`${e.slug || ''}.md`);
+        return metaKey && parsed && `${parsed.prefix}-${parsed.baseSlug}` === metaKey;
+      })
+      || {};
     const preserved = {};
     for (const key of ['title', 'status', 'source', 'specDate', 'archivalDate']) {
       if (existing[key] !== undefined && existing[key] !== null && existing[key] !== '') {
@@ -768,7 +856,13 @@ function createSpecRevision(key, options = {}) {
   let status = 'pending';
   try {
     const { entries } = readIndex(options);
-    const existing = entries.find(e => e.slug === latest.slug || e.prefix === group.prefix);
+    const metaParsed = parseSpecFilename(`${latest.slug}.md`);
+    const metaKey = metaParsed ? `${metaParsed.prefix}-${metaParsed.baseSlug}` : null;
+    const existing = entries.find(e => e.slug === latest.slug)
+      || entries.find(e => {
+        const parsed = parseSpecFilename(`${e.slug || ''}.md`);
+        return metaKey && parsed && `${parsed.prefix}-${parsed.baseSlug}` === metaKey;
+      });
     if (existing && existing.status) status = existing.status;
   } catch (e) {}
 
@@ -1205,7 +1299,7 @@ function isPreservableDualLayerBody(text) {
 // importRemoteSpec as usual), preserving the Part 1 narrative and the Part 2
 // acceptance criteria count, order, and wording.
 function dualLayerImportContent(item, { slug, title, providerName, options = {} }) {
-  const source = item.source || providerName;
+  const source = normalizeSpecSource(item.source || providerName) || 'local';
   const sourceLines = [`source: ${source}`];
   if (/^\d+$/.test(String(item.id))) sourceLines.push(`sourceIssue: ${String(item.id)}`);
   if (item.repo) sourceLines.push(`sourceRepo: ${item.repo}`);
@@ -1287,27 +1381,35 @@ async function importRemoteSpec(options = {}) {
     );
   }
 
-  // Check if a spec already exists for this remote work item (AC17).
-  // Only frontmatter counts, and only when its source matches this provider:
-  // local specs carry sequential string ids (e.g. id: "47" on a 00047-... file)
-  // that must not collide with tracker item numbers from the provider.
+  const itemSource = normalizeSpecSource(item.source || providerName) || providerName;
+  const sourceIssue = /^\d+$/.test(String(item.id)) ? String(item.id) : null;
+  const identityKey = `${itemSource}:${sourceIssue !== null ? sourceIssue : String(item.id)}`;
+
+  // Fail closed on any pre-existing duplicate-prefix collision before import
+  // reads/writes a row or allocates a derived prefix.
+  assertNoDuplicatePrefixCollisions(specsDir);
+
+  // Check if a spec already exists for this remote work item (AC17), keyed by
+  // (source, sourceIssue) rather than prefix. Local specs carry sequential ids
+  // and never match a tracker identity.
   const existingFiles = fs.existsSync(specsDir)
     ? fs.readdirSync(specsDir).filter(f => f.endsWith('.md') && f !== 'index.specs.md')
     : [];
+  let existingMatch = null;
   for (const f of existingFiles) {
     const fullPath = path.join(specsDir, f);
-    const content = fs.readFileSync(fullPath, 'utf8');
-    const fmMatch = content.match(/^---\s*\n([\s\S]*?)\n---/);
-    if (!fmMatch) continue;
-    const idMatch = fmMatch[1].match(/^id:\s*(["']?[^"'\r\n]+["']?)\s*$/m);
-    const sourceMatch = fmMatch[1].match(/^source:\s*(\S+)\s*$/m);
-    if (!idMatch) continue;
-    const existingId = idMatch[1].replace(/['"]/g, '').trim();
-    const existingSource = sourceMatch ? sourceMatch[1].replace(/['"]/g, '').trim() : null;
-    if (existingId === String(item.id) && existingSource === providerName) {
-      if (!options.force) {
-        throw new Error(`Specification for remote work item #${item.id} already exists on disk (${f}). Overwrite rejected without --force.`);
-      }
+    let content;
+    try { content = fs.readFileSync(fullPath, 'utf8'); } catch (e) { continue; }
+    const fm = parseFrontmatter(content);
+    const existingIdentity = scmIdentityFromFrontmatter(fm);
+    if (!existingIdentity || existingIdentity !== identityKey) continue;
+    const parsed = parseSpecFilename(f);
+    const version = parsed ? parsed.version : -1;
+    if (!existingMatch || version > existingMatch.version) {
+      const slug = f.replace(/\.md$/, '');
+      const prefixMatch = String(fm.slug || slug).match(/^(\d{5,})-/);
+      const prefix = parsed ? parsed.prefix : (prefixMatch ? prefixMatch[1] : deriveScmPrefix(itemSource, item.id));
+      existingMatch = { file: f, fullPath, version, slug, prefix };
     }
   }
 
@@ -1333,25 +1435,21 @@ async function importRemoteSpec(options = {}) {
   // the import envelope; every other body keeps the existing scaffold path.
   const preservedDualLayer = isPreservableDualLayerBody(item.description);
 
-  if (!fs.existsSync(specsDir)) {
-    fs.mkdirSync(specsDir, { recursive: true });
-  }
-
-  const makeSpec = (prefix) => {
-    const slug = `${prefix}-us-${item.id}-${cleanTitleSlug}`.slice(0, 45).replace(/-+$/, '');
+  const buildSpec = (prefix, slugOverride = null) => {
+    const slug = slugOverride || `${prefix}-us-${item.id}-${cleanTitleSlug}`.slice(0, 45).replace(/-+$/, '');
     const content = preservedDualLayer
       ? dualLayerImportContent(item, { slug, title, providerName, options })
       : synthesizeCanonicalSpec({
         id: String(item.id),
         slug,
         title,
-        source: item.source,
-        sourceIssue: /^\d+$/.test(String(item.id)) ? String(item.id) : null,
+        source: itemSource,
+        sourceIssue,
         sourceRepo: item.repo || null,
         sourceOrg: item.org || null,
         sourceProject: item.project || null,
         sourceUrl: item.url || null,
-        description: item.description || `Imported remote item #${item.id} from ${item.source}.`,
+        description: item.description || `Imported remote item #${item.id} from ${itemSource}.`,
         acceptanceCriteria,
         invariantsTouched,
         knownConsumers,
@@ -1359,8 +1457,60 @@ async function importRemoteSpec(options = {}) {
       });
     return { slug, content };
   };
+  const makeSpec = (prefix) => buildSpec(prefix);
+  const validationFor = (content) => {
+    if (!preservedDualLayer) return 'FAIL';
+    try { return validate(content, { mode: 'authoring' }).ok ? 'PASS' : 'FAIL'; } catch (e) { return 'FAIL'; }
+  };
 
-  const allocated = writeNewSpecExclusive(specsDir, getNextPrefix(specsDir), makeSpec);
+  // A repeated import reuses/overwrites the existing specification file when
+  // --force is passed and refuses without it, never allocating a second file.
+  if (existingMatch) {
+    if (!options.force) {
+      throw new Error(`Specification for remote work item #${item.id} already exists on disk (${existingMatch.file}). Overwrite rejected without --force.`);
+    }
+    const spec = buildSpec(existingMatch.prefix, existingMatch.slug);
+    fs.writeFileSync(existingMatch.fullPath, spec.content, 'utf8');
+    const validation = validationFor(spec.content);
+    registerSpec({
+      prefix: existingMatch.prefix,
+      slug: existingMatch.slug,
+      title,
+      status: 'pending',
+      source: itemSource,
+      sourceIssue,
+      specDate: new Date().toISOString().slice(0, 10),
+      validation
+    }, options);
+    return {
+      filePath: existingMatch.fullPath,
+      prefix: existingMatch.prefix,
+      slug: existingMatch.slug,
+      title,
+      item,
+      content: spec.content
+    };
+  }
+
+  const derivedPrefix = deriveScmPrefix(itemSource, item.id);
+  const candidateSpec = buildSpec(derivedPrefix);
+  const prefixCollisions = readSpecGroupSummaries(specsDir)
+    .filter(s => s.prefix === derivedPrefix && s.identity && s.identity !== identityKey);
+  if (prefixCollisions.length > 0) {
+    throw new DuplicatePrefixCollisionError(derivedPrefix, [
+      ...prefixCollisions.map(s => ({ file: s.file, identity: s.identity })),
+      { file: `${candidateSpec.slug}.md`, identity: identityKey }
+    ]);
+  }
+
+  if (!fs.existsSync(specsDir)) {
+    fs.mkdirSync(specsDir, { recursive: true });
+  }
+
+  const allocated = writeNewSpecExclusive(specsDir, derivedPrefix, makeSpec, {
+    incrementOnCollision: false,
+    identity: identityKey
+  });
   const { prefix, slug, content: specContent, filePath: targetFile } = allocated;
 
   // Register in index.specs.md (AC12). Spec 00131: a prepared draft carries
@@ -1368,16 +1518,14 @@ async function importRemoteSpec(options = {}) {
   // after refine authoring passes authoring validation (see spec_sync).
   // A preserved dual-layer body registers PASS only when it already passes
   // authoring validation; scaffolded drafts keep the FAIL-until-refined rule.
-  let validation = 'FAIL';
-  if (preservedDualLayer) {
-    try { validation = validate(specContent, { mode: 'authoring' }).ok ? 'PASS' : 'FAIL'; } catch (e) {}
-  }
+  const validation = validationFor(specContent);
   registerSpec({
     prefix,
     slug,
     title,
     status: 'pending',
-    source: item.source,
+    source: itemSource,
+    sourceIssue,
     specDate: new Date().toISOString().slice(0, 10),
     validation
   }, options);
@@ -1394,6 +1542,7 @@ async function importRemoteSpec(options = {}) {
 
 module.exports = {
   getNextPrefix,
+  deriveScmPrefix,
   slugify,
   synthesizeCanonicalSpec,
   createNewSpec,

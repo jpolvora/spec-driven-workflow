@@ -259,7 +259,7 @@ test('AC13, AC14, AC15, AC16 & AC17: Unified SCM Provider Contract & Remote Impo
       scmProvider: mockProvider
     });
 
-    assert.equal(imported.prefix, '00001');
+    assert.equal(imported.prefix, '01234', 'prefix is derived deterministically from the GitHub item id');
     assert.ok(imported.slug.includes('1234'));
     assert.ok(fs.existsSync(imported.filePath));
 

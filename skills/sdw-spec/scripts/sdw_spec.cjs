@@ -535,7 +535,7 @@ function findSpecFile(specsDir, key) {
   // Prefer the latest revision of the version group (original + vNN files).
   const latest = latestGroupFile(specsDir, key);
   if (latest) return latest.fullPath;
-  const files = fs.readdirSync(specsDir).filter(name => /^\d{5}-.*\.md$/.test(name));
+  const files = fs.readdirSync(specsDir).filter(name => /^\d{5,}-.*\.md$/.test(name));
   const match = files.find(name => {
     const base = name.replace(/\.md$/, '');
     return base === key || base.startsWith(`${key}-`) || base.includes(key);

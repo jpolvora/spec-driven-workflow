@@ -24,13 +24,22 @@ specDate: 2026-10-19      # ISO date (YYYY-MM-DD)
 
 `priority` is an optional key with a closed enum of `high`, `medium`, and `low`; an unknown value fails validation, and an absent key reads as `medium` so existing specifications stay valid. `sdw-spec list --order=priority` renders the resulting rank.
 
-## 2. Autoincrement Prefix Convention
+## 2. Prefix Convention (Local Sequential, SCM Derived)
 
-All specifications are prefixed with a 5-digit zero-padded integer (`00001`, `00002`, ..., `000NN`):
-- Scans `{specsDir}` for existing files matching `/^(\d{5})-.*\.md$/`.
-- Resolves the highest existing integer and increments by 1.
-- Initial prefix defaults to `00001` if no numbered files exist.
+Every specification filename and frontmatter `slug` starts with a numeric prefix of **at least five digits** (`00001`, `00002`, ..., or a wider derived prefix). The prefix is presentation and ordering only; it is never identity by itself.
+
+### Local (non-SCM) specifications
+
+- `sdw-spec new` keeps sequential allocation: scan `{specsDir}` and `index.specs.md` for existing local specifications matching `/^(\d{5,})-/`, take the highest local integer plus one, defaulting to `00001`.
+- Skip any candidate prefix already used by an on-disk specification or registry row, including derived SCM prefixes present in the same `{specsDir}`; derived SCM prefixes are never reused and never push the local counter.
 - Both the file name (`{specsDir}/NNNNN-{slug}.md`) and frontmatter `slug` incorporate the prefix.
+
+### SCM-backed (imported) specifications
+
+- `sdw-spec import` derives the prefix deterministically from `(source, provider id)` instead of local max+1, so two clones importing different issues from the same base get different prefixes and never collide.
+- Provider ids are numeric and zero-padded to at least five digits; when the id needs more digits the prefix widens with all digits retained (for example GitHub issue `123456` -> `123456`). Azure DevOps prefixes the zero-padded id with the source discriminator `9` (for example work item `90` -> `900090`, `123456` -> `9123456`) so equal numeric ids from different providers never share a prefix.
+- Identity is `(source, sourceIssue)` for SCM specifications and the slug for local specifications. Dedupe and registry grouping use that identity; two different SCM identities (or two different local specs) sharing a prefix fail closed with the named `DuplicatePrefixCollisionError` naming the conflicting files, never merging registry rows. A local spec and one SCM spec may share a numeric prefix because their identities and filenames differ.
+- Re-importing the same `(source, sourceIssue)` reuses or refuses the existing specification file instead of creating a second file or row. Already-delivered specification filenames and registry rows are never renamed or renumbered.
 
 ### Spec revisions
 
