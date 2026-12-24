@@ -117,7 +117,7 @@ test('00161 AC6: a turbo run with enableParallelDAG:true plans one synthetic seq
   }
 });
 
-test('00161 AC6: Step 4 forces single sequential dispatch for turbo even when worktrees are effective', () => {
+test('00161 AC6: Step 4 honors effective worktrees for the turbo synthetic task', () => {
   const root = setupTurboRepo();
   try {
     const synthetic = {
@@ -162,14 +162,18 @@ test('00161 AC6: Step 4 forces single sequential dispatch for turbo even when wo
     });
     assert.equal(result.ok, true, `dispatch succeeds: ${result.reason || ''}`);
     const envelopes = envelopeList(result);
+    // Worktrees effective: turbo dispatches the synthetic task in its own
+    // isolated worktree rather than silently falling back to the primary tree.
+    const worktreeRel = `.sdw/worktrees/${runId}/task-turbo`;
     assert.equal(envelopes.length, 1, 'turbo dispatches exactly one envelope');
     assert.equal(envelopes[0].taskId, 'task-turbo');
-    assert.equal(envelopes[0].workingDir, '.', 'the envelope stays in the primary tree');
-    assert.equal(envelopes[0].worktree, undefined, 'the envelope carries no worktree binding');
+    assert.equal(envelopes[0].workingDir, worktreeRel, 'the envelope binds the task worktree');
+    assert.equal(envelopes[0].worktree, worktreeRel, 'the envelope carries the worktree binding');
+    assert.equal(envelopes[0].worktreeBranch, `task/${runId}/task-turbo`);
     assert.equal(
-      fs.existsSync(path.join(root, '.sdw', 'worktrees', runId)),
-      false,
-      'no parallel worktree is created for a turbo run'
+      fs.existsSync(path.join(root, '.sdw', 'worktrees', runId, 'task-turbo')),
+      true,
+      'the synthetic task worktree is created'
     );
     assert.deepEqual(
       result.state.steps[4].dispatch.activeTaskIds,

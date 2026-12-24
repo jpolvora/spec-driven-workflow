@@ -161,13 +161,6 @@ test('00161 AC10 (red): every worktree-blocked cause collapses to one envelope w
       options: { noWorktrees: true }
     },
     {
-      label: 'turbo',
-      reason: 'turbo',
-      decision: { effective: true, source: 'parallel-dag' },
-      options: {},
-      turbo: true
-    },
-    {
       label: 'no-git',
       reason: 'no-git',
       git: false,
@@ -176,7 +169,7 @@ test('00161 AC10 (red): every worktree-blocked cause collapses to one envelope w
     },
     {
       label: 'worktree-creation-failed',
-      reason: 'worktree-creation-failed',
+      reason: 'worktree-branch-collision',
       decision: { effective: true, source: 'parallel-dag' },
       options: { worktrees: true },
       failBranch: true
@@ -215,15 +208,18 @@ test('00161 AC10 (red): every worktree-blocked cause collapses to one envelope w
         config: fixture.config
       }));
       const envelopes = envelopeList(result.result);
+      if (entry.failBranch) {
+        assert.equal(result.result.ok, false, `${entry.label}: branch collision fails closed`);
+        assert.match(result.result.reason, /Worktree branch collision/i,
+          `${entry.label}: dispatch names the collision: ${result.result.reason}`);
+        assert.equal(envelopes.length, 0, `${entry.label}: no task is dispatched on a collision`);
+        continue;
+      }
       assert.equal(result.result.ok, true, `${entry.label}: dispatch succeeds: ${result.result.reason || ''}`);
       assert.equal(envelopes.length, 1, `${entry.label}: exactly one task is dispatched`);
       assert.equal(envelopes[0].fallbackReason, entry.reason,
         `${entry.label}: envelope names the exact fallback reason, got ${JSON.stringify(envelopes[0].fallbackReason)}`);
       assert.equal(envelopes[0].worktree, undefined, `${entry.label}: no worktree is bound`);
-      if (entry.failBranch) {
-        assert.match(result.output, /worktree-creation-failed/i,
-          `worktree-creation-failed: the console names the exact reason, got: ${result.output}`);
-      }
     } finally {
       fs.rmSync(fixture.root, { recursive: true, force: true });
     }

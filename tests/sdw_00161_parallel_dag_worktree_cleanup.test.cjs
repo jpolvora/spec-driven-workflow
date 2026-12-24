@@ -195,7 +195,7 @@ test('00161 CR-002: task finish removes the created task/{runId}/{taskId} branch
   }
 });
 
-test('00161 CR-003: partial worktree creation failure cleans up prior worktrees and branches', () => {
+test('00161 CR-003: a pre-existing task branch fails the parallel wave closed before creating worktrees', () => {
   const { root, spec } = setupGitRepo({ acCount: 12, files: FILES });
   try {
     const config = sdwRun.loadProjectConfig(root, {});
@@ -228,7 +228,7 @@ test('00161 CR-003: partial worktree creation failure cleans up prior worktrees 
     state.steps[4].status = 'awaiting_implementation';
     stateManager.saveRunState(root, state);
 
-    // Fail creation on a later wave task after earlier task worktrees exist.
+    // Fail preflight on a later wave task before any worktree is created.
     const failedTask = wave[wave.length - 1];
     execSync(`git branch task/${RUN_ID}/${failedTask.id}`, { cwd: root, stdio: 'ignore' });
 
@@ -242,40 +242,22 @@ test('00161 CR-003: partial worktree creation failure cleans up prior worktrees 
       options: {},
       config
     }));
-    assert.equal(dispatched.result.ok, true, `dispatch falls back successfully: ${dispatched.result.reason || ''}`);
-    const envelope = dispatched.result.envelope
-      || (Array.isArray(dispatched.result.envelopes) ? dispatched.result.envelopes[0] : null);
-    assert.ok(envelope, 'fallback dispatches one task sequentially');
-    assert.equal(envelope.fallbackReason, 'worktree-creation-failed');
-    assert.equal(envelope.worktree, undefined, 'fallback task is not bound to a worktree');
-
-    const readyId = envelope.taskId;
-    const readyHexists = fs.existsSync(path.join(root, '.sdw', 'worktrees', RUN_ID, readyId));
-    assert.equal(readyHexists, false, 'partially created worktree is removed');
-    assert.equal(branchExists(root, `task/${RUN_ID}/${readyId}`), false, 'partially created task branch is deleted');
-    const cleanup = dispatched.result.state.parallelDag.worktreeCleanup;
-    assert.ok(Array.isArray(cleanup) && cleanup.length >= 1, 'cleanup outcome is recorded on state.parallelDag');
-    const readyCleanup = cleanup.find((entry) => entry.taskId === readyId);
-    assert.ok(readyCleanup, 'cleanup records the worktree created before the failure');
-    assert.equal(readyCleanup.worktreeRemoved, true);
-    assert.deepEqual(readyCleanup.branchesDeleted, [`task/${RUN_ID}/${readyId}`]);
-    assert.equal(readyCleanup.pruneRequired, false);
-
-    // Later `task finish` must use the primary tree, never an unused empty worktree.
-    stateManager.saveRunState(root, dispatched.result.state);
-    const readyTask = plan.tasks.find((task) => task.id === readyId);
-    const targetFile = readyTask.targetFiles[0];
-    fs.appendFileSync(path.join(root, targetFile), '// primary work\n', 'utf8');
-    const evidencePath = writeEvidence(root, readyId, readyTask.coveredAcs, [targetFile]);
-    const finished = withCapturedConsole(() => sdwRun.cmdTaskFinish({
-      root, runId: RUN_ID, taskId: readyId, evidencePath
-    }));
-    assert.equal(finished.result, 0, `task finish succeeds after partial cleanup: ${finished.output}`);
-    assert.doesNotMatch(finished.output, /Failed to commit changes|Worktree integration failed/i);
-    const after = stateManager.loadRunState(root, RUN_ID);
-    assert.equal(after.steps[4].tasks[readyId].status, 'completed');
-    assert.equal(Array.isArray(after.worktrees) && after.worktrees.some((w) => w.taskId === readyId), false,
-      'no worktree integration is recorded for the fallback task');
+    assert.equal(dispatched.result.ok, false, 'branch collision fails closed instead of falling back');
+    assert.match(dispatched.result.reason, /Worktree branch collision/i);
+    assert.equal(Boolean(dispatched.result.envelope), false, 'no task envelope is dispatched on collision');
+    assert.equal(Array.isArray(dispatched.result.envelopes) ? dispatched.result.envelopes.length : 0, 0, 'no task envelopes are dispatched on collision');
+    for (const task of wave) {
+      if (task.id === failedTask.id) continue;
+      assert.equal(
+        fs.existsSync(path.join(root, '.sdw', 'worktrees', RUN_ID, task.id)),
+        false,
+        `worktree for ${task.id} is not created after preflight failure`
+      );
+      assert.equal(branchExists(root, `task/${RUN_ID}/${task.id}`), false, `branch for ${task.id} is not created`);
+    }
+    const afterState = stateManager.loadRunState(root, RUN_ID);
+    assert.equal(afterState.steps[4].dispatch.activeTaskId, null, 'no task becomes active');
+    assert.equal(afterState.steps[4].dispatch.activeTaskIds.length, 0, 'active set stays empty');
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
