@@ -213,7 +213,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00213 | 00213-sdw-run-task-finish-error-surface | fix(sdw-run): surface git commit stderr in task finish checkpoint failures | completed | medium | local | 2026-12-23 | PASS | - |
 | 00214 | 00214-sdw-run-review-fix-dirty-baseline | fix(sdw-run): ignore pre-existing unowned dirt in review fix-finish fence | completed | medium | local | 2026-12-23 | PASS | - |
 | 00215 | 00215-us-338-fix-sdw-run-infer-dispatch-ident | fix(sdw-run): infer dispatch identity provider for slashless model IDs (e.g., Google Gemini on antigravity) | completed | medium | github | 2026-12-23 | PASS | - |
-| 00216 | 00216-us-342-feat-sdw-run-brainstorm-native-h | feat(sdw-run): brainstorm native harness auto-compaction between workflow steps (agent-agnostic context check) | pending | medium | github | 2026-12-23 | PASS | - |
+| 00216 | 00216-us-342-feat-sdw-run-brainstorm-native-h | feat(sdw-run): brainstorm native harness auto-compaction between workflow steps (agent-agnostic context check) | completed | medium | github | 2026-12-23 | PASS | - |
 | 00217 | 00217-us-341-enhance-sdw-spec-collision-free | enhance(sdw-spec): collision-free spec prefixes for concurrent SCM imports across developers | completed | medium | github | 2026-12-23 | PASS | - |
 | 00218 | 00218-feat-sdw-yolo-add-sdw-yolo-workflow-skip | feat(sdw-yolo): add sdw-yolo workflow-skip skill and sdw-router integration | completed | medium | local | 2026-12-23 | PASS | - |
 | 00219 | 00219-us-350-fix-sdw-retro-aggregate-local-st | fix(sdw-retro): aggregate local Step 7 code-review rounds and findings | completed | medium | github | 2026-12-23 | PASS | - |
