@@ -56,6 +56,18 @@ function countWarnings(findings) {
   return findings.filter(f => f.level === 'warning').length;
 }
 
+function stripMatchingSurroundingQuotes(value) {
+  const trimmed = String(value == null ? '' : value).trim();
+  if (trimmed.length >= 2) {
+    const first = trimmed[0];
+    const last = trimmed[trimmed.length - 1];
+    if ((first === '"' || first === "'") && first === last) {
+      return trimmed.slice(1, -1);
+    }
+  }
+  return trimmed;
+}
+
 function parseFrontmatter(text) {
   const normalized = String(text || '').replace(/\r\n?/g, '\n');
   const match = normalized.match(/^---\s*\n([\s\S]*?)\n---\s*\n?/);
@@ -71,7 +83,7 @@ function parseFrontmatter(text) {
     const item = raw.match(/^([A-Za-z][A-Za-z0-9_-]*):\s*(.*)$/);
     if (!item) continue;
     const key = item[1];
-    const value = item[2].trim().replace(/^['"]|['"]$/g, '');
+    const value = stripMatchingSurroundingQuotes(item[2]);
     if (value === '') {
       values[key] = [];
       currentList = key;

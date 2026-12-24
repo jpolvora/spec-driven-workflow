@@ -1,0 +1,76 @@
+{
+  "score": 10,
+  "verdicts": [
+    {
+      "id": "AC1",
+      "verdict": "verified",
+      "evidence": "skills/sdw-config/scripts/sdw_config.cjs:538 (DEFAULT_CONFIG.strictMode=false) and :1799+ (DEFAULT_SCHEMA); .sdw/config.schema.json:294 and skills/sdw-config/references/config.schema.json:294 declare boolean strictMode default false; tests/sdw_config_defaults.test.cjs '00225 AC1' passes"
+    },
+    {
+      "id": "AC2",
+      "verdict": "verified",
+      "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1799-1805 validateConfigSchema pushes 'Property \"strictMode\" must be a boolean.'; tests/sdw_config.test.cjs '00225 AC2' and tests/sdw_config_defaults.test.cjs '00225 AC2' pass ('yes', 1, null, [] rejected)"
+    },
+    {
+      "id": "AC3",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:949 (evaluateSpecReadiness) and :1991-2001 (guard before branch/sandbox/index/run-state writes; exit 1; warning 'the spec <path> is not ready/refined to be implemented (status: <status>...'); tests/sdw_strict_mode.test.cjs AC3 cases for draft, awaiting-approval, abandoned, missing pass with byte-identical tree and no branch/state/sandbox"
+    },
+    {
+      "id": "AC4",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:1996-2013 (no header write on the strict ready path); no spec write exists before delivery (only syncSpecHeaderImplemented at :3734); tests/sdw_strict_mode.test.cjs '00225 AC4' passes"
+    },
+    {
+      "id": "AC5",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:969 (advanceSpecToReady) and :2002-2013 (non-strict draft/awaiting-approval advance via sdw-spec status without --force); tests/sdw_strict_mode.test.cjs AC5 and legacy-absent cases pass, implementation observes ready-to-implement"
+    },
+    {
+      "id": "AC6",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:1634+ and :1758 (dry-run readiness verdict text; JSON readiness at :1729+), guard is skipped when options.dryRun; tests/sdw_strict_mode.test.cjs AC6 text/JSON/non-strict/ready/read-only cases pass with zero writes"
+    },
+    {
+      "id": "AC7",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:1988-1991 skips the guard only for an existing run state resume; --force/--allow-archived are never consulted by the guard; tests/sdw_strict_mode.test.cjs AC7 --force, --allow-archived, batch-delegated, and --new-run-vs-resume cases pass"
+    },
+    {
+      "id": "AC8",
+      "verdict": "verified",
+      "evidence": "skills/sdw-spec/scripts/sdw_spec.cjs:86 (-grill/-refine normalize), :587 (cmdGrill read-only brief), :744 (grill/refine switch cases); tests/sdw_spec_grill.test.cjs AC8 cases for grill, refine, -grill, -refine, path target, --json, --help, and read-only spec pass"
+    },
+    {
+      "id": "AC9",
+      "verdict": "verified",
+      "evidence": "skills/sdw-spec/references/grilling.md:37-48 frontier table covers Scope, Behaviour, Inputs, Persistence, Dependencies, Architecture, Concurrency, Compatibility, Security, Observability, Evidence; skills/sdw-spec/SKILL.md:79-83 and skills/sdw-router/SKILL.md:30; tests/sdw_spec_grill.test.cjs AC9 branch-walk and router cases pass"
+    },
+    {
+      "id": "AC10",
+      "verdict": "verified",
+      "evidence": "skills/sdw-spec/references/grilling.md:67-69 (Question contract: recommended first, auto-selected default, askQuestion/ask_question when available, numbered chat options otherwise, no harness-specific scripts) and skills/sdw-spec/SKILL.md:80; tests/sdw_spec_grill.test.cjs AC10 cases pass (no question scripts under skills/sdw-spec/scripts)"
+    },
+    {
+      "id": "AC11",
+      "verdict": "verified",
+      "evidence": "skills/sdw-spec/references/grilling.md:73-81 (record settled answers in canonical sections; validate_spec.cjs --mode=authoring before the next round) and skills/sdw-spec/SKILL.md:80; tests/sdw_spec_grill.test.cjs AC11 doc and two-round sequence cases pass"
+    },
+    {
+      "id": "AC12",
+      "verdict": "verified",
+      "evidence": "skills/sdw-spec/references/grilling.md:82-84 (Approval boundary: frontier empty + authoring pass -> awaiting-approval via sdw-spec status; open question or failure -> stay draft with settled answers saved) and skills/sdw-spec/SKILL.md:80-83; tests/sdw_spec_grill.test.cjs AC12 positive and negative sequences pass"
+    },
+    {
+      "id": "AC13",
+      "verdict": "verified",
+      "evidence": "skills/sdw-spec/scripts/sdw_spec.cjs:604-607 refuses any status outside draft/awaiting-approval with 'Refused: grilling requires a draft or awaiting-approval spec' and writes nothing; tests/sdw_spec_grill.test.cjs AC13 cases for ready-to-implement, implemented, abandoned, missing status, --json, and read-only spec pass"
+    }
+  ],
+  "qualitativeFindings": {
+    "quality": "Solid: the strictMode guard sits exactly where the criteria demand (after spec resolution, before any branch/sandbox/index/run-state write), reuses parseSpecFrontmatter and the existing sdw-spec status transition graph, is exported for tests, and is covered by negative, repeated-attempt, --new-run/resume, and read-only-infile sequences. The Step 4 gate record is reusable (HEAD b9563294 equals the gate head and the tracked tree is unmodified); targeted reruns passed: tests/sdw_strict_mode.test.cjs 17/17, tests/sdw_spec_grill.test.cjs + tests/sdw_config_defaults.test.cjs + tests/sdw_include_state_artifacts.test.cjs 84/84, tests/sdw_config.test.cjs 97/97. Minor: the readiness warning shows the spec path project-relative rather than absolute, and GRILLING_FRONTIER duplicates the grilling.md branch table, a small drift risk.",
+    "simplicity": "YAGNI-compliant: one boolean config key, no new CLI flag, no new statuses, and the interview stays host-agent prose with no harness adapters or scripts. advanceSpecToReady adds a local-script fallback beside resolveSkillScript, mirroring the pre-existing syncSpecHeaderImplemented pattern rather than inventing a new mechanism.",
+    "performance": "Negligible: one extra frontmatter parse per start, at most two spawned sdw-spec status calls on a non-strict draft/awaiting-approval start, and zero writes or process spawns on strict block or dry-run."
+  },
+  "notes": "Full 13-criterion set (not a split-judge subset). The prompt diff was truncated, so I judged from the uncapped delivery diff in the run directory plus the delivered files and targeted tests. The Step 4 gate record was reused because the tree is identical (HEAD b9563294 matches the recorded head, no tracked modifications); only affected suites were rerun. All 13 criteria verified, so score = round(13/13*10) = 10."
+}

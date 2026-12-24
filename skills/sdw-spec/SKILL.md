@@ -30,6 +30,7 @@ Specification lifecycle, authoring, synchronization, and formatting manager inte
 - `sync`: Reconciles `index.specs.md` against on-disk specification files and orchestrator run state files.
 - `validate <specPath>`: Enforces validation against YAML frontmatter, section hierarchy, and EARS syntax rules.
 - `status <slug> <status>`: Changes the spec header status through the defined transitions.
+- `grill <spec>` (alias `refine`; `-grill`/`-refine` accepted): Emits a read-only grilling session brief (spec path, header status, authoring validation, frontier checklist) for a `draft` or `awaiting-approval` spec and writes nothing; the host agent then runs the round-based grilling interview from that brief.
 - `archive <slug>`: Transitions completed specifications to `archived` in `index.specs.md`.
 
 ## SCM Issue Authoring and Routing
@@ -76,9 +77,10 @@ Order: `draft` -> `awaiting-approval` -> `ready-to-implement` -> `implemented`. 
    When the user requests `rewrite the spec using the dual-layer spec format`, dispatch a fresh authoring subagent using the `refine` role pointed at the entire existing specification and [`references/spec_standard.md`](references/spec_standard.md). Require the author to read every section of the whole document and rewrite it in the canonical format (full title as the first H1, human prose directly below it, `## Implementation Plan` for the agent area) while preserving intent, decisions, and acceptance criteria. The host writes the rewritten document through its normal file tools and runs `sdw-spec sync`; the validator is the pass/fail gate, and validation failures loop back to the author until `PASS`.
 
 3. **Grill for Cohesion (optional)**
-   Interview the maintainer until the frontier is empty: ask in rounds, never ahead of settled prerequisites, and stop when nothing is left unstated. One feature per spec; if the draft spans multiple domains, areas, or groups of modifications, propose a split by feature before asking behaviour questions. Full protocol: [`references/grilling.md`](references/grilling.md).
-   - Run: `node skills/sdw-spec/scripts/sdw_spec.cjs status <slug> awaiting-approval`
-   - Done when: every assumption is confirmed or explicitly parked, every DoR row names a verification method, the focus check passed or the split was approved, and validation passes.
+   Interview the maintainer until the frontier is empty: ask in rounds, never ahead of settled prerequisites, and stop when nothing is left unstated. One feature per spec; if the draft spans multiple domains, areas, or groups of modifications, propose a split by feature before asking behaviour questions. Present each question with the recommended option first, auto-selected by default, using the harness question mechanism (`askQuestion`/`ask_question`) when available and numbered chat options otherwise, without harness-specific scripts. Record settled answers in the canonical specification sections and run authoring validation (`validate_spec.cjs --mode=authoring`) after each settled round, before the next round begins. When the frontier is empty and authoring validation passes on a draft spec, transition to `awaiting-approval` through `sdw-spec status`; when an open question remains or validation fails, leave the spec in `draft` with settled answers saved. Grilling never moves a spec to `ready-to-implement` and never implements code. Full protocol: [`references/grilling.md`](references/grilling.md).
+   - Run first: `node skills/sdw-spec/scripts/sdw_spec.cjs grill <spec>` (alias `refine`; a read-only brief for a `draft` or `awaiting-approval` spec), then run the round-based interview it frames.
+   - Run when the frontier is empty and validation passes: `node skills/sdw-spec/scripts/sdw_spec.cjs status <slug> awaiting-approval`
+   - Done when: every assumption is confirmed or explicitly parked, every DoR row names a verification method, the focus check passed or the split was approved, authoring validation passes, and the spec is left in `draft` with settled answers saved whenever an open question remains or validation fails.
 
 4. **Validate Specification Syntax & Quality Gates**
    Verify YAML frontmatter, status value, required section hierarchy, EARS acceptance criteria conformance, and closure tables.

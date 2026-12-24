@@ -222,7 +222,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00222 | 00222-us-353-chore-specs-retire-or-migrate-le | chore(specs): retire or migrate legacy spec-invalid and spec-unregistered doctor findings | completed | medium | github | 2026-12-23 | PASS | - |
 | 00223 | 00223-us-359-feat-sdw-config-sdw-ship-pr-sdw | feat(sdw-config,sdw-ship-pr,sdw-run): add includeStateArtifacts config key for delivery commits and PRs | completed | medium | github | 2026-12-23 | PASS | - |
 | 00224 | 00224-us-366-feat-repo-add-repository-local-s | feat(repo): add repository-local sdw-release skill for automated version releases | pending | medium | github | 2026-12-24 | PASS | - |
-| 00225 | 00225-us-367-feat-sdw-config-sdw-run-sdw-spec | feat(sdw-config,sdw-run,sdw-spec): add strictMode spec-readiness guardrail and sdw-spec grill/refine interview mode | pending | medium | github | 2026-12-24 | PASS | - |
+| 00225 | 00225-us-367-feat-sdw-config-sdw-run-sdw-spec | feat(sdw-config,sdw-run,sdw-spec): add strictMode spec-readiness guardrail and sdw-spec grill/refine interview mode | completed | medium | github | 2026-12-24 | PASS | - |
 ## Lean-Core Cut (2026-10-25)
 
 The `develop` line was reset to `c7b56fa` (2026-10-22, PR #38). The specifications below are archived because their implementation is not part of the lean baseline; each document stays in the tree as a design record.

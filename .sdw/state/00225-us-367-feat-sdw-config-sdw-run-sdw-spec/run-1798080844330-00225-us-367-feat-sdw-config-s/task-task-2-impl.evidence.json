@@ -1,0 +1,94 @@
+{
+  "taskId": "task-2-impl",
+  "status": "success",
+  "acIds": ["AC6", "AC7", "AC8", "AC9"],
+  "filesChanged": [
+    "skills/sdw-router/SKILL.md",
+    "skills/sdw-config/scripts/sdw_config.cjs",
+    ".sdw/config.schema.json",
+    "skills/sdw-config/references/config.schema.json",
+    "skills/sdw-config/references/config_spec.md",
+    "skills/sdw-spec/scripts/sdw_spec.cjs",
+    "skills/sdw-spec/SKILL.md",
+    "skills/sdw-spec/references/grilling.md"
+  ],
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [
+    {
+      "path": "skills/sdw-spec/scripts/sdw_spec.cjs",
+      "reason": "Spec Exact-file (ordered step 3) and the only surface that can satisfy assigned AC8: cmdGrill, grill/refine/-grill/-refine parseArgs aliases, --help line, and the subcommand switch. DAG assigned it to task-1-impl, which waived it; no other task owns it, so AC8 cannot land without it."
+    },
+    {
+      "path": "skills/sdw-spec/SKILL.md",
+      "reason": "Spec Exact-file (ordered step 4) required by assigned AC9: documents `grill <spec>`/refine alias, the round-based interview entry, and the draft/awaiting-approval states. DAG assigned it to task-1-impl, which waived it."
+    },
+    {
+      "path": "skills/sdw-spec/references/grilling.md",
+      "reason": "Spec Exact-file (ordered step 4) required by assigned AC9: adds the missing architecture, concurrency/multi-attempt, compatibility/legacy, and security decision-tree branches, the /sdw-spec grill invocation, and keeps frontier-round/no-gap recording. DAG assigned it to task-1-impl, which waived it."
+    }
+  ],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "baseline grill TDD-red: tests/sdw_spec_grill.test.cjs (before edits)",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT; node --test tests/sdw_spec_grill.test.cjs",
+      "result": "exit 1; 12 tests, 1 pass, 11 fail (no cmdGrill, missing branch rows, no router grill line) - the intended red baseline"
+    },
+    {
+      "name": "syntax check sdw_config.cjs sdw_spec.cjs",
+      "status": "passed",
+      "command": "node --check skills/sdw-config/scripts/sdw_config.cjs && node --check skills/sdw-spec/scripts/sdw_spec.cjs",
+      "result": "exit 0 (SYNTAX_OK); both schema copies byte-identical (diff empty)"
+    },
+    {
+      "name": "00225 grill suite: tests/sdw_spec_grill.test.cjs",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; node --test tests/sdw_spec_grill.test.cjs",
+      "result": "exit 0; 12 tests, 12 pass, 0 fail (AC8 aliases/explicit-path/--json/repeated-read-only/--help read-only briefs, AC9 branch walk in grilling.md, skill+router docs, router named consumer)"
+    },
+    {
+      "name": "00225 strictMode suite (AC6/AC7 dry-run/resume/non-bypass): tests/sdw_strict_mode.test.cjs",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; node --test tests/sdw_strict_mode.test.cjs",
+      "result": "exit 0; 17 tests, 17 pass, 0 fail (AC6 dry-run text/JSON readiness verdicts with zero writes from task-1-impl, AC7 resume/--force/--allow-archived/--new-run non-bypass sequences)"
+    },
+    {
+      "name": "00225 config pattern: tests/sdw_config.test.cjs tests/sdw_config_defaults.test.cjs",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; node --test --test-name-pattern=\"00225\" tests/sdw_config.test.cjs tests/sdw_config_defaults.test.cjs",
+      "result": "exit 0; 5 tests, 5 pass, 0 fail (deferred AC1/AC2 plumbing from /tmp/opencode/00225-config-plumbing.patch now lands: DEFAULT_CONFIG/DEFAULT_SCHEMA, both schema copies, validateConfigSchema non-boolean rejection, init/sync/load absent->false; claimed here only as prerequisite, not in acIds per prompt do-not-claim list)"
+    },
+    {
+      "name": "full config suite: tests/sdw_config.test.cjs",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; node --test tests/sdw_config.test.cjs",
+      "result": "exit 0; 97 tests, 97 pass, 0 fail"
+    },
+    {
+      "name": "adjacent suites: tests/sdw_config_defaults.test.cjs tests/sdw_spec.test.cjs tests/sdw_router.test.cjs",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT; node --test tests/sdw_config_defaults.test.cjs tests/sdw_spec.test.cjs tests/sdw_router.test.cjs",
+      "result": "exit 1; 56 tests, 55 pass, 1 fail: the sole failure is pre-existing at HEAD and unrelated (00223 AC1: repo .sdw/config.json seeds includeStateArtifacts true, verified via git show HEAD:.sdw/config.json line 39; that file is not in this task's diff). All sdw_spec/sdw_router tests and all other defaults tests pass."
+    },
+    {
+      "name": "sdw-config check CLI + sdw-rules doctor",
+      "status": "passed",
+      "command": "node skills/sdw-config/scripts/sdw_config.cjs check --root . --json; node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "both exit 0 (check errors: []; doctor: 17 skills verified, 0 violations)"
+    },
+    {
+      "name": "manual grill spot checks on repo specs",
+      "status": "passed",
+      "command": "node skills/sdw-spec/scripts/sdw_spec.cjs grill 00225-us-367-feat-sdw-config-sdw-run-sdw-spec --root .; node skills/sdw-spec/scripts/sdw_spec.cjs grill 00115-v01-us-156-claude-ship-patterns-analyze-and --root .; node skills/sdw-spec/scripts/sdw_spec.cjs --help",
+      "result": "draft spec: exit 0 read-only PASS brief with all 11 frontier branches, spec untouched (git status clean for the spec); ready-to-implement spec: exit 1 refusal naming status, no writes; --help lists grill/refine"
+    },
+    {
+      "name": "memo vault step",
+      "status": "skipped",
+      "command": "command -v memo",
+      "result": "skipped: memo CLI absent from PATH in this worker shell; recorded per worker determinism instead of silently skipping"
+    }
+  ],
+  "summary": "AC8: sdw_spec.cjs gains cmdGrill (grill/refine aliases, -grill/-refine normalized in parseArgs, --help line) emitting a read-only text/JSON brief (resolved path, exact header status, authoring validation PASS/FAIL, 11-branch frontier checklist) and refusing non-draft/non-awaiting-approval targets with no writes. AC9: grilling.md taxonomy gains architecture, concurrency/multi-attempt, compatibility/legacy, and security branches plus the /sdw-spec grill invocation; sdw-spec SKILL.md documents grill <spec>/refine and the round-based entry for draft/awaiting-approval; sdw-router SKILL.md adds the one-line grill/refine routing row to sdw-spec. AC6/AC7 needed no new production code (task-1-impl sdw-run guard already reports dry-run verdicts read-only and keeps resume/--force/--allow-archived non-bypass); verified green. Deferred AC1/AC2 strictMode plumbing (orchestrator patch) applied exactly: DEFAULT_CONFIG + DEFAULT_SCHEMA + validateConfigSchema in sdw_config.cjs, both config.schema.json copies (byte-identical), and config_spec.md schema/table/example. Invariants considered: strictMode producers (defaults, embedded + both published schemas, repo config seeded by task-1) and consumers (sdw-run readiness guard, loadProjectConfig/loadConfig absent->false legacy handling); sibling writers of the spec header checked (cmdStatus defined transitions remain the sole writer pattern, cmdGrill writes nothing, syncSpecHeaderImplemented untouched); ordering (spec resolution before grill brief/refusal, strict abort before all mutations per task-1). Differential: no inference/mapping/classification logic changed, so no corpus differential applies; grill suite moved 1/12 -> 12/12 pass and config 00225 pattern 1/5 -> 5/5 versus the red baselines. Note: router/spec SKILL.md edits change the site-island content; docs/index.html regeneration is owned by task-3-impl/task-4-impl (outside this fence), so site tests are owed there."
+}

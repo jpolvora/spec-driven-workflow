@@ -8,6 +8,18 @@ function normalizePath(p) {
   return String(p || '').replace(/\\/g, '/');
 }
 
+function stripMatchingSurroundingQuotes(value) {
+  const trimmed = String(value == null ? '' : value).trim();
+  if (trimmed.length >= 2) {
+    const first = trimmed[0];
+    const last = trimmed[trimmed.length - 1];
+    if ((first === '"' || first === "'") && first === last) {
+      return trimmed.slice(1, -1);
+    }
+  }
+  return trimmed;
+}
+
 function findProjectRoot(startDir) {
   let curr = path.resolve(startDir || process.cwd());
   while (true) {
@@ -261,7 +273,7 @@ function cmdAuditSpec(specPath, options) {
   const fmValue = (key) => {
     if (!fmMatch) return null;
     const m = fmMatch[1].match(new RegExp(`^${key}:\\s*(.*)$`, 'm'));
-    return m ? m[1].trim().replace(/^['"]|['"]$/g, '') : null;
+    return m ? stripMatchingSurroundingQuotes(m[1]) : null;
   };
   const descriptionMatch = content.match(/## Description\s*\n([\s\S]*?)(?=\n## |$)/);
   const acText = [...content.matchAll(/^- AC\d+:.*$/gm)].map((row) => row[0]).join('\n');
