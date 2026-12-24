@@ -246,7 +246,7 @@
             <span class="step-number" aria-hidden="true">2</span>
             <div class="step-body">
               <h3>Refinement Round (Grilling + Technical Planning)</h3>
-              <p>Decision gaps are grilled and resolved against project context, and a technical blueprint (<code>targetFiles</code>, <code>architecturalApproach</code>, <code>testPlan</code>) is persisted as <code>{slug}-step-2.md</code>.</p>
+              <p>Decision gaps are grilled and resolved against project context and read-only <code>sdw-memory</code> constitution/history hints (with a non-blocking already-satisfied advisory), and a technical blueprint (<code>targetFiles</code>, <code>architecturalApproach</code>, <code>testPlan</code>) is persisted as <code>{slug}-step-2.md</code>.</p>
               <span class="step-artifact">Handoff: {slug}-step-2.md refinement artifact</span>
             </div>
           </li>
@@ -262,7 +262,7 @@
             <span class="step-number" aria-hidden="true">4</span>
             <div class="step-body">
               <h3>Subagent Dispatch &amp; Evidence Gate</h3>
-              <p>Exactly one DAG task is dispatched at a time by default. Opt-in <code>enableParallelDAG: true</code> co-dispatches one envelope per independent ready wave task (pairwise disjoint <code>targetFiles</code> and <code>coveredAcs</code>, no dependency between them, no shared generated/index file, never a test/implementation pair), each in its own worktree; finish accepts any active wave task and serializes cherry-pick integration one task at a time in finish-invocation order, and a conflict halts preserving the worktree. <code>parallelDagMinAcs</code> (default <code>6</code>) gates small work with reason <code>small-work</code>; other sequential fallbacks are <code>sandbox</code>, <code>turbo</code>, <code>no-worktrees</code>, <code>no-git</code>, and dispatch-time <code>worktree-creation-failed</code> (reported at dispatch/status, not predicted by preview, dry-run, or Step 3). <code>resume</code> preserves the recorded setting and re-emits every in-flight envelope; <code>dag preview</code> and <code>status</code> report the resolved mode, waves, active task set, and fallback reason; <code>sdw-config check</code> rejects invalid <code>enableParallelDAG</code>/<code>parallelDagMinAcs</code> values naming the key. Each task finishes with schema-validated evidence corroborated against the dispatch hash baseline, then build/test verification runs against the affected tests for the changed delta.</p>
+              <p>Exactly one DAG task is dispatched at a time by default. Opt-in <code>enableParallelDAG: true</code> co-dispatches one envelope per independent ready wave task (pairwise disjoint <code>targetFiles</code> and <code>coveredAcs</code>, no dependency between them, no shared generated/index file, never a test/implementation pair), each in its own worktree; finish accepts any active wave task and serializes cherry-pick integration one task at a time in finish-invocation order, and a conflict halts preserving the worktree. <code>parallelDagMinAcs</code> (default <code>6</code>) gates small work with reason <code>small-work</code>; other sequential fallbacks are <code>sandbox</code>, <code>turbo</code>, <code>no-worktrees</code>, <code>no-git</code>, and dispatch-time <code>worktree-creation-failed</code> (reported at dispatch/status, not predicted by preview, dry-run, or Step 3). <code>resume</code> preserves the recorded setting and re-emits every in-flight envelope; <code>dag preview</code> and <code>status</code> report the resolved mode, waves, active task set, and fallback reason; <code>sdw-config check</code> rejects invalid <code>enableParallelDAG</code>/<code>parallelDagMinAcs</code> values naming the key. Each task finishes with schema-validated evidence corroborated against the dispatch hash baseline, then build/test verification runs against the affected tests for the changed delta. Implement and review-fix briefs inline a bounded, provenance-labeled <code>## Project context (sdw-memory)</code> section from constitution/history hints (omitted when neither source yields hints).</p>
               <span class="step-artifact">Gate: evidence corroborated; build/test verification passes</span>
             </div>
           </li>
@@ -270,7 +270,7 @@
             <span class="step-number" aria-hidden="true">5</span>
             <div class="step-body">
               <h3>LLM-Judge Conformance Scoring</h3>
-              <p>An LLM judge fenced to the acceptance criteria plus the diff derives <code>round(verified / total * 10)</code> per-criterion verdicts, persisted as <code>{slug}-step-5.md</code>.</p>
+              <p>An LLM judge fenced to the acceptance criteria plus the diff (no enriched memory context) derives <code>round(verified / total * 10)</code> per-criterion verdicts, persisted as <code>{slug}-step-5.md</code>.</p>
               <span class="step-artifact">Gate outcome: score at or above the configurable threshold (default 9/10) advances; below it, work loops back for rework. Zero criteria, an unavailable judge, or a malformed verdict fails closed.</span>
             </div>
           </li>
@@ -286,7 +286,7 @@
             <span class="step-number" aria-hidden="true">7</span>
             <div class="step-body">
               <h3>Automated Code Review Loop</h3>
-              <p><code>sdw-code-review</code> reviews the diff against <code>sdw-rules</code>, writes fix plan <code>{slug}-step-7.md</code>, and applies surgical fixes in an iterative loop until the diff is clean.</p>
+              <p><code>sdw-code-review</code> reviews the diff against <code>sdw-rules</code>, writes fix plan <code>{slug}-step-7.md</code>, and applies surgical fixes in an iterative loop until the diff is clean. Active <code>sdw-memory</code> traps are injected into reviewer and fixer briefs, and delegated <code>sdw-fixer</code> remediation consults constitution, history, and defect-class knowledge through <code>sdw-memory</code>.</p>
               <span class="step-artifact">Gate: review loop clean; no blocking findings remain</span>
             </div>
           </li>
@@ -294,7 +294,7 @@
             <span class="step-number" aria-hidden="true">8</span>
             <div class="step-body">
               <h3>PR Preparation, Delivery &amp; Review Convergence</h3>
-              <p><code>sdw-ship-pr</code> runs pre-PR gates, opens the pull request on the configured integration lane (GitHub or Azure DevOps through one provider contract), and converges review threads before the spec index is marked completed. Generated PR bodies include a spec-derived delivery summary (goal, user-visible changes, acceptance-criteria count, tracker id, and split provenance) before the commit list. The opt-in <code>includeStateArtifacts</code> config key (default <code>false</code>) can save the active delivery's state artifacts under the configured <code>stateDir</code> in one dedicated complement commit on the pull request (or a local-only commit on the feature branch when there is no pull request), while implementation commits stay state-free and review surfaces mark the state directory out of review scope.</p>
+              <p><code>sdw-ship-pr</code> runs pre-PR gates, opens the pull request on the configured integration lane (GitHub or Azure DevOps through one provider contract), and converges review threads before the spec index is marked completed. Generated PR bodies include a spec-derived delivery summary (goal, user-visible changes, acceptance-criteria count, tracker id, and split provenance) before the commit list. The opt-in <code>includeStateArtifacts</code> config key (default <code>false</code>) can save the active delivery's state artifacts under the configured <code>stateDir</code> in one dedicated complement commit on the pull request (or a local-only commit on the feature branch when there is no pull request), while implementation commits stay state-free and review surfaces mark the state directory out of review scope. During convergence, the delegated fixer queries and records <code>sdw-memory</code> learnings, and the memory reconciliation hook forgets only traps listed as fixed with passing run evidence.</p>
               <span class="step-artifact">Gate outcome: pre-PR gates pass and review threads converge; unresolved threads report review_pending instead of merging</span>
             </div>
           </li>
