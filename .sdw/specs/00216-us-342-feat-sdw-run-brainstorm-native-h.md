@@ -7,10 +7,9 @@ sourceIssue: 342
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/342
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-23
 ---
-
 # feat(sdw-run): brainstorm native harness auto-compaction between workflow steps (agent-agnostic context check)
 
 Goal: Verify whether the host agent harness session driving an sdw-run or sdw-batch can be asked, natively, for its current context-window usage and, when usage exceeds a threshold (proposed default: above 50%), be requested to compact its session before the workflow advances to the next step or the next batch specification. This specification is the local refinement of GitHub issue #342 and records a feasibility study; it authorizes no feature implementation until the maintainer approves a go decision.
@@ -68,12 +67,12 @@ Exact files and symbols: skills/sdw-run/scripts/sdw_run.cjs (`cmdRun`:1703, `cmd
 
 ### Acceptance Criteria
 
-- AC1: The feasibility study shall produce a per-harness capability matrix covering opencode, antigravity/agy, claude, cursor, and codex, with each context-query, programmatic-compaction, session-effect, and headless/subagent cell citing an official documentation path, `--help` output, or explicit unknown.
+- AC1: The feasibility study shall produce a per-harness capability matrix covering opencode, antigravity/agy, claude, cursor, and codex, with each context-query, programmatic-compaction, session-effect, and headless/subagent cell citing an official documentation path, `--help` output, or explicit unknown. The study artifacts `docs/00216-context-compaction-feasibility.md` (capability matrix and checkpoint map) and `docs/00216-context-compaction-go-no-go-draft.md` (go/no-go draft) shall pass authoring validation.
 - AC2: The feasibility study shall map every sdw-run step-advance checkpoint and sdw-batch item boundary to its file/function anchor, owner (CLI or host agent), and whether a pre-advance host query is possible.
 - AC3: The response contract shall define and validate `contextPercent` (number 0-100 or null), `compactionAvailable` (boolean), `nativeCompactionCommand` (string or null), and `recommendation` (`proceed`, `compact_then_proceed`, or `unknown`), and shall map missing, malformed, or contradictory answers to proceed-and-record.
 - AC4: When the one-harness spike crosses the configured threshold and native compaction is available, the spike shall record the check, request native compaction through the host response contract, and continue the workflow from on-disk run state through the existing resume contract without lost task, score, or delivery progress.
 - AC5: While the spike gate is disabled or absent, the system shall preserve existing sdw-run and sdw-batch behavior, exit codes, scores, and delivery gates unchanged.
-- AC6: The go/no-go feature draft shall name each harness's mechanism (documented-API probe, response contract, or unsupported), the proposed config surface and fail-open rule, and shall contain no vendor-specific compaction command hardcoded in product skills code.
+- AC6: The go/no-go feature draft shall name each harness's mechanism (documented-API probe, response contract, or unsupported), the proposed config surface and fail-open rule, and shall contain no vendor-specific compaction command hardcoded in product skills code. The contract/template `skills/sdw-run/templates/context-response-contract.md`, validator `skills/sdw-run/scripts/context_compaction.cjs`, config documentation `skills/sdw-config/references/config_spec.md`, and disabled-by-default repository key in `.sdw/config.json` shall match that draft.
 
 ## Invariants & Edge Cases
 

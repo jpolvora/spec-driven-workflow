@@ -8,6 +8,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
+const contextCompaction = require('../../sdw-run/scripts/context_compaction.cjs');
 
 let emitMonitorErrorEvent = () => false;
 try {
@@ -117,7 +118,10 @@ function loadConfig(targetRoot) {
     turboBatch: turboBatchPresent ? raw.turboBatch : 'off',
     turboBatchPresent,
     turboGuardrailMaxAcs: turboGuardrailLimits.acLimit,
-    turboGuardrailMaxTargetFiles: turboGuardrailLimits.targetFileLimit
+    turboGuardrailMaxTargetFiles: turboGuardrailLimits.targetFileLimit,
+    contextCompaction: raw.contextCompaction && typeof raw.contextCompaction === 'object' && !Array.isArray(raw.contextCompaction)
+      ? raw.contextCompaction
+      : undefined
   };
 }
 
@@ -1517,6 +1521,30 @@ function executeQueue(manifest, config, options) {
         continue;
       }
       item.skipReason = null;
+    }
+
+    // Spec 00216 feasibility spike gate: disabled/absent leaves behavior
+    // unchanged; enabled records the host self-report on the manifest at the
+    // item boundary without altering pause, failure, or exit codes.
+    if (contextCompaction.isEnabled(config)) {
+      const answerInput = contextCompaction.answerForItem(options.contextAnswer, item, i);
+      const resolved = contextCompaction.loadHostAnswer(answerInput, config.root);
+      const gate = contextCompaction.runBatchContextCheck({
+        manifest,
+        config,
+        checkpoint: 'batch-item-boundary',
+        step: null,
+        answer: resolved.raw,
+        parseError: resolved.parseError,
+        missing: resolved.missing,
+        item: { slug: item.slug, index: item.index }
+      });
+      if (gate.compactionRequested) {
+        say(options, `[sdw-batch] Context check at item boundary for "${item.slug}": ${gate.entry.contextPercent}% exceeds ${gate.entry.thresholdPercent}%; requesting native compaction via host command: ${gate.entry.nativeCompactionCommand}`);
+      } else {
+        say(options, `[sdw-batch] Context check at item boundary for "${item.slug}": proceed (${gate.reason}).`);
+      }
+      saveManifest(config, manifest);
     }
 
     manifest.currentIndex = i;

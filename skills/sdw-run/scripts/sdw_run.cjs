@@ -19,6 +19,7 @@ const testSelection = require('./test_selection.cjs');
 const gateRecord = require('./gate_record.cjs');
 const reviewEvaluator = require('./review_evaluator.cjs');
 const harnessAdapters = require('./harness_adapters.cjs');
+const contextCompaction = require('./context_compaction.cjs');
 const { assertNodeVersion } = require('./node_version_check.cjs');
 
 function resolveSkillScript(targetRoot, skillName, scriptRelPath, options = {}) {
@@ -90,6 +91,32 @@ function getSdwConfigHelper(targetRoot, options = {}) {
   }
 }
 
+// Spec 00216 feasibility spike gate: disabled/absent by default. When enabled,
+// records the host self-report at a checkpoint in state.contextChecks without
+// altering exit codes, scores, or delivery gates.
+function runContextCompactionCheckpoint(targetRoot, config, state, checkpoint, step, options = {}) {
+  if (!state || !contextCompaction.isEnabled(config)) return { state, result: null };
+  const resolved = contextCompaction.loadHostAnswer(options.contextAnswer, targetRoot);
+  const result = contextCompaction.runRunContextCheck({
+    state,
+    config,
+    checkpoint,
+    step: step === undefined ? null : step,
+    answer: resolved.raw,
+    parseError: resolved.parseError,
+    missing: resolved.missing
+  });
+  state = stateManager.saveRunState(targetRoot, state);
+  if (result.compactionRequested) {
+    console.log(`[sdw-run] Context check at ${checkpoint}: ${result.entry.contextPercent}% exceeds the ${result.entry.thresholdPercent}% threshold; requesting native compaction through the host response contract.`);
+    console.log(`[sdw-run] Host compaction command (from host answer): ${result.entry.nativeCompactionCommand}`);
+    console.log(`[sdw-run] After compaction, resume from on-disk state with: node "${runCommandPath()}" resume --run-id ${state.runId}${followUpRootFlag(targetRoot)}`);
+  } else {
+    console.log(`[sdw-run] Context check at ${checkpoint}: proceed (${result.reason}).`);
+  }
+  return { state, result };
+}
+
 function parseTurboSnapshotLimit(value, flag) {
   const text = value === undefined || value === null ? '' : String(value).trim();
   if (!/^\d+$/.test(text)) {
@@ -147,7 +174,8 @@ function parseArgs(args) {
     newRun: false,
     batchDelegated: false,
     ackPrepare: undefined,
-    harnessReload: null
+    harnessReload: null,
+    contextAnswer: undefined
   };
 
   const positional = [];
@@ -224,6 +252,8 @@ function parseArgs(args) {
     else if (arg.startsWith('--ack-prepare=')) result.ackPrepare = arg.slice(14);
     else if (arg === '--harness-reload') result.harnessReload = args[++i];
     else if (arg.startsWith('--harness-reload=')) result.harnessReload = arg.slice(17);
+    else if (arg === '--context-answer') result.contextAnswer = args[++i];
+    else if (arg.startsWith('--context-answer=')) result.contextAnswer = arg.slice(17);
     else if (arg === '--spec') result.spec = args[++i];
     else if (arg.startsWith('--spec=')) result.spec = arg.slice(7);
     else if (arg === '--step') result.step = parseInt(args[++i], 10);
@@ -2546,6 +2576,11 @@ function cmdRun(options) {
     state = stateManager.saveRunState(targetRoot, state);
   }
 
+  {
+    const contextGate = runContextCompactionCheckpoint(targetRoot, config, state, 'run-entry', startStep, options);
+    if (contextGate.result) state = contextGate.state;
+  }
+
   console.log(`[sdw-run] Run "${state.runId}" active at step ${startStep}/8.`);
   console.log(`[sdw-run] State file: ${stateManager.getStateFilePath(targetRoot, state.runId)}`);
   if (turboMode) {
@@ -3275,6 +3310,11 @@ function cmdRun(options) {
     console.log('[Step 5: Conformance Scoring] Turbo: judge scoring skipped; evidence completeness already gated at task finish and review is delegated to CI (Step 8 retained).');
     state = stateManager.updateStepState(targetRoot, state.runId, 5, 'skipped', { reason: 'turbo', mode: 'turbo' });
   } else if (!turboMode && startStep <= 5 && state.steps[5].status !== 'completed') {
+    // Spec 00216 checkpoint: Step 5 judge dispatch boundary.
+    {
+      const contextGate = runContextCompactionCheckpoint(targetRoot, config, state, 'step-5-judge-dispatch', 5, options);
+      if (contextGate.result) state = contextGate.state;
+    }
     // Spec 00184: judge dispatch re-resolves llmConfig from the current config
     // instead of reusing the entry-time object captured at command start.
     const judgeDispatchConfig = resolveDispatchConfig(targetRoot, options, config);
@@ -3883,6 +3923,11 @@ function cmdRun(options) {
     console.log('[Step 7: Delegated Review] Non-git workspace: review skipped.');
     state = stateManager.updateStepState(targetRoot, state.runId, 7, 'skipped', { reason: 'non-git workspace' });
   } else if (startStep <= 7 && state.steps[7].status !== 'completed' && !options.skipReview && !turboMode) {
+    // Spec 00216 checkpoint: Step 7 review-round entry.
+    {
+      const contextGate = runContextCompactionCheckpoint(targetRoot, config, state, 'step-7-review-round', 7, options);
+      if (contextGate.result) state = contextGate.state;
+    }
     const reviewConfig = reviewEvaluator.resolveReviewConfig(config, options);
 
     if (reviewConfig.mode === 'command') {
@@ -4247,6 +4292,11 @@ function cmdRun(options) {
     console.log('[Step 8: PR Preparation] Second pass produced no new commit; nothing to ship.');
     state = stateManager.updateStepState(targetRoot, state.runId, 8, 'skipped', { reason: 'second pass produced no code to ship' });
   } else if (startStep <= 8 && (state.steps[8].status !== 'completed' || redriveStep8) && !options.skipPr) {
+    // Spec 00216 checkpoint: Step 8 entry.
+    {
+      const contextGate = runContextCompactionCheckpoint(targetRoot, config, state, 'step-8-entry', 8, options);
+      if (contextGate.result) state = contextGate.state;
+    }
     if (redriveStep8) {
       console.log(`[sdw-run Step 8] Re-driving ship convergence/merge for pending delivery (shipStatus: ${state.shipStatus || (state.steps[8].output && state.steps[8].output.shipStatus) || 'pending'}).`);
     }
@@ -5553,6 +5603,10 @@ function cmdTaskNext(options) {
     return 1;
   }
 
+  // Spec 00216 checkpoint: task dispatch boundary before dispatching.
+  const dispatchContextGate = runContextCompactionCheckpoint(targetRoot, dispatchConfig, state, 'task-dispatch', 4, options);
+  if (dispatchContextGate.result) state = dispatchContextGate.state;
+
   const result = dispatchNextTask({
     targetRoot,
     state,
@@ -6154,6 +6208,8 @@ function cmdTaskFinish(options) {
   // Record task completion in state (Spec 015 AC16, Spec 028 AC10). Rejection
   // markers describe a refused attempt only; a completed record must not keep
   // stale write-set, Exact-file, or branch-guard claims from an earlier try.
+  const finishContextGate = runContextCompactionCheckpoint(targetRoot, config, state, 'task-finish', 4, options);
+  if (finishContextGate.result) state = finishContextGate.state;
   const previousTaskRecord = { ...(state.steps[4].tasks[taskId] || {}) };
   delete previousTaskRecord.writeSetViolations;
   delete previousTaskRecord.exactFileFlags;
@@ -6287,6 +6343,13 @@ function cmdResume(options) {
   }
 
   let resumptionStep = stateManager.getResumptionStep(state);
+
+  // Spec 00216 checkpoint: resume re-entry before restoring the step machine.
+  {
+    const resumeGateConfig = loadProjectConfig(targetRoot, options);
+    const contextGate = runContextCompactionCheckpoint(targetRoot, resumeGateConfig, state, 'resume-entry', resumptionStep, options);
+    if (contextGate.result) state = contextGate.state;
+  }
 
   // Only the Step 4 resumption path owns task completion and verification gates (AC20).
   // Resuming at Steps 1-3 must let cmdRun generate the DAG and enter Step 4 normally.
@@ -6837,6 +6900,9 @@ function cmdScoreSubmit(options) {
   state.score = report.score;
   state.scoreIteration = (state.scoreIteration || 0) + 1;
   state.status = report.passed ? 'paused' : 'failed';
+  // Spec 00216 checkpoint: Step 5 verdict submission before advancing.
+  const scoringContextGate = runContextCompactionCheckpoint(targetRoot, config, state, 'score-submit', 5, options);
+  if (scoringContextGate.result) state = scoringContextGate.state;
   stateManager.saveRunState(targetRoot, state);
 
   console.log(`[sdw-run score submit] Score: ${report.score}/10 (Required: ${minScore}/10). Passed: ${report.passed}`);
@@ -7072,6 +7138,8 @@ function cmdReviewSubmit(options) {
     fixerBaseline: implementationRunner.captureDispatchBaseline(targetRoot)
   };
   state.status = 'paused';
+  const reviewSubmitContextGate = runContextCompactionCheckpoint(targetRoot, config, state, 'review-round', 7, options);
+  if (reviewSubmitContextGate.result) state = reviewSubmitContextGate.state;
   stateManager.saveRunState(targetRoot, state);
 
   console.log(`[sdw-run review submit] ${validation.data.blockingCount} blocking finding(s) identified in round ${currentRound}.`);
@@ -7441,6 +7509,8 @@ function cmdReviewFixFinish(options) {
     envelope: nextEnvelope
   };
   state.status = 'paused';
+  const reviewFixContextGate = runContextCompactionCheckpoint(targetRoot, config, state, 'review-round', 7, options);
+  if (reviewFixContextGate.result) state = reviewFixContextGate.state;
   stateManager.saveRunState(targetRoot, state);
 
   console.log(`[sdw-run review fix-finish] Advanced to review round ${nextRound}/${maxIterations}.`);

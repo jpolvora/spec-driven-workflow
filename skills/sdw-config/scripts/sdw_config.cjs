@@ -536,6 +536,11 @@ const DEFAULT_CONFIG = {
   skillsRoot: '{projectRoot}/skills',
   autoResolveGaps: true,
   strictMode: false,
+  contextCompaction: {
+    enabled: false,
+    thresholdPercent: 50,
+    mode: 'contract'
+  },
   securityChecksEnabled: false,
   useWorktrees: false,
   enableParallelDAG: false,
@@ -811,6 +816,31 @@ const DEFAULT_SCHEMA = {
       "type": "boolean",
       "description": "When true, sdw-run refuses to start a new run on a specification whose header status is not ready-to-implement. When false or absent (default), sdw-run advances draft or awaiting-approval specifications to ready-to-implement through the defined status transitions before running.",
       "default": false
+    },
+    "contextCompaction": {
+      "type": "object",
+      "description": "Feasibility spike gate (spec 00216) for agent-agnostic host session context checks before workflow advancement. Disabled by default; no vendor-specific compaction command is hardcoded.",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Enable the host self-report context checkpoint gate. When false or absent, workflow behavior, exit codes, scores, and delivery gates are unchanged.",
+          "default": false
+        },
+        "thresholdPercent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Host context usage percentage above which native compaction is requested when available (default 50).",
+          "default": 50
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["contract"],
+          "description": "Response acquisition mode for the spike gate (spec 00216): contract self-report.",
+          "default": "contract"
+        }
+      },
+      "additionalProperties": false
     },
     "securityChecksEnabled": {
       "type": "boolean",
@@ -1803,6 +1833,26 @@ function validateConfigSchema(config, projectRoot) {
     }
   }
 
+  // contextCompaction (spec 00216 feasibility spike gate)
+  if ('contextCompaction' in config) {
+    if (!config.contextCompaction || typeof config.contextCompaction !== 'object' || Array.isArray(config.contextCompaction)) {
+      errors.push('Property "contextCompaction" must be an object.');
+    } else {
+      if ('enabled' in config.contextCompaction && typeof config.contextCompaction.enabled !== 'boolean') {
+        errors.push('Property "contextCompaction.enabled" must be a boolean.');
+      }
+      if ('thresholdPercent' in config.contextCompaction) {
+        const threshold = config.contextCompaction.thresholdPercent;
+        if (typeof threshold !== 'number' || !Number.isFinite(threshold) || threshold < 0 || threshold > 100) {
+          errors.push('Property "contextCompaction.thresholdPercent" must be a number between 0 and 100.');
+        }
+      }
+      if ('mode' in config.contextCompaction && config.contextCompaction.mode !== 'contract') {
+        errors.push('Property "contextCompaction.mode" must be one of: contract.');
+      }
+    }
+  }
+
   // securityChecksEnabled
   if ('securityChecksEnabled' in config) {
     if (typeof config.securityChecksEnabled !== 'boolean') {
@@ -2256,6 +2306,10 @@ function loadConfig(targetRoot, options = {}) {
     constitution: {
       ...DEFAULT_CONFIG.constitution,
       ...((rawConfig && rawConfig.constitution && typeof rawConfig.constitution === 'object' && !Array.isArray(rawConfig.constitution)) ? rawConfig.constitution : {})
+    },
+    contextCompaction: {
+      ...DEFAULT_CONFIG.contextCompaction,
+      ...((rawConfig && rawConfig.contextCompaction && typeof rawConfig.contextCompaction === 'object' && !Array.isArray(rawConfig.contextCompaction)) ? rawConfig.contextCompaction : {})
     }
   };
   // Spec 00170: a null guardrail limit reads as absent (resolver semantics),
