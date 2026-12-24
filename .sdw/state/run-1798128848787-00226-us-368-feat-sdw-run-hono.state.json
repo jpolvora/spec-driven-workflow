@@ -1,0 +1,2658 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1798128848787-00226-us-368-feat-sdw-run-hono",
+  "specSlug": "00226-us-368-feat-sdw-run-honor-useworktrees",
+  "specPath": "/root/source/spec-driven-workflow/.sdw/specs/00226-us-368-feat-sdw-run-honor-useworktrees.md",
+  "projectRoot": "/root/source/spec-driven-workflow",
+  "status": "paused",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-24T16:14:12.514Z",
+  "updatedAt": "2026-12-24T20:20:30.673Z",
+  "baseCommit": "0d0d0e6b0a6aecad5ca2404a019bb093f27f68db",
+  "refineMode": false,
+  "mode": "full",
+  "turboForced": false,
+  "turboAuto": false,
+  "turboFallback": null,
+  "verification": {
+    "testScope": "affected",
+    "affectedTestCommandPresent": true,
+    "fullTests": false
+  },
+  "dag": {
+    "maxUnits": 5,
+    "maxAcsPerUnit": 8,
+    "maxFilesPerUnit": 5
+  },
+  "deliveryCommitCreated": true,
+  "branch": "feature/00226-us-368-feat-sdw-run-honor-useworktrees",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00226-us-368-feat-sdw-run-honor-useworktrees",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": null,
+  "worktrees": [
+    {
+      "taskId": "task-2-test",
+      "path": ".sdw/worktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-2-test",
+      "worktreeRel": ".sdw/worktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-2-test",
+      "branch": "task/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-2-test",
+      "baseCommit": "2692fc267453bb544767e162db94121ee99faa5d",
+      "status": "integrated",
+      "createdAt": "2026-12-24T16:42:37.851Z",
+      "updatedAt": "2026-12-24T16:59:19.789Z",
+      "commitSha": "87f97ff2ecc2eab528781cf6381789c4280041dc",
+      "integratedCommit": "87f97ff2ecc2eab528781cf6381789c4280041dc"
+    },
+    {
+      "taskId": "task-2-impl",
+      "path": ".sdw/worktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-2-impl",
+      "worktreeRel": ".sdw/worktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-2-impl",
+      "branch": "task/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-2-impl",
+      "baseCommit": "1a5d50a73fb658838fe72ec9a714e9fbbf497977",
+      "status": "integrated",
+      "createdAt": "2026-12-24T16:59:22.770Z",
+      "updatedAt": "2026-12-24T17:16:18.489Z",
+      "commitSha": "c4ab412ecaf44158167451c00f9617e6d4d54c15",
+      "integratedCommit": "c4ab412ecaf44158167451c00f9617e6d4d54c15"
+    },
+    {
+      "taskId": "task-3-test",
+      "path": ".sdw/worktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-3-test",
+      "worktreeRel": ".sdw/worktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-3-test",
+      "branch": "task/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-3-test",
+      "baseCommit": "a4f818b471a8d6b0211ae5fc3751cf8e35e11b9b",
+      "status": "integrated",
+      "createdAt": "2026-12-24T17:16:26.422Z",
+      "updatedAt": "2026-12-24T17:35:21.357Z",
+      "commitSha": "0c4a5e00b6795ca42efb45f7fbc28df30949b15a",
+      "integratedCommit": "0c4a5e00b6795ca42efb45f7fbc28df30949b15a"
+    },
+    {
+      "taskId": "task-3-impl",
+      "path": ".sdw/worktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-3-impl",
+      "worktreeRel": ".sdw/worktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-3-impl",
+      "branch": "task/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-3-impl",
+      "baseCommit": "79dfcb967c63e2de3317cde05591423f3ece34ec",
+      "status": "integrated",
+      "createdAt": "2026-12-24T17:35:27.484Z",
+      "updatedAt": "2026-12-24T17:55:54.955Z",
+      "commitSha": "34e3d867fe3c9f901cc443fb1a386821eac8d90d",
+      "integratedCommit": "34e3d867fe3c9f901cc443fb1a386821eac8d90d"
+    }
+  ],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "bc3ec9d6f687a21aea98639a03c6d8b80e54abfb",
+  "reviewCommit": "25d75611ebf27fc74f4510effce852a664efd336",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "00226-us-368-feat-sdw-run-honor-useworktrees — Test Authoring (Core Logic & Foundation)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4",
+        "AC5"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_00161_parallel_dag_worktrees.test.cjs",
+        "tests/sdw_00161_parallel_dag_worktree_cleanup.test.cjs",
+        "tests/sdw_00161_parallel_dag_dispatch.test.cjs",
+        "tests/sdw_00161_parallel_dag_finish.test.cjs",
+        "tests/sdw_00161_parallel_dag_turbo.test.cjs",
+        "tests/sdw_branch_worktree.test.cjs",
+        "tests/sdw_run_dispatch.test.cjs",
+        "tests/sdw_run_implementation.test.cjs",
+        "tests/sdw_run_task_finish_error_surface.test.cjs",
+        "tests/sdw_run_refine.test.cjs",
+        "tests/sdw_sandbox.test.cjs",
+        "tests/sdw_run.test.cjs",
+        "tests/sdw_worktrees_all_modes.test.cjs",
+        "tests/sdw_site.test.cjs",
+        "tests/sdw_site_interactions.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: Make `useWorktrees: true` (or explicit `--worktrees`) create and execute every dispatched task in its own isolated git worktree across every applicable `sdw-run` execution mode, while the primary checkout remains reserved for orchestration, serialized integration, and state so multiple agents can work in parallel without interfering or losing work.",
+      "testPlan": "If sequential subagent, command, turbo, or second-pass dispatch runs in the primary tree while `useWorktrees` is true, then the mode-matrix worktree requirement fails verification.",
+      "contextPrompt": "You are authoring tests for Task 1 of \"00226-us-368-feat-sdw-run-honor-useworktrees\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When `useWorktrees` is `true` or `--worktrees` is passed, the system shall create one exclusive worktree and task branch per dispatched task in sequential subagent, parallel subagent, command, turbo, and second-pass modes.\n- AC2: While `useWorktrees` is `false` or absent, or `--no-worktrees` is passed, the system shall use the primary working tree and record the disabled source or reason.\n- AC3: When a run uses `--dry-run` or `--sandbox`, the system shall create no worktrees and shall record `dry-run` or `sandbox` as the skip reason.\n- AC4: If worktrees are effective and git is unavailable, the workspace is not a git repository, the root is unwritable, or a worktree path or branch already exists, then the system shall fail closed before dispatch without deleting or overwriting anything.\n- AC5: The system shall not skip worktrees for single-unit, low-complexity, sequential-subagent, or turbo runs when worktrees are effective, except for `--no-worktrees`, sandbox, or dry-run.\n\nArchitectural Approach:\nGoal: Make `useWorktrees: true` (or explicit `--worktrees`) create and execute every dispatched task in its own isolated git worktree across every applicable `sdw-run` execution mode, while the primary checkout remains reserved for orchestration, serialized integration, and state so multiple agents can work in parallel without interfering or losing work.\n\nTest Plan:\nIf sequential subagent, command, turbo, or second-pass dispatch runs in the primary tree while `useWorktrees` is true, then the mode-matrix worktree requirement fails verification."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "00226-us-368-feat-sdw-run-honor-useworktrees — Core Logic & Foundation",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4",
+        "AC5"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-run/scripts/implementation_runner.cjs",
+        "skills/sdw-run/scripts/sdw_run.cjs",
+        "skills/sdw-run/references/orchestrator_protocol.md",
+        "skills/sdw-run/SKILL.md",
+        "skills/sdw-config/references/config_spec.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: Make `useWorktrees: true` (or explicit `--worktrees`) create and execute every dispatched task in its own isolated git worktree across every applicable `sdw-run` execution mode, while the primary checkout remains reserved for orchestration, serialized integration, and state so multiple agents can work in parallel without interfering or losing work.",
+      "testPlan": "If sequential subagent, command, turbo, or second-pass dispatch runs in the primary tree while `useWorktrees` is true, then the mode-matrix worktree requirement fails verification.",
+      "contextPrompt": "You are implementing Task 1 for \"00226-us-368-feat-sdw-run-honor-useworktrees\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When `useWorktrees` is `true` or `--worktrees` is passed, the system shall create one exclusive worktree and task branch per dispatched task in sequential subagent, parallel subagent, command, turbo, and second-pass modes.\n- AC2: While `useWorktrees` is `false` or absent, or `--no-worktrees` is passed, the system shall use the primary working tree and record the disabled source or reason.\n- AC3: When a run uses `--dry-run` or `--sandbox`, the system shall create no worktrees and shall record `dry-run` or `sandbox` as the skip reason.\n- AC4: If worktrees are effective and git is unavailable, the workspace is not a git repository, the root is unwritable, or a worktree path or branch already exists, then the system shall fail closed before dispatch without deleting or overwriting anything.\n- AC5: The system shall not skip worktrees for single-unit, low-complexity, sequential-subagent, or turbo runs when worktrees are effective, except for `--no-worktrees`, sandbox, or dry-run.\n\nArchitectural Approach:\nGoal: Make `useWorktrees: true` (or explicit `--worktrees`) create and execute every dispatched task in its own isolated git worktree across every applicable `sdw-run` execution mode, while the primary checkout remains reserved for orchestration, serialized integration, and state so multiple agents can work in parallel without interfering or losing work.\n\nTest Plan:\nIf sequential subagent, command, turbo, or second-pass dispatch runs in the primary tree while `useWorktrees` is true, then the mode-matrix worktree requirement fails verification."
+    },
+    {
+      "id": "task-2-test",
+      "role": "test_author",
+      "title": "00226-us-368-feat-sdw-run-honor-useworktrees — Test Authoring (Workflows & Integration)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC6",
+        "AC7",
+        "AC8",
+        "AC9",
+        "AC10"
+      ],
+      "level": 2,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_00161_parallel_dag_worktrees.test.cjs",
+        "tests/sdw_00161_parallel_dag_worktree_cleanup.test.cjs",
+        "tests/sdw_00161_parallel_dag_dispatch.test.cjs",
+        "tests/sdw_00161_parallel_dag_finish.test.cjs",
+        "tests/sdw_00161_parallel_dag_turbo.test.cjs",
+        "tests/sdw_branch_worktree.test.cjs",
+        "tests/sdw_run_dispatch.test.cjs",
+        "tests/sdw_run_implementation.test.cjs",
+        "tests/sdw_run_task_finish_error_surface.test.cjs",
+        "tests/sdw_run_refine.test.cjs",
+        "tests/sdw_sandbox.test.cjs",
+        "tests/sdw_run.test.cjs",
+        "tests/sdw_worktrees_all_modes.test.cjs",
+        "tests/sdw_site.test.cjs",
+        "tests/sdw_site_interactions.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: Make `useWorktrees: true` (or explicit `--worktrees`) create and execute every dispatched task in its own isolated git worktree across every applicable `sdw-run` execution mode, while the primary checkout remains reserved for orchestration, serialized integration, and state so multiple agents can work in parallel without interfering or losing work.",
+      "testPlan": "If sequential subagent, command, turbo, or second-pass dispatch runs in the primary tree while `useWorktrees` is true, then the mode-matrix worktree requirement fails verification.",
+      "contextPrompt": "You are authoring tests for Task 2 of \"00226-us-368-feat-sdw-run-honor-useworktrees\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC6: When a task worktree is created, the system shall record its task id, path, branch, base commit, status, and timestamps in run state and include `worktree`, `worktreeBranch`, and `workingDir` in the task envelope.\n- AC7: The system shall keep task edits inside the assigned worktree fence while prompt, evidence, and run-state files remain under the primary project state directory.\n- AC8: When parallel tasks are dispatched, the system shall branch every task in the wave from the same recorded base commit and keep the primary working tree free of task edits until integration.\n- AC9: When `task finish` runs, the system shall acquire a per-run integration lock, validate evidence and security in the worktree, commit there, cherry-pick serially onto the current primary HEAD, and tag the integrated commit.\n- AC10: If integration encounters a cherry-pick conflict, then the system shall exit non-zero, preserve the worktree and branch for inspection, record the conflict, and create no checkpoint.\n\nArchitectural Approach:\nGoal: Make `useWorktrees: true` (or explicit `--worktrees`) create and execute every dispatched task in its own isolated git worktree across every applicable `sdw-run` execution mode, while the primary checkout remains reserved for orchestration, serialized integration, and state so multiple agents can work in parallel without interfering or losing work.\n\nTest Plan:\nIf sequential subagent, command, turbo, or second-pass dispatch runs in the primary tree while `useWorktrees` is true, then the mode-matrix worktree requirement fails verification."
+    },
+    {
+      "id": "task-2-impl",
+      "role": "implementation",
+      "title": "00226-us-368-feat-sdw-run-honor-useworktrees — Workflows & Integration",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC6",
+        "AC7",
+        "AC8",
+        "AC9",
+        "AC10"
+      ],
+      "level": 3,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        ".sdw/directory-structure.md",
+        "docs/index.html",
+        "scripts/build-site.cjs",
+        "skills/sdw-run/scripts/implementation_runner.cjs",
+        "skills/sdw-run/scripts/sdw_run.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: Make `useWorktrees: true` (or explicit `--worktrees`) create and execute every dispatched task in its own isolated git worktree across every applicable `sdw-run` execution mode, while the primary checkout remains reserved for orchestration, serialized integration, and state so multiple agents can work in parallel without interfering or losing work.",
+      "testPlan": "If sequential subagent, command, turbo, or second-pass dispatch runs in the primary tree while `useWorktrees` is true, then the mode-matrix worktree requirement fails verification.",
+      "contextPrompt": "You are implementing Task 2 for \"00226-us-368-feat-sdw-run-honor-useworktrees\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC6: When a task worktree is created, the system shall record its task id, path, branch, base commit, status, and timestamps in run state and include `worktree`, `worktreeBranch`, and `workingDir` in the task envelope.\n- AC7: The system shall keep task edits inside the assigned worktree fence while prompt, evidence, and run-state files remain under the primary project state directory.\n- AC8: When parallel tasks are dispatched, the system shall branch every task in the wave from the same recorded base commit and keep the primary working tree free of task edits until integration.\n- AC9: When `task finish` runs, the system shall acquire a per-run integration lock, validate evidence and security in the worktree, commit there, cherry-pick serially onto the current primary HEAD, and tag the integrated commit.\n- AC10: If integration encounters a cherry-pick conflict, then the system shall exit non-zero, preserve the worktree and branch for inspection, record the conflict, and create no checkpoint.\n\nArchitectural Approach:\nGoal: Make `useWorktrees: true` (or explicit `--worktrees`) create and execute every dispatched task in its own isolated git worktree across every applicable `sdw-run` execution mode, while the primary checkout remains reserved for orchestration, serialized integration, and state so multiple agents can work in parallel without interfering or losing work.\n\nTest Plan:\nIf sequential subagent, command, turbo, or second-pass dispatch runs in the primary tree while `useWorktrees` is true, then the mode-matrix worktree requirement fails verification."
+    },
+    {
+      "id": "task-3-test",
+      "role": "test_author",
+      "title": "00226-us-368-feat-sdw-run-honor-useworktrees — Test Authoring (Task 3)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC11",
+        "AC12",
+        "AC13",
+        "AC14",
+        "AC15"
+      ],
+      "level": 4,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_00161_parallel_dag_worktrees.test.cjs",
+        "tests/sdw_00161_parallel_dag_worktree_cleanup.test.cjs",
+        "tests/sdw_00161_parallel_dag_dispatch.test.cjs",
+        "tests/sdw_00161_parallel_dag_finish.test.cjs",
+        "tests/sdw_00161_parallel_dag_turbo.test.cjs",
+        "tests/sdw_branch_worktree.test.cjs",
+        "tests/sdw_run_dispatch.test.cjs",
+        "tests/sdw_run_implementation.test.cjs",
+        "tests/sdw_run_task_finish_error_surface.test.cjs",
+        "tests/sdw_run_refine.test.cjs",
+        "tests/sdw_sandbox.test.cjs",
+        "tests/sdw_run.test.cjs",
+        "tests/sdw_worktrees_all_modes.test.cjs",
+        "tests/sdw_site.test.cjs",
+        "tests/sdw_site_interactions.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: Make `useWorktrees: true` (or explicit `--worktrees`) create and execute every dispatched task in its own isolated git worktree across every applicable `sdw-run` execution mode, while the primary checkout remains reserved for orchestration, serialized integration, and state so multiple agents can work in parallel without interfering or losing work.",
+      "testPlan": "If sequential subagent, command, turbo, or second-pass dispatch runs in the primary tree while `useWorktrees` is true, then the mode-matrix worktree requirement fails verification.",
+      "contextPrompt": "You are authoring tests for Task 3 of \"00226-us-368-feat-sdw-run-honor-useworktrees\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC11: When changes are clean and successfully integrated, the system shall remove the worktree and delete its branch only after verifying integration and cleanliness, and shall preserve and record any worktree it cannot remove cleanly.\n- AC12: When a task produces no change, the system shall remove only a clean worktree still at its base commit and shall never delete a worktree containing changes or commits.\n- AC13: When a run resumes with recorded active worktrees, the system shall reuse them; missing, corrupt, or mismatched worktrees shall fail closed with recovery guidance instead of being recreated or deleted.\n- AC14: The system shall surface the worktree policy, skip reasons, active worktrees, conflicts, and orphaned worktrees in `status`, `dag preview`, dry-run, Step 3 output, and task envelopes, and shall not report an executing task effective when no worktree exists.\n- AC15: The system shall never discard unowned working-tree changes, never force-remove a dirty worktree, never reset or clean the primary checkout, and never delete an unmerged task branch during worktree lifecycle operations.\n\nArchitectural Approach:\nGoal: Make `useWorktrees: true` (or explicit `--worktrees`) create and execute every dispatched task in its own isolated git worktree across every applicable `sdw-run` execution mode, while the primary checkout remains reserved for orchestration, serialized integration, and state so multiple agents can work in parallel without interfering or losing work.\n\nTest Plan:\nIf sequential subagent, command, turbo, or second-pass dispatch runs in the primary tree while `useWorktrees` is true, then the mode-matrix worktree requirement fails verification."
+    },
+    {
+      "id": "task-3-impl",
+      "role": "implementation",
+      "title": "00226-us-368-feat-sdw-run-honor-useworktrees — Task 3",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC11",
+        "AC12",
+        "AC13",
+        "AC14",
+        "AC15"
+      ],
+      "level": 5,
+      "parallelizable": false,
+      "dependencies": [
+        "task-3-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-run/scripts/state_manager.cjs",
+        "skills/sdw-run/scripts/implementation_runner.cjs",
+        "skills/sdw-run/scripts/sdw_run.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: Make `useWorktrees: true` (or explicit `--worktrees`) create and execute every dispatched task in its own isolated git worktree across every applicable `sdw-run` execution mode, while the primary checkout remains reserved for orchestration, serialized integration, and state so multiple agents can work in parallel without interfering or losing work.",
+      "testPlan": "If sequential subagent, command, turbo, or second-pass dispatch runs in the primary tree while `useWorktrees` is true, then the mode-matrix worktree requirement fails verification.",
+      "contextPrompt": "You are implementing Task 3 for \"00226-us-368-feat-sdw-run-honor-useworktrees\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC11: When changes are clean and successfully integrated, the system shall remove the worktree and delete its branch only after verifying integration and cleanliness, and shall preserve and record any worktree it cannot remove cleanly.\n- AC12: When a task produces no change, the system shall remove only a clean worktree still at its base commit and shall never delete a worktree containing changes or commits.\n- AC13: When a run resumes with recorded active worktrees, the system shall reuse them; missing, corrupt, or mismatched worktrees shall fail closed with recovery guidance instead of being recreated or deleted.\n- AC14: The system shall surface the worktree policy, skip reasons, active worktrees, conflicts, and orphaned worktrees in `status`, `dag preview`, dry-run, Step 3 output, and task envelopes, and shall not report an executing task effective when no worktree exists.\n- AC15: The system shall never discard unowned working-tree changes, never force-remove a dirty worktree, never reset or clean the primary checkout, and never delete an unmerged task branch during worktree lifecycle operations.\n\nArchitectural Approach:\nGoal: Make `useWorktrees: true` (or explicit `--worktrees`) create and execute every dispatched task in its own isolated git worktree across every applicable `sdw-run` execution mode, while the primary checkout remains reserved for orchestration, serialized integration, and state so multiple agents can work in parallel without interfering or losing work.\n\nTest Plan:\nIf sequential subagent, command, turbo, or second-pass dispatch runs in the primary tree while `useWorktrees` is true, then the mode-matrix worktree requirement fails verification."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00226-us-368-feat-sdw-run-honor-useworktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-24T16:14:12.576Z",
+      "completedAt": "2026-12-24T16:14:12.609Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-24T16:14:12.639Z",
+      "completedAt": "2026-12-24T16:14:53.816Z",
+      "output": {
+        "hasGaps": false,
+        "gaps": [],
+        "gapsResolved": [],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-run/scripts/implementation_runner.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "skills/sdw-run/SKILL.md",
+            "tests/sdw_00161_parallel_dag_worktrees.test.cjs",
+            "tests/sdw_00161_parallel_dag_worktree_cleanup.test.cjs",
+            "tests/sdw_00161_parallel_dag_dispatch.test.cjs",
+            "tests/sdw_00161_parallel_dag_finish.test.cjs",
+            "tests/sdw_00161_parallel_dag_turbo.test.cjs",
+            "tests/sdw_branch_worktree.test.cjs",
+            "tests/sdw_run_dispatch.test.cjs",
+            "tests/sdw_run_implementation.test.cjs",
+            "tests/sdw_run_task_finish_error_surface.test.cjs",
+            "tests/sdw_run_refine.test.cjs",
+            "tests/sdw_sandbox.test.cjs",
+            "tests/sdw_run.test.cjs",
+            "skills/sdw-config/references/config_spec.md",
+            ".sdw/directory-structure.md",
+            "tests/sdw_worktrees_all_modes.test.cjs",
+            "docs/index.html",
+            "scripts/build-site.cjs",
+            "skills/sdw-run/scripts/state_manager.cjs",
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-rules/scripts/sdw_rules.cjs",
+            "scripts/verify_skills.cjs"
+          ],
+          "architecturalApproach": "Goal: Make `useWorktrees: true` (or explicit `--worktrees`) create and execute every dispatched task in its own isolated git worktree across every applicable `sdw-run` execution mode, while the primary checkout remains reserved for orchestration, serialized integration, and state so multiple agents can work in parallel without interfering or losing work.",
+          "testPlan": "If sequential subagent, command, turbo, or second-pass dispatch runs in the primary tree while `useWorktrees` is true, then the mode-matrix worktree requirement fails verification."
+        },
+        "advisory": {
+          "signals": [
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00040-sdw-branching-strategy",
+              "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00040-sdw-branching-strategy",
+              "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-spec",
+              "path": ".sdw/specs/constitution/area-sdw-spec.md",
+              "specSlug": "00002-sdw-spec-management",
+              "snippet": "Current state sdw-spec owns the specification lifecycle: authoring, validation, registry synchronization, status transitions, import, archival, and drift repair. init bootstraps {specsDir}/index.specs.md ; list shows registered specifications with statuses and validation health; sync reconciles the registry against on-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-spec",
+              "path": ".sdw/specs/constitution/area-sdw-spec.md",
+              "specSlug": "00002-sdw-spec-management",
+              "snippet": "Prefix Feature --- --- 00002 SDW Spec Management Skill 00038 SDW Spec Drift Repair 00077 Bugfix Specification Type and Router Intent Support 00082 sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes) 00131 sdw-spec import: synthesized acceptance criteria are"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "scm",
+              "path": ".sdw/specs/constitution/area-scm.md",
+              "specSlug": "00011-github-actions-integration",
+              "snippet": "Current state scm is the explicit source-control surface: one configured provider drives GitHub or Azure DevOps operations, repository automation runs through GitHub Actions, and imported tracker items close through the delivering pull request. scmProvider in .sdw/config.json selects the active provider ( github or azu"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "scm",
+              "path": ".sdw/specs/constitution/area-scm.md",
+              "specSlug": "00011-github-actions-integration",
+              "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
+            }
+          ]
+        }
+      },
+      "artifact": ".sdw/state/00226-us-368-feat-sdw-run-honor-useworktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/00226-us-368-feat-sdw-run-honor-useworktrees-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-24T16:14:53.855Z",
+      "completedAt": "2026-12-24T16:14:54.687Z",
+      "output": {
+        "complexity": {
+          "acCount": 15,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "complex",
+          "isComplex": true
+        },
+        "execMode": "sequential",
+        "taskCount": 3,
+        "totalTasks": 6,
+        "levels": [
+          [
+            "task-1-test"
+          ],
+          [
+            "task-1-impl"
+          ],
+          [
+            "task-2-test"
+          ],
+          [
+            "task-2-impl"
+          ],
+          [
+            "task-3-test"
+          ],
+          [
+            "task-3-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ],
+            [
+              "task-1-test",
+              "task-2-test"
+            ],
+            [
+              "task-1-impl",
+              "task-2-test"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "taskFileDisjointness": {
+          "disjoint": false,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ],
+            [
+              "task-1-test",
+              "task-2-impl"
+            ],
+            [
+              "task-1-test",
+              "task-3-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-2-test"
+            ],
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-3-test"
+            ],
+            [
+              "task-1-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-2-test",
+              "task-2-impl"
+            ],
+            [
+              "task-2-test",
+              "task-3-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-3-test"
+            ],
+            [
+              "task-2-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-3-test",
+              "task-3-impl"
+            ]
+          ],
+          "overlappingPairs": [
+            [
+              "task-1-test",
+              "task-2-test"
+            ],
+            [
+              "task-1-test",
+              "task-3-test"
+            ],
+            [
+              "task-2-test",
+              "task-3-test"
+            ]
+          ]
+        },
+        "exactFileCoverage": {
+          "exactFiles": [
+            "skills/sdw-run/scripts/implementation_runner.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/scripts/state_manager.cjs",
+            "skills/sdw-run/SKILL.md",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "skills/sdw-config/references/config_spec.md",
+            ".sdw/directory-structure.md",
+            "scripts/build-site.cjs",
+            "docs/index.html",
+            "tests/sdw_worktrees_all_modes.test.cjs",
+            "tests/sdw_00161_parallel_dag_worktrees.test.cjs",
+            "tests/sdw_00161_parallel_dag_worktree_cleanup.test.cjs",
+            "tests/sdw_00161_parallel_dag_dispatch.test.cjs",
+            "tests/sdw_00161_parallel_dag_finish.test.cjs",
+            "tests/sdw_00161_parallel_dag_turbo.test.cjs",
+            "tests/sdw_branch_worktree.test.cjs",
+            "tests/sdw_run_dispatch.test.cjs",
+            "tests/sdw_run_implementation.test.cjs",
+            "tests/sdw_run_task_finish_error_surface.test.cjs",
+            "tests/sdw_run_refine.test.cjs",
+            "tests/sdw_sandbox.test.cjs",
+            "tests/sdw_run.test.cjs",
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs"
+          ],
+          "entries": [
+            {
+              "path": "skills/sdw-run/scripts/implementation_runner.cjs",
+              "tasks": [
+                "task-1-impl",
+                "task-2-impl",
+                "task-3-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "skills/sdw-run/scripts/sdw_run.cjs",
+              "tasks": [
+                "task-1-impl",
+                "task-2-impl",
+                "task-3-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "skills/sdw-run/scripts/state_manager.cjs",
+              "tasks": [
+                "task-3-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "skills/sdw-run/SKILL.md",
+              "tasks": [
+                "task-1-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "skills/sdw-run/references/orchestrator_protocol.md",
+              "tasks": [
+                "task-1-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "skills/sdw-config/references/config_spec.md",
+              "tasks": [
+                "task-1-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": ".sdw/directory-structure.md",
+              "tasks": [
+                "task-2-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "scripts/build-site.cjs",
+              "tasks": [
+                "task-2-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "docs/index.html",
+              "tasks": [
+                "task-2-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_worktrees_all_modes.test.cjs",
+              "tasks": [
+                "task-1-test",
+                "task-2-test",
+                "task-3-test"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_00161_parallel_dag_worktrees.test.cjs",
+              "tasks": [
+                "task-1-test",
+                "task-2-test",
+                "task-3-test"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_00161_parallel_dag_worktree_cleanup.test.cjs",
+              "tasks": [
+                "task-1-test",
+                "task-2-test",
+                "task-3-test"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_00161_parallel_dag_dispatch.test.cjs",
+              "tasks": [
+                "task-1-test",
+                "task-2-test",
+                "task-3-test"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_00161_parallel_dag_finish.test.cjs",
+              "tasks": [
+                "task-1-test",
+                "task-2-test",
+                "task-3-test"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_00161_parallel_dag_turbo.test.cjs",
+              "tasks": [
+                "task-1-test",
+                "task-2-test",
+                "task-3-test"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_branch_worktree.test.cjs",
+              "tasks": [
+                "task-1-test",
+                "task-2-test",
+                "task-3-test"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_run_dispatch.test.cjs",
+              "tasks": [
+                "task-1-test",
+                "task-2-test",
+                "task-3-test"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_run_implementation.test.cjs",
+              "tasks": [
+                "task-1-test",
+                "task-2-test",
+                "task-3-test"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_run_task_finish_error_surface.test.cjs",
+              "tasks": [
+                "task-1-test",
+                "task-2-test",
+                "task-3-test"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_run_refine.test.cjs",
+              "tasks": [
+                "task-1-test",
+                "task-2-test",
+                "task-3-test"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_sandbox.test.cjs",
+              "tasks": [
+                "task-1-test",
+                "task-2-test",
+                "task-3-test"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_run.test.cjs",
+              "tasks": [
+                "task-1-test",
+                "task-2-test",
+                "task-3-test"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_site.test.cjs",
+              "tasks": [
+                "task-1-test",
+                "task-2-test",
+                "task-3-test"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_site_interactions.test.cjs",
+              "tasks": [
+                "task-1-test",
+                "task-2-test",
+                "task-3-test"
+              ],
+              "status": "assigned"
+            }
+          ],
+          "uncovered": []
+        },
+        "orderedStepCoverage": [
+          {
+            "step": 1,
+            "taskId": "task-1-impl",
+            "targetFiles": [
+              "skills/sdw-run/scripts/sdw_run.cjs"
+            ]
+          },
+          {
+            "step": 2,
+            "taskId": "task-1-impl",
+            "targetFiles": [
+              "skills/sdw-run/scripts/implementation_runner.cjs",
+              "skills/sdw-run/scripts/sdw_run.cjs"
+            ]
+          },
+          {
+            "step": 3,
+            "taskId": "task-1-impl",
+            "targetFiles": []
+          },
+          {
+            "step": 4,
+            "taskId": "task-1-impl",
+            "targetFiles": []
+          },
+          {
+            "step": 5,
+            "taskId": "task-1-impl",
+            "targetFiles": [
+              "skills/sdw-run/SKILL.md",
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              "skills/sdw-config/references/config_spec.md",
+              ".sdw/directory-structure.md",
+              "tests/sdw_worktrees_all_modes.test.cjs",
+              "docs/index.html"
+            ]
+          }
+        ],
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00226-us-368-feat-sdw-run-honor-useworktrees — Test Authoring (Core Logic & Foundation)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_00161_parallel_dag_worktrees.test.cjs",
+              "tests/sdw_00161_parallel_dag_worktree_cleanup.test.cjs",
+              "tests/sdw_00161_parallel_dag_dispatch.test.cjs",
+              "tests/sdw_00161_parallel_dag_finish.test.cjs",
+              "tests/sdw_00161_parallel_dag_turbo.test.cjs",
+              "tests/sdw_branch_worktree.test.cjs",
+              "tests/sdw_run_dispatch.test.cjs",
+              "tests/sdw_run_implementation.test.cjs",
+              "tests/sdw_run_task_finish_error_surface.test.cjs",
+              "tests/sdw_run_refine.test.cjs",
+              "tests/sdw_sandbox.test.cjs",
+              "tests/sdw_run.test.cjs",
+              "tests/sdw_worktrees_all_modes.test.cjs",
+              "tests/sdw_site.test.cjs",
+              "tests/sdw_site_interactions.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: Make `useWorktrees: true` (or explicit `--worktrees`) create and execute every dispatched task in its own isolated git worktree across every applicable `sdw-run` execution mode, while the primary checkout remains reserved for orchestration, serialized integration, and state so multiple agents can work in parallel without interfering or losing work.",
+            "testPlan": "If sequential subagent, command, turbo, or second-pass dispatch runs in the primary tree while `useWorktrees` is true, then the mode-matrix worktree requirement fails verification.",
+            "contextPrompt": "You are authoring tests for Task 1 of \"00226-us-368-feat-sdw-run-honor-useworktrees\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When `useWorktrees` is `true` or `--worktrees` is passed, the system shall create one exclusive worktree and task branch per dispatched task in sequential subagent, parallel subagent, command, turbo, and second-pass modes.\n- AC2: While `useWorktrees` is `false` or absent, or `--no-worktrees` is passed, the system shall use the primary working tree and record the disabled source or reason.\n- AC3: When a run uses `--dry-run` or `--sandbox`, the system shall create no worktrees and shall record `dry-run` or `sandbox` as the skip reason.\n- AC4: If worktrees are effective and git is unavailable, the workspace is not a git repository, the root is unwritable, or a worktree path or branch already exists, then the system shall fail closed before dispatch without deleting or overwriting anything.\n- AC5: The system shall not skip worktrees for single-unit, low-complexity, sequential-subagent, or turbo runs when worktrees are effective, except for `--no-worktrees`, sandbox, or dry-run.\n\nArchitectural Approach:\nGoal: Make `useWorktrees: true` (or explicit `--worktrees`) create and execute every dispatched task in its own isolated git worktree across every applicable `sdw-run` execution mode, while the primary checkout remains reserved for orchestration, serialized integration, and state so multiple agents can work in parallel without interfering or losing work.\n\nTest Plan:\nIf sequential subagent, command, turbo, or second-pass dispatch runs in the primary tree while `useWorktrees` is true, then the mode-matrix worktree requirement fails verification."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00226-us-368-feat-sdw-run-honor-useworktrees — Core Logic & Foundation",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-run/scripts/implementation_runner.cjs",
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              "skills/sdw-run/SKILL.md",
+              "skills/sdw-config/references/config_spec.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: Make `useWorktrees: true` (or explicit `--worktrees`) create and execute every dispatched task in its own isolated git worktree across every applicable `sdw-run` execution mode, while the primary checkout remains reserved for orchestration, serialized integration, and state so multiple agents can work in parallel without interfering or losing work.",
+            "testPlan": "If sequential subagent, command, turbo, or second-pass dispatch runs in the primary tree while `useWorktrees` is true, then the mode-matrix worktree requirement fails verification.",
+            "contextPrompt": "You are implementing Task 1 for \"00226-us-368-feat-sdw-run-honor-useworktrees\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When `useWorktrees` is `true` or `--worktrees` is passed, the system shall create one exclusive worktree and task branch per dispatched task in sequential subagent, parallel subagent, command, turbo, and second-pass modes.\n- AC2: While `useWorktrees` is `false` or absent, or `--no-worktrees` is passed, the system shall use the primary working tree and record the disabled source or reason.\n- AC3: When a run uses `--dry-run` or `--sandbox`, the system shall create no worktrees and shall record `dry-run` or `sandbox` as the skip reason.\n- AC4: If worktrees are effective and git is unavailable, the workspace is not a git repository, the root is unwritable, or a worktree path or branch already exists, then the system shall fail closed before dispatch without deleting or overwriting anything.\n- AC5: The system shall not skip worktrees for single-unit, low-complexity, sequential-subagent, or turbo runs when worktrees are effective, except for `--no-worktrees`, sandbox, or dry-run.\n\nArchitectural Approach:\nGoal: Make `useWorktrees: true` (or explicit `--worktrees`) create and execute every dispatched task in its own isolated git worktree across every applicable `sdw-run` execution mode, while the primary checkout remains reserved for orchestration, serialized integration, and state so multiple agents can work in parallel without interfering or losing work.\n\nTest Plan:\nIf sequential subagent, command, turbo, or second-pass dispatch runs in the primary tree while `useWorktrees` is true, then the mode-matrix worktree requirement fails verification."
+          },
+          {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00226-us-368-feat-sdw-run-honor-useworktrees — Test Authoring (Workflows & Integration)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9",
+              "AC10"
+            ],
+            "level": 2,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_00161_parallel_dag_worktrees.test.cjs",
+              "tests/sdw_00161_parallel_dag_worktree_cleanup.test.cjs",
+              "tests/sdw_00161_parallel_dag_dispatch.test.cjs",
+              "tests/sdw_00161_parallel_dag_finish.test.cjs",
+              "tests/sdw_00161_parallel_dag_turbo.test.cjs",
+              "tests/sdw_branch_worktree.test.cjs",
+              "tests/sdw_run_dispatch.test.cjs",
+              "tests/sdw_run_implementation.test.cjs",
+              "tests/sdw_run_task_finish_error_surface.test.cjs",
+              "tests/sdw_run_refine.test.cjs",
+              "tests/sdw_sandbox.test.cjs",
+              "tests/sdw_run.test.cjs",
+              "tests/sdw_worktrees_all_modes.test.cjs",
+              "tests/sdw_site.test.cjs",
+              "tests/sdw_site_interactions.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: Make `useWorktrees: true` (or explicit `--worktrees`) create and execute every dispatched task in its own isolated git worktree across every applicable `sdw-run` execution mode, while the primary checkout remains reserved for orchestration, serialized integration, and state so multiple agents can work in parallel without interfering or losing work.",
+            "testPlan": "If sequential subagent, command, turbo, or second-pass dispatch runs in the primary tree while `useWorktrees` is true, then the mode-matrix worktree requirement fails verification.",
+            "contextPrompt": "You are authoring tests for Task 2 of \"00226-us-368-feat-sdw-run-honor-useworktrees\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC6: When a task worktree is created, the system shall record its task id, path, branch, base commit, status, and timestamps in run state and include `worktree`, `worktreeBranch`, and `workingDir` in the task envelope.\n- AC7: The system shall keep task edits inside the assigned worktree fence while prompt, evidence, and run-state files remain under the primary project state directory.\n- AC8: When parallel tasks are dispatched, the system shall branch every task in the wave from the same recorded base commit and keep the primary working tree free of task edits until integration.\n- AC9: When `task finish` runs, the system shall acquire a per-run integration lock, validate evidence and security in the worktree, commit there, cherry-pick serially onto the current primary HEAD, and tag the integrated commit.\n- AC10: If integration encounters a cherry-pick conflict, then the system shall exit non-zero, preserve the worktree and branch for inspection, record the conflict, and create no checkpoint.\n\nArchitectural Approach:\nGoal: Make `useWorktrees: true` (or explicit `--worktrees`) create and execute every dispatched task in its own isolated git worktree across every applicable `sdw-run` execution mode, while the primary checkout remains reserved for orchestration, serialized integration, and state so multiple agents can work in parallel without interfering or losing work.\n\nTest Plan:\nIf sequential subagent, command, turbo, or second-pass dispatch runs in the primary tree while `useWorktrees` is true, then the mode-matrix worktree requirement fails verification."
+          },
+          {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00226-us-368-feat-sdw-run-honor-useworktrees — Workflows & Integration",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9",
+              "AC10"
+            ],
+            "level": 3,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              ".sdw/directory-structure.md",
+              "docs/index.html",
+              "scripts/build-site.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: Make `useWorktrees: true` (or explicit `--worktrees`) create and execute every dispatched task in its own isolated git worktree across every applicable `sdw-run` execution mode, while the primary checkout remains reserved for orchestration, serialized integration, and state so multiple agents can work in parallel without interfering or losing work.",
+            "testPlan": "If sequential subagent, command, turbo, or second-pass dispatch runs in the primary tree while `useWorktrees` is true, then the mode-matrix worktree requirement fails verification.",
+            "contextPrompt": "You are implementing Task 2 for \"00226-us-368-feat-sdw-run-honor-useworktrees\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC6: When a task worktree is created, the system shall record its task id, path, branch, base commit, status, and timestamps in run state and include `worktree`, `worktreeBranch`, and `workingDir` in the task envelope.\n- AC7: The system shall keep task edits inside the assigned worktree fence while prompt, evidence, and run-state files remain under the primary project state directory.\n- AC8: When parallel tasks are dispatched, the system shall branch every task in the wave from the same recorded base commit and keep the primary working tree free of task edits until integration.\n- AC9: When `task finish` runs, the system shall acquire a per-run integration lock, validate evidence and security in the worktree, commit there, cherry-pick serially onto the current primary HEAD, and tag the integrated commit.\n- AC10: If integration encounters a cherry-pick conflict, then the system shall exit non-zero, preserve the worktree and branch for inspection, record the conflict, and create no checkpoint.\n\nArchitectural Approach:\nGoal: Make `useWorktrees: true` (or explicit `--worktrees`) create and execute every dispatched task in its own isolated git worktree across every applicable `sdw-run` execution mode, while the primary checkout remains reserved for orchestration, serialized integration, and state so multiple agents can work in parallel without interfering or losing work.\n\nTest Plan:\nIf sequential subagent, command, turbo, or second-pass dispatch runs in the primary tree while `useWorktrees` is true, then the mode-matrix worktree requirement fails verification."
+          },
+          {
+            "id": "task-3-test",
+            "role": "test_author",
+            "title": "00226-us-368-feat-sdw-run-honor-useworktrees — Test Authoring (Task 3)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC11",
+              "AC12",
+              "AC13",
+              "AC14",
+              "AC15"
+            ],
+            "level": 4,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_00161_parallel_dag_worktrees.test.cjs",
+              "tests/sdw_00161_parallel_dag_worktree_cleanup.test.cjs",
+              "tests/sdw_00161_parallel_dag_dispatch.test.cjs",
+              "tests/sdw_00161_parallel_dag_finish.test.cjs",
+              "tests/sdw_00161_parallel_dag_turbo.test.cjs",
+              "tests/sdw_branch_worktree.test.cjs",
+              "tests/sdw_run_dispatch.test.cjs",
+              "tests/sdw_run_implementation.test.cjs",
+              "tests/sdw_run_task_finish_error_surface.test.cjs",
+              "tests/sdw_run_refine.test.cjs",
+              "tests/sdw_sandbox.test.cjs",
+              "tests/sdw_run.test.cjs",
+              "tests/sdw_worktrees_all_modes.test.cjs",
+              "tests/sdw_site.test.cjs",
+              "tests/sdw_site_interactions.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: Make `useWorktrees: true` (or explicit `--worktrees`) create and execute every dispatched task in its own isolated git worktree across every applicable `sdw-run` execution mode, while the primary checkout remains reserved for orchestration, serialized integration, and state so multiple agents can work in parallel without interfering or losing work.",
+            "testPlan": "If sequential subagent, command, turbo, or second-pass dispatch runs in the primary tree while `useWorktrees` is true, then the mode-matrix worktree requirement fails verification.",
+            "contextPrompt": "You are authoring tests for Task 3 of \"00226-us-368-feat-sdw-run-honor-useworktrees\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC11: When changes are clean and successfully integrated, the system shall remove the worktree and delete its branch only after verifying integration and cleanliness, and shall preserve and record any worktree it cannot remove cleanly.\n- AC12: When a task produces no change, the system shall remove only a clean worktree still at its base commit and shall never delete a worktree containing changes or commits.\n- AC13: When a run resumes with recorded active worktrees, the system shall reuse them; missing, corrupt, or mismatched worktrees shall fail closed with recovery guidance instead of being recreated or deleted.\n- AC14: The system shall surface the worktree policy, skip reasons, active worktrees, conflicts, and orphaned worktrees in `status`, `dag preview`, dry-run, Step 3 output, and task envelopes, and shall not report an executing task effective when no worktree exists.\n- AC15: The system shall never discard unowned working-tree changes, never force-remove a dirty worktree, never reset or clean the primary checkout, and never delete an unmerged task branch during worktree lifecycle operations.\n\nArchitectural Approach:\nGoal: Make `useWorktrees: true` (or explicit `--worktrees`) create and execute every dispatched task in its own isolated git worktree across every applicable `sdw-run` execution mode, while the primary checkout remains reserved for orchestration, serialized integration, and state so multiple agents can work in parallel without interfering or losing work.\n\nTest Plan:\nIf sequential subagent, command, turbo, or second-pass dispatch runs in the primary tree while `useWorktrees` is true, then the mode-matrix worktree requirement fails verification."
+          },
+          {
+            "id": "task-3-impl",
+            "role": "implementation",
+            "title": "00226-us-368-feat-sdw-run-honor-useworktrees — Task 3",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC11",
+              "AC12",
+              "AC13",
+              "AC14",
+              "AC15"
+            ],
+            "level": 5,
+            "parallelizable": false,
+            "dependencies": [
+              "task-3-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-run/scripts/state_manager.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: Make `useWorktrees: true` (or explicit `--worktrees`) create and execute every dispatched task in its own isolated git worktree across every applicable `sdw-run` execution mode, while the primary checkout remains reserved for orchestration, serialized integration, and state so multiple agents can work in parallel without interfering or losing work.",
+            "testPlan": "If sequential subagent, command, turbo, or second-pass dispatch runs in the primary tree while `useWorktrees` is true, then the mode-matrix worktree requirement fails verification.",
+            "contextPrompt": "You are implementing Task 3 for \"00226-us-368-feat-sdw-run-honor-useworktrees\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC11: When changes are clean and successfully integrated, the system shall remove the worktree and delete its branch only after verifying integration and cleanliness, and shall preserve and record any worktree it cannot remove cleanly.\n- AC12: When a task produces no change, the system shall remove only a clean worktree still at its base commit and shall never delete a worktree containing changes or commits.\n- AC13: When a run resumes with recorded active worktrees, the system shall reuse them; missing, corrupt, or mismatched worktrees shall fail closed with recovery guidance instead of being recreated or deleted.\n- AC14: The system shall surface the worktree policy, skip reasons, active worktrees, conflicts, and orphaned worktrees in `status`, `dag preview`, dry-run, Step 3 output, and task envelopes, and shall not report an executing task effective when no worktree exists.\n- AC15: The system shall never discard unowned working-tree changes, never force-remove a dirty worktree, never reset or clean the primary checkout, and never delete an unmerged task branch during worktree lifecycle operations.\n\nArchitectural Approach:\nGoal: Make `useWorktrees: true` (or explicit `--worktrees`) create and execute every dispatched task in its own isolated git worktree across every applicable `sdw-run` execution mode, while the primary checkout remains reserved for orchestration, serialized integration, and state so multiple agents can work in parallel without interfering or losing work.\n\nTest Plan:\nIf sequential subagent, command, turbo, or second-pass dispatch runs in the primary tree while `useWorktrees` is true, then the mode-matrix worktree requirement fails verification."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00226-us-368-feat-sdw-run-honor-useworktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/00226-us-368-feat-sdw-run-honor-useworktrees-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00226-us-368-feat-sdw-run-honor-useworktrees — Test Authoring (Core Logic & Foundation)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_00161_parallel_dag_worktrees.test.cjs",
+            "tests/sdw_00161_parallel_dag_worktree_cleanup.test.cjs",
+            "tests/sdw_00161_parallel_dag_dispatch.test.cjs",
+            "tests/sdw_00161_parallel_dag_finish.test.cjs",
+            "tests/sdw_00161_parallel_dag_turbo.test.cjs",
+            "tests/sdw_branch_worktree.test.cjs",
+            "tests/sdw_run_dispatch.test.cjs",
+            "tests/sdw_run_implementation.test.cjs",
+            "tests/sdw_run_task_finish_error_surface.test.cjs",
+            "tests/sdw_run_refine.test.cjs",
+            "tests/sdw_sandbox.test.cjs",
+            "tests/sdw_run.test.cjs",
+            "tests/sdw_worktrees_all_modes.test.cjs",
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: Make `useWorktrees: true` (or explicit `--worktrees`) create and execute every dispatched task in its own isolated git worktree across every applicable `sdw-run` execution mode, while the primary checkout remains reserved for orchestration, serialized integration, and state so multiple agents can work in parallel without interfering or losing work.",
+          "testPlan": "If sequential subagent, command, turbo, or second-pass dispatch runs in the primary tree while `useWorktrees` is true, then the mode-matrix worktree requirement fails verification.",
+          "contextPrompt": "You are authoring tests for Task 1 of \"00226-us-368-feat-sdw-run-honor-useworktrees\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When `useWorktrees` is `true` or `--worktrees` is passed, the system shall create one exclusive worktree and task branch per dispatched task in sequential subagent, parallel subagent, command, turbo, and second-pass modes.\n- AC2: While `useWorktrees` is `false` or absent, or `--no-worktrees` is passed, the system shall use the primary working tree and record the disabled source or reason.\n- AC3: When a run uses `--dry-run` or `--sandbox`, the system shall create no worktrees and shall record `dry-run` or `sandbox` as the skip reason.\n- AC4: If worktrees are effective and git is unavailable, the workspace is not a git repository, the root is unwritable, or a worktree path or branch already exists, then the system shall fail closed before dispatch without deleting or overwriting anything.\n- AC5: The system shall not skip worktrees for single-unit, low-complexity, sequential-subagent, or turbo runs when worktrees are effective, except for `--no-worktrees`, sandbox, or dry-run.\n\nArchitectural Approach:\nGoal: Make `useWorktrees: true` (or explicit `--worktrees`) create and execute every dispatched task in its own isolated git worktree across every applicable `sdw-run` execution mode, while the primary checkout remains reserved for orchestration, serialized integration, and state so multiple agents can work in parallel without interfering or losing work.\n\nTest Plan:\nIf sequential subagent, command, turbo, or second-pass dispatch runs in the primary tree while `useWorktrees` is true, then the mode-matrix worktree requirement fails verification."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00226-us-368-feat-sdw-run-honor-useworktrees — Core Logic & Foundation",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-run/scripts/implementation_runner.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "skills/sdw-run/SKILL.md",
+            "skills/sdw-config/references/config_spec.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: Make `useWorktrees: true` (or explicit `--worktrees`) create and execute every dispatched task in its own isolated git worktree across every applicable `sdw-run` execution mode, while the primary checkout remains reserved for orchestration, serialized integration, and state so multiple agents can work in parallel without interfering or losing work.",
+          "testPlan": "If sequential subagent, command, turbo, or second-pass dispatch runs in the primary tree while `useWorktrees` is true, then the mode-matrix worktree requirement fails verification.",
+          "contextPrompt": "You are implementing Task 1 for \"00226-us-368-feat-sdw-run-honor-useworktrees\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When `useWorktrees` is `true` or `--worktrees` is passed, the system shall create one exclusive worktree and task branch per dispatched task in sequential subagent, parallel subagent, command, turbo, and second-pass modes.\n- AC2: While `useWorktrees` is `false` or absent, or `--no-worktrees` is passed, the system shall use the primary working tree and record the disabled source or reason.\n- AC3: When a run uses `--dry-run` or `--sandbox`, the system shall create no worktrees and shall record `dry-run` or `sandbox` as the skip reason.\n- AC4: If worktrees are effective and git is unavailable, the workspace is not a git repository, the root is unwritable, or a worktree path or branch already exists, then the system shall fail closed before dispatch without deleting or overwriting anything.\n- AC5: The system shall not skip worktrees for single-unit, low-complexity, sequential-subagent, or turbo runs when worktrees are effective, except for `--no-worktrees`, sandbox, or dry-run.\n\nArchitectural Approach:\nGoal: Make `useWorktrees: true` (or explicit `--worktrees`) create and execute every dispatched task in its own isolated git worktree across every applicable `sdw-run` execution mode, while the primary checkout remains reserved for orchestration, serialized integration, and state so multiple agents can work in parallel without interfering or losing work.\n\nTest Plan:\nIf sequential subagent, command, turbo, or second-pass dispatch runs in the primary tree while `useWorktrees` is true, then the mode-matrix worktree requirement fails verification."
+        },
+        {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00226-us-368-feat-sdw-run-honor-useworktrees — Test Authoring (Workflows & Integration)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9",
+            "AC10"
+          ],
+          "level": 2,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_00161_parallel_dag_worktrees.test.cjs",
+            "tests/sdw_00161_parallel_dag_worktree_cleanup.test.cjs",
+            "tests/sdw_00161_parallel_dag_dispatch.test.cjs",
+            "tests/sdw_00161_parallel_dag_finish.test.cjs",
+            "tests/sdw_00161_parallel_dag_turbo.test.cjs",
+            "tests/sdw_branch_worktree.test.cjs",
+            "tests/sdw_run_dispatch.test.cjs",
+            "tests/sdw_run_implementation.test.cjs",
+            "tests/sdw_run_task_finish_error_surface.test.cjs",
+            "tests/sdw_run_refine.test.cjs",
+            "tests/sdw_sandbox.test.cjs",
+            "tests/sdw_run.test.cjs",
+            "tests/sdw_worktrees_all_modes.test.cjs",
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: Make `useWorktrees: true` (or explicit `--worktrees`) create and execute every dispatched task in its own isolated git worktree across every applicable `sdw-run` execution mode, while the primary checkout remains reserved for orchestration, serialized integration, and state so multiple agents can work in parallel without interfering or losing work.",
+          "testPlan": "If sequential subagent, command, turbo, or second-pass dispatch runs in the primary tree while `useWorktrees` is true, then the mode-matrix worktree requirement fails verification.",
+          "contextPrompt": "You are authoring tests for Task 2 of \"00226-us-368-feat-sdw-run-honor-useworktrees\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC6: When a task worktree is created, the system shall record its task id, path, branch, base commit, status, and timestamps in run state and include `worktree`, `worktreeBranch`, and `workingDir` in the task envelope.\n- AC7: The system shall keep task edits inside the assigned worktree fence while prompt, evidence, and run-state files remain under the primary project state directory.\n- AC8: When parallel tasks are dispatched, the system shall branch every task in the wave from the same recorded base commit and keep the primary working tree free of task edits until integration.\n- AC9: When `task finish` runs, the system shall acquire a per-run integration lock, validate evidence and security in the worktree, commit there, cherry-pick serially onto the current primary HEAD, and tag the integrated commit.\n- AC10: If integration encounters a cherry-pick conflict, then the system shall exit non-zero, preserve the worktree and branch for inspection, record the conflict, and create no checkpoint.\n\nArchitectural Approach:\nGoal: Make `useWorktrees: true` (or explicit `--worktrees`) create and execute every dispatched task in its own isolated git worktree across every applicable `sdw-run` execution mode, while the primary checkout remains reserved for orchestration, serialized integration, and state so multiple agents can work in parallel without interfering or losing work.\n\nTest Plan:\nIf sequential subagent, command, turbo, or second-pass dispatch runs in the primary tree while `useWorktrees` is true, then the mode-matrix worktree requirement fails verification."
+        },
+        {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00226-us-368-feat-sdw-run-honor-useworktrees — Workflows & Integration",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9",
+            "AC10"
+          ],
+          "level": 3,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            ".sdw/directory-structure.md",
+            "docs/index.html",
+            "scripts/build-site.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: Make `useWorktrees: true` (or explicit `--worktrees`) create and execute every dispatched task in its own isolated git worktree across every applicable `sdw-run` execution mode, while the primary checkout remains reserved for orchestration, serialized integration, and state so multiple agents can work in parallel without interfering or losing work.",
+          "testPlan": "If sequential subagent, command, turbo, or second-pass dispatch runs in the primary tree while `useWorktrees` is true, then the mode-matrix worktree requirement fails verification.",
+          "contextPrompt": "You are implementing Task 2 for \"00226-us-368-feat-sdw-run-honor-useworktrees\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC6: When a task worktree is created, the system shall record its task id, path, branch, base commit, status, and timestamps in run state and include `worktree`, `worktreeBranch`, and `workingDir` in the task envelope.\n- AC7: The system shall keep task edits inside the assigned worktree fence while prompt, evidence, and run-state files remain under the primary project state directory.\n- AC8: When parallel tasks are dispatched, the system shall branch every task in the wave from the same recorded base commit and keep the primary working tree free of task edits until integration.\n- AC9: When `task finish` runs, the system shall acquire a per-run integration lock, validate evidence and security in the worktree, commit there, cherry-pick serially onto the current primary HEAD, and tag the integrated commit.\n- AC10: If integration encounters a cherry-pick conflict, then the system shall exit non-zero, preserve the worktree and branch for inspection, record the conflict, and create no checkpoint.\n\nArchitectural Approach:\nGoal: Make `useWorktrees: true` (or explicit `--worktrees`) create and execute every dispatched task in its own isolated git worktree across every applicable `sdw-run` execution mode, while the primary checkout remains reserved for orchestration, serialized integration, and state so multiple agents can work in parallel without interfering or losing work.\n\nTest Plan:\nIf sequential subagent, command, turbo, or second-pass dispatch runs in the primary tree while `useWorktrees` is true, then the mode-matrix worktree requirement fails verification."
+        },
+        {
+          "id": "task-3-test",
+          "role": "test_author",
+          "title": "00226-us-368-feat-sdw-run-honor-useworktrees — Test Authoring (Task 3)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC11",
+            "AC12",
+            "AC13",
+            "AC14",
+            "AC15"
+          ],
+          "level": 4,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_00161_parallel_dag_worktrees.test.cjs",
+            "tests/sdw_00161_parallel_dag_worktree_cleanup.test.cjs",
+            "tests/sdw_00161_parallel_dag_dispatch.test.cjs",
+            "tests/sdw_00161_parallel_dag_finish.test.cjs",
+            "tests/sdw_00161_parallel_dag_turbo.test.cjs",
+            "tests/sdw_branch_worktree.test.cjs",
+            "tests/sdw_run_dispatch.test.cjs",
+            "tests/sdw_run_implementation.test.cjs",
+            "tests/sdw_run_task_finish_error_surface.test.cjs",
+            "tests/sdw_run_refine.test.cjs",
+            "tests/sdw_sandbox.test.cjs",
+            "tests/sdw_run.test.cjs",
+            "tests/sdw_worktrees_all_modes.test.cjs",
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: Make `useWorktrees: true` (or explicit `--worktrees`) create and execute every dispatched task in its own isolated git worktree across every applicable `sdw-run` execution mode, while the primary checkout remains reserved for orchestration, serialized integration, and state so multiple agents can work in parallel without interfering or losing work.",
+          "testPlan": "If sequential subagent, command, turbo, or second-pass dispatch runs in the primary tree while `useWorktrees` is true, then the mode-matrix worktree requirement fails verification.",
+          "contextPrompt": "You are authoring tests for Task 3 of \"00226-us-368-feat-sdw-run-honor-useworktrees\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC11: When changes are clean and successfully integrated, the system shall remove the worktree and delete its branch only after verifying integration and cleanliness, and shall preserve and record any worktree it cannot remove cleanly.\n- AC12: When a task produces no change, the system shall remove only a clean worktree still at its base commit and shall never delete a worktree containing changes or commits.\n- AC13: When a run resumes with recorded active worktrees, the system shall reuse them; missing, corrupt, or mismatched worktrees shall fail closed with recovery guidance instead of being recreated or deleted.\n- AC14: The system shall surface the worktree policy, skip reasons, active worktrees, conflicts, and orphaned worktrees in `status`, `dag preview`, dry-run, Step 3 output, and task envelopes, and shall not report an executing task effective when no worktree exists.\n- AC15: The system shall never discard unowned working-tree changes, never force-remove a dirty worktree, never reset or clean the primary checkout, and never delete an unmerged task branch during worktree lifecycle operations.\n\nArchitectural Approach:\nGoal: Make `useWorktrees: true` (or explicit `--worktrees`) create and execute every dispatched task in its own isolated git worktree across every applicable `sdw-run` execution mode, while the primary checkout remains reserved for orchestration, serialized integration, and state so multiple agents can work in parallel without interfering or losing work.\n\nTest Plan:\nIf sequential subagent, command, turbo, or second-pass dispatch runs in the primary tree while `useWorktrees` is true, then the mode-matrix worktree requirement fails verification."
+        },
+        {
+          "id": "task-3-impl",
+          "role": "implementation",
+          "title": "00226-us-368-feat-sdw-run-honor-useworktrees — Task 3",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC11",
+            "AC12",
+            "AC13",
+            "AC14",
+            "AC15"
+          ],
+          "level": 5,
+          "parallelizable": false,
+          "dependencies": [
+            "task-3-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-run/scripts/state_manager.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: Make `useWorktrees: true` (or explicit `--worktrees`) create and execute every dispatched task in its own isolated git worktree across every applicable `sdw-run` execution mode, while the primary checkout remains reserved for orchestration, serialized integration, and state so multiple agents can work in parallel without interfering or losing work.",
+          "testPlan": "If sequential subagent, command, turbo, or second-pass dispatch runs in the primary tree while `useWorktrees` is true, then the mode-matrix worktree requirement fails verification.",
+          "contextPrompt": "You are implementing Task 3 for \"00226-us-368-feat-sdw-run-honor-useworktrees\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC11: When changes are clean and successfully integrated, the system shall remove the worktree and delete its branch only after verifying integration and cleanliness, and shall preserve and record any worktree it cannot remove cleanly.\n- AC12: When a task produces no change, the system shall remove only a clean worktree still at its base commit and shall never delete a worktree containing changes or commits.\n- AC13: When a run resumes with recorded active worktrees, the system shall reuse them; missing, corrupt, or mismatched worktrees shall fail closed with recovery guidance instead of being recreated or deleted.\n- AC14: The system shall surface the worktree policy, skip reasons, active worktrees, conflicts, and orphaned worktrees in `status`, `dag preview`, dry-run, Step 3 output, and task envelopes, and shall not report an executing task effective when no worktree exists.\n- AC15: The system shall never discard unowned working-tree changes, never force-remove a dirty worktree, never reset or clean the primary checkout, and never delete an unmerged task branch during worktree lifecycle operations.\n\nArchitectural Approach:\nGoal: Make `useWorktrees: true` (or explicit `--worktrees`) create and execute every dispatched task in its own isolated git worktree across every applicable `sdw-run` execution mode, while the primary checkout remains reserved for orchestration, serialized integration, and state so multiple agents can work in parallel without interfering or losing work.\n\nTest Plan:\nIf sequential subagent, command, turbo, or second-pass dispatch runs in the primary tree while `useWorktrees` is true, then the mode-matrix worktree requirement fails verification."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-24T19:00:42.326Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00226-us-368-feat-sdw-run-honor-useworktrees — Test Authoring (Core Logic & Foundation)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00226-us-368-feat-sdw-run-honor-useworktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00226-us-368-feat-sdw-run-honor-useworktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-24T16:14:54.750Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "2fa73bf60ee5644d7669bb1de68826ac4ab8fd15",
+            "checkpointTag": "sdw-checkpoint-run-1798128848787-00226-us-368-feat-sdw-run-hono-task-1-test",
+            "filesChanged": [
+              "tests/sdw_worktrees_all_modes.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "summary": "Created tests/sdw_worktrees_all_modes.test.cjs with 14 focused failing-first tests covering worktree policy and mode coverage (sequential subagent, parallel subagent, command, turbo, second-pass), disabled/absent/--no-worktrees primary-tree fallback with recorded reasons, dry-run/sandbox skip reasons with no worktrees, and AC4 fail-closed handling for non-git, missing git, existing path/branch collisions, and blocked/unwritable worktree roots. Existing test files were left untouched; the new suite is red for the intended baseline gaps.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-24T16:25:05.180Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00226-us-368-feat-sdw-run-honor-useworktrees — Core Logic & Foundation",
+            "status": "completed",
+            "promptPath": ".sdw/state/00226-us-368-feat-sdw-run-honor-useworktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00226-us-368-feat-sdw-run-honor-useworktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-24T16:25:05.731Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "2692fc267453bb544767e162db94121ee99faa5d",
+            "checkpointTag": "sdw-checkpoint-run-1798128848787-00226-us-368-feat-sdw-run-hono-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-run/scripts/implementation_runner.cjs",
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              "skills/sdw-run/SKILL.md",
+              "skills/sdw-config/references/config_spec.md"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "summary": "Added one deterministic worktree policy resolver (state.worktreePolicy) and recorded disabled/skip reasons (config-disabled, config-absent, no-worktrees, dry-run, sandbox), removed single-unit/low-complexity/sequential-subagent/turbo skip paths, routed sequential subagent, parallel subagent, command, turbo, and second-pass dispatch through exclusive per-task worktree leases with fail-closed git/repo/writability/path/branch preflight, upserted state.worktrees lease records, and updated sdw-run protocol/SKILL/config_spec docs. Invariants considered and sibling writers checked: worktree policy producers/consumers in sdw_run.cjs (dry-run plan, cmdRun persistence, dispatchNextTask, cmdTaskFinish), legacy worktreeDecision/worktreeSkipReason read compatibility, state.worktrees writers across command mode/dispatchNextTask/cmdTaskFinish/cleanupNoChangeTaskWorktree now unified through recordWorktreeLease, createTaskWorktree callers in sdw_run.cjs and existing worktree/DAG/finish tests with backward-compatible optional baseCommit argument, sandbox isolation (policy records sandbox, zero nested worktrees), and existing .sdw/worktrees/ exclusions in .gitignore/isScopedExcluded/computeTreeHash; differential diff count not applicable because no general inference/mapping/parsing/classification logic changed.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-24T16:42:27.332Z"
+          },
+          "task-2-test": {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00226-us-368-feat-sdw-run-honor-useworktrees — Test Authoring (Workflows & Integration)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00226-us-368-feat-sdw-run-honor-useworktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-task-2-test.prompt.md",
+            "evidencePath": ".sdw/state/00226-us-368-feat-sdw-run-honor-useworktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-task-2-test.evidence.json",
+            "workingDir": ".sdw/worktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-2-test",
+            "coveredAcs": [
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9",
+              "AC10"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "sequence": 3,
+            "dispatchedAt": "2026-12-24T16:42:37.752Z",
+            "worktree": ".sdw/worktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-2-test",
+            "worktreeBranch": "task/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-2-test",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "1a5d50a73fb658838fe72ec9a714e9fbbf497977",
+            "checkpointTag": "sdw-checkpoint-run-1798128848787-00226-us-368-feat-sdw-run-hono-task-2-test",
+            "filesChanged": [
+              "tests/sdw_worktrees_all_modes.test.cjs"
+            ],
+            "acIds": [
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9",
+              "AC10"
+            ],
+            "summary": "Appended 8 failing-first workflow/integration tests to tests/sdw_worktrees_all_modes.test.cjs covering AC6-AC10: worktree lease and envelope metadata, primary-state prompt/evidence/run-state isolation with exclusive worktree fence in subagent and command modes, shared parallel-wave base commit and primary-tree isolation until serialized cherry-pick integration, task-finish validation in the worktree, per-run integration locking with fail-closed contention and release/retry, integrated-commit tagging, and cherry-pick conflict preservation with conflict state recording and no checkpoint. Existing test files were left untouched.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-24T16:59:19.827Z"
+          },
+          "task-2-impl": {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00226-us-368-feat-sdw-run-honor-useworktrees — Workflows & Integration",
+            "status": "completed",
+            "promptPath": ".sdw/state/00226-us-368-feat-sdw-run-honor-useworktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-task-2-impl.prompt.md",
+            "evidencePath": ".sdw/state/00226-us-368-feat-sdw-run-honor-useworktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-task-2-impl.evidence.json",
+            "workingDir": ".sdw/worktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-2-impl",
+            "coveredAcs": [
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9",
+              "AC10"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "sequence": 4,
+            "dispatchedAt": "2026-12-24T16:59:22.465Z",
+            "worktree": ".sdw/worktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-2-impl",
+            "worktreeBranch": "task/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-2-impl",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "targetFiles": [
+              ".sdw/directory-structure.md",
+              "docs/index.html",
+              "scripts/build-site.cjs",
+              "skills/sdw-run/scripts/implementation_runner.cjs",
+              "skills/sdw-run/scripts/sdw_run.cjs"
+            ],
+            "commitSha": "a4f818b471a8d6b0211ae5fc3751cf8e35e11b9b",
+            "checkpointTag": "sdw-checkpoint-run-1798128848787-00226-us-368-feat-sdw-run-hono-task-2-impl",
+            "filesChanged": [
+              ".sdw/directory-structure.md",
+              "docs/index.html",
+              "skills/sdw-run/scripts/implementation_runner.cjs",
+              "skills/sdw-run/scripts/sdw_run.cjs"
+            ],
+            "acIds": [
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9",
+              "AC10"
+            ],
+            "summary": "Implemented AC6-AC10 by adding an explicit exclusive worktree write-fence line to rendered task prompts, acquiring a fail-closed per-run integration lock in task finish released in finally, validating task-finish evidence and turbo pointers against the task worktree (and command-mode evidence against its worktree), aborting only the primary cherry-pick on conflict while recording conflict status/details on the worktree lease and preserving worktree/task state, and updating .sdw/directory-structure.md, docs/index.html worktree copy, and the regenerated skills-data island. Invariants considered and sibling writers checked: state.worktrees lease writers/readers through recordWorktreeLease (command mode, dispatchNextTask, cmdTaskFinish, cleanupNoChangeTaskWorktree), resolveWorktreePolicy consumers in Step 4/task finish/dry-run/status, evidenceValidator projectRoot contract, security gate scanRoot, integrateTaskWorktree callers including command mode and error-surface tests, checkpoint/tag ordering against current primary HEAD, prompt renderer dispatch modes, stateManager.saveRunState writers under lock contention, and build-site island freshness; legacy states without worktree leases remain readable and unowned primary files survive untouched; differential diff count not applicable because no general inference, mapping, parsing, or classification logic changed.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-24T17:16:18.530Z"
+          },
+          "task-3-test": {
+            "id": "task-3-test",
+            "role": "test_author",
+            "title": "00226-us-368-feat-sdw-run-honor-useworktrees — Test Authoring (Task 3)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00226-us-368-feat-sdw-run-honor-useworktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-task-3-test.prompt.md",
+            "evidencePath": ".sdw/state/00226-us-368-feat-sdw-run-honor-useworktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-task-3-test.evidence.json",
+            "workingDir": ".sdw/worktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-3-test",
+            "coveredAcs": [
+              "AC11",
+              "AC12",
+              "AC13",
+              "AC14",
+              "AC15"
+            ],
+            "dependencies": [
+              "task-2-impl"
+            ],
+            "sequence": 5,
+            "dispatchedAt": "2026-12-24T17:16:26.111Z",
+            "worktree": ".sdw/worktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-3-test",
+            "worktreeBranch": "task/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-3-test",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "79dfcb967c63e2de3317cde05591423f3ece34ec",
+            "checkpointTag": "sdw-checkpoint-run-1798128848787-00226-us-368-feat-sdw-run-hono-task-3-test",
+            "filesChanged": [
+              "tests/sdw_worktrees_all_modes.test.cjs"
+            ],
+            "acIds": [
+              "AC11",
+              "AC12",
+              "AC13",
+              "AC14",
+              "AC15"
+            ],
+            "summary": "Appended 19 focused failing-first tests to tests/sdw_worktrees_all_modes.test.cjs covering AC11-AC15: cleanup refusal preserves/records orphaned worktrees and surfaces them in status, no-change cleanup refuses dirty or committed worktrees and never deletes unmerged branches, resume reuses active leases and fails closed for missing/corrupt/mismatched worktrees, status/dag preview/dry-run/Step 3/envelopes surface worktree policy and skip reasons (including legacy/missing-worktree safety), and unowned primary changes/branches survive integration and conflict. Fourteen tests are red for intended baseline gaps and five are passing controls; existing test files were left untouched.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-24T17:35:21.397Z"
+          },
+          "task-3-impl": {
+            "id": "task-3-impl",
+            "role": "implementation",
+            "title": "00226-us-368-feat-sdw-run-honor-useworktrees — Task 3",
+            "status": "completed",
+            "promptPath": ".sdw/state/00226-us-368-feat-sdw-run-honor-useworktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-task-3-impl.prompt.md",
+            "evidencePath": ".sdw/state/00226-us-368-feat-sdw-run-honor-useworktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-task-3-impl.evidence.json",
+            "workingDir": ".sdw/worktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-3-impl",
+            "coveredAcs": [
+              "AC11",
+              "AC12",
+              "AC13",
+              "AC14",
+              "AC15"
+            ],
+            "dependencies": [
+              "task-3-test"
+            ],
+            "sequence": 6,
+            "dispatchedAt": "2026-12-24T17:35:23.670Z",
+            "worktree": ".sdw/worktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-3-impl",
+            "worktreeBranch": "task/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-3-impl",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "targetFiles": [
+              "skills/sdw-run/scripts/state_manager.cjs",
+              "skills/sdw-run/scripts/implementation_runner.cjs",
+              "skills/sdw-run/scripts/sdw_run.cjs"
+            ],
+            "commitSha": "45b8459f0f584b18bdc427b2415e3fa940e75240",
+            "checkpointTag": "sdw-checkpoint-run-1798128848787-00226-us-368-feat-sdw-run-hono-task-3-impl",
+            "filesChanged": [
+              "skills/sdw-run/scripts/state_manager.cjs",
+              "skills/sdw-run/scripts/implementation_runner.cjs",
+              "skills/sdw-run/scripts/sdw_run.cjs"
+            ],
+            "acIds": [
+              "AC11",
+              "AC12",
+              "AC13",
+              "AC14",
+              "AC15"
+            ],
+            "summary": "Implemented AC11-AC15 lifecycle safety, resume validation, and visibility by adding conservative worktree integration/no-change cleanup (cleanliness and recorded-base verification, branch deletion only after verified integration/removal, orphan lease recording), fail-closed recorded active lease validation reused by resume/dispatch/status, and worktree policy/lease/conflict/orphan details across status, dag preview, Step 3 output/artifacts, and task envelopes with worktreePolicy initialized in run state. Invariants considered and sibling writers checked: state.worktrees lease writers/readers through recordWorktreeLease (command mode, dispatchNextTask, cmdTaskFinish, cleanupNoChangeTaskWorktree), integrateTaskWorktree callers (command mode and cmdTaskFinish), legacy states without worktreePolicy/worktreeDecision compatibility, status reconcile/mtime invariants, and unowned primary work/branches preserved byte-identically; differential diff count not applicable because no general inference, mapping, parsing, or classification logic changed.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-24T17:55:54.991Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 709411,
+            "scope": "affected",
+            "fallbackReason": "shared-delta",
+            "selected": [],
+            "total": 201,
+            "selectorMs": 973,
+            "treeFingerprint": "5e3e34de328801565ccb9392117bd8e8d428f3c623778f7d2dd35fcca43c419b",
+            "treeHash": "d1c2bac51b095846d9a4d82d4bae81be9a7527aa116688fc9cfc287787f1f61c",
+            "head": "45b8459f0f584b18bdc427b2415e3fa940e75240",
+            "recordedAt": "2026-12-24T19:00:42.295Z",
+            "gateRecordFile": ".sdw/state/00226-us-368-feat-sdw-run-honor-useworktrees.gate-record.json"
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00226-us-368-feat-sdw-run-honor-useworktrees — Test Authoring (Core Logic & Foundation)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00226-us-368-feat-sdw-run-honor-useworktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00226-us-368-feat-sdw-run-honor-useworktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-24T16:14:54.750Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "2fa73bf60ee5644d7669bb1de68826ac4ab8fd15",
+          "checkpointTag": "sdw-checkpoint-run-1798128848787-00226-us-368-feat-sdw-run-hono-task-1-test",
+          "filesChanged": [
+            "tests/sdw_worktrees_all_modes.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "summary": "Created tests/sdw_worktrees_all_modes.test.cjs with 14 focused failing-first tests covering worktree policy and mode coverage (sequential subagent, parallel subagent, command, turbo, second-pass), disabled/absent/--no-worktrees primary-tree fallback with recorded reasons, dry-run/sandbox skip reasons with no worktrees, and AC4 fail-closed handling for non-git, missing git, existing path/branch collisions, and blocked/unwritable worktree roots. Existing test files were left untouched; the new suite is red for the intended baseline gaps.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-24T16:25:05.180Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00226-us-368-feat-sdw-run-honor-useworktrees — Core Logic & Foundation",
+          "status": "completed",
+          "promptPath": ".sdw/state/00226-us-368-feat-sdw-run-honor-useworktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00226-us-368-feat-sdw-run-honor-useworktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-24T16:25:05.731Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "2692fc267453bb544767e162db94121ee99faa5d",
+          "checkpointTag": "sdw-checkpoint-run-1798128848787-00226-us-368-feat-sdw-run-hono-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-run/scripts/implementation_runner.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "skills/sdw-run/SKILL.md",
+            "skills/sdw-config/references/config_spec.md"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "summary": "Added one deterministic worktree policy resolver (state.worktreePolicy) and recorded disabled/skip reasons (config-disabled, config-absent, no-worktrees, dry-run, sandbox), removed single-unit/low-complexity/sequential-subagent/turbo skip paths, routed sequential subagent, parallel subagent, command, turbo, and second-pass dispatch through exclusive per-task worktree leases with fail-closed git/repo/writability/path/branch preflight, upserted state.worktrees lease records, and updated sdw-run protocol/SKILL/config_spec docs. Invariants considered and sibling writers checked: worktree policy producers/consumers in sdw_run.cjs (dry-run plan, cmdRun persistence, dispatchNextTask, cmdTaskFinish), legacy worktreeDecision/worktreeSkipReason read compatibility, state.worktrees writers across command mode/dispatchNextTask/cmdTaskFinish/cleanupNoChangeTaskWorktree now unified through recordWorktreeLease, createTaskWorktree callers in sdw_run.cjs and existing worktree/DAG/finish tests with backward-compatible optional baseCommit argument, sandbox isolation (policy records sandbox, zero nested worktrees), and existing .sdw/worktrees/ exclusions in .gitignore/isScopedExcluded/computeTreeHash; differential diff count not applicable because no general inference/mapping/parsing/classification logic changed.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-24T16:42:27.332Z"
+        },
+        "task-2-test": {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00226-us-368-feat-sdw-run-honor-useworktrees — Test Authoring (Workflows & Integration)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00226-us-368-feat-sdw-run-honor-useworktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-task-2-test.prompt.md",
+          "evidencePath": ".sdw/state/00226-us-368-feat-sdw-run-honor-useworktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-task-2-test.evidence.json",
+          "workingDir": ".sdw/worktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-2-test",
+          "coveredAcs": [
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9",
+            "AC10"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "sequence": 3,
+          "dispatchedAt": "2026-12-24T16:42:37.752Z",
+          "worktree": ".sdw/worktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-2-test",
+          "worktreeBranch": "task/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-2-test",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "1a5d50a73fb658838fe72ec9a714e9fbbf497977",
+          "checkpointTag": "sdw-checkpoint-run-1798128848787-00226-us-368-feat-sdw-run-hono-task-2-test",
+          "filesChanged": [
+            "tests/sdw_worktrees_all_modes.test.cjs"
+          ],
+          "acIds": [
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9",
+            "AC10"
+          ],
+          "summary": "Appended 8 failing-first workflow/integration tests to tests/sdw_worktrees_all_modes.test.cjs covering AC6-AC10: worktree lease and envelope metadata, primary-state prompt/evidence/run-state isolation with exclusive worktree fence in subagent and command modes, shared parallel-wave base commit and primary-tree isolation until serialized cherry-pick integration, task-finish validation in the worktree, per-run integration locking with fail-closed contention and release/retry, integrated-commit tagging, and cherry-pick conflict preservation with conflict state recording and no checkpoint. Existing test files were left untouched.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-24T16:59:19.827Z"
+        },
+        "task-2-impl": {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00226-us-368-feat-sdw-run-honor-useworktrees — Workflows & Integration",
+          "status": "completed",
+          "promptPath": ".sdw/state/00226-us-368-feat-sdw-run-honor-useworktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-task-2-impl.prompt.md",
+          "evidencePath": ".sdw/state/00226-us-368-feat-sdw-run-honor-useworktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-task-2-impl.evidence.json",
+          "workingDir": ".sdw/worktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-2-impl",
+          "coveredAcs": [
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9",
+            "AC10"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "sequence": 4,
+          "dispatchedAt": "2026-12-24T16:59:22.465Z",
+          "worktree": ".sdw/worktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-2-impl",
+          "worktreeBranch": "task/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-2-impl",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "targetFiles": [
+            ".sdw/directory-structure.md",
+            "docs/index.html",
+            "scripts/build-site.cjs",
+            "skills/sdw-run/scripts/implementation_runner.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs"
+          ],
+          "commitSha": "a4f818b471a8d6b0211ae5fc3751cf8e35e11b9b",
+          "checkpointTag": "sdw-checkpoint-run-1798128848787-00226-us-368-feat-sdw-run-hono-task-2-impl",
+          "filesChanged": [
+            ".sdw/directory-structure.md",
+            "docs/index.html",
+            "skills/sdw-run/scripts/implementation_runner.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs"
+          ],
+          "acIds": [
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9",
+            "AC10"
+          ],
+          "summary": "Implemented AC6-AC10 by adding an explicit exclusive worktree write-fence line to rendered task prompts, acquiring a fail-closed per-run integration lock in task finish released in finally, validating task-finish evidence and turbo pointers against the task worktree (and command-mode evidence against its worktree), aborting only the primary cherry-pick on conflict while recording conflict status/details on the worktree lease and preserving worktree/task state, and updating .sdw/directory-structure.md, docs/index.html worktree copy, and the regenerated skills-data island. Invariants considered and sibling writers checked: state.worktrees lease writers/readers through recordWorktreeLease (command mode, dispatchNextTask, cmdTaskFinish, cleanupNoChangeTaskWorktree), resolveWorktreePolicy consumers in Step 4/task finish/dry-run/status, evidenceValidator projectRoot contract, security gate scanRoot, integrateTaskWorktree callers including command mode and error-surface tests, checkpoint/tag ordering against current primary HEAD, prompt renderer dispatch modes, stateManager.saveRunState writers under lock contention, and build-site island freshness; legacy states without worktree leases remain readable and unowned primary files survive untouched; differential diff count not applicable because no general inference, mapping, parsing, or classification logic changed.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-24T17:16:18.530Z"
+        },
+        "task-3-test": {
+          "id": "task-3-test",
+          "role": "test_author",
+          "title": "00226-us-368-feat-sdw-run-honor-useworktrees — Test Authoring (Task 3)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00226-us-368-feat-sdw-run-honor-useworktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-task-3-test.prompt.md",
+          "evidencePath": ".sdw/state/00226-us-368-feat-sdw-run-honor-useworktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-task-3-test.evidence.json",
+          "workingDir": ".sdw/worktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-3-test",
+          "coveredAcs": [
+            "AC11",
+            "AC12",
+            "AC13",
+            "AC14",
+            "AC15"
+          ],
+          "dependencies": [
+            "task-2-impl"
+          ],
+          "sequence": 5,
+          "dispatchedAt": "2026-12-24T17:16:26.111Z",
+          "worktree": ".sdw/worktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-3-test",
+          "worktreeBranch": "task/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-3-test",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "79dfcb967c63e2de3317cde05591423f3ece34ec",
+          "checkpointTag": "sdw-checkpoint-run-1798128848787-00226-us-368-feat-sdw-run-hono-task-3-test",
+          "filesChanged": [
+            "tests/sdw_worktrees_all_modes.test.cjs"
+          ],
+          "acIds": [
+            "AC11",
+            "AC12",
+            "AC13",
+            "AC14",
+            "AC15"
+          ],
+          "summary": "Appended 19 focused failing-first tests to tests/sdw_worktrees_all_modes.test.cjs covering AC11-AC15: cleanup refusal preserves/records orphaned worktrees and surfaces them in status, no-change cleanup refuses dirty or committed worktrees and never deletes unmerged branches, resume reuses active leases and fails closed for missing/corrupt/mismatched worktrees, status/dag preview/dry-run/Step 3/envelopes surface worktree policy and skip reasons (including legacy/missing-worktree safety), and unowned primary changes/branches survive integration and conflict. Fourteen tests are red for intended baseline gaps and five are passing controls; existing test files were left untouched.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-24T17:35:21.397Z"
+        },
+        "task-3-impl": {
+          "id": "task-3-impl",
+          "role": "implementation",
+          "title": "00226-us-368-feat-sdw-run-honor-useworktrees — Task 3",
+          "status": "completed",
+          "promptPath": ".sdw/state/00226-us-368-feat-sdw-run-honor-useworktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-task-3-impl.prompt.md",
+          "evidencePath": ".sdw/state/00226-us-368-feat-sdw-run-honor-useworktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-task-3-impl.evidence.json",
+          "workingDir": ".sdw/worktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-3-impl",
+          "coveredAcs": [
+            "AC11",
+            "AC12",
+            "AC13",
+            "AC14",
+            "AC15"
+          ],
+          "dependencies": [
+            "task-3-test"
+          ],
+          "sequence": 6,
+          "dispatchedAt": "2026-12-24T17:35:23.670Z",
+          "worktree": ".sdw/worktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-3-impl",
+          "worktreeBranch": "task/run-1798128848787-00226-us-368-feat-sdw-run-hono/task-3-impl",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "targetFiles": [
+            "skills/sdw-run/scripts/state_manager.cjs",
+            "skills/sdw-run/scripts/implementation_runner.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs"
+          ],
+          "commitSha": "45b8459f0f584b18bdc427b2415e3fa940e75240",
+          "checkpointTag": "sdw-checkpoint-run-1798128848787-00226-us-368-feat-sdw-run-hono-task-3-impl",
+          "filesChanged": [
+            "skills/sdw-run/scripts/state_manager.cjs",
+            "skills/sdw-run/scripts/implementation_runner.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs"
+          ],
+          "acIds": [
+            "AC11",
+            "AC12",
+            "AC13",
+            "AC14",
+            "AC15"
+          ],
+          "summary": "Implemented AC11-AC15 lifecycle safety, resume validation, and visibility by adding conservative worktree integration/no-change cleanup (cleanliness and recorded-base verification, branch deletion only after verified integration/removal, orphan lease recording), fail-closed recorded active lease validation reused by resume/dispatch/status, and worktree policy/lease/conflict/orphan details across status, dag preview, Step 3 output/artifacts, and task envelopes with worktreePolicy initialized in run state. Invariants considered and sibling writers checked: state.worktrees lease writers/readers through recordWorktreeLease (command mode, dispatchNextTask, cmdTaskFinish, cleanupNoChangeTaskWorktree), integrateTaskWorktree callers (command mode and cmdTaskFinish), legacy states without worktreePolicy/worktreeDecision compatibility, status reconcile/mtime invariants, and unowned primary work/branches preserved byte-identically; differential diff count not applicable because no general inference, mapping, parsing, or classification logic changed.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-24T17:55:54.991Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 709411,
+          "scope": "affected",
+          "fallbackReason": "shared-delta",
+          "selected": [],
+          "total": 201,
+          "selectorMs": 973,
+          "treeFingerprint": "5e3e34de328801565ccb9392117bd8e8d428f3c623778f7d2dd35fcca43c419b",
+          "treeHash": "d1c2bac51b095846d9a4d82d4bae81be9a7527aa116688fc9cfc287787f1f61c",
+          "head": "45b8459f0f584b18bdc427b2415e3fa940e75240",
+          "recordedAt": "2026-12-24T19:00:42.295Z",
+          "gateRecordFile": ".sdw/state/00226-us-368-feat-sdw-run-honor-useworktrees.gate-record.json"
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "activeTaskIds": [],
+        "sequence": 6,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [
+            ".sdw/specs/00226-us-368-feat-sdw-run-honor-useworktrees.md"
+          ],
+          "hashes": {
+            ".sdw/specs/00226-us-368-feat-sdw-run-honor-useworktrees.md": "3670ba1c290ee80c6912209dd136c4a39247ff8419f31daa49be219ea34774c0"
+          },
+          "head": "79dfcb967c63e2de3317cde05591423f3ece34ec"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-24T19:00:42.627Z",
+      "completedAt": "2026-12-24T19:04:02.617Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 10,
+        "totalAcs": 15,
+        "verifiedCount": 15,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "When `useWorktrees` is `true` or `--worktrees` is passed, the system shall create one exclusive worktree and task branch per dispatched task in sequential subagent, parallel subagent, command, turbo, and second-pass modes.",
+            "evidence": "tests/sdw_worktrees_all_modes.test.cjs:286,314,355,413,436 prove one exclusive worktree and task branch per dispatched task in sequential subagent, parallel subagent, command, turbo, and second-pass modes; skills/sdw-run/scripts/sdw_run.cjs:5643 and :3015 route every mode through the same lease helper."
+          },
+          {
+            "id": "AC2",
+            "text": "While `useWorktrees` is `false` or absent, or `--no-worktrees` is passed, the system shall use the primary working tree and record the disabled source or reason.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4802 resolveWorktreePolicy returns effective:false with source and skipReason config-disabled, config-absent, or no-worktrees (cli); tests/sdw_worktrees_all_modes.test.cjs:498,524,550 assert the primary tree and recorded reason."
+          },
+          {
+            "id": "AC3",
+            "text": "When a run uses `--dry-run` or `--sandbox`, the system shall create no worktrees and shall record `dry-run` or `sandbox` as the skip reason.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4808-4822 returns skipReason dry-run and sandbox before any creation; tests/sdw_worktrees_all_modes.test.cjs:578,621 assert no worktree directory and the exact skip reason in text and JSON."
+          },
+          {
+            "id": "AC4",
+            "text": "If worktrees are effective and git is unavailable, the workspace is not a git repository, the root is unwritable, or a worktree path or branch already exists, then the system shall fail closed before dispatch without deleting or overwriting anything.",
+            "evidence": "skills/sdw-run/scripts/implementation_runner.cjs:513 preflightWorktreeEnvironment and :568 preflightTaskWorktree fail closed on git unavailable, non-git, unwritable root, and path/branch collision; skills/sdw-run/scripts/sdw_run.cjs:5711 preflights the whole selected wave before creating any lease; tests/sdw_worktrees_all_modes.test.cjs:653,683,723,787 prove no writes, no overwrite, and no deletion."
+          },
+          {
+            "id": "AC5",
+            "text": "The system shall not skip worktrees for single-unit, low-complexity, sequential-subagent, or turbo runs when worktrees are effective, except for `--no-worktrees`, sandbox, or dry-run.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:2913-2917 makes the recorded policy the single source with no single-unit, low-complexity, sequential-subagent, or turbo worktree skip; tests/sdw_worktrees_all_modes.test.cjs:286,355,413 and tests/sdw_00161_parallel_dag_turbo.test.cjs exercise each formerly skipped mode."
+          },
+          {
+            "id": "AC6",
+            "text": "When a task worktree is created, the system shall record its task id, path, branch, base commit, status, and timestamps in run state and include `worktree`, `worktreeBranch`, and `workingDir` in the task envelope.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4867 recordWorktreeLease persists taskId, path/worktreeRel, branch, baseCommit, status, createdAt and updatedAt; :5915-5916 and :5907 emit worktree, worktreeBranch, and workingDir in the envelope; tests/sdw_worktrees_all_modes.test.cjs:976 asserts the recorded metadata and envelope bindings."
+          },
+          {
+            "id": "AC7",
+            "text": "The system shall keep task edits inside the assigned worktree fence while prompt, evidence, and run-state files remain under the primary project state directory.",
+            "evidence": "skills/sdw-run/scripts/implementation_runner.cjs:132 renderTaskPrompt writes prompt/evidence under the primary stateDir, sets workingDir to the task worktree, and renders the exclusive worktree fence; tests/sdw_worktrees_all_modes.test.cjs:1032,1098 assert edits land in the worktree while prompt, evidence, and run state stay primary."
+          },
+          {
+            "id": "AC8",
+            "text": "When parallel tasks are dispatched, the system shall branch every task in the wave from the same recorded base commit and keep the primary working tree free of task edits until integration.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:5711 records one sharedBaseCommit for every freshly created wave lease; tests/sdw_worktrees_all_modes.test.cjs:1168 asserts all wave branches share the recorded base commit and the primary tree stays untouched until integration."
+          },
+          {
+            "id": "AC9",
+            "text": "When `task finish` runs, the system shall acquire a per-run integration lock, validate evidence and security in the worktree, commit there, cherry-pick serially onto the current primary HEAD, and tag the integrated commit.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:5080 acquireRunIntegrationLock with :6266-6274 locking cmdTaskFinish and releasing in finally; evidence/security validate against the worktree, :6695 integrates, then the checkpoint tag targets the integrated primary HEAD; skills/sdw-run/scripts/implementation_runner.cjs:837 commits in the worktree and cherry-picks; tests/sdw_worktrees_all_modes.test.cjs:1269,1336,1393 pass."
+          },
+          {
+            "id": "AC10",
+            "text": "If integration encounters a cherry-pick conflict, then the system shall exit non-zero, preserve the worktree and branch for inspection, record the conflict, and create no checkpoint.",
+            "evidence": "skills/sdw-run/scripts/implementation_runner.cjs:885-895 aborts only the primary cherry-pick, preserves the worktree and branch, and throws a conflict error; skills/sdw-run/scripts/sdw_run.cjs:6720-6749 records the conflict lease, saves state, and exits 1 before any checkpoint; tests/sdw_worktrees_all_modes.test.cjs:1501 asserts no tag, no commit, and preserved worktree/branch including on retry."
+          },
+          {
+            "id": "AC11",
+            "text": "When changes are clean and successfully integrated, the system shall remove the worktree and delete its branch only after verifying integration and cleanliness, and shall preserve and record any worktree it cannot remove cleanly.",
+            "evidence": "skills/sdw-run/scripts/implementation_runner.cjs:923 removes the worktree without --force only after a clean status and successful cherry-pick, deletes the branch only after removal, and returns the cleanup outcome; skills/sdw-run/scripts/sdw_run.cjs records status integrated or orphaned; tests/sdw_worktrees_all_modes.test.cjs:1781 proves a refused cleanup preserves and records the orphan and surfaces it in status."
+          },
+          {
+            "id": "AC12",
+            "text": "When a task produces no change, the system shall remove only a clean worktree still at its base commit and shall never delete a worktree containing changes or commits.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:6116 cleanupNoChangeTaskWorktree requires a clean worktree at its recorded base commit, uses git branch -d only when integrated, and preserves anything dirty or carrying commits; tests/sdw_worktrees_all_modes.test.cjs:1841,1902,1937 pass."
+          },
+          {
+            "id": "AC13",
+            "text": "When a run resumes with recorded active worktrees, the system shall reuse them; missing, corrupt, or mismatched worktrees shall fail closed with recovery guidance instead of being recreated or deleted.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4900 validateActiveWorktreeLease checks existence, .git link, toplevel, and branch; :5670-5690 reuse recorded active leases, and :6966-7060 resume fails closed with the recorded path and recovery guidance instead of recreating or deleting; tests/sdw_worktrees_all_modes.test.cjs:1979,2029,2063,2101,2140 pass."
+          },
+          {
+            "id": "AC14",
+            "text": "The system shall surface the worktree policy, skip reasons, active worktrees, conflicts, and orphaned worktrees in `status`, `dag preview`, dry-run, Step 3 output, and task envelopes, and shall not report an executing task effective when no worktree exists.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:1800 dry-run text, :2798/:5050 Step 3 output and artifact, :7206 dag preview JSON, :7354 status, :5918 task envelope, and :4993 buildStatusWorktreeView which downgrades missing/corrupt/mismatched executing tasks to non-effective; tests/sdw_worktrees_all_modes.test.cjs:2192-2511 cover every surface."
+          },
+          {
+            "id": "AC15",
+            "text": "The system shall never discard unowned working-tree changes, never force-remove a dirty worktree, never reset or clean the primary checkout, and never delete an unmerged task branch during worktree lifecycle operations.",
+            "evidence": "skills/sdw-run/scripts/implementation_runner.cjs:923 uses git worktree remove without --force and never resets or cleans the primary checkout; skills/sdw-run/scripts/sdw_run.cjs:6116 deletes no-change branches only with git branch -d after base/integration checks; tests/sdw_worktrees_all_modes.test.cjs:2585,2622 prove unowned changes, untracked files, and unrelated branches survive both clean integration and a cherry-pick conflict."
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          ".sdw/directory-structure.md",
+          ".sdw/specs/00226-us-368-feat-sdw-run-honor-useworktrees.md",
+          "docs/index.html",
+          "skills/sdw-config/references/config_spec.md",
+          "skills/sdw-run/SKILL.md",
+          "skills/sdw-run/references/orchestrator_protocol.md",
+          "skills/sdw-run/scripts/implementation_runner.cjs",
+          "skills/sdw-run/scripts/sdw_run.cjs",
+          "skills/sdw-run/scripts/state_manager.cjs",
+          "tests/sdw_00161_parallel_dag_fallback_surfaces.test.cjs",
+          "tests/sdw_00161_parallel_dag_small_work.test.cjs",
+          "tests/sdw_00161_parallel_dag_turbo.test.cjs",
+          "tests/sdw_00161_parallel_dag_worktree_cleanup.test.cjs",
+          "tests/sdw_branch_worktree.test.cjs",
+          "tests/sdw_run_dispatch.test.cjs",
+          "tests/sdw_worktrees_all_modes.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/subq-savant-1.4",
+          "requestedModel": "opencode-go/subq-savant-1.4",
+          "fallback": false,
+          "provider": null,
+          "effort": "high",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "All 15 criteria verified. The inline diff in the prompt was capped at 120000 bytes; I cross-checked against the uncapped Step 5 diff artifact and the source tree at HEAD 45b8459f. The Step 4 gate record was confirmed reusable on the identical tree (recorded treeHash d1c2bac equals the recomputed current hash, head matches), so I relied on its 201-test pass and ran only targeted worktree suites: 86 tests, 86 pass, 0 fail. Verdict written to .sdw/state/00226-us-368-feat-sdw-run-honor-useworktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/step-5-judge.verdict.json.",
+          "diffBytes": 399029,
+          "diffTruncated": true
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 10/10). 15/15 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "tests/sdw_worktrees_all_modes.test.cjs:286,314,355,413,436 prove one exclusive worktree and task branch per dispatched task in sequential subagent, parallel subagent, command, turbo, and second-pass modes; skills/sdw-run/scripts/sdw_run.cjs:5643 and :3015 route every mode through the same lease helper."
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4802 resolveWorktreePolicy returns effective:false with source and skipReason config-disabled, config-absent, or no-worktrees (cli); tests/sdw_worktrees_all_modes.test.cjs:498,524,550 assert the primary tree and recorded reason."
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4808-4822 returns skipReason dry-run and sandbox before any creation; tests/sdw_worktrees_all_modes.test.cjs:578,621 assert no worktree directory and the exact skip reason in text and JSON."
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/implementation_runner.cjs:513 preflightWorktreeEnvironment and :568 preflightTaskWorktree fail closed on git unavailable, non-git, unwritable root, and path/branch collision; skills/sdw-run/scripts/sdw_run.cjs:5711 preflights the whole selected wave before creating any lease; tests/sdw_worktrees_all_modes.test.cjs:653,683,723,787 prove no writes, no overwrite, and no deletion."
+            },
+            {
+              "id": "AC5",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:2913-2917 makes the recorded policy the single source with no single-unit, low-complexity, sequential-subagent, or turbo worktree skip; tests/sdw_worktrees_all_modes.test.cjs:286,355,413 and tests/sdw_00161_parallel_dag_turbo.test.cjs exercise each formerly skipped mode."
+            },
+            {
+              "id": "AC6",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4867 recordWorktreeLease persists taskId, path/worktreeRel, branch, baseCommit, status, createdAt and updatedAt; :5915-5916 and :5907 emit worktree, worktreeBranch, and workingDir in the envelope; tests/sdw_worktrees_all_modes.test.cjs:976 asserts the recorded metadata and envelope bindings."
+            },
+            {
+              "id": "AC7",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/implementation_runner.cjs:132 renderTaskPrompt writes prompt/evidence under the primary stateDir, sets workingDir to the task worktree, and renders the exclusive worktree fence; tests/sdw_worktrees_all_modes.test.cjs:1032,1098 assert edits land in the worktree while prompt, evidence, and run state stay primary."
+            },
+            {
+              "id": "AC8",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:5711 records one sharedBaseCommit for every freshly created wave lease; tests/sdw_worktrees_all_modes.test.cjs:1168 asserts all wave branches share the recorded base commit and the primary tree stays untouched until integration."
+            },
+            {
+              "id": "AC9",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:5080 acquireRunIntegrationLock with :6266-6274 locking cmdTaskFinish and releasing in finally; evidence/security validate against the worktree, :6695 integrates, then the checkpoint tag targets the integrated primary HEAD; skills/sdw-run/scripts/implementation_runner.cjs:837 commits in the worktree and cherry-picks; tests/sdw_worktrees_all_modes.test.cjs:1269,1336,1393 pass."
+            },
+            {
+              "id": "AC10",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/implementation_runner.cjs:885-895 aborts only the primary cherry-pick, preserves the worktree and branch, and throws a conflict error; skills/sdw-run/scripts/sdw_run.cjs:6720-6749 records the conflict lease, saves state, and exits 1 before any checkpoint; tests/sdw_worktrees_all_modes.test.cjs:1501 asserts no tag, no commit, and preserved worktree/branch including on retry."
+            },
+            {
+              "id": "AC11",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/implementation_runner.cjs:923 removes the worktree without --force only after a clean status and successful cherry-pick, deletes the branch only after removal, and returns the cleanup outcome; skills/sdw-run/scripts/sdw_run.cjs records status integrated or orphaned; tests/sdw_worktrees_all_modes.test.cjs:1781 proves a refused cleanup preserves and records the orphan and surfaces it in status."
+            },
+            {
+              "id": "AC12",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:6116 cleanupNoChangeTaskWorktree requires a clean worktree at its recorded base commit, uses git branch -d only when integrated, and preserves anything dirty or carrying commits; tests/sdw_worktrees_all_modes.test.cjs:1841,1902,1937 pass."
+            },
+            {
+              "id": "AC13",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4900 validateActiveWorktreeLease checks existence, .git link, toplevel, and branch; :5670-5690 reuse recorded active leases, and :6966-7060 resume fails closed with the recorded path and recovery guidance instead of recreating or deleting; tests/sdw_worktrees_all_modes.test.cjs:1979,2029,2063,2101,2140 pass."
+            },
+            {
+              "id": "AC14",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:1800 dry-run text, :2798/:5050 Step 3 output and artifact, :7206 dag preview JSON, :7354 status, :5918 task envelope, and :4993 buildStatusWorktreeView which downgrades missing/corrupt/mismatched executing tasks to non-effective; tests/sdw_worktrees_all_modes.test.cjs:2192-2511 cover every surface."
+            },
+            {
+              "id": "AC15",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/implementation_runner.cjs:923 uses git worktree remove without --force and never resets or cleans the primary checkout; skills/sdw-run/scripts/sdw_run.cjs:6116 deletes no-change branches only with git branch -d after base/integration checks; tests/sdw_worktrees_all_modes.test.cjs:2585,2622 prove unowned changes, untracked files, and unrelated branches survive both clean integration and a cherry-pick conflict."
+            }
+          ],
+          "qualitativeFindings": {
+            "quality": "High: git calls use argv form, failures are fail-closed with actionable messages, cleanup is conservative (orphan recording instead of force removal), the per-run lock recovers stale locks by pid liveness and always releases in finally, and docs (SKILL.md, orchestrator_protocol.md, config_spec.md, directory-structure.md, site island) match the implemented mode matrix.",
+            "simplicity": "Proportionate: no new config keys, one policy resolver and one lease record reused by dispatch, command mode, finish, resume, and status; helpers each have a single purpose. Minor edge: a second-pass task that honestly changes nothing but omits the explicit noChange flag would attempt an empty integration commit in worktree mode and fail rather than clean up; explicit noChange completions and all covered modes are correct.",
+            "performance": "No meaningful overhead: policy resolution is read-only string/stat work, the lock is a single transient file, and status validation runs a few git probes only for active leases. The full targeted suite of 86 worktree tests passes in ~61s."
+          },
+          "notes": "All 15 criteria verified. The inline diff in the prompt was capped at 120000 bytes; I cross-checked against the uncapped Step 5 diff artifact and the source tree at HEAD 45b8459f. The Step 4 gate record was confirmed reusable on the identical tree (recorded treeHash d1c2bac equals the recomputed current hash, head matches), so I relied on its 201-test pass and ran only targeted worktree suites: 86 tests, 86 pass, 0 fail. Verdict written to .sdw/state/00226-us-368-feat-sdw-run-honor-useworktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/step-5-judge.verdict.json."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00226-us-368-feat-sdw-run-honor-useworktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00226-us-368-feat-sdw-run-honor-useworktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/step-5-judge.verdict.json",
+        "judgeUncappedDiffPath": ".sdw/state/00226-us-368-feat-sdw-run-honor-useworktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/step-5-judge-uncapped.diff.txt",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4",
+          "AC5",
+          "AC6",
+          "AC7",
+          "AC8",
+          "AC9",
+          "AC10",
+          "AC11",
+          "AC12",
+          "AC13",
+          "AC14",
+          "AC15"
+        ],
+        "judgedAt": "2026-12-24T19:04:02.611Z"
+      },
+      "artifact": ".sdw/state/00226-us-368-feat-sdw-run-honor-useworktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/00226-us-368-feat-sdw-run-honor-useworktrees-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-24T19:04:09.761Z",
+      "completedAt": "2026-12-24T19:04:23.389Z",
+      "output": {
+        "deliveryCommit": "bc3ec9d6f687a21aea98639a03c6d8b80e54abfb",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [],
+        "summary": "Round 2 fresh-context review of spec 00226 found no new correctness, safety, or maintainability defects. Worktree policy resolution, per-task worktree creation/preflight, command and subagent dispatch, integration lock, cherry-pick conflict recording, cleanup, and resume/reuse paths were inspected against AC1-AC15. Targeted suites (sdw_worktrees_all_modes, sdw_run_dispatch, sdw_branch_worktree, parallel DAG worktree cleanup) pass; sdw-rules doctor and sdw-config check pass; validate_spec passes (15 ACs). No mutations performed.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 2,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "attempt": 1,
+              "report": {
+                "passed": false,
+                "blockingCount": 1,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "command-mode-conflict-lease-not-recorded",
+                    "file": "skills/sdw-run/scripts/sdw_run.cjs",
+                    "line": 3199,
+                    "evidence": "In the command-mode Step 4 integration path, when integrateTaskWorktree throws a cherry-pick conflict, the catch block only calls updateStepState(..., 'worktree_conflict', ...) and never updates the task's worktree lease. The lease recorded at worktree creation (status 'active') is left unchanged, so state.worktrees keeps reporting the task as active instead of 'conflict' and omits conflict details (files, reason, detectedAt). The subagent path (cmdTaskFinish) records the conflict lease via recordWorktreeLease with status 'conflict' and a conflict object, so command-mode runs diverge from AC10 and from status/orphan visibility. AC10 requires recording the conflict.",
+                    "suggestedFix": "In the catch block at ~line 3199, before updateStepState, detect cpErr.isConflict and call recordWorktreeLease(state, { taskId: task.id, path: wtInfo.worktreeRel, worktreeRel: wtInfo.worktreeRel, branch: wtInfo.branch, baseCommit: wtInfo.baseCommit, status: 'conflict', conflict: { taskId: task.id, worktree: wtInfo.worktreeRel, branch: wtInfo.branch, commitSha: cpErr.commitSha || null, files: Array.isArray(cpErr.conflictFiles) ? cpErr.conflictFiles : [], reason: cpErr.message, detectedAt: new Date().toISOString() } }); then state = stateManager.saveRunState(targetRoot, state);",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/sdw_run.cjs:6701"
+                    ],
+                    "severity": "warning"
+                  }
+                ],
+                "summary": "Implementation of spec 00226 passes all 2987 tests (4 skipped), sdw-config check, sdw-rules doctor, verify_skills, validate_spec, site tests, and git diff --check. One warning: command-mode cherry-pick conflicts are not recorded in the worktree lease (status stays 'active'), unlike the subagent path, leaving conflict details out of state.worktrees and status visibility. Fix is a small, surgical lease update in the command-mode conflict catch block."
+              },
+              "reportFile": ".sdw/state/00226-us-368-feat-sdw-run-honor-useworktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/step-7-review-round-1.report.json"
+            },
+            {
+              "round": 2,
+              "attempt": 1,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [],
+                "summary": "Round 2 fresh-context review of spec 00226 found no new correctness, safety, or maintainability defects. Worktree policy resolution, per-task worktree creation/preflight, command and subagent dispatch, integration lock, cherry-pick conflict recording, cleanup, and resume/reuse paths were inspected against AC1-AC15. Targeted suites (sdw_worktrees_all_modes, sdw_run_dispatch, sdw_branch_worktree, parallel DAG worktree cleanup) pass; sdw-rules doctor and sdw-config check pass; validate_spec passes (15 ACs). No mutations performed."
+              },
+              "reportFile": ".sdw/state/00226-us-368-feat-sdw-run-honor-useworktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/step-7-review-round-2.report.json"
+            }
+          ],
+          "attempt": 1,
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "name": "pr_preparation",
+      "status": "in_progress",
+      "startedAt": "2026-12-24T20:20:29.989Z",
+      "completedAt": null,
+      "output": null,
+      "artifact": null
+    }
+  },
+  "errors": [],
+  "enableParallelDAG": true,
+  "parallelDag": {
+    "enabled": true
+  },
+  "worktreeDecision": {
+    "effective": true,
+    "source": "parallel-dag"
+  },
+  "harnessReload": {
+    "previousSlug": "00216-us-342-feat-sdw-run-brainstorm-native-h",
+    "changedFiles": [
+      "skills/sdw-batch/scripts/batch_queue.cjs",
+      "skills/sdw-config/references/config.schema.json",
+      "skills/sdw-config/references/config_spec.md",
+      "skills/sdw-config/scripts/sdw_config.cjs",
+      "skills/sdw-run/references/orchestrator_protocol.md",
+      "skills/sdw-run/scripts/context_compaction.cjs",
+      "skills/sdw-run/scripts/sdw_run.cjs",
+      "skills/sdw-run/templates/context-response-contract.md"
+    ],
+    "atHead": "0d0d0e6b0a6aecad5ca2404a019bb093f27f68db"
+  },
+  "step2": {
+    "advisory": {
+      "signals": [
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00040-sdw-branching-strategy",
+          "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00040-sdw-branching-strategy",
+          "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-spec",
+          "path": ".sdw/specs/constitution/area-sdw-spec.md",
+          "specSlug": "00002-sdw-spec-management",
+          "snippet": "Current state sdw-spec owns the specification lifecycle: authoring, validation, registry synchronization, status transitions, import, archival, and drift repair. init bootstraps {specsDir}/index.specs.md ; list shows registered specifications with statuses and validation health; sync reconciles the registry against on-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-spec",
+          "path": ".sdw/specs/constitution/area-sdw-spec.md",
+          "specSlug": "00002-sdw-spec-management",
+          "snippet": "Prefix Feature --- --- 00002 SDW Spec Management Skill 00038 SDW Spec Drift Repair 00077 Bugfix Specification Type and Router Intent Support 00082 sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes) 00131 sdw-spec import: synthesized acceptance criteria are"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "scm",
+          "path": ".sdw/specs/constitution/area-scm.md",
+          "specSlug": "00011-github-actions-integration",
+          "snippet": "Current state scm is the explicit source-control surface: one configured provider drives GitHub or Azure DevOps operations, repository automation runs through GitHub Actions, and imported tracker items close through the delivering pull request. scmProvider in .sdw/config.json selects the active provider ( github or azu"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "scm",
+          "path": ".sdw/specs/constitution/area-scm.md",
+          "specSlug": "00011-github-actions-integration",
+          "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
+        }
+      ]
+    }
+  },
+  "exactFileCoverage": {
+    "exactFiles": [
+      "skills/sdw-run/scripts/implementation_runner.cjs",
+      "skills/sdw-run/scripts/sdw_run.cjs",
+      "skills/sdw-run/scripts/state_manager.cjs",
+      "skills/sdw-run/SKILL.md",
+      "skills/sdw-run/references/orchestrator_protocol.md",
+      "skills/sdw-config/references/config_spec.md",
+      ".sdw/directory-structure.md",
+      "scripts/build-site.cjs",
+      "docs/index.html",
+      "tests/sdw_worktrees_all_modes.test.cjs",
+      "tests/sdw_00161_parallel_dag_worktrees.test.cjs",
+      "tests/sdw_00161_parallel_dag_worktree_cleanup.test.cjs",
+      "tests/sdw_00161_parallel_dag_dispatch.test.cjs",
+      "tests/sdw_00161_parallel_dag_finish.test.cjs",
+      "tests/sdw_00161_parallel_dag_turbo.test.cjs",
+      "tests/sdw_branch_worktree.test.cjs",
+      "tests/sdw_run_dispatch.test.cjs",
+      "tests/sdw_run_implementation.test.cjs",
+      "tests/sdw_run_task_finish_error_surface.test.cjs",
+      "tests/sdw_run_refine.test.cjs",
+      "tests/sdw_sandbox.test.cjs",
+      "tests/sdw_run.test.cjs",
+      "tests/sdw_site.test.cjs",
+      "tests/sdw_site_interactions.test.cjs"
+    ],
+    "entries": [
+      {
+        "path": "skills/sdw-run/scripts/implementation_runner.cjs",
+        "tasks": [
+          "task-1-impl",
+          "task-2-impl",
+          "task-3-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "skills/sdw-run/scripts/sdw_run.cjs",
+        "tasks": [
+          "task-1-impl",
+          "task-2-impl",
+          "task-3-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "skills/sdw-run/scripts/state_manager.cjs",
+        "tasks": [
+          "task-3-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "skills/sdw-run/SKILL.md",
+        "tasks": [
+          "task-1-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "skills/sdw-run/references/orchestrator_protocol.md",
+        "tasks": [
+          "task-1-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "skills/sdw-config/references/config_spec.md",
+        "tasks": [
+          "task-1-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": ".sdw/directory-structure.md",
+        "tasks": [
+          "task-2-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "scripts/build-site.cjs",
+        "tasks": [
+          "task-2-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "docs/index.html",
+        "tasks": [
+          "task-2-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_worktrees_all_modes.test.cjs",
+        "tasks": [
+          "task-1-test",
+          "task-2-test",
+          "task-3-test"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_00161_parallel_dag_worktrees.test.cjs",
+        "tasks": [
+          "task-1-test",
+          "task-2-test",
+          "task-3-test"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_00161_parallel_dag_worktree_cleanup.test.cjs",
+        "tasks": [
+          "task-1-test",
+          "task-2-test",
+          "task-3-test"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_00161_parallel_dag_dispatch.test.cjs",
+        "tasks": [
+          "task-1-test",
+          "task-2-test",
+          "task-3-test"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_00161_parallel_dag_finish.test.cjs",
+        "tasks": [
+          "task-1-test",
+          "task-2-test",
+          "task-3-test"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_00161_parallel_dag_turbo.test.cjs",
+        "tasks": [
+          "task-1-test",
+          "task-2-test",
+          "task-3-test"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_branch_worktree.test.cjs",
+        "tasks": [
+          "task-1-test",
+          "task-2-test",
+          "task-3-test"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_run_dispatch.test.cjs",
+        "tasks": [
+          "task-1-test",
+          "task-2-test",
+          "task-3-test"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_run_implementation.test.cjs",
+        "tasks": [
+          "task-1-test",
+          "task-2-test",
+          "task-3-test"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_run_task_finish_error_surface.test.cjs",
+        "tasks": [
+          "task-1-test",
+          "task-2-test",
+          "task-3-test"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_run_refine.test.cjs",
+        "tasks": [
+          "task-1-test",
+          "task-2-test",
+          "task-3-test"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_sandbox.test.cjs",
+        "tasks": [
+          "task-1-test",
+          "task-2-test",
+          "task-3-test"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_run.test.cjs",
+        "tasks": [
+          "task-1-test",
+          "task-2-test",
+          "task-3-test"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_site.test.cjs",
+        "tasks": [
+          "task-1-test",
+          "task-2-test",
+          "task-3-test"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_site_interactions.test.cjs",
+        "tasks": [
+          "task-1-test",
+          "task-2-test",
+          "task-3-test"
+        ],
+        "status": "assigned"
+      }
+    ],
+    "uncovered": []
+  },
+  "orderedStepCoverage": [
+    {
+      "step": 1,
+      "taskId": "task-1-impl",
+      "targetFiles": [
+        "skills/sdw-run/scripts/sdw_run.cjs"
+      ]
+    },
+    {
+      "step": 2,
+      "taskId": "task-1-impl",
+      "targetFiles": [
+        "skills/sdw-run/scripts/implementation_runner.cjs",
+        "skills/sdw-run/scripts/sdw_run.cjs"
+      ]
+    },
+    {
+      "step": 3,
+      "taskId": "task-1-impl",
+      "targetFiles": []
+    },
+    {
+      "step": 4,
+      "taskId": "task-1-impl",
+      "targetFiles": []
+    },
+    {
+      "step": 5,
+      "taskId": "task-1-impl",
+      "targetFiles": [
+        "skills/sdw-run/SKILL.md",
+        "skills/sdw-run/references/orchestrator_protocol.md",
+        "skills/sdw-config/references/config_spec.md",
+        ".sdw/directory-structure.md",
+        "tests/sdw_worktrees_all_modes.test.cjs",
+        "docs/index.html"
+      ]
+    }
+  ],
+  "blockedGate": {
+    "gate": "test",
+    "step": 4,
+    "detail": "Step 4 verification gates failed",
+    "at": "2026-12-24T18:36:00.796Z"
+  },
+  "worktreePolicy": {
+    "effective": true,
+    "source": "parallel-dag",
+    "skipReason": null,
+    "root": ".sdw/worktrees"
+  },
+  "codeReviewSkillsRoot": "skills"
+}

@@ -1,0 +1,15 @@
+- AC1: When `useWorktrees` is `true` or `--worktrees` is passed, the system shall create one exclusive worktree and task branch per dispatched task in sequential subagent, parallel subagent, command, turbo, and second-pass modes.
+- AC2: While `useWorktrees` is `false` or absent, or `--no-worktrees` is passed, the system shall use the primary working tree and record the disabled source or reason.
+- AC3: When a run uses `--dry-run` or `--sandbox`, the system shall create no worktrees and shall record `dry-run` or `sandbox` as the skip reason.
+- AC4: If worktrees are effective and git is unavailable, the workspace is not a git repository, the root is unwritable, or a worktree path or branch already exists, then the system shall fail closed before dispatch without deleting or overwriting anything.
+- AC5: The system shall not skip worktrees for single-unit, low-complexity, sequential-subagent, or turbo runs when worktrees are effective, except for `--no-worktrees`, sandbox, or dry-run.
+- AC6: When a task worktree is created, the system shall record its task id, path, branch, base commit, status, and timestamps in run state and include `worktree`, `worktreeBranch`, and `workingDir` in the task envelope.
+- AC7: The system shall keep task edits inside the assigned worktree fence while prompt, evidence, and run-state files remain under the primary project state directory.
+- AC8: When parallel tasks are dispatched, the system shall branch every task in the wave from the same recorded base commit and keep the primary working tree free of task edits until integration.
+- AC9: When `task finish` runs, the system shall acquire a per-run integration lock, validate evidence and security in the worktree, commit there, cherry-pick serially onto the current primary HEAD, and tag the integrated commit.
+- AC10: If integration encounters a cherry-pick conflict, then the system shall exit non-zero, preserve the worktree and branch for inspection, record the conflict, and create no checkpoint.
+- AC11: When changes are clean and successfully integrated, the system shall remove the worktree and delete its branch only after verifying integration and cleanliness, and shall preserve and record any worktree it cannot remove cleanly.
+- AC12: When a task produces no change, the system shall remove only a clean worktree still at its base commit and shall never delete a worktree containing changes or commits.
+- AC13: When a run resumes with recorded active worktrees, the system shall reuse them; missing, corrupt, or mismatched worktrees shall fail closed with recovery guidance instead of being recreated or deleted.
+- AC14: The system shall surface the worktree policy, skip reasons, active worktrees, conflicts, and orphaned worktrees in `status`, `dag preview`, dry-run, Step 3 output, and task envelopes, and shall not report an executing task effective when no worktree exists.
+- AC15: The system shall never discard unowned working-tree changes, never force-remove a dirty worktree, never reset or clean the primary checkout, and never delete an unmerged task branch during worktree lifecycle operations.

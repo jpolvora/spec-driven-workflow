@@ -1,0 +1,96 @@
+{
+  "taskId": "task-3-test",
+  "status": "success",
+  "acIds": ["AC11", "AC12", "AC13", "AC14", "AC15"],
+  "filesChanged": [
+    "tests/sdw_worktrees_all_modes.test.cjs"
+  ],
+  "exactFileWaivers": [
+    {
+      "path": "tests/sdw_00161_parallel_dag_worktrees.test.cjs",
+      "reason": "Existing parallel-DAG worktree regression suite; task-3-test appends its AC11-AC15 failing-first coverage to tests/sdw_worktrees_all_modes.test.cjs and leaves prior assertions untouched."
+    },
+    {
+      "path": "tests/sdw_00161_parallel_dag_worktree_cleanup.test.cjs",
+      "reason": "Existing cleanup regression suite owned by an earlier lane; task-3-test exercises cleanup safety in the dedicated all-modes suite without weakening prior CR-002/CR-003 assertions."
+    },
+    {
+      "path": "tests/sdw_00161_parallel_dag_dispatch.test.cjs",
+      "reason": "Existing parallel-DAG dispatch regression suite; left untouched because AC13 dispatch-lease coverage lives in tests/sdw_worktrees_all_modes.test.cjs."
+    },
+    {
+      "path": "tests/sdw_00161_parallel_dag_finish.test.cjs",
+      "reason": "Existing task-finish regression suite; left untouched to preserve previous finish assertions while task-3-test adds AC11-AC15 finish/lifecycle coverage in the dedicated suite."
+    },
+    {
+      "path": "tests/sdw_00161_parallel_dag_turbo.test.cjs",
+      "reason": "Existing turbo regression suite; left untouched because task-3-test's scope is AC11-AC15 lifecycle, resume, visibility, and zero-loss coverage."
+    },
+    {
+      "path": "tests/sdw_branch_worktree.test.cjs",
+      "reason": "Existing branch/worktree regression suite; left untouched; new AC15 zero-loss and AC11/AC12 cleanup safety tests live in tests/sdw_worktrees_all_modes.test.cjs."
+    },
+    {
+      "path": "tests/sdw_run_dispatch.test.cjs",
+      "reason": "Existing run-dispatch regression suite; left untouched; new AC14 envelope visibility and AC13 dispatch fail-closed tests were added to the dedicated suite."
+    },
+    {
+      "path": "tests/sdw_run_implementation.test.cjs",
+      "reason": "Existing implementation-runner regression suite; left untouched because task-3-test only authors focused AC11-AC15 tests in the all-modes suite."
+    },
+    {
+      "path": "tests/sdw_run_task_finish_error_surface.test.cjs",
+      "reason": "Existing task-finish error-surface regression suite; left untouched; new AC11 orphan-record and AC12 no-change cleanup coverage lives in the dedicated suite."
+    },
+    {
+      "path": "tests/sdw_run_refine.test.cjs",
+      "reason": "Existing second-pass regression suite; left untouched because AC11-AC15 tests were consolidated into tests/sdw_worktrees_all_modes.test.cjs."
+    },
+    {
+      "path": "tests/sdw_sandbox.test.cjs",
+      "reason": "Existing sandbox regression suite; left untouched; no sandbox behavior changed in this test-authoring task."
+    },
+    {
+      "path": "tests/sdw_run.test.cjs",
+      "reason": "Existing full-run regression suite; left untouched to keep prior assertions intact while AC11-AC15 failing-first tests are added to the dedicated suite."
+    },
+    {
+      "path": "tests/sdw_site.test.cjs",
+      "reason": "Existing site island regression suite; left untouched because this test-authoring task makes no docs or site changes."
+    },
+    {
+      "path": "tests/sdw_site_interactions.test.cjs",
+      "reason": "Existing site interaction regression suite; left untouched because this test-authoring task makes no docs or site changes."
+    }
+  ],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "noChangeReason": "",
+  "tests": [
+    {
+      "name": "tests/sdw_worktrees_all_modes.test.cjs syntax check",
+      "status": "passed",
+      "command": "node --check tests/sdw_worktrees_all_modes.test.cjs",
+      "result": "exit 0: syntax valid"
+    },
+    {
+      "name": "tests/sdw_worktrees_all_modes.test.cjs full suite (22 existing AC1-AC10 + 19 new AC11-AC15 tests)",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT && node --test tests/sdw_worktrees_all_modes.test.cjs",
+      "result": "exit 1: 41 tests, 27 passed, 14 failed for intended baseline gaps (AC11 cleanup refusal not recorded/surfaced, AC12 committed-worktree cleanup deletes unmerged branch, AC13 resume reuse/missing/corrupt/mismatch/dispatch-lease safety, AC14 status/preview/Step 3/envelope/legacy worktree visibility); all 22 prior AC1-AC10 tests and 5 new lifecycle control tests passed"
+    },
+    {
+      "name": "Focused AC11-AC15 worktree lifecycle TDD-red suite (tests/sdw_worktrees_all_modes.test.cjs)",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT && node --test --test-name-pattern='AC11|AC12|AC13|AC14|AC15' tests/sdw_worktrees_all_modes.test.cjs",
+      "result": "exit 1: 19 tests, 5 passed, 14 failed for the intended baseline gaps listed above"
+    },
+    {
+      "name": "Whitespace check",
+      "status": "passed",
+      "command": "git diff --check",
+      "result": "exit 0: no whitespace errors"
+    }
+  ],
+  "summary": "Appended 19 focused failing-first tests to tests/sdw_worktrees_all_modes.test.cjs covering AC11-AC15: cleanup refusal preserves/records orphaned worktrees and surfaces them in status, no-change cleanup refuses dirty or committed worktrees and never deletes unmerged branches, resume reuses active leases and fails closed for missing/corrupt/mismatched worktrees, status/dag preview/dry-run/Step 3/envelopes surface worktree policy and skip reasons (including legacy/missing-worktree safety), and unowned primary changes/branches survive integration and conflict. Fourteen tests are red for intended baseline gaps and five are passing controls; existing test files were left untouched."
+}

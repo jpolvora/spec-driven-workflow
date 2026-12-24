@@ -1,0 +1,73 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4", "AC5"],
+  "filesChanged": [
+    "skills/sdw-run/scripts/implementation_runner.cjs",
+    "skills/sdw-run/scripts/sdw_run.cjs",
+    "skills/sdw-run/references/orchestrator_protocol.md",
+    "skills/sdw-run/SKILL.md",
+    "skills/sdw-config/references/config_spec.md"
+  ],
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "noChangeReason": "",
+  "tests": [
+    {
+      "name": "AC1-AC5 worktree policy and all-modes suite (tests/sdw_worktrees_all_modes.test.cjs)",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; node --test tests/sdw_worktrees_all_modes.test.cjs",
+      "result": "exit 0: 14 tests passed, 0 failed"
+    },
+    {
+      "name": "Syntax checks for changed scripts",
+      "status": "passed",
+      "command": "node --check skills/sdw-run/scripts/sdw_run.cjs && node --check skills/sdw-run/scripts/implementation_runner.cjs",
+      "result": "exit 0: both scripts parse cleanly"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0: 17 skills verified with 0 violations (sdw-run SKILL.md within budget)"
+    },
+    {
+      "name": "sdw-config check",
+      "status": "passed",
+      "command": "node skills/sdw-config/scripts/sdw_config.cjs check --root . --json",
+      "result": "exit 0: valid true, 0 errors"
+    },
+    {
+      "name": "verify_skills",
+      "status": "passed",
+      "command": "node scripts/verify_skills.cjs verify",
+      "result": "exit 0: 17 skills pass three-tier architecture validation"
+    },
+    {
+      "name": "git diff --check",
+      "status": "passed",
+      "command": "git diff --check",
+      "result": "exit 0: no whitespace errors"
+    },
+    {
+      "name": "Focused existing worktree/DAG/run/sandbox regression suite",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT; node --test tests/sdw_00161_parallel_dag_worktrees.test.cjs tests/sdw_00161_parallel_dag_worktree_cleanup.test.cjs tests/sdw_00161_parallel_dag_dispatch.test.cjs tests/sdw_00161_parallel_dag_finish.test.cjs tests/sdw_00161_parallel_dag_turbo.test.cjs tests/sdw_branch_worktree.test.cjs tests/sdw_run_dispatch.test.cjs tests/sdw_run_implementation.test.cjs tests/sdw_run_task_finish_error_surface.test.cjs tests/sdw_run_refine.test.cjs tests/sdw_sandbox.test.cjs",
+      "result": "exit 1: 198 tests, 191 passed, 6 failed; all failures are legacy expectations explicitly superseded by AC1/AC4/AC5 or tests that manually create the same worktree path after auto-dispatch (00161 AC6 turbo primary-tree expectation, 00161 CR-003 fallback-on-collision expectation, sdw_branch_worktree AC13 single-low-complexity skip expectation, and three sdw_run_dispatch worktree tests that manually git worktree add the auto-bound path/branch)"
+    },
+    {
+      "name": "Focused existing parallel-DAG fallback/resume/no-change/run suite",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT; node --test tests/sdw_00161_parallel_dag_fallback_surfaces.test.cjs tests/sdw_00161_parallel_dag_sandbox.test.cjs tests/sdw_00161_parallel_dag_independence.test.cjs tests/sdw_00161_parallel_dag_resume.test.cjs tests/sdw_run_no_change_finish.test.cjs tests/sdw_run.test.cjs",
+      "result": "exit 1: 72 tests, 71 passed, 1 failed (00161 AC10 legacy turbo/worktree-creation-failed fallback expectation superseded by AC1/AC4/AC5)"
+    },
+    {
+      "name": "Combined focused suite after docs updates",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT; node --test tests/sdw_worktrees_all_modes.test.cjs tests/sdw_00161_parallel_dag_worktrees.test.cjs tests/sdw_00161_parallel_dag_worktree_cleanup.test.cjs tests/sdw_00161_parallel_dag_dispatch.test.cjs tests/sdw_00161_parallel_dag_finish.test.cjs tests/sdw_00161_parallel_dag_sandbox.test.cjs tests/sdw_00161_parallel_dag_resume.test.cjs tests/sdw_run_implementation.test.cjs tests/sdw_run_no_change_finish.test.cjs tests/sdw_run_refine.test.cjs tests/sdw_sandbox.test.cjs",
+      "result": "exit 1: 208 tests, 206 passed, 1 failed (00161 CR-003 legacy partial-creation fallback expectation superseded by AC4 fail-closed collision handling)"
+    }
+  ],
+  "summary": "Added one deterministic worktree policy resolver (state.worktreePolicy) and recorded disabled/skip reasons (config-disabled, config-absent, no-worktrees, dry-run, sandbox), removed single-unit/low-complexity/sequential-subagent/turbo skip paths, routed sequential subagent, parallel subagent, command, turbo, and second-pass dispatch through exclusive per-task worktree leases with fail-closed git/repo/writability/path/branch preflight, upserted state.worktrees lease records, and updated sdw-run protocol/SKILL/config_spec docs. Invariants considered and sibling writers checked: worktree policy producers/consumers in sdw_run.cjs (dry-run plan, cmdRun persistence, dispatchNextTask, cmdTaskFinish), legacy worktreeDecision/worktreeSkipReason read compatibility, state.worktrees writers across command mode/dispatchNextTask/cmdTaskFinish/cleanupNoChangeTaskWorktree now unified through recordWorktreeLease, createTaskWorktree callers in sdw_run.cjs and existing worktree/DAG/finish tests with backward-compatible optional baseCommit argument, sandbox isolation (policy records sandbox, zero nested worktrees), and existing .sdw/worktrees/ exclusions in .gitignore/isScopedExcluded/computeTreeHash; differential diff count not applicable because no general inference/mapping/parsing/classification logic changed."
+}
