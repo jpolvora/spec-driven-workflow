@@ -1,0 +1,6 @@
+- AC1: The repository shall contain `.agents/skills/sdw-release/SKILL.md` as an instructions-only skill and shall not add any script file or executable file for the release skill.
+- AC2: The `sdw-release` skill instructions shall cover the complete sequence of bumping the version, committing, opening the develop-to-master promotion pull request, converging checks and review threads, merging, tagging, watching the release workflow, verifying the GitHub Release, and returning to `develop`.
+- AC3: When `/sdw-release` is invoked, the `AGENTS.md` autoload shall direct the agent to `.agents/skills/sdw-release/SKILL.md` and shall treat the invocation as explicit authorization to run the full release sequence without per-step confirmation.
+- AC4: If a required check fails, an unresolved review thread remains, the merge is refused, or the release workflow fails, then the skill instructions shall stop and report the blocking condition without merging or tagging.
+- AC5: The skill instructions shall forbid `--admin`, `--force`, `--delete-branch`, history rewrites, and bypassing failed gates, and shall preserve zero unowned work loss and surgical release-only commits.
+- AC6: The change shall not modify `skills/`, `scripts/`, `.github/workflows/release.yml`, or site skill-catalog data, and existing product skill validation checks shall remain green.

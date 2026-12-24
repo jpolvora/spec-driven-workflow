@@ -1,0 +1,31 @@
+{
+  "taskId": "task-2-test",
+  "status": "success",
+  "acIds": ["AC4", "AC5", "AC6"],
+  "filesChanged": ["tests/sdw_00224_sdw_release_gates.test.cjs"],
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "noChangeReason": "",
+  "tests": [
+    {
+      "name": "node --check tests/sdw_00224_sdw_release_gates.test.cjs (syntax)",
+      "status": "passed",
+      "command": "node --check tests/sdw_00224_sdw_release_gates.test.cjs",
+      "result": "exit 0"
+    },
+    {
+      "name": "tests/sdw_00224_sdw_release_gates.test.cjs AC4-AC6 failing-first run",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT; node --test tests/sdw_00224_sdw_release_gates.test.cjs",
+      "result": "exit 1 (intended TDD red): 10 tests, 2 pass (both AC6 scope-isolation/validator invariants), 8 fail (all AC4/AC5 tests fail because .agents/skills/sdw-release/SKILL.md does not exist yet)"
+    },
+    {
+      "name": "AC6 baseline product validators (sdw_rules doctor, verify_skills verify, sdw_config check)",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor; node scripts/verify_skills.cjs verify; node skills/sdw-config/scripts/sdw_config.cjs check --root . --json",
+      "result": "exit 0 each: doctor passed (17 skills, 0 violations), verify_skills PASS, sdw_config valid:true; also re-executed green inside the AC6 subtest of the gates file"
+    }
+  ],
+  "summary": "Added failing-first tests in tests/sdw_00224_sdw_release_gates.test.cjs pinning AC4 (stop-and-report without merging/tagging on failed checks, unresolved threads, refused merge, failed release workflow; merge gated on green checks and zero unresolved threads; retry with no duplicate PR/tag, named consumer release.yml), AC5 (every --admin/--force/--delete-branch, history-rewrite, and gate-bypass mention must be prohibited, derived from AGENTS.md Never-pass rule; zero unowned work loss; surgical release-only commits; no stage-everything), and AC6 (exact empty git status over skills/, scripts/, .github/workflows/release.yml, docs/index.html plus green product validators). No production code modified."
+}

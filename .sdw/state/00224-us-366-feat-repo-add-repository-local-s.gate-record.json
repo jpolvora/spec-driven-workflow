@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "gate": "test",
+  "status": "passed",
+  "runId": "run-1798084583481-00224-us-366-feat-repo-add-rep",
+  "specSlug": "00224-us-366-feat-repo-add-repository-local-s",
+  "treeHash": "7b7c9d755c0fd15c6d4cb8748987016e756752834d06c446f91372f1fb8dce56",
+  "head": "7904907ed7f78724406768ec2a04f7e698194ef7",
+  "generatedAt": "2026-12-24T04:13:31.088Z",
+  "evidence": {
+    "scope": "affected",
+    "fallbackReason": null,
+    "selected": [
+      {
+        "file": "tests/sdw_00224_sdw_release_gates.test.cjs",
+        "reason": "changed-test-file"
+      },
+      {
+        "file": "tests/sdw_00224_sdw_release.test.cjs",
+        "reason": "changed-test-file"
+      }
+    ],
+    "total": 196,
+    "durationMs": 3618,
+    "selectorMs": 605
+  }
+}
