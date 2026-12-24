@@ -10,6 +10,10 @@ It is not a plan-writing session and not a questionnaire. The maintainer owns th
 - Run it when any of these is true: ACs are ambiguous, the spec mixes areas, an assumption is still `Confirmed: No`, or a DoR row has no verification method.
 - Skip it when the draft is already precise, every assumption is confirmed, and the spec touches one feature. A spec that needs no grilling moves straight to `awaiting-approval`.
 
+## Invoking a grilling session
+
+`/sdw-spec grill <spec>` (alias `/sdw-spec refine <spec>`, also accepted as `sdw-spec grill <spec>` / `sdw-spec refine <spec>` / `-grill` / `-refine`) starts the interview on a `draft` or `awaiting-approval` spec. The CLI only prepares the session: it resolves the spec, reports its header status and authoring validation result, and emits the frontier checklist below as a read-only brief; it writes nothing. The host agent then runs the round-based interview in this document, records settled answers in the canonical spec, and re-validates after each round.
+
 ## The frontier rule
 
 A question belongs in the current round only when its prerequisites are already settled. The round asks the whole frontier at once; never ask something that depends on an answer not yet given.
@@ -33,6 +37,10 @@ Walk every branch; a branch with no gap produces no question.
 | Inputs | What are the bounds, defaults, and invalid values? | ACs, Notes |
 | Persistence | What is stored, where, and for how long? | Notes, ACs |
 | Dependencies | What must exist before this spec can run? | DoR |
+| Architecture | Which module boundaries and interfaces does this decision settle? | Implementation Plan |
+| Concurrency | What happens under concurrent or multi-attempt execution? | ACs, Invariants |
+| Compatibility | What legacy data, formats, or callers must stay compatible? | ACs, Notes |
+| Security | What secrets, permissions, or trust boundaries are touched? | ACs, Invariants |
 | Observability | Which command proves the behaviour, and what does it print? | Validation notes |
 | Evidence | What artifact proves each acceptance criterion? | DoR, ACs |
 | Assumption | Is any chosen default still marked unconfirmed? | Assumptions |

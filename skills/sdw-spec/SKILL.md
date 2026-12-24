@@ -30,6 +30,7 @@ Specification lifecycle, authoring, synchronization, and formatting manager inte
 - `sync`: Reconciles `index.specs.md` against on-disk specification files and orchestrator run state files.
 - `validate <specPath>`: Enforces validation against YAML frontmatter, section hierarchy, and EARS syntax rules.
 - `status <slug> <status>`: Changes the spec header status through the defined transitions.
+- `grill <spec>` (alias `refine`; `-grill`/`-refine` accepted): Emits a read-only grilling session brief (spec path, header status, authoring validation, frontier checklist) for a `draft` or `awaiting-approval` spec and writes nothing; the host agent then runs the round-based grilling interview from that brief.
 - `archive <slug>`: Transitions completed specifications to `archived` in `index.specs.md`.
 
 ## SCM Issue Authoring and Routing
@@ -77,7 +78,8 @@ Order: `draft` -> `awaiting-approval` -> `ready-to-implement` -> `implemented`. 
 
 3. **Grill for Cohesion (optional)**
    Interview the maintainer until the frontier is empty: ask in rounds, never ahead of settled prerequisites, and stop when nothing is left unstated. One feature per spec; if the draft spans multiple domains, areas, or groups of modifications, propose a split by feature before asking behaviour questions. Full protocol: [`references/grilling.md`](references/grilling.md).
-   - Run: `node skills/sdw-spec/scripts/sdw_spec.cjs status <slug> awaiting-approval`
+   - Run first: `node skills/sdw-spec/scripts/sdw_spec.cjs grill <spec>` (alias `refine`; a read-only brief for a `draft` or `awaiting-approval` spec), then run the round-based interview it frames.
+   - Run when the frontier is empty and validation passes: `node skills/sdw-spec/scripts/sdw_spec.cjs status <slug> awaiting-approval`
    - Done when: every assumption is confirmed or explicitly parked, every DoR row names a verification method, the focus check passed or the split was approved, and validation passes.
 
 4. **Validate Specification Syntax & Quality Gates**

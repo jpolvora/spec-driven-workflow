@@ -83,6 +83,7 @@ function parseArgs(args) {
     else if (arg.startsWith('--invariants-touched=')) result.invariantsTouched.push(arg.slice('--invariants-touched='.length));
     else if (arg === '--known-consumers') result.knownConsumers.push(args[++i]);
     else if (arg.startsWith('--known-consumers=')) result.knownConsumers.push(arg.slice('--known-consumers='.length));
+    else if (arg === '-grill' || arg === '-refine' || arg === '--grill' || arg === '--refine') positional.push('grill');
     else if (!arg.startsWith('-')) positional.push(arg);
   }
 
@@ -104,6 +105,7 @@ Subcommands:
   sync                     Reconcile index.specs.md against on-disk files and orchestrator run states
   validate <specPath>      Validate frontmatter, section hierarchy, and strict EARS syntax
   status <slug> <status>   Change the spec header status with defined transitions
+  grill <spec>             Emit a read-only grilling session brief for a draft or awaiting-approval spec (alias refine; -grill/-refine accepted)
   archive <slug>           Transition completed specification to archived in index.specs.md
   help                     Show this help documentation
 
@@ -541,6 +543,107 @@ function findSpecFile(specsDir, key) {
   return match ? path.join(specsDir, match) : null;
 }
 
+// Spec 00225 AC8/AC9: the read-only grilling session brief walks the
+// frontier checklist of decision-tree branches the round-based interview
+// settles (grilling.md). Session preparation never writes the spec.
+const GRILLING_FRONTIER = [
+  'scope: what is in scope and out of scope',
+  'behavior: happy path and failure paths',
+  'inputs: bounds, defaults, and invalid values',
+  'persistence/state: what is stored, where, and for how long',
+  'dependencies: prerequisites and interfaces that must exist',
+  'architecture: module boundaries and interface shape',
+  'concurrency/multi-attempt: concurrent and repeated attempts',
+  'compatibility/legacy data: legacy formats and migration',
+  'security: secrets, permissions, and trust boundaries',
+  'observability: commands and output that prove the behavior',
+  'evidence: artifact that proves each acceptance criterion'
+];
+
+function readHeaderStatus(content) {
+  const fmMatch = content.match(/^---\s*\n([\s\S]*?)\n---\s*\n?/);
+  if (!fmMatch) return null;
+  const statusMatch = fmMatch[1].match(/^status:\s*(.*)$/m);
+  return statusMatch ? statusMatch[1].trim() : null;
+}
+
+function resolveGrillSpecFile(options) {
+  const { root, specsDir } = resolvePaths(options.root);
+  const target = String(options.target || '').trim();
+  const explicit = [
+    path.isAbsolute(target) ? target : null,
+    path.resolve(root, target),
+    path.resolve(specsDir, target)
+  ].filter(Boolean);
+  for (const candidate of explicit) {
+    if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+      return { root, specsDir, specFile: candidate };
+    }
+  }
+  const key = target.replace(/\.md$/i, '').split(/[\\/]/).pop();
+  return { root, specsDir, specFile: findSpecFile(specsDir, key) };
+}
+
+function cmdGrill(options) {
+  const fail = (message) => {
+    if (options.json) {
+      console.log(JSON.stringify({ status: 'error', error: message }, null, 2));
+    } else {
+      console.error(`[sdw-spec grill] ${message}`);
+    }
+    return 1;
+  };
+
+  if (!options.target) {
+    return fail('target specification is required. Usage: sdw-spec grill <spec> (alias refine; -grill/-refine accepted).');
+  }
+
+  const { root, specFile } = resolveGrillSpecFile(options);
+  if (!specFile) {
+    return fail(`specification not found for "${options.target}".`);
+  }
+
+  const currentStatus = readHeaderStatus(fs.readFileSync(specFile, 'utf8'));
+  if (currentStatus !== 'draft' && currentStatus !== 'awaiting-approval') {
+    return fail(`Refused: grilling requires a draft or awaiting-approval spec; ${path.basename(specFile)} is ${currentStatus || '(missing status)'}. No changes written.`);
+  }
+
+  let validation;
+  try {
+    validation = validateFile(specFile, { mode: 'authoring' });
+  } catch (err) {
+    validation = { ok: false, errors: [{ message: err.message }] };
+  }
+  const validationStatus = validation.ok ? 'PASS' : 'FAIL';
+  const rel = path.relative(root, specFile).replace(/\\/g, '/');
+
+  if (options.json) {
+    console.log(JSON.stringify({
+      command: 'grill',
+      spec: rel,
+      path: rel,
+      status: currentStatus,
+      validation: validationStatus,
+      validationStatus,
+      valid: Boolean(validation.ok),
+      frontier: GRILLING_FRONTIER,
+      frontierChecklist: GRILLING_FRONTIER,
+      readOnly: true
+    }, null, 2));
+  } else {
+    console.log('[sdw-spec grill] Read-only grilling session brief');
+    console.log(`  Spec: ${rel}`);
+    console.log(`  Status: ${currentStatus}`);
+    console.log(`  Validation: ${validationStatus} (${validation.ok ? 'valid' : 'invalid'} in authoring mode)`);
+    console.log('  Frontier checklist (decision-tree branches for the round-based interview):');
+    for (const branch of GRILLING_FRONTIER) {
+      console.log(`    - ${branch}`);
+    }
+    console.log('  Session preparation is read-only; the spec file was not written.');
+  }
+  return 0;
+}
+
 function cmdStatus(options) {
   const parts = String(options.target || '').trim().split(/\s+/).filter(Boolean);
   if (parts.length !== 2) {
@@ -638,6 +741,10 @@ async function main() {
     case 'status':
       code = cmdStatus(options);
       break;
+    case 'grill':
+    case 'refine':
+      code = cmdGrill(options);
+      break;
     default:
       console.error(`Unknown subcommand: "${options.subcommand}". Run with --help for usage.`);
       code = 1;
@@ -663,5 +770,7 @@ module.exports = {
   cmdValidate,
   cmdArchive,
   cmdStatus,
+  cmdGrill,
+  GRILLING_FRONTIER,
   SPEC_STATUS_TRANSITIONS
 };
