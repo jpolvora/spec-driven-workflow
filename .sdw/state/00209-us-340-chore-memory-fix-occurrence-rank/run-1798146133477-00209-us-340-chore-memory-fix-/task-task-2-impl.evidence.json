@@ -1,0 +1,31 @@
+{
+  "taskId": "task-2-impl",
+  "status": "success",
+  "acIds": ["AC4", "AC5", "AC6"],
+  "filesChanged": [],
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [],
+  "noChange": true,
+  "noChangeReason": "Umbrella spec 00209 is documentation/vault-only and declares no product-code or test-file write set (Exact files: none); AC4-AC6 are already satisfied by the updated audit register and reconciled vault. Read-only verification confirmed 14 verified candidates and 20 pending principle traps remain active, all 24 traps archived 2026-12-23 remain archived, and rank reconciles at 64 active; no repository file was created or modified and the vault was not mutated.",
+  "tests": [
+    {
+      "name": "validate_spec 00209 authoring mode",
+      "status": "passed",
+      "command": "export PATH=\"/root/.nvm/versions/node/v26.14.0/bin:$PATH\"; node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring .sdw/specs/00209-us-340-chore-memory-fix-occurrence-rank.md",
+      "result": "exit 0: PASS: .sdw/specs/00209-us-340-chore-memory-fix-occurrence-rank.md (6 ACs)"
+    },
+    {
+      "name": "fast vault audit reconciliation verify-00209-fast",
+      "status": "passed",
+      "command": "export PATH=\"/root/.nvm/versions/node/v26.14.0/bin:$PATH\"; node /tmp/opencode/verify-00209-fast.cjs",
+      "result": "exit 0: PASS audit total=40 focused=6 verifiedActive=14 pendingActive=20 unique=40; archived owned=6 archived2026_12_23=24 logArchivedEntries=30; rankActive=64 expectedActive=64 missing=0 unexpected=0"
+    },
+    {
+      "name": "memo get representative archived trap worktree-branch-cleanup-name-mismatch",
+      "status": "passed",
+      "command": "export PATH=\"/root/.nvm/versions/node/v26.14.0/bin:$PATH\"; memo get --id worktree-branch-cleanup-name-mismatch --json",
+      "result": "exit 0: record returned with frontmatter status=archived, kind=trap, id=worktree-branch-cleanup-name-mismatch"
+    }
+  ],
+  "summary": "No-change read-only verification of AC4-AC6 for documentation/vault-only umbrella spec 00209: 14 verified archive candidates remain active unverified-for-archive pending maintainer approval (AC4), 20 pending principle/guidance traps remain active with no invented dated disposition (AC5), and all 24 traps archived 2026-12-23 remain archived without reopening (AC6); audit partitions 40 ids as 6 focused / 14 verified-active / 20 pending-active unique=40 and rank reconciles at 64 active (missing=0, unexpected=0). Invariants considered: archiving follows evidence not assertion and unverified traps stay active, principle dispositions require explicit dated maintainer records not implementation order, re-running rank/audit is idempotent, focused-spec failure leaves its trap active, recurrence requires new reproduction evidence rather than silent unarchive/reopen, historical specs and the 24 archived traps stay untouched. Sibling writers considered: task-1-test and task-2-test (context only, AC1-AC3/owned-trap delivery not claimed here), focused specs 00210-00214 as owners of their code/tests and owned-trap archiving (6/6 archived), maintainer as owner of 14 archive approvals and 20 dated dispositions (both left active, not mutated), pre-existing umbrella-spec modification in primary tree left untouched, and concurrent .sdw/state writers whose pre-existing git status modifications were preserved untouched (not staged, committed, or cleaned)."
+}

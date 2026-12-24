@@ -1,0 +1,6 @@
+- AC1: The system shall record all 40 active traps audited from issue #340 in this specification under exactly one outcome category: focused fix spec, verified fixed archive candidate, or pending principle disposition.
+- AC2: The system shall delegate every eligible code fix to focused specifications 00210 through 00214 and shall make no product-code change directly under this umbrella specification.
+- AC3: When a focused fix specification is delivered, the system shall archive an owned trap only after recording the implementing specification, commit, and passing test evidence.
+- AC4: The system shall verify each archive candidate against current code or tests before archiving it and shall keep unverified traps active.
+- AC5: If a trap is in the pending principle/guidance list, then the system shall keep it active until the maintainer records an explicit dated disposition in its vault record.
+- AC6: The system shall not reopen any of the 24 traps archived on 2026-12-23 without new reproduction evidence.

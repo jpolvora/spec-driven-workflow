@@ -1,0 +1,1408 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1798146133477-00209-us-340-chore-memory-fix-",
+  "specSlug": "00209-us-340-chore-memory-fix-occurrence-rank",
+  "specPath": "/root/source/spec-driven-workflow/.sdw/specs/00209-us-340-chore-memory-fix-occurrence-rank.md",
+  "projectRoot": "/root/source/spec-driven-workflow",
+  "status": "paused",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-24T21:02:17.477Z",
+  "updatedAt": "2026-12-24T22:16:05.005Z",
+  "baseCommit": "6072e0b4f7ea0a166dc7ee89ed0b618beb343fb2",
+  "refineMode": false,
+  "mode": "full",
+  "turboForced": false,
+  "turboAuto": false,
+  "turboFallback": null,
+  "verification": {
+    "testScope": "affected",
+    "affectedTestCommandPresent": true,
+    "fullTests": false
+  },
+  "dag": {
+    "maxUnits": 5,
+    "maxAcsPerUnit": 8,
+    "maxFilesPerUnit": 5
+  },
+  "deliveryCommitCreated": true,
+  "branch": "feature/00209-us-340-chore-memory-fix-occurrence-rank",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00209-us-340-chore-memory-fix-occurrence-rank",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": null,
+  "worktrees": [
+    {
+      "taskId": "task-1-test",
+      "path": ".sdw/worktrees/run-1798146133477-00209-us-340-chore-memory-fix-/task-1-test",
+      "worktreeRel": ".sdw/worktrees/run-1798146133477-00209-us-340-chore-memory-fix-/task-1-test",
+      "branch": "task/run-1798146133477-00209-us-340-chore-memory-fix-/task-1-test",
+      "baseCommit": "6072e0b4f7ea0a166dc7ee89ed0b618beb343fb2",
+      "status": "removed_no_change",
+      "createdAt": "2026-12-24T21:03:00.259Z",
+      "updatedAt": "2026-12-24T21:20:27.692Z",
+      "branchesDeleted": [
+        "task/run-1798146133477-00209-us-340-chore-memory-fix-/task-1-test"
+      ],
+      "branchesRemaining": [],
+      "noChange": true,
+      "cleanup": {
+        "worktreeRel": ".sdw/worktrees/run-1798146133477-00209-us-340-chore-memory-fix-/task-1-test",
+        "worktreeRemoved": true,
+        "branchesDeleted": [
+          "task/run-1798146133477-00209-us-340-chore-memory-fix-/task-1-test"
+        ],
+        "branchesRemaining": [],
+        "pruneRequired": false
+      }
+    },
+    {
+      "taskId": "task-2-test",
+      "path": ".sdw/worktrees/run-1798146133477-00209-us-340-chore-memory-fix-/task-2-test",
+      "worktreeRel": ".sdw/worktrees/run-1798146133477-00209-us-340-chore-memory-fix-/task-2-test",
+      "branch": "task/run-1798146133477-00209-us-340-chore-memory-fix-/task-2-test",
+      "baseCommit": "6072e0b4f7ea0a166dc7ee89ed0b618beb343fb2",
+      "status": "removed_no_change",
+      "createdAt": "2026-12-24T21:03:17.419Z",
+      "updatedAt": "2026-12-24T21:37:46.213Z",
+      "branchesDeleted": [
+        "task/run-1798146133477-00209-us-340-chore-memory-fix-/task-2-test"
+      ],
+      "branchesRemaining": [],
+      "noChange": true,
+      "cleanup": {
+        "worktreeRel": ".sdw/worktrees/run-1798146133477-00209-us-340-chore-memory-fix-/task-2-test",
+        "worktreeRemoved": true,
+        "branchesDeleted": [
+          "task/run-1798146133477-00209-us-340-chore-memory-fix-/task-2-test"
+        ],
+        "branchesRemaining": [],
+        "pruneRequired": false
+      }
+    },
+    {
+      "taskId": "task-1-impl",
+      "path": ".sdw/worktrees/run-1798146133477-00209-us-340-chore-memory-fix-/task-1-impl",
+      "worktreeRel": ".sdw/worktrees/run-1798146133477-00209-us-340-chore-memory-fix-/task-1-impl",
+      "branch": "task/run-1798146133477-00209-us-340-chore-memory-fix-/task-1-impl",
+      "baseCommit": "6072e0b4f7ea0a166dc7ee89ed0b618beb343fb2",
+      "status": "removed_no_change",
+      "createdAt": "2026-12-24T21:37:57.501Z",
+      "updatedAt": "2026-12-24T21:42:00.483Z",
+      "branchesDeleted": [
+        "task/run-1798146133477-00209-us-340-chore-memory-fix-/task-1-impl"
+      ],
+      "branchesRemaining": [],
+      "noChange": true,
+      "cleanup": {
+        "worktreeRel": ".sdw/worktrees/run-1798146133477-00209-us-340-chore-memory-fix-/task-1-impl",
+        "worktreeRemoved": true,
+        "branchesDeleted": [
+          "task/run-1798146133477-00209-us-340-chore-memory-fix-/task-1-impl"
+        ],
+        "branchesRemaining": [],
+        "pruneRequired": false
+      }
+    },
+    {
+      "taskId": "task-2-impl",
+      "path": ".sdw/worktrees/run-1798146133477-00209-us-340-chore-memory-fix-/task-2-impl",
+      "worktreeRel": ".sdw/worktrees/run-1798146133477-00209-us-340-chore-memory-fix-/task-2-impl",
+      "branch": "task/run-1798146133477-00209-us-340-chore-memory-fix-/task-2-impl",
+      "baseCommit": "6072e0b4f7ea0a166dc7ee89ed0b618beb343fb2",
+      "status": "removed_no_change",
+      "createdAt": "2026-12-24T21:38:19.565Z",
+      "updatedAt": "2026-12-24T21:43:51.128Z",
+      "branchesDeleted": [
+        "task/run-1798146133477-00209-us-340-chore-memory-fix-/task-2-impl"
+      ],
+      "branchesRemaining": [],
+      "noChange": true,
+      "cleanup": {
+        "worktreeRel": ".sdw/worktrees/run-1798146133477-00209-us-340-chore-memory-fix-/task-2-impl",
+        "worktreeRemoved": true,
+        "branchesDeleted": [
+          "task/run-1798146133477-00209-us-340-chore-memory-fix-/task-2-impl"
+        ],
+        "branchesRemaining": [],
+        "pruneRequired": false
+      }
+    }
+  ],
+  "worktreePolicy": {
+    "effective": true,
+    "source": "parallel-dag",
+    "skipReason": null,
+    "root": ".sdw/worktrees"
+  },
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "913cb6d3fb46ed75c12e919af91ed5a5d9cb5782",
+  "reviewCommit": "913cb6d3fb46ed75c12e919af91ed5a5d9cb5782",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "00209-us-340-chore-memory-fix-occurrence-rank — Test Authoring (Core Logic & Foundation)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 0,
+      "parallelizable": true,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "contextPrompt": "You are authoring tests for Task 1 of \"00209-us-340-chore-memory-fix-occurrence-rank\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall record all 40 active traps audited from issue #340 in this specification under exactly one outcome category: focused fix spec, verified fixed archive candidate, or pending principle disposition.\n- AC2: The system shall delegate every eligible code fix to focused specifications 00210 through 00214 and shall make no product-code change directly under this umbrella specification.\n- AC3: When a focused fix specification is delivered, the system shall archive an owned trap only after recording the implementing specification, commit, and passing test evidence."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "00209-us-340-chore-memory-fix-occurrence-rank — Core Logic & Foundation",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 1,
+      "parallelizable": true,
+      "dependencies": [
+        "task-1-test",
+        "task-2-test"
+      ],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "contextPrompt": "You are implementing Task 1 for \"00209-us-340-chore-memory-fix-occurrence-rank\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The system shall record all 40 active traps audited from issue #340 in this specification under exactly one outcome category: focused fix spec, verified fixed archive candidate, or pending principle disposition.\n- AC2: The system shall delegate every eligible code fix to focused specifications 00210 through 00214 and shall make no product-code change directly under this umbrella specification.\n- AC3: When a focused fix specification is delivered, the system shall archive an owned trap only after recording the implementing specification, commit, and passing test evidence."
+    },
+    {
+      "id": "task-2-test",
+      "role": "test_author",
+      "title": "00209-us-340-chore-memory-fix-occurrence-rank — Test Authoring (Workflows & Integration)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC4",
+        "AC5",
+        "AC6"
+      ],
+      "level": 0,
+      "parallelizable": true,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "contextPrompt": "You are authoring tests for Task 2 of \"00209-us-340-chore-memory-fix-occurrence-rank\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: The system shall verify each archive candidate against current code or tests before archiving it and shall keep unverified traps active.\n- AC5: If a trap is in the pending principle/guidance list, then the system shall keep it active until the maintainer records an explicit dated disposition in its vault record.\n- AC6: The system shall not reopen any of the 24 traps archived on 2026-12-23 without new reproduction evidence."
+    },
+    {
+      "id": "task-2-impl",
+      "role": "implementation",
+      "title": "00209-us-340-chore-memory-fix-occurrence-rank — Workflows & Integration",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC4",
+        "AC5",
+        "AC6"
+      ],
+      "level": 1,
+      "parallelizable": true,
+      "dependencies": [
+        "task-2-test",
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "contextPrompt": "You are implementing Task 2 for \"00209-us-340-chore-memory-fix-occurrence-rank\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: The system shall verify each archive candidate against current code or tests before archiving it and shall keep unverified traps active.\n- AC5: If a trap is in the pending principle/guidance list, then the system shall keep it active until the maintainer records an explicit dated disposition in its vault record.\n- AC6: The system shall not reopen any of the 24 traps archived on 2026-12-23 without new reproduction evidence."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00209-us-340-chore-memory-fix-occurrence-rank/run-1798146133477-00209-us-340-chore-memory-fix-",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-24T21:02:17.750Z",
+      "completedAt": "2026-12-24T21:02:17.781Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-24T21:02:20.325Z",
+      "completedAt": "2026-12-24T21:02:47.290Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [],
+          "architecturalApproach": "Goal: Make active spec-memo memory truthful for `spec-driven-workflow` by giving every one of the 40 active traps in issue #340 an explicit outcome: fixed by a focused implementation spec, already fixed in current code/tests and queued for vault archiving, or kept active pending a maintainer disposition. This umbrella stays the audit register and never implements product code directly.",
+          "testPlan": "If any of the 40 traps lacks one of the three classification outcomes in this spec, then AC1 verification fails."
+        },
+        "advisory": {
+          "signals": [
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00041-us-20-versioned-spec-files-for-creation",
+              "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00041-us-20-versioned-spec-files-for-creation",
+              "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00005-sdw-orch-multi-spec-batch",
+              "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00005-sdw-orch-multi-spec-batch",
+              "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-spec",
+              "path": ".sdw/specs/constitution/area-sdw-spec.md",
+              "specSlug": "00002-sdw-spec-management",
+              "snippet": "Current state sdw-spec owns the specification lifecycle: authoring, validation, registry synchronization, status transitions, import, archival, and drift repair. init bootstraps {specsDir}/index.specs.md ; list shows registered specifications with statuses and validation health; sync reconciles the registry against on-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-spec",
+              "path": ".sdw/specs/constitution/area-sdw-spec.md",
+              "specSlug": "00002-sdw-spec-management",
+              "snippet": "Prefix Feature --- --- 00002 SDW Spec Management Skill 00038 SDW Spec Drift Repair 00077 Bugfix Specification Type and Router Intent Support 00082 sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes) 00131 sdw-spec import: synthesized acceptance criteria are"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-batch",
+              "path": ".sdw/specs/constitution/area-sdw-batch.md",
+              "specSlug": "00039-sdw-batch-skill",
+              "snippet": "Current state sdw-batch coordinates a queue of specifications by delegating each item to sdw-run as an independent single-specification run; the batch only queues, waits, and records outcomes. run <specPath...> validates every specification path before creating anything, then writes the queue manifest at .sdw/state/bat"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-batch",
+              "path": ".sdw/specs/constitution/area-sdw-batch.md",
+              "specSlug": "00039-sdw-batch-skill",
+              "snippet": "Prefix Feature --- --- 00039 SDW Batch Skill — Multi-Spec Queue Delegating to Single sdw-orch Runs 00046 Unattended Batch Retro Follow-Up — Queued Specs From Retrospective Candidates 00095 fix: sdw-batch shall await pull-request convergence and merge before starting the next queued spec 00107 Retro RETRO-001: sdw-batch"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-retro",
+              "path": ".sdw/specs/constitution/area-sdw-retro.md",
+              "specSlug": "00045-sdw-retro-auto-run",
+              "snippet": "Current state sdw-retro reviews one completed sdw-run run after delivery, reporting deterministic friction signals and evidence-bound improvement candidates from run state, step artifacts, and named transcripts. When retro.enabled is true , sdw-run runs the retrospective automatically and records the outcome in state.r"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-retro",
+              "path": ".sdw/specs/constitution/area-sdw-retro.md",
+              "specSlug": "00045-sdw-retro-auto-run",
+              "snippet": "Prefix Feature --- --- 00045 Automatic Retrospective After Delivery and Operational-Slip Detection 00047 Host-Aware Session Transcript Discovery and Context Fallback for Retrospectives 00048 Transcript Signal Precision — Command Shape and Repeated Invocation Matching 00049 Agent-Agnostic Transcript Discovery — Environm"
+            }
+          ]
+        }
+      },
+      "artifact": ".sdw/state/00209-us-340-chore-memory-fix-occurrence-rank/run-1798146133477-00209-us-340-chore-memory-fix-/00209-us-340-chore-memory-fix-occurrence-rank-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-24T21:02:47.298Z",
+      "completedAt": "2026-12-24T21:02:52.838Z",
+      "output": {
+        "complexity": {
+          "acCount": 6,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "standard",
+          "isComplex": false
+        },
+        "execMode": "parallel",
+        "taskCount": 2,
+        "totalTasks": 4,
+        "levels": [
+          [
+            "task-1-test",
+            "task-2-test"
+          ],
+          [
+            "task-1-impl",
+            "task-2-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "taskFileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ],
+            [
+              "task-1-test",
+              "task-2-test"
+            ],
+            [
+              "task-1-test",
+              "task-2-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-2-test"
+            ],
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ],
+            [
+              "task-2-test",
+              "task-2-impl"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "exactFileCoverage": {
+          "exactFiles": [],
+          "entries": [],
+          "uncovered": [],
+          "note": "n/a: no Exact files declared"
+        },
+        "orderedStepCoverage": [
+          {
+            "step": 1,
+            "taskId": "task-1-impl",
+            "targetFiles": []
+          },
+          {
+            "step": 2,
+            "taskId": "task-1-impl",
+            "targetFiles": []
+          },
+          {
+            "step": 3,
+            "taskId": "task-1-impl",
+            "targetFiles": []
+          },
+          {
+            "step": 4,
+            "taskId": "task-1-impl",
+            "targetFiles": []
+          },
+          {
+            "step": 5,
+            "taskId": "task-1-impl",
+            "targetFiles": []
+          }
+        ],
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00209-us-340-chore-memory-fix-occurrence-rank — Test Authoring (Core Logic & Foundation)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 0,
+            "parallelizable": true,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "contextPrompt": "You are authoring tests for Task 1 of \"00209-us-340-chore-memory-fix-occurrence-rank\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall record all 40 active traps audited from issue #340 in this specification under exactly one outcome category: focused fix spec, verified fixed archive candidate, or pending principle disposition.\n- AC2: The system shall delegate every eligible code fix to focused specifications 00210 through 00214 and shall make no product-code change directly under this umbrella specification.\n- AC3: When a focused fix specification is delivered, the system shall archive an owned trap only after recording the implementing specification, commit, and passing test evidence."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00209-us-340-chore-memory-fix-occurrence-rank — Core Logic & Foundation",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 1,
+            "parallelizable": true,
+            "dependencies": [
+              "task-1-test",
+              "task-2-test"
+            ],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "contextPrompt": "You are implementing Task 1 for \"00209-us-340-chore-memory-fix-occurrence-rank\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The system shall record all 40 active traps audited from issue #340 in this specification under exactly one outcome category: focused fix spec, verified fixed archive candidate, or pending principle disposition.\n- AC2: The system shall delegate every eligible code fix to focused specifications 00210 through 00214 and shall make no product-code change directly under this umbrella specification.\n- AC3: When a focused fix specification is delivered, the system shall archive an owned trap only after recording the implementing specification, commit, and passing test evidence."
+          },
+          {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00209-us-340-chore-memory-fix-occurrence-rank — Test Authoring (Workflows & Integration)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "level": 0,
+            "parallelizable": true,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "contextPrompt": "You are authoring tests for Task 2 of \"00209-us-340-chore-memory-fix-occurrence-rank\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: The system shall verify each archive candidate against current code or tests before archiving it and shall keep unverified traps active.\n- AC5: If a trap is in the pending principle/guidance list, then the system shall keep it active until the maintainer records an explicit dated disposition in its vault record.\n- AC6: The system shall not reopen any of the 24 traps archived on 2026-12-23 without new reproduction evidence."
+          },
+          {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00209-us-340-chore-memory-fix-occurrence-rank — Workflows & Integration",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "level": 1,
+            "parallelizable": true,
+            "dependencies": [
+              "task-2-test",
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "contextPrompt": "You are implementing Task 2 for \"00209-us-340-chore-memory-fix-occurrence-rank\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: The system shall verify each archive candidate against current code or tests before archiving it and shall keep unverified traps active.\n- AC5: If a trap is in the pending principle/guidance list, then the system shall keep it active until the maintainer records an explicit dated disposition in its vault record.\n- AC6: The system shall not reopen any of the 24 traps archived on 2026-12-23 without new reproduction evidence."
+          }
+        ],
+        "worktreePolicy": {
+          "effective": true,
+          "source": "parallel-dag",
+          "skipReason": null,
+          "root": ".sdw/worktrees"
+        }
+      },
+      "artifact": ".sdw/state/00209-us-340-chore-memory-fix-occurrence-rank/run-1798146133477-00209-us-340-chore-memory-fix-/00209-us-340-chore-memory-fix-occurrence-rank-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00209-us-340-chore-memory-fix-occurrence-rank — Test Authoring (Core Logic & Foundation)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 0,
+          "parallelizable": true,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "contextPrompt": "You are authoring tests for Task 1 of \"00209-us-340-chore-memory-fix-occurrence-rank\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall record all 40 active traps audited from issue #340 in this specification under exactly one outcome category: focused fix spec, verified fixed archive candidate, or pending principle disposition.\n- AC2: The system shall delegate every eligible code fix to focused specifications 00210 through 00214 and shall make no product-code change directly under this umbrella specification.\n- AC3: When a focused fix specification is delivered, the system shall archive an owned trap only after recording the implementing specification, commit, and passing test evidence."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00209-us-340-chore-memory-fix-occurrence-rank — Core Logic & Foundation",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 1,
+          "parallelizable": true,
+          "dependencies": [
+            "task-1-test",
+            "task-2-test"
+          ],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "contextPrompt": "You are implementing Task 1 for \"00209-us-340-chore-memory-fix-occurrence-rank\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The system shall record all 40 active traps audited from issue #340 in this specification under exactly one outcome category: focused fix spec, verified fixed archive candidate, or pending principle disposition.\n- AC2: The system shall delegate every eligible code fix to focused specifications 00210 through 00214 and shall make no product-code change directly under this umbrella specification.\n- AC3: When a focused fix specification is delivered, the system shall archive an owned trap only after recording the implementing specification, commit, and passing test evidence."
+        },
+        {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00209-us-340-chore-memory-fix-occurrence-rank — Test Authoring (Workflows & Integration)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "level": 0,
+          "parallelizable": true,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "contextPrompt": "You are authoring tests for Task 2 of \"00209-us-340-chore-memory-fix-occurrence-rank\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: The system shall verify each archive candidate against current code or tests before archiving it and shall keep unverified traps active.\n- AC5: If a trap is in the pending principle/guidance list, then the system shall keep it active until the maintainer records an explicit dated disposition in its vault record.\n- AC6: The system shall not reopen any of the 24 traps archived on 2026-12-23 without new reproduction evidence."
+        },
+        {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00209-us-340-chore-memory-fix-occurrence-rank — Workflows & Integration",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "level": 1,
+          "parallelizable": true,
+          "dependencies": [
+            "task-2-test",
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "contextPrompt": "You are implementing Task 2 for \"00209-us-340-chore-memory-fix-occurrence-rank\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: The system shall verify each archive candidate against current code or tests before archiving it and shall keep unverified traps active.\n- AC5: If a trap is in the pending principle/guidance list, then the system shall keep it active until the maintainer records an explicit dated disposition in its vault record.\n- AC6: The system shall not reopen any of the 24 traps archived on 2026-12-23 without new reproduction evidence."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-24T21:56:01.491Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00209-us-340-chore-memory-fix-occurrence-rank — Test Authoring (Core Logic & Foundation)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00209-us-340-chore-memory-fix-occurrence-rank/run-1798146133477-00209-us-340-chore-memory-fix-/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00209-us-340-chore-memory-fix-occurrence-rank/run-1798146133477-00209-us-340-chore-memory-fix-/task-task-1-test.evidence.json",
+            "workingDir": ".sdw/worktrees/run-1798146133477-00209-us-340-chore-memory-fix-/task-1-test",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-24T21:02:56.898Z",
+            "worktree": ".sdw/worktrees/run-1798146133477-00209-us-340-chore-memory-fix-/task-1-test",
+            "worktreeBranch": "task/run-1798146133477-00209-us-340-chore-memory-fix-/task-1-test",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "6072e0b4f7ea0a166dc7ee89ed0b618beb343fb2",
+            "checkpointTag": null,
+            "filesChanged": [],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "Read-only verification (no repository files changed): AC1 holds (40 ids partitioned 6/14/20 with zero duplicates across focused-fix, verified-fixed, and pending-principle categories), AC2 holds (every eligible fix delegated to focused specs 00210-00214, umbrella declares no product-code writes, filesChanged empty), and AC3 holds (Delivered Focused Spec Evidence table records implementing spec, PR, merge/delivery commits, and passing tests for each owned trap, and memo get shows all six owned traps archived). Invariants considered: producers = spec-memo vault trap records (memo rank/get), this audit spec, and the five focused specs; consumers = maintainers, sdw-batch (order 00212, 00210, 00213, 00211, 00214), and future agents reading only active vault records; archiving follows recorded evidence and never precedes it; failed focused delivery leaves its trap active; recurrence after archiving is re-filed, not silently unarchived; re-running the audit/rank is idempotent; the 24 traps archived 2026-12-23 stay archived and historical spec files are never rewritten. Sibling writers considered: focused specs 00210-00214 own their code/tests and owned-trap delivery evidence; the maintainer owns approval for the 14 verified-fixed archive candidates and dated dispositions for the 20 pending principle traps (both groups left active, not archived here); other tasks own AC4-AC6; this umbrella/test task writes no product code or vault records.",
+            "evidenceStatus": "success",
+            "noChange": true,
+            "noChangeReason": "Documentation/vault-only umbrella: AC1-AC3 are already satisfied by the updated audit register in .sdw/specs/00209-us-340-chore-memory-fix-occurrence-rank.md (6 focused-fix + 14 verified-fixed + 20 pending-principle = 40 unique trap ids, each in exactly one category; delegation to 00210-00214; Delivered Focused Spec Evidence table with spec/PR/commit/test citations for all six owned traps) and the reconciled spec-memo vault (all six owned traps report status archived). The spec declares no product-code or test-file write set (Exact files: none), so no repository file was created or modified.",
+            "completedAt": "2026-12-24T21:20:27.708Z"
+          },
+          "task-2-test": {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00209-us-340-chore-memory-fix-occurrence-rank — Test Authoring (Workflows & Integration)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00209-us-340-chore-memory-fix-occurrence-rank/run-1798146133477-00209-us-340-chore-memory-fix-/task-task-2-test.prompt.md",
+            "evidencePath": ".sdw/state/00209-us-340-chore-memory-fix-occurrence-rank/run-1798146133477-00209-us-340-chore-memory-fix-/task-task-2-test.evidence.json",
+            "workingDir": ".sdw/worktrees/run-1798146133477-00209-us-340-chore-memory-fix-/task-2-test",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "dependencies": [],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-24T21:02:56.898Z",
+            "worktree": ".sdw/worktrees/run-1798146133477-00209-us-340-chore-memory-fix-/task-2-test",
+            "worktreeBranch": "task/run-1798146133477-00209-us-340-chore-memory-fix-/task-2-test",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "6072e0b4f7ea0a166dc7ee89ed0b618beb343fb2",
+            "checkpointTag": null,
+            "filesChanged": [],
+            "acIds": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "summary": "Read-only verification of AC4-AC6 against spec 00209 and the spec-memo vault: 14 verified candidates remain active (kept active unverified-for-archive/pending maintainer approval, AC4), 20 pending principle/guidance traps remain active with no invented dated disposition (AC5), and all 24 traps archived 2026-12-23 remain archived without reopening (AC6); memo rank reconciles at 64 active. Invariants considered: archiving follows evidence not assertion, principle dispositions follow dated maintainer decisions not implementation order, re-running rank/audit is idempotent, focused-spec failure leaves its trap active, recurrence requires new reproduction evidence rather than silent unarchive, and historical specs plus the 24 archived traps stay untouched. Sibling writers considered: task-1-test (AC1-AC3, owner of delivered-focused-spec evidence and owned-trap archiving, checked only as context at 6/6 archived and not claimed here), the pre-existing umbrella-spec modification in the primary tree (left untouched), and concurrent run-state writers whose .sdw/state modifications were preserved with git status unchanged from baseline after testing.",
+            "evidenceStatus": "success",
+            "noChange": true,
+            "noChangeReason": "Umbrella spec 00209 declares exact files none for product-code or test-file writes (documentation/vault-only audit register, never implements product code) and AC4-AC6 are already satisfied by the updated audit register and reconciled vault: the 14 Verified Already Fixed candidates were re-verified against current code/tests and left active pending maintainer approval, the 20 pending principle/guidance traps remain active with no fabricated dated disposition, and the 24 traps archived 2026-12-23 remain archived. Read-only verification confirmed all three; creating test files or editing repo files would violate the spec scope fence, so no repository file was created or modified.",
+            "completedAt": "2026-12-24T21:37:46.228Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00209-us-340-chore-memory-fix-occurrence-rank — Core Logic & Foundation",
+            "status": "completed",
+            "promptPath": ".sdw/state/00209-us-340-chore-memory-fix-occurrence-rank/run-1798146133477-00209-us-340-chore-memory-fix-/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00209-us-340-chore-memory-fix-occurrence-rank/run-1798146133477-00209-us-340-chore-memory-fix-/task-task-1-impl.evidence.json",
+            "workingDir": ".sdw/worktrees/run-1798146133477-00209-us-340-chore-memory-fix-/task-1-impl",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [
+              "task-1-test",
+              "task-2-test"
+            ],
+            "sequence": 3,
+            "dispatchedAt": "2026-12-24T21:37:57.404Z",
+            "worktree": ".sdw/worktrees/run-1798146133477-00209-us-340-chore-memory-fix-/task-1-impl",
+            "worktreeBranch": "task/run-1798146133477-00209-us-340-chore-memory-fix-/task-1-impl",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "6072e0b4f7ea0a166dc7ee89ed0b618beb343fb2",
+            "checkpointTag": null,
+            "filesChanged": [],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "Read-only verification only (no files changed): AC1 holds (40 audited traps partitioned 6/14/20 with zero duplicates), AC2 holds (eligible fixes delegated to focused specs 00210-00214, no product-code change under this umbrella), AC3 holds (owned traps archived only after implementing spec/commit/test evidence). Invariants considered: producers are spec-memo vault trap records, this audit spec, and focused specs 00210-00214; consumers are maintainers, sdw-batch, and future agents reading active vault records; archiving follows recorded evidence and never precedes it; failed focused delivery leaves its trap active; recurrence after archiving is re-filed not silently unarchived; re-running audit/rank is idempotent; the 24 traps archived 2026-12-23 stay archived and historical spec files are never rewritten. Sibling writers considered: focused specs 00210-00214 own their code/tests and owned-trap delivery evidence; the maintainer owns approval for the 14 verified-fixed archive candidates and dated dispositions for the 20 pending principle traps (both groups left active here); other tasks own AC4-AC6; concurrent .sdw/state writers were preserved untouched. Differential diff count: n/a (no inference/mapping/parsing/classification logic changed).",
+            "evidenceStatus": "success",
+            "noChange": true,
+            "noChangeReason": "Umbrella spec 00209 is documentation/vault-only with Exact files: none and no product-code or test-file write set; AC1-AC3 are already satisfied by the updated audit register (40 traps partitioned 6 focused-fix / 14 verified-fixed archive candidates / 20 pending principle dispositions, 40 unique) and the reconciled vault (6 owned traps archived only after recorded implementing spec, commit, and passing test evidence; rank reconciles at 64 active with 0 missing/unexpected). No repository file or vault record was created or modified by this task.",
+            "completedAt": "2026-12-24T21:42:00.498Z"
+          },
+          "task-2-impl": {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00209-us-340-chore-memory-fix-occurrence-rank — Workflows & Integration",
+            "status": "completed",
+            "promptPath": ".sdw/state/00209-us-340-chore-memory-fix-occurrence-rank/run-1798146133477-00209-us-340-chore-memory-fix-/task-task-2-impl.prompt.md",
+            "evidencePath": ".sdw/state/00209-us-340-chore-memory-fix-occurrence-rank/run-1798146133477-00209-us-340-chore-memory-fix-/task-task-2-impl.evidence.json",
+            "workingDir": ".sdw/worktrees/run-1798146133477-00209-us-340-chore-memory-fix-/task-2-impl",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "dependencies": [
+              "task-2-test",
+              "task-1-test"
+            ],
+            "sequence": 4,
+            "dispatchedAt": "2026-12-24T21:37:57.404Z",
+            "worktree": ".sdw/worktrees/run-1798146133477-00209-us-340-chore-memory-fix-/task-2-impl",
+            "worktreeBranch": "task/run-1798146133477-00209-us-340-chore-memory-fix-/task-2-impl",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "6072e0b4f7ea0a166dc7ee89ed0b618beb343fb2",
+            "checkpointTag": null,
+            "filesChanged": [],
+            "acIds": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "summary": "No-change read-only verification of AC4-AC6 for documentation/vault-only umbrella spec 00209: 14 verified archive candidates remain active unverified-for-archive pending maintainer approval (AC4), 20 pending principle/guidance traps remain active with no invented dated disposition (AC5), and all 24 traps archived 2026-12-23 remain archived without reopening (AC6); audit partitions 40 ids as 6 focused / 14 verified-active / 20 pending-active unique=40 and rank reconciles at 64 active (missing=0, unexpected=0). Invariants considered: archiving follows evidence not assertion and unverified traps stay active, principle dispositions require explicit dated maintainer records not implementation order, re-running rank/audit is idempotent, focused-spec failure leaves its trap active, recurrence requires new reproduction evidence rather than silent unarchive/reopen, historical specs and the 24 archived traps stay untouched. Sibling writers considered: task-1-test and task-2-test (context only, AC1-AC3/owned-trap delivery not claimed here), focused specs 00210-00214 as owners of their code/tests and owned-trap archiving (6/6 archived), maintainer as owner of 14 archive approvals and 20 dated dispositions (both left active, not mutated), pre-existing umbrella-spec modification in primary tree left untouched, and concurrent .sdw/state writers whose pre-existing git status modifications were preserved untouched (not staged, committed, or cleaned).",
+            "evidenceStatus": "success",
+            "noChange": true,
+            "noChangeReason": "Umbrella spec 00209 is documentation/vault-only and declares no product-code or test-file write set (Exact files: none); AC4-AC6 are already satisfied by the updated audit register and reconciled vault. Read-only verification confirmed 14 verified candidates and 20 pending principle traps remain active, all 24 traps archived 2026-12-23 remain archived, and rank reconciles at 64 active; no repository file was created or modified and the vault was not mutated.",
+            "completedAt": "2026-12-24T21:43:51.144Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 726375,
+            "scope": "affected",
+            "fallbackReason": "empty-selection",
+            "selected": [],
+            "total": 201,
+            "selectorMs": 596,
+            "treeFingerprint": "2fc4c96f5999d0b8ae4351478e3590e3b6df414cadf2dade2cacd288314ed6b8",
+            "treeHash": "9b43db042d2c0861f7c0777d3abb532533e41dd46b24a36a2b2733ad6bdadc33",
+            "head": "6072e0b4f7ea0a166dc7ee89ed0b618beb343fb2",
+            "recordedAt": "2026-12-24T21:56:01.471Z",
+            "gateRecordFile": ".sdw/state/00209-us-340-chore-memory-fix-occurrence-rank.gate-record.json"
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00209-us-340-chore-memory-fix-occurrence-rank — Test Authoring (Core Logic & Foundation)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00209-us-340-chore-memory-fix-occurrence-rank/run-1798146133477-00209-us-340-chore-memory-fix-/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00209-us-340-chore-memory-fix-occurrence-rank/run-1798146133477-00209-us-340-chore-memory-fix-/task-task-1-test.evidence.json",
+          "workingDir": ".sdw/worktrees/run-1798146133477-00209-us-340-chore-memory-fix-/task-1-test",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-24T21:02:56.898Z",
+          "worktree": ".sdw/worktrees/run-1798146133477-00209-us-340-chore-memory-fix-/task-1-test",
+          "worktreeBranch": "task/run-1798146133477-00209-us-340-chore-memory-fix-/task-1-test",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "6072e0b4f7ea0a166dc7ee89ed0b618beb343fb2",
+          "checkpointTag": null,
+          "filesChanged": [],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "Read-only verification (no repository files changed): AC1 holds (40 ids partitioned 6/14/20 with zero duplicates across focused-fix, verified-fixed, and pending-principle categories), AC2 holds (every eligible fix delegated to focused specs 00210-00214, umbrella declares no product-code writes, filesChanged empty), and AC3 holds (Delivered Focused Spec Evidence table records implementing spec, PR, merge/delivery commits, and passing tests for each owned trap, and memo get shows all six owned traps archived). Invariants considered: producers = spec-memo vault trap records (memo rank/get), this audit spec, and the five focused specs; consumers = maintainers, sdw-batch (order 00212, 00210, 00213, 00211, 00214), and future agents reading only active vault records; archiving follows recorded evidence and never precedes it; failed focused delivery leaves its trap active; recurrence after archiving is re-filed, not silently unarchived; re-running the audit/rank is idempotent; the 24 traps archived 2026-12-23 stay archived and historical spec files are never rewritten. Sibling writers considered: focused specs 00210-00214 own their code/tests and owned-trap delivery evidence; the maintainer owns approval for the 14 verified-fixed archive candidates and dated dispositions for the 20 pending principle traps (both groups left active, not archived here); other tasks own AC4-AC6; this umbrella/test task writes no product code or vault records.",
+          "evidenceStatus": "success",
+          "noChange": true,
+          "noChangeReason": "Documentation/vault-only umbrella: AC1-AC3 are already satisfied by the updated audit register in .sdw/specs/00209-us-340-chore-memory-fix-occurrence-rank.md (6 focused-fix + 14 verified-fixed + 20 pending-principle = 40 unique trap ids, each in exactly one category; delegation to 00210-00214; Delivered Focused Spec Evidence table with spec/PR/commit/test citations for all six owned traps) and the reconciled spec-memo vault (all six owned traps report status archived). The spec declares no product-code or test-file write set (Exact files: none), so no repository file was created or modified.",
+          "completedAt": "2026-12-24T21:20:27.708Z"
+        },
+        "task-2-test": {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00209-us-340-chore-memory-fix-occurrence-rank — Test Authoring (Workflows & Integration)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00209-us-340-chore-memory-fix-occurrence-rank/run-1798146133477-00209-us-340-chore-memory-fix-/task-task-2-test.prompt.md",
+          "evidencePath": ".sdw/state/00209-us-340-chore-memory-fix-occurrence-rank/run-1798146133477-00209-us-340-chore-memory-fix-/task-task-2-test.evidence.json",
+          "workingDir": ".sdw/worktrees/run-1798146133477-00209-us-340-chore-memory-fix-/task-2-test",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "dependencies": [],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-24T21:02:56.898Z",
+          "worktree": ".sdw/worktrees/run-1798146133477-00209-us-340-chore-memory-fix-/task-2-test",
+          "worktreeBranch": "task/run-1798146133477-00209-us-340-chore-memory-fix-/task-2-test",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "6072e0b4f7ea0a166dc7ee89ed0b618beb343fb2",
+          "checkpointTag": null,
+          "filesChanged": [],
+          "acIds": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "summary": "Read-only verification of AC4-AC6 against spec 00209 and the spec-memo vault: 14 verified candidates remain active (kept active unverified-for-archive/pending maintainer approval, AC4), 20 pending principle/guidance traps remain active with no invented dated disposition (AC5), and all 24 traps archived 2026-12-23 remain archived without reopening (AC6); memo rank reconciles at 64 active. Invariants considered: archiving follows evidence not assertion, principle dispositions follow dated maintainer decisions not implementation order, re-running rank/audit is idempotent, focused-spec failure leaves its trap active, recurrence requires new reproduction evidence rather than silent unarchive, and historical specs plus the 24 archived traps stay untouched. Sibling writers considered: task-1-test (AC1-AC3, owner of delivered-focused-spec evidence and owned-trap archiving, checked only as context at 6/6 archived and not claimed here), the pre-existing umbrella-spec modification in the primary tree (left untouched), and concurrent run-state writers whose .sdw/state modifications were preserved with git status unchanged from baseline after testing.",
+          "evidenceStatus": "success",
+          "noChange": true,
+          "noChangeReason": "Umbrella spec 00209 declares exact files none for product-code or test-file writes (documentation/vault-only audit register, never implements product code) and AC4-AC6 are already satisfied by the updated audit register and reconciled vault: the 14 Verified Already Fixed candidates were re-verified against current code/tests and left active pending maintainer approval, the 20 pending principle/guidance traps remain active with no fabricated dated disposition, and the 24 traps archived 2026-12-23 remain archived. Read-only verification confirmed all three; creating test files or editing repo files would violate the spec scope fence, so no repository file was created or modified.",
+          "completedAt": "2026-12-24T21:37:46.228Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00209-us-340-chore-memory-fix-occurrence-rank — Core Logic & Foundation",
+          "status": "completed",
+          "promptPath": ".sdw/state/00209-us-340-chore-memory-fix-occurrence-rank/run-1798146133477-00209-us-340-chore-memory-fix-/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00209-us-340-chore-memory-fix-occurrence-rank/run-1798146133477-00209-us-340-chore-memory-fix-/task-task-1-impl.evidence.json",
+          "workingDir": ".sdw/worktrees/run-1798146133477-00209-us-340-chore-memory-fix-/task-1-impl",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [
+            "task-1-test",
+            "task-2-test"
+          ],
+          "sequence": 3,
+          "dispatchedAt": "2026-12-24T21:37:57.404Z",
+          "worktree": ".sdw/worktrees/run-1798146133477-00209-us-340-chore-memory-fix-/task-1-impl",
+          "worktreeBranch": "task/run-1798146133477-00209-us-340-chore-memory-fix-/task-1-impl",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "6072e0b4f7ea0a166dc7ee89ed0b618beb343fb2",
+          "checkpointTag": null,
+          "filesChanged": [],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "Read-only verification only (no files changed): AC1 holds (40 audited traps partitioned 6/14/20 with zero duplicates), AC2 holds (eligible fixes delegated to focused specs 00210-00214, no product-code change under this umbrella), AC3 holds (owned traps archived only after implementing spec/commit/test evidence). Invariants considered: producers are spec-memo vault trap records, this audit spec, and focused specs 00210-00214; consumers are maintainers, sdw-batch, and future agents reading active vault records; archiving follows recorded evidence and never precedes it; failed focused delivery leaves its trap active; recurrence after archiving is re-filed not silently unarchived; re-running audit/rank is idempotent; the 24 traps archived 2026-12-23 stay archived and historical spec files are never rewritten. Sibling writers considered: focused specs 00210-00214 own their code/tests and owned-trap delivery evidence; the maintainer owns approval for the 14 verified-fixed archive candidates and dated dispositions for the 20 pending principle traps (both groups left active here); other tasks own AC4-AC6; concurrent .sdw/state writers were preserved untouched. Differential diff count: n/a (no inference/mapping/parsing/classification logic changed).",
+          "evidenceStatus": "success",
+          "noChange": true,
+          "noChangeReason": "Umbrella spec 00209 is documentation/vault-only with Exact files: none and no product-code or test-file write set; AC1-AC3 are already satisfied by the updated audit register (40 traps partitioned 6 focused-fix / 14 verified-fixed archive candidates / 20 pending principle dispositions, 40 unique) and the reconciled vault (6 owned traps archived only after recorded implementing spec, commit, and passing test evidence; rank reconciles at 64 active with 0 missing/unexpected). No repository file or vault record was created or modified by this task.",
+          "completedAt": "2026-12-24T21:42:00.498Z"
+        },
+        "task-2-impl": {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00209-us-340-chore-memory-fix-occurrence-rank — Workflows & Integration",
+          "status": "completed",
+          "promptPath": ".sdw/state/00209-us-340-chore-memory-fix-occurrence-rank/run-1798146133477-00209-us-340-chore-memory-fix-/task-task-2-impl.prompt.md",
+          "evidencePath": ".sdw/state/00209-us-340-chore-memory-fix-occurrence-rank/run-1798146133477-00209-us-340-chore-memory-fix-/task-task-2-impl.evidence.json",
+          "workingDir": ".sdw/worktrees/run-1798146133477-00209-us-340-chore-memory-fix-/task-2-impl",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "dependencies": [
+            "task-2-test",
+            "task-1-test"
+          ],
+          "sequence": 4,
+          "dispatchedAt": "2026-12-24T21:37:57.404Z",
+          "worktree": ".sdw/worktrees/run-1798146133477-00209-us-340-chore-memory-fix-/task-2-impl",
+          "worktreeBranch": "task/run-1798146133477-00209-us-340-chore-memory-fix-/task-2-impl",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "6072e0b4f7ea0a166dc7ee89ed0b618beb343fb2",
+          "checkpointTag": null,
+          "filesChanged": [],
+          "acIds": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "summary": "No-change read-only verification of AC4-AC6 for documentation/vault-only umbrella spec 00209: 14 verified archive candidates remain active unverified-for-archive pending maintainer approval (AC4), 20 pending principle/guidance traps remain active with no invented dated disposition (AC5), and all 24 traps archived 2026-12-23 remain archived without reopening (AC6); audit partitions 40 ids as 6 focused / 14 verified-active / 20 pending-active unique=40 and rank reconciles at 64 active (missing=0, unexpected=0). Invariants considered: archiving follows evidence not assertion and unverified traps stay active, principle dispositions require explicit dated maintainer records not implementation order, re-running rank/audit is idempotent, focused-spec failure leaves its trap active, recurrence requires new reproduction evidence rather than silent unarchive/reopen, historical specs and the 24 archived traps stay untouched. Sibling writers considered: task-1-test and task-2-test (context only, AC1-AC3/owned-trap delivery not claimed here), focused specs 00210-00214 as owners of their code/tests and owned-trap archiving (6/6 archived), maintainer as owner of 14 archive approvals and 20 dated dispositions (both left active, not mutated), pre-existing umbrella-spec modification in primary tree left untouched, and concurrent .sdw/state writers whose pre-existing git status modifications were preserved untouched (not staged, committed, or cleaned).",
+          "evidenceStatus": "success",
+          "noChange": true,
+          "noChangeReason": "Umbrella spec 00209 is documentation/vault-only and declares no product-code or test-file write set (Exact files: none); AC4-AC6 are already satisfied by the updated audit register and reconciled vault. Read-only verification confirmed 14 verified candidates and 20 pending principle traps remain active, all 24 traps archived 2026-12-23 remain archived, and rank reconciles at 64 active; no repository file was created or modified and the vault was not mutated.",
+          "completedAt": "2026-12-24T21:43:51.144Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 726375,
+          "scope": "affected",
+          "fallbackReason": "empty-selection",
+          "selected": [],
+          "total": 201,
+          "selectorMs": 596,
+          "treeFingerprint": "2fc4c96f5999d0b8ae4351478e3590e3b6df414cadf2dade2cacd288314ed6b8",
+          "treeHash": "9b43db042d2c0861f7c0777d3abb532533e41dd46b24a36a2b2733ad6bdadc33",
+          "head": "6072e0b4f7ea0a166dc7ee89ed0b618beb343fb2",
+          "recordedAt": "2026-12-24T21:56:01.471Z",
+          "gateRecordFile": ".sdw/state/00209-us-340-chore-memory-fix-occurrence-rank.gate-record.json"
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "activeTaskIds": [],
+        "sequence": 4,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [
+            ".sdw/specs/00209-us-340-chore-memory-fix-occurrence-rank.md"
+          ],
+          "hashes": {
+            ".sdw/specs/00209-us-340-chore-memory-fix-occurrence-rank.md": "d864377222027c6233d7a32ed0362c632488f01557408a60d0a26d6935871fb3"
+          },
+          "head": "6072e0b4f7ea0a166dc7ee89ed0b618beb343fb2"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-24T21:56:07.963Z",
+      "completedAt": "2026-12-24T22:05:54.394Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 10,
+        "totalAcs": 6,
+        "verifiedCount": 6,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "The system shall record all 40 active traps audited from issue #340 in this specification under exactly one outcome category: focused fix spec, verified fixed archive candidate, or pending principle disposition.",
+            "evidence": ".sdw/specs/00209-us-340-chore-memory-fix-occurrence-rank.md:41-107"
+          },
+          {
+            "id": "AC2",
+            "text": "The system shall delegate every eligible code fix to focused specifications 00210 through 00214 and shall make no product-code change directly under this umbrella specification.",
+            "evidence": ".sdw/specs/00209-us-340-chore-memory-fix-occurrence-rank.md:41-49"
+          },
+          {
+            "id": "AC3",
+            "text": "When a focused fix specification is delivered, the system shall archive an owned trap only after recording the implementing specification, commit, and passing test evidence.",
+            "evidence": ".sdw/specs/00209-us-340-chore-memory-fix-occurrence-rank.md:51-61"
+          },
+          {
+            "id": "AC4",
+            "text": "The system shall verify each archive candidate against current code or tests before archiving it and shall keep unverified traps active.",
+            "evidence": ".sdw/specs/00209-us-340-chore-memory-fix-occurrence-rank.md:63-82"
+          },
+          {
+            "id": "AC5",
+            "text": "If a trap is in the pending principle/guidance list, then the system shall keep it active until the maintainer records an explicit dated disposition in its vault record.",
+            "evidence": ".sdw/specs/00209-us-340-chore-memory-fix-occurrence-rank.md:84-107"
+          },
+          {
+            "id": "AC6",
+            "text": "The system shall not reopen any of the 24 traps archived on 2026-12-23 without new reproduction evidence.",
+            "evidence": ".sdw/specs/00209-us-340-chore-memory-fix-occurrence-rank.md:37,135-136,183"
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          ".sdw/specs/00209-us-340-chore-memory-fix-occurrence-rank.md"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/subq-savant-1.4",
+          "requestedModel": "opencode-go/subq-savant-1.4",
+          "fallback": false,
+          "provider": null,
+          "effort": "high",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "Verdict written to .sdw/state/00209-us-340-chore-memory-fix-occurrence-rank/run-1798146133477-00209-us-340-chore-memory-fix-/step-5-judge.verdict.json. Step 4 gate reused on the identical tree (201 tests, affected scope, empty-selection fallback). Independent read-only checks: validate_spec authoring PASS (6 ACs); verify-00209-fast PASS (audit 40 = 6/14/20 unique, owned 6 archived, 24 archived, rank 64 active, missing 0, unexpected 0); vault reconciliation PASS (verified14 14/14 active, pending20 20/20 active, archived24 24/24 archived, owned6 6/6 archived); targeted delivery suites 26 pass / 0 fail. The vault reconcile log shows the 24-trap set re-asserted to archived status (not reopened) per Ordered Step 5, and no dated disposition exists for the 20 pending traps, which all remain active. No blocking findings.",
+          "diffBytes": 26810,
+          "diffTruncated": false
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 10/10). 6/6 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": ".sdw/specs/00209-us-340-chore-memory-fix-occurrence-rank.md:41-107"
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": ".sdw/specs/00209-us-340-chore-memory-fix-occurrence-rank.md:41-49"
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": ".sdw/specs/00209-us-340-chore-memory-fix-occurrence-rank.md:51-61"
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": ".sdw/specs/00209-us-340-chore-memory-fix-occurrence-rank.md:63-82"
+            },
+            {
+              "id": "AC5",
+              "verdict": "verified",
+              "evidence": ".sdw/specs/00209-us-340-chore-memory-fix-occurrence-rank.md:84-107"
+            },
+            {
+              "id": "AC6",
+              "verdict": "verified",
+              "evidence": ".sdw/specs/00209-us-340-chore-memory-fix-occurrence-rank.md:37,135-136,183"
+            }
+          ],
+          "qualitativeFindings": {
+            "quality": "The audit register is accurate and self-verifying. Independently parsed against the live GitHub issue #340 body: the spec's 40 traps exactly equal the issue inventory (40 unique, no omissions, no extras; 6 focused-fix / 14 verified-fixed / 20 pending-principle, zero duplicates) and the 24-trap archived list matches the issue's 24 exactly with zero overlap against the 40. The Delivered Focused Spec Evidence table names spec, PR, merge commit, delivery commit, passing test files, and owned trap per focused spec; all 10 cited commits exist in git history, all 10 cited test files exist, registry rows 00210-00214 read completed, and the 4 delivery test files pass (26 pass, 0 fail). Two citation drifts in the archive-candidate table: probeOutOfFenceTests now lives in skills/sdw-run/scripts/sdw_run.cjs (not fault_injection.cjs), and the import dedupe is expressed via scmIdentityFromFrontmatter/identityKey rather than existingSource === providerName; both are documentation precision issues only, since no candidate is archived and all 14 remain active.",
+            "simplicity": "Good YAGNI compliance: the umbrella stays an audit register, adds no product code, delegates every eligible fix to 00210-00214, and keeps the classification tables as the single source for any later memo forget cleanup. No new abstraction or helper is introduced.",
+            "performance": "No runtime code is added, so no product performance impact. The vault reconciliation is a one-time bounded pass over 40 trap ids; no unnecessary repeated work is introduced by the diff."
+          },
+          "notes": "Verdict written to .sdw/state/00209-us-340-chore-memory-fix-occurrence-rank/run-1798146133477-00209-us-340-chore-memory-fix-/step-5-judge.verdict.json. Step 4 gate reused on the identical tree (201 tests, affected scope, empty-selection fallback). Independent read-only checks: validate_spec authoring PASS (6 ACs); verify-00209-fast PASS (audit 40 = 6/14/20 unique, owned 6 archived, 24 archived, rank 64 active, missing 0, unexpected 0); vault reconciliation PASS (verified14 14/14 active, pending20 20/20 active, archived24 24/24 archived, owned6 6/6 archived); targeted delivery suites 26 pass / 0 fail. The vault reconcile log shows the 24-trap set re-asserted to archived status (not reopened) per Ordered Step 5, and no dated disposition exists for the 20 pending traps, which all remain active. No blocking findings."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00209-us-340-chore-memory-fix-occurrence-rank/run-1798146133477-00209-us-340-chore-memory-fix-/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00209-us-340-chore-memory-fix-occurrence-rank/run-1798146133477-00209-us-340-chore-memory-fix-/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4",
+          "AC5",
+          "AC6"
+        ],
+        "judgedAt": "2026-12-24T22:05:54.389Z"
+      },
+      "artifact": ".sdw/state/00209-us-340-chore-memory-fix-occurrence-rank/run-1798146133477-00209-us-340-chore-memory-fix-/00209-us-340-chore-memory-fix-occurrence-rank-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-24T22:06:01.245Z",
+      "completedAt": "2026-12-24T22:06:08.593Z",
+      "output": {
+        "deliveryCommit": "913cb6d3fb46ed75c12e919af91ed5a5d9cb5782",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [
+          {
+            "id": "CR-001",
+            "defectClass": "inaccurate-code-evidence-citation",
+            "file": ".sdw/specs/00209-us-340-chore-memory-fix-occurrence-rank.md",
+            "line": 82,
+            "evidence": "The verified-fixed table cites `skills/sdw-run/scripts/sdw_run.cjs lines 1515-1550` for validator-catch-must-fail-closed (#39), but the actual `printRunDryRunPlan()` / `validatorFailure` / `Validator unavailable` code now lives at lines 1673-1710. The same table also describes the import-dedupe fix as `existingSource === providerName`, while the implementation keys on `scmIdentityFromFrontmatter()` (source + sourceIssue), so local specs (source `local`) never match; no `existingSource` symbol exists.",
+            "suggestedFix": "- skills/sdw-run/scripts/sdw_run.cjs lines 1515-1550 no longer treat validation exceptions as valid.\n+ skills/sdw-run/scripts/sdw_run.cjs lines 1673-1710 (printRunDryRunPlan/validatorFailure) no longer treat validation exceptions as valid.\n- import dedupe now requires matching `source` as well as `id` (`existingSource === providerName`)\n+ import dedupe keys on scmIdentityFromFrontmatter (source + sourceIssue), so local specs never match a tracker identity",
+            "otherLocations": [
+              ".sdw/specs/00209-us-340-chore-memory-fix-occurrence-rank.md:77"
+            ],
+            "severity": "info"
+          }
+        ],
+        "summary": "Documentation-only umbrella audit verified: 40 traps accounted for (6 archived owned, 14 verified-fixed active, 20 pending active), 24 prior archives intact, 30 out-of-scope traps active, focused specs 00210-00214 completed with recorded evidence. One non-blocking citation accuracy nit (stale line number and variable name in verified-fixed table).",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 1,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "attempt": 1,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "inaccurate-code-evidence-citation",
+                    "file": ".sdw/specs/00209-us-340-chore-memory-fix-occurrence-rank.md",
+                    "line": 82,
+                    "evidence": "The verified-fixed table cites `skills/sdw-run/scripts/sdw_run.cjs lines 1515-1550` for validator-catch-must-fail-closed (#39), but the actual `printRunDryRunPlan()` / `validatorFailure` / `Validator unavailable` code now lives at lines 1673-1710. The same table also describes the import-dedupe fix as `existingSource === providerName`, while the implementation keys on `scmIdentityFromFrontmatter()` (source + sourceIssue), so local specs (source `local`) never match; no `existingSource` symbol exists.",
+                    "suggestedFix": "- skills/sdw-run/scripts/sdw_run.cjs lines 1515-1550 no longer treat validation exceptions as valid.\n+ skills/sdw-run/scripts/sdw_run.cjs lines 1673-1710 (printRunDryRunPlan/validatorFailure) no longer treat validation exceptions as valid.\n- import dedupe now requires matching `source` as well as `id` (`existingSource === providerName`)\n+ import dedupe keys on scmIdentityFromFrontmatter (source + sourceIssue), so local specs never match a tracker identity",
+                    "otherLocations": [
+                      ".sdw/specs/00209-us-340-chore-memory-fix-occurrence-rank.md:77"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Documentation-only umbrella audit verified: 40 traps accounted for (6 archived owned, 14 verified-fixed active, 20 pending active), 24 prior archives intact, 30 out-of-scope traps active, focused specs 00210-00214 completed with recorded evidence. One non-blocking citation accuracy nit (stale line number and variable name in verified-fixed table)."
+              },
+              "reportFile": ".sdw/state/00209-us-340-chore-memory-fix-occurrence-rank/run-1798146133477-00209-us-340-chore-memory-fix-/step-7-review-round-1.report.json"
+            }
+          ],
+          "attempt": 1,
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "name": "pr_preparation",
+      "status": "in_progress",
+      "startedAt": "2026-12-24T22:16:03.739Z",
+      "completedAt": null,
+      "output": null,
+      "artifact": null
+    }
+  },
+  "errors": [],
+  "enableParallelDAG": true,
+  "parallelDag": {
+    "enabled": true
+  },
+  "worktreeDecision": {
+    "effective": true,
+    "source": "parallel-dag"
+  },
+  "harnessReload": {
+    "previousSlug": "00226-us-368-feat-sdw-run-honor-useworktrees",
+    "changedFiles": [
+      "skills/sdw-config/references/config_spec.md",
+      "skills/sdw-run/SKILL.md",
+      "skills/sdw-run/references/orchestrator_protocol.md",
+      "skills/sdw-run/scripts/implementation_runner.cjs",
+      "skills/sdw-run/scripts/sdw_run.cjs",
+      "skills/sdw-run/scripts/state_manager.cjs"
+    ],
+    "atHead": "6072e0b4f7ea0a166dc7ee89ed0b618beb343fb2"
+  },
+  "step2": {
+    "advisory": {
+      "signals": [
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00041-us-20-versioned-spec-files-for-creation",
+          "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00041-us-20-versioned-spec-files-for-creation",
+          "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00005-sdw-orch-multi-spec-batch",
+          "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00005-sdw-orch-multi-spec-batch",
+          "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-spec",
+          "path": ".sdw/specs/constitution/area-sdw-spec.md",
+          "specSlug": "00002-sdw-spec-management",
+          "snippet": "Current state sdw-spec owns the specification lifecycle: authoring, validation, registry synchronization, status transitions, import, archival, and drift repair. init bootstraps {specsDir}/index.specs.md ; list shows registered specifications with statuses and validation health; sync reconciles the registry against on-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-spec",
+          "path": ".sdw/specs/constitution/area-sdw-spec.md",
+          "specSlug": "00002-sdw-spec-management",
+          "snippet": "Prefix Feature --- --- 00002 SDW Spec Management Skill 00038 SDW Spec Drift Repair 00077 Bugfix Specification Type and Router Intent Support 00082 sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes) 00131 sdw-spec import: synthesized acceptance criteria are"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-batch",
+          "path": ".sdw/specs/constitution/area-sdw-batch.md",
+          "specSlug": "00039-sdw-batch-skill",
+          "snippet": "Current state sdw-batch coordinates a queue of specifications by delegating each item to sdw-run as an independent single-specification run; the batch only queues, waits, and records outcomes. run <specPath...> validates every specification path before creating anything, then writes the queue manifest at .sdw/state/bat"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-batch",
+          "path": ".sdw/specs/constitution/area-sdw-batch.md",
+          "specSlug": "00039-sdw-batch-skill",
+          "snippet": "Prefix Feature --- --- 00039 SDW Batch Skill — Multi-Spec Queue Delegating to Single sdw-orch Runs 00046 Unattended Batch Retro Follow-Up — Queued Specs From Retrospective Candidates 00095 fix: sdw-batch shall await pull-request convergence and merge before starting the next queued spec 00107 Retro RETRO-001: sdw-batch"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-retro",
+          "path": ".sdw/specs/constitution/area-sdw-retro.md",
+          "specSlug": "00045-sdw-retro-auto-run",
+          "snippet": "Current state sdw-retro reviews one completed sdw-run run after delivery, reporting deterministic friction signals and evidence-bound improvement candidates from run state, step artifacts, and named transcripts. When retro.enabled is true , sdw-run runs the retrospective automatically and records the outcome in state.r"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-retro",
+          "path": ".sdw/specs/constitution/area-sdw-retro.md",
+          "specSlug": "00045-sdw-retro-auto-run",
+          "snippet": "Prefix Feature --- --- 00045 Automatic Retrospective After Delivery and Operational-Slip Detection 00047 Host-Aware Session Transcript Discovery and Context Fallback for Retrospectives 00048 Transcript Signal Precision — Command Shape and Repeated Invocation Matching 00049 Agent-Agnostic Transcript Discovery — Environm"
+        }
+      ]
+    }
+  },
+  "exactFileCoverage": {
+    "exactFiles": [],
+    "entries": [],
+    "uncovered": [],
+    "note": "n/a: no Exact files declared"
+  },
+  "orderedStepCoverage": [
+    {
+      "step": 1,
+      "taskId": "task-1-impl",
+      "targetFiles": []
+    },
+    {
+      "step": 2,
+      "taskId": "task-1-impl",
+      "targetFiles": []
+    },
+    {
+      "step": 3,
+      "taskId": "task-1-impl",
+      "targetFiles": []
+    },
+    {
+      "step": 4,
+      "taskId": "task-1-impl",
+      "targetFiles": []
+    },
+    {
+      "step": 5,
+      "taskId": "task-1-impl",
+      "targetFiles": []
+    }
+  ],
+  "codeReviewSkillsRoot": "skills"
+}

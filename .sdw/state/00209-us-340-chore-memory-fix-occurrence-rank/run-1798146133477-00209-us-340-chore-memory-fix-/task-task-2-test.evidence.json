@@ -1,0 +1,53 @@
+{
+  "taskId": "task-2-test",
+  "status": "success",
+  "acIds": [
+    "AC4",
+    "AC5",
+    "AC6"
+  ],
+  "filesChanged": [],
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [],
+  "noChange": true,
+  "noChangeReason": "Umbrella spec 00209 declares exact files none for product-code or test-file writes (documentation/vault-only audit register, never implements product code) and AC4-AC6 are already satisfied by the updated audit register and reconciled vault: the 14 Verified Already Fixed candidates were re-verified against current code/tests and left active pending maintainer approval, the 20 pending principle/guidance traps remain active with no fabricated dated disposition, and the 24 traps archived 2026-12-23 remain archived. Read-only verification confirmed all three; creating test files or editing repo files would violate the spec scope fence, so no repository file was created or modified.",
+  "tests": [
+    {
+      "name": "spec authoring validation for 00209",
+      "status": "passed",
+      "command": "node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring .sdw/specs/00209-us-340-chore-memory-fix-occurrence-rank.md",
+      "result": "exit 0; PASS (6 ACs) on Node v22.23.5"
+    },
+    {
+      "name": "memo rank --limit 500 --json count",
+      "status": "passed",
+      "command": "memo rank --limit 500 --json",
+      "result": "exit 0; count=64, all 64 status=active (expected 64 = 14 verified + 20 pending + 30 out-of-scope follow-ups)"
+    },
+    {
+      "name": "memo get scripted check AC6 archived 2026-12-23 traps",
+      "status": "passed",
+      "command": "MEMO_BIN=$(which memo) node /tmp/opencode/check-00209-archived24.cjs",
+      "result": "exit 0; archived24: 24/24 archived via memo get --id <id> --json from /root/source/spec-driven-workflow; ALL_CHECKS_PASS"
+    },
+    {
+      "name": "memo get scripted check AC4 AC5 AC6 full vault reconciliation",
+      "status": "passed",
+      "command": "MEMO_BIN=$(which memo) node /tmp/opencode/check-00209-vault.cjs",
+      "result": "exit 0; ALL_CHECKS_PASS: memo rank count=64 active=64 missingVerified=none missingPending=none archivedInActive=none; verified14 14/14 active; pending20 20/20 active; archived24-2026-12-23 24/24 archived; owned6 context 6/6 archived"
+    },
+    {
+      "name": "delivery focused tests tests/sdw_ship_pr_help.test.cjs tests/sdw_spec_import_prefix_guard.test.cjs tests/sdw_run_task_finish_error_surface.test.cjs tests/sdw_run_review_fix_dirty_baseline.test.cjs",
+      "status": "passed",
+      "command": "node --test tests/sdw_ship_pr_help.test.cjs tests/sdw_spec_import_prefix_guard.test.cjs tests/sdw_run_task_finish_error_surface.test.cjs tests/sdw_run_review_fix_dirty_baseline.test.cjs",
+      "result": "exit 0; 26 pass, 0 fail on Node v22.23.5"
+    },
+    {
+      "name": "AC4-cited current tests tests/sdw_fault_injection.test.cjs tests/sdw_router_issue_default.test.cjs tests/sdw_fixer_brief_evidence_schema.test.cjs tests/sdw_run_judge_timeout.test.cjs tests/sdw_sandbox.test.cjs tests/sdw_memory.test.cjs",
+      "status": "passed",
+      "command": "node --test tests/sdw_fault_injection.test.cjs tests/sdw_router_issue_default.test.cjs tests/sdw_fixer_brief_evidence_schema.test.cjs tests/sdw_run_judge_timeout.test.cjs tests/sdw_sandbox.test.cjs tests/sdw_memory.test.cjs",
+      "result": "exit 0; 221 pass, 0 fail, 1 skipped (permission-based removal failure cannot trigger as root) on Node v22.23.5"
+    }
+  ],
+  "summary": "Read-only verification of AC4-AC6 against spec 00209 and the spec-memo vault: 14 verified candidates remain active (kept active unverified-for-archive/pending maintainer approval, AC4), 20 pending principle/guidance traps remain active with no invented dated disposition (AC5), and all 24 traps archived 2026-12-23 remain archived without reopening (AC6); memo rank reconciles at 64 active. Invariants considered: archiving follows evidence not assertion, principle dispositions follow dated maintainer decisions not implementation order, re-running rank/audit is idempotent, focused-spec failure leaves its trap active, recurrence requires new reproduction evidence rather than silent unarchive, and historical specs plus the 24 archived traps stay untouched. Sibling writers considered: task-1-test (AC1-AC3, owner of delivered-focused-spec evidence and owned-trap archiving, checked only as context at 6/6 archived and not claimed here), the pre-existing umbrella-spec modification in the primary tree (left untouched), and concurrent run-state writers whose .sdw/state modifications were preserved with git status unchanged from baseline after testing."
+}

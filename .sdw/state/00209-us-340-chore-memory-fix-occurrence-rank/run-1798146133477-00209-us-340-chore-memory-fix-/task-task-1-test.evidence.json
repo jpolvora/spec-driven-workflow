@@ -1,0 +1,61 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3"],
+  "filesChanged": [],
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [],
+  "noChange": true,
+  "noChangeReason": "Documentation/vault-only umbrella: AC1-AC3 are already satisfied by the updated audit register in .sdw/specs/00209-us-340-chore-memory-fix-occurrence-rank.md (6 focused-fix + 14 verified-fixed + 20 pending-principle = 40 unique trap ids, each in exactly one category; delegation to 00210-00214; Delivered Focused Spec Evidence table with spec/PR/commit/test citations for all six owned traps) and the reconciled spec-memo vault (all six owned traps report status archived). The spec declares no product-code or test-file write set (Exact files: none), so no repository file was created or modified.",
+  "tests": [
+    {
+      "name": "spec authoring validation 00209 (AC1)",
+      "status": "passed",
+      "command": "node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring .sdw/specs/00209-us-340-chore-memory-fix-occurrence-rank.md",
+      "result": "exit 0: PASS: .sdw/specs/00209-us-340-chore-memory-fix-occurrence-rank.md (6 ACs)"
+    },
+    {
+      "name": "exclusivity/count check: all 40 trap ids in exactly one outcome category, 00210-00214 delegation, delivered table covers owned traps (AC1-AC3)",
+      "status": "passed",
+      "command": "node -e '<parser over Eligible Fixes / Verified Already Fixed / Pending Principle / Delivered Focused Spec Evidence sections of .sdw/specs/00209-us-340-chore-memory-fix-occurrence-rank.md>'",
+      "result": "exit 0: focused=6, verified=14, pending=20, total=40, unique=40, duplicates=[], specs 00210-00214 present in focus and delivered sections=true, delivered table covers all 6 owned traps=true"
+    },
+    {
+      "name": "memo get ship-pr-has-no-help-flag archived (AC3)",
+      "status": "passed",
+      "command": "memo get --id ship-pr-has-no-help-flag --json",
+      "result": "exit 0: ship-pr-has-no-help-flag archived spec-driven-workflow (frontmatter.status extracted; re-run after server restart with nvm PATH restored)"
+    },
+    {
+      "name": "memo get import-duplicates-unmerged-delivery archived (AC3)",
+      "status": "passed",
+      "command": "memo get --id import-duplicates-unmerged-delivery --json",
+      "result": "exit 0: import-duplicates-unmerged-delivery archived spec-driven-workflow (frontmatter.status extracted)"
+    },
+    {
+      "name": "memo get spec-prefix-allocation-races-directory-visibility archived (AC3)",
+      "status": "passed",
+      "command": "memo get --id spec-prefix-allocation-races-directory-visibility --json",
+      "result": "exit 0: spec-prefix-allocation-races-directory-visibility archived spec-driven-workflow (frontmatter.status extracted)"
+    },
+    {
+      "name": "memo get tests-that-write-memo-mint-vault-projects archived (AC3)",
+      "status": "passed",
+      "command": "memo get --id tests-that-write-memo-mint-vault-projects --json",
+      "result": "exit 0: tests-that-write-memo-mint-vault-projects archived spec-driven-workflow (frontmatter.status extracted)"
+    },
+    {
+      "name": "memo get task-finish-git-identity-required archived (AC3)",
+      "status": "passed",
+      "command": "memo get --id task-finish-git-identity-required --json",
+      "result": "exit 0: task-finish-git-identity-required archived spec-driven-workflow (frontmatter.status extracted)"
+    },
+    {
+      "name": "memo get sdw-run-review-fix-finish-blocks-on-unowned-dirty-files archived (AC3)",
+      "status": "passed",
+      "command": "memo get --id sdw-run-review-fix-finish-blocks-on-unowned-dirty-files --json",
+      "result": "exit 0: sdw-run-review-fix-finish-blocks-on-unowned-dirty-files archived spec-driven-workflow (frontmatter.status extracted)"
+    }
+  ],
+  "summary": "Read-only verification (no repository files changed): AC1 holds (40 ids partitioned 6/14/20 with zero duplicates across focused-fix, verified-fixed, and pending-principle categories), AC2 holds (every eligible fix delegated to focused specs 00210-00214, umbrella declares no product-code writes, filesChanged empty), and AC3 holds (Delivered Focused Spec Evidence table records implementing spec, PR, merge/delivery commits, and passing tests for each owned trap, and memo get shows all six owned traps archived). Invariants considered: producers = spec-memo vault trap records (memo rank/get), this audit spec, and the five focused specs; consumers = maintainers, sdw-batch (order 00212, 00210, 00213, 00211, 00214), and future agents reading only active vault records; archiving follows recorded evidence and never precedes it; failed focused delivery leaves its trap active; recurrence after archiving is re-filed, not silently unarchived; re-running the audit/rank is idempotent; the 24 traps archived 2026-12-23 stay archived and historical spec files are never rewritten. Sibling writers considered: focused specs 00210-00214 own their code/tests and owned-trap delivery evidence; the maintainer owns approval for the 14 verified-fixed archive candidates and dated dispositions for the 20 pending principle traps (both groups left active, not archived here); other tasks own AC4-AC6; this umbrella/test task writes no product code or vault records."
+}
