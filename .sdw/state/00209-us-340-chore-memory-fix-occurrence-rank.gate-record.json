@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "gate": "test",
+  "status": "passed",
+  "runId": "run-1798146133477-00209-us-340-chore-memory-fix-",
+  "specSlug": "00209-us-340-chore-memory-fix-occurrence-rank",
+  "treeHash": "9b43db042d2c0861f7c0777d3abb532533e41dd46b24a36a2b2733ad6bdadc33",
+  "head": "6072e0b4f7ea0a166dc7ee89ed0b618beb343fb2",
+  "generatedAt": "2026-12-24T21:56:01.471Z",
+  "evidence": {
+    "scope": "affected",
+    "fallbackReason": "empty-selection",
+    "selected": [],
+    "total": 201,
+    "durationMs": 726375,
+    "selectorMs": 596
+  }
+}
