@@ -207,7 +207,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00207 | 00207-us-333-enhance-docs-sticky-constitution | enhance(docs): sticky constitution left menu and floating go-to-top button | completed | medium | github | 2026-12-23 | PASS | - |
 | 00208 | 00208-us-334-chore-repo-track-sdw-state-run-a | chore(repo): track .sdw/state run artifacts in git and stop ignoring them | completed | medium | github | 2026-12-23 | PASS | 2026-12-23 |
 | 00209 | 00209-us-340-chore-memory-fix-occurrence-rank | chore(memory): fix occurrence-ranked unfixed spec-memo traps for spec-driven-workflow (2026-12-23 audit) | pending | medium | github | 2026-12-23 | PASS | - |
-| 00210 | 00210-sdw-ship-pr-help-unknown-flags | fix(sdw-ship-pr): add --help and reject unknown flags before shipping | pending | medium | local | 2026-12-23 | PASS | - |
+| 00210 | 00210-sdw-ship-pr-help-unknown-flags | fix(sdw-ship-pr): add --help and reject unknown flags before shipping | completed | medium | local | 2026-12-23 | PASS | - |
 | 00211 | 00211-sdw-spec-import-dedupe-prefix-race | fix(sdw-spec): refuse duplicate imports from unmerged deliveries and allocate prefixes atomically | completed | medium | local | 2026-12-23 | PASS | - |
 | 00212 | 00212-test-memo-vault-isolation | fix(tests): keep sdw-fixer memo tests from minting vault projects | completed | medium | local | 2026-12-23 | PASS | - |
 | 00213 | 00213-sdw-run-task-finish-error-surface | fix(sdw-run): surface git commit stderr in task finish checkpoint failures | completed | medium | local | 2026-12-23 | PASS | - |
