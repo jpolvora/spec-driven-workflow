@@ -228,4 +228,5 @@ handoff.
 | 00180 | fix(sdw-ship-pr): observe existing PR state before pre-PR gates so resume after merge exits cleanly |
 | 00193 | fix(sdw-ship-pr): already-merged observation shadows an open PR on reused head branches |
 | 00197 | feat(sdw-ship-pr): surface live progress while the code-review subagent runs (verbosity + pollable output) |
+| 00210 | fix(sdw-ship-pr): add --help and reject unknown flags before shipping |
 <!-- /sdw-constitution:managed -->

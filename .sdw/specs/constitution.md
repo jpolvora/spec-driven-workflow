@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-23 · Specs folded: 181 · Areas: 16
+- Updated: 2026-12-24 · Specs folded: 182 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 181 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 182 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -21,7 +21,7 @@ The product is currently delivered by 181 implemented specification(s) across 16
 | packaging | `packaging` keeps SDW distributable as plain Markdown and Node.js files, installable | 2 | [area-packaging.md](constitution/area-packaging.md) |
 | sdw-security-checks | `sdw-security-checks` is a deterministic, standard-library-only pre-commit scanner for | 1 | [area-sdw-security-checks.md](constitution/area-sdw-security-checks.md) |
 | scm | `scm` is the explicit source-control surface: one configured provider drives GitHub or | 7 | [area-scm.md](constitution/area-scm.md) |
-| sdw-ship-pr | `sdw-ship-pr` owns the delivery tail: pre-PR verification gates, branch publishing, | 13 | [area-sdw-ship-pr.md](constitution/area-sdw-ship-pr.md) |
+| sdw-ship-pr | `sdw-ship-pr` owns the delivery tail: pre-PR verification gates, branch publishing, | 14 | [area-sdw-ship-pr.md](constitution/area-sdw-ship-pr.md) |
 | review-quality | `review-quality` is `sdw-code-review`, the standalone deep reviewer for committed and | 1 | [area-review-quality.md](constitution/area-review-quality.md) |
 | general | `general` collects cross-cutting execution controls that no single `sdw-*` skill token | 56 | [area-general.md](constitution/area-general.md) |
 | sdw-fixer | `sdw-fixer` is the single remediation authority for review, verification, and ship | 2 | [area-sdw-fixer.md](constitution/area-sdw-fixer.md) |
@@ -217,6 +217,7 @@ The product is currently delivered by 181 implemented specification(s) across 16
 | 179 | 00220 | 00220-us-351-fix-sdw-run-prevent-duplicate-st | fix(sdw-run): prevent duplicate Step 7 review round records and overwritten reports | sdw-run |
 | 180 | 00221 | 00221-us-352-fix-sdw-run-sdw-config-validate | fix(sdw-run,sdw-config): validate activeProfile models against executing harness and record model fallback | sdw-run |
 | 181 | 00215 | 00215-us-338-fix-sdw-run-infer-dispatch-ident | fix(sdw-run): infer dispatch identity provider for slashless model IDs (e.g., Google Gemini on antigravity) | sdw-run |
+| 182 | 00210 | 00210-sdw-ship-pr-help-unknown-flags | fix(sdw-ship-pr): add --help and reject unknown flags before shipping | sdw-ship-pr |
 
 ## Delivered features
 
@@ -403,4 +404,5 @@ The product is currently delivered by 181 implemented specification(s) across 16
 | 00220-us-351-fix-sdw-run-prevent-duplicate-st | 00220 | fix(sdw-run): prevent duplicate Step 7 review round records and overwritten reports |
 | 00221-us-352-fix-sdw-run-sdw-config-validate | 00221 | fix(sdw-run,sdw-config): validate activeProfile models against executing harness and record model fallback |
 | 00215-us-338-fix-sdw-run-infer-dispatch-ident | 00215 | fix(sdw-run): infer dispatch identity provider for slashless model IDs (e.g., Google Gemini on antigravity) |
+| 00210-sdw-ship-pr-help-unknown-flags | 00210 | fix(sdw-ship-pr): add --help and reject unknown flags before shipping |
 <!-- /sdw-constitution:managed -->
