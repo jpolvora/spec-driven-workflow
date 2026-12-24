@@ -1600,6 +1600,73 @@ test('AC10 cherry-pick conflict exits non-zero, preserves worktree and branch, r
   }
 });
 
+test('CR-001 command-mode cherry-pick conflict records the conflict lease like task finish', () => {
+  const command = [
+    'node -e "',
+    "const fs=require('fs'),path=require('path'),cp=require('child_process');",
+    "const acs=process.env.SDW_AC_IDS.split(',').filter(Boolean);",
+    "const ev={taskId:process.env.SDW_TASK_ID,status:'success',acIds:acs,filesChanged:['src/file1.cjs'],tests:[{name:'command conflict worker',status:'passed'}],summary:'command worker edits its worktree and commits a conflicting primary change'};",
+    'fs.writeFileSync(process.env.SDW_EVIDENCE_FILE,JSON.stringify(ev));',
+    "fs.writeFileSync('src/file1.cjs','// worktree conflict version\\n');",
+    "const root=process.env.SDW_TARGET_ROOT;",
+    "fs.writeFileSync(path.join(root,'src/file1.cjs'),'// primary conflict version\\n');",
+    "cp.execSync('git add src/file1.cjs',{cwd:root,stdio:'ignore'});",
+    "cp.execSync('git commit -qm operator-conflict',{cwd:root,stdio:'ignore'});",
+    '"'
+  ].join('');
+  const fixture = setupRepo({
+    slug: 'wt-cmd-conflict',
+    acCount: 1,
+    files: ['src/file1.cjs'],
+    config: {
+      useWorktrees: true,
+      implementation: { mode: 'command', command, timeoutMs: 30000 }
+    }
+  });
+  try {
+    const runId = 'run-wt-cmd-conflict';
+    const run = withCapturedConsole(() => sdwRun.cmdRun({
+      root: fixture.root, specPath: fixture.specRel, runId, segregateTests: false,
+      skipReview: true, skipPr: true, minScore: 0
+    }));
+    assert.notEqual(run.result, 0, `command-mode conflict exits non-zero: ${run.output}`);
+    assert.match(run.output, /conflict/i, `command-mode conflict output names the conflict: ${run.output}`);
+
+    const state = stateManager.loadRunState(fixture.root, runId);
+    assert.equal(state.steps[4].status, 'worktree_conflict',
+      'command-mode conflict records the worktree_conflict step status');
+    const lease = leaseFor(state, 'task-1');
+    assert.ok(lease, 'command-mode conflict keeps the worktree lease record');
+    assert.equal(lease.status, 'conflict',
+      'command-mode conflict updates the lease status instead of leaving it active');
+    assert.ok(lease.conflict && typeof lease.conflict === 'object',
+      'command-mode conflict records conflict details on the lease');
+    assert.equal(lease.conflict.taskId, 'task-1', 'conflict detail records the task id');
+    assert.equal(normalizePath(lease.conflict.worktree), normalizePath(`.sdw/worktrees/${runId}/task-1`),
+      'conflict detail records the worktree path');
+    assert.equal(lease.conflict.branch, `task/${runId}/task-1`, 'conflict detail records the branch');
+    assert.ok(lease.conflict.commitSha, 'conflict detail records the task commit SHA');
+    assert.deepEqual(lease.conflict.files, ['src/file1.cjs'],
+      'conflict detail records the conflicting files');
+    assert.match(lease.conflict.reason, /Cherry-pick conflict/,
+      'conflict detail records the conflict reason');
+    assert.match(String(lease.conflict.detectedAt || ''), /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/,
+      'conflict detail records an ISO detectedAt timestamp');
+    assert.equal(normalizePath(lease.path), normalizePath(lease.conflict.worktree),
+      'lease path still records the preserved worktree');
+    assert.ok(lease.baseCommit, 'lease still records the base commit');
+
+    const worktreeAbs = path.join(fixture.root, '.sdw', 'worktrees', runId, 'task-1');
+    assert.equal(fs.existsSync(worktreeAbs), true, 'the conflicted command worktree is preserved');
+    assert.equal(branchExists(fixture.root, `task/${runId}/task-1`), true,
+      'the conflicted command task branch is preserved');
+    assert.equal(fs.readFileSync(path.join(fixture.root, 'src/file1.cjs'), 'utf8'),
+      '// primary conflict version\n', 'the primary conflicting commit stays intact');
+  } finally {
+    fs.rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
 // ======================================================================
 // task-3-test lane: lifecycle safety, resume, visibility for AC11-AC15
 // AC11: clean integration removes worktree and branch only after verified

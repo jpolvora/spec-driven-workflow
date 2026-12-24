@@ -3198,6 +3198,26 @@ function cmdRun(options) {
               cleanup
             });
           } catch (cpErr) {
+            if (cpErr && cpErr.isConflict) {
+              recordWorktreeLease(state, {
+                taskId: task.id,
+                path: wtInfo.worktreeRel,
+                worktreeRel: wtInfo.worktreeRel,
+                branch: wtInfo.branch,
+                baseCommit: wtInfo.baseCommit,
+                status: 'conflict',
+                conflict: {
+                  taskId: task.id,
+                  worktree: wtInfo.worktreeRel,
+                  branch: wtInfo.branch,
+                  commitSha: cpErr.commitSha || null,
+                  files: Array.isArray(cpErr.conflictFiles) ? cpErr.conflictFiles : [],
+                  reason: cpErr.message,
+                  detectedAt: new Date().toISOString()
+                }
+              });
+              state = stateManager.saveRunState(targetRoot, state);
+            }
             console.error(`[Step 4: Worktree] ${cpErr.message}`);
             state = stateManager.updateStepState(targetRoot, state.runId, 4, 'worktree_conflict', { error: cpErr.message });
             return 1;
