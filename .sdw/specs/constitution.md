@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-24 · Specs folded: 185 · Areas: 16
+- Updated: 2026-12-24 · Specs folded: 186 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 185 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 186 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -16,7 +16,7 @@ The product is currently delivered by 185 implemented specification(s) across 16
 | Area | Summary | Specs | Details |
 |---|---|---|---|
 | sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed | 51 | [area-sdw-run.md](constitution/area-sdw-run.md) |
-| sdw-spec | `sdw-spec` owns the specification lifecycle: authoring, validation, registry | 12 | [area-sdw-spec.md](constitution/area-sdw-spec.md) |
+| sdw-spec | `sdw-spec` owns the specification lifecycle: authoring, validation, registry | 13 | [area-sdw-spec.md](constitution/area-sdw-spec.md) |
 | agent-entrypoints | `agent-entrypoints` is the always-loaded front door of SDW: `sdw-router` routes each | 4 | [area-agent-entrypoints.md](constitution/area-agent-entrypoints.md) |
 | packaging | `packaging` keeps SDW distributable as plain Markdown and Node.js files, installable | 2 | [area-packaging.md](constitution/area-packaging.md) |
 | sdw-security-checks | `sdw-security-checks` is a deterministic, standard-library-only pre-commit scanner for | 1 | [area-sdw-security-checks.md](constitution/area-sdw-security-checks.md) |
@@ -221,6 +221,7 @@ The product is currently delivered by 185 implemented specification(s) across 16
 | 183 | 00223 | 00223-us-359-feat-sdw-config-sdw-ship-pr-sdw | feat(sdw-config,sdw-ship-pr,sdw-run): add includeStateArtifacts config key for delivery commits and PRs | sdw-config |
 | 184 | 00225 | 00225-us-367-feat-sdw-config-sdw-run-sdw-spec | feat(sdw-config,sdw-run,sdw-spec): add strictMode spec-readiness guardrail and sdw-spec grill/refine interview mode | sdw-config |
 | 185 | 00224 | 00224-us-366-feat-repo-add-repository-local-s | feat(repo): add repository-local sdw-release skill for automated version releases | general |
+| 186 | 00217 | 00217-us-341-enhance-sdw-spec-collision-free | enhance(sdw-spec): collision-free spec prefixes for concurrent SCM imports across developers | sdw-spec |
 
 ## Delivered features
 
@@ -411,4 +412,5 @@ The product is currently delivered by 185 implemented specification(s) across 16
 | 00223-us-359-feat-sdw-config-sdw-ship-pr-sdw | 00223 | feat(sdw-config,sdw-ship-pr,sdw-run): add includeStateArtifacts config key for delivery commits and PRs |
 | 00225-us-367-feat-sdw-config-sdw-run-sdw-spec | 00225 | feat(sdw-config,sdw-run,sdw-spec): add strictMode spec-readiness guardrail and sdw-spec grill/refine interview mode |
 | 00224-us-366-feat-repo-add-repository-local-s | 00224 | feat(repo): add repository-local sdw-release skill for automated version releases |
+| 00217-us-341-enhance-sdw-spec-collision-free | 00217 | enhance(sdw-spec): collision-free spec prefixes for concurrent SCM imports across developers |
 <!-- /sdw-constitution:managed -->
