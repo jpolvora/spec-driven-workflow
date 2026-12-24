@@ -840,7 +840,7 @@ test('AC7: sdw-doctor expects and detects all 17 sdw-* skills including sdw-yolo
   );
 });
 
-test('AC7: regenerated docs/index.html and build-site.cjs cover 17 sdw-* skills (18 discoverable including ws-memo)', () => {
+test('AC7: regenerated docs/index.html and build-site.cjs cover 17 sdw-* skills (18 product-discoverable including ws-memo; repo-local extras excluded)', () => {
   const skillsRoot = path.join(REPO_ROOT, 'skills');
   const sdwSkills = fs.readdirSync(skillsRoot, { withFileTypes: true })
     .filter((entry) => entry.isDirectory() && entry.name.startsWith('sdw-') && fs.existsSync(path.join(skillsRoot, entry.name, 'SKILL.md')))
@@ -853,12 +853,13 @@ test('AC7: regenerated docs/index.html and build-site.cjs cover 17 sdw-* skills 
       .map((entry) => entry.name)
       .sort()
     : [];
-  const discoverable = [...new Set([...sdwSkills, ...localSkills])].sort();
+  const discoverable = [...new Set([...sdwSkills, ...localSkills.filter((name) => name === 'ws-memo')])].sort();
 
   assert.equal(sdwSkills.length, 17, `expected 17 sdw-* skills under skills/, found ${sdwSkills.length}: ${sdwSkills.join(', ')}`);
   assert.equal(sdwSkills.includes('sdw-yolo'), true);
   assert.equal(discoverable.includes('ws-memo'), true, 'ws-memo must be discoverable alongside the 17 sdw-* skills');
-  assert.equal(discoverable.length, 18, `expected 18 discoverable skills including ws-memo, found ${discoverable.length}: ${discoverable.join(', ')}`);
+  assert.equal(discoverable.length, 18, `expected 18 product-discoverable skills including ws-memo, found ${discoverable.length}: ${discoverable.join(', ')}`);
+  assert.equal(localSkills.includes('sdw-release'), true, 'repo-local sdw-release skill remains present outside the shipped product catalog');
 
   const buildSiteSrc = fs.readFileSync(path.join(REPO_ROOT, 'scripts', 'build-site.cjs'), 'utf8');
   assert.match(

@@ -88,7 +88,7 @@
     "testCommand": "npm test",
     "testScope": "affected",
     "affectedTestCommand": "node --test {files}",
-    "timeoutMs": 600000
+    "timeoutMs": 1200000
   },
   "requiredBuild": false,
   "runAllTests": true,

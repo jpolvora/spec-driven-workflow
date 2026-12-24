@@ -346,6 +346,10 @@ test('CR-002 (round 2): completing Step 8 preserves a non-superseded error recor
 });
 
 test('CR-001 (round 3): status displays reconciled state when the state file is read-only', (t) => {
+  if (typeof process.getuid === 'function' && process.getuid() === 0) {
+    t.skip('chmod-based persist failure cannot be triggered when running as root');
+    return;
+  }
   const root = makeProject(t);
   const runId = 'run-readonly-status';
   writeDeliveredButFailedState(root, runId, 'status-readonly-fixture');

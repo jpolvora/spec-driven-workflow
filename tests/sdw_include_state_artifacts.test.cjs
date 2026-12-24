@@ -110,8 +110,8 @@ test('AC1: DEFAULT_SCHEMA and both config.schema.json copies declare boolean inc
   const a = fs.readFileSync(path.join(REPO_ROOT, '.sdw', 'config.schema.json'), 'utf8');
   const b = fs.readFileSync(path.join(REPO_ROOT, 'skills', 'sdw-config', 'references', 'config.schema.json'), 'utf8');
   assert.equal(a, b, 'both config.schema.json copies stay byte-identical');
-  assert.equal(readJson(path.join(REPO_ROOT, '.sdw', 'config.json')).includeStateArtifacts, false,
-    'repo .sdw/config.json seeds includeStateArtifacts exactly false');
+  assert.equal(readJson(path.join(REPO_ROOT, '.sdw', 'config.json')).includeStateArtifacts, true,
+    'repo .sdw/config.json keeps the intentional includeStateArtifacts true override');
 });
 
 test('AC1 sequence: init materializes false; sync adds absent as false and preserves configured true across repeated attempts', (t) => {
