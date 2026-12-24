@@ -64,12 +64,24 @@ Default unit is **one feature per spec**.
 6. If the round count grows because the scope is too large, split first. Long sessions are a scope symptom.
 7. Do not write implementation files, code, or plans during grilling. The only writes are to the spec being grilled, after the round's answers are settled.
 
+## Question contract
+
+Each question lists options in ranked order with the recommended option first (marked recommended), auto-selected by default; free-form answers are accepted and override the recommended option. Use the harness question mechanism (`askQuestion` or `ask_question`) when available, and otherwise fall back to numbered chat options. Never use harness-specific scripts for questioning; questioning stays in the host agent.
+
 ## Recording the answers
+
+Record settled answers in the canonical specification sections (the human-owned prose and the Implementation Plan agent area, without duplicating normative ACs in the human area or inventing scope beyond the answers):
 
 - Confirmed assumption: update the `## Assumptions & Open Questions` row and set `Confirmed` to `Yes`.
 - Changed requirement: edit the AC, keep it atomic and in EARS form.
 - New decision: add one assumption row and one rationale, never a hidden default.
 - Unanswerable: keep `Confirmed` as `No` and park it as an explicit open question.
+
+After recording settled answers for a round, run `validate_spec.cjs --mode=authoring` and complete authoring validation before the next round begins; fix or park validation failures instead of advancing.
+
+## Approval boundary
+
+When the frontier is empty and authoring validation passes (`validate_spec.cjs --mode=authoring` exits `0`) on a `draft` spec, transition the header to `awaiting-approval` through `sdw-spec status` (`node skills/sdw-spec/scripts/sdw_spec.cjs status <slug> awaiting-approval`). When an open question remains or validation fails, leave the spec exactly in draft with settled answers saved, so a later `/sdw-spec grill` session can continue without re-asking settled branches. Grilling never moves a spec to `ready-to-implement` and never implements code.
 
 ## Done when
 
@@ -77,4 +89,4 @@ Default unit is **one feature per spec**.
 - Every DoR row names a verification method.
 - The focus check passed, or the split was approved and the sibling specs were named.
 - `validate_spec.cjs --mode=authoring` exits `0`.
-- Only then move the header status to `awaiting-approval`.
+- Only then, when the frontier is empty and validation passes, transition through `sdw-spec status` to `awaiting-approval`.
