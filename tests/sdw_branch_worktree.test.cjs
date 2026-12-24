@@ -236,7 +236,7 @@ test('sdw-run branch & worktree - AC7: Dirty tree never blocks; delivery commits
   }
 });
 
-test('sdw-run branch & worktree - AC13: Single low-complexity task skips worktree creation', () => {
+test('sdw-run branch & worktree - AC13: Single low-complexity task uses worktree when enabled', () => {
   const tmpDir = setupTestRepo();
   try {
     const slug = '00004-single-low-skip';
@@ -255,8 +255,10 @@ test('sdw-run branch & worktree - AC13: Single low-complexity task skips worktre
     assert.strictEqual(code, 0);
 
     const state = stateManager.loadRunState(tmpDir, runId);
-    assert.strictEqual(state.worktreeSkipReason, 'single low-complexity task');
-    assert.strictEqual(state.worktrees.length, 0);
+    assert.strictEqual(state.worktreeSkipReason, null);
+    assert.strictEqual(state.worktrees.length, 1);
+    assert.strictEqual(state.worktrees[0].taskId, 'task-1');
+    assert.strictEqual(state.worktrees[0].status, 'integrated');
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }

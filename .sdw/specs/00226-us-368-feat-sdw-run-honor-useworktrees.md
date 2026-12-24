@@ -7,10 +7,9 @@ sourceIssue: 368
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/368
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-24
 ---
-
 # feat(sdw-run): honor useWorktrees in every run mode with safe per-task worktree isolation
 
 Goal: Make `useWorktrees: true` (or explicit `--worktrees`) create and execute every dispatched task in its own isolated git worktree across every applicable `sdw-run` execution mode, while the primary checkout remains reserved for orchestration, serialized integration, and state so multiple agents can work in parallel without interfering or losing work.

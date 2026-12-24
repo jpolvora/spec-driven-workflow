@@ -1,0 +1,24 @@
+{
+  "runId": "run-1798128848787-00226-us-368-feat-sdw-run-hono",
+  "iteration": 1,
+  "modifiedFiles": [
+    "skills/sdw-run/scripts/sdw_run.cjs",
+    "tests/sdw_worktrees_all_modes.test.cjs",
+    "tests/sdw_00224_sdw_release_gates.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --check skills/sdw-run/scripts/sdw_run.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test --test-name-pattern='CR-001 command-mode' tests/sdw_worktrees_all_modes.test.cjs (failed before fix: lease stayed 'active'; passes after fix)",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test --test-name-pattern='AC10 cherry-pick conflict|AC1/AC5 command mode|AC14 status surfaces' tests/sdw_worktrees_all_modes.test.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test --test-name-pattern='integrateTaskWorktree cherry-pick conflict' tests/sdw_run_task_finish_error_surface.test.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_00224_sdw_release_gates.test.cjs (10/10 pass while skills/sdw-run/scripts/sdw_run.cjs remains modified; AC6 hermetic fix filters porcelain to untracked ?? entries only)",
+      "git diff --check"
+    ]
+  },
+  "summary": "CR-001 fixed: command-mode Step 4 catch now mirrors cmdTaskFinish by recording the conflict worktree lease (status conflict with taskId/worktree/branch/commitSha/files/reason/detectedAt) and saving state before updateStepState reloads it from disk; post-fix re-audit re-checked sibling writers (lease creation at command/subagent dispatch, integrated/orphaned success leases, no-change cleanup leases, existing cmdTaskFinish conflict writer) and consumers (recordWorktreeLease merge preserving createdAt/baseCommit, buildStatusWorktreeView passing conflict leases through while only re-validating active leases, findRecordedWorktreeLease/validateActiveWorktreeLease active-only paths) plus the integrateTaskWorktree error producer (isConflict/commitSha/conflictFiles set only on cherry-pick failure); shapes-considered: cherry-pick conflict with conflictFiles present, conflict with missing conflictFiles defaulting to [] and missing commitSha defaulting to null, non-conflict stage/commit integration errors leaving the lease unchanged in parity with cmdTaskFinish, worktree-creation failure before any lease exists, successful integration and no-change cleanup paths untouched; regression coverage added in tests/sdw_worktrees_all_modes.test.cjs and trap recorded in memo as command-mode-worktree-conflict-lease-not-recorded; follow-up hermetic fix in tests/sdw_00224_sdw_release_gates.test.cjs AC6 now filters git porcelain to untracked ?? entries only (pre-existing tracked modifications are allowed active work, new protected-path files refused, skills/sdw-release absence assertion kept) so the suite passes while the CR-001 fix awaits fix-finish commit."
+}

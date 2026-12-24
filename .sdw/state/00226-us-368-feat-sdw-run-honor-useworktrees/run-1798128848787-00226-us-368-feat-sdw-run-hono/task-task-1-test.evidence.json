@@ -1,0 +1,102 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4", "AC5"],
+  "filesChanged": [
+    "tests/sdw_worktrees_all_modes.test.cjs"
+  ],
+  "exactFileWaivers": [
+    {
+      "path": "tests/sdw_00161_parallel_dag_worktrees.test.cjs",
+      "reason": "Existing regression suite owned by prior parallel-DAG work; task-1-test adds the dedicated failing-first suite in tests/sdw_worktrees_all_modes.test.cjs and must leave existing assertions untouched."
+    },
+    {
+      "path": "tests/sdw_00161_parallel_dag_worktree_cleanup.test.cjs",
+      "reason": "Existing cleanup regression suite owned by another task lane; task-1-test leaves it untouched to avoid weakening its assertions."
+    },
+    {
+      "path": "tests/sdw_00161_parallel_dag_dispatch.test.cjs",
+      "reason": "Existing parallel-DAG dispatch regression suite; task-1-test adds new policy and mode-coverage tests in tests/sdw_worktrees_all_modes.test.cjs instead of editing it."
+    },
+    {
+      "path": "tests/sdw_00161_parallel_dag_finish.test.cjs",
+      "reason": "Existing task-finish integration regression suite owned by another task lane; left unchanged by this test-author task."
+    },
+    {
+      "path": "tests/sdw_00161_parallel_dag_turbo.test.cjs",
+      "reason": "Existing turbo regression suite; task-1-test records new turbo worktree coverage in tests/sdw_worktrees_all_modes.test.cjs without touching existing assertions."
+    },
+    {
+      "path": "tests/sdw_branch_worktree.test.cjs",
+      "reason": "Existing branch/worktree regression suite; task-1-test keeps it unchanged and adds focused AC1-AC5 coverage in the new test file."
+    },
+    {
+      "path": "tests/sdw_run_dispatch.test.cjs",
+      "reason": "Existing run dispatch regression suite; left unchanged because task-1-test only authors new tests in its dedicated file."
+    },
+    {
+      "path": "tests/sdw_run_implementation.test.cjs",
+      "reason": "Existing implementation-runner regression suite; left unchanged by this test-author task."
+    },
+    {
+      "path": "tests/sdw_run_task_finish_error_surface.test.cjs",
+      "reason": "Existing task-finish error-surface regression suite; left unchanged by this test-author task."
+    },
+    {
+      "path": "tests/sdw_run_refine.test.cjs",
+      "reason": "Existing second-pass regression suite; task-1-test covers second-pass worktrees in tests/sdw_worktrees_all_modes.test.cjs and leaves this suite untouched."
+    },
+    {
+      "path": "tests/sdw_sandbox.test.cjs",
+      "reason": "Existing sandbox regression suite; task-1-test adds sandbox worktree skip coverage in tests/sdw_worktrees_all_modes.test.cjs without modifying it."
+    },
+    {
+      "path": "tests/sdw_run.test.cjs",
+      "reason": "Existing full run regression suite; left unchanged by this test-author task."
+    },
+    {
+      "path": "tests/sdw_site.test.cjs",
+      "reason": "Existing site island regression suite; no site changes are part of task-1-test, so it stays untouched."
+    },
+    {
+      "path": "tests/sdw_site_interactions.test.cjs",
+      "reason": "Existing site interaction regression suite; no site changes are part of task-1-test, so it stays untouched."
+    }
+  ],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "noChangeReason": "",
+  "tests": [
+    {
+      "name": "tests/sdw_worktrees_all_modes.test.cjs syntax check",
+      "status": "passed",
+      "command": "node --check tests/sdw_worktrees_all_modes.test.cjs",
+      "result": "exit 0: syntax valid"
+    },
+    {
+      "name": "new AC1-AC5 worktree all-modes TDD-red suite",
+      "status": "failed",
+      "command": "node --test tests/sdw_worktrees_all_modes.test.cjs",
+      "result": "exit 1: 14 tests, 1 passed (parallel worktree pin), 13 failed for intended baseline gaps (missing effective/disabled policy records, subagent/turbo/second-pass/command worktree skipping, dry-run/sandbox skip reasons, and fail-open AC4 paths)"
+    },
+    {
+      "name": "tests/sdw_00161_parallel_dag_worktrees.test.cjs baseline regression",
+      "status": "passed",
+      "command": "node --test tests/sdw_00161_parallel_dag_worktrees.test.cjs",
+      "result": "exit 0: 2 tests passed"
+    },
+    {
+      "name": "tests/sdw_00161_parallel_dag_turbo.test.cjs baseline regression",
+      "status": "passed",
+      "command": "node --test tests/sdw_00161_parallel_dag_turbo.test.cjs",
+      "result": "exit 0: 2 tests passed"
+    },
+    {
+      "name": "tests/sdw_run_refine.test.cjs baseline regression",
+      "status": "passed",
+      "command": "node --test tests/sdw_run_refine.test.cjs",
+      "result": "exit 0: 5 tests passed"
+    }
+  ],
+  "summary": "Created tests/sdw_worktrees_all_modes.test.cjs with 14 focused failing-first tests covering worktree policy and mode coverage (sequential subagent, parallel subagent, command, turbo, second-pass), disabled/absent/--no-worktrees primary-tree fallback with recorded reasons, dry-run/sandbox skip reasons with no worktrees, and AC4 fail-closed handling for non-git, missing git, existing path/branch collisions, and blocked/unwritable worktree roots. Existing test files were left untouched; the new suite is red for the intended baseline gaps."
+}

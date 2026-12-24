@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "gate": "test",
+  "status": "passed",
+  "runId": "run-1798128848787-00226-us-368-feat-sdw-run-hono",
+  "specSlug": "00226-us-368-feat-sdw-run-honor-useworktrees",
+  "treeHash": "d1c2bac51b095846d9a4d82d4bae81be9a7527aa116688fc9cfc287787f1f61c",
+  "head": "45b8459f0f584b18bdc427b2415e3fa940e75240",
+  "generatedAt": "2026-12-24T19:00:42.295Z",
+  "evidence": {
+    "scope": "affected",
+    "fallbackReason": "shared-delta",
+    "selected": [],
+    "total": 201,
+    "durationMs": 709411,
+    "selectorMs": 973
+  }
+}
