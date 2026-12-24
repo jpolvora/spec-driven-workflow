@@ -245,6 +245,9 @@ function renderTaskPrompt(options) {
   prompt += `\n`;
 
   prompt += `## Scope Fence\n`;
+  if (useWorktrees && taskWorktreeRel) {
+    prompt += `- **Worktree fence (exclusive):** \`${workingDirRel}\` is your exclusive write fence: make every task edit inside this worktree and never in the primary working tree. Prompt, evidence, and run-state files stay under the primary project state directory.\n`;
+  }
   prompt += `- **Write fence:** read any project file (the specification's Exact files first as primary context); write only files in the task write set below. Role segregation still governs which files each role may write.\n`;
   if (role === 'test_author') {
     prompt += `- **Permitted:** only test files matching configured test file patterns (${patternsDisplay}).\n`;
@@ -870,11 +873,25 @@ function integrateTaskWorktree(options) {
     stdio: ['ignore', 'pipe', 'pipe']
   });
   if (cherryProc.status !== 0) {
-    // Preserves worktree for inspection on conflict
+    // Preserves worktree for inspection on conflict; abort only the primary
+    // cherry-pick so the primary tree returns to its pre-integration state.
     const stderr = String(cherryProc.stderr || '').trim();
+    let conflictFiles = [];
+    try {
+      const unmerged = spawnSync('git', ['diff', '--name-only', '--diff-filter=U'], {
+        cwd: root,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'ignore']
+      });
+      if (unmerged.status === 0 && unmerged.stdout) {
+        conflictFiles = String(unmerged.stdout).split('\n').map(line => line.trim()).filter(Boolean);
+      }
+    } catch (e) {}
+    spawnSync('git', ['cherry-pick', '--abort'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
     const conflictErr = new Error(`Cherry-pick conflict during integration of task ${taskId} (commit ${taskCommitSha}). Worktree preserved at ${taskWorktreeRel}.${stderr ? ` ${stderr}` : ''}`);
     conflictErr.isConflict = true;
     conflictErr.commitSha = taskCommitSha;
+    conflictErr.conflictFiles = conflictFiles;
     throw conflictErr;
   }
 

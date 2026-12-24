@@ -3080,12 +3080,13 @@ function cmdRun(options) {
             : (Array.isArray(task.coveredAcs) ? task.coveredAcs : []);
         const isStep4OverflowTask = task.overflowUnit === true || recordedStep4Task.overflowUnit === true
           || (step4AssignedAcIds.length === 0 && /exact files overflow/i.test(String(task.title || recordedStep4Task.title || '')));
+        const step4ValidationRoot = (useWorktrees && wtInfo) ? wtInfo.worktreeAbs : targetRoot;
         const evValidation = evidenceValidator.validateEvidenceFile(rendered.evidenceFileAbs, {
           expectedTaskId: task.id,
           specAcs,
           ...((hasStep4OrderedStep || isStep4OverflowTask) ? { assignedAcIds: step4AssignedAcIds } : {}),
           orderedStepNumber: hasStep4OrderedStep ? step4OrderedStepNumber : (isStep4OverflowTask ? 0 : undefined),
-          projectRoot: targetRoot,
+          projectRoot: step4ValidationRoot,
           taskRole: task.role || (task.id.endsWith('-impl') ? 'implementation' : (task.id.endsWith('-test') ? 'test_author' : undefined)),
           testPatterns: (config.implementation && config.implementation.testPatterns) || undefined,
           ...sandboxFenceOptionsFor(targetRoot, options)
@@ -3106,7 +3107,7 @@ function cmdRun(options) {
         const evidenceData = evValidation.data;
 
         if (turboMode) {
-          const turboGate = evidenceValidator.validateTurboEvidenceCompleteness(evidenceData, specAcs, targetRoot);
+          const turboGate = evidenceValidator.validateTurboEvidenceCompleteness(evidenceData, specAcs, step4ValidationRoot);
           if (!turboGate.valid) {
             const errMsg = `Turbo evidence-completeness gate rejected task ${task.id}: no resolvable pointer for ${turboGate.uncovered.join(', ')}. Map every acceptance criterion in "acEvidence" to an existing project-relative file (optional ::test or :line suffix).`;
             console.error(`[Step 4: Implementation] ${errMsg}`);
@@ -4870,6 +4871,77 @@ function recordWorktreeLease(state, lease) {
   return merged;
 }
 
+// Spec 00226 AC9: one per-run integration lock serializes task finish calls.
+// Contention fails closed with actionable guidance; release runs in finally.
+function runIntegrationLockPath(targetRoot, runId) {
+  return path.join(stateManager.resolveStateDir(targetRoot), `${runId}.integration.lock`);
+}
+
+function pidLooksAlive(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (err) {
+    return Boolean(err && err.code === 'EPERM');
+  }
+}
+
+function acquireRunIntegrationLock(targetRoot, runId, taskId) {
+  const lockPath = runIntegrationLockPath(targetRoot, runId);
+  const lockRel = normalizePath(path.relative(path.resolve(targetRoot), lockPath));
+  fs.mkdirSync(path.dirname(lockPath), { recursive: true });
+  const payload = JSON.stringify({
+    runId,
+    taskId: taskId || null,
+    pid: process.pid,
+    acquiredAt: new Date().toISOString()
+  }) + '\n';
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const fd = fs.openSync(lockPath, 'wx');
+      try {
+        fs.writeSync(fd, payload);
+      } finally {
+        fs.closeSync(fd);
+      }
+      return { ok: true, lockPath, lockRel };
+    } catch (err) {
+      if (!err || err.code !== 'EEXIST') {
+        return {
+          ok: false,
+          reason: `Cannot acquire integration lock for run "${runId}" at "${lockRel}": ${err ? err.message : 'unknown error'}.`
+        };
+      }
+      let holder = null;
+      try {
+        holder = JSON.parse(fs.readFileSync(lockPath, 'utf8'));
+      } catch (e) {}
+      if (holder && Number.isInteger(holder.pid) && !pidLooksAlive(holder.pid)) {
+        try {
+          fs.unlinkSync(lockPath);
+          continue;
+        } catch (e) {}
+      }
+      const holderLabel = holder
+        ? `task "${holder.taskId || 'unknown'}" (pid ${holder.pid || 'unknown'}, acquired ${holder.acquiredAt || 'unknown'})`
+        : 'another task finish process';
+      return {
+        ok: false,
+        reason: `Integration lock for run "${runId}" is already held by ${holderLabel}. Another task finish is in progress; wait for it to complete and retry. If no task finish is running, remove the stale lock file "${lockRel}".`
+      };
+    }
+  }
+  return { ok: false, reason: `Integration lock for run "${runId}" could not be acquired.` };
+}
+
+function releaseRunIntegrationLock(lock) {
+  if (!lock || !lock.ok || !lock.lockPath) return;
+  try {
+    fs.unlinkSync(lock.lockPath);
+  } catch (e) {}
+}
+
 // Spec 00161 AC7: a run snapshots enableParallelDAG at creation, so a resume
 // honors the recorded setting even when the on-disk config later changes.
 function resolveParallelDagEnabled(state, config) {
@@ -5886,6 +5958,37 @@ function branchExistsLocally(root, branch) {
 function cmdTaskFinish(options) {
   const targetRoot = options.root ? path.resolve(options.root) : process.cwd();
   let state = null;
+  try {
+    state = options.runId
+      ? stateManager.loadRunState(targetRoot, options.runId)
+      : stateManager.findLatestRunState(targetRoot);
+  } catch (err) {
+    if (options.runId) {
+      console.error(`Error: ${err.message}`);
+      return 1;
+    }
+    console.error('Error: No run state found to submit task evidence.');
+    return 1;
+  }
+  if (!state) {
+    console.error('Error: No run state found to submit task evidence.');
+    return 1;
+  }
+  const lock = acquireRunIntegrationLock(targetRoot, state.runId, options.taskId || null);
+  if (!lock.ok) {
+    console.error(`Error: ${lock.reason}`);
+    return 1;
+  }
+  try {
+    return runTaskFinishUnlocked(options);
+  } finally {
+    releaseRunIntegrationLock(lock);
+  }
+}
+
+function runTaskFinishUnlocked(options) {
+  const targetRoot = options.root ? path.resolve(options.root) : process.cwd();
+  let state = null;
   if (options.runId) {
     state = stateManager.loadRunState(targetRoot, options.runId);
   } else {
@@ -6043,6 +6146,22 @@ function cmdTaskFinish(options) {
   const isOverflowFinish = targetTask.overflowUnit === true || recordedFinishTask.overflowUnit === true
     || (assignedAcIds.length === 0 && /exact files overflow/i.test(assignedTitle));
 
+  // Spec 00226 AC9: validate evidence in the task worktree when worktrees are
+  // effective so worktree-only files resolve; prompt, evidence, and run-state
+  // files remain under the primary project state directory.
+  const recordedWorktreeTask = (state.steps[4].tasks && state.steps[4].tasks[taskId]) || {};
+  const recordedWorktreeBranch = typeof recordedWorktreeTask.worktreeBranch === 'string' && recordedWorktreeTask.worktreeBranch.trim()
+    ? recordedWorktreeTask.worktreeBranch.trim()
+    : null;
+  const taskBranch = recordedWorktreeBranch || `task/${state.runId}/${taskId}`;
+  const taskWorktreeRel = typeof recordedWorktreeTask.worktree === 'string' && recordedWorktreeTask.worktree.trim()
+    ? normalizePath(recordedWorktreeTask.worktree.trim())
+    : `.sdw/worktrees/${state.runId}/${taskId}`;
+  const taskWorktreeAbs = path.resolve(targetRoot, taskWorktreeRel);
+  const worktreeExists = useWorktrees && fs.existsSync(taskWorktreeAbs);
+  const effectiveUseWorktrees = useWorktrees && worktreeExists;
+  const validationRoot = effectiveUseWorktrees ? taskWorktreeAbs : targetRoot;
+
   // Validate evidence schema & content (AC8, AC28, AC29)
   // Spec 00123 (RETRO-105): an explicit noChange claim in the evidence also
   // allows empty filesChanged; the validator still requires its reason,
@@ -6057,7 +6176,7 @@ function cmdTaskFinish(options) {
     specAcs,
     assignedAcIds,
     orderedStepNumber: isOrderedStepFinish ? finishOrderedStepNumber : (isOverflowFinish ? 0 : undefined),
-    projectRoot: targetRoot,
+    projectRoot: validationRoot,
     allowEmptyFilesChanged: Boolean(state.refineMode || evidenceNoChange),
     taskRole,
     testPatterns,
@@ -6081,7 +6200,7 @@ function cmdTaskFinish(options) {
   // a resolvable acEvidence pointer before any checkpoint commit; rejection
   // leaves the task dispatched for correction, mirroring the security gate.
   if (isTurboRun(state)) {
-    const turboGate = evidenceValidator.validateTurboEvidenceCompleteness(evidenceData, specAcs, targetRoot);
+    const turboGate = evidenceValidator.validateTurboEvidenceCompleteness(evidenceData, specAcs, validationRoot);
     if (!turboGate.valid) {
       console.error(`Error: Turbo evidence-completeness gate rejected task "${taskId}": no resolvable pointer for ${turboGate.uncovered.join(', ')}. Map every acceptance criterion in "acEvidence" to an existing project-relative file (optional ::test or :line suffix) and resubmit; the task stays dispatched and no checkpoint commit was created.`);
       return 1;
@@ -6185,18 +6304,6 @@ function cmdTaskFinish(options) {
 
   // Corroborate changes (Spec 015 AC13-AC15, Spec 028 AC27)
   let commitSha = null;
-  const recordedTask = (state.steps[4].tasks && state.steps[4].tasks[taskId]) || {};
-  const recordedWorktreeBranch = typeof recordedTask.worktreeBranch === 'string' && recordedTask.worktreeBranch.trim()
-    ? recordedTask.worktreeBranch.trim()
-    : null;
-  const taskBranch = recordedWorktreeBranch || `task/${state.runId}/${taskId}`;
-  const taskWorktreeRel = typeof recordedTask.worktree === 'string' && recordedTask.worktree.trim()
-    ? normalizePath(recordedTask.worktree.trim())
-    : `.sdw/worktrees/${state.runId}/${taskId}`;
-  const taskWorktreeAbs = path.resolve(targetRoot, taskWorktreeRel);
-
-  const worktreeExists = useWorktrees && fs.existsSync(taskWorktreeAbs);
-  const effectiveUseWorktrees = useWorktrees && worktreeExists;
 
   // A second-pass refinement may honestly change nothing: empty filesChanged is
   // accepted in that mode instead of requiring corroborated edits.
@@ -6311,6 +6418,29 @@ function cmdTaskFinish(options) {
         integratedCommit: commitSha
       });
     } catch (cpErr) {
+      if (cpErr && cpErr.isConflict) {
+        const conflict = {
+          taskId,
+          worktree: taskWorktreeRel,
+          branch: taskBranch,
+          commitSha: cpErr.commitSha || null,
+          files: Array.isArray(cpErr.conflictFiles) ? cpErr.conflictFiles : [],
+          reason: cpErr.message,
+          detectedAt: new Date().toISOString()
+        };
+        recordWorktreeLease(state, {
+          taskId,
+          path: taskWorktreeRel,
+          worktreeRel: taskWorktreeRel,
+          branch: taskBranch,
+          status: 'conflict',
+          conflict
+        });
+        stateManager.saveRunState(targetRoot, state);
+        console.error(`Error: Worktree integration conflict for ${taskId}: ${cpErr.message}`);
+        console.error(`The task stays dispatched. Worktree ${taskWorktreeRel} and branch ${taskBranch} are preserved for inspection; resolve the conflict and retry task finish.`);
+        return 1;
+      }
       console.error(`Error: Worktree integration failed for ${taskId}: ${cpErr.message}`);
       return 1;
     }
