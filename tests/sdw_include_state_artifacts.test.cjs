@@ -1341,6 +1341,45 @@ test('AC13: custom stateDir drives fixer skip logic and ship filtering against t
     'ship filtering with custom stateDir (true) reports exactly the custom artifact excluded');
 });
 
+test('AC13: sdw-run delivery filters resolve a custom stateDir instead of hardcoding .sdw/state', (t) => {
+  const dir = makeTemp(t, 'sdw-00223-ac13-sdurun-');
+  initGitRepo(dir);
+  writeRepoConfig(dir, { include: true, stateRel: 'custom/state' });
+  fs.mkdirSync(path.join(dir, 'src'), { recursive: true });
+  fs.mkdirSync(path.join(dir, '.sdw', 'specs'), { recursive: true });
+  fs.mkdirSync(path.join(dir, '.sdw', 'state'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'src', 'impl.js'), 'base\n', 'utf8');
+  fs.writeFileSync(path.join(dir, '.sdw', 'state', 'ordinary.js'), 'ordinary\n', 'utf8');
+  fs.writeFileSync(path.join(dir, '.sdw', 'specs', 'index.specs.md'), '# index\n', 'utf8');
+  writeJson(path.join(dir, 'custom', 'state', 'run-1.state.json'), { runId: 'run-1' });
+  git(dir, 'add -A');
+  git(dir, 'commit -qm baseline');
+
+  const fakeState = { steps: { 4: { tasks: { 'task-1': { status: 'completed',
+    filesChanged: ['src/impl.js', 'custom/state/run-1.state.json', 'custom/stateful/keep.js', '.sdw/state/ordinary.js'] } } } } };
+  const collected = sdwRun.collectDeliveryFiles(dir, 'some-spec', fakeState);
+  assert.ok(collected.includes('src/impl.js'), 'delivery collection keeps implementation file');
+  assert.ok(collected.includes('custom/stateful/keep.js'), 'delivery collection keeps custom sibling-prefix file');
+  assert.ok(collected.includes('.sdw/state/ordinary.js'), 'delivery collection keeps literal .sdw/state when stateDir is custom');
+  assert.ok(!collected.includes('custom/state/run-1.state.json'),
+    `delivery collection excludes the resolved custom stateDir artifact: ${collected.join(', ')}`);
+
+  fs.writeFileSync(path.join(dir, 'src', 'impl.js'), 'delivery change\n', 'utf8');
+  writeJson(path.join(dir, 'custom', 'state', 'run-1.state.json'), { runId: 'run-1', dirty: true });
+  const status = sdwRun.getStatusFiles(dir);
+  assert.ok(status.includes('src/impl.js'), 'status keeps the implementation change');
+  assert.ok(!status.includes('custom/state/run-1.state.json'),
+    `status excludes the resolved custom stateDir artifact: ${status.join(', ')}`);
+
+  const res = sdwRun.stageAndCommitOnly(dir,
+    ['src/impl.js', 'custom/state/run-1.state.json'], 'feat(custom): impl only');
+  assert.equal(res.committed, true, 'delivery commit lands for the implementation file');
+  assert.deepEqual(headFiles(dir), ['src/impl.js'],
+    'delivery commit contains exactly the implementation file');
+  assert.ok(statusPorcelain(dir).includes('custom/state/run-1.state.json'),
+    'tracked custom-stateDir artifact remains uncommitted after delivery commit');
+});
+
 test('AC13: collectStateArtifacts resolves collection against the expanded custom stateDir and ignores a decoy same-run tree under the default .sdw/state literal', (t) => {
   const dir = makeTemp(t, 'sdw-00223-ac13-collect-');
   const slug = AC12_SLUG;
