@@ -1,5 +1,10 @@
 # Changelog
 
+### [2026-12-24 09:39] Agent: deepseek-v4.1-flash
+- **Prompt**: Fix the release validation test's SCM auth dependency after the v0.20.0 tag workflow failed, then retry release as v0.20.1
+- **Done**: Spec 00224 AC6 test now validates a temporary config copy with scmProvider none so release CI no longer requires gh auth; bumped package.json, package-lock.json, and README.md to 0.20.1 and rebuilt docs/index.html. The v0.20.0 tag workflow failed before publishing, so no GitHub Release exists for v0.20.0; this retries via v0.20.1.
+- **Result**: PASS: AC6 passes locally with a clean unauthenticated HOME; release v0.20.1
+
 ### [2026-12-24 09:14] Agent: deepseek-v4.1-flash
 - **Prompt**: Implement issue #366 (spec 00224 repository-local sdw-release skill) via sdw-run full delivery and issue #367 (spec 00225 strictMode guardrail and sdw-spec grill/refine interview mode), then bump, promote, converge, merge, and release v0.20.0
 - **Done**: Delivered 00224 (PR #370 merged, closes #366): repository-local .agents/skills/sdw-release/SKILL.md release sequence with AGENTS.md autoload and /sdw-release routing, plus gate fixes (stale test expectations, root permission-test guards, verification.timeoutMs 1200000, spec Exact-files wording); delivered 00225 (PR #369 merged, closes #367): strictMode config key default false with sdw-run spec-readiness guard and non-strict auto-ready transition, sdw-spec grill/refine interview command, tests and docs. Regenerated constitution (185 specs), synced package/package-lock/README/site to 0.20.0, recorded release changelog entry.
