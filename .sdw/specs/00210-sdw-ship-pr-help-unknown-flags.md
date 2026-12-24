@@ -4,10 +4,9 @@ slug: 00210-sdw-ship-pr-help-unknown-flags
 title: "fix(sdw-ship-pr): add --help and reject unknown flags before shipping"
 source: local
 type: bugfix
-status: draft
+status: implemented
 specDate: 2026-12-23
 ---
-
 # fix(sdw-ship-pr): add --help and reject unknown flags before shipping
 
 ## Description

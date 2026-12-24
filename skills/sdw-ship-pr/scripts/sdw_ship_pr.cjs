@@ -652,6 +652,54 @@ function stageChangedSince(executor, before, projectRoot) {
 /**
  * Parses CLI arguments
  */
+function formatUsage() {
+  return [
+    'Usage: sdw-ship-pr [subcommand] [options]',
+    '',
+    'Default (no subcommand): run the pre-PR gates and ship the current branch as a pull request.',
+    '',
+    'Subcommands:',
+    '  list-threads     List review threads on a pull request (--pr <number>)',
+    '  resolve-thread   Resolve a review thread with a comment (--pr <number> --thread <id> --comment "<text>")',
+    '  check-status     Report required-check status for a pull request (--pr <number>)',
+    '  dirty-plan       Plan dirty-worktree file selection (--run-id <id>)',
+    '',
+    'Options:',
+    '  --help, -h                       Print this usage and exit 0 without shipping',
+    '  --pr <number>, --pr-number <n>   Pull request number',
+    '  --thread <id>, --thread-id <id>  Review thread identifier',
+    '  --comment-id <id>                Review comment identifier',
+    '  --comment <text>                 Resolution comment text',
+    '  --run-id <id>                    Active orchestrator run identifier',
+    '  --model <id>, --model=<id>       Acting-agent model for resolution comments',
+    '  --ack-prepare "<note>"           Acknowledge discovered prepare obligations',
+    '  --spec <slug>                    Specification slug',
+    '  --head <branch>                  PR source head branch',
+    '  --base <branch>                  PR target base branch',
+    '  --title <string>                 Custom PR title',
+    '  --body <string>                  Custom PR description body',
+    '  --push                           Push the head branch before PR creation',
+    '  --allow-missing-closing-reference  Ship without a tracker closing reference',
+    '  --poll-pr                        Poll review threads to convergence after PR creation',
+    '  --merge, --allow-merge           Merge once required checks settle (after convergence)',
+    '  --dirty-files <path>, --dirty-files=<path>  Approved dirty-file list (JSON file or comma-separated paths)',
+    '  --no-native-watch                Disable the provider native run watch',
+    '  --native-watch                   Enable the provider native run watch (default)',
+    '  --skip-tests                     Skip the test gate recorded for this delivery',
+    '  --dry-run                        Simulate without remote mutations or run-state writes',
+    '  --json                           Output a structured JSON report',
+    '  --max-iterations <n>             Review convergence ceiling (default 3)',
+    '  --poll-interval <ms>             Fallback wait between convergence rounds (default 20000)',
+    '  --checks-start-timeout <ms>      Wait for the first check run after a push (default 30000)',
+    '  --checks-start-interval <ms>     Poll interval while waiting for checks (default 5000)',
+    '  --merge-settle-timeout <ms>      Wait for required checks to settle before merge (default 30000)',
+    '  --merge-poll-interval <ms>       Poll interval while waiting for checks to settle (default --poll-interval)',
+    '  --max-preemptions <n>            Concurrent-push adaptation budget (default 3)',
+    '  --review-fix-command <command>   Custom review-fix command',
+    '  --root <path>, --project-root <path>  Project root override'
+  ].join('\n');
+}
+
 function parseArgs(args) {
   const options = {
     subcommand: null,
@@ -676,39 +724,71 @@ function parseArgs(args) {
     checksStartTimeoutMs: 30000,
     checksStartIntervalMs: 5000,
     maxPreemptions: null,
-    nativeWatch: true
+    nativeWatch: true,
+    help: false,
+    unknownArgs: []
   };
 
-  for (let i = 0; i < args.length; i++) {
+  // A following flag-like token (`--dry-run`, `-h`, ...) means the option in
+  // front of it has no value; consuming it would silently misparse the call.
+  const isFlagLike = (token) => typeof token === 'string' && /^--?[A-Za-z]/.test(token);
+  let i = 0;
+  const takeValue = (flag) => {
+    const next = args[i + 1];
+    if (!next || isFlagLike(next)) {
+      options.unknownArgs.push(flag);
+      return undefined;
+    }
+    i += 1;
+    return next;
+  };
+
+  for (; i < args.length; i++) {
     const arg = args[i];
     if (arg === 'list-threads' || arg === 'resolve-thread' || arg === 'check-status' || arg === 'dirty-plan') {
       options.subcommand = arg;
-    } else if ((arg === '--pr' || arg === '--pr-number') && args[i + 1]) {
-      options.pr = args[++i];
-    } else if ((arg === '--thread' || arg === '--thread-id') && args[i + 1]) {
-      options.threadId = args[++i];
-    } else if (arg === '--comment-id' && args[i + 1]) {
-      options.commentId = args[++i];
-    } else if (arg === '--comment' && args[i + 1]) {
-      options.comment = args[++i];
-    } else if (arg === '--run-id' && args[i + 1]) {
-      options.runId = args[++i];
-    } else if (arg === '--model' && args[i + 1]) {
-      options.model = args[++i];
+    } else if (arg === '--help' || arg === '-h') {
+      options.help = true;
+    } else if (arg === '--pr' || arg === '--pr-number') {
+      const value = takeValue(arg);
+      if (value !== undefined) options.pr = value;
+    } else if (arg === '--thread' || arg === '--thread-id') {
+      const value = takeValue(arg);
+      if (value !== undefined) options.threadId = value;
+    } else if (arg === '--comment-id') {
+      const value = takeValue(arg);
+      if (value !== undefined) options.commentId = value;
+    } else if (arg === '--comment') {
+      const value = takeValue(arg);
+      if (value !== undefined) options.comment = value;
+    } else if (arg === '--run-id') {
+      const value = takeValue(arg);
+      if (value !== undefined) options.runId = value;
+    } else if (arg === '--model') {
+      const value = takeValue(arg);
+      if (value !== undefined) options.model = value;
     } else if (arg.startsWith('--model=')) {
-      options.model = arg.slice(8);
-    } else if (arg === '--ack-prepare' && args[i + 1]) {
-      options.ackPrepare = args[++i];
-    } else if (arg === '--spec' && args[i + 1]) {
-      options.spec = args[++i];
-    } else if (arg === '--head' && args[i + 1]) {
-      options.head = args[++i];
-    } else if (arg === '--base' && args[i + 1]) {
-      options.base = args[++i];
-    } else if (arg === '--title' && args[i + 1]) {
-      options.title = args[++i];
-    } else if (arg === '--body' && args[i + 1]) {
-      options.body = args[++i];
+      const value = arg.slice(8);
+      if (value) options.model = value;
+      else options.unknownArgs.push('--model');
+    } else if (arg === '--ack-prepare') {
+      const value = takeValue(arg);
+      if (value !== undefined) options.ackPrepare = value;
+    } else if (arg === '--spec') {
+      const value = takeValue(arg);
+      if (value !== undefined) options.spec = value;
+    } else if (arg === '--head') {
+      const value = takeValue(arg);
+      if (value !== undefined) options.head = value;
+    } else if (arg === '--base') {
+      const value = takeValue(arg);
+      if (value !== undefined) options.base = value;
+    } else if (arg === '--title') {
+      const value = takeValue(arg);
+      if (value !== undefined) options.title = value;
+    } else if (arg === '--body') {
+      const value = takeValue(arg);
+      if (value !== undefined) options.body = value;
     } else if (arg === '--push') {
       options.push = true;
     } else if (arg === '--allow-missing-closing-reference') {
@@ -718,9 +798,12 @@ function parseArgs(args) {
     } else if (arg === '--merge' || arg === '--allow-merge') {
       options.merge = true;
     } else if (arg === '--dirty-files') {
-      options.dirtyFilesPath = args[++i];
+      const value = takeValue(arg);
+      if (value !== undefined) options.dirtyFilesPath = value;
     } else if (arg.startsWith('--dirty-files=')) {
-      options.dirtyFilesPath = arg.slice(14);
+      const value = arg.slice(14);
+      if (value) options.dirtyFilesPath = value;
+      else options.unknownArgs.push('--dirty-files');
     } else if (arg === '--no-native-watch') {
       options.nativeWatch = false;
     } else if (arg === '--native-watch') {
@@ -731,30 +814,53 @@ function parseArgs(args) {
       options.dryRun = true;
     } else if (arg === '--json') {
       options.json = true;
-    } else if (arg === '--max-iterations' && args[i + 1]) {
-      options.maxIterations = parseInt(args[++i], 10) || 3;
-    } else if (arg === '--poll-interval' && args[i + 1]) {
-      const parsedInterval = parseInt(args[++i], 10);
-      options.pollIntervalMs = Number.isFinite(parsedInterval) && parsedInterval >= 0 ? parsedInterval : 20000;
-    } else if (arg === '--checks-start-timeout' && args[i + 1]) {
-      const parsedTimeout = parseInt(args[++i], 10);
-      options.checksStartTimeoutMs = Number.isFinite(parsedTimeout) && parsedTimeout >= 0 ? parsedTimeout : 30000;
-    } else if (arg === '--checks-start-interval' && args[i + 1]) {
-      const parsedStartInterval = parseInt(args[++i], 10);
-      options.checksStartIntervalMs = Number.isFinite(parsedStartInterval) && parsedStartInterval >= 0 ? parsedStartInterval : 5000;
-    } else if (arg === '--merge-settle-timeout' && args[i + 1]) {
-      const parsedTimeout = parseInt(args[++i], 10);
-      options.mergeSettleTimeoutMs = Number.isFinite(parsedTimeout) && parsedTimeout >= 0 ? parsedTimeout : 30000;
-    } else if (arg === '--merge-poll-interval' && args[i + 1]) {
-      const parsedInterval = parseInt(args[++i], 10);
-      options.mergePollIntervalMs = Number.isFinite(parsedInterval) && parsedInterval >= 0 ? parsedInterval : 20000;
-    } else if (arg === '--max-preemptions' && args[i + 1]) {
-      const parsedPreemptions = parseInt(args[++i], 10);
-      options.maxPreemptions = Number.isFinite(parsedPreemptions) && parsedPreemptions >= 0 ? parsedPreemptions : 3;
-    } else if (arg === '--review-fix-command' && args[i + 1]) {
-      options.reviewFixCommand = args[++i];
-    } else if ((arg === '--root' || arg === '--project-root') && args[i + 1]) {
-      options.projectRoot = args[++i];
+    } else if (arg === '--max-iterations') {
+      const value = takeValue(arg);
+      if (value !== undefined) options.maxIterations = parseInt(value, 10) || 3;
+    } else if (arg === '--poll-interval') {
+      const value = takeValue(arg);
+      if (value !== undefined) {
+        const parsedInterval = parseInt(value, 10);
+        options.pollIntervalMs = Number.isFinite(parsedInterval) && parsedInterval >= 0 ? parsedInterval : 20000;
+      }
+    } else if (arg === '--checks-start-timeout') {
+      const value = takeValue(arg);
+      if (value !== undefined) {
+        const parsedTimeout = parseInt(value, 10);
+        options.checksStartTimeoutMs = Number.isFinite(parsedTimeout) && parsedTimeout >= 0 ? parsedTimeout : 30000;
+      }
+    } else if (arg === '--checks-start-interval') {
+      const value = takeValue(arg);
+      if (value !== undefined) {
+        const parsedStartInterval = parseInt(value, 10);
+        options.checksStartIntervalMs = Number.isFinite(parsedStartInterval) && parsedStartInterval >= 0 ? parsedStartInterval : 5000;
+      }
+    } else if (arg === '--merge-settle-timeout') {
+      const value = takeValue(arg);
+      if (value !== undefined) {
+        const parsedTimeout = parseInt(value, 10);
+        options.mergeSettleTimeoutMs = Number.isFinite(parsedTimeout) && parsedTimeout >= 0 ? parsedTimeout : 30000;
+      }
+    } else if (arg === '--merge-poll-interval') {
+      const value = takeValue(arg);
+      if (value !== undefined) {
+        const parsedInterval = parseInt(value, 10);
+        options.mergePollIntervalMs = Number.isFinite(parsedInterval) && parsedInterval >= 0 ? parsedInterval : 20000;
+      }
+    } else if (arg === '--max-preemptions') {
+      const value = takeValue(arg);
+      if (value !== undefined) {
+        const parsedPreemptions = parseInt(value, 10);
+        options.maxPreemptions = Number.isFinite(parsedPreemptions) && parsedPreemptions >= 0 ? parsedPreemptions : 3;
+      }
+    } else if (arg === '--review-fix-command') {
+      const value = takeValue(arg);
+      if (value !== undefined) options.reviewFixCommand = value;
+    } else if (arg === '--root' || arg === '--project-root') {
+      const value = takeValue(arg);
+      if (value !== undefined) options.projectRoot = value;
+    } else if (arg.startsWith('-')) {
+      options.unknownArgs.push(arg);
     }
   }
 
@@ -3646,6 +3752,19 @@ if (require.main === module) {
   const args = process.argv.slice(2);
   const options = parseArgs(args);
 
+  // Help and argument errors are decided here, before any subcommand or
+  // runShipPr() dispatch, so neither path can mutate git, run state, gates,
+  // or the SCM provider.
+  if (options.help) {
+    process.stdout.write(`${formatUsage()}\n`);
+    process.exit(0);
+  }
+  if (Array.isArray(options.unknownArgs) && options.unknownArgs.length > 0) {
+    process.stderr.write(`[sdw-ship-pr] Error: unknown or invalid argument: ${options.unknownArgs[0]}\n`);
+    process.stderr.write(`[sdw-ship-pr] Run with --help to see the supported subcommands and options.\n`);
+    process.exit(1);
+  }
+
   if (options.subcommand === 'dirty-plan') {
     process.stdout.write(JSON.stringify(cmdDirtyPlan(options), null, 2) + '\n');
     process.exit(0);
@@ -3716,6 +3835,7 @@ if (require.main === module) {
 module.exports = {
   runShipPr,
   parseArgs,
+  formatUsage,
   resolveResolutionModel,
   loadConfig,
   locateStateFile,

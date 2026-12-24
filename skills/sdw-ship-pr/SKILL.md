@@ -26,7 +26,7 @@ node skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs resolve-thread --pr <number> --t
 node skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs check-status --pr <number>
 ```
 
-`list-threads` prints each thread's resolution status, identifier, `path:line`, and comment count, then every comment in full with its author and timestamp; the default fixer findings carry every comment body verbatim, in chronological order.
+`list-threads` prints each thread's resolution status, identifier, `path:line`, and comment count, then every comment in full with its author and timestamp; the default fixer findings carry every comment body verbatim, in chronological order. `--help` / `-h` prints usage (subcommands and options) and exits `0` with no git mutation, run-state write, gate execution, or provider call; unknown flags or missing option values print an error naming the argument and exit non-zero before any dispatch.
 
 Parameters:
 - `--run-id <id>`: Active orchestrator run identifier (validates run-state evidence; updates `.sdw/state/{runId}.state.json`).
