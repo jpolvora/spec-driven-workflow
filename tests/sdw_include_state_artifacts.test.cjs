@@ -687,7 +687,9 @@ test('AC6: with includeStateArtifacts true and an open PR, ship creates one dedi
   assert.equal(bareRef(env.bare, `refs/heads/${env.head}`), headSha,
     'complement commit is pushed to the PR head branch on origin');
 
-  const priorCommits = git(env.dir, 'rev-list HEAD~1').split('\n').map(s => s.trim()).filter(Boolean);
+  // Feature-branch commits before the complement only: the master baseline
+  // deliberately tracks one state artifact as a fixture and is out of scope.
+  const priorCommits = git(env.dir, 'rev-list master..HEAD~1').split('\n').map(s => s.trim()).filter(Boolean);
   const priorFiles = priorCommits.flatMap(sha =>
     git(env.dir, `show --name-only --pretty=format: ${sha}`).split('\n').map(s => s.trim()).filter(Boolean));
   assert.ok(!priorFiles.some(f => f === '.sdw/state' || f.startsWith('.sdw/state/')),
