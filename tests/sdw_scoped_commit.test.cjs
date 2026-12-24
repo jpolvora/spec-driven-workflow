@@ -191,3 +191,55 @@ test('scoped commits: evidence accepts git-tracked deletions', () => {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+// 00223 AC3/AC4: with includeStateArtifacts false (default), delivery commits
+// exclude stateDir artifacts from filesChanged and leave them uncommitted.
+test('00223 AC3/AC4: collectDeliveryFiles excludes state artifacts from completed filesChanged', () => {
+  const tmpDir = setupTestRepo();
+  try {
+    const cfgPath = path.join(tmpDir, '.sdw', 'config.json');
+    const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+    cfg.includeStateArtifacts = false;
+    fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2), 'utf8');
+    fs.writeFileSync(path.join(tmpDir, '.sdw', 'specs', 'index.specs.md'), '# Specification Index\n', 'utf8');
+    const fakeState = {
+      steps: { 4: { tasks: { 'task-1': { status: 'completed',
+        filesChanged: ['tracked.txt', '.sdw/state/run-1.state.json', '.sdw/state/run-1/evidence.json', '.sdw/stateful/keep.js'] } } } }
+    };
+    const files = sdwRun.collectDeliveryFiles(tmpDir, 'scoped-spec', fakeState);
+    assert.ok(files.includes('tracked.txt'), 'Includes implementation evidence file');
+    assert.ok(files.includes('.sdw/stateful/keep.js'), 'Sibling-prefix path is not a state artifact');
+    assert.ok(!files.some(f => f === '.sdw/state' || f.startsWith('.sdw/state/')),
+      `Delivery collection contains no stateDir path: ${files.join(', ')}`);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00223 AC3/AC4: stageAndCommitOnly leaves a tracked state artifact modification uncommitted', () => {
+  const tmpDir = setupTestRepo();
+  try {
+    const cfgPath = path.join(tmpDir, '.sdw', 'config.json');
+    const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+    delete cfg.includeStateArtifacts; // absent reads as false
+    fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2), 'utf8');
+
+    const stateRel = '.sdw/state/run-3/evidence.txt';
+    fs.mkdirSync(path.join(tmpDir, '.sdw', 'state', 'run-3'), { recursive: true });
+    fs.writeFileSync(path.join(tmpDir, stateRel), 'baseline\n', 'utf8');
+    execSync('git add -f -- .sdw/state/run-3/evidence.txt && git commit -qm "track state baseline"', { cwd: tmpDir, stdio: 'ignore' });
+
+    fs.appendFileSync(path.join(tmpDir, 'tracked.txt'), '\n# impl change\n');
+    fs.writeFileSync(path.join(tmpDir, stateRel), 'dirty state\n', 'utf8');
+
+    const res = sdwRun.stageAndCommitOnly(tmpDir, ['tracked.txt', stateRel], 'feat(scoped): impl only, no state');
+    assert.strictEqual(res.committed, true, 'Implementation delivery commits');
+    const headFiles = execSync('git show --name-only --pretty=format: HEAD', { cwd: tmpDir, encoding: 'utf8' })
+      .split('\n').map(l => l.trim()).filter(Boolean);
+    assert.deepStrictEqual(headFiles, ['tracked.txt'], 'Delivery commit contains exactly the implementation file');
+    const status = execSync('git status --porcelain -uall', { cwd: tmpDir, encoding: 'utf8' });
+    assert.ok(status.includes(stateRel), 'Tracked state artifact modification remains uncommitted');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

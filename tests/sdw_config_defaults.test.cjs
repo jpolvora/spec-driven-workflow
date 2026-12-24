@@ -398,6 +398,85 @@ test('00170 AC1: init materializes guardrail defaults 15/6 from the schema', (t)
   assert.equal(config.turboGuardrailMaxTargetFiles, 6, 'init adds turboGuardrailMaxTargetFiles as exactly 6');
 });
 
+// ---------------------------------------------------------------------------
+// 00223 AC1/AC2: includeStateArtifacts boolean seeded false + validated.
+// TDD-red until DEFAULT_CONFIG/DEFAULT_SCHEMA/validateConfigSchema land it.
+// ---------------------------------------------------------------------------
+
+test('00223 AC1: embedded and both published schemas declare includeStateArtifacts boolean default false; repo config seeds false', () => {
+  const sdwConfig = require('../skills/sdw-config/scripts/sdw_config.cjs');
+  const repoRoot = path.resolve(__dirname, '..');
+  assert.equal(sdwConfig.DEFAULT_CONFIG.includeStateArtifacts, false,
+    'DEFAULT_CONFIG seeds includeStateArtifacts exactly false');
+  const copies = [
+    ['DEFAULT_SCHEMA', sdwConfig.DEFAULT_SCHEMA],
+    ['.sdw/config.schema.json', readJson(path.join(repoRoot, '.sdw', 'config.schema.json'))],
+    ['skills/sdw-config/references/config.schema.json',
+      readJson(path.join(repoRoot, 'skills', 'sdw-config', 'references', 'config.schema.json'))]
+  ];
+  for (const [label, schema] of copies) {
+    const prop = schema.properties.includeStateArtifacts;
+    assert.ok(prop, `${label} declares includeStateArtifacts`);
+    assert.equal(prop.type, 'boolean', `${label} declares includeStateArtifacts as boolean`);
+    assert.equal(prop.default, false, `${label} defaults includeStateArtifacts to exactly false`);
+  }
+  assert.equal(
+    fs.readFileSync(path.join(repoRoot, '.sdw', 'config.schema.json'), 'utf8'),
+    fs.readFileSync(path.join(repoRoot, 'skills', 'sdw-config', 'references', 'config.schema.json'), 'utf8'),
+    'both schema copies stay byte-identical');
+  assert.equal(readJson(path.join(repoRoot, '.sdw', 'config.json')).includeStateArtifacts, false,
+    'repo .sdw/config.json seeds includeStateArtifacts exactly false');
+});
+
+test('00223 AC1 sequence: init seeds false; sync adds absent as false and preserves configured true across repeated attempts', (t) => {
+  const root = makeProject(t);
+  const file = configPath(root);
+  assert.equal(readJson(file).includeStateArtifacts, false, 'init seeds includeStateArtifacts exactly false');
+
+  const cfg = readJson(file);
+  delete cfg.includeStateArtifacts;
+  writeJson(file, cfg);
+  assert.equal(run(root, 'sync').status, 0, 'sync succeeds');
+  assert.equal(readJson(file).includeStateArtifacts, false, 'sync adds absent key as exactly false');
+
+  const configured = readJson(file);
+  configured.includeStateArtifacts = true;
+  writeJson(file, configured);
+  for (const attempt of ['first', 'second']) {
+    assert.equal(run(root, 'sync').status, 0, `${attempt} sync succeeds`);
+    assert.equal(readJson(file).includeStateArtifacts, true,
+      `${attempt} sync preserves configured includeStateArtifacts true exactly`);
+  }
+});
+
+test('00223 AC2: validateConfigSchema rejects non-boolean includeStateArtifacts naming the key; absent loads as exactly false', (t) => {
+  const sdwConfig = require('../skills/sdw-config/scripts/sdw_config.cjs');
+  const base = { specsDir: '{projectRoot}/.sdw/specs' };
+  for (const bad of ['yes', 1, null, []]) {
+    const result = sdwConfig.validateConfigSchema({ ...base, includeStateArtifacts: bad }, path.resolve(__dirname, '..'));
+    assert.equal(result.valid, false, `includeStateArtifacts=${JSON.stringify(bad)} rejected`);
+    assert.ok((result.errors || []).some(e => String(e).includes('includeStateArtifacts')),
+      'error names includeStateArtifacts');
+  }
+  assert.equal(sdwConfig.validateConfigSchema({ ...base }, path.resolve(__dirname, '..')).valid, true,
+    'absent includeStateArtifacts validates');
+
+  const root = makeTempRoot(t);
+  const file = configPath(root);
+  const cfg = readJson(file);
+  delete cfg.includeStateArtifacts;
+  writeJson(file, cfg);
+  assert.equal(sdwConfig.loadConfig(root).includeStateArtifacts, false,
+    'absent includeStateArtifacts loads as exactly false');
+});
+
+function makeTempRoot(t) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00223-cfg-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  assert.equal(run(root, 'init').status, 0, 'init succeeds');
+  return root;
+}
+
 test('00170 AC1 sequence: sync adds an absent guardrail default and preserves a configured one across repeated attempts', (t) => {
   const root = makeProject(t);
   const file = configPath(root);
