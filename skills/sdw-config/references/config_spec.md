@@ -401,6 +401,7 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
 | `constitution.areasDir` | `string` | `"{fileDir}/constitution"` | Directory of `area-<slug>.md` subfiles; supports `{projectRoot}`, `{specsDir}` and `{fileDir}` (the router file directory) and must resolve inside the project root. Absent derives from the router file directory |
 | `constitution.splitLines` | `integer` | `300` | Router line count above which full area content moves to area subfiles, keeping only summaries and links in the router |
 | `stateDir` | `string` | `"{projectRoot}/.sdw/state"` | Path to isolated execution run state directory (supports `{projectRoot}` and `{skillsRoot}`) |
+| `includeStateArtifacts` | `boolean` | `false` | When `true`, `sdw-ship-pr` saves the active delivery's state artifacts under the resolved `stateDir` in a dedicated complement commit on the delivery pull request (or a local-only commit on the feature branch when there is no pull request); intermediate implementation commits stay state-free in both modes. When `false` or absent (default), state artifacts are excluded from delivery commits, ship dirty commits, and pull request branches, even when listed in an approved dirty-file list or run files, and are reported as excluded. A non-boolean value is rejected naming `includeStateArtifacts` |
 | `sandboxDir` | `string` | `"{projectRoot}/.sdw/sandbox"` | Root directory for `sdw-run --sandbox` clones; each run creates `{sandboxDir}/{runId}/repo`. Supports `{projectRoot}`, `{skillsRoot}`, and `{temp}` (OS temp directory). A custom value must resolve **outside** the project root; only the default may live inside it |
 | `skillsRoot` | `string` | — | Path to the active skills directory (supports `{projectRoot}` and `{skillsRoot}`) |
 | `availableModels` | `string[]` | `[]` | Canonical model IDs used as the catalog for `sdw-config check` when `--models` is absent. Entries match `llmConfig` roles, the active profile, and the ID-valued legacy keys exactly; `harness.subagent.defaultModel` stays a shape-only tier alias |
@@ -471,6 +472,7 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
     "splitLines": 300
   },
   "stateDir": "{projectRoot}/.sdw/state",
+  "includeStateArtifacts": false,
   "sandboxDir": "{projectRoot}/.sdw/sandbox",
   "autoResolveGaps": true,
   "securityChecksEnabled": false,
