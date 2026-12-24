@@ -1,0 +1,65 @@
+{
+  "taskId": "task-2-test",
+  "status": "success",
+  "acIds": ["AC5", "AC6", "AC7", "AC8"],
+  "filesChanged": ["tests/sdw_include_state_artifacts.test.cjs"],
+  "exactFileWaivers": [
+    {
+      "path": "tests/sdw_config_defaults.test.cjs",
+      "reason": "AC1-AC4 config coverage already landed in task-1; task-2 assigned criteria AC5-AC8 are covered in tests/sdw_include_state_artifacts.test.cjs, so no edit was needed here."
+    },
+    {
+      "path": "tests/sdw_ship_pr.test.cjs",
+      "reason": "AC6-AC8 ship e2e coverage was added to the declared new regression file tests/sdw_include_state_artifacts.test.cjs using its existing helpers; duplicating it in sdw_ship_pr.test.cjs would add no signal."
+    },
+    {
+      "path": "tests/sdw_scoped_commit.test.cjs",
+      "reason": "The sdw-run Step 4/6/7 AC5 surface (collectDeliveryFiles, stageAndCommitOnly) is pinned in tests/sdw_include_state_artifacts.test.cjs alongside the other AC5 cases; this file's existing AC3/AC4 coverage stays untouched."
+    },
+    {
+      "path": "tests/sdw_code_review.test.cjs",
+      "reason": "Review-scope exclusion is AC12, owned by a later task; no AC5-AC8 assertion belongs in this file."
+    }
+  ],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "tests/sdw_include_state_artifacts.test.cjs AC5 sdw-run Steps 4/6/7 surface (passing pin)",
+      "status": "passed",
+      "command": "node --test --test-name-pattern='AC5: sdw-run Steps' tests/sdw_include_state_artifacts.test.cjs",
+      "result": "exit 0; 1 pass, 0 fail (existing hard exclusion already satisfies this surface)"
+    },
+    {
+      "name": "tests/sdw_include_state_artifacts.test.cjs AC5 ship surfaces (red)",
+      "status": "failed",
+      "command": "node --test --test-name-pattern='AC5|AC6|AC7|AC8|actuator' tests/sdw_include_state_artifacts.test.cjs",
+      "result": "exit 1; selectDirtyFiles/collectRunFiles/commitDirtyWorktree/cmdDirtyPlan with includeStateArtifacts true still select/commit state paths (intended failing-first red for task-2-impl; note the preserved task-1 patch filters only when false/absent and would still fail these true-mode assertions)"
+    },
+    {
+      "name": "tests/sdw_include_state_artifacts.test.cjs AC6 runShipPr e2e (red)",
+      "status": "failed",
+      "command": "node --test --test-name-pattern='AC6: with includeStateArtifacts true and an open PR' tests/sdw_include_state_artifacts.test.cjs",
+      "result": "exit 1; ship report artifactCommit is undefined and no complement commit exists (intended failing-first red); harness itself runs green to convergence with a faked open PR #42"
+    },
+    {
+      "name": "tests/sdw_include_state_artifacts.test.cjs AC7 local complement (red)",
+      "status": "failed",
+      "command": "node --test --test-name-pattern='AC5|AC6|AC7|AC8|actuator' tests/sdw_include_state_artifacts.test.cjs",
+      "result": "exit 1; ship report artifactCommit is undefined in the no-PR real run (intended failing-first red)"
+    },
+    {
+      "name": "tests/sdw_include_state_artifacts.test.cjs AC8 gitignored force-add (red)",
+      "status": "failed",
+      "command": "node --test --test-name-pattern='AC5|AC6|AC7|AC8|actuator' tests/sdw_include_state_artifacts.test.cjs",
+      "result": "exit 1; ship report artifactCommit is undefined and ignored artifacts never enter a complement commit (intended failing-first red)"
+    },
+    {
+      "name": "tests/sdw_include_state_artifacts.test.cjs full file",
+      "status": "failed",
+      "command": "node --test tests/sdw_include_state_artifacts.test.cjs",
+      "result": "exit 1; 22 tests, 8 pass (AC1/AC2 task-1 tests unaffected), 14 fail for intended reasons: task-1 AC3/AC4 ship-filter tests (task-2-impl owns the ship filter; preserved patch at /tmp/opencode/00223-task1-ship-pr.patch) plus new AC5 ship, AC6, AC7, AC8 tests"
+    }
+  ],
+  "summary": "Appended failing-first AC5-AC8 tests to tests/sdw_include_state_artifacts.test.cjs: true-mode intermediate-commit exclusion for sdw-run Steps 4/6/7 and ship dirty surfaces (repeated attempts, approved/run-file sources), a resolver/actuator export surface check, and temp-repo runShipPr e2e for the remote complement commit pushed before convergence (AC6), the local-only no-PR fallback (AC7), and gitignored force-add without .gitignore edits (AC8). No production code modified; AC1-AC4 tests untouched."
+}

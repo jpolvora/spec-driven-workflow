@@ -1,0 +1,59 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4"],
+  "filesChanged": [
+    "tests/sdw_include_state_artifacts.test.cjs",
+    "tests/sdw_config_defaults.test.cjs",
+    "tests/sdw_ship_pr.test.cjs",
+    "tests/sdw_scoped_commit.test.cjs"
+  ],
+  "exactFileWaivers": [
+    {
+      "path": "tests/sdw_code_review.test.cjs",
+      "reason": "AC1-AC4 assign no code-review surface; review-scope exclusion is AC12, owned by another task. Left unchanged intentionally rather than token-edited."
+    }
+  ],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "noChangeReason": "",
+  "tests": [
+    {
+      "name": "TDD red: tests/sdw_include_state_artifacts.test.cjs (00223 AC1-AC4)",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT; node --test tests/sdw_include_state_artifacts.test.cjs",
+      "result": "exit 1; 12 fail / 1 pass of 13 for intended reasons (missing includeStateArtifacts default/schema/validation; ship dirty selection, collectRunFiles, commitDirtyWorktree and cmdDirtyPlan currently commit/suggest state artifacts). The 1 pass is the AC3 delivery literal-exclusion regression pin already true on baseline."
+    },
+    {
+      "name": "TDD red: 00223 tests in tests/sdw_config_defaults.test.cjs tests/sdw_ship_pr.test.cjs tests/sdw_scoped_commit.test.cjs",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT; node --test --test-name-pattern='00223' tests/sdw_config_defaults.test.cjs tests/sdw_ship_pr.test.cjs tests/sdw_scoped_commit.test.cjs",
+      "result": "exit 1; 5 fail / 2 pass of 7. Config and ship-dirty 00223 tests fail for intended reasons; the 2 scoped-commit delivery tests pass on existing literal .sdw/state exclusion."
+    },
+    {
+      "name": "Full touched files tests/sdw_config_defaults.test.cjs + tests/sdw_scoped_commit.test.cjs",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT; node --test tests/sdw_config_defaults.test.cjs tests/sdw_scoped_commit.test.cjs",
+      "result": "exit 1; 18 pass / 3 fail of 21. All 3 failures are the new 00223 AC1/AC2 config tests; no pre-existing test regressed."
+    },
+    {
+      "name": "Existing ship dirty tests in tests/sdw_ship_pr.test.cjs",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; node --test --test-name-pattern='dirty selection honors|dirty commit never sweeps' tests/sdw_ship_pr.test.cjs",
+      "result": "exit 0; 2 pass / 0 fail."
+    },
+    {
+      "name": "Existing AC9 test in tests/sdw_config_defaults.test.cjs",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; node --test --test-name-pattern='AC9: init populates' tests/sdw_config_defaults.test.cjs",
+      "result": "exit 0; 1 pass / 0 fail."
+    },
+    {
+      "name": "Syntax check of touched test files",
+      "status": "passed",
+      "command": "node --check tests/sdw_include_state_artifacts.test.cjs && node --check tests/sdw_config_defaults.test.cjs && node --check tests/sdw_ship_pr.test.cjs && node --check tests/sdw_scoped_commit.test.cjs",
+      "result": "exit 0; SYNTAX_OK under Node v22.23.5 via nvm use."
+    }
+  ],
+  "summary": "Authored failing-first tests for AC1-AC4: new tests/sdw_include_state_artifacts.test.cjs pins the boolean default/schema/validation (incl. exact absent->false fallback), false/absent ship dirty/run-file/delivery exclusion with excluded reporting via selectDirtyFiles, collectRunFiles, commitDirtyWorktree and the cmdDirtyPlan consumer surface, custom stateDir and .sdw/stateful sibling boundary, and repeated-attempt sequences. Added focused 00223 tests to sdw_config_defaults, sdw_ship_pr, and sdw_scoped_commit; no production code modified and no existing assertion weakened."
+}

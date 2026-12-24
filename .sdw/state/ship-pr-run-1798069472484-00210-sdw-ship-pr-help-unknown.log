@@ -1,0 +1,48 @@
+[sdw-ship-pr] progress log: /home/jone/source/spec-driven-workflow/.sdw/state/ship-pr-run-1798069472484-00210-sdw-ship-pr-help-unknown.log
+[sdw-ship-pr] Evaluating pre-PR requirements...
+[sdw-ship-pr] Running runAllTests test gate (npm test); expected duration up to 600000ms (timeout budget); gate record: tree-hash-mismatch.
+[sdw-ship-pr] runAllTests test gate finished after 245911ms.
+[sdw-ship-pr] Evaluating security leak checks...
+[sdw-ship-pr] Run-state gate passed: step 4 and step 6 completed; score check turbo-satisfied (Step 5 skipped: turbo).
+[sdw-ship-pr] No prepare obligations discovered.
+[sdw-ship-pr] Committed 3 run-scope file(s) as 134efaf0 before pushing; 15 unrelated file(s) left dirty.
+[sdw-ship-pr] Pushing branch feature/00210-sdw-ship-pr-help-unknown-flags to remote origin...
+[sdw-ship-pr] Preparing pull request via github...
+[sdw-ship-pr] Pull request created: https://github.com/jpolvora/spec-driven-workflow/pull/363
+[sdw-ship-pr] SCM review convergence enabled for PR #363.
+[sdw-ship-pr] Native check watch budget: if supported, watching until checks settle (refresh every 20s); otherwise the bounded poll interval (20000ms) applies.
+[sdw-ship-pr] Convergence round 1/3...
+[sdw-ship-pr] Waiting for checks to start: elapsed 601ms; attempt 1; no checks reported yet (checks-start timeout 30000ms).
+[sdw-ship-pr] Waiting for checks to start: elapsed 6318ms; attempt 2; 4 checks (pass: 0, pending: 4, fail: 0) (checks-start timeout 30000ms).
+[sdw-ship-pr] 4 check(s) reported after 6318ms; watching the pipeline.
+[sdw-ship-pr] Waiting with native check watch (github PR #363). Expected wait budget: watching until checks settle, refreshed every 20s.
+[sdw-ship-pr] Waiting for checks: elapsed 0ms; 4 checks (pass: 0, pending: 4, fail: 0) (native check watch, PR #363; poll interval 20000ms).
+[sdw-ship-pr] Waiting for checks: elapsed 41278ms; 4 checks (pass: 0, pending: 4, fail: 0) (native check watch, PR #363; poll interval 20000ms).
+[sdw-ship-pr] Waiting for checks: elapsed 82523ms; 4 checks (pass: 0, pending: 4, fail: 0) (native check watch, PR #363; poll interval 20000ms).
+[sdw-ship-pr] Waiting for checks: elapsed 123985ms; 4 checks (pass: 0, pending: 4, fail: 0) (native check watch, PR #363; poll interval 20000ms).
+[sdw-ship-pr] Waiting for checks: elapsed 165402ms; 4 checks (pass: 1, pending: 3, fail: 0) (native check watch, PR #363; poll interval 20000ms).
+[sdw-ship-pr] Waiting for checks: elapsed 187662ms; 4 checks (pass: 3, pending: 1, fail: 0) (native check watch, PR #363; poll interval 20000ms).
+[sdw-ship-pr] Waiting for checks: elapsed 209895ms; 4 checks (pass: 3, pending: 1, fail: 0) (native check watch, PR #363; poll interval 20000ms).
+[sdw-ship-pr] Waiting for checks: elapsed 232077ms; 4 checks (pass: 3, pending: 1, fail: 0) (native check watch, PR #363; poll interval 20000ms).
+[sdw-ship-pr] Waiting for checks: elapsed 254375ms; 4 checks (pass: 3, pending: 1, fail: 0) (native check watch, PR #363; poll interval 20000ms).
+[sdw-ship-pr] Waiting for checks: elapsed 276594ms; 4 checks (pass: 3, pending: 1, fail: 0) (native check watch, PR #363; poll interval 20000ms).
+[sdw-ship-pr] Waiting for checks: elapsed 298620ms; 4 checks (pass: 3, pending: 1, fail: 0) (native check watch, PR #363; poll interval 20000ms).
+[sdw-ship-pr] Waiting for checks: elapsed 320897ms; 4 checks (pass: 3, pending: 1, fail: 0) (native check watch, PR #363; poll interval 20000ms).
+[sdw-ship-pr] Waiting for checks: elapsed 343114ms; 4 checks (pass: 3, pending: 1, fail: 0) (native check watch, PR #363; poll interval 20000ms).
+[sdw-ship-pr] Waiting for checks: elapsed 365258ms; 4 checks (pass: 3, pending: 1, fail: 0) (native check watch, PR #363; poll interval 20000ms).
+[sdw-ship-pr] Waiting for checks: elapsed 387403ms; 4 checks (pass: 3, pending: 1, fail: 0) (native check watch, PR #363; poll interval 20000ms).
+[sdw-ship-pr] Waiting for checks: elapsed 409707ms; 4 checks (pass: 3, pending: 1, fail: 0) (native check watch, PR #363; poll interval 20000ms).
+[sdw-ship-pr] Waiting for checks: elapsed 431824ms; 4 checks (pass: 3, pending: 1, fail: 0) (native check watch, PR #363; poll interval 20000ms).
+[sdw-ship-pr] Waiting for checks: elapsed 454024ms; 4 checks (pass: 4, pending: 0, fail: 0) (native check watch, PR #363; poll interval 20000ms).
+[sdw-ship-pr] Convergence round 2/3...
+[sdw-ship-pr] All checks passed and 0 active review threads detected; confirming stability before declaring convergence.
+[sdw-ship-pr] Waiting for checks to start: elapsed 625ms; attempt 1; 4 checks (pass: 4, pending: 0, fail: 0) (checks-start timeout 30000ms).
+[sdw-ship-pr] Waiting with native check watch (github PR #363). Expected wait budget: watching until checks settle, refreshed every 20s.
+[sdw-ship-pr] Waiting for checks: elapsed 0ms; 4 checks (pass: 4, pending: 0, fail: 0) (native check watch, PR #363; poll interval 20000ms).
+[sdw-ship-pr] Waiting for checks: elapsed 2951ms; 4 checks (pass: 4, pending: 0, fail: 0) (poll interval 20000ms).
+[sdw-ship-pr] Waiting for checks: elapsed 20018ms; 4 checks (pass: 4, pending: 0, fail: 0) (poll interval 20000ms).
+[sdw-ship-pr] All checks passed and 0 active review threads detected. Review converged successfully.
+[sdw-ship-pr] Merge observed MERGED for PR #363.
+[Branch Sync] blocked: working tree is dirty
+[Branch Cleanup] branch sync did not succeed (status: blocked)
+[sdw-ship-pr] Updated run state at /home/jone/source/spec-driven-workflow/.sdw/state/run-1798069472484-00210-sdw-ship-pr-help-unknown.state.json

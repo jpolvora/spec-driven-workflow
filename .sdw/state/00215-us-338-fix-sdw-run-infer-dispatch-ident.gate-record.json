@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "gate": "test",
+  "status": "passed",
+  "runId": "run-1798067938420-00215-us-338-fix-sdw-run-infer",
+  "specSlug": "00215-us-338-fix-sdw-run-infer-dispatch-ident",
+  "treeHash": "5f7ba4e3b113215b33f426db43d509ef46633d8303d8f174423d482777e75b55",
+  "head": "a4e8424debe6a0c95688e07e142a72f2e3bc5a60",
+  "generatedAt": "2026-12-23T23:20:29.573Z",
+  "evidence": {
+    "scope": "affected",
+    "fallbackReason": null,
+    "selected": [
+      {
+        "file": "tests/sdw_dispatch_identity_provider.test.cjs",
+        "reason": "changed-test-file"
+      },
+      {
+        "file": "tests/sdw_effort_variants.test.cjs",
+        "reason": "direct-import: skills/sdw-run/scripts/prompt_templates.cjs"
+      },
+      {
+        "file": "tests/sdw_run_prompt_templates.test.cjs",
+        "reason": "direct-import: skills/sdw-run/scripts/prompt_templates.cjs"
+      },
+      {
+        "file": "tests/sdw_site.test.cjs",
+        "reason": "direct-import: skills/sdw-run/scripts/prompt_templates.cjs"
+      }
+    ],
+    "total": 192,
+    "durationMs": 4984,
+    "selectorMs": 253
+  }
+}

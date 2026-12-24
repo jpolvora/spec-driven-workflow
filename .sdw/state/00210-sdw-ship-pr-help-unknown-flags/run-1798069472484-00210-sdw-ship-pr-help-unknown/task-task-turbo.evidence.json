@@ -1,0 +1,53 @@
+{
+  "taskId": "task-turbo",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4", "AC5"],
+  "filesChanged": [
+    "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+    "tests/sdw_ship_pr_help.test.cjs",
+    "skills/sdw-ship-pr/SKILL.md"
+  ],
+  "acEvidence": {
+    "AC1": "tests/sdw_ship_pr_help.test.cjs::AC1/AC2/AC5: --help prints usage naming subcommands and options, exits 0, with zero side effects",
+    "AC2": "tests/sdw_ship_pr_help.test.cjs::AC1/AC2/AC5: --help prints usage naming subcommands and options, exits 0, with zero side effects",
+    "AC3": "tests/sdw_ship_pr_help.test.cjs::AC3/AC5: unknown flag --bogus errors naming the flag, exits non-zero, with zero side effects",
+    "AC4": "tests/sdw_ship_pr_help.test.cjs::AC4 (unit): parseArgs preserves existing results for valid flags, aliases, and subcommands",
+    "AC5": "tests/sdw_ship_pr_help.test.cjs::AC3/AC5: typo flag --dry-runn is refused instead of falling through to shipping"
+  },
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "tests/sdw_ship_pr_help.test.cjs TDD red (before implementation)",
+      "status": "failed",
+      "command": "node --test tests/sdw_ship_pr_help.test.cjs",
+      "result": "0 pass, 9 fail on the baseline implementation (help fell through to shipping), as expected"
+    },
+    {
+      "name": "tests/sdw_ship_pr_help.test.cjs",
+      "status": "passed",
+      "command": "export NVM_DIR=$HOME/.nvm; . $NVM_DIR/nvm.sh; nvm use; unset NODE_TEST_CONTEXT; node --check skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs && node --test tests/sdw_ship_pr_help.test.cjs",
+      "result": "exit 0; 9 pass, 0 fail"
+    },
+    {
+      "name": "existing suite tests/sdw_ship_pr.test.cjs (AC4 regression)",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; node --test tests/sdw_ship_pr.test.cjs",
+      "result": "exit 0; 102 pass, 0 fail"
+    },
+    {
+      "name": "manual CLI --help and --bogus checks",
+      "status": "passed",
+      "command": "node skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs --help; node skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs --bogus",
+      "result": "--help exited 0 and printed usage naming subcommands/options; --bogus exited 1 with an error naming --bogus"
+    },
+    {
+      "name": "memo bootstrap",
+      "status": "skipped",
+      "command": "command -v memo",
+      "result": "memo absent on PATH; skip recorded per Worker Environment Determinism instead of silently skipping"
+    }
+  ],
+  "summary": "parseArgs now sets help for --help/-h, records unknown dash tokens and missing-value options in unknownArgs, and the CLI entrypoint prints formatUsage() usage (exit 0) or an error naming the offending argument (exit 1) before any subcommand or runShipPr dispatch; valid flags, aliases, and subcommands parse as before, documented in SKILL.md."
+}

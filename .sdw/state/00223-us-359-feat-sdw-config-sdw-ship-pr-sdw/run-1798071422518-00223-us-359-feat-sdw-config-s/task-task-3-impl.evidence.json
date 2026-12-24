@@ -1,0 +1,50 @@
+{
+  "taskId": "task-3-impl",
+  "status": "success",
+  "acIds": [
+    "AC9",
+    "AC10",
+    "AC11"
+  ],
+  "filesChanged": [],
+  "exactFileWaivers": [
+    {
+      "path": "bin/review-dry-run.cjs",
+      "reason": "AC9-AC11 already satisfied by committed task-2 implementation in skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs (collectStateArtifacts/commitStateArtifactsComplement); this file belongs to other tasks (review-scope AC12) and needs no change for AC9-AC11, verified by 29/29 passing tests."
+    },
+    {
+      "path": ".github/agentic-code-reviewers-prompt.md",
+      "reason": "AC9-AC11 already satisfied by committed task-2 implementation; this file belongs to other tasks (review-scope AC12) and needs no change for AC9-AC11, verified by 29/29 passing tests."
+    },
+    {
+      "path": "skills/sdw-fixer/scripts/sdw_fixer.cjs",
+      "reason": "AC9-AC11 already satisfied by committed task-2 implementation; this file belongs to other tasks (review-scope AC12) and needs no change for AC9-AC11, verified by 29/29 passing tests."
+    },
+    {
+      "path": "skills/sdw-run/scripts/score_evaluator.cjs",
+      "reason": "AC9-AC11 already satisfied by committed task-2 implementation; this file belongs to other tasks (review-scope AC12) and needs no change for AC9-AC11, verified by 29/29 passing tests."
+    },
+    {
+      "path": "skills/sdw-ship-pr/references/ship_protocol.md",
+      "reason": "AC9-AC11 already satisfied by committed task-2 implementation; this file belongs to other tasks (documentation/review-scope) and needs no change for AC9-AC11, verified by 29/29 passing tests."
+    }
+  ],
+  "writeSetDeclarations": [],
+  "noChange": true,
+  "noChangeReason": "Assigned AC9-AC11 are already satisfied by the committed task-2 implementation (bdd7d251) in skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs: collectStateArtifacts scopes to active run/spec only excluding transient/sandbox/worktree/sibling-prefix/traversal paths, commitStateArtifactsComplement/runShipPr record exact dry-run/sandbox/already-merged/no-artifacts skips with no dry-run writes, and forced commit/push failures record artifactCommit.ok:false while delivery success is unchanged. No production edit was required; task-3-test's 7 new tests (23-29 of 29) pass unchanged.",
+  "tests": [
+    {
+      "name": "tests/sdw_include_state_artifacts.test.cjs (29 tests, AC9-AC11 tests 23-29)",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; [ -s \"$NVM_DIR/nvm.sh\" ] && . \"$NVM_DIR/nvm.sh\" && nvm use >/dev/null 2>&1; unset NODE_TEST_CONTEXT; node --test tests/sdw_include_state_artifacts.test.cjs",
+      "result": "exit 0; 29 pass, 0 fail (AC9 resolver exact-set/read-only/traversal/legacy, AC10 dry-run/sandbox/no-artifacts/already-merged skips, AC11 commit+push failure ok:false with delivery unchanged and retry recovery)"
+    },
+    {
+      "name": "memo bootstrap",
+      "status": "passed",
+      "command": "memo bootstrap",
+      "result": "exit 0; 0 active traps shown, 4 decisions shown, truncation warning only; memo was present on PATH under nvm Node, so no skip needed"
+    }
+  ],
+  "summary": "No production change: AC9-AC11 already satisfied by task-2's collectStateArtifacts/commitStateArtifactsComplement/runShipPr integration in skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs, confirmed by 29/29 passing tests in tests/sdw_include_state_artifacts.test.cjs. Invariants considered: active-run/spec-only collection, transient (.tmp/.lock/.swp/.swo/trailing-~/​.DS_Store) exclusion, sandbox/worktrees exclusion, sibling-prefix boundary (.sdw/stateful, run-11 vs run-1, specSlug2), traversal/absolute-path escape rejection, legacy specSlug-in-state-file resolution, read-only resolver snapshot semantics, dry-run no-write, already-merged no-local-commit, and non-blocking artifactCommit.ok:false with retry. Sibling writers/producers checked via grep for collectStateArtifacts/commitStateArtifactsComplement/artifactCommit/includeStateArtifacts across skills/: only sdw_ship_pr.cjs defines and consumes the resolver/actuator (exports at L4111-4112, runShipPr call at L2037); producers are state_manager run-state/artifacts, gate_record, and ship log path already referenced by the resolver. No inference/mapping logic was altered, so differential/corpus diff count is not applicable (0 changes)."
+}

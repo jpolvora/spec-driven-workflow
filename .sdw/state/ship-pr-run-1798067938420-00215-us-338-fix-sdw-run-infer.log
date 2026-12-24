@@ -1,0 +1,43 @@
+[sdw-ship-pr] progress log: /home/jone/source/spec-driven-workflow/.sdw/state/ship-pr-run-1798067938420-00215-us-338-fix-sdw-run-infer.log
+[sdw-ship-pr] Evaluating pre-PR requirements...
+[sdw-ship-pr] Running runAllTests test gate (npm test); expected duration up to 600000ms (timeout budget); gate record: tree-hash-mismatch.
+[sdw-ship-pr] runAllTests test gate failed after 230570ms: Command failed: npm test
+[sdw-ship-pr] Evaluating security leak checks...
+[sdw-ship-pr] Run-state gate passed: step 4 and step 6 completed; score check turbo-satisfied (Step 5 skipped: turbo).
+[sdw-ship-pr] No prepare obligations discovered.
+[sdw-ship-pr] progress log: /home/jone/source/spec-driven-workflow/.sdw/state/ship-pr-run-1798067938420-00215-us-338-fix-sdw-run-infer.log
+[sdw-ship-pr] Evaluating pre-PR requirements...
+[sdw-ship-pr] Running runAllTests test gate (npm test); expected duration up to 600000ms (timeout budget); gate record: tree-hash-mismatch.
+[sdw-ship-pr] runAllTests test gate finished after 355381ms.
+[sdw-ship-pr] Evaluating security leak checks...
+[sdw-ship-pr] Run-state gate passed: step 4 and step 6 completed; score check turbo-satisfied (Step 5 skipped: turbo).
+[sdw-ship-pr] No prepare obligations discovered.
+[sdw-ship-pr] Committed 3 run-scope file(s) as 0f566bf7 before pushing; 7 unrelated file(s) left dirty.
+[sdw-ship-pr] Pushing branch feature/00215-us-338-fix-sdw-run-infer-dispatch-ident to remote origin...
+[sdw-ship-pr] Preparing pull request via github...
+[sdw-ship-pr] Pull request created: https://github.com/jpolvora/spec-driven-workflow/pull/362
+[sdw-ship-pr] SCM review convergence enabled for PR #362.
+[sdw-ship-pr] Native check watch budget: if supported, watching until checks settle (refresh every 20s); otherwise the bounded poll interval (20000ms) applies.
+[sdw-ship-pr] Convergence round 1/3...
+[sdw-ship-pr] Waiting for checks to start: elapsed 760ms; attempt 1; no checks reported yet (checks-start timeout 30000ms).
+[sdw-ship-pr] Waiting for checks to start: elapsed 6509ms; attempt 2; 4 checks (pass: 0, pending: 4, fail: 0) (checks-start timeout 30000ms).
+[sdw-ship-pr] 4 check(s) reported after 6509ms; watching the pipeline.
+[sdw-ship-pr] Waiting with native check watch (github PR #362). Expected wait budget: watching until checks settle, refreshed every 20s.
+[sdw-ship-pr] Waiting for checks: elapsed 0ms; 4 checks (pass: 0, pending: 4, fail: 0) (native check watch, PR #362; poll interval 20000ms).
+[sdw-ship-pr] Waiting for checks: elapsed 41550ms; 4 checks (pass: 0, pending: 4, fail: 0) (native check watch, PR #362; poll interval 20000ms).
+[sdw-ship-pr] Waiting for checks: elapsed 83079ms; 4 checks (pass: 0, pending: 4, fail: 0) (native check watch, PR #362; poll interval 20000ms).
+[sdw-ship-pr] Waiting for checks: elapsed 124443ms; 4 checks (pass: 0, pending: 4, fail: 0) (native check watch, PR #362; poll interval 20000ms).
+[sdw-ship-pr] Waiting for checks: elapsed 165901ms; 4 checks (pass: 3, pending: 1, fail: 0) (native check watch, PR #362; poll interval 20000ms).
+[sdw-ship-pr] Waiting for checks: elapsed 188021ms; 4 checks (pass: 4, pending: 0, fail: 0) (native check watch, PR #362; poll interval 20000ms).
+[sdw-ship-pr] Convergence round 2/3...
+[sdw-ship-pr] All checks passed and 0 active review threads detected; confirming stability before declaring convergence.
+[sdw-ship-pr] Waiting for checks to start: elapsed 613ms; attempt 1; 4 checks (pass: 4, pending: 0, fail: 0) (checks-start timeout 30000ms).
+[sdw-ship-pr] Waiting with native check watch (github PR #362). Expected wait budget: watching until checks settle, refreshed every 20s.
+[sdw-ship-pr] Waiting for checks: elapsed 0ms; 4 checks (pass: 4, pending: 0, fail: 0) (native check watch, PR #362; poll interval 20000ms).
+[sdw-ship-pr] Waiting for checks: elapsed 2833ms; 4 checks (pass: 4, pending: 0, fail: 0) (poll interval 20000ms).
+[sdw-ship-pr] Waiting for checks: elapsed 20018ms; 4 checks (pass: 4, pending: 0, fail: 0) (poll interval 20000ms).
+[sdw-ship-pr] All checks passed and 0 active review threads detected. Review converged successfully.
+[sdw-ship-pr] Merge observed MERGED for PR #362.
+[Branch Sync] blocked: working tree is dirty
+[Branch Cleanup] branch sync did not succeed (status: blocked)
+[sdw-ship-pr] Updated run state at /home/jone/source/spec-driven-workflow/.sdw/state/run-1798067938420-00215-us-338-fix-sdw-run-infer.state.json

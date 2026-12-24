@@ -1,0 +1,69 @@
+{
+  "taskId": "task-4-impl",
+  "status": "success",
+  "acIds": [
+    "AC12",
+    "AC13",
+    "AC14"
+  ],
+  "filesChanged": [
+    "skills/sdw-ship-pr/SKILL.md",
+    "skills/sdw-run/references/orchestrator_protocol.md",
+    ".sdw/directory-structure.md",
+    "docs/index.html"
+  ],
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "syntax check touched production scripts",
+      "status": "passed",
+      "command": "node --check skills/sdw-code-review/scripts/sdw_code_review.cjs && node --check skills/sdw-run/scripts/score_evaluator.cjs && node --check skills/sdw-fixer/scripts/sdw_fixer.cjs && node --check skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+      "result": "exit 0"
+    },
+    {
+      "name": "tests/sdw_include_state_artifacts.test.cjs AC12/AC13/AC14 focused (initial run, before fix)",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT; node --test --test-name-pattern='AC12|AC13|AC14' tests/sdw_include_state_artifacts.test.cjs",
+      "result": "exit 1; 10 tests, 4 pass, 6 fail for the intended reasons (getChangedFiles/collectRawDiff/getTouchedFiles/custom fixer still returned resolved stateDir paths; buildPrBody had no State artifacts section)"
+    },
+    {
+      "name": "tests/sdw_include_state_artifacts.test.cjs AC12/AC13/AC14 focused (after fix)",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; node --test --test-name-pattern='AC12|AC13|AC14' tests/sdw_include_state_artifacts.test.cjs",
+      "result": "exit 0; 10 pass, 0 fail"
+    },
+    {
+      "name": "tests/sdw_include_state_artifacts.test.cjs and tests/sdw_code_review.test.cjs full files",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; node --test tests/sdw_include_state_artifacts.test.cjs tests/sdw_code_review.test.cjs",
+      "result": "exit 0; 56 pass, 0 fail"
+    },
+    {
+      "name": "tests/sdw_run_scoring.test.cjs tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; node --test tests/sdw_run_scoring.test.cjs tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "exit 0; 119 tests, 118 pass, 1 skipped, 0 fail (after node scripts/build-site.cjs regeneration)"
+    },
+    {
+      "name": "tests/sdw_fixer.test.cjs tests/sdw_ship_pr.test.cjs",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; node --test tests/sdw_fixer.test.cjs tests/sdw_ship_pr.test.cjs",
+      "result": "exit 0; 119 pass, 0 fail"
+    },
+    {
+      "name": "sdw-rules doctor and sdw-config check",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor; node skills/sdw-config/scripts/sdw_config.cjs check --root . --json",
+      "result": "doctor exit 0 (17 skills, 0 violations); config check exit 0 (valid true)"
+    },
+    {
+      "name": "memo bootstrap",
+      "status": "skipped",
+      "command": "memo bootstrap",
+      "result": "exit 127; memo command not found on PATH in this environment, recorded as skipped per worker determinism rules (not silently skipped)"
+    }
+  ],
+  "summary": "Review-scope code and CI-prompt updates are committed in host correction commit 4b60e793 (stateDir exclusion in sdw_code_review getChangedFiles, judge raw-diff/touched-files collection, fixer skip prefixes, buildPrBody State artifacts note, CI review prompt bullet, ship protocol docs) because the DAG assigned those files outside this task's write fence. This task's delivery covers the four owned docs files: SKILL.md, orchestrator_protocol.md, .sdw/directory-structure.md, and regenerated docs/index.html. AC12-AC14 tests pass (56/56 include_state_artifacts + code_review; site/scoring/fixer/ship suites pass); sdw-rules doctor and sdw-config check pass."
+}

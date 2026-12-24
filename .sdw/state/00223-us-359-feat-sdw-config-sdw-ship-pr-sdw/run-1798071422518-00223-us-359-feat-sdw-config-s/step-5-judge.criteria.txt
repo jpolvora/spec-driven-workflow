@@ -1,0 +1,14 @@
+- AC1: The system shall seed and schema-validate the top-level boolean `includeStateArtifacts` key with default `false` in `sdw-config` defaults and both `config.schema.json` copies.
+- AC2: If `includeStateArtifacts` is present with a non-boolean value, then the system shall reject the configuration with an error naming the offending key.
+- AC3: While `includeStateArtifacts` is `false` or absent, the system shall exclude every path under the resolved `stateDir` from delivery commits, ship dirty commits, and pull request branches.
+- AC4: When `includeStateArtifacts` is `false` or absent and a state artifact appears in an approved dirty-file list or run files, the system shall leave the artifact uncommitted and report it as excluded.
+- AC5: While `includeStateArtifacts` is `true`, the system shall exclude state artifacts from Step 4, Step 6, Step 7, and ship dirty-worktree implementation commits.
+- AC6: When `includeStateArtifacts` is `true` and an open pull request exists, the system shall create a dedicated complement commit containing only active-delivery state artifacts and push it to the pull request head branch before review convergence.
+- AC7: When `includeStateArtifacts` is `true` and no pull request exists in a real run, the system shall create the dedicated complement commit locally on the feature branch without pushing or creating a pull request.
+- AC8: When `includeStateArtifacts` is `true` and state artifacts are ignored by `.gitignore`, the system shall force-add them into the complement commit without modifying `.gitignore`.
+- AC9: The system shall include only state artifacts belonging to the active run and specification and shall exclude transient files, unrelated historical state files, sandbox artifacts, and worktree files.
+- AC10: When `includeStateArtifacts` is `true` and the run is dry-run, sandbox, already merged, or has no artifacts, the system shall skip the complement commit with a recorded reason and shall write nothing in dry-run.
+- AC11: When `includeStateArtifacts` is `true` and the complement commit or push fails, the system shall record `artifactCommit.ok: false` and shall leave the delivery result unchanged.
+- AC12: While reviewing a head containing the complement commit, the system shall exclude resolved `stateDir` paths from SDW-owned code-review, judge, and fixer diffs and shall mark them out of review scope in the pull request body.
+- AC13: When a custom `stateDir` is configured, the system shall resolve collection, filtering, and review exclusion against the expanded configured path instead of the default `.sdw/state` literal.
+- AC14: While `includeStateArtifacts` is absent, the system shall preserve existing delivery, ship, and commit behavior.

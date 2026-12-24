@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "gate": "test",
+  "status": "passed",
+  "runId": "run-1798069472484-00210-sdw-ship-pr-help-unknown",
+  "specSlug": "00210-sdw-ship-pr-help-unknown-flags",
+  "treeHash": "a2541c678aa23073bb7984f1faed9b341c0b065b6108463ff22255004f03decc",
+  "head": "147ebeec72bbee868e2bdbfaf97f5b709c027baa",
+  "generatedAt": "2026-12-24T00:04:24.425Z",
+  "evidence": {
+    "scope": "affected",
+    "fallbackReason": "shared-delta",
+    "selected": [],
+    "total": 193,
+    "durationMs": 240015,
+    "selectorMs": 394
+  }
+}

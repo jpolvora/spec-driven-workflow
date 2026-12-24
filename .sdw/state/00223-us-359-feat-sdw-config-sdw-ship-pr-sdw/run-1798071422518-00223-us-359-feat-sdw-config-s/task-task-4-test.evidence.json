@@ -1,0 +1,58 @@
+{
+  "taskId": "task-4-test",
+  "status": "success",
+  "acIds": ["AC12", "AC13", "AC14"],
+  "filesChanged": [
+    "tests/sdw_include_state_artifacts.test.cjs",
+    "tests/sdw_code_review.test.cjs"
+  ],
+  "exactFileWaivers": [
+    {
+      "path": "tests/sdw_config_defaults.test.cjs",
+      "reason": "AC12-AC14 concern review-scope exclusion, custom stateDir resolution, and absent-key preservation, all pinned in tests/sdw_include_state_artifacts.test.cjs (with one consumer-surface test in tests/sdw_code_review.test.cjs); no AC12-AC14 assertion belongs in the config-defaults suite, whose AC1/AC2 coverage stays untouched."
+    },
+    {
+      "path": "tests/sdw_ship_pr.test.cjs",
+      "reason": "The AC12 PR-body review-scope note and AC13/AC14 ship behavior are pinned via buildPrBody, selectDirtyFiles, collectStateArtifacts, and runShipPr in tests/sdw_include_state_artifacts.test.cjs alongside AC1-AC11; duplicating them in the general ship-pr suite would add no signal and its existing assertions stay untouched."
+    },
+    {
+      "path": "tests/sdw_scoped_commit.test.cjs",
+      "reason": "AC14 absent-key preservation of scoped delivery commits is already pinned by the AC3/AC5 collectDeliveryFiles and stageAndCommitOnly cases in tests/sdw_include_state_artifacts.test.cjs; AC12/AC13 review and collection surfaces need no scoped-commit assertion, so this file is intentionally unchanged."
+    }
+  ],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "syntax check tests/sdw_include_state_artifacts.test.cjs and tests/sdw_code_review.test.cjs",
+      "status": "passed",
+      "command": "node --check tests/sdw_include_state_artifacts.test.cjs && node --check tests/sdw_code_review.test.cjs",
+      "result": "exit 0"
+    },
+    {
+      "name": "tests/sdw_include_state_artifacts.test.cjs AC12/AC13/AC14 focused (failing-first)",
+      "status": "failed",
+      "command": "node --test --test-name-pattern='AC12|AC13|AC14' tests/sdw_include_state_artifacts.test.cjs",
+      "result": "exit 1; 10 tests, 4 pass, 6 fail for intended reasons: getChangedFiles/collectRawDiff/collectDiff/getTouchedFiles still return resolved (and custom) stateDir paths with artifact content, fixer sweep still hits custom/state files, and buildPrBody carries no State artifacts review-scope note when includeStateArtifacts is true. Passing pins: default-literal fixer skip, custom collectStateArtifacts, absent/false PR body without the section, and the AC14 absent-key repeated ship e2e (HEAD exactly the implementation commit)."
+    },
+    {
+      "name": "tests/sdw_code_review.test.cjs Spec 00223 AC12/AC13 consumer surface (failing-first)",
+      "status": "failed",
+      "command": "node --test --test-name-pattern='Spec 00223 AC12' tests/sdw_code_review.test.cjs",
+      "result": "exit 1; getChangedFiles returns .sdw/state/00223-test-spec/run-1/evidence.json alongside implementation files on a complement head (intended red for the AC12 review-exclusion implementation)"
+    },
+    {
+      "name": "tests/sdw_include_state_artifacts.test.cjs full file",
+      "status": "failed",
+      "command": "node --test tests/sdw_include_state_artifacts.test.cjs",
+      "result": "exit 1; 39 tests, 33 pass (all 29 pre-existing AC1-AC11 tests unaffected), 6 fail for the intended AC12/AC13 reasons listed above"
+    },
+    {
+      "name": "tests/sdw_code_review.test.cjs full file",
+      "status": "failed",
+      "command": "node --test tests/sdw_code_review.test.cjs",
+      "result": "exit 1; 17 tests, 16 pass (all pre-existing tests unaffected), 1 fail (the new Spec 00223 AC12/AC13 test, intended red)"
+    }
+  ],
+  "summary": "Appended failing-first AC12-AC14 tests: exact code-review (getChangedFiles), judge (collectRawDiff/collectDiff/getTouchedFiles), and fixer (grepSiblings) exclusion of resolved stateDir paths on a head containing the complement commit, with repeated-call, read-only, later-worktree-change, legacy no-config fallback, and sibling-prefix sequences; custom stateDir resolution for review exclusion, fixer skip, ship filtering, collection, and the PR-body note; the PR-body State artifacts review-scope note when true and its exact absence when absent/false; and an absent-key repeated ship e2e pinning HEAD exactly at the implementation commit. No production code modified; existing assertions untouched."
+}

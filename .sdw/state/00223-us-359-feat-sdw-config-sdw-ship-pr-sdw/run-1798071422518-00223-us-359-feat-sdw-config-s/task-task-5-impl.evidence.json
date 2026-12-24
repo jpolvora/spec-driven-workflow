@@ -1,0 +1,55 @@
+{
+  "taskId": "task-5-impl",
+  "status": "success",
+  "acIds": [],
+  "filesChanged": [
+    "skills/sdw-ship-pr/references/ship_protocol.md",
+    "skills/sdw-ship-pr/SKILL.md",
+    "skills/sdw-run/references/orchestrator_protocol.md",
+    "skills/sdw-config/references/config_spec.md",
+    ".sdw/directory-structure.md",
+    "docs/index.html"
+  ],
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0: 17 skills verified with 0 violations"
+    },
+    {
+      "name": "sdw-config check",
+      "status": "passed",
+      "command": "node skills/sdw-config/scripts/sdw_config.cjs check --root . --json",
+      "result": "exit 0"
+    },
+    {
+      "name": "site freshness (focused)",
+      "status": "passed",
+      "command": "node --test --test-name-pattern=\"freshness\" tests/sdw_site.test.cjs",
+      "result": "exit 0: 2 pass, 0 fail"
+    },
+    {
+      "name": "site tests after build-site regeneration",
+      "status": "passed",
+      "command": "node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "exit 0: 109 tests, 108 pass, 1 skipped, 0 fail"
+    },
+    {
+      "name": "docs topic coverage sweep",
+      "status": "passed",
+      "command": "python token sweep over the six target files (includeStateArtifacts, default false, before-convergence timing, local-only fallback, force-add, snapshot, artifactCommit.ok: false, review-scope exclusion, always-excluded sandbox/worktrees, both modes)",
+      "result": "all required topics present in ship_protocol.md S3.2 (line 138 covers intermediate-commit exclusion capitalized), SKILL.md, orchestrator_protocol.md, config_spec.md, directory-structure.md, and docs/index.html"
+    },
+    {
+      "name": "memo search (memory-first)",
+      "status": "passed",
+      "command": "memo search \"includeStateArtifacts ship protocol documentation\"",
+      "result": "memo present on PATH; exit 0 with no matching records"
+    }
+  ],
+  "summary": "Step 6 docs completion: closed the remaining documentation gaps for includeStateArtifacts across the six target files. ship_protocol.md S3.2 (added by the task-4 host correction) already documented default false, ship-pr-reads-config ownership, intermediate-commit exclusion, before-convergence timing, force-add, active-run scope, snapshot semantics, non-blocking artifactCommit recording, review-scope exclusion (including the consumer-CI literal-pattern caveat), and always-excluded sandbox/worktrees; aligned its no-PR wording to the spec term local-only fallback. SKILL.md and orchestrator_protocol.md gained the active-scope enumeration, force-add without .gitignore edits, and snapshot semantics. config_spec.md gained timing, ownership, force-add, snapshot, non-blocking recording, review-scope exclusion, and always-excluded paths. directory-structure.md gained timing, local-only fallback, force-add, snapshot, and non-blocking recording. docs/index.html public claim gained the local-only fallback and the skills-data island was regenerated with node scripts/build-site.cjs. Invariants considered: default-false/absent preserves current behavior; both modes keep Steps 4/6/7 and ship dirty commits state-free; complement runs after PR creation/reuse and before convergence/merge with local-only no-PR fallback; active-delivery scope only (run state, {stateDir}/{specSlug}/{runId}/, gate record, ship log) with transient/unrelated/sandbox/worktree exclusions; snapshot at complement time with rerun idempotency; non-blocking artifactCommit.ok:false recording; review exclusion against the resolved stateDir in both modes. Sibling writers checked: sdw_config.cjs producers (DEFAULT_CONFIG, DEFAULT_SCHEMA, validateConfigSchema, loadConfig), state_manager.cjs resolveStateDir, sdw_ship_pr.cjs complement actuator and artifactCommit persistence, sdw_code_review.cjs getChangedFiles, score_evaluator.cjs collectRawDiff/getTouchedFiles, sdw_fixer.cjs SKIP_PREFIXES, .github agentic review workflow/prompt literal .sdw/state/** exclude, scripts/build-site.cjs island generator (rerun; constitution.html output unchanged), and the embedded DEFAULT_DIRECTORY_STRUCTURE template in sdw_config.cjs (outside this task fence, a shortened variant not byte-synced with the repo copy by prior tasks). No inference, mapping, parsing, or classification logic changed (documentation only), so no differential/corpus check applies (diff count n/a, 0 logic files touched). No .gitignore or state-format changes made."
+}

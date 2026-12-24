@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "gate": "test",
+  "status": "passed",
+  "runId": "run-1798071422518-00223-us-359-feat-sdw-config-s",
+  "specSlug": "00223-us-359-feat-sdw-config-sdw-ship-pr-sdw",
+  "treeHash": "307337404aae8a7c9adc22d9c2f322ecb2813c3c0f75cf3bce2fde882d6e1756",
+  "head": "a2fc5aa642ab0e1c2fc664b40a5ca3796961d972",
+  "generatedAt": "2026-12-24T00:48:16.616Z",
+  "evidence": {
+    "scope": "affected",
+    "fallbackReason": "shared-delta",
+    "selected": [],
+    "total": 194,
+    "durationMs": 234190,
+    "selectorMs": 157
+  }
+}
