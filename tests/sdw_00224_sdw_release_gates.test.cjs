@@ -11,6 +11,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
@@ -250,12 +251,7 @@ test('AC6: no files under skills/, scripts/, .github/workflows/release.yml, or s
 test('AC6: existing product skill validation checks remain green', () => {
   const checks = [
     ['node skills/sdw-rules/scripts/sdw_rules.cjs doctor', ['skills/sdw-rules/scripts/sdw_rules.cjs', 'doctor'], null],
-    ['node scripts/verify_skills.cjs verify', ['scripts/verify_skills.cjs', 'verify'], null],
-    [
-      'node skills/sdw-config/scripts/sdw_config.cjs check --root . --json',
-      ['skills/sdw-config/scripts/sdw_config.cjs', 'check', '--root', '.', '--json'],
-      /"valid":\s*true/
-    ]
+    ['node scripts/verify_skills.cjs verify', ['scripts/verify_skills.cjs', 'verify'], null]
   ];
   for (const [label, args, stdoutPattern] of checks) {
     const result = spawnSync(process.execPath, args, {
@@ -272,5 +268,49 @@ test('AC6: existing product skill validation checks remain green', () => {
     if (stdoutPattern) {
       assert.match(result.stdout, stdoutPattern, `${label} must report valid: true`);
     }
+  }
+
+  // Validate the repository config without depending on host SCM credentials:
+  // copy the config into a temp project with scmProvider "none" so the check
+  // stays deterministic in CI where the SCM CLI is unauthenticated.
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00224-config-'));
+  try {
+    const tmpSdw = path.join(tmpRoot, '.sdw');
+    fs.mkdirSync(path.join(tmpSdw, 'specs'), { recursive: true });
+    fs.copyFileSync(
+      path.join(REPO_ROOT, '.sdw', 'config.schema.json'),
+      path.join(tmpSdw, 'config.schema.json')
+    );
+    fs.copyFileSync(
+      path.join(REPO_ROOT, '.sdw', 'directory-structure.md'),
+      path.join(tmpSdw, 'directory-structure.md')
+    );
+    const config = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, '.sdw', 'config.json'), 'utf8'));
+    config.scmProvider = 'none';
+    fs.writeFileSync(path.join(tmpSdw, 'config.json'), JSON.stringify(config, null, 2), 'utf8');
+
+    const label = 'node skills/sdw-config/scripts/sdw_config.cjs check --root <tmp> --skills-root skills --json';
+    const result = spawnSync(process.execPath, [
+      'skills/sdw-config/scripts/sdw_config.cjs',
+      'check',
+      '--root',
+      tmpRoot,
+      '--skills-root',
+      path.join(REPO_ROOT, 'skills'),
+      '--json'
+    ], {
+      cwd: REPO_ROOT,
+      encoding: 'utf8',
+      env: cleanEnv(),
+      timeout: 120000
+    });
+    assert.equal(
+      result.status,
+      0,
+      `${label} must exit 0; stdout: ${result.stdout}\nstderr: ${result.stderr}`
+    );
+    assert.match(result.stdout, /"valid":\s*true/, `${label} must report valid: true`);
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
   }
 });
