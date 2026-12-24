@@ -1,0 +1,36 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3"],
+  "filesChanged": [".agents/skills/sdw-release/SKILL.md", "AGENTS.md"],
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "sdw_00224 focused tests (first run, before AC4 window fix in step 7)",
+      "status": "failed",
+      "command": "node --test tests/sdw_00224_sdw_release.test.cjs tests/sdw_00224_sdw_release_gates.test.cjs",
+      "result": "exit 1: 16 pass, 1 fail (AC4 every-blocking-condition stop/report window at step 7 checks sentence); AC1-AC3 passed"
+    },
+    {
+      "name": "sdw_00224 focused tests tests/sdw_00224_sdw_release.test.cjs and tests/sdw_00224_sdw_release_gates.test.cjs (final)",
+      "status": "passed",
+      "command": "node --test tests/sdw_00224_sdw_release.test.cjs tests/sdw_00224_sdw_release_gates.test.cjs",
+      "result": "exit 0: 17 pass, 0 fail"
+    },
+    {
+      "name": "git diff --check",
+      "status": "passed",
+      "command": "git diff --check",
+      "result": "exit 0, no whitespace errors"
+    },
+    {
+      "name": "memo bootstrap",
+      "status": "passed",
+      "command": "memo bootstrap",
+      "result": "exit 0; brief returned (3 decisions, 0 active traps shown), no applicable trap for this docs-only skill"
+    }
+  ],
+  "summary": "Created instructions-only .agents/skills/sdw-release/SKILL.md covering the ordered release sequence (bump via npm version, changelog, site build, validators, surgical release-only commit on develop, develop-to-master promotion PR, checks/review-thread convergence gated merge with --merge, v<version> tag triggering .github/workflows/release.yml, release workflow watch, gh release view verification, return to develop) with stop-and-report and forbidden-flag guards, and registered scoped autoload plus /sdw-release explicit-authorization routing in AGENTS.md sections 5 and 6. Invariants considered: repository-only boundary vs product skills/, release.yml v* tag trigger, AGENTS.md Never-pass tokens (--admin/--force/--delete-branch), zero unowned work loss, ordering keys (bump/validate before commit/push/PR, green checks and zero unresolved threads before merge, merge before tag, tag before workflow watch/verify, verify before return to develop), and package.json version-sourced v<version> rendering. Sibling writers checked: grep for sdw-release found only the two 00224 test files, the specification, and run state (no existing producer/consumer to update); also checked the .agents/skills/ws-memo precedent and protected paths (git status over skills/, scripts/, .github/workflows/release.yml, docs/index.html was empty). Differential/corpus check: not applicable, no general inference/mapping/parsing/classification logic changed (diff count 0)."
+}

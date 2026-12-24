@@ -1,0 +1,25 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3"],
+  "filesChanged": ["tests/sdw_00224_sdw_release.test.cjs"],
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "noChangeReason": "",
+  "tests": [
+    {
+      "name": "sdw_00224_sdw_release.test.cjs AC1-AC3 failing-first run",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT; node --test tests/sdw_00224_sdw_release.test.cjs",
+      "result": "exit 1; 0 pass, 7 fail for intended reasons: .agents/skills/sdw-release/SKILL.md missing, AGENTS.md section 5 lacks @.agents/skills/sdw-release/SKILL.md, and no /sdw-release explicit-authorization routing"
+    },
+    {
+      "name": "sdw_00224_sdw_release.test.cjs syntax check",
+      "status": "passed",
+      "command": "node --check tests/sdw_00224_sdw_release.test.cjs",
+      "result": "exit 0; syntax ok"
+    }
+  ],
+  "summary": "Authored failing-first tests in tests/sdw_00224_sdw_release.test.cjs pinning AC1 (instructions-only skill existence/shape, no scripts/executables/non-Markdown), AC2 (all release stages present and in order, including v<version> tag contract with .github/workflows/release.yml), and AC3 (AGENTS.md section 5 scoped autoload, section 6 /sdw-release routing as explicit authorization without per-step confirmation). No production code modified."
+}

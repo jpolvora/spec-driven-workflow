@@ -3059,7 +3059,11 @@ test('00112 single repeat invocation after confirm: cleaned ship-ready re-promot
   }
 });
 
-test('00112 removal failure stops multi-promote with not-attempted outcomes for later runs and keeps the ship-ready clone', () => {
+test('00112 removal failure stops multi-promote with not-attempted outcomes for later runs and keeps the ship-ready clone', (t) => {
+  if (typeof process.getuid === 'function' && process.getuid() === 0) {
+    t.skip('permission-based removal failure cannot be triggered when running as root');
+    return;
+  }
   const a = mRun('a', '00001-demo');
   const b = mRun('b', '00002-second');
   const fx = createMultiPromoteFixture({ runs: [a, b] });

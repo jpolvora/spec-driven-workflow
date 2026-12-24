@@ -687,4 +687,5 @@ dispatch, and model configuration.
 | 00207 | enhance(docs): sticky constitution left menu and floating go-to-top button |
 | 00205 | feat(sdw-monitor): add opt-in --capture-errors mode, fail-open emitter, and skill error hooks |
 | 00222 | chore(specs): retire or migrate legacy spec-invalid and spec-unregistered doctor findings |
+| 00224 | feat(repo): add repository-local sdw-release skill for automated version releases |
 <!-- /sdw-constitution:managed -->
