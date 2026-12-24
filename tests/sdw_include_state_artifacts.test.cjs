@@ -353,3 +353,410 @@ test('AC3 delivery: collectDeliveryFiles and stageAndCommitOnly exclude state ar
   assert.ok(statusPorcelain(dir).includes('.sdw/state/run-1.state.json'),
     'tracked state artifact modification remains uncommitted after delivery commit');
 });
+
+// ------------------------------------------------- AC5-AC8 (task-2-test, true mode)
+// AC5: includeStateArtifacts true still excludes state artifacts from every
+// intermediate implementation commit: sdw-run Steps 4/6/7 share
+// collectDeliveryFiles/stageAndCommitOnly; ship dirty-worktree selection
+// (selectDirtyFiles/commitDirtyWorktree/collectRunFiles/cmdDirtyPlan) must
+// filter state paths even when true, because the complement commit is their
+// only delivery path. AC6/AC7/AC8 drive runShipPr end to end in temp repos
+// (hybrid executor: real git, fake gh) so no internal helper name is pinned.
+
+for (const [label, include] of [['true', true]]) {
+  test(`AC5: selectDirtyFiles (${label}) still excludes stateDir paths from approved and run-scoped selection and reports them excluded; sibling prefix stays selectable`, () => {
+    const stateRelPath = '.sdw/state/run-1/task.prompt.md';
+    const status = [
+      ' M src/impl.js',
+      `?? ${stateRelPath}`,
+      '?? .sdw/stateful/keep.js',
+      ' M .sdw/state/run-1.state.json'
+    ].join('\n') + '\n';
+
+    const approved = sdwShipPr.selectDirtyFiles(status,
+      shipOptions(REPO_ROOT, { include, approved: ['src/impl.js', stateRelPath, '.sdw/stateful/keep.js', '.sdw/state/run-1.state.json'] }));
+    assert.deepEqual(approved.selected.map(e => e.path), ['src/impl.js', '.sdw/stateful/keep.js'],
+      `approved selection (${label}) contains exactly the non-state paths`);
+    assert.deepEqual(approved.excluded.map(e => e.path), [stateRelPath, '.sdw/state/run-1.state.json'],
+      `approved selection (${label}) reports every state path as excluded`);
+
+    const runScope = sdwShipPr.selectDirtyFiles(status,
+      shipOptions(REPO_ROOT, { include, runFiles: ['src/impl.js', stateRelPath, '.sdw/state/run-1.state.json'] }));
+    assert.deepEqual(runScope.selected.map(e => e.path), ['src/impl.js'],
+      `run-scope selection (${label}) contains exactly the implementation path`);
+    assert.ok(runScope.excluded.map(e => e.path).includes(stateRelPath),
+      `run-scope selection (${label}) reports the run-file state artifact as excluded`);
+  });
+}
+
+test('AC5: collectRunFiles (true) drops state artifacts listed in run filesChanged, keeps implementation paths', (t) => {
+  const dir = makeTemp(t, 'sdw-00223-true-runfiles-');
+  initGitRepo(dir);
+  const config = writeRepoConfig(dir, { include: true });
+  writeJson(path.join(dir, '.sdw', 'state', 'run-42.state.json'), {
+    runId: 'run-42',
+    steps: { 4: { tasks: { 'task-1': { status: 'completed',
+      filesChanged: ['src/impl.js', '.sdw/state/run-42/evidence.json', '.sdw/stateful/keep.js'] } } } }
+  });
+  const files = sdwShipPr.collectRunFiles(dir, { runId: 'run-42' }, config);
+  assert.ok(files.includes('src/impl.js'), 'true: implementation run file retained');
+  assert.ok(files.includes('.sdw/stateful/keep.js'), 'true: sibling-prefix run file retained');
+  assert.ok(!files.includes('.sdw/state/run-42/evidence.json'),
+    'true: state artifact from filesChanged never enters run files');
+});
+
+test('AC5 sequence: commitDirtyWorktree (true, repeated attempts) commits only implementation files, leaves state artifact uncommitted, reports it excluded', (t) => {
+  const dir = makeTemp(t, 'sdw-00223-true-dirtycommit-');
+  initGitRepo(dir);
+  writeRepoConfig(dir, { include: true });
+  fs.mkdirSync(path.join(dir, 'src'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'src', 'impl.js'), 'base\n', 'utf8');
+  git(dir, 'add -A');
+  git(dir, 'commit -qm baseline');
+
+  const stateRel = '.sdw/state/run-9/evidence.json';
+  writeJson(path.join(dir, '.sdw', 'state', 'run-9', 'evidence.json'), { taskId: 'task-1' });
+  fs.writeFileSync(path.join(dir, 'src', 'impl.js'), 'session change\n', 'utf8');
+
+  const exec = (cmd) => execSync(cmd, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  for (const attempt of ['first', 'second']) {
+    const result = sdwShipPr.commitDirtyWorktree(exec, dir, shipOptions(dir, {
+      include: true,
+      approved: ['src/impl.js', stateRel]
+    }));
+    if (attempt === 'first') {
+      assert.ok(result && result.sha, `${attempt}: implementation dirty commit lands`);
+      assert.deepEqual(result.files, ['src/impl.js'],
+        `${attempt}: dirty commit contains exactly the implementation file`);
+      assert.ok((result.excluded || []).includes(stateRel),
+        `${attempt}: dirty commit reports the state artifact as excluded`);
+      assert.deepEqual(headFiles(dir), ['src/impl.js'],
+        `${attempt}: HEAD commit contains no state path`);
+      assert.ok(!headTree(dir).includes(stateRel),
+        `${attempt}: head tree contains no state artifact path`);
+    }
+    assert.ok(statusPorcelain(dir).includes(stateRel),
+      `${attempt}: state artifact remains uncommitted in the working tree`);
+    assert.equal(fs.existsSync(path.join(dir, '.sdw', 'state', 'run-9', 'evidence.json')), true,
+      `${attempt}: state artifact file itself is left untouched`);
+    fs.writeFileSync(path.join(dir, 'src', 'impl.js'), `session change ${attempt}\n`, 'utf8');
+  }
+});
+
+test('AC5 consumer surface: cmdDirtyPlan (true, repeated) suggests only implementation files, reports state artifact excluded, drops it from runFiles', (t) => {
+  const dir = makeTemp(t, 'sdw-00223-true-dirtyplan-');
+  initGitRepo(dir);
+  writeRepoConfig(dir, { include: true });
+  fs.mkdirSync(path.join(dir, 'src'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'src', 'impl.js'), 'base\n', 'utf8');
+  git(dir, 'add -A');
+  git(dir, 'commit -qm baseline');
+  fs.writeFileSync(path.join(dir, 'src', 'impl.js'), 'changed\n', 'utf8');
+  const stateRel = '.sdw/state/run-5/evidence.json';
+  writeJson(path.join(dir, '.sdw', 'state', 'run-5', 'evidence.json'), { ok: true });
+  writeJson(path.join(dir, '.sdw', 'state', 'run-5.state.json'), {
+    runId: 'run-5',
+    steps: { 4: { tasks: { 'task-1': { status: 'completed', filesChanged: ['src/impl.js', stateRel] } } } }
+  });
+
+  for (const attempt of ['first', 'second']) {
+    const plan = sdwShipPr.cmdDirtyPlan({ projectRoot: dir, runId: 'run-5' });
+    assert.deepEqual(plan.suggested, ['src/impl.js'],
+      `${attempt}: dirty-plan suggests exactly the implementation file`);
+    assert.ok((plan.excluded || []).includes(stateRel),
+      `${attempt}: dirty-plan reports the state artifact as excluded`);
+    assert.ok(!(plan.runFiles || []).includes(stateRel),
+      `${attempt}: dirty-plan runFiles carries no state artifact`);
+    assert.ok((plan.candidates || []).some(c => (c.path || c) === stateRel),
+      `${attempt}: dirty-plan still lists the state artifact as a candidate`);
+  }
+});
+
+test('AC5: sdw-run Steps 4/6/7 surface (collectDeliveryFiles + stageAndCommitOnly) excludes state artifacts while includeStateArtifacts is true', (t) => {
+  const dir = makeTemp(t, 'sdw-00223-true-delivery-');
+  initGitRepo(dir);
+  writeRepoConfig(dir, { include: true });
+  fs.mkdirSync(path.join(dir, 'src'), { recursive: true });
+  fs.mkdirSync(path.join(dir, '.sdw', 'specs'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'src', 'impl.js'), 'base\n', 'utf8');
+  writeJson(path.join(dir, '.sdw', 'state', 'run-1.state.json'), { runId: 'run-1' });
+  fs.writeFileSync(path.join(dir, '.sdw', 'specs', 'index.specs.md'), '# index\n', 'utf8');
+  git(dir, 'add -A');
+  git(dir, 'commit -qm baseline');
+
+  const fakeState = { steps: { 4: { tasks: { 'task-1': { status: 'completed',
+    filesChanged: ['src/impl.js', '.sdw/state/run-1.state.json', '.sdw/state/run-1/evidence.json', '.sdw/stateful/keep.js'] } } } } };
+  const collected = sdwRun.collectDeliveryFiles(dir, 'some-spec', fakeState);
+  assert.ok(collected.includes('src/impl.js'), 'delivery collection keeps implementation file');
+  assert.ok(collected.includes('.sdw/stateful/keep.js'), 'delivery collection keeps sibling-prefix file');
+  assert.ok(!collected.some(f => f === '.sdw/state' || f.startsWith('.sdw/state/')),
+    `delivery collection contains no stateDir path while true: ${collected.join(', ')}`);
+
+  fs.writeFileSync(path.join(dir, 'src', 'impl.js'), 'step change\n', 'utf8');
+  fs.writeFileSync(path.join(dir, '.sdw', 'state', 'run-1.state.json'), '{"runId":"run-1","dirty":true}\n', 'utf8');
+  const res = sdwRun.stageAndCommitOnly(dir,
+    ['src/impl.js', '.sdw/state/run-1.state.json'], 'feat(true-mode): impl only');
+  assert.equal(res.committed, true, 'intermediate commit lands for the implementation file');
+  assert.deepEqual(headFiles(dir), ['src/impl.js'], 'intermediate commit contains exactly the implementation file');
+  assert.ok(statusPorcelain(dir).includes('.sdw/state/run-1.state.json'),
+    'tracked state artifact modification remains uncommitted after intermediate commit');
+});
+
+test('AC6/AC7 actuator surface: sdw-ship-pr exports a state-artifact complement resolver or actuator for tests', () => {
+  const names = Object.keys(sdwShipPr).filter(k =>
+    /state.?artifact|complement/i.test(k) && typeof sdwShipPr[k] === 'function');
+  assert.ok(names.length > 0,
+    `expected an exported state-artifact resolver/actuator (spec step 2); exports: ${Object.keys(sdwShipPr).join(', ')}`);
+});
+
+// ------------------------------------------------------- AC6 / AC7 / AC8 e2e
+
+function bareRef(bareDir, ref) {
+  const proc = spawnSync('git', ['--git-dir', bareDir, 'rev-parse', '--verify', ref], { encoding: 'utf8' });
+  return proc.status === 0 ? String(proc.stdout).trim() : null;
+}
+
+function setupDeliveryRepo(t, { ignored = false, scmProvider = 'github', pushDelivery = true, codeReview = true } = {}) {
+  const dir = makeTemp(t, 'sdw-00223-delivery-repo-');
+  const bare = makeTemp(t, 'sdw-00223-delivery-bare-') + '.git';
+  const slug = '00223-test-spec';
+  const runId = 'run-1';
+  const head = 'feature/state-artifacts';
+  const gitignoreContent = ignored ? '.sdw/state/\n' : 'node_modules/\n';
+
+  const config = {
+    specsDir: '{projectRoot}/.sdw/specs',
+    stateDir: '{projectRoot}/.sdw/state',
+    includeStateArtifacts: true,
+    scmProvider,
+    baseBranch: 'master',
+    pushDelivery,
+    scmCodeReviewEnabled: codeReview,
+    requiredBuild: false,
+    runAllTests: false,
+    securityChecksEnabled: false
+  };
+
+  execSync('git init -q -b master', { cwd: dir, encoding: 'utf8' });
+  git(dir, 'config user.email "test@example.com"');
+  git(dir, 'config user.name "Test"');
+  fs.mkdirSync(path.join(dir, 'src'), { recursive: true });
+  fs.mkdirSync(path.join(dir, '.sdw', 'specs'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'src', 'impl.js'), 'base\n', 'utf8');
+  fs.writeFileSync(path.join(dir, '.gitignore'), gitignoreContent, 'utf8');
+  writeJson(path.join(dir, '.sdw', 'config.json'), config);
+  fs.writeFileSync(path.join(dir, '.sdw', 'specs', `${slug}.md`),
+    `---\nid: "999"\nslug: ${slug}\ntitle: "State artifacts delivery"\nsource: "local"\nstatus: draft\n---\n\n# State artifacts delivery\n`, 'utf8');
+  writeJson(path.join(dir, '.sdw', 'state', slug, runId, 'task.prompt.md'), { prompt: 'baseline\n' });
+  git(dir, 'add -A');
+  // Tracked-artifact baseline must exist even when .gitignore hides the dir.
+  git(dir, `add -f -- .sdw/state/${slug}/${runId}/task.prompt.md`);
+  git(dir, 'commit -qm baseline');
+
+  execSync(`git init -q --bare ${bare}`, { cwd: dir, encoding: 'utf8' });
+  git(dir, `remote add origin ${bare}`);
+  git(dir, 'switch -qc ' + head);
+
+  fs.writeFileSync(path.join(dir, 'src', 'impl.js'), 'implementation change\n', 'utf8');
+  git(dir, 'add -- src/impl.js');
+  git(dir, 'commit -qm "feat: implementation only"');
+  const implSha = git(dir, 'rev-parse HEAD').trim();
+  git(dir, 'push -q origin ' + head);
+
+  // Active-delivery artifacts (spec step 2 scope) + decoys that must stay out.
+  writeJson(path.join(dir, '.sdw', 'state', `${runId}.state.json`), {
+    runId,
+    specSlug: slug,
+    specPath: `.sdw/specs/${slug}.md`,
+    status: 'completed',
+    score: 9,
+    steps: {
+      4: { step: 4, name: 'implementation', status: 'completed', tasks: { 'task-1': { status: 'completed',
+        filesChanged: ['src/impl.js', `.sdw/state/${slug}/${runId}/evidence.json`] } } },
+      6: { step: 6, name: 'delivery', status: 'completed' },
+      7: { step: 7, name: 'fix', status: 'completed' },
+      8: { step: 8, name: 'ship', status: 'in_progress' }
+    }
+  });
+  writeJson(path.join(dir, '.sdw', 'state', slug, runId, 'evidence.json'), { taskId: 'task-1', ok: true });
+  writeJson(path.join(dir, '.sdw', 'state', slug, runId, 'task.prompt.md'), { prompt: 'dirty tracked artifact\n' });
+  writeJson(path.join(dir, '.sdw', 'state', `${slug}.gate-record.json`), { gate: 'record\n' });
+  fs.writeFileSync(path.join(dir, '.sdw', 'state', `ship-pr-${runId}.log`), 'ship log line\n', 'utf8');
+  writeJson(path.join(dir, '.sdw', 'state', 'other-run.state.json'), { runId: 'other-run' });
+  writeJson(path.join(dir, '.sdw', 'state', slug, 'other-run', 'evidence.json'), { stale: true });
+  fs.writeFileSync(path.join(dir, '.sdw', 'state', slug, runId, 'scratch.tmp'), 'transient\n', 'utf8');
+  fs.mkdirSync(path.join(dir, '.sdw', 'sandbox'), { recursive: true });
+  fs.writeFileSync(path.join(dir, '.sdw', 'sandbox', 'junk.txt'), 'sandbox\n', 'utf8');
+
+  const expectedArtifacts = [
+    `.sdw/state/${runId}.state.json`,
+    `.sdw/state/${slug}/${runId}/evidence.json`,
+    `.sdw/state/${slug}/${runId}/task.prompt.md`,
+    `.sdw/state/${slug}.gate-record.json`,
+    `.sdw/state/ship-pr-${runId}.log`
+  ].sort();
+
+  return { dir, bare, slug, runId, head, config, implSha, expectedArtifacts, gitignoreContent };
+}
+
+function hybridShipExecutor(dir, bare, head, base, marker) {
+  const calls = [];
+  const real = (cmd) => execSync(cmd, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const captureConvergence = () => {
+    if (marker.seen) return;
+    marker.seen = true;
+    try { marker.headTree = git(dir, 'ls-tree -r --name-only HEAD').split('\n').map(s => s.trim()).filter(Boolean); }
+    catch (e) { marker.headTree = []; }
+    marker.bareHeadRef = bareRef(bare, `refs/heads/${head}`);
+  };
+  const executor = (cmd) => {
+    const c = String(cmd);
+    calls.push(c);
+    const isScmCli = /(^|\s)(gh|az)(\s|$)/.test(c) || c.includes('where gh') || c.includes('command -v gh');
+    if (!isScmCli) return real(c);
+    if (c.includes('pr checks') || c.includes('reviewThreads')) captureConvergence();
+    if (c.includes('where gh') || c.includes('command -v gh')) return '/usr/bin/gh';
+    if (c.includes('gh auth status')) return 'Logged in to github.com';
+    if (c.includes('--version')) return 'gh version 2.0.0';
+    if (c.includes('pr checks')) {
+      return JSON.stringify([{ name: 'ci/build', state: 'pass', bucket: 'pass' }]);
+    }
+    if (c.includes('reviewThreads')) {
+      return JSON.stringify({ data: { repository: { pullRequest: { reviewThreads: { nodes: [] } } } } });
+    }
+    if (c.includes('/comments')) return '[]';
+    if (c.includes('gh pr view') && c.includes('--json body')) {
+      return JSON.stringify({ body: 'Initial PR Body' });
+    }
+    if (c.includes('gh pr list')) {
+      return JSON.stringify([{ number: 42, url: 'https://github.com/fake-owner/fake-repo/pull/42', headRefName: head, baseRefName: base, title: 'Existing PR' }]);
+    }
+    if (c.includes('gh pr view')) {
+      return JSON.stringify({ number: 42, url: 'https://github.com/fake-owner/fake-repo/pull/42', state: 'OPEN', headRefName: head, baseRefName: base });
+    }
+    if (c.includes('gh repo view')) {
+      return JSON.stringify({ owner: { login: 'fake-owner' }, name: 'fake-repo' });
+    }
+    return '{}';
+  };
+  executor.calls = calls;
+  return executor;
+}
+
+function assertArtifactCommitReport(report, { dir, expectedArtifacts, mode, pushed }) {
+  assert.ok(report.artifactCommit && typeof report.artifactCommit === 'object',
+    `ship report records artifactCommit: ${JSON.stringify(report.artifactCommit)}`);
+  assert.equal(report.artifactCommit.mode, mode, `artifactCommit.mode is exactly "${mode}"`);
+  assert.equal(report.artifactCommit.pushed, pushed, `artifactCommit.pushed is exactly ${pushed}`);
+  assert.deepEqual([...(report.artifactCommit.files || [])].sort(), expectedArtifacts,
+    'artifactCommit.files lists exactly the active-delivery artifacts');
+  const headSha = git(dir, 'rev-parse HEAD').trim();
+  const recorded = String(report.artifactCommit.commit || '');
+  assert.ok(recorded && headSha.startsWith(recorded.slice(0, 7)),
+    `artifactCommit.commit (${recorded}) identifies HEAD ${headSha}`);
+  return headSha;
+}
+
+test('AC6: with includeStateArtifacts true and an open PR, ship creates one dedicated complement commit (only active-delivery artifacts), pushes it to the PR head branch, and it lands before review convergence', async (t) => {
+  const env = setupDeliveryRepo(t, { ignored: false, scmProvider: 'github', pushDelivery: true, codeReview: true });
+  const marker = {};
+  const executor = hybridShipExecutor(env.dir, env.bare, env.head, 'master', marker);
+
+  const report = await sdwShipPr.runShipPr({
+    projectRoot: env.dir,
+    config: env.config,
+    head: env.head,
+    base: 'master',
+    runId: env.runId,
+    specSlug: env.slug,
+    spec: env.slug,
+    maxIterations: 1,
+    pollIntervalMs: 0
+  }, executor);
+
+  assert.equal(report.success, true, `delivery succeeds: ${JSON.stringify(report.error || null)}`);
+  assert.ok(report.pullRequest && String(report.pullRequest.number) === '42',
+    `open PR #42 is reused: ${JSON.stringify(report.pullRequest)}`);
+
+  const headSha = assertArtifactCommitReport(report, { dir: env.dir, expectedArtifacts: env.expectedArtifacts, mode: 'remote', pushed: true });
+
+  assert.deepEqual(headFiles(env.dir), env.expectedArtifacts,
+    'complement commit contains exactly the active-delivery state artifacts and nothing else');
+  assert.match(git(env.dir, 'log -1 --pretty=%s HEAD').trim(), /state artifacts/i,
+    'complement commit subject names the state-artifact delivery');
+  assert.equal(bareRef(env.bare, `refs/heads/${env.head}`), headSha,
+    'complement commit is pushed to the PR head branch on origin');
+
+  const priorCommits = git(env.dir, 'rev-list HEAD~1').split('\n').map(s => s.trim()).filter(Boolean);
+  const priorFiles = priorCommits.flatMap(sha =>
+    git(env.dir, `show --name-only --pretty=format: ${sha}`).split('\n').map(s => s.trim()).filter(Boolean));
+  assert.ok(!priorFiles.some(f => f === '.sdw/state' || f.startsWith('.sdw/state/')),
+    `implementation commits stay state-free: ${priorFiles.filter(f => f.startsWith('.sdw/state')).join(', ')}`);
+
+  assert.ok(marker.seen, 'review convergence ran (pr checks / reviewThreads observed)');
+  assert.ok(marker.headTree.includes(`.sdw/state/${env.slug}/${env.runId}/evidence.json`),
+    'complement commit already sits on HEAD when convergence starts');
+  assert.equal(marker.bareHeadRef, headSha,
+    'complement commit is already pushed to origin when convergence starts');
+});
+
+test('AC7: with includeStateArtifacts true and no PR in a real run, ship creates the complement commit locally on the feature branch without pushing or creating a PR', async (t) => {
+  const env = setupDeliveryRepo(t, { ignored: false, scmProvider: 'none', pushDelivery: false, codeReview: false });
+  const beforeBare = bareRef(env.bare, `refs/heads/${env.head}`);
+  assert.equal(beforeBare, env.implSha, 'setup: origin feature ref starts at the implementation commit');
+
+  const report = await sdwShipPr.runShipPr({
+    projectRoot: env.dir,
+    config: env.config,
+    head: env.head,
+    base: 'master',
+    runId: env.runId,
+    specSlug: env.slug,
+    spec: env.slug,
+    maxIterations: 1,
+    pollIntervalMs: 0
+  });
+
+  assert.equal(report.success, true, `delivery succeeds: ${JSON.stringify(report.error || null)}`);
+  assert.equal(report.pullRequest, null, 'no pull request is created in the no-PR fallback');
+  assert.equal(report.shipStatus, 'delivered_local', 'ship reports the local delivery status');
+
+  const headSha = assertArtifactCommitReport(report, { dir: env.dir, expectedArtifacts: env.expectedArtifacts, mode: 'local', pushed: false });
+  assert.notEqual(headSha, env.implSha, 'a new local complement commit exists on the feature branch');
+  assert.deepEqual(headFiles(env.dir), env.expectedArtifacts,
+    'local complement commit contains exactly the active-delivery state artifacts');
+  assert.match(git(env.dir, 'log -1 --pretty=%s HEAD').trim(), /state artifacts/i,
+    'local complement commit subject names the state-artifact delivery');
+  assert.equal(bareRef(env.bare, `refs/heads/${env.head}`), beforeBare,
+    'origin feature ref is unchanged: the local complement commit is not pushed');
+  assert.equal(git(env.dir, 'rev-list --count master..HEAD').trim(), '2',
+    'feature branch carries exactly the implementation commit plus the local complement commit');
+});
+
+test('AC8: with includeStateArtifacts true and state artifacts ignored by .gitignore, ship force-adds them into the complement commit without modifying .gitignore', async (t) => {
+  const env = setupDeliveryRepo(t, { ignored: true, scmProvider: 'none', pushDelivery: false, codeReview: false });
+  const ignoredProbe = spawnSync('git', ['check-ignore', '-q', `.sdw/state/${env.slug}/${env.runId}/evidence.json`], { cwd: env.dir });
+  assert.equal(ignoredProbe.status, 0, 'setup: the evidence artifact really is gitignored before ship runs');
+
+  const report = await sdwShipPr.runShipPr({
+    projectRoot: env.dir,
+    config: env.config,
+    head: env.head,
+    base: 'master',
+    runId: env.runId,
+    specSlug: env.slug,
+    spec: env.slug,
+    maxIterations: 1,
+    pollIntervalMs: 0
+  });
+
+  assert.equal(report.success, true, `delivery succeeds: ${JSON.stringify(report.error || null)}`);
+  assertArtifactCommitReport(report, { dir: env.dir, expectedArtifacts: env.expectedArtifacts, mode: 'local', pushed: false });
+  assert.deepEqual(headFiles(env.dir), env.expectedArtifacts,
+    'force-added complement commit contains exactly the active-delivery artifacts, ignored ones included');
+  for (const rel of env.expectedArtifacts) {
+    assert.ok(headTree(env.dir).includes(rel), `HEAD tree contains the force-added artifact ${rel}`);
+  }
+  assert.equal(fs.readFileSync(path.join(env.dir, '.gitignore'), 'utf8'), env.gitignoreContent,
+    '.gitignore is byte-identical after ship: artifacts were force-added, never un-ignored');
+});
