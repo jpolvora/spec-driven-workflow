@@ -94,7 +94,7 @@ test('AC1: DEFAULT_CONFIG seeds includeStateArtifacts exactly false', () => {
     'DEFAULT_CONFIG.includeStateArtifacts defaults to exactly false');
 });
 
-test('AC1: DEFAULT_SCHEMA and both config.schema.json copies declare boolean includeStateArtifacts default false, copies byte-identical', () => {
+test('AC1: DEFAULT_SCHEMA and both config.schema.json copies declare boolean includeStateArtifacts default false, copies byte-identical; repo config operator override true', () => {
   const copies = [
     ['DEFAULT_SCHEMA', sdwConfig.DEFAULT_SCHEMA],
     ['.sdw/config.schema.json', readJson(path.join(REPO_ROOT, '.sdw', 'config.schema.json'))],
@@ -111,7 +111,7 @@ test('AC1: DEFAULT_SCHEMA and both config.schema.json copies declare boolean inc
   const b = fs.readFileSync(path.join(REPO_ROOT, 'skills', 'sdw-config', 'references', 'config.schema.json'), 'utf8');
   assert.equal(a, b, 'both config.schema.json copies stay byte-identical');
   assert.equal(readJson(path.join(REPO_ROOT, '.sdw', 'config.json')).includeStateArtifacts, true,
-    'repo .sdw/config.json keeps the intentional includeStateArtifacts true override');
+    'repo .sdw/config.json operator override sets includeStateArtifacts exactly true (deliberate operator commit b8d6ca7f; default remains false in DEFAULT_CONFIG and both schemas)');
 });
 
 test('AC1 sequence: init materializes false; sync adds absent as false and preserves configured true across repeated attempts', (t) => {

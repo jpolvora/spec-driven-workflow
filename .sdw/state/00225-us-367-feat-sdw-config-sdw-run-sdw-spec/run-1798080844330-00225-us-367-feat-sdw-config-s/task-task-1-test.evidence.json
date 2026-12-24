@@ -1,0 +1,79 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4", "AC5"],
+  "filesChanged": [
+    "tests/sdw_strict_mode.test.cjs",
+    "tests/sdw_config_defaults.test.cjs",
+    "tests/sdw_config.test.cjs"
+  ],
+  "exactFileWaivers": [
+    {
+      "path": "tests/sdw_run.test.cjs",
+      "reason": "AC3-AC5 runner coverage for this task lives in the new tests/sdw_strict_mode.test.cjs suite; no AC1-AC5 assertion surface required a change here."
+    },
+    {
+      "path": "tests/sdw_run_runtime.test.cjs",
+      "reason": "No AC1-AC5 surface in this suite for this task; strict-mode runner behavior is pinned black-box via cmdRun in tests/sdw_strict_mode.test.cjs."
+    },
+    {
+      "path": "tests/sdw_run_spec_sync.test.cjs",
+      "reason": "No AC1-AC5 surface in this suite for this task; header-rewrite behavior is pinned via the implementation-capture fixture in tests/sdw_strict_mode.test.cjs."
+    },
+    {
+      "path": "tests/sdw_spec.test.cjs",
+      "reason": "AC8/AC13 grill CLI coverage is owned by the grill task (AC6-AC13 remainder); this task covers AC1-AC5 only."
+    },
+    {
+      "path": "tests/sdw_router.test.cjs",
+      "reason": "Router grill routing is AC9/AC10, owned by another task; no AC1-AC5 assertion required a change here."
+    },
+    {
+      "path": "tests/sdw_site.test.cjs",
+      "reason": "Site island regeneration belongs to the implementation/docs task after AC1-AC13 land; no AC1-AC5 test surface here."
+    },
+    {
+      "path": "tests/sdw_site_interactions.test.cjs",
+      "reason": "Site interaction coverage belongs to the implementation/docs task; no AC1-AC5 test surface here."
+    },
+    {
+      "path": "tests/sdw_spec_grill.test.cjs",
+      "reason": "New file owned by the grill task covering AC8-AC13; this task covers AC1-AC5 only and did not create it."
+    }
+  ],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "syntax check sdw_strict_mode.test.cjs sdw_config_defaults.test.cjs sdw_config.test.cjs",
+      "status": "passed",
+      "command": "node --check tests/sdw_strict_mode.test.cjs && node --check tests/sdw_config_defaults.test.cjs && node --check tests/sdw_config.test.cjs",
+      "result": "exit 0 (SYNTAX_OK)"
+    },
+    {
+      "name": "00225 strictMode TDD-red: tests/sdw_strict_mode.test.cjs",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT; node --test tests/sdw_strict_mode.test.cjs",
+      "result": "exit 1; 8 tests, 1 pass (AC4 ready-proceeds pin), 7 fail for the intended reasons: strict starts on draft/awaiting-approval/abandoned/missing proceed with exit 0 instead of aborting (AC3), repeated strict attempts proceed (AC3 sequence), non-strict draft captured status is 'draft' not 'ready-to-implement' (AC5), absent strictMode loads as undefined not exactly false (AC5 legacy/named consumer)"
+    },
+    {
+      "name": "00225 config TDD-red: tests/sdw_config_defaults.test.cjs tests/sdw_config.test.cjs (00225 pattern)",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT; node --test --test-name-pattern=\"00225\" tests/sdw_config_defaults.test.cjs tests/sdw_config.test.cjs",
+      "result": "exit 1; 5 tests, 0 pass, 5 fail for the intended reasons: DEFAULT_CONFIG.strictMode undefined (AC1), init does not seed strictMode (AC1), validateConfigSchema accepts strictMode \"yes\" (AC2), cmdCheck exits 0 for strictMode \"yes\" (AC2), sdw-run loadProjectConfig resolves absent strictMode to undefined not exactly false (AC1 named consumer)"
+    },
+    {
+      "name": "existing-neighbor sanity: tests/sdw_config_defaults.test.cjs (00223|00170 AC1 pattern)",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT; node --test --test-name-pattern=\"00223|00170 AC1:\" tests/sdw_config_defaults.test.cjs",
+      "result": "exit 1; 4 pass, 1 fail pre-existing and unrelated to this change: 00223 AC1 asserts repo .sdw/config.json seeds includeStateArtifacts exactly false but the repo config currently sets it true; no existing assertion was modified"
+    },
+    {
+      "name": "memo bootstrap (sdw-memory query)",
+      "status": "skipped",
+      "command": "memo bootstrap",
+      "result": "skipped: memo not on PATH on this host; recorded per worker-environment determinism rule instead of silently skipping"
+    }
+  ],
+  "summary": "Added failing-first strictMode tests: new tests/sdw_strict_mode.test.cjs pins AC3 (strict abort on draft/awaiting-approval/abandoned/missing with zero writes, repeated-attempt and read-only sequence, relaxed retry), AC4 (ready spec proceeds, header observed exactly ready-to-implement during implementation), and AC5 (non-strict draft and legacy absent-key awaiting-approval advance to exactly ready-to-implement); appended AC1/AC2 schema-default, init/sync sequence, validation, and named-consumer (sdw-run loadProjectConfig / cmdCheck) tests to tests/sdw_config_defaults.test.cjs and tests/sdw_config.test.cjs. All new tests fail for the intended reasons against current production code; no production code or existing assertion was modified."
+}

@@ -24,6 +24,18 @@ function findProjectRoot(startDir) {
   return path.resolve(startDir || process.cwd());
 }
 
+function stripMatchingSurroundingQuotes(value) {
+  const trimmed = String(value == null ? '' : value).trim();
+  if (trimmed.length >= 2) {
+    const first = trimmed[0];
+    const last = trimmed[trimmed.length - 1];
+    if ((first === '"' || first === "'") && first === last) {
+      return trimmed.slice(1, -1);
+    }
+  }
+  return trimmed;
+}
+
 function parseFrontmatter(text) {
   const normalized = String(text || '').replace(/\r\n?/g, '\n');
   const match = normalized.match(/^---\s*\n([\s\S]*?)\n---\s*\n?/);
@@ -32,7 +44,7 @@ function parseFrontmatter(text) {
   for (const line of match[1].split('\n')) {
     const item = line.trim().match(/^([A-Za-z][A-Za-z0-9_-]*):\s*(.*)$/);
     if (item) {
-      let val = item[2].trim().replace(/^['"]|['"]$/g, '');
+      let val = stripMatchingSurroundingQuotes(item[2]);
       values[item[1]] = val;
     }
   }

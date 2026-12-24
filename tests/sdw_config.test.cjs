@@ -2529,6 +2529,60 @@ test('00170 AC4: sdw-config check fails naming the offending key and leaves the 
   }
 });
 
+// ---------------------------------------------------------------------------
+// 00225 AC1/AC2: strictMode consumer resolution + check rejection.
+// Named consumer outside the config producer: sdw-run loadProjectConfig.
+// TDD-red until strictMode plumbing lands in sdw_config.cjs.
+// ---------------------------------------------------------------------------
+
+test('00225 AC1 named consumer: sdw-run loadProjectConfig resolves strictMode exactly (absent=false, explicit values preserved)', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00225-consumer-'));
+  try {
+    const sdwDir = path.join(tmpDir, '.sdw');
+    fs.mkdirSync(sdwDir, { recursive: true });
+    const cfgPath = path.join(sdwDir, 'config.json');
+
+    fs.writeFileSync(cfgPath, JSON.stringify({ specsDir: '{projectRoot}/.sdw/specs' }, null, 2), 'utf8');
+    assert.equal(sdwRun.loadProjectConfig(tmpDir, {}).strictMode, false,
+      'legacy config without strictMode resolves to exactly false for sdw-run');
+
+    fs.writeFileSync(cfgPath, JSON.stringify({ specsDir: '{projectRoot}/.sdw/specs', strictMode: true }, null, 2), 'utf8');
+    assert.equal(sdwRun.loadProjectConfig(tmpDir, {}).strictMode, true,
+      'explicit strictMode true resolves to exactly true for sdw-run');
+
+    fs.writeFileSync(cfgPath, JSON.stringify({ specsDir: '{projectRoot}/.sdw/specs', strictMode: false }, null, 2), 'utf8');
+    assert.equal(sdwRun.loadProjectConfig(tmpDir, {}).strictMode, false,
+      'explicit strictMode false resolves to exactly false for sdw-run');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00225 AC2: cmdCheck rejects non-boolean strictMode naming the key and accepts booleans', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00225-check-'));
+  try {
+    assert.equal(sdwConfig.cmdInit({ root: tmpDir }), 0, 'cmdInit succeeds');
+    const cfgPath = path.join(tmpDir, '.sdw', 'config.json');
+    const skillsFixture = path.resolve(__dirname, '../skills');
+
+    const base = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+    for (const bad of ['yes', 1, null]) {
+      fs.writeFileSync(cfgPath, JSON.stringify({ ...base, strictMode: bad }, null, 2), 'utf8');
+      const result = checkJson00165(tmpDir);
+      assert.notEqual(result.code, 0, `check exits non-zero for strictMode=${JSON.stringify(bad)}`);
+      assert.match(`${result.stdout}${result.stderr}`, /strictMode/, 'check error names strictMode');
+    }
+
+    for (const good of [true, false]) {
+      fs.writeFileSync(cfgPath, JSON.stringify({ ...base, strictMode: good }, null, 2), 'utf8');
+      assert.equal(sdwConfig.cmdCheck({ root: tmpDir, skillsRoot: skillsFixture }), 0,
+        `cmdCheck accepts boolean strictMode=${good}`);
+    }
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
 
 
 

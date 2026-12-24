@@ -40,6 +40,7 @@
   "sandboxDir": "{projectRoot}/.sdw/sandbox",
   "skillsRoot": "{projectRoot}/skills",
   "autoResolveGaps": true,
+  "strictMode": false,
   "securityChecksEnabled": true,
   "useWorktrees": true,
   "enableParallelDAG": true,

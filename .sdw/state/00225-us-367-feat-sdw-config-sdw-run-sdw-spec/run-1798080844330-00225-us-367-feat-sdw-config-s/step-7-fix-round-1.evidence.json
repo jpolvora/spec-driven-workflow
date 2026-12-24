@@ -1,0 +1,27 @@
+{
+  "runId": "run-1798080844330-00225-us-367-feat-sdw-config-s",
+  "iteration": 1,
+  "modifiedFiles": [
+    "skills/sdw-run/scripts/sdw_run.cjs",
+    "skills/sdw-spec/scripts/sdw_spec.cjs",
+    "tests/sdw_strict_mode.test.cjs",
+    "tests/sdw_spec_grill.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001",
+    "CR-002",
+    "CR-003"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; node --check skills/sdw-run/scripts/sdw_run.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; node --check skills/sdw-spec/scripts/sdw_spec.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; env -u NODE_TEST_CONTEXT node --test --test-name-pattern=\"CR-001|CR-002\" tests/sdw_strict_mode.test.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; env -u NODE_TEST_CONTEXT node --test --test-name-pattern=\"CR-003\" tests/sdw_spec_grill.test.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; env -u NODE_TEST_CONTEXT node --test tests/sdw_strict_mode.test.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; env -u NODE_TEST_CONTEXT node --test tests/sdw_spec_grill.test.cjs"
+    ]
+  },
+  "summary": "Fixed CR-001 (evaluateSpecReadiness treats implemented as ready alongside ready-to-implement, so strictMode no longer blocks --second-pass/--force reruns of delivered specs), CR-002 (Advanced spec log guarded by Array.isArray(advanced.transitions) && advanced.transitions.length > 0), and CR-003 (readHeaderStatus strips matching surrounding single/double quotes; same-class sibling cmdStatus current-status parse fixed in-fence via shared stripMatchingSurroundingQuotes helper). Post-fix re-audit re-checked neighboring writers/consumers: evaluateSpecReadiness consumers in cmdRun readiness guard and printRunDryRunPlan dry-run readiness, downstream prior-delivery/--force and refine lifecycle gates that now govern implemented reruns, producer parseSpecFrontmatter quote-stripping in sdw_run.cjs, advanceSpecToReady producer (sdw-spec status transitions draft->awaiting-approval->ready-to-implement) and its sole caller/log site, readHeaderStatus consumer cmdGrill, sibling cmdStatus consumer/writer (writes unquoted status), and status writers cmdStatus/syncSpecHeaderImplemented. Shapes-considered same-class sweep: CR-001 ready-to-implement (ready), implemented (now ready), draft/awaiting-approval/abandoned/missing-null and unknown statuses (still strict-blocked); CR-002 empty-transition no-op shapes implemented/abandoned/ready-to-implement/missing/null, non-array transitions, and failed advance (ok:false returns before the log); CR-003 double-quoted, single-quoted, unquoted (unchanged), mismatched quotes (not stripped, refused), missing status (null unchanged), and empty quoted value (missing-status fallback). Regression tests added in tests/sdw_strict_mode.test.cjs (CR-001 unit+force+second-pass integration, CR-002 no-op producer/guard-source+non-strict integration) and tests/sdw_spec_grill.test.cjs (CR-003 double/single-quoted read-only brief, mismatched-quote refusal, quoted-draft cmdStatus transition); full files pass 22/22 and 30/30 under pinned Node v22.23.5 with NODE_TEST_CONTEXT unset."
+}

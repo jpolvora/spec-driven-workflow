@@ -292,10 +292,22 @@ const GH_FAIL_BUCKETS = new Set(['fail', 'cancel']);
 const GH_PENDING_BUCKETS = new Set(['pending']);
 const GH_TERMINAL_BUCKETS = new Set(['pass', 'fail', 'skipping', 'cancel']);
 
+function stripMatchingSurroundingQuotes(value) {
+  const trimmed = String(value == null ? '' : value).trim();
+  if (trimmed.length >= 2) {
+    const first = trimmed[0];
+    const last = trimmed[trimmed.length - 1];
+    if ((first === '"' || first === "'") && first === last) {
+      return trimmed.slice(1, -1);
+    }
+  }
+  return trimmed;
+}
+
 function parseFrontmatterValue(frontmatter, key) {
   const match = String(frontmatter || '').match(new RegExp(`^${key}:\\s*(.*)$`, 'm'));
   if (!match) return null;
-  const raw = match[1].trim().replace(/^["']|["']$/g, '');
+  const raw = stripMatchingSurroundingQuotes(match[1]);
   return raw && raw !== 'null' && raw !== '~' ? raw : null;
 }
 
