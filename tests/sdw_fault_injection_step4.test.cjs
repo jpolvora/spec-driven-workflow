@@ -540,3 +540,235 @@ test('00377 AC4: enabled with a missing test gate or failed build fails closed w
     );
   }
 });
+
+// ---------------------------------------------------------------------------
+// Spec 00377 AC9/AC11: the Step 5 judge prompt, envelope, and score derivation
+// remain unchanged whether the Step 4 fault-injection gate is skipped or passed.
+// ---------------------------------------------------------------------------
+
+const JUDGE_STUB = path.join(__dirname, 'fixtures', 'judge_stub.cjs');
+
+const AC9_SPEC = `---
+slug: 00377-ac9-judge
+id: "377"
+title: "AC9 judge preservation fixture"
+source: local
+status: ready-to-implement
+specDate: 2026-12-24
+type: feature
+---
+# AC9 judge preservation fixture
+
+Goal: keep Step 5 judge prompt, envelope, and score output unchanged when fault injection is skipped or passed.
+Why: pin AC9 regression behavior.
+User-visible change: none.
+Scope: fixture only.
+Out of scope: production behavior changes.
+Human-owned decisions: none.
+
+## Implementation Plan
+
+### Acceptance Criteria
+
+- AC1: The system shall preserve the judge prompt.
+- AC2: The system shall preserve the judge envelope.
+- AC3: The system shall preserve score derivation.
+`;
+
+const SKIPPED_FAULT_GATE = { status: 'skipped', reason: 'disabled' };
+const PASSED_FAULT_GATE = {
+  status: 'passed',
+  exitCode: 0,
+  summary: { detected: 1, undetected: 0, invalid: 0, total: 1 },
+  faults: [{
+    id: 'invert-gate',
+    file: 'lib.js',
+    anchor: 'score >= min',
+    replacement: 'score < min',
+    testCommand: 'node --test lib.test.cjs',
+    detected: true,
+    status: 'detected',
+    restored: true
+  }],
+  catalog: '.sdw/faults.json',
+  artifactPath: '.sdw/state/00377-ac9-judge/run-00377-ac9/00377-ac9-judge-step-4-fault-injection.json',
+  durationMs: 12,
+  treeHash: 'a'.repeat(64)
+};
+
+function createJudgePreservationProject(t) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-377-ac9-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  fs.mkdirSync(path.join(root, '.sdw', 'specs'), { recursive: true });
+  fs.writeFileSync(path.join(root, '.sdw', 'config.json'), JSON.stringify({
+    specsDir: '{projectRoot}/.sdw/specs',
+    stateDir: '{projectRoot}/.sdw/state',
+    enableTestingFeatures: true,
+    runAllTests: true,
+    scoreMin: 9,
+    useFeatureBranches: false,
+    useWorktrees: false,
+    pushDelivery: false,
+    scmProvider: 'none',
+    scoring: { judgeMode: 'subagent' },
+    verification: {
+      faultInjectionEnabled: false,
+      faultInjectionCatalog: '.sdw/faults.json'
+    }
+  }, null, 2) + '\n', 'utf8');
+  fs.writeFileSync(path.join(root, '.sdw', 'specs', '00377-ac9-judge.md'), AC9_SPEC, 'utf8');
+  fs.writeFileSync(path.join(root, 'app.cjs'), "'use strict';\nmodule.exports = { ok: true };\n", 'utf8');
+  fs.writeFileSync(path.join(root, '.gitignore'), '.sdw/state/\n', 'utf8');
+  git(root, ['init', '-q']);
+  git(root, ['config', 'user.email', 'test@example.com']);
+  git(root, ['config', 'user.name', 'SDW Test']);
+  git(root, ['add', '-A']);
+  git(root, ['commit', '-qm', 'baseline']);
+  const baseCommit = git(root, ['rev-parse', 'HEAD']);
+  fs.appendFileSync(path.join(root, 'app.cjs'), "module.exports.judged = true;\n", 'utf8');
+  return { root, baseCommit, slug: '00377-ac9-judge', runId: 'run-00377-ac9' };
+}
+
+function prepareStep5State(fixture, faultRecord) {
+  const state = stateManager.createRunState({
+    root: fixture.root,
+    specPath: `.sdw/specs/${fixture.slug}.md`,
+    slug: fixture.slug,
+    runId: fixture.runId,
+    overwrite: true
+  });
+  const fingerprint = sdwRun.computeTreeFingerprint(fixture.root);
+  assert.ok(fingerprint, 'fixture sanity: tree fingerprint computes for the AC9 fixture');
+  const completedAt = '2026-12-24T00:00:00.000Z';
+  for (const step of [1, 2, 3]) {
+    state.steps[step].status = 'completed';
+    state.steps[step].completedAt = completedAt;
+  }
+  state.steps[4] = {
+    ...state.steps[4],
+    status: 'completed',
+    completedAt,
+    tasks: {
+      'task-1': {
+        id: 'task-1',
+        status: 'completed',
+        acIds: ['AC1', 'AC2', 'AC3'],
+        filesChanged: ['app.cjs'],
+        summary: 'fixture task'
+      }
+    },
+    gates: {
+      test: {
+        status: 'passed',
+        exitCode: 0,
+        durationMs: 1234,
+        scope: 'full',
+        fallbackReason: null,
+        selected: ['tests/sdw_run.test.cjs'],
+        total: 42,
+        treeFingerprint: fingerprint
+      },
+      faultInjection: faultRecord
+    }
+  };
+  state.dagTasks = [{
+    id: 'task-1',
+    title: 'Fixture task',
+    coveredAcs: ['AC1', 'AC2', 'AC3'],
+    dependencies: [],
+    status: 'completed',
+    filesChanged: ['app.cjs']
+  }];
+  state.baseCommit = fixture.baseCommit;
+  state.status = 'in_progress';
+  for (const step of [6, 7, 8]) {
+    state.steps[step].status = 'completed';
+    state.steps[step].completedAt = completedAt;
+  }
+  state.steps[5].status = 'pending';
+  delete state.steps[5].output;
+  state.score = null;
+  stateManager.saveRunState(fixture.root, state);
+  return state;
+}
+
+function runPreparedStep5(t, fixture, faultRecord, judgeCommandEnv) {
+  prepareStep5State(fixture, faultRecord);
+  const previousCommand = process.env.SDW_JUDGE_COMMAND;
+  if (judgeCommandEnv === null) delete process.env.SDW_JUDGE_COMMAND;
+  else process.env.SDW_JUDGE_COMMAND = judgeCommandEnv;
+  try {
+    const { result, logs } = captureConsole(() => sdwRun.cmdResume({
+      root: fixture.root,
+      runId: fixture.runId,
+      skipReview: true,
+      skipPr: true
+    }));
+    const state = stateManager.loadRunState(fixture.root, fixture.runId);
+    const promptPath = state.steps[5] && state.steps[5].output && state.steps[5].output.judgePromptPath;
+    const prompt = promptPath ? fs.readFileSync(path.join(fixture.root, promptPath), 'utf8') : null;
+    return { result, logs, state, prompt };
+  } finally {
+    if (previousCommand === undefined) delete process.env.SDW_JUDGE_COMMAND;
+    else process.env.SDW_JUDGE_COMMAND = previousCommand;
+  }
+}
+
+test('00377 AC9: skipped and passed fault-injection gates leave the Step 5 judge prompt and envelope unchanged', (t) => {
+  const fixture = createJudgePreservationProject(t);
+  const skipped = runPreparedStep5(t, fixture, SKIPPED_FAULT_GATE, null);
+  assert.equal(skipped.result, 5, `subagent judge dispatch pauses at exit 5:\n${skipped.logs}`);
+  assert.ok(skipped.prompt, 'skipped run writes the Step 5 judge prompt');
+  const skippedEnvelope = skipped.state.steps[5].output.envelope;
+  assert.ok(skippedEnvelope && typeof skippedEnvelope === 'object', 'skipped run records the judge envelope');
+
+  const passed = runPreparedStep5(t, fixture, PASSED_FAULT_GATE, null);
+  assert.equal(passed.result, 5, `subagent judge dispatch pauses at exit 5:\n${passed.logs}`);
+  assert.ok(passed.prompt, 'passed run writes the Step 5 judge prompt');
+  const passedEnvelope = passed.state.steps[5].output.envelope;
+  assert.ok(passedEnvelope && typeof passedEnvelope === 'object', 'passed run records the judge envelope');
+
+  assert.equal(passed.prompt, skipped.prompt, 'judge prompt bytes must be identical for skipped and passed fault injection');
+  assert.deepEqual(passedEnvelope, skippedEnvelope, 'judge envelope must be identical for skipped and passed fault injection');
+  assert.doesNotMatch(skipped.prompt, /faultInjection|fault-injection/i, 'judge prompt stays fenced to criteria plus diff and test gate');
+  assert.ok(!JSON.stringify(skippedEnvelope).includes('faultInjection'), 'judge envelope carries no fault-injection payload');
+  for (const key of ['type', 'role', 'slug', 'runId', 'model', 'promptFile', 'verdictFile', 'submitCommand']) {
+    assert.ok(Object.prototype.hasOwnProperty.call(skippedEnvelope, key), `judge envelope keeps "${key}"`);
+  }
+});
+
+test('00377 AC9/AC11: skipped and passed fault-injection gates leave Step 5 score derivation unchanged (exact rounded score 3)', (t) => {
+  const fixture = createJudgePreservationProject(t);
+  const judgeCommand = `node "${JUDGE_STUB}" {promptFile} {verdictFile} first`;
+
+  const skipped = runPreparedStep5(t, fixture, SKIPPED_FAULT_GATE, judgeCommand);
+  assert.equal(skipped.result, 2, `below-threshold derived score returns 2:\n${skipped.logs}`);
+  assert.ok(skipped.prompt, 'skipped run writes the Step 5 judge prompt');
+  assert.equal(skipped.state.steps[5].status, 'reimplementation_needed');
+  assert.equal(skipped.state.score, 3, 'round(1 verified / 3 total * 10) must derive exactly 3');
+  assert.equal(skipped.state.steps[5].output.score, 3, 'score report records exactly 3');
+  assert.equal(skipped.state.steps[5].output.verifiedCount, 1);
+  assert.equal(skipped.state.steps[5].output.totalAcs, 3);
+  assert.equal(skipped.state.steps[5].output.failingCount, 2);
+  assert.equal(skipped.state.steps[5].output.judge.scoreMismatch, false);
+
+  const passed = runPreparedStep5(t, fixture, PASSED_FAULT_GATE, judgeCommand);
+  assert.equal(passed.result, 2, `below-threshold derived score returns 2:\n${passed.logs}`);
+  assert.ok(passed.prompt, 'passed run writes the Step 5 judge prompt');
+  assert.equal(passed.state.steps[5].status, 'reimplementation_needed');
+  assert.equal(passed.state.score, 3, 'exact derived score stays 3 when fault injection passed');
+  assert.equal(passed.state.steps[5].output.score, 3);
+  assert.equal(passed.state.steps[5].output.verifiedCount, 1);
+  assert.equal(passed.state.steps[5].output.totalAcs, 3);
+  assert.equal(passed.state.steps[5].output.failingCount, 2);
+  assert.equal(passed.state.steps[5].output.judge.scoreMismatch, false);
+
+  assert.equal(passed.prompt, skipped.prompt, 'judge prompt is byte-identical when score is derived');
+  const strip = (output) => {
+    const copy = { ...output };
+    delete copy.judgedAt;
+    return copy;
+  };
+  assert.deepEqual(strip(passed.state.steps[5].output), strip(skipped.state.steps[5].output),
+    'Step 5 score report is identical for skipped and passed fault injection');
+});
