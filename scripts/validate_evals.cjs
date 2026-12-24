@@ -7,6 +7,18 @@ const path = require('path');
 const FILE_KEYS = ['evals', 'skill_name'];
 const CASE_KEYS = ['assertions', 'expected_output', 'id', 'prompt'];
 
+function stripMatchingSurroundingQuotes(value) {
+  const trimmed = String(value == null ? '' : value).trim();
+  if (trimmed.length >= 2) {
+    const first = trimmed[0];
+    const last = trimmed[trimmed.length - 1];
+    if ((first === '"' || first === "'") && first === last) {
+      return trimmed.slice(1, -1);
+    }
+  }
+  return trimmed;
+}
+
 const DISPATCHING_SKILLS = ['sdw-batch', 'sdw-code-review', 'sdw-fixer', 'sdw-retro', 'sdw-run', 'sdw-ship-pr'];
 const ENVELOPE_RE = /model|effort|current/i;
 
@@ -53,14 +65,14 @@ function invocationEntries(root, skillName) {
     for (let i = 0; i < lines.length; i++) {
       const inline = lines[i].match(/^invocation_names:\s*\[(.*)\]\s*$/);
       if (inline) {
-        names.push(...inline[1].split(',').map(v => v.trim().replace(/^['"]|['"]$/g, '')).filter(Boolean));
+        names.push(...inline[1].split(',').map(v => stripMatchingSurroundingQuotes(v)).filter(Boolean));
         continue;
       }
       if (/^invocation_names:\s*$/.test(lines[i])) {
         for (let j = i + 1; j < lines.length; j++) {
           const item = lines[j].match(/^\s+-\s*(.+?)\s*$/);
           if (!item) break;
-          names.push(item[1].replace(/^['"]|['"]$/g, ''));
+          names.push(stripMatchingSurroundingQuotes(item[1]));
         }
       }
     }

@@ -44,6 +44,18 @@ function readProductVersion(root) {
 /**
  * Parses simple YAML frontmatter from a markdown file without external dependencies.
  */
+function stripMatchingSurroundingQuotes(value) {
+  const trimmed = String(value == null ? '' : value).trim();
+  if (trimmed.length >= 2) {
+    const first = trimmed[0];
+    const last = trimmed[trimmed.length - 1];
+    if ((first === '"' || first === "'") && first === last) {
+      return trimmed.slice(1, -1);
+    }
+  }
+  return trimmed;
+}
+
 function parseFrontmatter(content) {
   const match = content.match(/^---\r?\n([\s\S]*?)\r?\n---/);
   if (!match) return {};
@@ -63,13 +75,13 @@ function parseFrontmatter(content) {
         result[currentKey] = [];
         isArray = true;
       } else {
-        result[currentKey] = val.replace(/^["']|["']$/g, '');
+        result[currentKey] = stripMatchingSurroundingQuotes(val);
         isArray = false;
       }
     } else if (isArray && currentKey && /^\s*-\s*(.+)$/.test(line)) {
       const itemMatch = line.match(/^\s*-\s*(.+)$/);
       if (itemMatch) {
-        result[currentKey].push(itemMatch[1].trim().replace(/^["']|["']$/g, ''));
+        result[currentKey].push(stripMatchingSurroundingQuotes(itemMatch[1]));
       }
     }
   }
@@ -1491,11 +1503,11 @@ function titleFromAuthoringPrompt(prompt) {
   // CR-003 (round 9): strip leading separator punctuation and never let a
   // leading relative clause form the title; fall back to the directive noun
   // phrase before the spec/issue noun.
-  const text = String(prompt || '').trim().replace(/^["']|["']$/g, '');
+  const text = stripMatchingSurroundingQuotes(prompt || '');
   const firstLine = text.split(/\r?\n/).map((line) => stripLeadingListMarker(line)).find((line) => line) || '';
   const match = firstLine.match(/\b(?:spec|specification|issue)\b\s*(?:for\s+|to\s+)?(.+)$/i);
   let candidate = match && match[1].trim()
-    ? match[1].trim().replace(/^[\s,;:.\-"']+/, '').replace(/^["']|["']$/g, '')
+    ? stripMatchingSurroundingQuotes(match[1].trim().replace(/^[\s,;:.\-"']+/, ''))
     : '';
   if (candidate && TITLE_RELATIVE_CLAUSE_RE.test(candidate)) candidate = '';
   if (!candidate) {

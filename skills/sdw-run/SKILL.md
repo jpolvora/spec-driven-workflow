@@ -20,7 +20,7 @@ Orchestrates spec execution from input requirement to delivery commit, automated
 ## Subcommands
 
 - `run <specPath>`: Executes the full 8-step workflow pipeline for one specification.
-- `run <specPath> --dry-run`: Validates the specification and prints the execution plan (including the resolved verification `testScope`, the `--full-tests` override state, and any fallback reason); executes nothing and writes no state.
+- `run <specPath> --dry-run`: Validates the specification and prints the execution plan (including the resolved verification `testScope`, the `--full-tests` override state, any fallback reason, and the `strictMode` readiness verdict); executes nothing and writes no state.
 - `run <specPath> --turbo`: Explicit short path for one specification: skips Steps 3, 5, and 7 (see Turbo Short Path below); Step 8 runs verbatim. `run`/`resume --full-tests` instead forces the full suite at the Step 4 gate for that run, snapshots `state.verification` at creation, and refuses a mismatched flag on resume.
 - `run <specPath> --second-pass` (alias `--refine`): Refines an already implemented specification: audits how it was delivered, fills acceptance criteria that are missing or drifted from the spec, then applies clear simplification or quality gains. Writes a `{slug}-refine.md` report, commits only when the pass changed code, and runs Step 8 only when that commit exists. Producing no change is valid only when every criterion already holds and no drift remains.
 - `run <specPath> --sandbox`: Executes the whole pipeline against an isolated local clone of `HEAD`; never pushes or opens a pull request.
@@ -73,7 +73,7 @@ Orchestrates spec execution from input requirement to delivery commit, automated
 ## Steps
 
 1. **Spec Ingestion & Derivation**
-   Resolve project root and create isolated run state in `.sdw/state/{runId}.state.json`. If `useFeatureBranches: true`, activate feature branch (`feature/{specSlug}`); dirty trees are allowed and never block execution. If the spec is human-friendly, derive an agentic spec; if already formatted, skip derivation.
+   Resolve project root and create isolated run state in `.sdw/state/{runId}.state.json`. If `useFeatureBranches: true`, activate feature branch (`feature/{specSlug}`); dirty trees are allowed and never block execution. If the spec is human-friendly, derive an agentic spec; if already formatted, skip derivation. New-run starts apply the `strictMode` readiness guard (see [`references/orchestrator_protocol.md`](references/orchestrator_protocol.md)): with `strictMode: true` a spec not `ready-to-implement` aborts before any writes pointing to `/sdw-spec grill <spec>`; with `strictMode: false` or absent a `draft`/`awaiting-approval` spec advances to `ready-to-implement` through defined `sdw-spec status` transitions; resuming an existing run skips the guard and `--dry-run` only reports the verdict.
    - Run: `node skills/sdw-run/scripts/sdw_run.cjs run <specPath> [options]`
    - Done when: Run state exists on disk, branch is active, and derivation status recorded.
 

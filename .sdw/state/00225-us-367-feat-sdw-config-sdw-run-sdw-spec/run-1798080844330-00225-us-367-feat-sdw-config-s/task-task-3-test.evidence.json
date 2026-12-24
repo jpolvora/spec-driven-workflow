@@ -1,0 +1,85 @@
+{
+  "taskId": "task-3-test",
+  "status": "success",
+  "acIds": ["AC10", "AC11", "AC12", "AC13"],
+  "filesChanged": [
+    "tests/sdw_spec_grill.test.cjs"
+  ],
+  "exactFileWaivers": [
+    {
+      "path": "tests/sdw_config_defaults.test.cjs",
+      "reason": "AC1/AC2 config-default coverage belongs to task-1-test; AC10-AC13 assert no sdw-config surface."
+    },
+    {
+      "path": "tests/sdw_config.test.cjs",
+      "reason": "AC1/AC2 config coverage belongs to task-1-test; AC10-AC13 assert no sdw-config surface."
+    },
+    {
+      "path": "tests/sdw_run.test.cjs",
+      "reason": "AC10-AC13 grill coverage lives in tests/sdw_spec_grill.test.cjs (status transitions pinned black-box via the sdw_spec.cjs status CLI); no AC10-AC13 assertion required a change here."
+    },
+    {
+      "path": "tests/sdw_run_runtime.test.cjs",
+      "reason": "No AC10-AC13 surface in this suite; header-exact approval-boundary behavior is pinned via the sdw_spec.cjs status CLI in tests/sdw_spec_grill.test.cjs."
+    },
+    {
+      "path": "tests/sdw_run_spec_sync.test.cjs",
+      "reason": "No AC10-AC13 surface in this suite; exact header status after recording, approval, and refusal is pinned in tests/sdw_spec_grill.test.cjs."
+    },
+    {
+      "path": "tests/sdw_spec.test.cjs",
+      "reason": "AC10-AC13 grill CLI, question-contract, and approval-boundary coverage lives in tests/sdw_spec_grill.test.cjs; no AC10-AC13 assertion required a change here."
+    },
+    {
+      "path": "tests/sdw_router.test.cjs",
+      "reason": "Grill/refine routing to sdw-spec is already pinned as a named consumer in tests/sdw_spec_grill.test.cjs (task-2-test); AC10-AC13 add no new router routing behavior."
+    },
+    {
+      "path": "tests/sdw_site.test.cjs",
+      "reason": "Site island regeneration belongs to the implementation/docs task after the AC10-AC12 grilling contract lands; no AC10-AC13 test surface here."
+    },
+    {
+      "path": "tests/sdw_site_interactions.test.cjs",
+      "reason": "Site interaction coverage belongs to the implementation/docs task after the AC10-AC12 grilling contract lands; no AC10-AC13 test surface here."
+    },
+    {
+      "path": "tests/sdw_strict_mode.test.cjs",
+      "reason": "strictMode AC1-AC7 coverage belongs to task-1-test/task-2-test; AC10-AC13 assert no strictMode surface."
+    }
+  ],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "syntax check sdw_spec_grill.test.cjs",
+      "status": "passed",
+      "command": "nvm use; node --check tests/sdw_spec_grill.test.cjs",
+      "result": "exit 0 (SYNTAX_OK) on node v22.23.5"
+    },
+    {
+      "name": "00225 AC13 focused: tests/sdw_spec_grill.test.cjs (00225 AC13 pattern)",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; node --test --test-name-pattern=\"00225 AC13\" tests/sdw_spec_grill.test.cjs",
+      "result": "exit 0; 7 tests, 7 pass, 0 fail (refusals for ready-to-implement/implemented/abandoned/missing-status legacy, failure-after-success sequence via sdw-spec status, --json refusal, read-only implemented spec; all byte-identical no-write pins against task-2-impl cmdGrill)"
+    },
+    {
+      "name": "00225 AC10-AC12 TDD-red: tests/sdw_spec_grill.test.cjs (00225 AC1[0-2] pattern)",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT; node --test --test-name-pattern=\"00225 AC1[0-2]\" tests/sdw_spec_grill.test.cjs",
+      "result": "exit 1; 7 tests, 3 pass, 4 fail for the intended reasons: grilling.md lacks recommended-option-first and auto-selected-by-default wording (AC10), lacks askQuestion/ask_question harness mechanism, numbered chat fallback, and the harness-specific-scripts prohibition (AC10), lacks canonical-sections recording with authoring validation before the next round in grilling.md and the SKILL.md grill step (AC11), and lacks the leave-exactly-draft-with-settled-answers-saved negative branch plus never-ready-to-implement boundary (AC12); the 3 passes are the behavioral sequence pins (AC11 two recorded rounds stay exactly draft, AC12 valid approval to exactly awaiting-approval, AC12 validation failure stays exactly draft)"
+    },
+    {
+      "name": "00225 grill full suite: tests/sdw_spec_grill.test.cjs",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT; node --test tests/sdw_spec_grill.test.cjs",
+      "result": "exit 1; 26 tests, 22 pass, 4 fail (the 4 AC10-AC12 documentation-contract pins above); all 12 pre-existing AC8/AC9 tests still pass untouched and all 7 new AC13 tests pass"
+    },
+    {
+      "name": "memo bootstrap (sdw-memory query)",
+      "status": "passed",
+      "command": "memo bootstrap",
+      "result": "exit 0; bootstrap brief returned (7032 bytes, 0 active traps)"
+    }
+  ],
+  "summary": "Appended AC10-AC13 pins to tests/sdw_spec_grill.test.cjs: recommended-first/auto-selected question contract with harness-mechanism-or-numbered-chat fallback and no harness-specific scripts (AC10, doc-contract red), canonical-section recording with authoring validation before the next round plus a two-round recorded sequence staying exactly draft (AC11), the frontier-empty/authoring-pass approval boundary with open-question/validation-failure leaving exactly draft and settled answers saved plus happy and negative status sequences through the sdw-spec status producer (AC12), and cmdGrill refusals for ready-to-implement/implemented/abandoned/missing-status legacy specs with byte-identical no-write, failure-after-success, --json, and read-only pins (AC13, green against task-2-impl). No production code or existing assertion was modified."
+}

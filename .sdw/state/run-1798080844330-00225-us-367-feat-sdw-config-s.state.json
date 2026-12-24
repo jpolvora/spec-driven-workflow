@@ -1,0 +1,2779 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1798080844330-00225-us-367-feat-sdw-config-s",
+  "specSlug": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00225-us-367-feat-sdw-config-sdw-run-sdw-spec.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "failed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-24T02:54:04.333Z",
+  "updatedAt": "2026-12-24T04:48:33.790Z",
+  "baseCommit": "2b83ae85c2006fa12c063f30d75924b804bcbfe2",
+  "refineMode": false,
+  "mode": "full",
+  "turboForced": false,
+  "turboAuto": false,
+  "turboFallback": null,
+  "verification": {
+    "testScope": "affected",
+    "affectedTestCommandPresent": true,
+    "fullTests": false
+  },
+  "dag": {
+    "maxUnits": 5,
+    "maxAcsPerUnit": 8,
+    "maxFilesPerUnit": 5
+  },
+  "deliveryCommitCreated": true,
+  "branch": "feature/00225-us-367-feat-sdw-config-sdw-run-sdw-spec",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00225-us-367-feat-sdw-config-sdw-run-sdw-spec",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "skipped",
+    "reason": "pull request not observed as MERGED",
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-24T04:42:14.635Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "e7e83190043c96e9a45064412cf5476652d0fd84",
+  "reviewCommit": "62583cb139e75802d88946a803a16ab6a0bdcc82",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Test Authoring (Core Logic & Foundation)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4",
+        "AC5"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_config_defaults.test.cjs",
+        "tests/sdw_config.test.cjs",
+        "tests/sdw_run.test.cjs",
+        "tests/sdw_run_runtime.test.cjs",
+        "tests/sdw_run_spec_sync.test.cjs",
+        "tests/sdw_spec.test.cjs",
+        "tests/sdw_router.test.cjs",
+        "tests/sdw_site.test.cjs",
+        "tests/sdw_site_interactions.test.cjs",
+        "tests/sdw_strict_mode.test.cjs",
+        "tests/sdw_spec_grill.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: Add a top-level boolean configuration key `strictMode` (default `false`) that guards `sdw-run` starts against unrefined specifications, and add a `sdw-spec grill <spec>` command (alias `refine`, with `-grill`/`-refine` accepted) that runs a structured, grill-me-style interview to settle open decisions and architecture before a specification is approved for implementation.",
+      "testPlan": "If `strictMode: true` starts a `draft` or `awaiting-approval` spec and the run proceeds, then the strict readiness guard fails verification.",
+      "contextPrompt": "You are authoring tests for Task 1 of \"00225-us-367-feat-sdw-config-sdw-run-sdw-spec\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The `sdw-config` defaults and both `config.schema.json` copies shall define the top-level boolean `strictMode` with default `false`.\n- AC2: If `strictMode` has a non-boolean value, then the system shall reject configuration validation with an error naming `strictMode`.\n- AC3: When `strictMode` is `true` and a new `sdw-run` starts on a spec whose header status is not `ready-to-implement` (including `draft`, `awaiting-approval`, `abandoned`, or missing), the system shall abort with a non-zero exit, perform no spec/branch/sandbox/run-state writes, and warn with the resolved spec path, current status, and `the spec <specfile> is not ready/refined to be implemented`.\n- AC4: When `strictMode` is `true` and a new `sdw-run` starts on a spec whose header status is `ready-to-implement`, the system shall proceed without rewriting the spec header.\n- AC5: While `strictMode` is `false` or absent, when `sdw-run` starts on a `draft` or `awaiting-approval` spec, the system shall advance the spec header status to `ready-to-implement` through the existing defined status transitions and shall run the workflow normally.\n\nArchitectural Approach:\nGoal: Add a top-level boolean configuration key `strictMode` (default `false`) that guards `sdw-run` starts against unrefined specifications, and add a `sdw-spec grill <spec>` command (alias `refine`, with `-grill`/`-refine` accepted) that runs a structured, grill-me-style interview to settle open decisions and architecture before a specification is approved for implementation.\n\nTest Plan:\nIf `strictMode: true` starts a `draft` or `awaiting-approval` spec and the run proceeds, then the strict readiness guard fails verification."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Core Logic & Foundation",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4",
+        "AC5"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-spec/references/grilling.md",
+        ".sdw/config.json",
+        "skills/sdw-run/scripts/sdw_run.cjs",
+        "skills/sdw-spec/scripts/sdw_spec.cjs",
+        "skills/sdw-spec/SKILL.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: Add a top-level boolean configuration key `strictMode` (default `false`) that guards `sdw-run` starts against unrefined specifications, and add a `sdw-spec grill <spec>` command (alias `refine`, with `-grill`/`-refine` accepted) that runs a structured, grill-me-style interview to settle open decisions and architecture before a specification is approved for implementation.",
+      "testPlan": "If `strictMode: true` starts a `draft` or `awaiting-approval` spec and the run proceeds, then the strict readiness guard fails verification.",
+      "contextPrompt": "You are implementing Task 1 for \"00225-us-367-feat-sdw-config-sdw-run-sdw-spec\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The `sdw-config` defaults and both `config.schema.json` copies shall define the top-level boolean `strictMode` with default `false`.\n- AC2: If `strictMode` has a non-boolean value, then the system shall reject configuration validation with an error naming `strictMode`.\n- AC3: When `strictMode` is `true` and a new `sdw-run` starts on a spec whose header status is not `ready-to-implement` (including `draft`, `awaiting-approval`, `abandoned`, or missing), the system shall abort with a non-zero exit, perform no spec/branch/sandbox/run-state writes, and warn with the resolved spec path, current status, and `the spec <specfile> is not ready/refined to be implemented`.\n- AC4: When `strictMode` is `true` and a new `sdw-run` starts on a spec whose header status is `ready-to-implement`, the system shall proceed without rewriting the spec header.\n- AC5: While `strictMode` is `false` or absent, when `sdw-run` starts on a `draft` or `awaiting-approval` spec, the system shall advance the spec header status to `ready-to-implement` through the existing defined status transitions and shall run the workflow normally.\n\nArchitectural Approach:\nGoal: Add a top-level boolean configuration key `strictMode` (default `false`) that guards `sdw-run` starts against unrefined specifications, and add a `sdw-spec grill <spec>` command (alias `refine`, with `-grill`/`-refine` accepted) that runs a structured, grill-me-style interview to settle open decisions and architecture before a specification is approved for implementation.\n\nTest Plan:\nIf `strictMode: true` starts a `draft` or `awaiting-approval` spec and the run proceeds, then the strict readiness guard fails verification."
+    },
+    {
+      "id": "task-2-test",
+      "role": "test_author",
+      "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Test Authoring (Workflows & Integration)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC6",
+        "AC7",
+        "AC8",
+        "AC9"
+      ],
+      "level": 2,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_config_defaults.test.cjs",
+        "tests/sdw_config.test.cjs",
+        "tests/sdw_run.test.cjs",
+        "tests/sdw_run_runtime.test.cjs",
+        "tests/sdw_run_spec_sync.test.cjs",
+        "tests/sdw_spec.test.cjs",
+        "tests/sdw_router.test.cjs",
+        "tests/sdw_site.test.cjs",
+        "tests/sdw_site_interactions.test.cjs",
+        "tests/sdw_strict_mode.test.cjs",
+        "tests/sdw_spec_grill.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: Add a top-level boolean configuration key `strictMode` (default `false`) that guards `sdw-run` starts against unrefined specifications, and add a `sdw-spec grill <spec>` command (alias `refine`, with `-grill`/`-refine` accepted) that runs a structured, grill-me-style interview to settle open decisions and architecture before a specification is approved for implementation.",
+      "testPlan": "If `strictMode: true` starts a `draft` or `awaiting-approval` spec and the run proceeds, then the strict readiness guard fails verification.",
+      "contextPrompt": "You are authoring tests for Task 2 of \"00225-us-367-feat-sdw-config-sdw-run-sdw-spec\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC6: When `sdw-run` runs with `--dry-run`, the system shall report the strictMode readiness verdict without modifying the spec header, run state, branch, or sandbox.\n- AC7: When `sdw-run` resumes an existing run state or receives `--force` or `--allow-archived` on a new start, the system shall keep resume behavior and shall not let those flags bypass strictMode blocking.\n- AC8: The `sdw-spec` CLI shall accept `grill <spec>` and `refine <spec>` and `-grill`/`-refine` as aliases and shall emit a read-only grilling session brief without writing the spec.\n- AC9: When `/sdw-spec grill <spec>` runs on a draft or awaiting-approval spec, the skill shall execute a round-based grilling interview that walks all applicable decision-tree branches for scope, behavior, inputs, persistence, dependencies, architecture, concurrency, compatibility, security, observability, and evidence.\n\nArchitectural Approach:\nGoal: Add a top-level boolean configuration key `strictMode` (default `false`) that guards `sdw-run` starts against unrefined specifications, and add a `sdw-spec grill <spec>` command (alias `refine`, with `-grill`/`-refine` accepted) that runs a structured, grill-me-style interview to settle open decisions and architecture before a specification is approved for implementation.\n\nTest Plan:\nIf `strictMode: true` starts a `draft` or `awaiting-approval` spec and the run proceeds, then the strict readiness guard fails verification."
+    },
+    {
+      "id": "task-2-impl",
+      "role": "implementation",
+      "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Workflows & Integration",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC6",
+        "AC7",
+        "AC8",
+        "AC9"
+      ],
+      "level": 3,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-router/SKILL.md",
+        "skills/sdw-config/scripts/sdw_config.cjs",
+        ".sdw/config.schema.json",
+        "skills/sdw-config/references/config.schema.json",
+        "skills/sdw-config/references/config_spec.md",
+        "skills/sdw-spec/scripts/sdw_spec.cjs",
+        "skills/sdw-spec/SKILL.md",
+        "skills/sdw-spec/references/grilling.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: Add a top-level boolean configuration key `strictMode` (default `false`) that guards `sdw-run` starts against unrefined specifications, and add a `sdw-spec grill <spec>` command (alias `refine`, with `-grill`/`-refine` accepted) that runs a structured, grill-me-style interview to settle open decisions and architecture before a specification is approved for implementation.",
+      "testPlan": "If `strictMode: true` starts a `draft` or `awaiting-approval` spec and the run proceeds, then the strict readiness guard fails verification.",
+      "contextPrompt": "You are implementing Task 2 for \"00225-us-367-feat-sdw-config-sdw-run-sdw-spec\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC6: When `sdw-run` runs with `--dry-run`, the system shall report the strictMode readiness verdict without modifying the spec header, run state, branch, or sandbox.\n- AC7: When `sdw-run` resumes an existing run state or receives `--force` or `--allow-archived` on a new start, the system shall keep resume behavior and shall not let those flags bypass strictMode blocking.\n- AC8: The `sdw-spec` CLI shall accept `grill <spec>` and `refine <spec>` and `-grill`/`-refine` as aliases and shall emit a read-only grilling session brief without writing the spec.\n- AC9: When `/sdw-spec grill <spec>` runs on a draft or awaiting-approval spec, the skill shall execute a round-based grilling interview that walks all applicable decision-tree branches for scope, behavior, inputs, persistence, dependencies, architecture, concurrency, compatibility, security, observability, and evidence.\n\nArchitectural Approach:\nGoal: Add a top-level boolean configuration key `strictMode` (default `false`) that guards `sdw-run` starts against unrefined specifications, and add a `sdw-spec grill <spec>` command (alias `refine`, with `-grill`/`-refine` accepted) that runs a structured, grill-me-style interview to settle open decisions and architecture before a specification is approved for implementation.\n\nTest Plan:\nIf `strictMode: true` starts a `draft` or `awaiting-approval` spec and the run proceeds, then the strict readiness guard fails verification."
+    },
+    {
+      "id": "task-3-test",
+      "role": "test_author",
+      "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Test Authoring (Task 3)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC10",
+        "AC11",
+        "AC12",
+        "AC13"
+      ],
+      "level": 4,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_config_defaults.test.cjs",
+        "tests/sdw_config.test.cjs",
+        "tests/sdw_run.test.cjs",
+        "tests/sdw_run_runtime.test.cjs",
+        "tests/sdw_run_spec_sync.test.cjs",
+        "tests/sdw_spec.test.cjs",
+        "tests/sdw_router.test.cjs",
+        "tests/sdw_site.test.cjs",
+        "tests/sdw_site_interactions.test.cjs",
+        "tests/sdw_strict_mode.test.cjs",
+        "tests/sdw_spec_grill.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: Add a top-level boolean configuration key `strictMode` (default `false`) that guards `sdw-run` starts against unrefined specifications, and add a `sdw-spec grill <spec>` command (alias `refine`, with `-grill`/`-refine` accepted) that runs a structured, grill-me-style interview to settle open decisions and architecture before a specification is approved for implementation.",
+      "testPlan": "If `strictMode: true` starts a `draft` or `awaiting-approval` spec and the run proceeds, then the strict readiness guard fails verification.",
+      "contextPrompt": "You are authoring tests for Task 3 of \"00225-us-367-feat-sdw-config-sdw-run-sdw-spec\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC10: The grilling interview shall present each question with the recommended option first and auto-selected by default, using the harness question mechanism when available and numbered chat options otherwise, without harness-specific scripts.\n- AC11: When a grilling round's answers are settled, the system shall record the confirmed decisions in the canonical specification sections and shall validate the specification in authoring mode before the next round.\n- AC12: When the grilling frontier is empty and authoring validation passes on a draft spec, the system shall transition the spec to `awaiting-approval`; when an open question remains or validation fails, the system shall leave the spec in `draft` with settled answers saved.\n- AC13: When grilling targets a spec whose header status is outside `draft` or `awaiting-approval`, the system shall refuse with a clear error and shall write nothing.\n\nArchitectural Approach:\nGoal: Add a top-level boolean configuration key `strictMode` (default `false`) that guards `sdw-run` starts against unrefined specifications, and add a `sdw-spec grill <spec>` command (alias `refine`, with `-grill`/`-refine` accepted) that runs a structured, grill-me-style interview to settle open decisions and architecture before a specification is approved for implementation.\n\nTest Plan:\nIf `strictMode: true` starts a `draft` or `awaiting-approval` spec and the run proceeds, then the strict readiness guard fails verification."
+    },
+    {
+      "id": "task-3-impl",
+      "role": "implementation",
+      "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Task 3",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC10",
+        "AC11",
+        "AC12",
+        "AC13"
+      ],
+      "level": 5,
+      "parallelizable": false,
+      "dependencies": [
+        "task-3-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-run/SKILL.md",
+        "skills/sdw-run/references/orchestrator_protocol.md",
+        "scripts/build-site.cjs",
+        "docs/index.html",
+        "skills/sdw-spec/SKILL.md",
+        "skills/sdw-spec/references/grilling.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: Add a top-level boolean configuration key `strictMode` (default `false`) that guards `sdw-run` starts against unrefined specifications, and add a `sdw-spec grill <spec>` command (alias `refine`, with `-grill`/`-refine` accepted) that runs a structured, grill-me-style interview to settle open decisions and architecture before a specification is approved for implementation.",
+      "testPlan": "If `strictMode: true` starts a `draft` or `awaiting-approval` spec and the run proceeds, then the strict readiness guard fails verification.",
+      "contextPrompt": "You are implementing Task 3 for \"00225-us-367-feat-sdw-config-sdw-run-sdw-spec\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC10: The grilling interview shall present each question with the recommended option first and auto-selected by default, using the harness question mechanism when available and numbered chat options otherwise, without harness-specific scripts.\n- AC11: When a grilling round's answers are settled, the system shall record the confirmed decisions in the canonical specification sections and shall validate the specification in authoring mode before the next round.\n- AC12: When the grilling frontier is empty and authoring validation passes on a draft spec, the system shall transition the spec to `awaiting-approval`; when an open question remains or validation fails, the system shall leave the spec in `draft` with settled answers saved.\n- AC13: When grilling targets a spec whose header status is outside `draft` or `awaiting-approval`, the system shall refuse with a clear error and shall write nothing.\n\nArchitectural Approach:\nGoal: Add a top-level boolean configuration key `strictMode` (default `false`) that guards `sdw-run` starts against unrefined specifications, and add a `sdw-spec grill <spec>` command (alias `refine`, with `-grill`/`-refine` accepted) that runs a structured, grill-me-style interview to settle open decisions and architecture before a specification is approved for implementation.\n\nTest Plan:\nIf `strictMode: true` starts a `draft` or `awaiting-approval` spec and the run proceeds, then the strict readiness guard fails verification."
+    },
+    {
+      "id": "task-4-impl",
+      "role": "test_author",
+      "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Ordered Step 5",
+      "description": "Execute the ordered-step deliverable assigned to this task unit.",
+      "coveredAcs": [],
+      "orderedStepNumber": 5,
+      "level": 6,
+      "parallelizable": false,
+      "dependencies": [
+        "task-3-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-run/SKILL.md",
+        "skills/sdw-run/references/orchestrator_protocol.md",
+        "skills/sdw-config/references/config_spec.md",
+        "tests/sdw_config_defaults.test.cjs",
+        "tests/sdw_config.test.cjs",
+        "tests/sdw_strict_mode.test.cjs",
+        "tests/sdw_spec_grill.test.cjs",
+        "docs/index.html"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: Add a top-level boolean configuration key `strictMode` (default `false`) that guards `sdw-run` starts against unrefined specifications, and add a `sdw-spec grill <spec>` command (alias `refine`, with `-grill`/`-refine` accepted) that runs a structured, grill-me-style interview to settle open decisions and architecture before a specification is approved for implementation.",
+      "testPlan": "If `strictMode: true` starts a `draft` or `awaiting-approval` spec and the run proceeds, then the strict readiness guard fails verification.",
+      "contextPrompt": "You are implementing ordered step 5 for \"00225-us-367-feat-sdw-config-sdw-run-sdw-spec\". Satisfy the ordered-step deliverable without modifying test files:\n\nOrdered-step deliverable (step 5): **Document protocols and add regression coverage.** Do not modify unrelated skills, workflows, or release automation, and do not expand `skills/sdw-run/SKILL.md` beyond its ~120-line budget. Update `skills/sdw-run/references/orchestrator_protocol.md` with the `strictMode` guard behavior and grill handoff, update `skills/sdw-config/references/config_spec.md` with the `strictMode` default/behavior, and add focused tests in `tests/sdw_config_defaults.test.cjs`, `tests/sdw_config.test.cjs`, a new `tests/sdw_strict_mode.test.cjs`, and a new `tests/sdw_spec_grill.test.cjs` (or existing matching suites) covering config defaults/validation, readiness helper branches, status auto-transition, CLI aliases/refusals/read-only brief, and grilling documentation/contract exits. Because skill and config documentation change, regenerate the site island with `node scripts/build-site.cjs` and run the site tests every time. Done when: all named targeted tests pass, `npm test` passes, `node skills/sdw-rules/scripts/sdw_rules.cjs doctor` passes, `node scripts/verify_skills.cjs verify` passes, `git diff --check` is clean, and the site island is regenerated with site tests passing. Exact files and symbols: `skills/sdw-config/scripts/sdw_config.cjs` (`DEFAULT_CONFIG`, `DEFAULT_SCHEMA`, `validateConfigSchema`), `.sdw/config.schema.json`, `skills/sdw-config/references/config.schema.json`, `.sdw/config.json`, `skills/sdw-config/references/config_spec.md`; `skills/sdw-run/scripts/sdw_run.cjs` (`cmdRun`, `parseArgs`, `parseSpecFrontmatter`, `resolveSpecPath`, `printRunDryRunPlan` readiness fields, `syncSpecHeaderImplemented`, new exported readiness helper), `skills/sdw-run/references/orchestrator_protocol.md`; `skills/sdw-spec/scripts/sdw_spec.cjs` (`parseArgs`, `showHelp`, `findSpecFile`, `cmdStatus`, `SPEC_STATUS_TRANSITIONS`, new `cmdGrill` and switch cases), `skills/sdw-spec/SKILL.md`, `skills/sdw-spec/references/grilling.md`, `skills/sdw-router/SKILL.md`; tests `tests/sdw_config_defaults.test.cjs`, `tests/sdw_config.test.cjs`, `tests/sdw_strict_mode.test.cjs`, `tests/sdw_spec_grill.test.cjs`, existing `tests/sdw_run.test.cjs`, `tests/sdw_run_runtime.test.cjs`, `tests/sdw_run_spec_sync.test.cjs`, `tests/sdw_spec.test.cjs`, `tests/sdw_router.test.cjs`; site/docs sync files `docs/index.html`, `scripts/build-site.cjs`, `tests/sdw_site.test.cjs`, `tests/sdw_site_interactions.test.cjs`.\n\nArchitectural Approach:\nGoal: Add a top-level boolean configuration key `strictMode` (default `false`) that guards `sdw-run` starts against unrefined specifications, and add a `sdw-spec grill <spec>` command (alias `refine`, with `-grill`/`-refine` accepted) that runs a structured, grill-me-style interview to settle open decisions and architecture before a specification is approved for implementation.\n\nTest Plan:\nIf `strictMode: true` starts a `draft` or `awaiting-approval` spec and the run proceeds, then the strict readiness guard fails verification."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-24T02:54:04.356Z",
+      "completedAt": "2026-12-24T02:54:04.363Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-24T02:54:04.367Z",
+      "completedAt": "2026-12-24T02:54:17.957Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-spec/references/grilling.md",
+            ".sdw/config.json",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-spec/scripts/sdw_spec.cjs",
+            "skills/sdw-spec/SKILL.md",
+            "skills/sdw-router/SKILL.md",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            ".sdw/config.schema.json",
+            "skills/sdw-config/references/config.schema.json",
+            "skills/sdw-config/references/config_spec.md",
+            "tests/sdw_config_defaults.test.cjs",
+            "tests/sdw_config.test.cjs",
+            "tests/sdw_run.test.cjs",
+            "tests/sdw_run_runtime.test.cjs",
+            "tests/sdw_run_spec_sync.test.cjs",
+            "tests/sdw_spec.test.cjs",
+            "tests/sdw_router.test.cjs",
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs",
+            "skills/sdw-run/SKILL.md",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "tests/sdw_strict_mode.test.cjs",
+            "tests/sdw_spec_grill.test.cjs",
+            "scripts/build-site.cjs",
+            "skills/sdw-rules/scripts/sdw_rules.cjs",
+            "scripts/verify_skills.cjs",
+            "docs/index.html",
+            "skills/sdw-spec/scripts/validate_spec.cjs"
+          ],
+          "architecturalApproach": "Goal: Add a top-level boolean configuration key `strictMode` (default `false`) that guards `sdw-run` starts against unrefined specifications, and add a `sdw-spec grill <spec>` command (alias `refine`, with `-grill`/`-refine` accepted) that runs a structured, grill-me-style interview to settle open decisions and architecture before a specification is approved for implementation.",
+          "testPlan": "If `strictMode: true` starts a `draft` or `awaiting-approval` spec and the run proceeds, then the strict readiness guard fails verification."
+        },
+        "advisory": {
+          "signals": [
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00040-sdw-branching-strategy",
+              "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00040-sdw-branching-strategy",
+              "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-spec",
+              "path": ".sdw/specs/constitution/area-sdw-spec.md",
+              "specSlug": "00002-sdw-spec-management",
+              "snippet": "Current state sdw-spec owns the specification lifecycle: authoring, validation, registry synchronization, status transitions, import, archival, and drift repair. init bootstraps {specsDir}/index.specs.md ; list shows registered specifications with statuses and validation health; sync reconciles the registry against on-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-spec",
+              "path": ".sdw/specs/constitution/area-sdw-spec.md",
+              "specSlug": "00002-sdw-spec-management",
+              "snippet": "Prefix Feature --- --- 00002 SDW Spec Management Skill 00038 SDW Spec Drift Repair 00077 Bugfix Specification Type and Router Intent Support 00082 sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes) 00131 sdw-spec import: synthesized acceptance criteria are"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "scm",
+              "path": ".sdw/specs/constitution/area-scm.md",
+              "specSlug": "00011-github-actions-integration",
+              "snippet": "Current state scm is the explicit source-control surface: one configured provider drives GitHub or Azure DevOps operations, repository automation runs through GitHub Actions, and imported tracker items close through the delivering pull request. scmProvider in .sdw/config.json selects the active provider ( github or azu"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "scm",
+              "path": ".sdw/specs/constitution/area-scm.md",
+              "specSlug": "00011-github-actions-integration",
+              "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
+            }
+          ]
+        }
+      },
+      "artifact": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/00225-us-367-feat-sdw-config-sdw-run-sdw-spec-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-24T02:54:17.966Z",
+      "completedAt": "2026-12-24T02:54:18.491Z",
+      "output": {
+        "complexity": {
+          "acCount": 13,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "complex",
+          "isComplex": true
+        },
+        "execMode": "sequential",
+        "taskCount": 3,
+        "totalTasks": 7,
+        "levels": [
+          [
+            "task-1-test"
+          ],
+          [
+            "task-1-impl"
+          ],
+          [
+            "task-2-test"
+          ],
+          [
+            "task-2-impl"
+          ],
+          [
+            "task-3-test"
+          ],
+          [
+            "task-3-impl"
+          ],
+          [
+            "task-4-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ],
+            [
+              "task-1-test",
+              "task-2-test"
+            ],
+            [
+              "task-1-impl",
+              "task-2-test"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "taskFileDisjointness": {
+          "disjoint": false,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ],
+            [
+              "task-1-test",
+              "task-2-impl"
+            ],
+            [
+              "task-1-test",
+              "task-3-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-2-test"
+            ],
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-3-test"
+            ],
+            [
+              "task-1-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-4-impl"
+            ],
+            [
+              "task-2-test",
+              "task-2-impl"
+            ],
+            [
+              "task-2-test",
+              "task-3-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-3-test"
+            ],
+            [
+              "task-2-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-3-test",
+              "task-3-impl"
+            ]
+          ],
+          "overlappingPairs": [
+            [
+              "task-1-test",
+              "task-2-test"
+            ],
+            [
+              "task-1-test",
+              "task-3-test"
+            ],
+            [
+              "task-1-test",
+              "task-4-impl"
+            ],
+            [
+              "task-2-test",
+              "task-3-test"
+            ],
+            [
+              "task-2-test",
+              "task-4-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-4-impl"
+            ],
+            [
+              "task-3-test",
+              "task-4-impl"
+            ],
+            [
+              "task-3-impl",
+              "task-4-impl"
+            ]
+          ]
+        },
+        "exactFileCoverage": {
+          "exactFiles": [
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            ".sdw/config.schema.json",
+            "skills/sdw-config/references/config.schema.json",
+            ".sdw/config.json",
+            "skills/sdw-config/references/config_spec.md",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "skills/sdw-spec/scripts/sdw_spec.cjs",
+            "skills/sdw-spec/SKILL.md",
+            "skills/sdw-spec/references/grilling.md",
+            "skills/sdw-router/SKILL.md",
+            "tests/sdw_config_defaults.test.cjs",
+            "tests/sdw_config.test.cjs",
+            "tests/sdw_strict_mode.test.cjs",
+            "tests/sdw_spec_grill.test.cjs",
+            "tests/sdw_run.test.cjs",
+            "tests/sdw_run_runtime.test.cjs",
+            "tests/sdw_run_spec_sync.test.cjs",
+            "tests/sdw_spec.test.cjs",
+            "tests/sdw_router.test.cjs",
+            "docs/index.html",
+            "scripts/build-site.cjs",
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs"
+          ],
+          "entries": [
+            {
+              "path": "skills/sdw-config/scripts/sdw_config.cjs",
+              "tasks": [
+                "task-2-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": ".sdw/config.schema.json",
+              "tasks": [
+                "task-2-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "skills/sdw-config/references/config.schema.json",
+              "tasks": [
+                "task-2-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": ".sdw/config.json",
+              "tasks": [
+                "task-1-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "skills/sdw-config/references/config_spec.md",
+              "tasks": [
+                "task-2-impl",
+                "task-4-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "skills/sdw-run/scripts/sdw_run.cjs",
+              "tasks": [
+                "task-1-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "skills/sdw-run/references/orchestrator_protocol.md",
+              "tasks": [
+                "task-3-impl",
+                "task-4-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "skills/sdw-spec/scripts/sdw_spec.cjs",
+              "tasks": [
+                "task-2-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "skills/sdw-spec/SKILL.md",
+              "tasks": [
+                "task-2-impl",
+                "task-3-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "skills/sdw-spec/references/grilling.md",
+              "tasks": [
+                "task-2-impl",
+                "task-3-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "skills/sdw-router/SKILL.md",
+              "tasks": [
+                "task-2-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_config_defaults.test.cjs",
+              "tasks": [
+                "task-1-test",
+                "task-2-test",
+                "task-3-test",
+                "task-4-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_config.test.cjs",
+              "tasks": [
+                "task-1-test",
+                "task-2-test",
+                "task-3-test",
+                "task-4-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_strict_mode.test.cjs",
+              "tasks": [
+                "task-1-test",
+                "task-2-test",
+                "task-3-test",
+                "task-4-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_spec_grill.test.cjs",
+              "tasks": [
+                "task-1-test",
+                "task-2-test",
+                "task-3-test",
+                "task-4-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_run.test.cjs",
+              "tasks": [
+                "task-1-test",
+                "task-2-test",
+                "task-3-test"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_run_runtime.test.cjs",
+              "tasks": [
+                "task-1-test",
+                "task-2-test",
+                "task-3-test"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_run_spec_sync.test.cjs",
+              "tasks": [
+                "task-1-test",
+                "task-2-test",
+                "task-3-test"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_spec.test.cjs",
+              "tasks": [
+                "task-1-test",
+                "task-2-test",
+                "task-3-test"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_router.test.cjs",
+              "tasks": [
+                "task-1-test",
+                "task-2-test",
+                "task-3-test"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "docs/index.html",
+              "tasks": [
+                "task-3-impl",
+                "task-4-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "scripts/build-site.cjs",
+              "tasks": [
+                "task-3-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_site.test.cjs",
+              "tasks": [
+                "task-1-test",
+                "task-2-test",
+                "task-3-test"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_site_interactions.test.cjs",
+              "tasks": [
+                "task-1-test",
+                "task-2-test",
+                "task-3-test"
+              ],
+              "status": "assigned"
+            }
+          ],
+          "uncovered": []
+        },
+        "orderedStepCoverage": [
+          {
+            "step": 1,
+            "taskId": "task-1-impl",
+            "targetFiles": [
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              ".sdw/config.schema.json",
+              "skills/sdw-config/references/config.schema.json",
+              ".sdw/config.json",
+              "skills/sdw-config/references/config_spec.md"
+            ]
+          },
+          {
+            "step": 2,
+            "taskId": "task-1-impl",
+            "targetFiles": [
+              "skills/sdw-run/scripts/sdw_run.cjs"
+            ]
+          },
+          {
+            "step": 3,
+            "taskId": "task-2-impl",
+            "targetFiles": [
+              "skills/sdw-spec/scripts/sdw_spec.cjs"
+            ]
+          },
+          {
+            "step": 4,
+            "taskId": "task-2-impl",
+            "targetFiles": [
+              "skills/sdw-spec/SKILL.md",
+              "skills/sdw-spec/references/grilling.md",
+              "skills/sdw-router/SKILL.md"
+            ]
+          },
+          {
+            "step": 5,
+            "taskId": "task-4-impl",
+            "targetFiles": [
+              "skills/sdw-run/SKILL.md",
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              "skills/sdw-config/references/config_spec.md",
+              "tests/sdw_config_defaults.test.cjs",
+              "tests/sdw_config.test.cjs",
+              "tests/sdw_strict_mode.test.cjs",
+              "tests/sdw_spec_grill.test.cjs",
+              "docs/index.html"
+            ]
+          }
+        ],
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Test Authoring (Core Logic & Foundation)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_config_defaults.test.cjs",
+              "tests/sdw_config.test.cjs",
+              "tests/sdw_run.test.cjs",
+              "tests/sdw_run_runtime.test.cjs",
+              "tests/sdw_run_spec_sync.test.cjs",
+              "tests/sdw_spec.test.cjs",
+              "tests/sdw_router.test.cjs",
+              "tests/sdw_site.test.cjs",
+              "tests/sdw_site_interactions.test.cjs",
+              "tests/sdw_strict_mode.test.cjs",
+              "tests/sdw_spec_grill.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: Add a top-level boolean configuration key `strictMode` (default `false`) that guards `sdw-run` starts against unrefined specifications, and add a `sdw-spec grill <spec>` command (alias `refine`, with `-grill`/`-refine` accepted) that runs a structured, grill-me-style interview to settle open decisions and architecture before a specification is approved for implementation.",
+            "testPlan": "If `strictMode: true` starts a `draft` or `awaiting-approval` spec and the run proceeds, then the strict readiness guard fails verification.",
+            "contextPrompt": "You are authoring tests for Task 1 of \"00225-us-367-feat-sdw-config-sdw-run-sdw-spec\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The `sdw-config` defaults and both `config.schema.json` copies shall define the top-level boolean `strictMode` with default `false`.\n- AC2: If `strictMode` has a non-boolean value, then the system shall reject configuration validation with an error naming `strictMode`.\n- AC3: When `strictMode` is `true` and a new `sdw-run` starts on a spec whose header status is not `ready-to-implement` (including `draft`, `awaiting-approval`, `abandoned`, or missing), the system shall abort with a non-zero exit, perform no spec/branch/sandbox/run-state writes, and warn with the resolved spec path, current status, and `the spec <specfile> is not ready/refined to be implemented`.\n- AC4: When `strictMode` is `true` and a new `sdw-run` starts on a spec whose header status is `ready-to-implement`, the system shall proceed without rewriting the spec header.\n- AC5: While `strictMode` is `false` or absent, when `sdw-run` starts on a `draft` or `awaiting-approval` spec, the system shall advance the spec header status to `ready-to-implement` through the existing defined status transitions and shall run the workflow normally.\n\nArchitectural Approach:\nGoal: Add a top-level boolean configuration key `strictMode` (default `false`) that guards `sdw-run` starts against unrefined specifications, and add a `sdw-spec grill <spec>` command (alias `refine`, with `-grill`/`-refine` accepted) that runs a structured, grill-me-style interview to settle open decisions and architecture before a specification is approved for implementation.\n\nTest Plan:\nIf `strictMode: true` starts a `draft` or `awaiting-approval` spec and the run proceeds, then the strict readiness guard fails verification."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Core Logic & Foundation",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-spec/references/grilling.md",
+              ".sdw/config.json",
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-spec/scripts/sdw_spec.cjs",
+              "skills/sdw-spec/SKILL.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: Add a top-level boolean configuration key `strictMode` (default `false`) that guards `sdw-run` starts against unrefined specifications, and add a `sdw-spec grill <spec>` command (alias `refine`, with `-grill`/`-refine` accepted) that runs a structured, grill-me-style interview to settle open decisions and architecture before a specification is approved for implementation.",
+            "testPlan": "If `strictMode: true` starts a `draft` or `awaiting-approval` spec and the run proceeds, then the strict readiness guard fails verification.",
+            "contextPrompt": "You are implementing Task 1 for \"00225-us-367-feat-sdw-config-sdw-run-sdw-spec\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The `sdw-config` defaults and both `config.schema.json` copies shall define the top-level boolean `strictMode` with default `false`.\n- AC2: If `strictMode` has a non-boolean value, then the system shall reject configuration validation with an error naming `strictMode`.\n- AC3: When `strictMode` is `true` and a new `sdw-run` starts on a spec whose header status is not `ready-to-implement` (including `draft`, `awaiting-approval`, `abandoned`, or missing), the system shall abort with a non-zero exit, perform no spec/branch/sandbox/run-state writes, and warn with the resolved spec path, current status, and `the spec <specfile> is not ready/refined to be implemented`.\n- AC4: When `strictMode` is `true` and a new `sdw-run` starts on a spec whose header status is `ready-to-implement`, the system shall proceed without rewriting the spec header.\n- AC5: While `strictMode` is `false` or absent, when `sdw-run` starts on a `draft` or `awaiting-approval` spec, the system shall advance the spec header status to `ready-to-implement` through the existing defined status transitions and shall run the workflow normally.\n\nArchitectural Approach:\nGoal: Add a top-level boolean configuration key `strictMode` (default `false`) that guards `sdw-run` starts against unrefined specifications, and add a `sdw-spec grill <spec>` command (alias `refine`, with `-grill`/`-refine` accepted) that runs a structured, grill-me-style interview to settle open decisions and architecture before a specification is approved for implementation.\n\nTest Plan:\nIf `strictMode: true` starts a `draft` or `awaiting-approval` spec and the run proceeds, then the strict readiness guard fails verification."
+          },
+          {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Test Authoring (Workflows & Integration)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9"
+            ],
+            "level": 2,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_config_defaults.test.cjs",
+              "tests/sdw_config.test.cjs",
+              "tests/sdw_run.test.cjs",
+              "tests/sdw_run_runtime.test.cjs",
+              "tests/sdw_run_spec_sync.test.cjs",
+              "tests/sdw_spec.test.cjs",
+              "tests/sdw_router.test.cjs",
+              "tests/sdw_site.test.cjs",
+              "tests/sdw_site_interactions.test.cjs",
+              "tests/sdw_strict_mode.test.cjs",
+              "tests/sdw_spec_grill.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: Add a top-level boolean configuration key `strictMode` (default `false`) that guards `sdw-run` starts against unrefined specifications, and add a `sdw-spec grill <spec>` command (alias `refine`, with `-grill`/`-refine` accepted) that runs a structured, grill-me-style interview to settle open decisions and architecture before a specification is approved for implementation.",
+            "testPlan": "If `strictMode: true` starts a `draft` or `awaiting-approval` spec and the run proceeds, then the strict readiness guard fails verification.",
+            "contextPrompt": "You are authoring tests for Task 2 of \"00225-us-367-feat-sdw-config-sdw-run-sdw-spec\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC6: When `sdw-run` runs with `--dry-run`, the system shall report the strictMode readiness verdict without modifying the spec header, run state, branch, or sandbox.\n- AC7: When `sdw-run` resumes an existing run state or receives `--force` or `--allow-archived` on a new start, the system shall keep resume behavior and shall not let those flags bypass strictMode blocking.\n- AC8: The `sdw-spec` CLI shall accept `grill <spec>` and `refine <spec>` and `-grill`/`-refine` as aliases and shall emit a read-only grilling session brief without writing the spec.\n- AC9: When `/sdw-spec grill <spec>` runs on a draft or awaiting-approval spec, the skill shall execute a round-based grilling interview that walks all applicable decision-tree branches for scope, behavior, inputs, persistence, dependencies, architecture, concurrency, compatibility, security, observability, and evidence.\n\nArchitectural Approach:\nGoal: Add a top-level boolean configuration key `strictMode` (default `false`) that guards `sdw-run` starts against unrefined specifications, and add a `sdw-spec grill <spec>` command (alias `refine`, with `-grill`/`-refine` accepted) that runs a structured, grill-me-style interview to settle open decisions and architecture before a specification is approved for implementation.\n\nTest Plan:\nIf `strictMode: true` starts a `draft` or `awaiting-approval` spec and the run proceeds, then the strict readiness guard fails verification."
+          },
+          {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Workflows & Integration",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9"
+            ],
+            "level": 3,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-router/SKILL.md",
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              ".sdw/config.schema.json",
+              "skills/sdw-config/references/config.schema.json",
+              "skills/sdw-config/references/config_spec.md",
+              "skills/sdw-spec/scripts/sdw_spec.cjs",
+              "skills/sdw-spec/SKILL.md",
+              "skills/sdw-spec/references/grilling.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: Add a top-level boolean configuration key `strictMode` (default `false`) that guards `sdw-run` starts against unrefined specifications, and add a `sdw-spec grill <spec>` command (alias `refine`, with `-grill`/`-refine` accepted) that runs a structured, grill-me-style interview to settle open decisions and architecture before a specification is approved for implementation.",
+            "testPlan": "If `strictMode: true` starts a `draft` or `awaiting-approval` spec and the run proceeds, then the strict readiness guard fails verification.",
+            "contextPrompt": "You are implementing Task 2 for \"00225-us-367-feat-sdw-config-sdw-run-sdw-spec\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC6: When `sdw-run` runs with `--dry-run`, the system shall report the strictMode readiness verdict without modifying the spec header, run state, branch, or sandbox.\n- AC7: When `sdw-run` resumes an existing run state or receives `--force` or `--allow-archived` on a new start, the system shall keep resume behavior and shall not let those flags bypass strictMode blocking.\n- AC8: The `sdw-spec` CLI shall accept `grill <spec>` and `refine <spec>` and `-grill`/`-refine` as aliases and shall emit a read-only grilling session brief without writing the spec.\n- AC9: When `/sdw-spec grill <spec>` runs on a draft or awaiting-approval spec, the skill shall execute a round-based grilling interview that walks all applicable decision-tree branches for scope, behavior, inputs, persistence, dependencies, architecture, concurrency, compatibility, security, observability, and evidence.\n\nArchitectural Approach:\nGoal: Add a top-level boolean configuration key `strictMode` (default `false`) that guards `sdw-run` starts against unrefined specifications, and add a `sdw-spec grill <spec>` command (alias `refine`, with `-grill`/`-refine` accepted) that runs a structured, grill-me-style interview to settle open decisions and architecture before a specification is approved for implementation.\n\nTest Plan:\nIf `strictMode: true` starts a `draft` or `awaiting-approval` spec and the run proceeds, then the strict readiness guard fails verification."
+          },
+          {
+            "id": "task-3-test",
+            "role": "test_author",
+            "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Test Authoring (Task 3)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC10",
+              "AC11",
+              "AC12",
+              "AC13"
+            ],
+            "level": 4,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_config_defaults.test.cjs",
+              "tests/sdw_config.test.cjs",
+              "tests/sdw_run.test.cjs",
+              "tests/sdw_run_runtime.test.cjs",
+              "tests/sdw_run_spec_sync.test.cjs",
+              "tests/sdw_spec.test.cjs",
+              "tests/sdw_router.test.cjs",
+              "tests/sdw_site.test.cjs",
+              "tests/sdw_site_interactions.test.cjs",
+              "tests/sdw_strict_mode.test.cjs",
+              "tests/sdw_spec_grill.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: Add a top-level boolean configuration key `strictMode` (default `false`) that guards `sdw-run` starts against unrefined specifications, and add a `sdw-spec grill <spec>` command (alias `refine`, with `-grill`/`-refine` accepted) that runs a structured, grill-me-style interview to settle open decisions and architecture before a specification is approved for implementation.",
+            "testPlan": "If `strictMode: true` starts a `draft` or `awaiting-approval` spec and the run proceeds, then the strict readiness guard fails verification.",
+            "contextPrompt": "You are authoring tests for Task 3 of \"00225-us-367-feat-sdw-config-sdw-run-sdw-spec\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC10: The grilling interview shall present each question with the recommended option first and auto-selected by default, using the harness question mechanism when available and numbered chat options otherwise, without harness-specific scripts.\n- AC11: When a grilling round's answers are settled, the system shall record the confirmed decisions in the canonical specification sections and shall validate the specification in authoring mode before the next round.\n- AC12: When the grilling frontier is empty and authoring validation passes on a draft spec, the system shall transition the spec to `awaiting-approval`; when an open question remains or validation fails, the system shall leave the spec in `draft` with settled answers saved.\n- AC13: When grilling targets a spec whose header status is outside `draft` or `awaiting-approval`, the system shall refuse with a clear error and shall write nothing.\n\nArchitectural Approach:\nGoal: Add a top-level boolean configuration key `strictMode` (default `false`) that guards `sdw-run` starts against unrefined specifications, and add a `sdw-spec grill <spec>` command (alias `refine`, with `-grill`/`-refine` accepted) that runs a structured, grill-me-style interview to settle open decisions and architecture before a specification is approved for implementation.\n\nTest Plan:\nIf `strictMode: true` starts a `draft` or `awaiting-approval` spec and the run proceeds, then the strict readiness guard fails verification."
+          },
+          {
+            "id": "task-3-impl",
+            "role": "implementation",
+            "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Task 3",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC10",
+              "AC11",
+              "AC12",
+              "AC13"
+            ],
+            "level": 5,
+            "parallelizable": false,
+            "dependencies": [
+              "task-3-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-run/SKILL.md",
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              "scripts/build-site.cjs",
+              "docs/index.html",
+              "skills/sdw-spec/SKILL.md",
+              "skills/sdw-spec/references/grilling.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: Add a top-level boolean configuration key `strictMode` (default `false`) that guards `sdw-run` starts against unrefined specifications, and add a `sdw-spec grill <spec>` command (alias `refine`, with `-grill`/`-refine` accepted) that runs a structured, grill-me-style interview to settle open decisions and architecture before a specification is approved for implementation.",
+            "testPlan": "If `strictMode: true` starts a `draft` or `awaiting-approval` spec and the run proceeds, then the strict readiness guard fails verification.",
+            "contextPrompt": "You are implementing Task 3 for \"00225-us-367-feat-sdw-config-sdw-run-sdw-spec\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC10: The grilling interview shall present each question with the recommended option first and auto-selected by default, using the harness question mechanism when available and numbered chat options otherwise, without harness-specific scripts.\n- AC11: When a grilling round's answers are settled, the system shall record the confirmed decisions in the canonical specification sections and shall validate the specification in authoring mode before the next round.\n- AC12: When the grilling frontier is empty and authoring validation passes on a draft spec, the system shall transition the spec to `awaiting-approval`; when an open question remains or validation fails, the system shall leave the spec in `draft` with settled answers saved.\n- AC13: When grilling targets a spec whose header status is outside `draft` or `awaiting-approval`, the system shall refuse with a clear error and shall write nothing.\n\nArchitectural Approach:\nGoal: Add a top-level boolean configuration key `strictMode` (default `false`) that guards `sdw-run` starts against unrefined specifications, and add a `sdw-spec grill <spec>` command (alias `refine`, with `-grill`/`-refine` accepted) that runs a structured, grill-me-style interview to settle open decisions and architecture before a specification is approved for implementation.\n\nTest Plan:\nIf `strictMode: true` starts a `draft` or `awaiting-approval` spec and the run proceeds, then the strict readiness guard fails verification."
+          },
+          {
+            "id": "task-4-impl",
+            "role": "test_author",
+            "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Ordered Step 5",
+            "description": "Execute the ordered-step deliverable assigned to this task unit.",
+            "coveredAcs": [],
+            "orderedStepNumber": 5,
+            "level": 6,
+            "parallelizable": false,
+            "dependencies": [
+              "task-3-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-run/SKILL.md",
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              "skills/sdw-config/references/config_spec.md",
+              "tests/sdw_config_defaults.test.cjs",
+              "tests/sdw_config.test.cjs",
+              "tests/sdw_strict_mode.test.cjs",
+              "tests/sdw_spec_grill.test.cjs",
+              "docs/index.html"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: Add a top-level boolean configuration key `strictMode` (default `false`) that guards `sdw-run` starts against unrefined specifications, and add a `sdw-spec grill <spec>` command (alias `refine`, with `-grill`/`-refine` accepted) that runs a structured, grill-me-style interview to settle open decisions and architecture before a specification is approved for implementation.",
+            "testPlan": "If `strictMode: true` starts a `draft` or `awaiting-approval` spec and the run proceeds, then the strict readiness guard fails verification.",
+            "contextPrompt": "You are implementing ordered step 5 for \"00225-us-367-feat-sdw-config-sdw-run-sdw-spec\". Satisfy the ordered-step deliverable without modifying test files:\n\nOrdered-step deliverable (step 5): **Document protocols and add regression coverage.** Do not modify unrelated skills, workflows, or release automation, and do not expand `skills/sdw-run/SKILL.md` beyond its ~120-line budget. Update `skills/sdw-run/references/orchestrator_protocol.md` with the `strictMode` guard behavior and grill handoff, update `skills/sdw-config/references/config_spec.md` with the `strictMode` default/behavior, and add focused tests in `tests/sdw_config_defaults.test.cjs`, `tests/sdw_config.test.cjs`, a new `tests/sdw_strict_mode.test.cjs`, and a new `tests/sdw_spec_grill.test.cjs` (or existing matching suites) covering config defaults/validation, readiness helper branches, status auto-transition, CLI aliases/refusals/read-only brief, and grilling documentation/contract exits. Because skill and config documentation change, regenerate the site island with `node scripts/build-site.cjs` and run the site tests every time. Done when: all named targeted tests pass, `npm test` passes, `node skills/sdw-rules/scripts/sdw_rules.cjs doctor` passes, `node scripts/verify_skills.cjs verify` passes, `git diff --check` is clean, and the site island is regenerated with site tests passing. Exact files and symbols: `skills/sdw-config/scripts/sdw_config.cjs` (`DEFAULT_CONFIG`, `DEFAULT_SCHEMA`, `validateConfigSchema`), `.sdw/config.schema.json`, `skills/sdw-config/references/config.schema.json`, `.sdw/config.json`, `skills/sdw-config/references/config_spec.md`; `skills/sdw-run/scripts/sdw_run.cjs` (`cmdRun`, `parseArgs`, `parseSpecFrontmatter`, `resolveSpecPath`, `printRunDryRunPlan` readiness fields, `syncSpecHeaderImplemented`, new exported readiness helper), `skills/sdw-run/references/orchestrator_protocol.md`; `skills/sdw-spec/scripts/sdw_spec.cjs` (`parseArgs`, `showHelp`, `findSpecFile`, `cmdStatus`, `SPEC_STATUS_TRANSITIONS`, new `cmdGrill` and switch cases), `skills/sdw-spec/SKILL.md`, `skills/sdw-spec/references/grilling.md`, `skills/sdw-router/SKILL.md`; tests `tests/sdw_config_defaults.test.cjs`, `tests/sdw_config.test.cjs`, `tests/sdw_strict_mode.test.cjs`, `tests/sdw_spec_grill.test.cjs`, existing `tests/sdw_run.test.cjs`, `tests/sdw_run_runtime.test.cjs`, `tests/sdw_run_spec_sync.test.cjs`, `tests/sdw_spec.test.cjs`, `tests/sdw_router.test.cjs`; site/docs sync files `docs/index.html`, `scripts/build-site.cjs`, `tests/sdw_site.test.cjs`, `tests/sdw_site_interactions.test.cjs`.\n\nArchitectural Approach:\nGoal: Add a top-level boolean configuration key `strictMode` (default `false`) that guards `sdw-run` starts against unrefined specifications, and add a `sdw-spec grill <spec>` command (alias `refine`, with `-grill`/`-refine` accepted) that runs a structured, grill-me-style interview to settle open decisions and architecture before a specification is approved for implementation.\n\nTest Plan:\nIf `strictMode: true` starts a `draft` or `awaiting-approval` spec and the run proceeds, then the strict readiness guard fails verification."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/00225-us-367-feat-sdw-config-sdw-run-sdw-spec-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Test Authoring (Core Logic & Foundation)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_config_defaults.test.cjs",
+            "tests/sdw_config.test.cjs",
+            "tests/sdw_run.test.cjs",
+            "tests/sdw_run_runtime.test.cjs",
+            "tests/sdw_run_spec_sync.test.cjs",
+            "tests/sdw_spec.test.cjs",
+            "tests/sdw_router.test.cjs",
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs",
+            "tests/sdw_strict_mode.test.cjs",
+            "tests/sdw_spec_grill.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: Add a top-level boolean configuration key `strictMode` (default `false`) that guards `sdw-run` starts against unrefined specifications, and add a `sdw-spec grill <spec>` command (alias `refine`, with `-grill`/`-refine` accepted) that runs a structured, grill-me-style interview to settle open decisions and architecture before a specification is approved for implementation.",
+          "testPlan": "If `strictMode: true` starts a `draft` or `awaiting-approval` spec and the run proceeds, then the strict readiness guard fails verification.",
+          "contextPrompt": "You are authoring tests for Task 1 of \"00225-us-367-feat-sdw-config-sdw-run-sdw-spec\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The `sdw-config` defaults and both `config.schema.json` copies shall define the top-level boolean `strictMode` with default `false`.\n- AC2: If `strictMode` has a non-boolean value, then the system shall reject configuration validation with an error naming `strictMode`.\n- AC3: When `strictMode` is `true` and a new `sdw-run` starts on a spec whose header status is not `ready-to-implement` (including `draft`, `awaiting-approval`, `abandoned`, or missing), the system shall abort with a non-zero exit, perform no spec/branch/sandbox/run-state writes, and warn with the resolved spec path, current status, and `the spec <specfile> is not ready/refined to be implemented`.\n- AC4: When `strictMode` is `true` and a new `sdw-run` starts on a spec whose header status is `ready-to-implement`, the system shall proceed without rewriting the spec header.\n- AC5: While `strictMode` is `false` or absent, when `sdw-run` starts on a `draft` or `awaiting-approval` spec, the system shall advance the spec header status to `ready-to-implement` through the existing defined status transitions and shall run the workflow normally.\n\nArchitectural Approach:\nGoal: Add a top-level boolean configuration key `strictMode` (default `false`) that guards `sdw-run` starts against unrefined specifications, and add a `sdw-spec grill <spec>` command (alias `refine`, with `-grill`/`-refine` accepted) that runs a structured, grill-me-style interview to settle open decisions and architecture before a specification is approved for implementation.\n\nTest Plan:\nIf `strictMode: true` starts a `draft` or `awaiting-approval` spec and the run proceeds, then the strict readiness guard fails verification."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Core Logic & Foundation",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-spec/references/grilling.md",
+            ".sdw/config.json",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-spec/scripts/sdw_spec.cjs",
+            "skills/sdw-spec/SKILL.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: Add a top-level boolean configuration key `strictMode` (default `false`) that guards `sdw-run` starts against unrefined specifications, and add a `sdw-spec grill <spec>` command (alias `refine`, with `-grill`/`-refine` accepted) that runs a structured, grill-me-style interview to settle open decisions and architecture before a specification is approved for implementation.",
+          "testPlan": "If `strictMode: true` starts a `draft` or `awaiting-approval` spec and the run proceeds, then the strict readiness guard fails verification.",
+          "contextPrompt": "You are implementing Task 1 for \"00225-us-367-feat-sdw-config-sdw-run-sdw-spec\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The `sdw-config` defaults and both `config.schema.json` copies shall define the top-level boolean `strictMode` with default `false`.\n- AC2: If `strictMode` has a non-boolean value, then the system shall reject configuration validation with an error naming `strictMode`.\n- AC3: When `strictMode` is `true` and a new `sdw-run` starts on a spec whose header status is not `ready-to-implement` (including `draft`, `awaiting-approval`, `abandoned`, or missing), the system shall abort with a non-zero exit, perform no spec/branch/sandbox/run-state writes, and warn with the resolved spec path, current status, and `the spec <specfile> is not ready/refined to be implemented`.\n- AC4: When `strictMode` is `true` and a new `sdw-run` starts on a spec whose header status is `ready-to-implement`, the system shall proceed without rewriting the spec header.\n- AC5: While `strictMode` is `false` or absent, when `sdw-run` starts on a `draft` or `awaiting-approval` spec, the system shall advance the spec header status to `ready-to-implement` through the existing defined status transitions and shall run the workflow normally.\n\nArchitectural Approach:\nGoal: Add a top-level boolean configuration key `strictMode` (default `false`) that guards `sdw-run` starts against unrefined specifications, and add a `sdw-spec grill <spec>` command (alias `refine`, with `-grill`/`-refine` accepted) that runs a structured, grill-me-style interview to settle open decisions and architecture before a specification is approved for implementation.\n\nTest Plan:\nIf `strictMode: true` starts a `draft` or `awaiting-approval` spec and the run proceeds, then the strict readiness guard fails verification."
+        },
+        {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Test Authoring (Workflows & Integration)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9"
+          ],
+          "level": 2,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_config_defaults.test.cjs",
+            "tests/sdw_config.test.cjs",
+            "tests/sdw_run.test.cjs",
+            "tests/sdw_run_runtime.test.cjs",
+            "tests/sdw_run_spec_sync.test.cjs",
+            "tests/sdw_spec.test.cjs",
+            "tests/sdw_router.test.cjs",
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs",
+            "tests/sdw_strict_mode.test.cjs",
+            "tests/sdw_spec_grill.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: Add a top-level boolean configuration key `strictMode` (default `false`) that guards `sdw-run` starts against unrefined specifications, and add a `sdw-spec grill <spec>` command (alias `refine`, with `-grill`/`-refine` accepted) that runs a structured, grill-me-style interview to settle open decisions and architecture before a specification is approved for implementation.",
+          "testPlan": "If `strictMode: true` starts a `draft` or `awaiting-approval` spec and the run proceeds, then the strict readiness guard fails verification.",
+          "contextPrompt": "You are authoring tests for Task 2 of \"00225-us-367-feat-sdw-config-sdw-run-sdw-spec\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC6: When `sdw-run` runs with `--dry-run`, the system shall report the strictMode readiness verdict without modifying the spec header, run state, branch, or sandbox.\n- AC7: When `sdw-run` resumes an existing run state or receives `--force` or `--allow-archived` on a new start, the system shall keep resume behavior and shall not let those flags bypass strictMode blocking.\n- AC8: The `sdw-spec` CLI shall accept `grill <spec>` and `refine <spec>` and `-grill`/`-refine` as aliases and shall emit a read-only grilling session brief without writing the spec.\n- AC9: When `/sdw-spec grill <spec>` runs on a draft or awaiting-approval spec, the skill shall execute a round-based grilling interview that walks all applicable decision-tree branches for scope, behavior, inputs, persistence, dependencies, architecture, concurrency, compatibility, security, observability, and evidence.\n\nArchitectural Approach:\nGoal: Add a top-level boolean configuration key `strictMode` (default `false`) that guards `sdw-run` starts against unrefined specifications, and add a `sdw-spec grill <spec>` command (alias `refine`, with `-grill`/`-refine` accepted) that runs a structured, grill-me-style interview to settle open decisions and architecture before a specification is approved for implementation.\n\nTest Plan:\nIf `strictMode: true` starts a `draft` or `awaiting-approval` spec and the run proceeds, then the strict readiness guard fails verification."
+        },
+        {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Workflows & Integration",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9"
+          ],
+          "level": 3,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-router/SKILL.md",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            ".sdw/config.schema.json",
+            "skills/sdw-config/references/config.schema.json",
+            "skills/sdw-config/references/config_spec.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: Add a top-level boolean configuration key `strictMode` (default `false`) that guards `sdw-run` starts against unrefined specifications, and add a `sdw-spec grill <spec>` command (alias `refine`, with `-grill`/`-refine` accepted) that runs a structured, grill-me-style interview to settle open decisions and architecture before a specification is approved for implementation.",
+          "testPlan": "If `strictMode: true` starts a `draft` or `awaiting-approval` spec and the run proceeds, then the strict readiness guard fails verification.",
+          "contextPrompt": "You are implementing Task 2 for \"00225-us-367-feat-sdw-config-sdw-run-sdw-spec\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC6: When `sdw-run` runs with `--dry-run`, the system shall report the strictMode readiness verdict without modifying the spec header, run state, branch, or sandbox.\n- AC7: When `sdw-run` resumes an existing run state or receives `--force` or `--allow-archived` on a new start, the system shall keep resume behavior and shall not let those flags bypass strictMode blocking.\n- AC8: The `sdw-spec` CLI shall accept `grill <spec>` and `refine <spec>` and `-grill`/`-refine` as aliases and shall emit a read-only grilling session brief without writing the spec.\n- AC9: When `/sdw-spec grill <spec>` runs on a draft or awaiting-approval spec, the skill shall execute a round-based grilling interview that walks all applicable decision-tree branches for scope, behavior, inputs, persistence, dependencies, architecture, concurrency, compatibility, security, observability, and evidence.\n\nArchitectural Approach:\nGoal: Add a top-level boolean configuration key `strictMode` (default `false`) that guards `sdw-run` starts against unrefined specifications, and add a `sdw-spec grill <spec>` command (alias `refine`, with `-grill`/`-refine` accepted) that runs a structured, grill-me-style interview to settle open decisions and architecture before a specification is approved for implementation.\n\nTest Plan:\nIf `strictMode: true` starts a `draft` or `awaiting-approval` spec and the run proceeds, then the strict readiness guard fails verification."
+        },
+        {
+          "id": "task-3-test",
+          "role": "test_author",
+          "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Test Authoring (Task 3)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC10",
+            "AC11",
+            "AC12",
+            "AC13"
+          ],
+          "level": 4,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_config_defaults.test.cjs",
+            "tests/sdw_config.test.cjs",
+            "tests/sdw_run.test.cjs",
+            "tests/sdw_run_runtime.test.cjs",
+            "tests/sdw_run_spec_sync.test.cjs",
+            "tests/sdw_spec.test.cjs",
+            "tests/sdw_router.test.cjs",
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs",
+            "tests/sdw_strict_mode.test.cjs",
+            "tests/sdw_spec_grill.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: Add a top-level boolean configuration key `strictMode` (default `false`) that guards `sdw-run` starts against unrefined specifications, and add a `sdw-spec grill <spec>` command (alias `refine`, with `-grill`/`-refine` accepted) that runs a structured, grill-me-style interview to settle open decisions and architecture before a specification is approved for implementation.",
+          "testPlan": "If `strictMode: true` starts a `draft` or `awaiting-approval` spec and the run proceeds, then the strict readiness guard fails verification.",
+          "contextPrompt": "You are authoring tests for Task 3 of \"00225-us-367-feat-sdw-config-sdw-run-sdw-spec\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC10: The grilling interview shall present each question with the recommended option first and auto-selected by default, using the harness question mechanism when available and numbered chat options otherwise, without harness-specific scripts.\n- AC11: When a grilling round's answers are settled, the system shall record the confirmed decisions in the canonical specification sections and shall validate the specification in authoring mode before the next round.\n- AC12: When the grilling frontier is empty and authoring validation passes on a draft spec, the system shall transition the spec to `awaiting-approval`; when an open question remains or validation fails, the system shall leave the spec in `draft` with settled answers saved.\n- AC13: When grilling targets a spec whose header status is outside `draft` or `awaiting-approval`, the system shall refuse with a clear error and shall write nothing.\n\nArchitectural Approach:\nGoal: Add a top-level boolean configuration key `strictMode` (default `false`) that guards `sdw-run` starts against unrefined specifications, and add a `sdw-spec grill <spec>` command (alias `refine`, with `-grill`/`-refine` accepted) that runs a structured, grill-me-style interview to settle open decisions and architecture before a specification is approved for implementation.\n\nTest Plan:\nIf `strictMode: true` starts a `draft` or `awaiting-approval` spec and the run proceeds, then the strict readiness guard fails verification."
+        },
+        {
+          "id": "task-3-impl",
+          "role": "implementation",
+          "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Task 3",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC10",
+            "AC11",
+            "AC12",
+            "AC13"
+          ],
+          "level": 5,
+          "parallelizable": false,
+          "dependencies": [
+            "task-3-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-run/SKILL.md",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "scripts/build-site.cjs",
+            "docs/index.html"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: Add a top-level boolean configuration key `strictMode` (default `false`) that guards `sdw-run` starts against unrefined specifications, and add a `sdw-spec grill <spec>` command (alias `refine`, with `-grill`/`-refine` accepted) that runs a structured, grill-me-style interview to settle open decisions and architecture before a specification is approved for implementation.",
+          "testPlan": "If `strictMode: true` starts a `draft` or `awaiting-approval` spec and the run proceeds, then the strict readiness guard fails verification.",
+          "contextPrompt": "You are implementing Task 3 for \"00225-us-367-feat-sdw-config-sdw-run-sdw-spec\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC10: The grilling interview shall present each question with the recommended option first and auto-selected by default, using the harness question mechanism when available and numbered chat options otherwise, without harness-specific scripts.\n- AC11: When a grilling round's answers are settled, the system shall record the confirmed decisions in the canonical specification sections and shall validate the specification in authoring mode before the next round.\n- AC12: When the grilling frontier is empty and authoring validation passes on a draft spec, the system shall transition the spec to `awaiting-approval`; when an open question remains or validation fails, the system shall leave the spec in `draft` with settled answers saved.\n- AC13: When grilling targets a spec whose header status is outside `draft` or `awaiting-approval`, the system shall refuse with a clear error and shall write nothing.\n\nArchitectural Approach:\nGoal: Add a top-level boolean configuration key `strictMode` (default `false`) that guards `sdw-run` starts against unrefined specifications, and add a `sdw-spec grill <spec>` command (alias `refine`, with `-grill`/`-refine` accepted) that runs a structured, grill-me-style interview to settle open decisions and architecture before a specification is approved for implementation.\n\nTest Plan:\nIf `strictMode: true` starts a `draft` or `awaiting-approval` spec and the run proceeds, then the strict readiness guard fails verification."
+        },
+        {
+          "id": "task-4-impl",
+          "role": "implementation",
+          "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Ordered Step 5",
+          "description": "Execute the ordered-step deliverable assigned to this task unit.",
+          "coveredAcs": [],
+          "orderedStepNumber": 5,
+          "level": 6,
+          "parallelizable": false,
+          "dependencies": [
+            "task-3-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-run/SKILL.md",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "skills/sdw-config/references/config_spec.md",
+            "tests/sdw_config_defaults.test.cjs",
+            "tests/sdw_config.test.cjs",
+            "tests/sdw_strict_mode.test.cjs",
+            "tests/sdw_spec_grill.test.cjs",
+            "docs/index.html"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: Add a top-level boolean configuration key `strictMode` (default `false`) that guards `sdw-run` starts against unrefined specifications, and add a `sdw-spec grill <spec>` command (alias `refine`, with `-grill`/`-refine` accepted) that runs a structured, grill-me-style interview to settle open decisions and architecture before a specification is approved for implementation.",
+          "testPlan": "If `strictMode: true` starts a `draft` or `awaiting-approval` spec and the run proceeds, then the strict readiness guard fails verification.",
+          "contextPrompt": "You are implementing ordered step 5 for \"00225-us-367-feat-sdw-config-sdw-run-sdw-spec\". Satisfy the ordered-step deliverable without modifying test files:\n\nOrdered-step deliverable (step 5): **Document protocols and add regression coverage.** Do not modify unrelated skills, workflows, or release automation, and do not expand `skills/sdw-run/SKILL.md` beyond its ~120-line budget. Update `skills/sdw-run/references/orchestrator_protocol.md` with the `strictMode` guard behavior and grill handoff, update `skills/sdw-config/references/config_spec.md` with the `strictMode` default/behavior, and add focused tests in `tests/sdw_config_defaults.test.cjs`, `tests/sdw_config.test.cjs`, a new `tests/sdw_strict_mode.test.cjs`, and a new `tests/sdw_spec_grill.test.cjs` (or existing matching suites) covering config defaults/validation, readiness helper branches, status auto-transition, CLI aliases/refusals/read-only brief, and grilling documentation/contract exits. Because skill and config documentation change, regenerate the site island with `node scripts/build-site.cjs` and run the site tests every time. Done when: all named targeted tests pass, `npm test` passes, `node skills/sdw-rules/scripts/sdw_rules.cjs doctor` passes, `node scripts/verify_skills.cjs verify` passes, `git diff --check` is clean, and the site island is regenerated with site tests passing. Exact files and symbols: `skills/sdw-config/scripts/sdw_config.cjs` (`DEFAULT_CONFIG`, `DEFAULT_SCHEMA`, `validateConfigSchema`), `.sdw/config.schema.json`, `skills/sdw-config/references/config.schema.json`, `.sdw/config.json`, `skills/sdw-config/references/config_spec.md`; `skills/sdw-run/scripts/sdw_run.cjs` (`cmdRun`, `parseArgs`, `parseSpecFrontmatter`, `resolveSpecPath`, `printRunDryRunPlan` readiness fields, `syncSpecHeaderImplemented`, new exported readiness helper), `skills/sdw-run/references/orchestrator_protocol.md`; `skills/sdw-spec/scripts/sdw_spec.cjs` (`parseArgs`, `showHelp`, `findSpecFile`, `cmdStatus`, `SPEC_STATUS_TRANSITIONS`, new `cmdGrill` and switch cases), `skills/sdw-spec/SKILL.md`, `skills/sdw-spec/references/grilling.md`, `skills/sdw-router/SKILL.md`; tests `tests/sdw_config_defaults.test.cjs`, `tests/sdw_config.test.cjs`, `tests/sdw_strict_mode.test.cjs`, `tests/sdw_spec_grill.test.cjs`, existing `tests/sdw_run.test.cjs`, `tests/sdw_run_runtime.test.cjs`, `tests/sdw_run_spec_sync.test.cjs`, `tests/sdw_spec.test.cjs`, `tests/sdw_router.test.cjs`; site/docs sync files `docs/index.html`, `scripts/build-site.cjs`, `tests/sdw_site.test.cjs`, `tests/sdw_site_interactions.test.cjs`.\n\nArchitectural Approach:\nGoal: Add a top-level boolean configuration key `strictMode` (default `false`) that guards `sdw-run` starts against unrefined specifications, and add a `sdw-spec grill <spec>` command (alias `refine`, with `-grill`/`-refine` accepted) that runs a structured, grill-me-style interview to settle open decisions and architecture before a specification is approved for implementation.\n\nTest Plan:\nIf `strictMode: true` starts a `draft` or `awaiting-approval` spec and the run proceeds, then the strict readiness guard fails verification."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-24T03:37:42.534Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Test Authoring (Core Logic & Foundation)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-24T02:54:18.510Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "90fa471541f6ecef6238b457aa311faa9daa81c3",
+            "checkpointTag": "sdw-checkpoint-run-1798080844330-00225-us-367-feat-sdw-config-s-task-1-test",
+            "filesChanged": [
+              "tests/sdw_strict_mode.test.cjs",
+              "tests/sdw_config_defaults.test.cjs",
+              "tests/sdw_config.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "summary": "Added failing-first strictMode tests: new tests/sdw_strict_mode.test.cjs pins AC3 (strict abort on draft/awaiting-approval/abandoned/missing with zero writes, repeated-attempt and read-only sequence, relaxed retry), AC4 (ready spec proceeds, header observed exactly ready-to-implement during implementation), and AC5 (non-strict draft and legacy absent-key awaiting-approval advance to exactly ready-to-implement); appended AC1/AC2 schema-default, init/sync sequence, validation, and named-consumer (sdw-run loadProjectConfig / cmdCheck) tests to tests/sdw_config_defaults.test.cjs and tests/sdw_config.test.cjs. All new tests fail for the intended reasons against current production code; no production code or existing assertion was modified.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-24T02:57:21.326Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Core Logic & Foundation",
+            "status": "completed",
+            "promptPath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-24T02:57:31.397Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "44130364033a4957d73b22c6a72dec22f3453077",
+            "checkpointTag": "sdw-checkpoint-run-1798080844330-00225-us-367-feat-sdw-config-s-task-1-impl",
+            "filesChanged": [
+              ".sdw/config.json",
+              "skills/sdw-run/scripts/sdw_run.cjs"
+            ],
+            "acIds": [
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "summary": "sdw-run now evaluates spec readiness after spec resolution and before any mutation: strictMode true aborts new runs on non-ready-to-implement specs with the required warning and zero writes (AC3), ready specs proceed with the header untouched (AC4), and strictMode false or absent advances draft/awaiting-approval to ready-to-implement through sdw_spec.cjs status transitions without --force (AC5), with loadProjectConfig resolving absent strictMode to exactly false and repo .sdw/config.json seeding strictMode false; dry-run reports readiness read-only and resume of an existing run skips the guard. AC1/AC2 config plumbing in skills/sdw-config/scripts/sdw_config.cjs and both config.schema.json copies is deferred to task-2-impl (orchestrator saved that diff and restored those files; they are not in filesChanged). Invariants considered: strictMode consumers (sdw-run guard, loadProjectConfig absent-key fallback) and producers deferred to task-2; sibling writers of the spec header checked (sdw_spec cmdStatus transitions authoritative, syncSpecHeaderImplemented pattern reused, spec_index updateSpecStatus registry-only); ordering (guard before profile/open-run/sandbox/index/branch/state writes; --force/--allow-archived never bypass). Differential in current state: strictMode corpus 8/8 pass versus 7/8 fail at red baseline, config 00225 pattern 1 pass/4 fail as expected with AC1/AC2 deferred, adjacent run regressions 70/70 pass.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-24T03:04:17.192Z"
+          },
+          "task-2-test": {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Test Authoring (Workflows & Integration)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/task-task-2-test.prompt.md",
+            "evidencePath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/task-task-2-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "sequence": 3,
+            "dispatchedAt": "2026-12-24T03:04:17.601Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "8ee49ac977f4c158b86771cee1c997cd7660f2bc",
+            "checkpointTag": "sdw-checkpoint-run-1798080844330-00225-us-367-feat-sdw-config-s-task-2-test",
+            "filesChanged": [
+              "tests/sdw_strict_mode.test.cjs",
+              "tests/sdw_spec_grill.test.cjs"
+            ],
+            "acIds": [
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9"
+            ],
+            "summary": "Appended AC6/AC7 pins to tests/sdw_strict_mode.test.cjs (canonical-spec dry-run text+JSON exact readiness verdicts with zero writes, non-strict dry-run never auto-advances, repeated read-only dry-runs, --force/--allow-archived/batch-delegated non-bypass, and a seeded-legacy-state --new-run-blocked-then-resume-skips sequence observing header exactly draft) and created tests/sdw_spec_grill.test.cjs pinning AC8 (grill/refine/-grill/-refine/explicit-path/--json read-only briefs, repeated/read-only sequences, --help aliases) and AC9 (all eleven decision-tree branches in frontier rounds in grilling.md, skill+router documentation, router named consumer). AC6/AC7 tests pass against task-1-impl; AC8/AC9 tests fail for the intended reasons until cmdGrill and the grilling contract land. No production code or existing assertion was modified.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-24T03:07:01.149Z"
+          },
+          "task-2-impl": {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Workflows & Integration",
+            "status": "completed",
+            "promptPath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/task-task-2-impl.prompt.md",
+            "evidencePath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/task-task-2-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "sequence": 4,
+            "dispatchedAt": "2026-12-24T03:07:01.400Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "8f9d5c7ba18c92c75dc4c2853b784c7dfe5fbe9b",
+            "checkpointTag": "sdw-checkpoint-run-1798080844330-00225-us-367-feat-sdw-config-s-task-2-impl",
+            "filesChanged": [
+              "skills/sdw-router/SKILL.md",
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              ".sdw/config.schema.json",
+              "skills/sdw-config/references/config.schema.json",
+              "skills/sdw-config/references/config_spec.md",
+              "skills/sdw-spec/scripts/sdw_spec.cjs",
+              "skills/sdw-spec/SKILL.md",
+              "skills/sdw-spec/references/grilling.md"
+            ],
+            "acIds": [
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9"
+            ],
+            "summary": "AC8: sdw_spec.cjs gains cmdGrill (grill/refine aliases, -grill/-refine normalized in parseArgs, --help line) emitting a read-only text/JSON brief (resolved path, exact header status, authoring validation PASS/FAIL, 11-branch frontier checklist) and refusing non-draft/non-awaiting-approval targets with no writes. AC9: grilling.md taxonomy gains architecture, concurrency/multi-attempt, compatibility/legacy, and security branches plus the /sdw-spec grill invocation; sdw-spec SKILL.md documents grill <spec>/refine and the round-based entry for draft/awaiting-approval; sdw-router SKILL.md adds the one-line grill/refine routing row to sdw-spec. AC6/AC7 needed no new production code (task-1-impl sdw-run guard already reports dry-run verdicts read-only and keeps resume/--force/--allow-archived non-bypass); verified green. Deferred AC1/AC2 strictMode plumbing (orchestrator patch) applied exactly: DEFAULT_CONFIG + DEFAULT_SCHEMA + validateConfigSchema in sdw_config.cjs, both config.schema.json copies (byte-identical), and config_spec.md schema/table/example. Invariants considered: strictMode producers (defaults, embedded + both published schemas, repo config seeded by task-1) and consumers (sdw-run readiness guard, loadProjectConfig/loadConfig absent->false legacy handling); sibling writers of the spec header checked (cmdStatus defined transitions remain the sole writer pattern, cmdGrill writes nothing, syncSpecHeaderImplemented untouched); ordering (spec resolution before grill brief/refusal, strict abort before all mutations per task-1). Differential: no inference/mapping/classification logic changed, so no corpus differential applies; grill suite moved 1/12 -> 12/12 pass and config 00225 pattern 1/5 -> 5/5 versus the red baselines. Note: router/spec SKILL.md edits change the site-island content; docs/index.html regeneration is owned by task-3-impl/task-4-impl (outside this fence), so site tests are owed there.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-24T03:12:02.026Z"
+          },
+          "task-3-test": {
+            "id": "task-3-test",
+            "role": "test_author",
+            "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Test Authoring (Task 3)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/task-task-3-test.prompt.md",
+            "evidencePath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/task-task-3-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC10",
+              "AC11",
+              "AC12",
+              "AC13"
+            ],
+            "dependencies": [
+              "task-2-impl"
+            ],
+            "sequence": 5,
+            "dispatchedAt": "2026-12-24T03:12:08.061Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "3b33b4542267ad070bea11b635f760bda905a5b9",
+            "checkpointTag": "sdw-checkpoint-run-1798080844330-00225-us-367-feat-sdw-config-s-task-3-test",
+            "filesChanged": [
+              "tests/sdw_spec_grill.test.cjs"
+            ],
+            "acIds": [
+              "AC10",
+              "AC11",
+              "AC12",
+              "AC13"
+            ],
+            "summary": "Appended AC10-AC13 pins to tests/sdw_spec_grill.test.cjs: recommended-first/auto-selected question contract with harness-mechanism-or-numbered-chat fallback and no harness-specific scripts (AC10, doc-contract red), canonical-section recording with authoring validation before the next round plus a two-round recorded sequence staying exactly draft (AC11), the frontier-empty/authoring-pass approval boundary with open-question/validation-failure leaving exactly draft and settled answers saved plus happy and negative status sequences through the sdw-spec status producer (AC12), and cmdGrill refusals for ready-to-implement/implemented/abandoned/missing-status legacy specs with byte-identical no-write, failure-after-success, --json, and read-only pins (AC13, green against task-2-impl). No production code or existing assertion was modified.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-24T03:14:38.576Z"
+          },
+          "task-3-impl": {
+            "id": "task-3-impl",
+            "role": "implementation",
+            "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Task 3",
+            "status": "completed",
+            "promptPath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/task-task-3-impl.prompt.md",
+            "evidencePath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/task-task-3-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC10",
+              "AC11",
+              "AC12",
+              "AC13"
+            ],
+            "dependencies": [
+              "task-3-test"
+            ],
+            "sequence": 6,
+            "dispatchedAt": "2026-12-24T03:14:38.841Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "e4772d9a9eddd7d94458d5198883bc4abccad6bc",
+            "checkpointTag": "sdw-checkpoint-run-1798080844330-00225-us-367-feat-sdw-config-s-task-3-impl",
+            "filesChanged": [
+              "skills/sdw-spec/references/grilling.md",
+              "skills/sdw-spec/SKILL.md",
+              "skills/sdw-run/SKILL.md",
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              "docs/index.html"
+            ],
+            "acIds": [
+              "AC10",
+              "AC11",
+              "AC12",
+              "AC13"
+            ],
+            "summary": "Added the recommended-option-first, auto-selected-by-default question contract (harness askQuestion/ask_question when available, numbered chat options otherwise, no harness-specific scripts), canonical-section recording of settled answers with authoring validation before the next round, and the frontier-empty/authoring-pass approval boundary (draft to awaiting-approval via sdw-spec status, otherwise exactly draft with settled answers saved, never ready-to-implement) to skills/sdw-spec/references/grilling.md and the sdw-spec SKILL.md grill step; documented the strictMode readiness guard and grill handoff in skills/sdw-run/SKILL.md and orchestrator_protocol.md and regenerated the site island in docs/index.html, leaving the AC13 cmdGrill refusal behavior unchanged and verified. Invariants considered and sibling writers checked: sdw_spec.cjs GRILLING_FRONTIER/cmdGrill read-only brief and Refused status guard, sdw-spec status transition graph (draft -> awaiting-approval only from grilling), sdw_run.cjs evaluateSpecReadiness/advanceSpecToReady and its dry-run/resume semantics, sdw-router grill/refine routing, and scripts/build-site.cjs as the sibling writer of docs/index.html (plus its deterministic docs/constitution.html rewrite, hash-stable on a second run and intentionally not listed in filesChanged because it is outside the task write set and not spec-referenced); no inference, mapping, parsing, or classification logic changed (documentation only), so no differential corpus check applies (diff count n/a).",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-24T03:18:23.945Z"
+          },
+          "task-4-impl": {
+            "id": "task-4-impl",
+            "role": "test_author",
+            "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Ordered Step 5",
+            "status": "completed",
+            "promptPath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/task-task-4-impl.prompt.md",
+            "evidencePath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/task-task-4-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [],
+            "dependencies": [
+              "task-3-impl"
+            ],
+            "sequence": 8,
+            "dispatchedAt": "2026-12-24T03:22:59.404Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "abandonedAt": "2026-12-24T03:22:59.166Z",
+            "abandonmentReason": "Orchestrator correction: ordered-step-5 docs and regression tests are already delivered by tasks 1-3; the only remaining work is a test-only correction of the stale 00223 AC1 repo-config assertion after operator config commit b8d6ca7f, so this task runs as test_author instead of implementation.",
+            "commitSha": "f619267af3e5f625f6275c886208237dcce1d11a",
+            "checkpointTag": "sdw-checkpoint-run-1798080844330-00225-us-367-feat-sdw-config-s-task-4-impl",
+            "filesChanged": [
+              "tests/sdw_config_defaults.test.cjs"
+            ],
+            "acIds": [],
+            "orderedStepNumber": 5,
+            "summary": "Fixed stale 00223 AC1 assertion in tests/sdw_config_defaults.test.cjs: repo .sdw/config.json now asserted exactly true (deliberate operator override in commit b8d6ca7f) with test name updated to 'repo config operator override true', while preserving DEFAULT_CONFIG false, both schema copies default-false and byte-identical, init seeds false, sync add-false/preserve-true, and validateConfigSchema assertions unchanged and strict. Invariants considered and sibling writers checked: config schema/default docs (DEFAULT_SCHEMA, both published schema copies, config_spec), init/sync behavior in sdw_config.cjs (add-only, preserve configured values, idempotent), and repo config operator override (.sdw/config.json includeStateArtifacts true / useWorktrees true from b8d6ca7f); no production, docs, or other test files changed.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-24T03:24:46.545Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 235957,
+            "scope": "affected",
+            "fallbackReason": "shared-delta",
+            "selected": [],
+            "total": 196,
+            "selectorMs": 172,
+            "treeFingerprint": "100cbd3e0e937c6eda1360b10e117dcc009dbc1558f605b84f73283b6ad40ad8",
+            "treeHash": "f475be892221dfcd0f5c2f964f93b2066e7a8c9f646916c4c2a138a98325a1b3",
+            "head": "b95632943e2d4ff499b2a6c958de373bdae41452",
+            "recordedAt": "2026-12-24T03:37:42.523Z",
+            "gateRecordFile": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec.gate-record.json"
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Test Authoring (Core Logic & Foundation)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-24T02:54:18.510Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "90fa471541f6ecef6238b457aa311faa9daa81c3",
+          "checkpointTag": "sdw-checkpoint-run-1798080844330-00225-us-367-feat-sdw-config-s-task-1-test",
+          "filesChanged": [
+            "tests/sdw_strict_mode.test.cjs",
+            "tests/sdw_config_defaults.test.cjs",
+            "tests/sdw_config.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "summary": "Added failing-first strictMode tests: new tests/sdw_strict_mode.test.cjs pins AC3 (strict abort on draft/awaiting-approval/abandoned/missing with zero writes, repeated-attempt and read-only sequence, relaxed retry), AC4 (ready spec proceeds, header observed exactly ready-to-implement during implementation), and AC5 (non-strict draft and legacy absent-key awaiting-approval advance to exactly ready-to-implement); appended AC1/AC2 schema-default, init/sync sequence, validation, and named-consumer (sdw-run loadProjectConfig / cmdCheck) tests to tests/sdw_config_defaults.test.cjs and tests/sdw_config.test.cjs. All new tests fail for the intended reasons against current production code; no production code or existing assertion was modified.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-24T02:57:21.326Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Core Logic & Foundation",
+          "status": "completed",
+          "promptPath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-24T02:57:31.397Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "44130364033a4957d73b22c6a72dec22f3453077",
+          "checkpointTag": "sdw-checkpoint-run-1798080844330-00225-us-367-feat-sdw-config-s-task-1-impl",
+          "filesChanged": [
+            ".sdw/config.json",
+            "skills/sdw-run/scripts/sdw_run.cjs"
+          ],
+          "acIds": [
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "summary": "sdw-run now evaluates spec readiness after spec resolution and before any mutation: strictMode true aborts new runs on non-ready-to-implement specs with the required warning and zero writes (AC3), ready specs proceed with the header untouched (AC4), and strictMode false or absent advances draft/awaiting-approval to ready-to-implement through sdw_spec.cjs status transitions without --force (AC5), with loadProjectConfig resolving absent strictMode to exactly false and repo .sdw/config.json seeding strictMode false; dry-run reports readiness read-only and resume of an existing run skips the guard. AC1/AC2 config plumbing in skills/sdw-config/scripts/sdw_config.cjs and both config.schema.json copies is deferred to task-2-impl (orchestrator saved that diff and restored those files; they are not in filesChanged). Invariants considered: strictMode consumers (sdw-run guard, loadProjectConfig absent-key fallback) and producers deferred to task-2; sibling writers of the spec header checked (sdw_spec cmdStatus transitions authoritative, syncSpecHeaderImplemented pattern reused, spec_index updateSpecStatus registry-only); ordering (guard before profile/open-run/sandbox/index/branch/state writes; --force/--allow-archived never bypass). Differential in current state: strictMode corpus 8/8 pass versus 7/8 fail at red baseline, config 00225 pattern 1 pass/4 fail as expected with AC1/AC2 deferred, adjacent run regressions 70/70 pass.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-24T03:04:17.192Z"
+        },
+        "task-2-test": {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Test Authoring (Workflows & Integration)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/task-task-2-test.prompt.md",
+          "evidencePath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/task-task-2-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "sequence": 3,
+          "dispatchedAt": "2026-12-24T03:04:17.601Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "8ee49ac977f4c158b86771cee1c997cd7660f2bc",
+          "checkpointTag": "sdw-checkpoint-run-1798080844330-00225-us-367-feat-sdw-config-s-task-2-test",
+          "filesChanged": [
+            "tests/sdw_strict_mode.test.cjs",
+            "tests/sdw_spec_grill.test.cjs"
+          ],
+          "acIds": [
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9"
+          ],
+          "summary": "Appended AC6/AC7 pins to tests/sdw_strict_mode.test.cjs (canonical-spec dry-run text+JSON exact readiness verdicts with zero writes, non-strict dry-run never auto-advances, repeated read-only dry-runs, --force/--allow-archived/batch-delegated non-bypass, and a seeded-legacy-state --new-run-blocked-then-resume-skips sequence observing header exactly draft) and created tests/sdw_spec_grill.test.cjs pinning AC8 (grill/refine/-grill/-refine/explicit-path/--json read-only briefs, repeated/read-only sequences, --help aliases) and AC9 (all eleven decision-tree branches in frontier rounds in grilling.md, skill+router documentation, router named consumer). AC6/AC7 tests pass against task-1-impl; AC8/AC9 tests fail for the intended reasons until cmdGrill and the grilling contract land. No production code or existing assertion was modified.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-24T03:07:01.149Z"
+        },
+        "task-2-impl": {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Workflows & Integration",
+          "status": "completed",
+          "promptPath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/task-task-2-impl.prompt.md",
+          "evidencePath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/task-task-2-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "sequence": 4,
+          "dispatchedAt": "2026-12-24T03:07:01.400Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "8f9d5c7ba18c92c75dc4c2853b784c7dfe5fbe9b",
+          "checkpointTag": "sdw-checkpoint-run-1798080844330-00225-us-367-feat-sdw-config-s-task-2-impl",
+          "filesChanged": [
+            "skills/sdw-router/SKILL.md",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            ".sdw/config.schema.json",
+            "skills/sdw-config/references/config.schema.json",
+            "skills/sdw-config/references/config_spec.md",
+            "skills/sdw-spec/scripts/sdw_spec.cjs",
+            "skills/sdw-spec/SKILL.md",
+            "skills/sdw-spec/references/grilling.md"
+          ],
+          "acIds": [
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9"
+          ],
+          "summary": "AC8: sdw_spec.cjs gains cmdGrill (grill/refine aliases, -grill/-refine normalized in parseArgs, --help line) emitting a read-only text/JSON brief (resolved path, exact header status, authoring validation PASS/FAIL, 11-branch frontier checklist) and refusing non-draft/non-awaiting-approval targets with no writes. AC9: grilling.md taxonomy gains architecture, concurrency/multi-attempt, compatibility/legacy, and security branches plus the /sdw-spec grill invocation; sdw-spec SKILL.md documents grill <spec>/refine and the round-based entry for draft/awaiting-approval; sdw-router SKILL.md adds the one-line grill/refine routing row to sdw-spec. AC6/AC7 needed no new production code (task-1-impl sdw-run guard already reports dry-run verdicts read-only and keeps resume/--force/--allow-archived non-bypass); verified green. Deferred AC1/AC2 strictMode plumbing (orchestrator patch) applied exactly: DEFAULT_CONFIG + DEFAULT_SCHEMA + validateConfigSchema in sdw_config.cjs, both config.schema.json copies (byte-identical), and config_spec.md schema/table/example. Invariants considered: strictMode producers (defaults, embedded + both published schemas, repo config seeded by task-1) and consumers (sdw-run readiness guard, loadProjectConfig/loadConfig absent->false legacy handling); sibling writers of the spec header checked (cmdStatus defined transitions remain the sole writer pattern, cmdGrill writes nothing, syncSpecHeaderImplemented untouched); ordering (spec resolution before grill brief/refusal, strict abort before all mutations per task-1). Differential: no inference/mapping/classification logic changed, so no corpus differential applies; grill suite moved 1/12 -> 12/12 pass and config 00225 pattern 1/5 -> 5/5 versus the red baselines. Note: router/spec SKILL.md edits change the site-island content; docs/index.html regeneration is owned by task-3-impl/task-4-impl (outside this fence), so site tests are owed there.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-24T03:12:02.026Z"
+        },
+        "task-3-test": {
+          "id": "task-3-test",
+          "role": "test_author",
+          "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Test Authoring (Task 3)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/task-task-3-test.prompt.md",
+          "evidencePath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/task-task-3-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC10",
+            "AC11",
+            "AC12",
+            "AC13"
+          ],
+          "dependencies": [
+            "task-2-impl"
+          ],
+          "sequence": 5,
+          "dispatchedAt": "2026-12-24T03:12:08.061Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "3b33b4542267ad070bea11b635f760bda905a5b9",
+          "checkpointTag": "sdw-checkpoint-run-1798080844330-00225-us-367-feat-sdw-config-s-task-3-test",
+          "filesChanged": [
+            "tests/sdw_spec_grill.test.cjs"
+          ],
+          "acIds": [
+            "AC10",
+            "AC11",
+            "AC12",
+            "AC13"
+          ],
+          "summary": "Appended AC10-AC13 pins to tests/sdw_spec_grill.test.cjs: recommended-first/auto-selected question contract with harness-mechanism-or-numbered-chat fallback and no harness-specific scripts (AC10, doc-contract red), canonical-section recording with authoring validation before the next round plus a two-round recorded sequence staying exactly draft (AC11), the frontier-empty/authoring-pass approval boundary with open-question/validation-failure leaving exactly draft and settled answers saved plus happy and negative status sequences through the sdw-spec status producer (AC12), and cmdGrill refusals for ready-to-implement/implemented/abandoned/missing-status legacy specs with byte-identical no-write, failure-after-success, --json, and read-only pins (AC13, green against task-2-impl). No production code or existing assertion was modified.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-24T03:14:38.576Z"
+        },
+        "task-3-impl": {
+          "id": "task-3-impl",
+          "role": "implementation",
+          "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Task 3",
+          "status": "completed",
+          "promptPath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/task-task-3-impl.prompt.md",
+          "evidencePath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/task-task-3-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC10",
+            "AC11",
+            "AC12",
+            "AC13"
+          ],
+          "dependencies": [
+            "task-3-test"
+          ],
+          "sequence": 6,
+          "dispatchedAt": "2026-12-24T03:14:38.841Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "e4772d9a9eddd7d94458d5198883bc4abccad6bc",
+          "checkpointTag": "sdw-checkpoint-run-1798080844330-00225-us-367-feat-sdw-config-s-task-3-impl",
+          "filesChanged": [
+            "skills/sdw-spec/references/grilling.md",
+            "skills/sdw-spec/SKILL.md",
+            "skills/sdw-run/SKILL.md",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "docs/index.html"
+          ],
+          "acIds": [
+            "AC10",
+            "AC11",
+            "AC12",
+            "AC13"
+          ],
+          "summary": "Added the recommended-option-first, auto-selected-by-default question contract (harness askQuestion/ask_question when available, numbered chat options otherwise, no harness-specific scripts), canonical-section recording of settled answers with authoring validation before the next round, and the frontier-empty/authoring-pass approval boundary (draft to awaiting-approval via sdw-spec status, otherwise exactly draft with settled answers saved, never ready-to-implement) to skills/sdw-spec/references/grilling.md and the sdw-spec SKILL.md grill step; documented the strictMode readiness guard and grill handoff in skills/sdw-run/SKILL.md and orchestrator_protocol.md and regenerated the site island in docs/index.html, leaving the AC13 cmdGrill refusal behavior unchanged and verified. Invariants considered and sibling writers checked: sdw_spec.cjs GRILLING_FRONTIER/cmdGrill read-only brief and Refused status guard, sdw-spec status transition graph (draft -> awaiting-approval only from grilling), sdw_run.cjs evaluateSpecReadiness/advanceSpecToReady and its dry-run/resume semantics, sdw-router grill/refine routing, and scripts/build-site.cjs as the sibling writer of docs/index.html (plus its deterministic docs/constitution.html rewrite, hash-stable on a second run and intentionally not listed in filesChanged because it is outside the task write set and not spec-referenced); no inference, mapping, parsing, or classification logic changed (documentation only), so no differential corpus check applies (diff count n/a).",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-24T03:18:23.945Z"
+        },
+        "task-4-impl": {
+          "id": "task-4-impl",
+          "role": "test_author",
+          "title": "00225-us-367-feat-sdw-config-sdw-run-sdw-spec — Ordered Step 5",
+          "status": "completed",
+          "promptPath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/task-task-4-impl.prompt.md",
+          "evidencePath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/task-task-4-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [],
+          "dependencies": [
+            "task-3-impl"
+          ],
+          "sequence": 8,
+          "dispatchedAt": "2026-12-24T03:22:59.404Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "abandonedAt": "2026-12-24T03:22:59.166Z",
+          "abandonmentReason": "Orchestrator correction: ordered-step-5 docs and regression tests are already delivered by tasks 1-3; the only remaining work is a test-only correction of the stale 00223 AC1 repo-config assertion after operator config commit b8d6ca7f, so this task runs as test_author instead of implementation.",
+          "commitSha": "f619267af3e5f625f6275c886208237dcce1d11a",
+          "checkpointTag": "sdw-checkpoint-run-1798080844330-00225-us-367-feat-sdw-config-s-task-4-impl",
+          "filesChanged": [
+            "tests/sdw_config_defaults.test.cjs"
+          ],
+          "acIds": [],
+          "orderedStepNumber": 5,
+          "summary": "Fixed stale 00223 AC1 assertion in tests/sdw_config_defaults.test.cjs: repo .sdw/config.json now asserted exactly true (deliberate operator override in commit b8d6ca7f) with test name updated to 'repo config operator override true', while preserving DEFAULT_CONFIG false, both schema copies default-false and byte-identical, init seeds false, sync add-false/preserve-true, and validateConfigSchema assertions unchanged and strict. Invariants considered and sibling writers checked: config schema/default docs (DEFAULT_SCHEMA, both published schema copies, config_spec), init/sync behavior in sdw_config.cjs (add-only, preserve configured values, idempotent), and repo config operator override (.sdw/config.json includeStateArtifacts true / useWorktrees true from b8d6ca7f); no production, docs, or other test files changed.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-24T03:24:46.545Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 235957,
+          "scope": "affected",
+          "fallbackReason": "shared-delta",
+          "selected": [],
+          "total": 196,
+          "selectorMs": 172,
+          "treeFingerprint": "100cbd3e0e937c6eda1360b10e117dcc009dbc1558f605b84f73283b6ad40ad8",
+          "treeHash": "f475be892221dfcd0f5c2f964f93b2066e7a8c9f646916c4c2a138a98325a1b3",
+          "head": "b95632943e2d4ff499b2a6c958de373bdae41452",
+          "recordedAt": "2026-12-24T03:37:42.523Z",
+          "gateRecordFile": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec.gate-record.json"
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "activeTaskIds": [],
+        "sequence": 8,
+        "dispatchedAt": null,
+        "abandonments": [
+          {
+            "taskId": "task-4-impl",
+            "reason": "Orchestrator correction: ordered-step-5 docs and regression tests are already delivered by tasks 1-3; the only remaining work is a test-only correction of the stale 00223 AC1 repo-config assertion after operator config commit b8d6ca7f, so this task runs as test_author instead of implementation.",
+            "at": "2026-12-24T03:22:59.166Z"
+          }
+        ],
+        "baseline": {
+          "dirty": [
+            "dsh-tui-export-1798081413069.md"
+          ],
+          "hashes": {
+            "dsh-tui-export-1798081413069.md": "f7502a7e6fb44d4e38a77add41bafe304c3d13633af2ffd76bf7d5c9342d6da5"
+          },
+          "head": "e4772d9a9eddd7d94458d5198883bc4abccad6bc"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-24T03:37:42.630Z",
+      "completedAt": "2026-12-24T03:40:13.820Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 10,
+        "totalAcs": 13,
+        "verifiedCount": 13,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "The `sdw-config` defaults and both `config.schema.json` copies shall define the top-level boolean `strictMode` with default `false`.",
+            "evidence": "skills/sdw-config/scripts/sdw_config.cjs:538 (DEFAULT_CONFIG.strictMode=false) and :1799+ (DEFAULT_SCHEMA); .sdw/config.schema.json:294 and skills/sdw-config/references/config.schema.json:294 declare boolean strictMode default false; tests/sdw_config_defaults.test.cjs '00225 AC1' passes"
+          },
+          {
+            "id": "AC2",
+            "text": "If `strictMode` has a non-boolean value, then the system shall reject configuration validation with an error naming `strictMode`.",
+            "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1799-1805 validateConfigSchema pushes 'Property \"strictMode\" must be a boolean.'; tests/sdw_config.test.cjs '00225 AC2' and tests/sdw_config_defaults.test.cjs '00225 AC2' pass ('yes', 1, null, [] rejected)"
+          },
+          {
+            "id": "AC3",
+            "text": "When `strictMode` is `true` and a new `sdw-run` starts on a spec whose header status is not `ready-to-implement` (including `draft`, `awaiting-approval`, `abandoned`, or missing), the system shall abort with a non-zero exit, perform no spec/branch/sandbox/run-state writes, and warn with the resolved spec path, current status, and `the spec <specfile> is not ready/refined to be implemented`.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:949 (evaluateSpecReadiness) and :1991-2001 (guard before branch/sandbox/index/run-state writes; exit 1; warning 'the spec <path> is not ready/refined to be implemented (status: <status>...'); tests/sdw_strict_mode.test.cjs AC3 cases for draft, awaiting-approval, abandoned, missing pass with byte-identical tree and no branch/state/sandbox"
+          },
+          {
+            "id": "AC4",
+            "text": "When `strictMode` is `true` and a new `sdw-run` starts on a spec whose header status is `ready-to-implement`, the system shall proceed without rewriting the spec header.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:1996-2013 (no header write on the strict ready path); no spec write exists before delivery (only syncSpecHeaderImplemented at :3734); tests/sdw_strict_mode.test.cjs '00225 AC4' passes"
+          },
+          {
+            "id": "AC5",
+            "text": "While `strictMode` is `false` or absent, when `sdw-run` starts on a `draft` or `awaiting-approval` spec, the system shall advance the spec header status to `ready-to-implement` through the existing defined status transitions and shall run the workflow normally.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:969 (advanceSpecToReady) and :2002-2013 (non-strict draft/awaiting-approval advance via sdw-spec status without --force); tests/sdw_strict_mode.test.cjs AC5 and legacy-absent cases pass, implementation observes ready-to-implement"
+          },
+          {
+            "id": "AC6",
+            "text": "When `sdw-run` runs with `--dry-run`, the system shall report the strictMode readiness verdict without modifying the spec header, run state, branch, or sandbox.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:1634+ and :1758 (dry-run readiness verdict text; JSON readiness at :1729+), guard is skipped when options.dryRun; tests/sdw_strict_mode.test.cjs AC6 text/JSON/non-strict/ready/read-only cases pass with zero writes"
+          },
+          {
+            "id": "AC7",
+            "text": "When `sdw-run` resumes an existing run state or receives `--force` or `--allow-archived` on a new start, the system shall keep resume behavior and shall not let those flags bypass strictMode blocking.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:1988-1991 skips the guard only for an existing run state resume; --force/--allow-archived are never consulted by the guard; tests/sdw_strict_mode.test.cjs AC7 --force, --allow-archived, batch-delegated, and --new-run-vs-resume cases pass"
+          },
+          {
+            "id": "AC8",
+            "text": "The `sdw-spec` CLI shall accept `grill <spec>` and `refine <spec>` and `-grill`/`-refine` as aliases and shall emit a read-only grilling session brief without writing the spec.",
+            "evidence": "skills/sdw-spec/scripts/sdw_spec.cjs:86 (-grill/-refine normalize), :587 (cmdGrill read-only brief), :744 (grill/refine switch cases); tests/sdw_spec_grill.test.cjs AC8 cases for grill, refine, -grill, -refine, path target, --json, --help, and read-only spec pass"
+          },
+          {
+            "id": "AC9",
+            "text": "When `/sdw-spec grill <spec>` runs on a draft or awaiting-approval spec, the skill shall execute a round-based grilling interview that walks all applicable decision-tree branches for scope, behavior, inputs, persistence, dependencies, architecture, concurrency, compatibility, security, observability, and evidence.",
+            "evidence": "skills/sdw-spec/references/grilling.md:37-48 frontier table covers Scope, Behaviour, Inputs, Persistence, Dependencies, Architecture, Concurrency, Compatibility, Security, Observability, Evidence; skills/sdw-spec/SKILL.md:79-83 and skills/sdw-router/SKILL.md:30; tests/sdw_spec_grill.test.cjs AC9 branch-walk and router cases pass"
+          },
+          {
+            "id": "AC10",
+            "text": "The grilling interview shall present each question with the recommended option first and auto-selected by default, using the harness question mechanism when available and numbered chat options otherwise, without harness-specific scripts.",
+            "evidence": "skills/sdw-spec/references/grilling.md:67-69 (Question contract: recommended first, auto-selected default, askQuestion/ask_question when available, numbered chat options otherwise, no harness-specific scripts) and skills/sdw-spec/SKILL.md:80; tests/sdw_spec_grill.test.cjs AC10 cases pass (no question scripts under skills/sdw-spec/scripts)"
+          },
+          {
+            "id": "AC11",
+            "text": "When a grilling round's answers are settled, the system shall record the confirmed decisions in the canonical specification sections and shall validate the specification in authoring mode before the next round.",
+            "evidence": "skills/sdw-spec/references/grilling.md:73-81 (record settled answers in canonical sections; validate_spec.cjs --mode=authoring before the next round) and skills/sdw-spec/SKILL.md:80; tests/sdw_spec_grill.test.cjs AC11 doc and two-round sequence cases pass"
+          },
+          {
+            "id": "AC12",
+            "text": "When the grilling frontier is empty and authoring validation passes on a draft spec, the system shall transition the spec to `awaiting-approval`; when an open question remains or validation fails, the system shall leave the spec in `draft` with settled answers saved.",
+            "evidence": "skills/sdw-spec/references/grilling.md:82-84 (Approval boundary: frontier empty + authoring pass -> awaiting-approval via sdw-spec status; open question or failure -> stay draft with settled answers saved) and skills/sdw-spec/SKILL.md:80-83; tests/sdw_spec_grill.test.cjs AC12 positive and negative sequences pass"
+          },
+          {
+            "id": "AC13",
+            "text": "When grilling targets a spec whose header status is outside `draft` or `awaiting-approval`, the system shall refuse with a clear error and shall write nothing.",
+            "evidence": "skills/sdw-spec/scripts/sdw_spec.cjs:604-607 refuses any status outside draft/awaiting-approval with 'Refused: grilling requires a draft or awaiting-approval spec' and writes nothing; tests/sdw_spec_grill.test.cjs AC13 cases for ready-to-implement, implemented, abandoned, missing status, --json, and read-only spec pass"
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          ".sdw/config.json",
+          ".sdw/config.schema.json",
+          "docs/index.html",
+          "skills/sdw-config/references/config.schema.json",
+          "skills/sdw-config/references/config_spec.md",
+          "skills/sdw-config/scripts/sdw_config.cjs",
+          "skills/sdw-router/SKILL.md",
+          "skills/sdw-run/SKILL.md",
+          "skills/sdw-run/references/orchestrator_protocol.md",
+          "skills/sdw-run/scripts/sdw_run.cjs",
+          "skills/sdw-spec/SKILL.md",
+          "skills/sdw-spec/references/grilling.md",
+          "skills/sdw-spec/scripts/sdw_spec.cjs",
+          "tests/sdw_config.test.cjs",
+          "tests/sdw_config_defaults.test.cjs",
+          "tests/sdw_include_state_artifacts.test.cjs",
+          "tests/sdw_spec_grill.test.cjs",
+          "tests/sdw_strict_mode.test.cjs",
+          "dsh-tui-export-1798081413069.md"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/subq-savant-1.4",
+          "requestedModel": "opencode-go/subq-savant-1.4",
+          "fallback": false,
+          "provider": null,
+          "effort": "high",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "Full 13-criterion set (not a split-judge subset). The prompt diff was truncated, so I judged from the uncapped delivery diff in the run directory plus the delivered files and targeted tests. The Step 4 gate record was reused because the tree is identical (HEAD b9563294 matches the recorded head, no tracked modifications); only affected suites were rerun. All 13 criteria verified, so score = round(13/13*10) = 10.",
+          "diffBytes": 248412,
+          "diffTruncated": true
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 10/10). 13/13 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-config/scripts/sdw_config.cjs:538 (DEFAULT_CONFIG.strictMode=false) and :1799+ (DEFAULT_SCHEMA); .sdw/config.schema.json:294 and skills/sdw-config/references/config.schema.json:294 declare boolean strictMode default false; tests/sdw_config_defaults.test.cjs '00225 AC1' passes"
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1799-1805 validateConfigSchema pushes 'Property \"strictMode\" must be a boolean.'; tests/sdw_config.test.cjs '00225 AC2' and tests/sdw_config_defaults.test.cjs '00225 AC2' pass ('yes', 1, null, [] rejected)"
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:949 (evaluateSpecReadiness) and :1991-2001 (guard before branch/sandbox/index/run-state writes; exit 1; warning 'the spec <path> is not ready/refined to be implemented (status: <status>...'); tests/sdw_strict_mode.test.cjs AC3 cases for draft, awaiting-approval, abandoned, missing pass with byte-identical tree and no branch/state/sandbox"
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:1996-2013 (no header write on the strict ready path); no spec write exists before delivery (only syncSpecHeaderImplemented at :3734); tests/sdw_strict_mode.test.cjs '00225 AC4' passes"
+            },
+            {
+              "id": "AC5",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:969 (advanceSpecToReady) and :2002-2013 (non-strict draft/awaiting-approval advance via sdw-spec status without --force); tests/sdw_strict_mode.test.cjs AC5 and legacy-absent cases pass, implementation observes ready-to-implement"
+            },
+            {
+              "id": "AC6",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:1634+ and :1758 (dry-run readiness verdict text; JSON readiness at :1729+), guard is skipped when options.dryRun; tests/sdw_strict_mode.test.cjs AC6 text/JSON/non-strict/ready/read-only cases pass with zero writes"
+            },
+            {
+              "id": "AC7",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:1988-1991 skips the guard only for an existing run state resume; --force/--allow-archived are never consulted by the guard; tests/sdw_strict_mode.test.cjs AC7 --force, --allow-archived, batch-delegated, and --new-run-vs-resume cases pass"
+            },
+            {
+              "id": "AC8",
+              "verdict": "verified",
+              "evidence": "skills/sdw-spec/scripts/sdw_spec.cjs:86 (-grill/-refine normalize), :587 (cmdGrill read-only brief), :744 (grill/refine switch cases); tests/sdw_spec_grill.test.cjs AC8 cases for grill, refine, -grill, -refine, path target, --json, --help, and read-only spec pass"
+            },
+            {
+              "id": "AC9",
+              "verdict": "verified",
+              "evidence": "skills/sdw-spec/references/grilling.md:37-48 frontier table covers Scope, Behaviour, Inputs, Persistence, Dependencies, Architecture, Concurrency, Compatibility, Security, Observability, Evidence; skills/sdw-spec/SKILL.md:79-83 and skills/sdw-router/SKILL.md:30; tests/sdw_spec_grill.test.cjs AC9 branch-walk and router cases pass"
+            },
+            {
+              "id": "AC10",
+              "verdict": "verified",
+              "evidence": "skills/sdw-spec/references/grilling.md:67-69 (Question contract: recommended first, auto-selected default, askQuestion/ask_question when available, numbered chat options otherwise, no harness-specific scripts) and skills/sdw-spec/SKILL.md:80; tests/sdw_spec_grill.test.cjs AC10 cases pass (no question scripts under skills/sdw-spec/scripts)"
+            },
+            {
+              "id": "AC11",
+              "verdict": "verified",
+              "evidence": "skills/sdw-spec/references/grilling.md:73-81 (record settled answers in canonical sections; validate_spec.cjs --mode=authoring before the next round) and skills/sdw-spec/SKILL.md:80; tests/sdw_spec_grill.test.cjs AC11 doc and two-round sequence cases pass"
+            },
+            {
+              "id": "AC12",
+              "verdict": "verified",
+              "evidence": "skills/sdw-spec/references/grilling.md:82-84 (Approval boundary: frontier empty + authoring pass -> awaiting-approval via sdw-spec status; open question or failure -> stay draft with settled answers saved) and skills/sdw-spec/SKILL.md:80-83; tests/sdw_spec_grill.test.cjs AC12 positive and negative sequences pass"
+            },
+            {
+              "id": "AC13",
+              "verdict": "verified",
+              "evidence": "skills/sdw-spec/scripts/sdw_spec.cjs:604-607 refuses any status outside draft/awaiting-approval with 'Refused: grilling requires a draft or awaiting-approval spec' and writes nothing; tests/sdw_spec_grill.test.cjs AC13 cases for ready-to-implement, implemented, abandoned, missing status, --json, and read-only spec pass"
+            }
+          ],
+          "qualitativeFindings": {
+            "quality": "Solid: the strictMode guard sits exactly where the criteria demand (after spec resolution, before any branch/sandbox/index/run-state write), reuses parseSpecFrontmatter and the existing sdw-spec status transition graph, is exported for tests, and is covered by negative, repeated-attempt, --new-run/resume, and read-only-infile sequences. The Step 4 gate record is reusable (HEAD b9563294 equals the gate head and the tracked tree is unmodified); targeted reruns passed: tests/sdw_strict_mode.test.cjs 17/17, tests/sdw_spec_grill.test.cjs + tests/sdw_config_defaults.test.cjs + tests/sdw_include_state_artifacts.test.cjs 84/84, tests/sdw_config.test.cjs 97/97. Minor: the readiness warning shows the spec path project-relative rather than absolute, and GRILLING_FRONTIER duplicates the grilling.md branch table, a small drift risk.",
+            "simplicity": "YAGNI-compliant: one boolean config key, no new CLI flag, no new statuses, and the interview stays host-agent prose with no harness adapters or scripts. advanceSpecToReady adds a local-script fallback beside resolveSkillScript, mirroring the pre-existing syncSpecHeaderImplemented pattern rather than inventing a new mechanism.",
+            "performance": "Negligible: one extra frontmatter parse per start, at most two spawned sdw-spec status calls on a non-strict draft/awaiting-approval start, and zero writes or process spawns on strict block or dry-run."
+          },
+          "notes": "Full 13-criterion set (not a split-judge subset). The prompt diff was truncated, so I judged from the uncapped delivery diff in the run directory plus the delivered files and targeted tests. The Step 4 gate record was reused because the tree is identical (HEAD b9563294 matches the recorded head, no tracked modifications); only affected suites were rerun. All 13 criteria verified, so score = round(13/13*10) = 10."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/step-5-judge.verdict.json",
+        "judgeUncappedDiffPath": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/step-5-judge-uncapped.diff.txt",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4",
+          "AC5",
+          "AC6",
+          "AC7",
+          "AC8",
+          "AC9",
+          "AC10",
+          "AC11",
+          "AC12",
+          "AC13"
+        ],
+        "judgedAt": "2026-12-24T03:40:13.818Z"
+      },
+      "artifact": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/00225-us-367-feat-sdw-config-sdw-run-sdw-spec-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-24T03:40:16.658Z",
+      "completedAt": "2026-12-24T03:40:17.061Z",
+      "output": {
+        "deliveryCommit": "e7e83190043c96e9a45064412cf5476652d0fd84",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [],
+        "summary": "Round 2 fresh-context re-review of the updated diff finds no remaining blocking findings. All 2913 tests pass (1 skipped). Verified AC1-AC13 coverage: strictMode defaults/validation in both schema copies and sdw-config; sdw-run readiness guard aborts non-ready specs under strictMode with no writes; non-strict auto-advance through defined transitions; --dry-run read-only verdict; resume/--force/--allow-archived do not bypass strictMode; sdw-spec grill/refine read-only brief and status refusal for non-draft/awaiting-approval specs. Round 1 fixes (implemented treated as ready, guarded advance log, quoted-status handling) confirmed present.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 2,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "attempt": 1,
+              "report": {
+                "passed": false,
+                "blockingCount": 1,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "strict-mode-blocks-implemented-specs",
+                    "file": "skills/sdw-run/scripts/sdw_run.cjs",
+                    "line": 949,
+                    "evidence": "evaluateSpecReadiness treats only `ready-to-implement` as ready, so `strictMode: true` aborts every non-ready status including `implemented`. The guard runs for all starts (including `--second-pass` and `--force`) before the refine/prior-delivery checks, so under strictMode an already-delivered spec cannot be refined or force-rerun. AC3 enumerates `draft`, `awaiting-approval`, `abandoned`, and `missing` but omits `implemented`, and second-pass requires an implemented spec, so this blocks a documented workflow.",
+                    "suggestedFix": "- ready = currentStatus === 'ready-to-implement';\n+ ready = currentStatus === 'ready-to-implement' || currentStatus === 'implemented';\n(or skip the guard entirely when options.refineMode is true)",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/sdw_run.cjs:1990",
+                      "skills/sdw-run/scripts/sdw_run.cjs:2000"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "misleading-advance-log-on-no-op",
+                    "file": "skills/sdw-run/scripts/sdw_run.cjs",
+                    "line": 2012,
+                    "evidence": "advanceSpecToReady returns `{ ok: true, transitions: [] }` for statuses with no defined transition (e.g. `abandoned`, `missing`, `implemented`), but the caller unconditionally logs `Advanced spec ... to ready-to-implement via defined status transitions` whenever `advanced.ok` is true, implying a transition that did not occur.",
+                    "suggestedFix": "if (advanced.ok && Array.isArray(advanced.transitions) && advanced.transitions.length > 0) {\n  console.log(`[sdw-run] Advanced spec ${specLabelForReadiness} to ready-to-implement via defined status transitions (strictMode: false).`);\n}",
+                    "otherLocations": [],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-003",
+                    "defectClass": "unquoted-status-parse-inconsistency",
+                    "file": "skills/sdw-spec/scripts/sdw_spec.cjs",
+                    "line": 563,
+                    "evidence": "readHeaderStatus returns `statusMatch[1].trim()` without stripping surrounding quotes, while parseSpecFrontmatter strips quotes. A spec with `status: \"draft\"` is reported as `\"draft\"` (with quotes) and grilling is refused for an otherwise valid draft spec.",
+                    "suggestedFix": "const raw = statusMatch ? statusMatch[1].trim() : null;\nreturn raw === null ? null : raw.replace(/^['\"]|['\"]$/g, '');",
+                    "otherLocations": [],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Implementation of spec 00225 passes all existing tests and sdw-rules doctor. One warning: the strictMode readiness guard blocks `implemented` specs, which makes `--second-pass` and forced reruns impossible under strictMode despite AC3 enumerating only `draft`, `awaiting-approval`, `abandoned`, and `missing`. Two informational findings: a misleading advance log on no-op transitions and an unquoted-status parse inconsistency in the grill command."
+              },
+              "reportFile": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/step-7-review-round-1.report.json"
+            },
+            {
+              "round": 2,
+              "attempt": 1,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [],
+                "summary": "Round 2 fresh-context re-review of the updated diff finds no remaining blocking findings. All 2913 tests pass (1 skipped). Verified AC1-AC13 coverage: strictMode defaults/validation in both schema copies and sdw-config; sdw-run readiness guard aborts non-ready specs under strictMode with no writes; non-strict auto-advance through defined transitions; --dry-run read-only verdict; resume/--force/--allow-archived do not bypass strictMode; sdw-spec grill/refine read-only brief and status refusal for non-draft/awaiting-approval specs. Round 1 fixes (implemented treated as ready, guarded advance log, quoted-status handling) confirmed present."
+              },
+              "reportFile": ".sdw/state/00225-us-367-feat-sdw-config-sdw-run-sdw-spec/run-1798080844330-00225-us-367-feat-sdw-config-s/step-7-review-round-2.report.json"
+            }
+          ],
+          "attempt": 1,
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "in_progress",
+      "timestamp": "2026-12-24T04:42:14.640Z",
+      "completedAt": "2026-12-24T04:42:14.640Z",
+      "artifact": null,
+      "output": {
+        "error": "Pull request did not converge: 1 failing check(s), 1 active thread(s) remain"
+      },
+      "error": "Pull request did not converge: 1 failing check(s), 1 active thread(s) remain",
+      "startedAt": "2026-12-24T04:48:33.338Z"
+    }
+  },
+  "errors": [
+    {
+      "step": 8,
+      "timestamp": "2026-12-24T04:42:14.677Z",
+      "error": "Pull request did not converge: 1 failing check(s), 1 active thread(s) remain",
+      "stepFailure": true
+    }
+  ],
+  "enableParallelDAG": true,
+  "parallelDag": {
+    "enabled": true
+  },
+  "worktreeDecision": {
+    "effective": true,
+    "source": "parallel-dag"
+  },
+  "step2": {
+    "advisory": {
+      "signals": [
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00040-sdw-branching-strategy",
+          "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00040-sdw-branching-strategy",
+          "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-spec",
+          "path": ".sdw/specs/constitution/area-sdw-spec.md",
+          "specSlug": "00002-sdw-spec-management",
+          "snippet": "Current state sdw-spec owns the specification lifecycle: authoring, validation, registry synchronization, status transitions, import, archival, and drift repair. init bootstraps {specsDir}/index.specs.md ; list shows registered specifications with statuses and validation health; sync reconciles the registry against on-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-spec",
+          "path": ".sdw/specs/constitution/area-sdw-spec.md",
+          "specSlug": "00002-sdw-spec-management",
+          "snippet": "Prefix Feature --- --- 00002 SDW Spec Management Skill 00038 SDW Spec Drift Repair 00077 Bugfix Specification Type and Router Intent Support 00082 sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes) 00131 sdw-spec import: synthesized acceptance criteria are"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "scm",
+          "path": ".sdw/specs/constitution/area-scm.md",
+          "specSlug": "00011-github-actions-integration",
+          "snippet": "Current state scm is the explicit source-control surface: one configured provider drives GitHub or Azure DevOps operations, repository automation runs through GitHub Actions, and imported tracker items close through the delivering pull request. scmProvider in .sdw/config.json selects the active provider ( github or azu"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "scm",
+          "path": ".sdw/specs/constitution/area-scm.md",
+          "specSlug": "00011-github-actions-integration",
+          "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
+        }
+      ]
+    }
+  },
+  "exactFileCoverage": {
+    "exactFiles": [
+      "skills/sdw-config/scripts/sdw_config.cjs",
+      ".sdw/config.schema.json",
+      "skills/sdw-config/references/config.schema.json",
+      ".sdw/config.json",
+      "skills/sdw-config/references/config_spec.md",
+      "skills/sdw-run/scripts/sdw_run.cjs",
+      "skills/sdw-run/references/orchestrator_protocol.md",
+      "skills/sdw-spec/scripts/sdw_spec.cjs",
+      "skills/sdw-spec/SKILL.md",
+      "skills/sdw-spec/references/grilling.md",
+      "skills/sdw-router/SKILL.md",
+      "tests/sdw_config_defaults.test.cjs",
+      "tests/sdw_config.test.cjs",
+      "tests/sdw_strict_mode.test.cjs",
+      "tests/sdw_spec_grill.test.cjs",
+      "tests/sdw_run.test.cjs",
+      "tests/sdw_run_runtime.test.cjs",
+      "tests/sdw_run_spec_sync.test.cjs",
+      "tests/sdw_spec.test.cjs",
+      "tests/sdw_router.test.cjs",
+      "docs/index.html",
+      "scripts/build-site.cjs",
+      "tests/sdw_site.test.cjs",
+      "tests/sdw_site_interactions.test.cjs"
+    ],
+    "entries": [
+      {
+        "path": "skills/sdw-config/scripts/sdw_config.cjs",
+        "tasks": [
+          "task-2-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": ".sdw/config.schema.json",
+        "tasks": [
+          "task-2-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "skills/sdw-config/references/config.schema.json",
+        "tasks": [
+          "task-2-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": ".sdw/config.json",
+        "tasks": [
+          "task-1-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "skills/sdw-config/references/config_spec.md",
+        "tasks": [
+          "task-2-impl",
+          "task-4-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "skills/sdw-run/scripts/sdw_run.cjs",
+        "tasks": [
+          "task-1-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "skills/sdw-run/references/orchestrator_protocol.md",
+        "tasks": [
+          "task-3-impl",
+          "task-4-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "skills/sdw-spec/scripts/sdw_spec.cjs",
+        "tasks": [
+          "task-1-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "skills/sdw-spec/SKILL.md",
+        "tasks": [
+          "task-1-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "skills/sdw-spec/references/grilling.md",
+        "tasks": [
+          "task-1-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "skills/sdw-router/SKILL.md",
+        "tasks": [
+          "task-2-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_config_defaults.test.cjs",
+        "tasks": [
+          "task-1-test",
+          "task-2-test",
+          "task-3-test",
+          "task-4-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_config.test.cjs",
+        "tasks": [
+          "task-1-test",
+          "task-2-test",
+          "task-3-test",
+          "task-4-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_strict_mode.test.cjs",
+        "tasks": [
+          "task-1-test",
+          "task-2-test",
+          "task-3-test",
+          "task-4-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_spec_grill.test.cjs",
+        "tasks": [
+          "task-1-test",
+          "task-2-test",
+          "task-3-test",
+          "task-4-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_run.test.cjs",
+        "tasks": [
+          "task-1-test",
+          "task-2-test",
+          "task-3-test"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_run_runtime.test.cjs",
+        "tasks": [
+          "task-1-test",
+          "task-2-test",
+          "task-3-test"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_run_spec_sync.test.cjs",
+        "tasks": [
+          "task-1-test",
+          "task-2-test",
+          "task-3-test"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_spec.test.cjs",
+        "tasks": [
+          "task-1-test",
+          "task-2-test",
+          "task-3-test"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_router.test.cjs",
+        "tasks": [
+          "task-1-test",
+          "task-2-test",
+          "task-3-test"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "docs/index.html",
+        "tasks": [
+          "task-3-impl",
+          "task-4-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "scripts/build-site.cjs",
+        "tasks": [
+          "task-3-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_site.test.cjs",
+        "tasks": [
+          "task-1-test",
+          "task-2-test",
+          "task-3-test"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_site_interactions.test.cjs",
+        "tasks": [
+          "task-1-test",
+          "task-2-test",
+          "task-3-test"
+        ],
+        "status": "assigned"
+      }
+    ],
+    "uncovered": []
+  },
+  "orderedStepCoverage": [
+    {
+      "step": 1,
+      "taskId": "task-1-impl",
+      "targetFiles": [
+        "skills/sdw-config/scripts/sdw_config.cjs",
+        ".sdw/config.schema.json",
+        "skills/sdw-config/references/config.schema.json",
+        ".sdw/config.json",
+        "skills/sdw-config/references/config_spec.md"
+      ]
+    },
+    {
+      "step": 2,
+      "taskId": "task-1-impl",
+      "targetFiles": [
+        "skills/sdw-run/scripts/sdw_run.cjs"
+      ]
+    },
+    {
+      "step": 3,
+      "taskId": "task-1-impl",
+      "targetFiles": [
+        "skills/sdw-spec/scripts/sdw_spec.cjs"
+      ]
+    },
+    {
+      "step": 4,
+      "taskId": "task-1-impl",
+      "targetFiles": [
+        "skills/sdw-spec/SKILL.md",
+        "skills/sdw-spec/references/grilling.md",
+        "skills/sdw-router/SKILL.md"
+      ]
+    },
+    {
+      "step": 5,
+      "taskId": "task-4-impl",
+      "targetFiles": [
+        "skills/sdw-run/SKILL.md",
+        "skills/sdw-run/references/orchestrator_protocol.md",
+        "skills/sdw-config/references/config_spec.md",
+        "tests/sdw_config_defaults.test.cjs",
+        "tests/sdw_config.test.cjs",
+        "tests/sdw_strict_mode.test.cjs",
+        "tests/sdw_spec_grill.test.cjs",
+        "docs/index.html"
+      ]
+    }
+  ],
+  "blockedGate": {
+    "gate": "convergence",
+    "step": 8,
+    "detail": "Pull request did not converge: 1 failing check(s), 1 active thread(s) remain",
+    "at": "2026-12-24T04:42:14.689Z"
+  },
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "369",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/369",
+    "head": "feature/00225-us-367-feat-sdw-config-sdw-run-sdw-spec",
+    "base": "develop",
+    "reused": true,
+    "dryRun": false
+  },
+  "shipStatus": "review_pending",
+  "merge": {
+    "requested": true,
+    "attempted": false,
+    "ok": null,
+    "reason": "review did not converge",
+    "branchCleanup": {
+      "enabled": true,
+      "remoteDeleted": false,
+      "localDeleted": false,
+      "skippedReason": "pull request not observed as MERGED"
+    }
+  }
+}

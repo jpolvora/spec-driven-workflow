@@ -1,0 +1,40 @@
+{
+  "passed": false,
+  "blockingCount": 1,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "strict-mode-blocks-implemented-specs",
+      "file": "skills/sdw-run/scripts/sdw_run.cjs",
+      "line": 949,
+      "evidence": "evaluateSpecReadiness treats only `ready-to-implement` as ready, so `strictMode: true` aborts every non-ready status including `implemented`. The guard runs for all starts (including `--second-pass` and `--force`) before the refine/prior-delivery checks, so under strictMode an already-delivered spec cannot be refined or force-rerun. AC3 enumerates `draft`, `awaiting-approval`, `abandoned`, and `missing` but omits `implemented`, and second-pass requires an implemented spec, so this blocks a documented workflow.",
+      "suggestedFix": "- ready = currentStatus === 'ready-to-implement';\n+ ready = currentStatus === 'ready-to-implement' || currentStatus === 'implemented';\n(or skip the guard entirely when options.refineMode is true)",
+      "otherLocations": [
+        "skills/sdw-run/scripts/sdw_run.cjs:1990",
+        "skills/sdw-run/scripts/sdw_run.cjs:2000"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "misleading-advance-log-on-no-op",
+      "file": "skills/sdw-run/scripts/sdw_run.cjs",
+      "line": 2012,
+      "evidence": "advanceSpecToReady returns `{ ok: true, transitions: [] }` for statuses with no defined transition (e.g. `abandoned`, `missing`, `implemented`), but the caller unconditionally logs `Advanced spec ... to ready-to-implement via defined status transitions` whenever `advanced.ok` is true, implying a transition that did not occur.",
+      "suggestedFix": "if (advanced.ok && Array.isArray(advanced.transitions) && advanced.transitions.length > 0) {\n  console.log(`[sdw-run] Advanced spec ${specLabelForReadiness} to ready-to-implement via defined status transitions (strictMode: false).`);\n}",
+      "otherLocations": [],
+      "severity": "info"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "unquoted-status-parse-inconsistency",
+      "file": "skills/sdw-spec/scripts/sdw_spec.cjs",
+      "line": 563,
+      "evidence": "readHeaderStatus returns `statusMatch[1].trim()` without stripping surrounding quotes, while parseSpecFrontmatter strips quotes. A spec with `status: \"draft\"` is reported as `\"draft\"` (with quotes) and grilling is refused for an otherwise valid draft spec.",
+      "suggestedFix": "const raw = statusMatch ? statusMatch[1].trim() : null;\nreturn raw === null ? null : raw.replace(/^['\"]|['\"]$/g, '');",
+      "otherLocations": [],
+      "severity": "info"
+    }
+  ],
+  "summary": "Implementation of spec 00225 passes all existing tests and sdw-rules doctor. One warning: the strictMode readiness guard blocks `implemented` specs, which makes `--second-pass` and forced reruns impossible under strictMode despite AC3 enumerating only `draft`, `awaiting-approval`, `abandoned`, and `missing`. Two informational findings: a misleading advance log on no-op transitions and an unquoted-status parse inconsistency in the grill command."
+}

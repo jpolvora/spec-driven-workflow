@@ -27,6 +27,7 @@ Always-autoloaded entrypoint and traffic controller routing agent tasks across a
 |---|---|---|
 | Project configuration, environment check, `.sdw/config.json`, dry-run | `sdw-config` | Workspace initialization and settings management |
 | Spec authoring, bugfix specs, grilling, EARS formatting, PRD index, validation, sync, archiving | `sdw-spec` | Specification lifecycle, bugfix/feature authoring, and quality gates |
+| `/sdw-spec grill <spec>` / `/sdw-spec refine <spec>` (sdw-spec grill/refine interview) | `sdw-spec` | Round-based grilling interview on a `draft` or `awaiting-approval` spec; session preparation is the read-only `grill`/`refine` CLI brief |
 | Installation health, missing skill, hybrid/global install check, workspace doctor | `sdw-doctor` | Read-only installation and workspace audit |
 | Monitor active runs/batches, watch run, `sdw-monitor`, live polling, `--until` | `sdw-monitor` | Read-only monitoring of active `sdw-run` and `sdw-batch` sessions |
 | Spec implementation, orchestration, DAG tasks, scoring, review, PR | `sdw-run` | End-to-end implementation and delivery pipeline for one specification |

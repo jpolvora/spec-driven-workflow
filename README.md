@@ -74,13 +74,13 @@ The same guardrails cover the shipped surface: a generated, area-split constitut
 | # | Step | What happens |
 |---|---|---|
 | 1 | Ingestion | A human spec or tracker issue becomes an agent-ready specification (skipped when already formatted) |
-| 2 | Refinement | Decision gaps are grilled and resolved; a technical blueprint is persisted |
+| 2 | Refinement | Decision gaps are grilled and resolved against project context and read-only `sdw-memory` constitution/history hints; a technical blueprint is persisted |
 | 3 | Planning | Scope and risk analysis decomposes the work into a DAG of atomic tasks |
-| 4 | Implementation | Tasks dispatch one at a time by default (subagent or CLI); opt-in `enableParallelDAG` co-dispatches independent wave tasks in per-task worktrees with evidence gates and build/test verification |
-| 5 | Scoring | An LLM judge scores each acceptance criterion against the diff; below the minimum, work loops back |
+| 4 | Implementation | Tasks dispatch one at a time by default (subagent or CLI) with bounded `sdw-memory` context hints, evidence gates, and build/test verification; opt-in `enableParallelDAG` co-dispatches independent wave tasks in per-task worktrees |
+| 5 | Scoring | An LLM judge scores each acceptance criterion against the diff (memory-free); below the minimum, work loops back |
 | 6 | Delivery commit | A structured commit is created only when every gate passes, after a secrets scan |
-| 7 | Code review | `sdw-code-review` reviews the diff and applies surgical fixes in a loop |
-| 8 | Ship PR | `sdw-ship-pr` runs pre-PR gates, opens the PR on the integration lane, and converges review threads |
+| 7 | Code review | `sdw-code-review` reviews the diff and applies surgical fixes in a loop with active `sdw-memory` traps and fixer knowledge lookup |
+| 8 | Ship PR | `sdw-ship-pr` runs pre-PR gates, opens the PR on the integration lane, converges review threads, and reconciles fixed `sdw-memory` traps |
 
 **Turbo short path (`sdw-run --turbo`):** an explicit per-run waiver of Steps 3 (DAG), 5 (judge), and 7 (local review) only, guarded by a size limit (at most 15 criteria and 6 target files), Step 2-lite gap auto-resolution, and a deterministic evidence-completeness gate; Step 8 and every retained gate run unchanged and review is delegated to CI. Urgency wording never selects turbo.
 
@@ -101,17 +101,25 @@ At the center of SDW is the **`sdw-run`** orchestrator skill. It coordinates the
 flowchart TD
     A[Human Source Spec / Issue] --> B[1. Spec Ingestion & Derivation]
     B --> C[2. Grilling Round & Gap Resolution]
+    M2["sdw-memory: constitution + history hints read-only (already-satisfied advisory)"]
+    C -.->|consults| M2
     C -->|Interactive Q&A if needed| C
     C --> D[3. Complexity Analysis & DAG Generation]
     C -.->|explicit --turbo| T[Turbo short path: Steps 3, 5, 7 skipped; one synthetic task]
     T --> E
     D --> E[4. Isolated Subagent Implementation]
+    M4["sdw-memory: constitution + history hints inlined in dispatch context"]
+    E -.->|queries at dispatch| M4
     E --> F[5. Conformance Score Analysis]
     F -->|< Min Threshold| E
     F -->|Passes Score| G[6. Delivery Commit]
     G --> H[7. Automated Code Review Loop]
+    M7["sdw-memory: active traps for reviewer + defect-class knowledge for fixer"]
+    H -.->|queries| M7
     H -->|Findings Detected| H
     H -->|Clean Diff| I[8. PR Preparation & Comment Resolution Loop]
+    M8["sdw-memory: fixer queries + reconciliation forgets fixed traps with run evidence"]
+    I -.->|queries and reconciles| M8
 ```
 
 ### End-to-End Workflow Stages
@@ -123,8 +131,9 @@ flowchart TD
 
 2. **Refinement Round (Grilling + Technical Planning)**
    - Executes an exhaustive decision tree walk over the spec to detect underspecified logic, unhandled edge cases, and missing constraints.
-   - Proactively queries project context, codebase structure, memory, and architectural rules to resolve gaps autonomously.
+   - Proactively queries project context, codebase structure, `sdw-memory` (constitution and history hints, read-only), and architectural rules to resolve gaps autonomously.
    - Generates a structured technical blueprint (`targetFiles`, `architecturalApproach`, `testPlan`) and persists the human-auditable refinement artifact `{slug}-step-2.md`.
+   - Records a non-blocking already-satisfied advisory in `{slug}-step-2.md` and run state when prior delivery or `sdw-memory` constitution hints match the spec slug or acceptance criteria.
    - For decisions requiring human authority in interactive mode, prompts the user (`ask_question`) with recommended defaults.
 
 3. **Complexity Analysis & DAG Task Decomposition**
@@ -140,9 +149,10 @@ flowchart TD
    - Corroborates each task against a baseline captured at dispatch (dirty paths plus content hashes), so edits inherited from an earlier task never satisfy the evidence gate. `command` mode isolates multi-task plans in sequential git worktrees branching from primary `HEAD`; parallel-DAG subagent mode isolates each wave task in its own worktree and never dispatches parallel tasks in the primary tree, while sequential subagent dispatch uses the primary tree.
    - Requires task completion via `sdw-run task finish` with schema-validated evidence, including a required `status` where only `success` is accepted.
    - Executes build and test verification gates (`verification.buildCommand`, `verification.testCommand`) once all tasks are accepted. Workers run focused checks for the files they touched only; during-run test gates select the affected tests for the changed delta under the resolved `verification.testScope` (absent `testScope` resolves to `affected` with an announcement), `sdw-run --full-tests` forces the full suite at Step 4 and locks into run state, and the Step 8 ship gate always runs the full suite.
+   - Inlines a bounded, provenance-labeled `## Project context (sdw-memory)` section (up to 4000 chars) into implement and review-fix briefs, consulted from constitution and history through `sdw-memory`; the section is omitted when neither source yields hints.
 
 5. **LLM-Judge Conformance Scoring**
-   - Delegates scoring to an LLM judge fenced to the acceptance criteria plus the generated diff, excluding transcripts and evidence claims.
+   - Delegates scoring to an LLM judge fenced to the acceptance criteria plus the generated diff, excluding transcripts, evidence claims, and enriched `sdw-memory` context.
    - Accepts a configured judge (`scoring.judgeCommand`, model/provider/effort/endpoint hints) or defaults to the current agent model, which submits its verdict through `score submit` after Step 5 pauses with exit code 5.
    - Derives the score from per-criterion verdicts (`round(verified / total * 10)`), applies the configurable criticity rubric, and fails closed on zero criteria, an unavailable judge, or a malformed verdict.
    - Persists the scoring artifact `{slug}-step-5.md` with per-criterion verdicts and evidence references.
@@ -155,6 +165,7 @@ flowchart TD
 
 7. **Automated Code Review Loop (Delegated to `sdw-code-review`)**
    - Dispatches `sdw-code-review` to inspect working-tree and branch diffs against the configured integration lane (`branching.integrationBranch`) or an auto-detected base branch.
+   - Injects active memory traps from `sdw-memory` into reviewer and fixer briefs; delegated `sdw-fixer` remediation consults constitution, history, and defect-class knowledge through `sdw-memory`.
    - Evaluates `sdw-rules` simplicity, surgical diff hygiene, and syntax invariants.
    - Generates an actionable Markdown fix plan (`{slug}-step-7.md`) and applies surgical fixes in an iterative loop.
 
@@ -163,6 +174,7 @@ flowchart TD
    - Targets the pull request base at `branching.integrationBranch`, so Git Flow, GitHub flow, and trunk repositories merge into their own integration lane.
    - Executes cooperative and proactive review convergence with push-before-resolve guarantees, posting structured resolution comments before closing threads.
    - Delegates active review findings to `sdw-fixer` when `reviewFixCommand` is unset, and reports `review_pending` when the fixer returns no applied fix.
+   - During review convergence, the delegated fixer queries `sdw-memory` and records verified learnings; the memory reconciliation hook forgets only traps listed as fixed with passing run evidence, recording `forgotten`/`skipped`/`failed` per backend.
    - Optionally merges the converged pull request with `--merge` / `--allow-merge`: required checks are settled first (`--merge-settle-timeout`, default `30s`), GitHub auto-merge (`--auto`) is preferred, and success is recorded only after `MERGED` is observed. A refused, unsettled, or unobserved merge records `shipStatus: "awaiting_merge"` with `success: false` instead of an unqualified delivered verdict. After an observed merge, `branching.syncWorkBranchAfterMerge` fast-forwards the work lane to the integration lane and `branching.pushSyncedWorkBranch` pushes it; a dirty tree or a non-fast-forward leaves every local branch untouched and records `branchingSync.status: "blocked"`.
    - Updates the specification index to `completed` and records PR metadata, the resolved `branching` lanes, and the `branchingSync` outcome in the run state.
 
@@ -614,15 +626,15 @@ The helper uses the `OPENCODE_API_KEY` from the OS environment through the `open
 
 ## 6. Versioning & Releases
 
-- The packaging version is **0.19.0**, declared once in [`package.json`](package.json) and mirrored in [`package-lock.json`](package-lock.json).
+- The packaging version is **0.20.0**, declared once in [`package.json`](package.json) and mirrored in [`package-lock.json`](package-lock.json).
 - Delivery history is append-only in [CHANGELOG.md](CHANGELOG.md), written through `sdw-changelog`.
 - Release tags follow `vMAJOR.MINOR.PATCH`. Pushing a `v*.*.*` tag runs [`.github/workflows/release.yml`](.github/workflows/release.yml), which re-validates every specification, runs `npm test`, verifies packaging, and then publishes the GitHub Release with generated notes. No build artifacts are produced; skills are consumed from the repository sources.
 - Branches flow `feature/*` → `develop` → `master`. `master` accepts promotions from `develop` plus the explicit `release/*` and `hotfix/*` exceptions; branch protection is declared in [`.github/rulesets/`](.github/rulesets/).
 
 ```bash
 npm test                                   # verification before tagging
-git tag v0.19.0                            # tag the promoted master commit
-git push origin v0.19.0                    # triggers release.yml and publishes the release
+git tag v0.20.0                            # tag the promoted master commit
+git push origin v0.20.0                    # triggers release.yml and publishes the release
 ```
 
 ## 7. License & Contribution

@@ -162,6 +162,11 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
       "description": "Automatically apply recommended defaults for unhandled grilling gaps when running non-interactively.",
       "default": true
     },
+    "strictMode": {
+      "type": "boolean",
+      "description": "When true, sdw-run refuses to start a new run on a specification whose header status is not ready-to-implement. When false or absent (default), sdw-run advances draft or awaiting-approval specifications to ready-to-implement through the defined status transitions before running.",
+      "default": false
+    },
     "securityChecksEnabled": {
       "type": "boolean",
       "description": "Enable pre-commit secrets and credentials leak scanning.",
@@ -410,6 +415,7 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
 | `llmConfig.<role>.effort` | `string` | — | Per-role reasoning effort for every `llmConfig` role (`orch`, `implement`, `test`, `judge`, `reviewer`, `fixer`, `ship`, `retro`, `refine`): `low`, `medium`, `high`, `xhigh`, `max`, or `default`; carried into dispatch envelopes unless `harness.effortVariants` says the resolved model cannot honor it (then clamped and reported as a deviation). `harness.subagent.defaultEffort` accepts the same effort set |
 | `harness.effortVariants` | `object` | `{}` | Map of canonical model ID to the non-empty unique array of effort values the model or harness supports (`low`, `medium`, `high`, `xhigh`, `max`, `default`). When a requested effort other than `default` is absent, dispatch clamps to the highest supported effort ranked below it (`low` < `medium` < `high` < `xhigh` < `max`), or the lowest listed when none is below. `default` is never clamped; unknown models, absent maps, and empty lists leave the effort unchanged. Prompts render the effective effort and the deviation line when requested and effective differ |
 | `autoResolveGaps` | `boolean` | `true` | Whether to auto-apply recommended grilling defaults when non-interactive |
+| `strictMode` | `boolean` | `false` | When `true`, `sdw-run` refuses to start a new run on a spec whose header status is not `ready-to-implement` (pointing to `/sdw-spec grill <spec>`); when `false` or absent, `sdw-run` advances `draft`/`awaiting-approval` specs to `ready-to-implement` through the defined status transitions before running. `--dry-run` reports the verdict read-only; resume, `--force`, and `--allow-archived` never bypass strict blocking |
 | `securityChecksEnabled` | `boolean` | `false` | Enable pre-commit secrets and credentials leak scanning |
 | `useWorktrees` | `boolean` | `false` | Enable per-task isolated git worktrees for dispatched subagents under `.sdw/worktrees/{runId}/` |
 | `enableParallelDAG` | `boolean` | `false` | Enable parallel DAG dispatch of co-dispatchable tasks in a wave; absent or `false` keeps one-at-a-time sequential dispatch |
@@ -475,6 +481,7 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
   "includeStateArtifacts": false,
   "sandboxDir": "{projectRoot}/.sdw/sandbox",
   "autoResolveGaps": true,
+  "strictMode": false,
   "securityChecksEnabled": false,
   "useWorktrees": false,
   "enableParallelDAG": false,

@@ -227,6 +227,18 @@ function implementedStatuses(config) {
   }
 }
 
+function stripMatchingSurroundingQuotes(value) {
+  const trimmed = String(value == null ? '' : value).trim();
+  if (trimmed.length >= 2) {
+    const first = trimmed[0];
+    const last = trimmed[trimmed.length - 1];
+    if ((first === '"' || first === "'") && first === last) {
+      return trimmed.slice(1, -1);
+    }
+  }
+  return trimmed;
+}
+
 function parseFrontmatterFields(content) {
   const match = String(content || '').match(/^---\s*\r?\n([\s\S]*?)\r?\n---\s*(?:\r?\n|$)/);
   if (!match) return {};
@@ -234,7 +246,7 @@ function parseFrontmatterFields(content) {
   for (const line of match[1].split(/\r?\n/)) {
     const item = line.match(/^([A-Za-z][A-Za-z0-9_-]*):\s*(.*)$/);
     if (!item) continue;
-    let value = item[2].trim().replace(/^['"]|['"]$/g, '');
+    let value = stripMatchingSurroundingQuotes(item[2]);
     if (value === 'null' || value === '~') value = null;
     values[item[1]] = value;
   }
@@ -921,7 +933,7 @@ const BATCH_CLOSURE_MISSING_RE = /could not resolve|not found|does not exist/i;
 function batchFrontmatterValue(content, key) {
   const match = String(content || '').match(new RegExp(`^${key}:\\s*(.*)$`, 'm'));
   if (!match) return null;
-  const raw = match[1].trim().replace(/^["']|["']$/g, '');
+  const raw = stripMatchingSurroundingQuotes(match[1]);
   return raw && raw !== 'null' && raw !== '~' ? raw : null;
 }
 

@@ -1,0 +1,82 @@
+{
+  "taskId": "task-2-test",
+  "status": "success",
+  "acIds": ["AC6", "AC7", "AC8", "AC9"],
+  "filesChanged": [
+    "tests/sdw_strict_mode.test.cjs",
+    "tests/sdw_spec_grill.test.cjs"
+  ],
+  "exactFileWaivers": [
+    {
+      "path": "tests/sdw_config_defaults.test.cjs",
+      "reason": "AC1/AC2 config-default coverage belongs to task-1-test (already landed there); AC6-AC9 assert no config-default surface."
+    },
+    {
+      "path": "tests/sdw_config.test.cjs",
+      "reason": "AC1/AC2 config coverage belongs to task-1-test; AC6-AC9 assert no sdw-config surface."
+    },
+    {
+      "path": "tests/sdw_run.test.cjs",
+      "reason": "AC6/AC7 runner coverage for this task lives in tests/sdw_strict_mode.test.cjs via cmdRun; no AC6-AC9 assertion required a change here."
+    },
+    {
+      "path": "tests/sdw_run_runtime.test.cjs",
+      "reason": "No AC6-AC9 surface in this suite for this task; dry-run/resume behavior is pinned black-box via cmdRun in tests/sdw_strict_mode.test.cjs."
+    },
+    {
+      "path": "tests/sdw_run_spec_sync.test.cjs",
+      "reason": "No AC6-AC9 surface in this suite for this task; header-no-rewrite behavior is pinned via the implementation-capture fixture in tests/sdw_strict_mode.test.cjs."
+    },
+    {
+      "path": "tests/sdw_spec.test.cjs",
+      "reason": "AC8/AC9 grill CLI and grilling-contract coverage lives in the new tests/sdw_spec_grill.test.cjs suite; no AC6-AC9 assertion required a change here."
+    },
+    {
+      "path": "tests/sdw_router.test.cjs",
+      "reason": "AC9 router routing is pinned as a named consumer inside tests/sdw_spec_grill.test.cjs via sdwRouter.routePrompt; no change needed here."
+    },
+    {
+      "path": "tests/sdw_site.test.cjs",
+      "reason": "Site island regeneration belongs to the implementation/docs task after AC8-AC13 land; no AC6-AC9 test surface here."
+    },
+    {
+      "path": "tests/sdw_site_interactions.test.cjs",
+      "reason": "Site interaction coverage belongs to the implementation/docs task; no AC6-AC9 test surface here."
+    }
+  ],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "syntax check sdw_strict_mode.test.cjs sdw_spec_grill.test.cjs",
+      "status": "passed",
+      "command": "node --check tests/sdw_strict_mode.test.cjs && node --check tests/sdw_spec_grill.test.cjs",
+      "result": "exit 0 (SYNTAX_OK)"
+    },
+    {
+      "name": "00225 strictMode full suite: tests/sdw_strict_mode.test.cjs",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; node --test tests/sdw_strict_mode.test.cjs",
+      "result": "exit 0; 17 tests, 17 pass, 0 fail (AC3-AC5 pins from task-1-test plus new AC6 dry-run text/JSON/non-strict/ready/read-only-sequence and AC7 --force/--allow-archived/batch-delegated/--new-run+resume-sequence pins all pass against task-1-impl)"
+    },
+    {
+      "name": "00225 AC6/AC7 focused: tests/sdw_strict_mode.test.cjs (00225 AC[67] pattern)",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; node --test --test-name-pattern=\"00225 AC[67]\" tests/sdw_strict_mode.test.cjs",
+      "result": "exit 0; 9 tests, 9 pass, 0 fail"
+    },
+    {
+      "name": "00225 grill TDD-red: tests/sdw_spec_grill.test.cjs",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT; node --test tests/sdw_spec_grill.test.cjs",
+      "result": "exit 1; 12 tests, 1 pass, 11 fail for the intended reasons: grill/refine/-grill/-refine/explicit-path/--json briefs and --help aliases fail (no cmdGrill in sdw_spec.cjs yet, AC8), grilling.md lacks architecture/concurrency/compatibility/security branches and sdw-router SKILL.md lacks a grill/refine routing line (AC9); the 1 pass is the pre-existing sdw-router routePrompt explicit-invocation behavior pinned as the AC9 named consumer"
+    },
+    {
+      "name": "memo bootstrap (sdw-memory query)",
+      "status": "passed",
+      "command": "memo bootstrap",
+      "result": "exit 0; bootstrap brief returned (7032 bytes, 0 active traps)"
+    }
+  ],
+  "summary": "Appended AC6/AC7 pins to tests/sdw_strict_mode.test.cjs (canonical-spec dry-run text+JSON exact readiness verdicts with zero writes, non-strict dry-run never auto-advances, repeated read-only dry-runs, --force/--allow-archived/batch-delegated non-bypass, and a seeded-legacy-state --new-run-blocked-then-resume-skips sequence observing header exactly draft) and created tests/sdw_spec_grill.test.cjs pinning AC8 (grill/refine/-grill/-refine/explicit-path/--json read-only briefs, repeated/read-only sequences, --help aliases) and AC9 (all eleven decision-tree branches in frontier rounds in grilling.md, skill+router documentation, router named consumer). AC6/AC7 tests pass against task-1-impl; AC8/AC9 tests fail for the intended reasons until cmdGrill and the grilling contract land. No production code or existing assertion was modified."
+}

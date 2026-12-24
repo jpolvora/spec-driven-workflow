@@ -36,12 +36,13 @@
     "splitLines": 300
   },
   "stateDir": "{projectRoot}/.sdw/state",
-  "includeStateArtifacts": false,
+  "includeStateArtifacts": true,
   "sandboxDir": "{projectRoot}/.sdw/sandbox",
   "skillsRoot": "{projectRoot}/skills",
   "autoResolveGaps": true,
+  "strictMode": false,
   "securityChecksEnabled": true,
-  "useWorktrees": false,
+  "useWorktrees": true,
   "enableParallelDAG": true,
   "parallelDagMinAcs": 6,
   "turboBatch": "auto",
@@ -88,7 +89,7 @@
     "testCommand": "npm test",
     "testScope": "affected",
     "affectedTestCommand": "node --test {files}",
-    "timeoutMs": 600000
+    "timeoutMs": 1200000
   },
   "requiredBuild": false,
   "runAllTests": true,

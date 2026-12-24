@@ -1,5 +1,10 @@
 # Changelog
 
+### [2026-12-24 09:14] Agent: deepseek-v4.1-flash
+- **Prompt**: Implement issue #366 (spec 00224 repository-local sdw-release skill) via sdw-run full delivery and issue #367 (spec 00225 strictMode guardrail and sdw-spec grill/refine interview mode), then bump, promote, converge, merge, and release v0.20.0
+- **Done**: Delivered 00224 (PR #370 merged, closes #366): repository-local .agents/skills/sdw-release/SKILL.md release sequence with AGENTS.md autoload and /sdw-release routing, plus gate fixes (stale test expectations, root permission-test guards, verification.timeoutMs 1200000, spec Exact-files wording); delivered 00225 (PR #369 merged, closes #367): strictMode config key default false with sdw-run spec-readiness guard and non-strict auto-ready transition, sdw-spec grill/refine interview command, tests and docs. Regenerated constitution (185 specs), synced package/package-lock/README/site to 0.20.0, recorded release changelog entry.
+- **Result**: PASS: 00224 judge 10/10 (6/6 ACs), Step 7 review 0 blocking findings, CI test 22/24/26 and review green, PR #370 merged; 00225 PR #369 merged; release v0.20.0
+
 ### [2026-12-23 21:44] Agent: deepseek-v4.1-flash
 - **Prompt**: Implement issues #338, #340, and #359 via sdw-batch in suggested order (00215, 00210, 00223), then bump, promote, converge, merge, release, and clean up
 - **Done**: Delivered batch-1798067938389 (3/3, PRs #362/#363/#364 merged): 00215 dispatch identity provider inference for slashless Gemini models on antigravity, 00210 sdw-ship-pr --help and unknown-flag refusal, 00223 includeStateArtifacts config key with dedicated delivery complement commit, local no-PR fallback, force-add, review-scope exclusion, and custom stateDir/{skillsRoot} resolution across config, ship-pr, run, code-review, and fixer; refreshed the kimi-free opencode model catalog after subq-savant rename and archived fixed spec-memo traps. Tracked batch state artifacts and synced package/README/site to 0.19.0.

@@ -535,6 +535,7 @@ const DEFAULT_CONFIG = {
   sandboxDir: '{projectRoot}/.sdw/sandbox',
   skillsRoot: '{projectRoot}/skills',
   autoResolveGaps: true,
+  strictMode: false,
   securityChecksEnabled: false,
   useWorktrees: false,
   enableParallelDAG: false,
@@ -805,6 +806,11 @@ const DEFAULT_SCHEMA = {
       "type": "boolean",
       "description": "Automatically apply recommended defaults for unhandled grilling gaps when running non-interactively.",
       "default": true
+    },
+    "strictMode": {
+      "type": "boolean",
+      "description": "When true, sdw-run refuses to start a new run on a specification whose header status is not ready-to-implement. When false or absent (default), sdw-run advances draft or awaiting-approval specifications to ready-to-implement through the defined status transitions before running.",
+      "default": false
     },
     "securityChecksEnabled": {
       "type": "boolean",
@@ -1787,6 +1793,13 @@ function validateConfigSchema(config, projectRoot) {
   if ('autoResolveGaps' in config) {
     if (typeof config.autoResolveGaps !== 'boolean') {
       errors.push('Property "autoResolveGaps" must be a boolean.');
+    }
+  }
+
+  // strictMode (spec 00225)
+  if ('strictMode' in config) {
+    if (typeof config.strictMode !== 'boolean') {
+      errors.push('Property "strictMode" must be a boolean.');
     }
   }
 

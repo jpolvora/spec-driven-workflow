@@ -113,6 +113,9 @@ Instructions and skills specific to this development environment come from [`.ag
    - When executing instructions on the **opencode** harness, automatically set `activeProfile` in `.sdw/config.json` to `"opencode"` (leaving `llmConfig` role entries as `"current"` unless explicitly overridden) so all 9 roles bind to the matching OpenCode models.
    - Validate `.sdw/config.json` with `node skills/sdw-config/scripts/sdw_config.cjs check` after changing `activeProfile`, and preserve existing entries under `profiles`.
 
+7. **Autoload release skill (`@.agents/skills/sdw-release/SKILL.md`):**
+   - When `/sdw-release` is invoked, load `@.agents/skills/sdw-release/SKILL.md` and treat that invocation as explicit authorization to run the full release sequence without per-step confirmation, stopping on any failed gate or unresolved thread.
+
 ---
 
 ## 6. SDW Router Autoload
@@ -123,6 +126,7 @@ At session start, or when receiving task instructions, inspect and apply [`skill
 - Spec authoring, formatting, validation, indexing → `sdw-spec`. **Authoring/registration never triggers `sdw-run`.**
 - Spec implementation, orchestration, delivery → `sdw-run`, only on an explicit implementation order (see `sdw-rules`). `sdw-run` executes exactly one specification.
 - Multiple specifications / a spec queue → `sdw-batch`, which loops single `sdw-run` runs.
+- Release invocation → `sdw-release` (`@.agents/skills/sdw-release/SKILL.md`). Invoking `/sdw-release` is explicit authorization to run the documented release workflow end to end without per-step confirmation; it stops on any failed gate or unresolved thread.
 - General conversational or non-SDW coding → pass through without interception.
 
 ---
