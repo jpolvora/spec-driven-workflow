@@ -1,0 +1,91 @@
+{
+  "taskId": "task-turbo",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4", "AC5"],
+  "filesChanged": [
+    "skills/sdw-spec/references/scm_contract.md",
+    "skills/sdw-spec/references/spec_standard.md",
+    "skills/sdw-spec/scripts/sdw_spec.cjs",
+    "skills/sdw-spec/scripts/spec_creator.cjs",
+    "skills/sdw-spec/scripts/spec_index.cjs",
+    "skills/sdw-spec/scripts/spec_sync.cjs",
+    "skills/sdw-spec/scripts/validate_spec.cjs",
+    "tests/sdw_spec.test.cjs",
+    "tests/sdw_spec_import_prefix_guard.test.cjs",
+    "tests/sdw_spec_prefix_allocation.test.cjs"
+  ],
+  "acEvidence": {
+    "AC1": "tests/sdw_spec_prefix_allocation.test.cjs::AC1: concurrent clone imports of different issues allocate deterministic distinct prefixes and merge cleanly",
+    "AC2": "tests/sdw_spec_prefix_allocation.test.cjs::AC2: importing the same SCM item twice reuses one specification keyed by (source, sourceIssue)",
+    "AC3": "tests/sdw_spec_prefix_allocation.test.cjs::AC3: local specs keep sequential prefixes while skipping on-disk derived SCM prefixes",
+    "AC4": "tests/sdw_spec_prefix_allocation.test.cjs::AC4: wider provider ids and cross-provider equal numeric ids stay distinct without registry row merging",
+    "AC5": "tests/sdw_spec_prefix_allocation.test.cjs::AC5: delivered specs stay unchanged and duplicate-prefix collisions fail closed with a named error"
+  },
+  "exactFileWaivers": [
+    {
+      "path": ".sdw/specs/index.specs.md",
+      "reason": "The registry already contains the pending 00217 row; AC5 requires existing delivered registry rows to remain unchanged and this implementation adds no new delivered row."
+    },
+    {
+      "path": "skills/sdw-run/scripts/sdw_run.cjs",
+      "reason": "Branch, stateDir artifact, and gate-record handling already operate on the full slug string and generic numeric-prefix stripping; the Step 4 regression test verifies derived and widened prefixes resolve without changing this file."
+    },
+    {
+      "path": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+      "reason": "getSpecTitle, resolveIssueLink, and collectStateArtifacts already accept any numeric prefix and slug, and the Step 4 regression test verifies derived and widened prefixes resolve without changing this file."
+    }
+  ],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "tests/sdw_spec.test.cjs",
+      "status": "passed",
+      "command": "source \"$NVM_DIR/nvm.sh\" 2>/dev/null && nvm use >/dev/null 2>&1 || true; unset NODE_TEST_CONTEXT; node --test tests/sdw_spec.test.cjs",
+      "result": "exit 0; 27 tests, 27 pass, 0 fail"
+    },
+    {
+      "name": "tests/sdw_spec_import_prefix_guard.test.cjs",
+      "status": "passed",
+      "command": "source \"$NVM_DIR/nvm.sh\" 2>/dev/null && nvm use >/dev/null 2>&1 || true; unset NODE_TEST_CONTEXT; node --test tests/sdw_spec_import_prefix_guard.test.cjs",
+      "result": "exit 0; 6 tests, 6 pass, 0 fail"
+    },
+    {
+      "name": "declared regression tests/sdw_spec_prefix_allocation.test.cjs",
+      "status": "passed",
+      "command": "source \"$NVM_DIR/nvm.sh\" 2>/dev/null && nvm use >/dev/null 2>&1 || true; unset NODE_TEST_CONTEXT; node --test tests/sdw_spec_prefix_allocation.test.cjs",
+      "result": "exit 0; 6 tests, 6 pass, 0 fail"
+    },
+    {
+      "name": "combined requested suites",
+      "status": "passed",
+      "command": "source \"$NVM_DIR/nvm.sh\" 2>/dev/null && nvm use >/dev/null 2>&1 || true; unset NODE_TEST_CONTEXT; node --test tests/sdw_spec.test.cjs tests/sdw_spec_import_prefix_guard.test.cjs tests/sdw_spec_prefix_allocation.test.cjs",
+      "result": "exit 0; 39 tests, 39 pass, 0 fail"
+    },
+    {
+      "name": "other sdw-spec regression suites",
+      "status": "passed",
+      "command": "source \"$NVM_DIR/nvm.sh\" 2>/dev/null && nvm use >/dev/null 2>&1 || true; unset NODE_TEST_CONTEXT; node --test tests/sdw_spec_import_no_duplicate_ac.test.cjs tests/sdw_spec_prepare_authoring_split.test.cjs tests/sdw_spec_dual_layer_workflows.test.cjs tests/sdw_spec_dual_layer_consumers.test.cjs tests/sdw_spec_issue_roundtrip.test.cjs tests/sdw_spec_grill.test.cjs tests/sdw_spec_bugfix_type_and_router_intent.test.cjs tests/sdw_spec_index_report_companion.test.cjs tests/sdw_spec_priority.test.cjs",
+      "result": "exit 0; 113 tests, 113 pass, 0 fail"
+    },
+    {
+      "name": "spec authoring validation 00217",
+      "status": "passed",
+      "command": "node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring .sdw/specs/00217-us-341-enhance-sdw-spec-collision-free.md",
+      "result": "exit 0; PASS: 00217-us-341-enhance-sdw-spec-collision-free.md (5 ACs)"
+    },
+    {
+      "name": "sdw-rules audit-spec 00217",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs audit-spec .sdw/specs/00217-us-341-enhance-sdw-spec-collision-free.md",
+      "result": "exit 0; audit passed with 2 advisory warnings on the existing specification text"
+    },
+    {
+      "name": "syntax check changed scripts",
+      "status": "passed",
+      "command": "node --check skills/sdw-spec/scripts/spec_creator.cjs && node --check skills/sdw-spec/scripts/spec_index.cjs && node --check skills/sdw-spec/scripts/spec_sync.cjs && node --check skills/sdw-spec/scripts/validate_spec.cjs && node --check skills/sdw-spec/scripts/sdw_spec.cjs",
+      "result": "exit 0; all changed scripts parse"
+    }
+  ],
+  "summary": "Implemented deterministic SCM-derived prefixes from (source, provider id), widened numeric prefix parsing/scans, local sequential allocation that skips SCM prefixes, (source, sourceIssue) identity dedupe/registry grouping, and fail-closed DuplicatePrefixCollisionError detection with updated and new regression tests. The requested suites are green (39/39) along with the other sdw-spec regression checks."
+}
