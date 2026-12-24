@@ -201,6 +201,16 @@ function resolveBaseRef(options) {
   throw new Error('Unable to auto-detect base branch (checked config baseBranch, origin/main|master, main|master, merge-base, initial commit). Pass --base <ref>.');
 }
 
+function resolveStateRel(projectRoot, config) {
+  const cfg = (config && typeof config === 'object' && !Array.isArray(config)) ? config : loadProjectConfig(projectRoot);
+  const raw = cfg && typeof cfg.stateDir === 'string' && cfg.stateDir.trim() ? cfg.stateDir.trim() : null;
+  if (!raw) return '.sdw/state';
+  const expanded = raw.replace(/\{projectRoot\}/g, projectRoot).replace(/\{skillsRoot\}/g, projectRoot);
+  const abs = path.isAbsolute(expanded) ? path.normalize(expanded) : path.resolve(projectRoot, expanded);
+  const rel = normalizePath(path.relative(projectRoot, abs));
+  return rel && rel !== '..' && !rel.startsWith('../') ? rel : null;
+}
+
 function getHeadInfo(projectRoot) {
   let head = null;
   let targetBranch = null;
@@ -250,7 +260,9 @@ function getChangedFiles(options) {
     });
   } catch (e) {}
 
-  return Array.from(fileSet).filter(f => f && !f.startsWith('.git/')).sort();
+  const stateRel = resolveStateRel(projectRoot, options.config);
+  return Array.from(fileSet).filter(f => f && !f.startsWith('.git/')
+    && !(stateRel && (f === stateRel || f.startsWith(stateRel + '/')))).sort();
 }
 
 const SECRET_PATTERNS = [

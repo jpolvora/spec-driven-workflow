@@ -132,15 +132,35 @@ function tokensForRule(rule) {
   return [rule];
 }
 
-function shouldSkipFile(relPath, stat) {
+function resolveSkipPrefixes(root) {
+  const absRoot = path.resolve(root || process.cwd());
+  let stateRel = '.sdw/state';
+  try {
+    const cfg = JSON.parse(fs.readFileSync(path.join(absRoot, '.sdw', 'config.json'), 'utf8'));
+    if (cfg && typeof cfg.stateDir === 'string' && cfg.stateDir.trim()) {
+      const expanded = cfg.stateDir.trim()
+        .replace(/\{projectRoot\}/g, absRoot).replace(/\{skillsRoot\}/g, absRoot);
+      const abs = path.isAbsolute(expanded) ? path.normalize(expanded) : path.resolve(absRoot, expanded);
+      const rel = norm(path.relative(absRoot, abs));
+      stateRel = rel && rel !== '..' && !rel.startsWith('../') ? rel : null;
+    }
+  } catch (e) {}
+  const prefixes = ['.sdw/sandbox'];
+  if (stateRel) prefixes.unshift(stateRel);
+  return prefixes;
+}
+
+function shouldSkipFile(relPath, stat, skipPrefixes) {
   if (!stat.isFile() || stat.size > MAX_FILE_BYTES) return true;
   const parts = relPath.split('/');
   if (parts.some(p => SKIP_DIRS.has(p))) return true;
-  if (SKIP_PREFIXES.some(p => relPath === p || relPath.startsWith(p + '/'))) return true;
+  const prefixes = Array.isArray(skipPrefixes) ? skipPrefixes : SKIP_PREFIXES;
+  if (prefixes.some(p => relPath === p || relPath.startsWith(p + '/'))) return true;
   return false;
 }
 
 function grepSiblings(root, rule) {
+  const skipPrefixes = resolveSkipPrefixes(root);
   const tokens = tokensForRule(rule);
   const hits = [];
   let scanned = 0;
@@ -167,7 +187,7 @@ function grepSiblings(root, rule) {
         } catch (e) {
           continue;
         }
-        if (shouldSkipFile(rel, stat)) continue;
+        if (shouldSkipFile(rel, stat, skipPrefixes)) continue;
         scanned += 1;
         let content;
         try {

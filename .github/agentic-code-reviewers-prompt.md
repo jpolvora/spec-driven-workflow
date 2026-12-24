@@ -17,6 +17,7 @@ Report only findings that change behavior. Maximum 6 findings per review.
 - Style, naming, comments, dead code, or "could also be hardened" speculation.
 - Code that is already correct at the reviewed head, or a finding already resolved in this PR.
 - Missing tests, unless the missing test is the only thing preventing a stated AC from being unverified.
+- State artifact files under the resolved `stateDir` (default `.sdw/state/**`): they are workflow execution data saved by the complement commit (`includeStateArtifacts`), not implementation, and are excluded from code review.
 
 ## Thread shape
 

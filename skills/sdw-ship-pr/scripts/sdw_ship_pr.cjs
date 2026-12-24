@@ -553,6 +553,15 @@ function buildPrBody({ explicit, projectRoot, specSlug, specTitle, head, base, c
     if (files.length > 50) lines.push(`- ... and ${files.length - 50} more`);
     lines.push('');
   }
+  if (config && config.includeStateArtifacts === true) {
+    const rootAbs = path.resolve(projectRoot || process.cwd());
+    const stateAbs = resolveStateDir(rootAbs, config);
+    const rel = path.relative(rootAbs, stateAbs).replace(/\\/g, '/');
+    const label = rel && rel !== '..' && !rel.startsWith('../') ? rel : stateAbs.replace(/\\/g, '/');
+    lines.push('## State artifacts');
+    lines.push(`Paths under \`${label}\` are workflow execution artifacts included only to save them; they are data rather than implementation and are excluded from code review.`);
+    lines.push('');
+  }
   lines.push('## Verification');
   if (config.prePrCommand) lines.push(`- prePrCommand: \`${config.prePrCommand}\``);
   if (config.requiredBuild) lines.push(`- Build: \`${(config.verification && config.verification.buildCommand) || 'npm run build'}\``);
