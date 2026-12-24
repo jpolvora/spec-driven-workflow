@@ -477,6 +477,78 @@ function makeTempRoot(t) {
   return root;
 }
 
+// ---------------------------------------------------------------------------
+// 00225 AC1/AC2: strictMode boolean seeded false + validated.
+// TDD-red until DEFAULT_CONFIG/DEFAULT_SCHEMA/validateConfigSchema land it.
+// ---------------------------------------------------------------------------
+
+test('00225 AC1: embedded and both published schemas declare strictMode boolean default false; repo config seeds false', () => {
+  const sdwConfig = require('../skills/sdw-config/scripts/sdw_config.cjs');
+  const repoRoot = path.resolve(__dirname, '..');
+  assert.equal(sdwConfig.DEFAULT_CONFIG.strictMode, false,
+    'DEFAULT_CONFIG seeds strictMode exactly false');
+  const copies = [
+    ['DEFAULT_SCHEMA', sdwConfig.DEFAULT_SCHEMA],
+    ['.sdw/config.schema.json', readJson(path.join(repoRoot, '.sdw', 'config.schema.json'))],
+    ['skills/sdw-config/references/config.schema.json',
+      readJson(path.join(repoRoot, 'skills', 'sdw-config', 'references', 'config.schema.json'))]
+  ];
+  for (const [label, schema] of copies) {
+    const prop = schema.properties.strictMode;
+    assert.ok(prop, `${label} declares strictMode`);
+    assert.equal(prop.type, 'boolean', `${label} declares strictMode as boolean`);
+    assert.equal(prop.default, false, `${label} defaults strictMode to exactly false`);
+  }
+  assert.equal(
+    fs.readFileSync(path.join(repoRoot, '.sdw', 'config.schema.json'), 'utf8'),
+    fs.readFileSync(path.join(repoRoot, 'skills', 'sdw-config', 'references', 'config.schema.json'), 'utf8'),
+    'both schema copies stay byte-identical');
+  assert.equal(readJson(path.join(repoRoot, '.sdw', 'config.json')).strictMode, false,
+    'repo .sdw/config.json seeds strictMode exactly false');
+});
+
+test('00225 AC1 sequence: init seeds false; sync adds absent as false and preserves configured true across repeated attempts', (t) => {
+  const root = makeProject(t);
+  const file = configPath(root);
+  assert.equal(readJson(file).strictMode, false, 'init seeds strictMode exactly false');
+
+  const cfg = readJson(file);
+  delete cfg.strictMode;
+  writeJson(file, cfg);
+  assert.equal(run(root, 'sync').status, 0, 'sync succeeds');
+  assert.equal(readJson(file).strictMode, false, 'sync adds absent key as exactly false');
+
+  const configured = readJson(file);
+  configured.strictMode = true;
+  writeJson(file, configured);
+  for (const attempt of ['first', 'second']) {
+    assert.equal(run(root, 'sync').status, 0, `${attempt} sync succeeds`);
+    assert.equal(readJson(file).strictMode, true,
+      `${attempt} sync preserves configured strictMode true exactly`);
+  }
+});
+
+test('00225 AC2: validateConfigSchema rejects non-boolean strictMode naming the key; absent loads as exactly false', (t) => {
+  const sdwConfig = require('../skills/sdw-config/scripts/sdw_config.cjs');
+  const base = { specsDir: '{projectRoot}/.sdw/specs' };
+  for (const bad of ['yes', 1, null, []]) {
+    const result = sdwConfig.validateConfigSchema({ ...base, strictMode: bad }, path.resolve(__dirname, '..'));
+    assert.equal(result.valid, false, `strictMode=${JSON.stringify(bad)} rejected`);
+    assert.ok((result.errors || []).some(e => String(e).includes('strictMode')),
+      'error names strictMode');
+  }
+  assert.equal(sdwConfig.validateConfigSchema({ ...base }, path.resolve(__dirname, '..')).valid, true,
+    'absent strictMode validates');
+
+  const root = makeTempRoot(t);
+  const file = configPath(root);
+  const cfg = readJson(file);
+  delete cfg.strictMode;
+  writeJson(file, cfg);
+  assert.equal(sdwConfig.loadConfig(root).strictMode, false,
+    'absent strictMode loads as exactly false (legacy config predating the key)');
+});
+
 test('00170 AC1 sequence: sync adds an absent guardrail default and preserves a configured one across repeated attempts', (t) => {
   const root = makeProject(t);
   const file = configPath(root);
