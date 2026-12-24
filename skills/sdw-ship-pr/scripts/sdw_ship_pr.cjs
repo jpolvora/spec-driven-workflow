@@ -616,14 +616,34 @@ function buildDefaultFixerCommand(projectRoot, activeList) {
   return { command: `node "${fixerScript}" run --findings "${findingsPath}" --report "${reportPath}"`, findingsPath, reportPath };
 }
 
+function resolveSkillsRootForState(projectRoot, config = {}) {
+  const root = path.resolve(projectRoot);
+  const explicit = config && typeof config.skillsRoot === 'string' && config.skillsRoot.trim()
+    ? config.skillsRoot.trim().replace(/\{projectRoot\}/g, root)
+    : null;
+  if (explicit) return path.isAbsolute(explicit) ? path.normalize(explicit) : path.resolve(root, explicit);
+  try {
+    const sdwConfig = require('../../sdw-config/scripts/sdw_config.cjs');
+    if (sdwConfig && typeof sdwConfig.loadConfig === 'function') {
+      const loaded = sdwConfig.loadConfig(root);
+      if (loaded && typeof loaded.skillsRoot === 'string' && loaded.skillsRoot.trim()) {
+        return path.isAbsolute(loaded.skillsRoot) ? path.normalize(loaded.skillsRoot) : path.resolve(root, loaded.skillsRoot);
+      }
+    }
+  } catch (e) {}
+  return path.join(root, 'skills');
+}
+
 function resolveStateDir(projectRoot, config = {}) {
-  const configured = config.stateDir || '{projectRoot}/.sdw/state';
-  let skillsRootVal = typeof config.skillsRoot === 'string' && config.skillsRoot.trim()
-    ? config.skillsRoot.replace(/\{projectRoot\}/g, projectRoot)
-    : projectRoot;
-  if (skillsRootVal.includes('{skillsRoot}')) skillsRootVal = projectRoot;
-  const raw = String(configured).replace(/\{projectRoot\}/g, projectRoot).replace(/\{skillsRoot\}/g, skillsRootVal).replace(/\{projectRoot\}/g, projectRoot);
-  return path.isAbsolute(raw) ? path.normalize(raw) : path.resolve(projectRoot, raw);
+  const root = path.resolve(projectRoot);
+  const configured = config && typeof config.stateDir === 'string' && config.stateDir.trim()
+    ? config.stateDir
+    : '{projectRoot}/.sdw/state';
+  const skillsRootVal = resolveSkillsRootForState(root, config);
+  const raw = String(configured)
+    .replace(/\{projectRoot\}/g, root)
+    .replace(/\{skillsRoot\}/g, skillsRootVal);
+  return path.isAbsolute(raw) ? path.normalize(raw) : path.resolve(root, raw);
 }
 
 function resolveShipPrLogPath(projectRoot, config = {}, identity = null) {

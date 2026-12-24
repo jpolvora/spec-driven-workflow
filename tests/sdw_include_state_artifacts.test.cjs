@@ -1380,6 +1380,61 @@ test('AC13: sdw-run delivery filters resolve a custom stateDir instead of hardco
     'tracked custom-stateDir artifact remains uncommitted after delivery commit');
 });
 
+test('AC13: {skillsRoot} token expands to the configured skills root across review, fixer, ship, and delivery filters', (t) => {
+  const dir = makeTemp(t, 'sdw-00223-ac13-skillsroot-');
+  initGitRepo(dir);
+  writeJson(path.join(dir, '.sdw', 'config.json'), {
+    specsDir: '{projectRoot}/.sdw/specs',
+    skillsRoot: '{projectRoot}/skills',
+    stateDir: '{skillsRoot}/state',
+    includeStateArtifacts: true
+  });
+  ac12Write(dir, 'src/impl.js', 'base\n');
+  ac12Write(dir, 'skills/.keep', 'keep\n');
+  git(dir, 'add -A');
+  git(dir, 'commit -qm baseline');
+  const baseSha = git(dir, 'rev-parse HEAD').trim();
+  git(dir, 'switch -qc feature/skills-root-token');
+
+  ac12Write(dir, 'src/impl.js', 'implementation change\ndebugger;\n');
+  ac12Write(dir, 'skills/state/run-1/evidence.json', JSON.stringify({ marker: AC12_MARKER, note: 'debugger;' }) + '\n');
+  ac12Write(dir, 'skills/state/run-1.state.json', JSON.stringify({ runId: 'run-1' }) + '\n');
+  ac12Write(dir, 'skills/stateful/keep.js', 'debugger;\n');
+  git(dir, 'add -A');
+  git(dir, 'commit -qm "feat: state under skillsRoot token"');
+
+  const expectedReviewable = ['skills/stateful/keep.js', 'src/impl.js'];
+  const changed = codeReview.getChangedFiles({ projectRoot: dir, base: baseSha });
+  assert.deepEqual([...changed].sort(), expectedReviewable,
+    `skillsRoot token: getChangedFiles excludes skills/state and keeps sibling + impl: ${[...changed].sort().join(', ')}`);
+  const raw = scoreEvaluator.collectRawDiff(dir, baseSha);
+  assert.deepEqual([...raw.files].sort(), expectedReviewable,
+    'skillsRoot token: judge diff files exclude skills/state');
+  const touched = scoreEvaluator.getTouchedFiles(baseSha, dir);
+  assert.deepEqual([...touched].sort(), expectedReviewable,
+    'skillsRoot token: judge touched files exclude skills/state');
+  const fixer = sdwFixer.grepSiblings(dir, 'no_debugger_statements');
+  assert.deepEqual(fixer.hits.map(h => h.file).sort(), expectedReviewable,
+    `skillsRoot token: fixer hits exclude skills/state: ${fixer.hits.map(h => h.file).join(', ')}`);
+
+  const cfg = readJson(path.join(dir, '.sdw', 'config.json'));
+  const sel = sdwShipPr.selectDirtyFiles(
+    ' M src/impl.js\n?? skills/state/run-1/evidence.json\n?? skills/stateful/keep.js\n',
+    { config: cfg, projectRoot: dir, approved: ['src/impl.js', 'skills/state/run-1/evidence.json', 'skills/stateful/keep.js'] });
+  assert.deepEqual(sel.selected.map(e => e.path).sort(), expectedReviewable,
+    'skillsRoot token: ship dirty selection excludes skills/state');
+  assert.deepEqual(sel.excluded.map(e => e.path), ['skills/state/run-1/evidence.json'],
+    'skillsRoot token: ship dirty selection reports the skills/state artifact excluded');
+
+  const fakeState = { steps: { 4: { tasks: { 'task-1': { status: 'completed',
+    filesChanged: ['src/impl.js', 'skills/state/run-1.state.json', 'skills/stateful/keep.js'] } } } } };
+  const collected = sdwRun.collectDeliveryFiles(dir, 'some-spec', fakeState);
+  assert.ok(collected.includes('src/impl.js'));
+  assert.ok(collected.includes('skills/stateful/keep.js'));
+  assert.ok(!collected.includes('skills/state/run-1.state.json'),
+    `skillsRoot token: delivery collection excludes skills/state: ${collected.join(', ')}`);
+});
+
 test('AC13: collectStateArtifacts resolves collection against the expanded custom stateDir and ignores a decoy same-run tree under the default .sdw/state literal', (t) => {
   const dir = makeTemp(t, 'sdw-00223-ac13-collect-');
   const slug = AC12_SLUG;

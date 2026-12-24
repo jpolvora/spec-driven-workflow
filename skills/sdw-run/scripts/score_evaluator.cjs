@@ -21,15 +21,33 @@ function normalizePath(p) {
   return p.replace(/\\/g, '/');
 }
 
+function resolveSkillsRootForState(root, cfg) {
+  const explicit = cfg && typeof cfg.skillsRoot === 'string' && cfg.skillsRoot.trim()
+    ? cfg.skillsRoot.trim().replace(/\{projectRoot\}/g, root)
+    : null;
+  if (explicit) return path.isAbsolute(explicit) ? path.normalize(explicit) : path.resolve(root, explicit);
+  try {
+    const sdwConfig = require('../../sdw-config/scripts/sdw_config.cjs');
+    if (sdwConfig && typeof sdwConfig.loadConfig === 'function') {
+      const loaded = sdwConfig.loadConfig(root);
+      if (loaded && typeof loaded.skillsRoot === 'string' && loaded.skillsRoot.trim()) {
+        return path.isAbsolute(loaded.skillsRoot) ? path.normalize(loaded.skillsRoot) : path.resolve(root, loaded.skillsRoot);
+      }
+    }
+  } catch (e) {}
+  return path.join(root, 'skills');
+}
+
 function resolveStateRel(cwd) {
   const root = path.resolve(cwd || process.cwd());
-  let raw = null;
+  let cfg = {};
   try {
-    const cfg = JSON.parse(fs.readFileSync(path.join(root, '.sdw', 'config.json'), 'utf8'));
-    if (cfg && typeof cfg.stateDir === 'string' && cfg.stateDir.trim()) raw = cfg.stateDir.trim();
+    cfg = JSON.parse(fs.readFileSync(path.join(root, '.sdw', 'config.json'), 'utf8'));
   } catch (e) {}
+  const raw = cfg && typeof cfg.stateDir === 'string' && cfg.stateDir.trim() ? cfg.stateDir.trim() : null;
   if (!raw) return '.sdw/state';
-  const expanded = raw.replace(/\{projectRoot\}/g, root).replace(/\{skillsRoot\}/g, root);
+  const skillsRoot = resolveSkillsRootForState(root, cfg);
+  const expanded = raw.replace(/\{projectRoot\}/g, root).replace(/\{skillsRoot\}/g, skillsRoot);
   const abs = path.isAbsolute(expanded) ? path.normalize(expanded) : path.resolve(root, expanded);
   const rel = normalizePath(path.relative(root, abs));
   return rel && rel !== '..' && !rel.startsWith('../') ? rel : null;

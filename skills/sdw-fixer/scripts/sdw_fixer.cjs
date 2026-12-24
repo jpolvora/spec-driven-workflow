@@ -132,14 +132,32 @@ function tokensForRule(rule) {
   return [rule];
 }
 
+function resolveSkillsRootForState(absRoot, cfg) {
+  const explicit = cfg && typeof cfg.skillsRoot === 'string' && cfg.skillsRoot.trim()
+    ? cfg.skillsRoot.trim().replace(/\{projectRoot\}/g, absRoot)
+    : null;
+  if (explicit) return path.isAbsolute(explicit) ? path.normalize(explicit) : path.resolve(absRoot, explicit);
+  try {
+    const sdwConfig = require('../../sdw-config/scripts/sdw_config.cjs');
+    if (sdwConfig && typeof sdwConfig.loadConfig === 'function') {
+      const loaded = sdwConfig.loadConfig(absRoot);
+      if (loaded && typeof loaded.skillsRoot === 'string' && loaded.skillsRoot.trim()) {
+        return path.isAbsolute(loaded.skillsRoot) ? path.normalize(loaded.skillsRoot) : path.resolve(absRoot, loaded.skillsRoot);
+      }
+    }
+  } catch (e) {}
+  return path.join(absRoot, 'skills');
+}
+
 function resolveSkipPrefixes(root) {
   const absRoot = path.resolve(root || process.cwd());
   let stateRel = '.sdw/state';
   try {
     const cfg = JSON.parse(fs.readFileSync(path.join(absRoot, '.sdw', 'config.json'), 'utf8'));
     if (cfg && typeof cfg.stateDir === 'string' && cfg.stateDir.trim()) {
+      const skillsRoot = resolveSkillsRootForState(absRoot, cfg);
       const expanded = cfg.stateDir.trim()
-        .replace(/\{projectRoot\}/g, absRoot).replace(/\{skillsRoot\}/g, absRoot);
+        .replace(/\{projectRoot\}/g, absRoot).replace(/\{skillsRoot\}/g, skillsRoot);
       const abs = path.isAbsolute(expanded) ? path.normalize(expanded) : path.resolve(absRoot, expanded);
       const rel = norm(path.relative(absRoot, abs));
       stateRel = rel && rel !== '..' && !rel.startsWith('../') ? rel : null;
