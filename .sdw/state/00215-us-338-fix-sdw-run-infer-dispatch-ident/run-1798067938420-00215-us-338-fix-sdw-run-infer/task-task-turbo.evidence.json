@@ -1,0 +1,41 @@
+{
+  "taskId": "task-turbo",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4", "AC5", "AC6"],
+  "filesChanged": [
+    "skills/sdw-run/scripts/prompt_templates.cjs",
+    "tests/sdw_dispatch_identity_provider.test.cjs"
+  ],
+  "acEvidence": {
+    "AC1": "tests/sdw_dispatch_identity_provider.test.cjs::AC1 slashless Gemini models on antigravity resolve provider google and render it",
+    "AC2": "tests/sdw_dispatch_identity_provider.test.cjs::AC2 explicit opts.provider preserves precedence over inferred google",
+    "AC3": "tests/sdw_dispatch_identity_provider.test.cjs::AC3 slash prefix provider is preserved when no explicit provider is set",
+    "AC4": "tests/sdw_dispatch_identity_provider.test.cjs::AC4 unknown slashless model keeps provider null and renders unresolved",
+    "AC5": "tests/sdw_dispatch_identity_provider.test.cjs::AC5 inferred google applies consistently across all dispatch roles without fabricating a plan",
+    "AC6": "tests/sdw_dispatch_identity_provider.test.cjs::AC1 slashless Gemini models on antigravity resolve provider google and render it"
+  },
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "tests/sdw_dispatch_identity_provider.test.cjs focused suite",
+      "status": "passed",
+      "command": "node --test tests/sdw_dispatch_identity_provider.test.cjs",
+      "result": "exit 0; 13 tests pass, 0 fail"
+    },
+    {
+      "name": "combined prompt template and effort variant suites including tests/sdw_dispatch_identity_provider.test.cjs",
+      "status": "passed",
+      "command": "node --test tests/sdw_dispatch_identity_provider.test.cjs tests/sdw_run_prompt_templates.test.cjs tests/sdw_effort_variants.test.cjs",
+      "result": "exit 0; 53 tests pass, 0 fail"
+    },
+    {
+      "name": "node --check production and test files",
+      "status": "passed",
+      "command": "node --check skills/sdw-run/scripts/prompt_templates.cjs && node --check tests/sdw_dispatch_identity_provider.test.cjs",
+      "result": "exit 0; syntax ok"
+    }
+  ],
+  "summary": "Added a deterministic fallback in resolveDispatchIdentity() that resolves slashless gemini-* model IDs to provider google after explicit and slash-prefix precedence. Added focused regression tests covering Gemini/antigravity, explicit and slash-prefix precedence, unknown/current/missing fallback, and all dispatch roles."
+}

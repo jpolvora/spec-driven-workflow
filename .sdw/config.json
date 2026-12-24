@@ -36,6 +36,7 @@
     "splitLines": 300
   },
   "stateDir": "{projectRoot}/.sdw/state",
+  "includeStateArtifacts": false,
   "sandboxDir": "{projectRoot}/.sdw/sandbox",
   "skillsRoot": "{projectRoot}/skills",
   "autoResolveGaps": true,
@@ -123,7 +124,7 @@
         "effort": "high"
       },
       "judge": {
-        "model": "opencode-go/subq-savant-1.4-free",
+        "model": "opencode-go/subq-savant-1.4",
         "effort": "high"
       },
       "reviewer": {
@@ -160,7 +161,7 @@
         "effort": "high"
       },
       "judge": {
-        "model": "opencode-go/subq-savant-1.4-free",
+        "model": "opencode-go/subq-savant-1.4",
         "effort": "high"
       },
       "reviewer": {
@@ -180,7 +181,7 @@
         "effort": "high"
       },
       "refine": {
-        "model": "opencode-go/subq-savant-1.4-free",
+        "model": "opencode-go/subq-savant-1.4",
         "effort": "default"
       }
     },
@@ -301,7 +302,8 @@
     "opencode-go/minimax-m3.1-flash",
     "opencode-go/muse-ember-1.1",
     "opencode-go/step-5",
-    "opencode-go/subq-savant-1.4-free"
+    "opencode-go/subq-savant-1.4",
+    "opencode-go/subq-savant-1.5"
   ],
   "retro": {
     "enabled": true,

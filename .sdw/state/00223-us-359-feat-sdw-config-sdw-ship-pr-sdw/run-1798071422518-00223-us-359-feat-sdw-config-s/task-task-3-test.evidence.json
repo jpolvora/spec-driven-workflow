@@ -1,0 +1,47 @@
+{
+  "taskId": "task-3-test",
+  "status": "success",
+  "acIds": [
+    "AC9",
+    "AC10",
+    "AC11"
+  ],
+  "filesChanged": [
+    "tests/sdw_include_state_artifacts.test.cjs"
+  ],
+  "exactFileWaivers": [
+    {
+      "path": "tests/sdw_config_defaults.test.cjs",
+      "reason": "AC9-AC11 surfaces (state-artifact resolver/actuator, dry-run/sandbox/already-merged skips, non-blocking failure) are exercised through sdw-ship-pr exports in tests/sdw_include_state_artifacts.test.cjs, the file already hosting AC1-AC8 for this spec; no AC9-AC11 assertion belongs in the config-defaults suite."
+    },
+    {
+      "path": "tests/sdw_ship_pr.test.cjs",
+      "reason": "AC9-AC11 ship-level behavior is pinned end-to-end via runShipPr in tests/sdw_include_state_artifacts.test.cjs alongside AC6-AC8; this task adds no new assertion to the general ship-pr suite and leaves its existing assertions untouched."
+    },
+    {
+      "path": "tests/sdw_scoped_commit.test.cjs",
+      "reason": "AC9-AC11 concern the delivery-time complement resolver/actuator and its skip/failure recording, not scoped intermediate commits (AC5, already covered in tests/sdw_include_state_artifacts.test.cjs); no AC9-AC11 assertion belongs in the scoped-commit suite."
+    },
+    {
+      "path": "tests/sdw_code_review.test.cjs",
+      "reason": "Review-scope exclusion is AC12, owned by a later task; AC9-AC11 assert collection scope, skip reasons, and failure recording only, so the code-review suite is intentionally unchanged by this task."
+    }
+  ],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "syntax check tests/sdw_include_state_artifacts.test.cjs",
+      "status": "passed",
+      "command": "node --check tests/sdw_include_state_artifacts.test.cjs",
+      "result": "exit 0"
+    },
+    {
+      "name": "tests/sdw_include_state_artifacts.test.cjs full file (AC1-AC11)",
+      "status": "passed",
+      "command": "node --test tests/sdw_include_state_artifacts.test.cjs",
+      "result": "exit 0; 29 tests pass, 0 fail (7 new AC9-AC11 tests included)"
+    }
+  ],
+  "summary": "Added 7 tests to tests/sdw_include_state_artifacts.test.cjs pinning AC9 (exact active run/spec collection excluding transient, unrelated historical, sandbox, worktree, sibling-prefix, and traversal paths; read-only and legacy-state sequences), AC10 (exact dry-run/sandbox/no-artifacts/already-merged skip records with no writes or commits in dry-run), and AC11 (forced complement commit and push failures recording artifactCommit.ok:false while delivery success stays unchanged, plus retry recovery). All 29 tests pass against the existing task-2 implementation; no production code was modified."
+}

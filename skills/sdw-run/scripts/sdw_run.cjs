@@ -552,15 +552,36 @@ function findOpenRunsForSpec(stateDir, specSlug) {
   return open;
 }
 
-function isScopedExcluded(rel) {
+function resolveScopedStateDirRel(targetRoot) {
+  const root = path.resolve(targetRoot || process.cwd());
+  try {
+    const cfg = loadProjectConfig(root);
+    const raw = cfg && typeof cfg.stateDir === 'string' && cfg.stateDir.trim()
+      ? cfg.stateDir
+      : path.join(root, '.sdw', 'state');
+    const abs = path.isAbsolute(raw) ? path.resolve(raw) : path.resolve(root, raw);
+    const rel = normalizeRel(path.relative(root, abs)).replace(/\/+$/, '');
+    if (!rel || rel === '..' || rel.startsWith('../') || path.isAbsolute(rel)) return null;
+    return rel;
+  } catch (e) {
+    return '.sdw/state';
+  }
+}
+
+function isScopedExcluded(rel, stateDirRel = '.sdw/state') {
   const n = normalizeRel(rel);
-  return n.startsWith('.sdw/state/') || n === '.sdw/state'
+  const stateRel = stateDirRel === null
+    ? null
+    : normalizeRel(stateDirRel || '.sdw/state').replace(/\/+$/, '');
+  const underStateDir = Boolean(stateRel) && (n === stateRel || n.startsWith(`${stateRel}/`));
+  return underStateDir
     || n.startsWith('.sdw/worktrees/') || n === '.sdw/worktrees'
     || n.startsWith('.sdw/sandbox/') || n === '.sdw/sandbox'
     || n.startsWith('.git/');
 }
 
 function getStatusFiles(targetRoot, options = {}) {
+  const stateDirRel = resolveScopedStateDirRel(targetRoot);
   try {
     const out = execSync('git status --porcelain', { cwd: targetRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
     if (!out) return [];
@@ -568,7 +589,7 @@ function getStatusFiles(targetRoot, options = {}) {
       .map(l => l.trim().replace(/^[A-Z?]{1,2}\s+/, '').trim().replace(/^"(.*)"$/, '$1'))
       .filter(Boolean)
       .map(normalizeRel)
-      .filter(f => !isScopedExcluded(f));
+      .filter(f => !isScopedExcluded(f, stateDirRel));
   } catch (e) {
     // Fail-closed opt-in: test-scope delta discovery (Step 4 gate) must
     // propagate git failures so the caller widens to the full suite with a
@@ -619,8 +640,9 @@ function stageAndCommitOnly(targetRoot, files, message) {
   if (!isGitRepo(targetRoot)) {
     return { committed: false, commitSha: null, files: [] };
   }
+  const stateDirRel = resolveScopedStateDirRel(targetRoot);
   const clean = [...new Set((files || []).map(normalizeRel))]
-    .filter(f => f && !f.includes('..') && !path.isAbsolute(f) && !/^[a-zA-Z]:/.test(f) && !isScopedExcluded(f));
+    .filter(f => f && !f.includes('..') && !path.isAbsolute(f) && !/^[a-zA-Z]:/.test(f) && !isScopedExcluded(f, stateDirRel));
   const stageable = [];
   for (const f of clean) {
     const abs = path.join(targetRoot, f);
@@ -923,12 +945,13 @@ function syncSpecHeaderImplemented(targetRoot, specSlug, options = {}) {
 
 function collectDeliveryFiles(targetRoot, specSlug, state) {
   const files = new Set();
+  const stateDirRel = resolveScopedStateDirRel(targetRoot);
   const tasks = (state && state.steps && state.steps[4] && state.steps[4].tasks) || {};
   for (const t of Object.values(tasks)) {
     if (t && t.status === 'completed' && Array.isArray(t.filesChanged)) {
       for (const f of t.filesChanged) {
         const n = normalizeRel(String(f || '').trim());
-        if (n && !n.includes('..') && !path.isAbsolute(n) && !/^[a-zA-Z]:/.test(n) && !isScopedExcluded(n)) {
+        if (n && !n.includes('..') && !path.isAbsolute(n) && !/^[a-zA-Z]:/.test(n) && !isScopedExcluded(n, stateDirRel)) {
           files.add(n);
         }
       }
@@ -936,7 +959,7 @@ function collectDeliveryFiles(targetRoot, specSlug, state) {
     if (t && t.status === 'completed' && Array.isArray(t.acIds) && t.filesChanged === undefined && Array.isArray(t.files)) {
       for (const f of t.files) {
         const n = normalizeRel(String(f || '').trim());
-        if (n && !n.includes('..') && !path.isAbsolute(n) && !isScopedExcluded(n)) files.add(n);
+        if (n && !n.includes('..') && !path.isAbsolute(n) && !isScopedExcluded(n, stateDirRel)) files.add(n);
       }
     }
   }
@@ -946,7 +969,7 @@ function collectDeliveryFiles(targetRoot, specSlug, state) {
     const idxAbs = path.join(specsDirAbs, 'index.specs.md');
     if (fs.existsSync(idxAbs)) {
       const rel = normalizeRel(path.relative(path.resolve(targetRoot), idxAbs));
-      if (rel && !rel.includes('..') && !isScopedExcluded(rel)) files.add(rel);
+      if (rel && !rel.includes('..') && !isScopedExcluded(rel, stateDirRel)) files.add(rel);
     }
   } catch (e) {}
   const fallbackIdx = '.sdw/specs/index.specs.md';
@@ -956,7 +979,7 @@ function collectDeliveryFiles(targetRoot, specSlug, state) {
   if (state && state.specPath) {
     try {
       const relSpec = normalizeRel(path.relative(path.resolve(targetRoot), path.resolve(state.specPath)));
-      if (relSpec && !relSpec.includes('..') && !isScopedExcluded(relSpec) && fs.existsSync(path.resolve(targetRoot, relSpec))) {
+      if (relSpec && !relSpec.includes('..') && !isScopedExcluded(relSpec, stateDirRel) && fs.existsSync(path.resolve(targetRoot, relSpec))) {
         files.add(relSpec);
       }
     } catch (e) {}

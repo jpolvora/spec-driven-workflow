@@ -1,0 +1,81 @@
+{
+  "score": 10,
+  "verdicts": [
+    {
+      "id": "AC1",
+      "verdict": "verified",
+      "evidence": "skills/sdw-config/scripts/sdw_config.cjs:534 (DEFAULT_CONFIG includeStateArtifacts: false) and :790-794 (DEFAULT_SCHEMA boolean, default false); .sdw/config.schema.json and skills/sdw-config/references/config.schema.json both declare the property with default false and are byte-identical (cmp clean); .sdw/config.json:39 seeds false; direct validateConfigSchema probe accepts true/false/absent and rejects non-booleans"
+    },
+    {
+      "id": "AC2",
+      "verdict": "verified",
+      "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1642-1647 pushes 'Property \"includeStateArtifacts\" must be a boolean.' for any non-boolean; direct probe returned that error for \"yes\", 1, null, and [] while true/false/absent produced no such error; tests/sdw_config_defaults.test.cjs pass"
+    },
+    {
+      "id": "AC3",
+      "verdict": "verified",
+      "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1341-1358 selectDirtyFiles drops every path under the resolved stateDir from both approved and run-scope selection and reports it in `excluded`; :1362 commitDirtyWorktree; skills/sdw-run/scripts/sdw_run.cjs:555-581 resolveScopedStateDirRel/isScopedExcluded feed getStatusFiles (:583), stageAndCommitOnly (:639), and collectDeliveryFiles (:946); tests/sdw_include_state_artifacts.test.cjs and tests/sdw_scoped_commit.test.cjs AC3 cases pass"
+    },
+    {
+      "id": "AC4",
+      "verdict": "verified",
+      "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1355-1357 collects every unselected entry (approved-but-state or run-file state) into `excluded`; commitDirtyWorktree returns `excluded` (:1379-1395) and dirty-plan reports selection.excluded; approved-list and run-scope AC3/AC4 tests pass"
+    },
+    {
+      "id": "AC5",
+      "verdict": "verified",
+      "evidence": "The stateDir filter is unconditional (no includeStateArtifacts branch) at skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1348-1352 and skills/sdw-run/scripts/sdw_run.cjs:555-581, so Step 4/6/7 checkpoint commits and the ship dirty-worktree commit stay state-free in true mode, with the complement commit the only delivery path; AC5 tests pass"
+    },
+    {
+      "id": "AC6",
+      "verdict": "verified",
+      "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:2732 recordStateArtifactsComplement('remote') runs after createPullRequest/PR-body update and before Step 4 convergence; :1300-1338 commitStateArtifactsComplement stages only collected artifacts, commits with a pathspec, and pushes origin <head> in remote mode; e2e temp-repo test with a fake gh passes"
+    },
+    {
+      "id": "AC7",
+      "verdict": "verified",
+      "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:2634 recordStateArtifactsComplement('local') on the scmProvider:none branch; the actuator pushes only when mode is 'remote' (:1327-1333), so the commit stays local on the feature branch with no PR created; e2e test passes"
+    },
+    {
+      "id": "AC8",
+      "verdict": "verified",
+      "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1322 stages with `git add -f -- <pathspec>`; the delivered diff contains no write to .gitignore; gitignored-artifact e2e test passes"
+    },
+    {
+      "id": "AC9",
+      "verdict": "verified",
+      "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1234-1298 collectStateArtifacts walks only {stateDir}/{specSlug}/{runId}, the located run state file, the spec gate record, and this run's ship log; transient suffixes/tilde/.DS_Store are dropped; sandbox/ and worktrees/ subtrees are skipped; boundary matching keeps .sdw/stateful out; AC9 tests pass"
+    },
+    {
+      "id": "AC10",
+      "verdict": "verified",
+      "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1313-1320 records skippedReason dry-run, sandbox, and no-artifacts (dry-run stages nothing); :2180-2181 records already-merged on the MERGED early exit; state persistence is skipped under dryRun (:1961), so dry-run writes nothing; e2e tests pass"
+    },
+    {
+      "id": "AC11",
+      "verdict": "verified",
+      "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:2078 catch records artifactCommit ok:false; :2080-2081 only warns and never touches report.success/shipStatus; :1989 persists steps[8].output.artifactCommit; failure-injection e2e tests pass"
+    },
+    {
+      "id": "AC12",
+      "verdict": "verified",
+      "evidence": "skills/sdw-code-review/scripts/sdw_code_review.cjs:223-243,248 getChangedFiles filters the resolved stateDir; skills/sdw-run/scripts/score_evaluator.cjs:41-56,76,386-397 strip it from touched files and the raw diff; skills/sdw-fixer/scripts/sdw_fixer.cjs:152-169 skip prefixes; skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:556-566 adds the '## State artifacts' PR-body note only when enabled; .github/agentic-code-reviewers-prompt.md carries the do-not-report bullet; AC12 tests pass"
+    },
+    {
+      "id": "AC13",
+      "verdict": "verified",
+      "evidence": "Custom stateDir resolves from config on every surface: skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:637-647 resolveStateDir expands {projectRoot} and {skillsRoot} via resolveSkillsRootForState; skills/sdw-code-review/scripts/sdw_code_review.cjs:204,223; skills/sdw-run/scripts/score_evaluator.cjs:24,41; skills/sdw-fixer/scripts/sdw_fixer.cjs:135,152; skills/sdw-run/scripts/sdw_run.cjs:555-569 consumes sdw-config loadConfig, which expands both tokens. The AC13 suite including '{skillsRoot} token expands to the configured skills root across review, fixer, ship, and delivery filters' passes (6/6)"
+    },
+    {
+      "id": "AC14",
+      "verdict": "verified",
+      "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1200-1208 shipIncludeStateArtifacts returns false when the key is absent; the PR-body note is gated on === true (:556); no complement commit runs when false (:2064); tests/sdw_include_state_artifacts.test.cjs AC14 cases pass"
+    }
+  ],
+  "qualitativeFindings": {
+    "quality": "Solid and defensible: directory-boundary matching, force-add without touching .gitignore, non-blocking failure capture, snapshot semantics with an idempotent staged-change check, and persisted artifactCommit. Tests drive real temp git repos with fake SCM executables rather than shallow mocks.",
+    "simplicity": "The feature is contained. stateDir expansion is still implemented in four scripts (sdw_ship_pr, sdw_code_review, score_evaluator, sdw_fixer) with a similar resolveSkillsRootForState helper; sharing one expansion contract would remove the duplication that previously caused {skillsRoot} drift, but it is not overengineering and each copy is small.",
+    "performance": "Negligible overhead: the collector walks only the active run artifact directory and runs once per ship; no hot-path cost."
+  },
+  "notes": "Diff in the prompt is truncated at 120000 bytes; verdicts were corroborated against step-5-judge-uncapped.diff.txt in the same run directory and the working tree, read-only. Step 4 gate reuse was unavailable (fingerprint-mismatch), so I ran the required targeted suites: sdw_include_state_artifacts, sdw_config_defaults, sdw_scoped_commit, sdw_code_review, sdw_ship_pr -> 183/183 pass, plus the 6 AC13-filtered cases. All 14 criteria verified; score = round(14/14*10) = 10."
+}

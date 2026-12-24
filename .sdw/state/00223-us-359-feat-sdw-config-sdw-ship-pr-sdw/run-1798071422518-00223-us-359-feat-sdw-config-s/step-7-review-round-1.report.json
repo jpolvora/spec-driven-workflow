@@ -1,0 +1,6 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "findings": [],
+  "summary": "Reviewed the 00223 change set across sdw-config, sdw-ship-pr, sdw-run, sdw-code-review, sdw-fixer, and sdw-config defaults. All 41 AC tests and 128 ship-pr/scoped-commit/code-review tests pass; sdw-config check and sdw-rules doctor pass. State-directory resolution, dirty-worktree exclusion, review/judge/fixer diff filtering, complement commit actuator, and PR-body state-artifacts note all resolve against the expanded configured stateDir in the covered cases. No blocking defects identified."
+}

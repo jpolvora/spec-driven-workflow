@@ -1,0 +1,60 @@
+{
+  "taskId": "task-2-impl",
+  "status": "success",
+  "acIds": ["AC5", "AC6", "AC7", "AC8"],
+  "filesChanged": ["skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs"],
+  "exactFileWaivers": [
+    {
+      "path": "skills/sdw-run/scripts/state_manager.cjs",
+      "reason": "No change needed for AC5-AC8: the resolver reuses the existing resolveStateDir/locateStateFile/resolveShipPrLogPath surfaces in sdw_ship_pr.cjs."
+    },
+    {
+      "path": "skills/sdw-code-review/scripts/sdw_code_review.cjs",
+      "reason": "Review-scope exclusion is AC12, owned by a later task; no AC5-AC8 behavior belongs in this file."
+    },
+    {
+      "path": "skills/sdw-run/scripts/sdw_run.cjs",
+      "reason": "Existing isScopedExcluded/collectDeliveryFiles/stageAndCommitOnly already exclude .sdw/state in both modes; the AC5 Steps 4/6/7 test passes against this file unchanged."
+    },
+    {
+      "path": ".github/workflows/agentic-code-review.yml",
+      "reason": "Workflow already carries the .sdw/state/** reviewer exclude pattern; verifying/config-resolving it is AC12 (later task), not AC5-AC8."
+    }
+  ],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "noChangeReason": "",
+  "tests": [
+    {
+      "name": "TDD red run: tests/sdw_include_state_artifacts.test.cjs before implementation",
+      "status": "failed",
+      "command": "node --test tests/sdw_include_state_artifacts.test.cjs",
+      "result": "exit 1: 8 pass / 14 fail (AC3-AC8 ship surfaces missing)"
+    },
+    {
+      "name": "syntax check sdw_ship_pr.cjs",
+      "status": "passed",
+      "command": "node --check skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+      "result": "exit 0"
+    },
+    {
+      "name": "tests/sdw_include_state_artifacts.test.cjs after implementation (AC6 fixture fix, commit 8faff4bb)",
+      "status": "passed",
+      "command": "node --test tests/sdw_include_state_artifacts.test.cjs",
+      "result": "exit 0: 22 pass / 0 fail. Earlier run before the fixture fix was 21 pass / 1 fail on the AC6 prior-commits assertion (fixture counted its own root baseline commit on master); with rev-list master..HEAD~1 the full suite passes against the unchanged production code."
+    },
+    {
+      "name": "tests/sdw_ship_pr.test.cjs + tests/sdw_scoped_commit.test.cjs regression check",
+      "status": "passed",
+      "command": "node --test tests/sdw_ship_pr.test.cjs tests/sdw_scoped_commit.test.cjs",
+      "result": "exit 0: 111 pass / 0 fail"
+    },
+    {
+      "name": "memo vault step",
+      "status": "skipped",
+      "command": "command -v memo",
+      "result": "memo absent from PATH on this host; recorded as skipped per worker determinism instructions, no local memory file written"
+    }
+  ],
+  "summary": "Implemented both-mode state-path exclusion in sdw-ship-pr dirty selection (selectDirtyFiles/commitDirtyWorktree/collectRunFiles/cmdDirtyPlan, adapted from the rejected task-1 draft so filtering applies when includeStateArtifacts is true as well as false/absent) and the active-delivery complement resolver/actuator (collectStateArtifacts/commitStateArtifactsComplement) wired into runShipPr after PR creation/reuse and before review convergence, with a local-only no-PR fallback, git add -f force-add without .gitignore edits, and artifactCommit recorded in the report and steps[8].output via persistShipState. Invariants considered: intermediate commits state-free in both modes; complement contains only active run/spec artifacts (run state file, {stateDir}/{specSlug}/{runId}/, gate record, ship log) with transient/sandbox/worktree/traversal/sibling-prefix exclusions; snapshot semantics at complement time; rerun no-empty-commit; non-blocking failure recording. Sibling writers checked by grep: sdw_run.cjs isScopedExcluded/collectDeliveryFiles/stageAndCommitOnly and test_selection.cjs (already exclude .sdw/state in both modes, unchanged), ship dirty surfaces (all now filtered), pre-PR stageChangedSince (out of AC5-AC8 scope). Differential/corpus check: not applicable, no general inference/mapping logic changed (diff count n/a). All four assigned criteria AC5, AC6, AC7, and AC8 are satisfied: the focused suite passes 22/22 (execSync AC6 prior-commits fixture correction in commit 8faff4bb scopes the check to master..HEAD~1) and the adjacent ship/scoped-commit suites pass 111/111 against this unchanged production code."
+}

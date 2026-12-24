@@ -21,6 +21,58 @@ function normalizePath(p) {
   return p.replace(/\\/g, '/');
 }
 
+function resolveSkillsRootForState(root, cfg) {
+  const explicit = cfg && typeof cfg.skillsRoot === 'string' && cfg.skillsRoot.trim()
+    ? cfg.skillsRoot.trim().replace(/\{projectRoot\}/g, root)
+    : null;
+  if (explicit) return path.isAbsolute(explicit) ? path.normalize(explicit) : path.resolve(root, explicit);
+  try {
+    const sdwConfig = require('../../sdw-config/scripts/sdw_config.cjs');
+    if (sdwConfig && typeof sdwConfig.loadConfig === 'function') {
+      const loaded = sdwConfig.loadConfig(root);
+      if (loaded && typeof loaded.skillsRoot === 'string' && loaded.skillsRoot.trim()) {
+        return path.isAbsolute(loaded.skillsRoot) ? path.normalize(loaded.skillsRoot) : path.resolve(root, loaded.skillsRoot);
+      }
+    }
+  } catch (e) {}
+  return path.join(root, 'skills');
+}
+
+function resolveStateRel(cwd) {
+  const root = path.resolve(cwd || process.cwd());
+  let cfg = {};
+  try {
+    cfg = JSON.parse(fs.readFileSync(path.join(root, '.sdw', 'config.json'), 'utf8'));
+  } catch (e) {}
+  const raw = cfg && typeof cfg.stateDir === 'string' && cfg.stateDir.trim() ? cfg.stateDir.trim() : null;
+  if (!raw) return '.sdw/state';
+  const skillsRoot = resolveSkillsRootForState(root, cfg);
+  const expanded = raw.replace(/\{projectRoot\}/g, root).replace(/\{skillsRoot\}/g, skillsRoot);
+  const abs = path.isAbsolute(expanded) ? path.normalize(expanded) : path.resolve(root, expanded);
+  const rel = normalizePath(path.relative(root, abs));
+  return rel && rel !== '..' && !rel.startsWith('../') ? rel : null;
+}
+
+function isUnderStateRel(file, rel) {
+  return !!rel && (file === rel || file.startsWith(rel + '/'));
+}
+
+function stripStateDiffSections(text, excludedFiles) {
+  if (!text || !excludedFiles || excludedFiles.size === 0) return text;
+  const out = [];
+  let dropping = false;
+  for (const line of String(text).split('\n')) {
+    if (line.startsWith('diff --git ')) {
+      const m = line.match(/^diff --git a\/(.+?) b\/(.+)$/);
+      dropping = !!m && (excludedFiles.has(m[1].replace(/^"(.*)"$/, '$1'))
+        || excludedFiles.has(m[2].replace(/^"(.*)"$/, '$1')));
+      if (dropping) continue;
+    }
+    if (!dropping) out.push(line);
+  }
+  return out.join('\n');
+}
+
 function getTouchedFiles(baseCommit, projectRoot) {
   const cwd = projectRoot || process.cwd();
   const fileSet = new Set();
@@ -41,7 +93,8 @@ function getTouchedFiles(baseCommit, projectRoot) {
   } catch (err) {
     // Git errors are ignored: a non-git workspace simply reports no touched files.
   }
-  return Array.from(fileSet);
+  const stateRel = resolveStateRel(cwd);
+  return Array.from(fileSet).filter(f => !isUnderStateRel(f, stateRel));
 }
 
 /**
@@ -353,6 +406,14 @@ function collectRawDiff(targetRoot, baseCommit) {
     files = names.split('\n').map(l => normalizePath(l.trim())).filter(Boolean);
   } catch (e) {
     files = [];
+  }
+  const stateRel = resolveStateRel(cwd);
+  if (stateRel) {
+    const excludedFiles = new Set(files.filter(f => isUnderStateRel(f, stateRel)));
+    if (excludedFiles.size > 0) {
+      files = files.filter(f => !excludedFiles.has(f));
+      text = stripStateDiffSections(text, excludedFiles);
+    }
   }
   return { text, bytes: Buffer.byteLength(text, 'utf8'), files };
 }

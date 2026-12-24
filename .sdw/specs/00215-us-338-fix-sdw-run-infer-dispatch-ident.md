@@ -7,10 +7,9 @@ sourceIssue: 338
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/338
 type: bugfix
-status: draft
+status: implemented
 specDate: 2026-12-23
 ---
-
 # fix(sdw-run): infer dispatch identity provider for slashless model IDs (e.g., Google Gemini on antigravity)
 
 When running `sdw-run` under the `antigravity` harness (`agy` CLI) with Google Gemini models such as `gemini-helium-medium`, the `## Dispatch Identity` block renders:

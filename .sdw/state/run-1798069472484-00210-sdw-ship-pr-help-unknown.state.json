@@ -1,0 +1,750 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1798069472484-00210-sdw-ship-pr-help-unknown",
+  "specSlug": "00210-sdw-ship-pr-help-unknown-flags",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00210-sdw-ship-pr-help-unknown-flags.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-23T23:44:33.765Z",
+  "updatedAt": "2026-12-24T00:17:00.941Z",
+  "baseCommit": "2c405793fc4bb0e2b36e54161f0b35c86493fc46",
+  "refineMode": false,
+  "mode": "turbo",
+  "turboForced": false,
+  "turboAuto": true,
+  "turboFallback": null,
+  "verification": {
+    "testScope": "affected",
+    "affectedTestCommandPresent": true,
+    "fullTests": false
+  },
+  "dag": {
+    "maxUnits": 5,
+    "maxAcsPerUnit": 8,
+    "maxFilesPerUnit": 5
+  },
+  "deliveryCommitCreated": true,
+  "branch": "feature/00210-sdw-ship-pr-help-unknown-flags",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00210-sdw-ship-pr-help-unknown-flags",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "blocked",
+    "reason": "working tree is dirty",
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-24T00:17:00.478Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": {
+    "useWorktrees": false,
+    "useFeatureBranches": true,
+    "worktreesSource": "turbo-default",
+    "featureBranchSource": "config"
+  },
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "965693352c70e34369fe089474ff53ac80840142",
+  "reviewCommit": null,
+  "score": null,
+  "scoreIteration": 0,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-turbo",
+      "title": "Turbo: 00210-sdw-ship-pr-help-unknown-flags",
+      "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4",
+        "AC5"
+      ],
+      "dependencies": [],
+      "status": "pending",
+      "level": 0,
+      "parallelizable": false,
+      "turbo": true,
+      "targetFiles": [
+        "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+        "tests/sdw_ship_pr_help.test.cjs",
+        "skills/sdw-ship-pr/SKILL.md"
+      ],
+      "declaredTestFiles": [
+        "tests/sdw_ship_pr_help.test.cjs"
+      ],
+      "contextPrompt": "You are implementing the feature \"00210-sdw-ship-pr-help-unknown-flags\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: When `--help` or `-h` is passed to the `sdw-ship-pr` CLI, the system shall print usage naming the supported subcommands and options and exit with code `0`.\n- AC2: While handling `--help` or `-h`, the system shall perform no git mutation, no run-state or spec-file write, no pre-PR gate execution, and no SCM provider invocation.\n- AC3: If an unknown flag or an option missing its required value is passed, then the system shall print an error naming the offending argument and exit non-zero before dispatching any subcommand or `runShipPr()`.\n- AC4: When only valid known flags, aliases, or subcommands are passed, the system shall preserve the existing parse result and shipping behavior unchanged.\n- AC5: The system shall ensure that neither help nor argument-error paths reach `runShipPr()`, verified by an empty fake-CLI call log and an unchanged worktree and run state in the regression tests.\n\nScoped regression-test exception (turbo): the implementation non-goal \"Does not edit tests\" is waived only for these spec-declared regression test files, which this task must create or modify: tests/sdw_ship_pr_help.test.cjs. All other test files remain out of scope."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00210-sdw-ship-pr-help-unknown-flags/run-1798069472484-00210-sdw-ship-pr-help-unknown",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-23T23:44:33.774Z",
+      "completedAt": "2026-12-23T23:44:33.780Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-23T23:44:33.783Z",
+      "completedAt": "2026-12-23T23:44:48.760Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+            "skills/sdw-ship-pr/SKILL.md",
+            "tests/sdw_ship_pr_help.test.cjs",
+            "tests/sdw_ship_pr.test.cjs",
+            "tests/sdw_ship_pr_convergence_checks.test.cjs",
+            "tests/sdw_ship_pr_merge_settle.test.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs"
+          ],
+          "architecturalApproach": "`sdw-ship-pr` has no `--help` handling and `parseArgs()` silently ignores unknown flags. Running `node skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs --help` from a checked-out branch falls through to `runShipPr()`, which executes the full pre-PR gate and shipping routine. The same fall-through happens for any typo such as `--dry-runn`: the intended safety flag is dropped and a real ship runs.",
+          "testPlan": "If `--help` performs any fake `gh` call, git mutation, or run-state write, then AC2/AC5 verification fails."
+        },
+        "advisory": {
+          "signals": [
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00040-sdw-branching-strategy",
+              "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00040-sdw-branching-strategy",
+              "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "scm",
+              "path": ".sdw/specs/constitution/area-scm.md",
+              "specSlug": "00011-github-actions-integration",
+              "snippet": "Current state scm is the explicit source-control surface: one configured provider drives GitHub or Azure DevOps operations, repository automation runs through GitHub Actions, and imported tracker items close through the delivering pull request. scmProvider in .sdw/config.json selects the active provider ( github or azu"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "scm",
+              "path": ".sdw/specs/constitution/area-scm.md",
+              "specSlug": "00011-github-actions-integration",
+              "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-batch",
+              "path": ".sdw/specs/constitution/area-sdw-batch.md",
+              "specSlug": "00039-sdw-batch-skill",
+              "snippet": "Current state sdw-batch coordinates a queue of specifications by delegating each item to sdw-run as an independent single-specification run; the batch only queues, waits, and records outcomes. run <specPath...> validates every specification path before creating anything, then writes the queue manifest at .sdw/state/bat"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-batch",
+              "path": ".sdw/specs/constitution/area-sdw-batch.md",
+              "specSlug": "00039-sdw-batch-skill",
+              "snippet": "Prefix Feature --- --- 00039 SDW Batch Skill — Multi-Spec Queue Delegating to Single sdw-orch Runs 00046 Unattended Batch Retro Follow-Up — Queued Specs From Retrospective Candidates 00095 fix: sdw-batch shall await pull-request convergence and merge before starting the next queued spec 00107 Retro RETRO-001: sdw-batch"
+            }
+          ]
+        }
+      },
+      "artifact": ".sdw/state/00210-sdw-ship-pr-help-unknown-flags/run-1798069472484-00210-sdw-ship-pr-help-unknown/00210-sdw-ship-pr-help-unknown-flags-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-23T23:44:48.933Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo",
+        "acCount": 5,
+        "targetFileCount": 3,
+        "acLimit": 20,
+        "targetFileLimit": 12,
+        "targetFiles": [
+          "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+          "tests/sdw_ship_pr_help.test.cjs",
+          "skills/sdw-ship-pr/SKILL.md"
+        ],
+        "guardrail": "pass",
+        "declaredTestFiles": [
+          "tests/sdw_ship_pr_help.test.cjs"
+        ],
+        "tasks": [
+          {
+            "id": "task-turbo",
+            "title": "Turbo: 00210-sdw-ship-pr-help-unknown-flags",
+            "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [],
+            "status": "pending",
+            "level": 0,
+            "parallelizable": false,
+            "turbo": true,
+            "targetFiles": [
+              "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+              "tests/sdw_ship_pr_help.test.cjs",
+              "skills/sdw-ship-pr/SKILL.md"
+            ],
+            "declaredTestFiles": [
+              "tests/sdw_ship_pr_help.test.cjs"
+            ],
+            "contextPrompt": "You are implementing the feature \"00210-sdw-ship-pr-help-unknown-flags\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: When `--help` or `-h` is passed to the `sdw-ship-pr` CLI, the system shall print usage naming the supported subcommands and options and exit with code `0`.\n- AC2: While handling `--help` or `-h`, the system shall perform no git mutation, no run-state or spec-file write, no pre-PR gate execution, and no SCM provider invocation.\n- AC3: If an unknown flag or an option missing its required value is passed, then the system shall print an error naming the offending argument and exit non-zero before dispatching any subcommand or `runShipPr()`.\n- AC4: When only valid known flags, aliases, or subcommands are passed, the system shall preserve the existing parse result and shipping behavior unchanged.\n- AC5: The system shall ensure that neither help nor argument-error paths reach `runShipPr()`, verified by an empty fake-CLI call log and an unchanged worktree and run state in the regression tests.\n\nScoped regression-test exception (turbo): the implementation non-goal \"Does not edit tests\" is waived only for these spec-declared regression test files, which this task must create or modify: tests/sdw_ship_pr_help.test.cjs. All other test files remain out of scope."
+          }
+        ],
+        "totalTasks": 1
+      },
+      "artifact": null,
+      "tasks": [
+        {
+          "id": "task-turbo",
+          "title": "Turbo: 00210-sdw-ship-pr-help-unknown-flags",
+          "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [],
+          "status": "pending",
+          "level": 0,
+          "parallelizable": false,
+          "turbo": true,
+          "targetFiles": [
+            "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+            "tests/sdw_ship_pr_help.test.cjs",
+            "skills/sdw-ship-pr/SKILL.md"
+          ],
+          "declaredTestFiles": [
+            "tests/sdw_ship_pr_help.test.cjs"
+          ],
+          "contextPrompt": "You are implementing the feature \"00210-sdw-ship-pr-help-unknown-flags\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: When `--help` or `-h` is passed to the `sdw-ship-pr` CLI, the system shall print usage naming the supported subcommands and options and exit with code `0`.\n- AC2: While handling `--help` or `-h`, the system shall perform no git mutation, no run-state or spec-file write, no pre-PR gate execution, and no SCM provider invocation.\n- AC3: If an unknown flag or an option missing its required value is passed, then the system shall print an error naming the offending argument and exit non-zero before dispatching any subcommand or `runShipPr()`.\n- AC4: When only valid known flags, aliases, or subcommands are passed, the system shall preserve the existing parse result and shipping behavior unchanged.\n- AC5: The system shall ensure that neither help nor argument-error paths reach `runShipPr()`, verified by an empty fake-CLI call log and an unchanged worktree and run state in the regression tests.\n\nScoped regression-test exception (turbo): the implementation non-goal \"Does not edit tests\" is waived only for these spec-declared regression test files, which this task must create or modify: tests/sdw_ship_pr_help.test.cjs. All other test files remain out of scope."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-24T00:04:24.437Z",
+      "output": {
+        "tasks": {
+          "task-turbo": {
+            "id": "task-turbo",
+            "title": "Turbo: 00210-sdw-ship-pr-help-unknown-flags",
+            "status": "completed",
+            "promptPath": ".sdw/state/00210-sdw-ship-pr-help-unknown-flags/run-1798069472484-00210-sdw-ship-pr-help-unknown/task-task-turbo.prompt.md",
+            "evidencePath": ".sdw/state/00210-sdw-ship-pr-help-unknown-flags/run-1798069472484-00210-sdw-ship-pr-help-unknown/task-task-turbo.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-23T23:44:48.939Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "147ebeec72bbee868e2bdbfaf97f5b709c027baa",
+            "checkpointTag": "sdw-checkpoint-run-1798069472484-00210-sdw-ship-pr-help-unknown-task-turbo",
+            "filesChanged": [
+              "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+              "tests/sdw_ship_pr_help.test.cjs",
+              "skills/sdw-ship-pr/SKILL.md"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "acEvidence": {
+              "AC1": "tests/sdw_ship_pr_help.test.cjs::AC1/AC2/AC5: --help prints usage naming subcommands and options, exits 0, with zero side effects",
+              "AC2": "tests/sdw_ship_pr_help.test.cjs::AC1/AC2/AC5: --help prints usage naming subcommands and options, exits 0, with zero side effects",
+              "AC3": "tests/sdw_ship_pr_help.test.cjs::AC3/AC5: unknown flag --bogus errors naming the flag, exits non-zero, with zero side effects",
+              "AC4": "tests/sdw_ship_pr_help.test.cjs::AC4 (unit): parseArgs preserves existing results for valid flags, aliases, and subcommands",
+              "AC5": "tests/sdw_ship_pr_help.test.cjs::AC3/AC5: typo flag --dry-runn is refused instead of falling through to shipping"
+            },
+            "summary": "parseArgs now sets help for --help/-h, records unknown dash tokens and missing-value options in unknownArgs, and the CLI entrypoint prints formatUsage() usage (exit 0) or an error naming the offending argument (exit 1) before any subcommand or runShipPr dispatch; valid flags, aliases, and subcommands parse as before, documented in SKILL.md.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-23T23:48:07.289Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 240015,
+            "scope": "affected",
+            "fallbackReason": "shared-delta",
+            "selected": [],
+            "total": 193,
+            "selectorMs": 394,
+            "treeFingerprint": "6291e7566f617c82fbbe9ffcd286072144c3ad48a9fd2ada231c0a0b7b05b302",
+            "treeHash": "a2541c678aa23073bb7984f1faed9b341c0b065b6108463ff22255004f03decc",
+            "head": "147ebeec72bbee868e2bdbfaf97f5b709c027baa",
+            "recordedAt": "2026-12-24T00:04:24.425Z",
+            "gateRecordFile": ".sdw/state/00210-sdw-ship-pr-help-unknown-flags.gate-record.json"
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-turbo": {
+          "id": "task-turbo",
+          "title": "Turbo: 00210-sdw-ship-pr-help-unknown-flags",
+          "status": "completed",
+          "promptPath": ".sdw/state/00210-sdw-ship-pr-help-unknown-flags/run-1798069472484-00210-sdw-ship-pr-help-unknown/task-task-turbo.prompt.md",
+          "evidencePath": ".sdw/state/00210-sdw-ship-pr-help-unknown-flags/run-1798069472484-00210-sdw-ship-pr-help-unknown/task-task-turbo.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-23T23:44:48.939Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "147ebeec72bbee868e2bdbfaf97f5b709c027baa",
+          "checkpointTag": "sdw-checkpoint-run-1798069472484-00210-sdw-ship-pr-help-unknown-task-turbo",
+          "filesChanged": [
+            "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+            "tests/sdw_ship_pr_help.test.cjs",
+            "skills/sdw-ship-pr/SKILL.md"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "acEvidence": {
+            "AC1": "tests/sdw_ship_pr_help.test.cjs::AC1/AC2/AC5: --help prints usage naming subcommands and options, exits 0, with zero side effects",
+            "AC2": "tests/sdw_ship_pr_help.test.cjs::AC1/AC2/AC5: --help prints usage naming subcommands and options, exits 0, with zero side effects",
+            "AC3": "tests/sdw_ship_pr_help.test.cjs::AC3/AC5: unknown flag --bogus errors naming the flag, exits non-zero, with zero side effects",
+            "AC4": "tests/sdw_ship_pr_help.test.cjs::AC4 (unit): parseArgs preserves existing results for valid flags, aliases, and subcommands",
+            "AC5": "tests/sdw_ship_pr_help.test.cjs::AC3/AC5: typo flag --dry-runn is refused instead of falling through to shipping"
+          },
+          "summary": "parseArgs now sets help for --help/-h, records unknown dash tokens and missing-value options in unknownArgs, and the CLI entrypoint prints formatUsage() usage (exit 0) or an error naming the offending argument (exit 1) before any subcommand or runShipPr dispatch; valid flags, aliases, and subcommands parse as before, documented in SKILL.md.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-23T23:48:07.289Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 240015,
+          "scope": "affected",
+          "fallbackReason": "shared-delta",
+          "selected": [],
+          "total": 193,
+          "selectorMs": 394,
+          "treeFingerprint": "6291e7566f617c82fbbe9ffcd286072144c3ad48a9fd2ada231c0a0b7b05b302",
+          "treeHash": "a2541c678aa23073bb7984f1faed9b341c0b065b6108463ff22255004f03decc",
+          "head": "147ebeec72bbee868e2bdbfaf97f5b709c027baa",
+          "recordedAt": "2026-12-24T00:04:24.425Z",
+          "gateRecordFile": ".sdw/state/00210-sdw-ship-pr-help-unknown-flags.gate-record.json"
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "activeTaskIds": [],
+        "sequence": 1,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {},
+          "head": "2c405793fc4bb0e2b36e54161f0b35c86493fc46"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-24T00:04:24.529Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo"
+      },
+      "artifact": null
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-24T00:04:27.477Z",
+      "completedAt": "2026-12-24T00:04:27.980Z",
+      "output": {
+        "deliveryCommit": "965693352c70e34369fe089474ff53ac80840142",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-24T00:04:27.984Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo"
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-24T00:17:00.540Z",
+      "completedAt": "2026-12-24T00:17:00.696Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00210-sdw-ship-pr-help-unknown-flags): implement 00210-sdw-ship-pr-help-unknown-flags",
+        "specSlug": "00210-sdw-ship-pr-help-unknown-flags",
+        "head": "feature/00210-sdw-ship-pr-help-unknown-flags",
+        "base": "master",
+        "baseCommit": "2c405793fc4bb0e2b36e54161f0b35c86493fc46",
+        "deliveryCommit": "965693352c70e34369fe089474ff53ac80840142",
+        "score": null,
+        "mode": "turbo",
+        "turboDisclosure": "Turbo delivery: judge scoring (Step 5) and local code review (Step 7) were skipped by explicit user choice; review is delegated to CI. A Step 8 loop converging with zero review threads is not a passed review.",
+        "completedAt": "2026-12-24T00:04:27.991Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "363",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/363",
+          "head": "feature/00210-sdw-ship-pr-help-unknown-flags",
+          "base": "develop",
+          "reused": false,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00210-sdw-ship-pr-help-unknown-flags",
+        "branchingSync": {
+          "status": "blocked",
+          "reason": "working tree is dirty",
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-24T00:17:00.478Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 363,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 6969,
+          "branchCleanup": {
+            "enabled": true,
+            "remoteDeleted": false,
+            "localDeleted": false,
+            "skippedReason": "branch sync did not succeed (status: blocked)"
+          }
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 2,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 6318,
+            "polls": 2
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "enableParallelDAG": true,
+  "parallelDag": {
+    "enabled": true,
+    "execMode": "sequential",
+    "fallbackReason": "small-work"
+  },
+  "worktreeDecision": {
+    "effective": false,
+    "source": "parallel-dag",
+    "fallbackReason": "turbo"
+  },
+  "harnessReload": {
+    "previousSlug": "00215-us-338-fix-sdw-run-infer-dispatch-ident",
+    "changedFiles": [
+      "skills/sdw-config/references/config.schema.json",
+      "skills/sdw-config/references/config_spec.md",
+      "skills/sdw-config/references/llm_config_migration.md",
+      "skills/sdw-config/scripts/llm_config.cjs",
+      "skills/sdw-config/scripts/sdw_config.cjs",
+      "skills/sdw-run/scripts/prompt_templates.cjs"
+    ],
+    "atHead": "2c405793fc4bb0e2b36e54161f0b35c86493fc46"
+  },
+  "step2": {
+    "advisory": {
+      "signals": [
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00040-sdw-branching-strategy",
+          "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00040-sdw-branching-strategy",
+          "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "scm",
+          "path": ".sdw/specs/constitution/area-scm.md",
+          "specSlug": "00011-github-actions-integration",
+          "snippet": "Current state scm is the explicit source-control surface: one configured provider drives GitHub or Azure DevOps operations, repository automation runs through GitHub Actions, and imported tracker items close through the delivering pull request. scmProvider in .sdw/config.json selects the active provider ( github or azu"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "scm",
+          "path": ".sdw/specs/constitution/area-scm.md",
+          "specSlug": "00011-github-actions-integration",
+          "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-batch",
+          "path": ".sdw/specs/constitution/area-sdw-batch.md",
+          "specSlug": "00039-sdw-batch-skill",
+          "snippet": "Current state sdw-batch coordinates a queue of specifications by delegating each item to sdw-run as an independent single-specification run; the batch only queues, waits, and records outcomes. run <specPath...> validates every specification path before creating anything, then writes the queue manifest at .sdw/state/bat"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-batch",
+          "path": ".sdw/specs/constitution/area-sdw-batch.md",
+          "specSlug": "00039-sdw-batch-skill",
+          "snippet": "Prefix Feature --- --- 00039 SDW Batch Skill — Multi-Spec Queue Delegating to Single sdw-orch Runs 00046 Unattended Batch Retro Follow-Up — Queued Specs From Retrospective Candidates 00095 fix: sdw-batch shall await pull-request convergence and merge before starting the next queued spec 00107 Retro RETRO-001: sdw-batch"
+        }
+      ]
+    }
+  },
+  "pullRequest": {
+    "number": "363",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/363",
+    "head": "feature/00210-sdw-ship-pr-help-unknown-flags",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 363,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 6969,
+    "branchCleanup": {
+      "enabled": true,
+      "remoteDeleted": false,
+      "localDeleted": false,
+      "skippedReason": "branch sync did not succeed (status: blocked)"
+    }
+  },
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00210-sdw-ship-pr-help-unknown-flags/run-1798069472484-00210-sdw-ship-pr-help-unknown/run-1798069472484-00210-sdw-ship-pr-help-unknown.retro.md",
+    "reportJson": ".sdw/state/00210-sdw-ship-pr-help-unknown-flags/run-1798069472484-00210-sdw-ship-pr-help-unknown/run-1798069472484-00210-sdw-ship-pr-help-unknown.retro.json",
+    "error": null,
+    "ranAt": "2026-12-24T00:17:00.716Z"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 2,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6318,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1798069472484-00210-sdw-ship-pr-help-unknown --root \"/home/jone/source/spec-driven-workflow\""
+}

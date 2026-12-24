@@ -1,0 +1,41 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": [
+    "AC1",
+    "AC2",
+    "AC3",
+    "AC4"
+  ],
+  "filesChanged": [
+    ".sdw/config.json",
+    ".sdw/config.schema.json",
+    "skills/sdw-config/references/config.schema.json",
+    "skills/sdw-config/references/config_spec.md",
+    "skills/sdw-config/scripts/sdw_config.cjs"
+  ],
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "syntax check sdw_config",
+      "status": "passed",
+      "command": "node --check skills/sdw-config/scripts/sdw_config.cjs",
+      "result": "exit 0"
+    },
+    {
+      "name": "tests/sdw_config_defaults.test.cjs tests/sdw_scoped_commit.test.cjs",
+      "status": "passed",
+      "command": "node --test tests/sdw_config_defaults.test.cjs tests/sdw_scoped_commit.test.cjs",
+      "result": "exit 0; 21 pass, 0 fail"
+    },
+    {
+      "name": "sdw-config check CLI",
+      "status": "passed",
+      "command": "node skills/sdw-config/scripts/sdw_config.cjs check --root . --json",
+      "result": "exit 0; configuration valid, errors []"
+    }
+  ],
+  "summary": "Seeded includeStateArtifacts:false in DEFAULT_CONFIG, DEFAULT_SCHEMA, both config.schema.json copies (byte-identical), and .sdw/config.json; validateConfigSchema rejects non-booleans naming includeStateArtifacts, and loadConfig absent fallback yields false via the DEFAULT_CONFIG merge. The sdw-ship-pr dirty/run-file state filter belongs to task-2-impl's write set (skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs); that out-of-fence edit was reverted and preserved at /tmp/opencode/00223-task1-ship-pr.patch for task-2-impl reuse. Config tests and sdw-config check pass on this task's limited change set."
+}

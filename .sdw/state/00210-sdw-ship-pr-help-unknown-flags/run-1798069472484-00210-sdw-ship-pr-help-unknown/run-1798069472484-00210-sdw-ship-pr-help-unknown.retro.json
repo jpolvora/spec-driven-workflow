@@ -1,0 +1,211 @@
+{
+  "runId": "run-1798069472484-00210-sdw-ship-pr-help-unknown",
+  "specSlug": "00210-sdw-ship-pr-help-unknown-flags",
+  "status": "completed",
+  "statePath": ".sdw/state/run-1798069472484-00210-sdw-ship-pr-help-unknown.state.json",
+  "artifactsDir": ".sdw/state/00210-sdw-ship-pr-help-unknown-flags/run-1798069472484-00210-sdw-ship-pr-help-unknown",
+  "generatedAt": "2026-12-24T00:17:00.920Z",
+  "transcriptMode": "host",
+  "inputs": [
+    ".sdw/state/00210-sdw-ship-pr-help-unknown-flags/run-1798069472484-00210-sdw-ship-pr-help-unknown/00210-sdw-ship-pr-help-unknown-flags-step-2.md",
+    ".sdw/state/00210-sdw-ship-pr-help-unknown-flags/run-1798069472484-00210-sdw-ship-pr-help-unknown/task-task-turbo.prompt.md",
+    ".sdw/state/00210-sdw-ship-pr-help-unknown-flags/run-1798069472484-00210-sdw-ship-pr-help-unknown/task-task-turbo.evidence.json"
+  ],
+  "transcripts": [],
+  "excludedInputs": [],
+  "artifacts": [
+    {
+      "path": ".sdw/state/00210-sdw-ship-pr-help-unknown-flags/run-1798069472484-00210-sdw-ship-pr-help-unknown/00210-sdw-ship-pr-help-unknown-flags-step-2.md",
+      "expectedBy": "steps.2.artifact",
+      "exists": true,
+      "bytes": 15521,
+      "lines": 171
+    },
+    {
+      "path": ".sdw/state/00210-sdw-ship-pr-help-unknown-flags/run-1798069472484-00210-sdw-ship-pr-help-unknown/task-task-turbo.prompt.md",
+      "expectedBy": "steps.4.tasks.task-turbo.promptPath",
+      "exists": true,
+      "bytes": 16085,
+      "lines": 160
+    },
+    {
+      "path": ".sdw/state/00210-sdw-ship-pr-help-unknown-flags/run-1798069472484-00210-sdw-ship-pr-help-unknown/task-task-turbo.evidence.json",
+      "expectedBy": "steps.4.tasks.task-turbo.evidencePath",
+      "exists": true,
+      "bytes": 2859,
+      "lines": 54
+    }
+  ],
+  "inspection": {
+    "artifacts": [
+      {
+        "path": ".sdw/state/00210-sdw-ship-pr-help-unknown-flags/run-1798069472484-00210-sdw-ship-pr-help-unknown/00210-sdw-ship-pr-help-unknown-flags-step-2.md",
+        "expectedBy": "steps.2.artifact",
+        "exists": true,
+        "bytes": 15521,
+        "lines": 171
+      },
+      {
+        "path": ".sdw/state/00210-sdw-ship-pr-help-unknown-flags/run-1798069472484-00210-sdw-ship-pr-help-unknown/task-task-turbo.prompt.md",
+        "expectedBy": "steps.4.tasks.task-turbo.promptPath",
+        "exists": true,
+        "bytes": 16085,
+        "lines": 160
+      },
+      {
+        "path": ".sdw/state/00210-sdw-ship-pr-help-unknown-flags/run-1798069472484-00210-sdw-ship-pr-help-unknown/task-task-turbo.evidence.json",
+        "expectedBy": "steps.4.tasks.task-turbo.evidencePath",
+        "exists": true,
+        "bytes": 2859,
+        "lines": 54
+      }
+    ],
+    "missingArtifacts": [],
+    "excludedInputs": [],
+    "inputs": [
+      ".sdw/state/00210-sdw-ship-pr-help-unknown-flags/run-1798069472484-00210-sdw-ship-pr-help-unknown/00210-sdw-ship-pr-help-unknown-flags-step-2.md",
+      ".sdw/state/00210-sdw-ship-pr-help-unknown-flags/run-1798069472484-00210-sdw-ship-pr-help-unknown/task-task-turbo.prompt.md",
+      ".sdw/state/00210-sdw-ship-pr-help-unknown-flags/run-1798069472484-00210-sdw-ship-pr-help-unknown/task-task-turbo.evidence.json"
+    ]
+  },
+  "signals": {
+    "runId": "run-1798069472484-00210-sdw-ship-pr-help-unknown",
+    "timestamps": {
+      "createdAt": "2026-12-23T23:44:33.765Z",
+      "updatedAt": "2026-12-24T00:17:00.716Z",
+      "durationMs": 1946951,
+      "steps": [
+        {
+          "step": 1,
+          "name": "derivation",
+          "status": "skipped",
+          "startedAt": "2026-12-23T23:44:33.774Z",
+          "completedAt": "2026-12-23T23:44:33.780Z"
+        },
+        {
+          "step": 2,
+          "name": "refinement",
+          "status": "completed",
+          "startedAt": "2026-12-23T23:44:33.783Z",
+          "completedAt": "2026-12-23T23:44:48.760Z"
+        },
+        {
+          "step": 3,
+          "name": "dag_generation",
+          "status": "skipped",
+          "startedAt": null,
+          "completedAt": "2026-12-23T23:44:48.933Z"
+        },
+        {
+          "step": 4,
+          "name": "implementation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-24T00:04:24.437Z"
+        },
+        {
+          "step": 5,
+          "name": "scoring",
+          "status": "skipped",
+          "startedAt": null,
+          "completedAt": "2026-12-24T00:04:24.529Z"
+        },
+        {
+          "step": 6,
+          "name": "delivery_commit",
+          "status": "completed",
+          "startedAt": "2026-12-24T00:04:27.477Z",
+          "completedAt": "2026-12-24T00:04:27.980Z"
+        },
+        {
+          "step": 7,
+          "name": "code_review",
+          "status": "skipped",
+          "startedAt": null,
+          "completedAt": "2026-12-24T00:04:27.984Z"
+        },
+        {
+          "step": 8,
+          "name": "pr_preparation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-24T00:17:00.696Z"
+        }
+      ]
+    },
+    "retries": {
+      "scoreIterations": 0,
+      "reviewIterations": 0,
+      "reviewRounds": 0,
+      "ciReviewRounds": 2,
+      "dispatchAbandonments": 0,
+      "total": 2
+    },
+    "abandonedDispatches": [],
+    "scoreIterations": {
+      "score": null,
+      "minScore": null,
+      "passed": null,
+      "judgeScore": null,
+      "iteration": 0,
+      "ref": "#steps.5.output"
+    },
+    "gateRepairs": [],
+    "reviewFindings": {
+      "total": 0,
+      "open": 0,
+      "bySeverity": {},
+      "blockingCount": null,
+      "findings": []
+    },
+    "unresolvedThreads": {
+      "available": true,
+      "active": 0,
+      "resolved": 0,
+      "pending": []
+    },
+    "missingArtifacts": [],
+    "leftover_run": [],
+    "repeated_run_invocation": [],
+    "transcript_unreadable": [],
+    "events": [],
+    "event_warnings": []
+  },
+  "candidates": [],
+  "candidateContract": {
+    "fields": [
+      "id",
+      "title",
+      "severity",
+      "category",
+      "evidence",
+      "proposedChange"
+    ],
+    "severity": [
+      "critical",
+      "high",
+      "medium",
+      "low"
+    ],
+    "category": [
+      "memory",
+      "harness-directive",
+      "reviewer-standard",
+      "automated-check",
+      "navigation-pointer",
+      "no-op-deletion"
+    ],
+    "targetScope": [
+      "upstream",
+      "consumer"
+    ]
+  },
+  "candidateMode": null,
+  "suggestedSpecifications": [],
+  "upstreamIssues": [],
+  "warnings": [],
+  "outputs": {
+    "markdown": ".sdw/state/00210-sdw-ship-pr-help-unknown-flags/run-1798069472484-00210-sdw-ship-pr-help-unknown/run-1798069472484-00210-sdw-ship-pr-help-unknown.retro.md",
+    "json": ".sdw/state/00210-sdw-ship-pr-help-unknown-flags/run-1798069472484-00210-sdw-ship-pr-help-unknown/run-1798069472484-00210-sdw-ship-pr-help-unknown.retro.json"
+  }
+}

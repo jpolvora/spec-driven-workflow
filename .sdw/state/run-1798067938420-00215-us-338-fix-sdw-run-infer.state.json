@@ -1,0 +1,776 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1798067938420-00215-us-338-fix-sdw-run-infer",
+  "specSlug": "00215-us-338-fix-sdw-run-infer-dispatch-ident",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00215-us-338-fix-sdw-run-infer-dispatch-ident.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-23T23:18:59.700Z",
+  "updatedAt": "2026-12-23T23:44:30.337Z",
+  "baseCommit": "d982034034ea6ab75bda871f3617951859f20c9e",
+  "refineMode": false,
+  "mode": "turbo",
+  "turboForced": false,
+  "turboAuto": true,
+  "turboFallback": null,
+  "verification": {
+    "testScope": "affected",
+    "affectedTestCommandPresent": true,
+    "fullTests": false
+  },
+  "dag": {
+    "maxUnits": 5,
+    "maxAcsPerUnit": 8,
+    "maxFilesPerUnit": 5
+  },
+  "deliveryCommitCreated": true,
+  "branch": "feature/00215-us-338-fix-sdw-run-infer-dispatch-ident",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00215-us-338-fix-sdw-run-infer-dispatch-ident",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "blocked",
+    "reason": "working tree is dirty",
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-23T23:44:27.300Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": {
+    "useWorktrees": false,
+    "useFeatureBranches": true,
+    "worktreesSource": "turbo-default",
+    "featureBranchSource": "config"
+  },
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "44ec8a37845717b4dce7bf32aaefba71a0d6a135",
+  "reviewCommit": null,
+  "score": null,
+  "scoreIteration": 0,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-turbo",
+      "title": "Turbo: 00215-us-338-fix-sdw-run-infer-dispatch-ident",
+      "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4",
+        "AC5",
+        "AC6"
+      ],
+      "dependencies": [],
+      "status": "pending",
+      "level": 0,
+      "parallelizable": false,
+      "turbo": true,
+      "targetFiles": [
+        "skills/sdw-run/scripts/prompt_templates.cjs",
+        "tests/sdw_dispatch_identity_provider.test.cjs"
+      ],
+      "declaredTestFiles": [
+        "tests/sdw_dispatch_identity_provider.test.cjs"
+      ],
+      "contextPrompt": "You are implementing the feature \"00215-us-338-fix-sdw-run-infer-dispatch-ident\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: When `resolveDispatchIdentity()` receives a slashless Gemini model ID (such as `gemini-helium-medium`, `gemini-helium-high`, `gemini-helium-low`, or `gemini-4-hydrogen-low`) with no explicit provider, the system shall resolve `provider` as `google` and render `- Provider: google` in `## Dispatch Identity`.\n- AC2: Where an explicit `opts.provider`, `judge.provider`, `reviewConfig.provider`, or judge `scoring.judgeProvider` is provided, the system shall preserve that explicit provider over any inferred value.\n- AC3: Where `model` contains a provider slash prefix (such as `opencode-go/deepseek-v4.1-flash`) and no explicit provider is set, the system shall preserve the prefix before `/` as `provider`.\n- AC4: If `model` is missing, `current`, or does not match a known provider rule (and no explicit provider or verified harness signal applies), then the system shall keep `provider` as `null` and render `- Provider: unresolved`.\n- AC5: The system shall apply the same inferred provider resolution consistently across `implementation`, `test_author`, `conformance_judge`, `split_judge`, `code_reviewer`, and `review_fixer` dispatch prompts without fabricating unverified subscription plan names.\n- AC6: The system shall add automated tests covering slashless Gemini models on `antigravity`, explicit override precedence, slash-prefix precedence, and unknown-model `unresolved` fallback.\n\nScoped regression-test exception (turbo): the implementation non-goal \"Does not edit tests\" is waived only for these spec-declared regression test files, which this task must create or modify: tests/sdw_dispatch_identity_provider.test.cjs. All other test files remain out of scope."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00215-us-338-fix-sdw-run-infer-dispatch-ident/run-1798067938420-00215-us-338-fix-sdw-run-infer",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-23T23:18:59.706Z",
+      "completedAt": "2026-12-23T23:18:59.711Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-23T23:18:59.712Z",
+      "completedAt": "2026-12-23T23:19:19.876Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-run/scripts/prompt_templates.cjs",
+            ".sdw/config.json",
+            "skills/sdw-config/references/config.schema.json",
+            "tests/sdw_dispatch_identity_provider.test.cjs",
+            "tests/sdw_run_prompt_templates.test.cjs",
+            "tests/sdw_effort_variants.test.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            "skills/sdw-rules/scripts/sdw_rules.cjs"
+          ],
+          "architecturalApproach": "When running `sdw-run` under the `antigravity` harness (`agy` CLI) with Google Gemini models such as `gemini-helium-medium`, the `## Dispatch Identity` block renders:",
+          "testPlan": "Unknown slashless model ID (for example `custom-local-model`) must not be mislabeled as `google` or `antigravity`."
+        },
+        "advisory": {
+          "signals": [
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00027-llm-judge-conformance-scoring",
+              "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00027-llm-judge-conformance-scoring",
+              "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-spec",
+              "path": ".sdw/specs/constitution/area-sdw-spec.md",
+              "specSlug": "00002-sdw-spec-management",
+              "snippet": "Current state sdw-spec owns the specification lifecycle: authoring, validation, registry synchronization, status transitions, import, archival, and drift repair. init bootstraps {specsDir}/index.specs.md ; list shows registered specifications with statuses and validation health; sync reconciles the registry against on-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-spec",
+              "path": ".sdw/specs/constitution/area-sdw-spec.md",
+              "specSlug": "00002-sdw-spec-management",
+              "snippet": "Prefix Feature --- --- 00002 SDW Spec Management Skill 00038 SDW Spec Drift Repair 00077 Bugfix Specification Type and Router Intent Support 00082 sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes) 00131 sdw-spec import: synthesized acceptance criteria are"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "scm",
+              "path": ".sdw/specs/constitution/area-scm.md",
+              "specSlug": "00011-github-actions-integration",
+              "snippet": "Current state scm is the explicit source-control surface: one configured provider drives GitHub or Azure DevOps operations, repository automation runs through GitHub Actions, and imported tracker items close through the delivering pull request. scmProvider in .sdw/config.json selects the active provider ( github or azu"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "scm",
+              "path": ".sdw/specs/constitution/area-scm.md",
+              "specSlug": "00011-github-actions-integration",
+              "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
+            }
+          ]
+        }
+      },
+      "artifact": ".sdw/state/00215-us-338-fix-sdw-run-infer-dispatch-ident/run-1798067938420-00215-us-338-fix-sdw-run-infer/00215-us-338-fix-sdw-run-infer-dispatch-ident-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-23T23:19:20.048Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo",
+        "acCount": 6,
+        "targetFileCount": 2,
+        "acLimit": 20,
+        "targetFileLimit": 12,
+        "targetFiles": [
+          "skills/sdw-run/scripts/prompt_templates.cjs",
+          "tests/sdw_dispatch_identity_provider.test.cjs"
+        ],
+        "guardrail": "pass",
+        "declaredTestFiles": [
+          "tests/sdw_dispatch_identity_provider.test.cjs"
+        ],
+        "tasks": [
+          {
+            "id": "task-turbo",
+            "title": "Turbo: 00215-us-338-fix-sdw-run-infer-dispatch-ident",
+            "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "dependencies": [],
+            "status": "pending",
+            "level": 0,
+            "parallelizable": false,
+            "turbo": true,
+            "targetFiles": [
+              "skills/sdw-run/scripts/prompt_templates.cjs",
+              "tests/sdw_dispatch_identity_provider.test.cjs"
+            ],
+            "declaredTestFiles": [
+              "tests/sdw_dispatch_identity_provider.test.cjs"
+            ],
+            "contextPrompt": "You are implementing the feature \"00215-us-338-fix-sdw-run-infer-dispatch-ident\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: When `resolveDispatchIdentity()` receives a slashless Gemini model ID (such as `gemini-helium-medium`, `gemini-helium-high`, `gemini-helium-low`, or `gemini-4-hydrogen-low`) with no explicit provider, the system shall resolve `provider` as `google` and render `- Provider: google` in `## Dispatch Identity`.\n- AC2: Where an explicit `opts.provider`, `judge.provider`, `reviewConfig.provider`, or judge `scoring.judgeProvider` is provided, the system shall preserve that explicit provider over any inferred value.\n- AC3: Where `model` contains a provider slash prefix (such as `opencode-go/deepseek-v4.1-flash`) and no explicit provider is set, the system shall preserve the prefix before `/` as `provider`.\n- AC4: If `model` is missing, `current`, or does not match a known provider rule (and no explicit provider or verified harness signal applies), then the system shall keep `provider` as `null` and render `- Provider: unresolved`.\n- AC5: The system shall apply the same inferred provider resolution consistently across `implementation`, `test_author`, `conformance_judge`, `split_judge`, `code_reviewer`, and `review_fixer` dispatch prompts without fabricating unverified subscription plan names.\n- AC6: The system shall add automated tests covering slashless Gemini models on `antigravity`, explicit override precedence, slash-prefix precedence, and unknown-model `unresolved` fallback.\n\nScoped regression-test exception (turbo): the implementation non-goal \"Does not edit tests\" is waived only for these spec-declared regression test files, which this task must create or modify: tests/sdw_dispatch_identity_provider.test.cjs. All other test files remain out of scope."
+          }
+        ],
+        "totalTasks": 1
+      },
+      "artifact": null,
+      "tasks": [
+        {
+          "id": "task-turbo",
+          "title": "Turbo: 00215-us-338-fix-sdw-run-infer-dispatch-ident",
+          "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "dependencies": [],
+          "status": "pending",
+          "level": 0,
+          "parallelizable": false,
+          "turbo": true,
+          "targetFiles": [
+            "skills/sdw-run/scripts/prompt_templates.cjs",
+            "tests/sdw_dispatch_identity_provider.test.cjs"
+          ],
+          "declaredTestFiles": [
+            "tests/sdw_dispatch_identity_provider.test.cjs"
+          ],
+          "contextPrompt": "You are implementing the feature \"00215-us-338-fix-sdw-run-infer-dispatch-ident\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: When `resolveDispatchIdentity()` receives a slashless Gemini model ID (such as `gemini-helium-medium`, `gemini-helium-high`, `gemini-helium-low`, or `gemini-4-hydrogen-low`) with no explicit provider, the system shall resolve `provider` as `google` and render `- Provider: google` in `## Dispatch Identity`.\n- AC2: Where an explicit `opts.provider`, `judge.provider`, `reviewConfig.provider`, or judge `scoring.judgeProvider` is provided, the system shall preserve that explicit provider over any inferred value.\n- AC3: Where `model` contains a provider slash prefix (such as `opencode-go/deepseek-v4.1-flash`) and no explicit provider is set, the system shall preserve the prefix before `/` as `provider`.\n- AC4: If `model` is missing, `current`, or does not match a known provider rule (and no explicit provider or verified harness signal applies), then the system shall keep `provider` as `null` and render `- Provider: unresolved`.\n- AC5: The system shall apply the same inferred provider resolution consistently across `implementation`, `test_author`, `conformance_judge`, `split_judge`, `code_reviewer`, and `review_fixer` dispatch prompts without fabricating unverified subscription plan names.\n- AC6: The system shall add automated tests covering slashless Gemini models on `antigravity`, explicit override precedence, slash-prefix precedence, and unknown-model `unresolved` fallback.\n\nScoped regression-test exception (turbo): the implementation non-goal \"Does not edit tests\" is waived only for these spec-declared regression test files, which this task must create or modify: tests/sdw_dispatch_identity_provider.test.cjs. All other test files remain out of scope."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-23T23:20:29.578Z",
+      "output": {
+        "tasks": {
+          "task-turbo": {
+            "id": "task-turbo",
+            "title": "Turbo: 00215-us-338-fix-sdw-run-infer-dispatch-ident",
+            "status": "completed",
+            "promptPath": ".sdw/state/00215-us-338-fix-sdw-run-infer-dispatch-ident/run-1798067938420-00215-us-338-fix-sdw-run-infer/task-task-turbo.prompt.md",
+            "evidencePath": ".sdw/state/00215-us-338-fix-sdw-run-infer-dispatch-ident/run-1798067938420-00215-us-338-fix-sdw-run-infer/task-task-turbo.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-23T23:19:20.053Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "a4e8424debe6a0c95688e07e142a72f2e3bc5a60",
+            "checkpointTag": "sdw-checkpoint-run-1798067938420-00215-us-338-fix-sdw-run-infer-task-turbo",
+            "filesChanged": [
+              "skills/sdw-run/scripts/prompt_templates.cjs",
+              "tests/sdw_dispatch_identity_provider.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "acEvidence": {
+              "AC1": "tests/sdw_dispatch_identity_provider.test.cjs::AC1 slashless Gemini models on antigravity resolve provider google and render it",
+              "AC2": "tests/sdw_dispatch_identity_provider.test.cjs::AC2 explicit opts.provider preserves precedence over inferred google",
+              "AC3": "tests/sdw_dispatch_identity_provider.test.cjs::AC3 slash prefix provider is preserved when no explicit provider is set",
+              "AC4": "tests/sdw_dispatch_identity_provider.test.cjs::AC4 unknown slashless model keeps provider null and renders unresolved",
+              "AC5": "tests/sdw_dispatch_identity_provider.test.cjs::AC5 inferred google applies consistently across all dispatch roles without fabricating a plan",
+              "AC6": "tests/sdw_dispatch_identity_provider.test.cjs::AC1 slashless Gemini models on antigravity resolve provider google and render it"
+            },
+            "summary": "Added a deterministic fallback in resolveDispatchIdentity() that resolves slashless gemini-* model IDs to provider google after explicit and slash-prefix precedence. Added focused regression tests covering Gemini/antigravity, explicit and slash-prefix precedence, unknown/current/missing fallback, and all dispatch roles.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-23T23:20:23.575Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 4984,
+            "scope": "affected",
+            "fallbackReason": null,
+            "selected": [
+              {
+                "file": "tests/sdw_dispatch_identity_provider.test.cjs",
+                "reason": "changed-test-file"
+              },
+              {
+                "file": "tests/sdw_effort_variants.test.cjs",
+                "reason": "direct-import: skills/sdw-run/scripts/prompt_templates.cjs"
+              },
+              {
+                "file": "tests/sdw_run_prompt_templates.test.cjs",
+                "reason": "direct-import: skills/sdw-run/scripts/prompt_templates.cjs"
+              },
+              {
+                "file": "tests/sdw_site.test.cjs",
+                "reason": "direct-import: skills/sdw-run/scripts/prompt_templates.cjs"
+              }
+            ],
+            "total": 192,
+            "selectorMs": 253,
+            "treeFingerprint": "d3dd205a6609292f971738f3adf46664b8ea0774212164f05505c12a0cf26713",
+            "treeHash": "5f7ba4e3b113215b33f426db43d509ef46633d8303d8f174423d482777e75b55",
+            "head": "a4e8424debe6a0c95688e07e142a72f2e3bc5a60",
+            "recordedAt": "2026-12-23T23:20:29.573Z",
+            "gateRecordFile": ".sdw/state/00215-us-338-fix-sdw-run-infer-dispatch-ident.gate-record.json"
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-turbo": {
+          "id": "task-turbo",
+          "title": "Turbo: 00215-us-338-fix-sdw-run-infer-dispatch-ident",
+          "status": "completed",
+          "promptPath": ".sdw/state/00215-us-338-fix-sdw-run-infer-dispatch-ident/run-1798067938420-00215-us-338-fix-sdw-run-infer/task-task-turbo.prompt.md",
+          "evidencePath": ".sdw/state/00215-us-338-fix-sdw-run-infer-dispatch-ident/run-1798067938420-00215-us-338-fix-sdw-run-infer/task-task-turbo.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-23T23:19:20.053Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "a4e8424debe6a0c95688e07e142a72f2e3bc5a60",
+          "checkpointTag": "sdw-checkpoint-run-1798067938420-00215-us-338-fix-sdw-run-infer-task-turbo",
+          "filesChanged": [
+            "skills/sdw-run/scripts/prompt_templates.cjs",
+            "tests/sdw_dispatch_identity_provider.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "acEvidence": {
+            "AC1": "tests/sdw_dispatch_identity_provider.test.cjs::AC1 slashless Gemini models on antigravity resolve provider google and render it",
+            "AC2": "tests/sdw_dispatch_identity_provider.test.cjs::AC2 explicit opts.provider preserves precedence over inferred google",
+            "AC3": "tests/sdw_dispatch_identity_provider.test.cjs::AC3 slash prefix provider is preserved when no explicit provider is set",
+            "AC4": "tests/sdw_dispatch_identity_provider.test.cjs::AC4 unknown slashless model keeps provider null and renders unresolved",
+            "AC5": "tests/sdw_dispatch_identity_provider.test.cjs::AC5 inferred google applies consistently across all dispatch roles without fabricating a plan",
+            "AC6": "tests/sdw_dispatch_identity_provider.test.cjs::AC1 slashless Gemini models on antigravity resolve provider google and render it"
+          },
+          "summary": "Added a deterministic fallback in resolveDispatchIdentity() that resolves slashless gemini-* model IDs to provider google after explicit and slash-prefix precedence. Added focused regression tests covering Gemini/antigravity, explicit and slash-prefix precedence, unknown/current/missing fallback, and all dispatch roles.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-23T23:20:23.575Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 4984,
+          "scope": "affected",
+          "fallbackReason": null,
+          "selected": [
+            {
+              "file": "tests/sdw_dispatch_identity_provider.test.cjs",
+              "reason": "changed-test-file"
+            },
+            {
+              "file": "tests/sdw_effort_variants.test.cjs",
+              "reason": "direct-import: skills/sdw-run/scripts/prompt_templates.cjs"
+            },
+            {
+              "file": "tests/sdw_run_prompt_templates.test.cjs",
+              "reason": "direct-import: skills/sdw-run/scripts/prompt_templates.cjs"
+            },
+            {
+              "file": "tests/sdw_site.test.cjs",
+              "reason": "direct-import: skills/sdw-run/scripts/prompt_templates.cjs"
+            }
+          ],
+          "total": 192,
+          "selectorMs": 253,
+          "treeFingerprint": "d3dd205a6609292f971738f3adf46664b8ea0774212164f05505c12a0cf26713",
+          "treeHash": "5f7ba4e3b113215b33f426db43d509ef46633d8303d8f174423d482777e75b55",
+          "head": "a4e8424debe6a0c95688e07e142a72f2e3bc5a60",
+          "recordedAt": "2026-12-23T23:20:29.573Z",
+          "gateRecordFile": ".sdw/state/00215-us-338-fix-sdw-run-infer-dispatch-ident.gate-record.json"
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "activeTaskIds": [],
+        "sequence": 1,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {},
+          "head": "d982034034ea6ab75bda871f3617951859f20c9e"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-23T23:20:38.324Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo"
+      },
+      "artifact": null
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-23T23:20:41.181Z",
+      "completedAt": "2026-12-23T23:20:41.559Z",
+      "output": {
+        "deliveryCommit": "44ec8a37845717b4dce7bf32aaefba71a0d6a135",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-23T23:34:26.430Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo"
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-23T23:44:29.904Z",
+      "completedAt": "2026-12-23T23:44:30.059Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00215-us-338-fix-sdw-run-infer-dispatch-ident): implement 00215-us-338-fix-sdw-run-infer-dispatch-ident",
+        "specSlug": "00215-us-338-fix-sdw-run-infer-dispatch-ident",
+        "head": "feature/00215-us-338-fix-sdw-run-infer-dispatch-ident",
+        "base": "master",
+        "baseCommit": "d982034034ea6ab75bda871f3617951859f20c9e",
+        "deliveryCommit": "44ec8a37845717b4dce7bf32aaefba71a0d6a135",
+        "score": null,
+        "mode": "turbo",
+        "turboDisclosure": "Turbo delivery: judge scoring (Step 5) and local code review (Step 7) were skipped by explicit user choice; review is delegated to CI. A Step 8 loop converging with zero review threads is not a passed review.",
+        "completedAt": "2026-12-23T23:34:26.435Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "362",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/362",
+          "head": "feature/00215-us-338-fix-sdw-run-infer-dispatch-ident",
+          "base": "develop",
+          "reused": false,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00215-us-338-fix-sdw-run-infer-dispatch-ident",
+        "branchingSync": {
+          "status": "blocked",
+          "reason": "working tree is dirty",
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-23T23:44:27.300Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 362,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 7340,
+          "branchCleanup": {
+            "enabled": true,
+            "remoteDeleted": false,
+            "localDeleted": false,
+            "skippedReason": "branch sync did not succeed (status: blocked)"
+          }
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 2,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 6509,
+            "polls": 2
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "enableParallelDAG": true,
+  "parallelDag": {
+    "enabled": true,
+    "execMode": "sequential",
+    "fallbackReason": "turbo"
+  },
+  "worktreeDecision": {
+    "effective": false,
+    "source": "parallel-dag",
+    "fallbackReason": "turbo"
+  },
+  "step2": {
+    "advisory": {
+      "signals": [
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00027-llm-judge-conformance-scoring",
+          "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00027-llm-judge-conformance-scoring",
+          "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-spec",
+          "path": ".sdw/specs/constitution/area-sdw-spec.md",
+          "specSlug": "00002-sdw-spec-management",
+          "snippet": "Current state sdw-spec owns the specification lifecycle: authoring, validation, registry synchronization, status transitions, import, archival, and drift repair. init bootstraps {specsDir}/index.specs.md ; list shows registered specifications with statuses and validation health; sync reconciles the registry against on-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-spec",
+          "path": ".sdw/specs/constitution/area-sdw-spec.md",
+          "specSlug": "00002-sdw-spec-management",
+          "snippet": "Prefix Feature --- --- 00002 SDW Spec Management Skill 00038 SDW Spec Drift Repair 00077 Bugfix Specification Type and Router Intent Support 00082 sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes) 00131 sdw-spec import: synthesized acceptance criteria are"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "scm",
+          "path": ".sdw/specs/constitution/area-scm.md",
+          "specSlug": "00011-github-actions-integration",
+          "snippet": "Current state scm is the explicit source-control surface: one configured provider drives GitHub or Azure DevOps operations, repository automation runs through GitHub Actions, and imported tracker items close through the delivering pull request. scmProvider in .sdw/config.json selects the active provider ( github or azu"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "scm",
+          "path": ".sdw/specs/constitution/area-scm.md",
+          "specSlug": "00011-github-actions-integration",
+          "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
+        }
+      ]
+    }
+  },
+  "pullRequest": {
+    "number": "362",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/362",
+    "head": "feature/00215-us-338-fix-sdw-run-infer-dispatch-ident",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 362,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 7340,
+    "branchCleanup": {
+      "enabled": true,
+      "remoteDeleted": false,
+      "localDeleted": false,
+      "skippedReason": "branch sync did not succeed (status: blocked)"
+    }
+  },
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00215-us-338-fix-sdw-run-infer-dispatch-ident/run-1798067938420-00215-us-338-fix-sdw-run-infer/run-1798067938420-00215-us-338-fix-sdw-run-infer.retro.md",
+    "reportJson": ".sdw/state/00215-us-338-fix-sdw-run-infer-dispatch-ident/run-1798067938420-00215-us-338-fix-sdw-run-infer/run-1798067938420-00215-us-338-fix-sdw-run-infer.retro.json",
+    "error": null,
+    "ranAt": "2026-12-23T23:44:30.076Z"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 2,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6509,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1798067938420-00215-us-338-fix-sdw-run-infer --root \"/home/jone/source/spec-driven-workflow\""
+}

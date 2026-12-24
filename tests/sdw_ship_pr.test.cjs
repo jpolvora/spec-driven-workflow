@@ -3620,4 +3620,81 @@ test('00193 AC4 consumer: observation honors the latest-merged row selected by t
   }
 });
 
+// ---------------------------------------------------------------------------
+// 00223 AC3/AC4: includeStateArtifacts false/absent excludes resolved
+// stateDir paths from ship dirty commits, even when approved or in run files.
+// ---------------------------------------------------------------------------
+
+test('00223 AC3/AC4: selectDirtyFiles (false and absent) excludes stateDir paths from approved and run scope and reports them excluded', () => {
+  const status = ' M src/impl.js\n?? .sdw/state/run-1/evidence.json\n?? .sdw/stateful/keep.js\n';
+  for (const include of [false, undefined]) {
+    const extra = include === undefined ? {} : { includeStateArtifacts: include, config: { includeStateArtifacts: include, stateDir: '{projectRoot}/.sdw/state' } };
+    const approved = sdwShipPr.selectDirtyFiles(status, {
+      approved: ['src/impl.js', '.sdw/state/run-1/evidence.json', '.sdw/stateful/keep.js'],
+      projectRoot: __dirname, stateDir: path.join(path.resolve(__dirname, '..'), '.sdw', 'state'),
+      stateDirRel: '.sdw/state', ...extra
+    });
+    assert.deepStrictEqual(approved.selected.map(e => e.path), ['src/impl.js', '.sdw/stateful/keep.js'],
+      `includeStateArtifacts=${include}: approved selection excludes state paths, keeps sibling`);
+    assert.deepStrictEqual(approved.excluded.map(e => e.path), ['.sdw/state/run-1/evidence.json'],
+      `includeStateArtifacts=${include}: state artifact reported excluded`);
+
+    const runScope = sdwShipPr.selectDirtyFiles(status, {
+      runFiles: ['src/impl.js', '.sdw/state/run-1/evidence.json'],
+      projectRoot: __dirname, stateDir: path.join(path.resolve(__dirname, '..'), '.sdw', 'state'),
+      stateDirRel: '.sdw/state', ...extra
+    });
+    assert.deepStrictEqual(runScope.selected.map(e => e.path), ['src/impl.js'],
+      `includeStateArtifacts=${include}: run-scoped selection excludes state artifact`);
+    assert.ok(runScope.excluded.map(e => e.path).includes('.sdw/state/run-1/evidence.json'),
+      `includeStateArtifacts=${include}: run-file state artifact reported excluded`);
+  }
+});
+
+test('00223 AC3/AC4: commitDirtyWorktree leaves an approved state artifact uncommitted, out of the head tree, and reports it excluded (repeated attempts)', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00223-shipdirty-'));
+  const exec = (cmd) => execSync(cmd, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  try {
+    exec('git init -q');
+    exec('git config user.email "test@example.com"');
+    exec('git config user.name "Test"');
+    fs.mkdirSync(path.join(dir, '.sdw'), { recursive: true });
+    fs.writeFileSync(path.join(dir, '.sdw', 'config.json'),
+      JSON.stringify({ specsDir: '{projectRoot}/.sdw/specs', includeStateArtifacts: false }), 'utf8');
+    fs.mkdirSync(path.join(dir, 'src'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'src', 'impl.js'), 'base\n', 'utf8');
+    exec('git add -A');
+    exec('git commit -qm baseline');
+
+    fs.writeFileSync(path.join(dir, 'src', 'impl.js'), 'change\n', 'utf8');
+    fs.mkdirSync(path.join(dir, '.sdw', 'state', 'run-2'), { recursive: true });
+    fs.writeFileSync(path.join(dir, '.sdw', 'state', 'run-2', 'evidence.json'), '{}\n', 'utf8');
+
+    for (const attempt of ['first', 'second']) {
+      const result = sdwShipPr.commitDirtyWorktree(exec, dir, {
+        approved: ['src/impl.js', '.sdw/state/run-2/evidence.json'],
+        config: { includeStateArtifacts: false, stateDir: '{projectRoot}/.sdw/state' },
+        includeStateArtifacts: false,
+        stateDir: path.join(dir, '.sdw', 'state'),
+        stateDirRel: '.sdw/state',
+        projectRoot: dir
+      });
+      if (attempt === 'first') {
+        assert.ok(result.sha, 'dirty commit lands for the implementation file');
+        assert.deepStrictEqual(result.files, ['src/impl.js'], 'dirty commit contains exactly src/impl.js');
+        assert.ok((result.excluded || []).includes('.sdw/state/run-2/evidence.json'),
+          'state artifact reported excluded by the dirty commit');
+        const tree = exec('git ls-tree -r --name-only HEAD').split('\n').map(s => s.trim()).filter(Boolean);
+        assert.ok(!tree.includes('.sdw/state/run-2/evidence.json'),
+          'PR head tree contains no state artifact');
+      }
+      assert.ok(exec('git status --porcelain -uall').includes('.sdw/state/run-2/evidence.json'),
+        `${attempt}: state artifact remains uncommitted`);
+      fs.writeFileSync(path.join(dir, 'src', 'impl.js'), `change ${attempt}\n`, 'utf8');
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 

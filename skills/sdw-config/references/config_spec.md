@@ -321,7 +321,7 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
       "description": "Named per-role LLM configuration profiles. Built-in presets are \"default\", \"opencode-cheaper\", \"opencode-max\", and \"antigravity\"; custom keys accept any valid 9-role profile object.",
       "properties": {
         "default": { "type": "object", "description": "All 9 roles inherit the host model (\"current\")." },
-        "opencode-cheaper": { "type": "object", "description": "OpenCode preset using opencode-go/beam-contributor and opencode-go/subq-savant-1.4-free." },
+        "opencode-cheaper": { "type": "object", "description": "OpenCode preset using opencode-go/beam-contributor and opencode-go/subq-savant-1.4." },
         "opencode-max": { "type": "object", "description": "OpenCode preset using opencode-go/muse-ember-1.1, opencode-go/deepseek-v4.1-flash, opencode-go/hy4-flash, and opencode-go/beam-contributor." },
         "antigravity": { "type": "object", "description": "Antigravity preset using gemini-helium-* and gemini-4-hydrogen-low." }
       },
@@ -401,6 +401,7 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
 | `constitution.areasDir` | `string` | `"{fileDir}/constitution"` | Directory of `area-<slug>.md` subfiles; supports `{projectRoot}`, `{specsDir}` and `{fileDir}` (the router file directory) and must resolve inside the project root. Absent derives from the router file directory |
 | `constitution.splitLines` | `integer` | `300` | Router line count above which full area content moves to area subfiles, keeping only summaries and links in the router |
 | `stateDir` | `string` | `"{projectRoot}/.sdw/state"` | Path to isolated execution run state directory (supports `{projectRoot}` and `{skillsRoot}`) |
+| `includeStateArtifacts` | `boolean` | `false` | When `true`, `sdw-ship-pr` reads the key from config itself (no orchestrator flag) and, after pull request creation/reuse and before review convergence, saves the active delivery's state artifacts under the resolved `stateDir` in a dedicated complement commit on the delivery pull request (or a local-only commit on the feature branch when there is no pull request), force-adding gitignored files without editing `.gitignore`; the commit is a snapshot at complement time, failures record `artifactCommit.ok: false` without changing the delivery result, and SDW-owned code-review, judge, and fixer diffs plus the generated pull request body mark the resolved `stateDir` out of review scope in both modes (consumer CI must point its exclude pattern at the configured `stateDir`, default `.sdw/state/**`); intermediate implementation commits stay state-free in both modes, and sandbox (`.sdw/sandbox/**`) and worktree (`.sdw/worktrees/**`) paths stay always excluded. When `false` or absent (default), state artifacts are excluded from delivery commits, ship dirty commits, and pull request branches, even when listed in an approved dirty-file list or run files, and are reported as excluded. A non-boolean value is rejected naming `includeStateArtifacts` |
 | `sandboxDir` | `string` | `"{projectRoot}/.sdw/sandbox"` | Root directory for `sdw-run --sandbox` clones; each run creates `{sandboxDir}/{runId}/repo`. Supports `{projectRoot}`, `{skillsRoot}`, and `{temp}` (OS temp directory). A custom value must resolve **outside** the project root; only the default may live inside it |
 | `skillsRoot` | `string` | — | Path to the active skills directory (supports `{projectRoot}` and `{skillsRoot}`) |
 | `availableModels` | `string[]` | `[]` | Canonical model IDs used as the catalog for `sdw-config check` when `--models` is absent. Entries match `llmConfig` roles, the active profile, and the ID-valued legacy keys exactly; `harness.subagent.defaultModel` stays a shape-only tier alias |
@@ -471,6 +472,7 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
     "splitLines": 300
   },
   "stateDir": "{projectRoot}/.sdw/state",
+  "includeStateArtifacts": false,
   "sandboxDir": "{projectRoot}/.sdw/sandbox",
   "autoResolveGaps": true,
   "securityChecksEnabled": false,
@@ -524,12 +526,12 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
       "orch": { "model": "current" },
       "implement": { "model": "opencode-go/beam-contributor", "effort": "high" },
       "test": { "model": "opencode-go/beam-contributor", "effort": "high" },
-      "judge": { "model": "opencode-go/subq-savant-1.4-free", "effort": "high" },
+      "judge": { "model": "opencode-go/subq-savant-1.4", "effort": "high" },
       "reviewer": { "model": "opencode-go/beam-contributor", "effort": "high" },
       "fixer": { "model": "opencode-go/beam-contributor", "effort": "high" },
       "ship": { "model": "opencode-go/beam-contributor", "effort": "high" },
       "retro": { "model": "opencode-go/beam-contributor", "effort": "high" },
-      "refine": { "model": "opencode-go/subq-savant-1.4-free", "effort": "default" }
+      "refine": { "model": "opencode-go/subq-savant-1.4", "effort": "default" }
     },
     "opencode-max": {
       "orch": { "model": "current" },

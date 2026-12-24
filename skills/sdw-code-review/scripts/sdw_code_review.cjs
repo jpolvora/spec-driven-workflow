@@ -201,6 +201,37 @@ function resolveBaseRef(options) {
   throw new Error('Unable to auto-detect base branch (checked config baseBranch, origin/main|master, main|master, merge-base, initial commit). Pass --base <ref>.');
 }
 
+function resolveSkillsRootForState(projectRoot, config) {
+  const root = path.resolve(projectRoot);
+  const cfg = config && typeof config === 'object' && !Array.isArray(config) ? config : {};
+  const explicit = typeof cfg.skillsRoot === 'string' && cfg.skillsRoot.trim()
+    ? cfg.skillsRoot.trim().replace(/\{projectRoot\}/g, root)
+    : null;
+  if (explicit) return path.isAbsolute(explicit) ? path.normalize(explicit) : path.resolve(root, explicit);
+  try {
+    const sdwConfig = require('../../sdw-config/scripts/sdw_config.cjs');
+    if (sdwConfig && typeof sdwConfig.loadConfig === 'function') {
+      const loaded = sdwConfig.loadConfig(root);
+      if (loaded && typeof loaded.skillsRoot === 'string' && loaded.skillsRoot.trim()) {
+        return path.isAbsolute(loaded.skillsRoot) ? path.normalize(loaded.skillsRoot) : path.resolve(root, loaded.skillsRoot);
+      }
+    }
+  } catch (e) {}
+  return path.join(root, 'skills');
+}
+
+function resolveStateRel(projectRoot, config) {
+  const root = path.resolve(projectRoot);
+  const cfg = (config && typeof config === 'object' && !Array.isArray(config)) ? config : loadProjectConfig(root);
+  const raw = cfg && typeof cfg.stateDir === 'string' && cfg.stateDir.trim() ? cfg.stateDir.trim() : null;
+  if (!raw) return '.sdw/state';
+  const skillsRoot = resolveSkillsRootForState(root, cfg);
+  const expanded = raw.replace(/\{projectRoot\}/g, root).replace(/\{skillsRoot\}/g, skillsRoot);
+  const abs = path.isAbsolute(expanded) ? path.normalize(expanded) : path.resolve(root, expanded);
+  const rel = normalizePath(path.relative(root, abs));
+  return rel && rel !== '..' && !rel.startsWith('../') ? rel : null;
+}
+
 function getHeadInfo(projectRoot) {
   let head = null;
   let targetBranch = null;
@@ -250,7 +281,9 @@ function getChangedFiles(options) {
     });
   } catch (e) {}
 
-  return Array.from(fileSet).filter(f => f && !f.startsWith('.git/')).sort();
+  const stateRel = resolveStateRel(projectRoot, options.config);
+  return Array.from(fileSet).filter(f => f && !f.startsWith('.git/')
+    && !(stateRel && (f === stateRel || f.startsWith(stateRel + '/')))).sort();
 }
 
 const SECRET_PATTERNS = [

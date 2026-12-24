@@ -1,5 +1,10 @@
 # Changelog
 
+### [2026-12-23 21:44] Agent: deepseek-v4.1-flash
+- **Prompt**: Implement issues #338, #340, and #359 via sdw-batch in suggested order (00215, 00210, 00223), then bump, promote, converge, merge, release, and clean up
+- **Done**: Delivered batch-1798067938389 (3/3, PRs #362/#363/#364 merged): 00215 dispatch identity provider inference for slashless Gemini models on antigravity, 00210 sdw-ship-pr --help and unknown-flag refusal, 00223 includeStateArtifacts config key with dedicated delivery complement commit, local no-PR fallback, force-add, review-scope exclusion, and custom stateDir/{skillsRoot} resolution across config, ship-pr, run, code-review, and fixer; refreshed the kimi-free opencode model catalog after subq-savant rename and archived fixed spec-memo traps. Tracked batch state artifacts and synced package/README/site to 0.19.0.
+- **Result**: PASS: batch-1798067938389 completed 3/3; 00223 judge 10/10 (14/14 ACs), Step 7 review 0 findings; CI green for merged PRs; release v0.19.0
+
 ### [2026-12-23 13:55] Agent: deepseek-v4.1-flash
 - **Prompt**: Deliver issues #350-#353 specs 00219, 00222, 00220, 00221 via import/refine/sdw-batch with monitor capture and retro, add AGENTS.md project-name rule, then bump, promote and release v0.18.1
 - **Done**: Delivered batch-1798036445819 (PRs #356/#357/#358/#360 merged): 00219 sdw-retro aggregates local Step 7 review rounds and findings, 00222 sdw-doctor group-aware registration plus 163-entry dated legacy exemption with null allowlist fail-closed, 00220 Step 7 attempt-aware round integrity and duplicate-submit refusal, 00221 activeProfile/harness compatibility validation plus judge fallback provenance; added AGENTS.md package.json project-name rule, tracked batch state and monitor capture, and synced package/README/site to 0.18.1. Release also carries post-v0.18.0 deliveries 00212 (PR #355) and 00214 (PR #354).
