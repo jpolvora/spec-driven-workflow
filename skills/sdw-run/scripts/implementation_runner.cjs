@@ -500,28 +500,129 @@ function checkTaskDependencies(dagPlan, taskId, completedTaskIds = new Set()) {
 }
 
 /**
- * Creates an isolated git worktree for a task branching from the primary tree HEAD.
+ * Preflights the git/worktree environment before any worktree write.
+ *
+ * Fails closed with an actionable error naming the exact condition: git
+ * unavailable, workspace not a git repository, worktree root not a writable
+ * directory, or an existing worktree path/branch collision. Never creates,
+ * moves, or deletes anything.
  */
-function createTaskWorktree(targetRoot, runId, taskId) {
+function preflightWorktreeEnvironment(targetRoot) {
   const root = targetRoot ? path.resolve(targetRoot) : process.cwd();
+
+  const versionProc = spawnSync('git', ['--version'], { cwd: root, encoding: 'utf8' });
+  if (versionProc.error || versionProc.status !== 0) {
+    throw new Error('Cannot create git worktree: git is unavailable on PATH; install git and retry.');
+  }
+
+  const repoProc = spawnSync('git', ['rev-parse', '--is-inside-work-tree'], {
+    cwd: root,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'ignore']
+  });
+  if (repoProc.error || repoProc.status !== 0 || String(repoProc.stdout || '').trim() !== 'true') {
+    throw new Error(`Cannot create git worktree: workspace at "${normalizePath(root)}" is not a git repository.`);
+  }
+
+  const worktreeRootAbs = path.join(root, '.sdw', 'worktrees');
+  if (fs.existsSync(worktreeRootAbs)) {
+    let stat;
+    try {
+      stat = fs.statSync(worktreeRootAbs);
+    } catch (statErr) {
+      throw new Error(`Cannot create git worktree: worktree root "${normalizePath('.sdw/worktrees')}" is unreadable.`);
+    }
+    if (!stat.isDirectory()) {
+      throw new Error(`Cannot create git worktree: worktree root "${normalizePath('.sdw/worktrees')}" is not a writable directory; refusing to overwrite it.`);
+    }
+    try {
+      fs.accessSync(worktreeRootAbs, fs.constants.W_OK | fs.constants.X_OK);
+    } catch (accessErr) {
+      throw new Error(`Cannot create git worktree: worktree root "${normalizePath('.sdw/worktrees')}" is not writable.`);
+    }
+  } else {
+    const sdwAbs = path.join(root, '.sdw');
+    if (fs.existsSync(sdwAbs)) {
+      let sdwStat = null;
+      try { sdwStat = fs.statSync(sdwAbs); } catch (e) {}
+      if (!sdwStat || !sdwStat.isDirectory()) {
+        throw new Error(`Cannot create git worktree: state root "${normalizePath('.sdw')}" is not a writable directory.`);
+      }
+      try {
+        fs.accessSync(sdwAbs, fs.constants.W_OK | fs.constants.X_OK);
+      } catch (accessErr) {
+        throw new Error(`Cannot create git worktree: worktree root "${normalizePath('.sdw/worktrees')}" is not writable.`);
+      }
+    }
+  }
+
+  return { root, worktreeRootAbs };
+}
+
+/**
+ * Preflights a single task worktree path and branch without creating either.
+ */
+function preflightTaskWorktree(targetRoot, runId, taskId) {
+  const root = targetRoot ? path.resolve(targetRoot) : process.cwd();
+  preflightWorktreeEnvironment(root);
   const worktreeRel = `.sdw/worktrees/${runId}/${taskId}`;
   const worktreeAbs = path.join(root, worktreeRel);
   const taskBranch = `task/${runId}/${taskId}`;
 
-  const baseCommit = execSync('git rev-parse HEAD', { cwd: root, encoding: 'utf8' }).trim();
+  if (fs.existsSync(worktreeAbs)) {
+    throw new Error(`Worktree path collision: "${normalizePath(worktreeRel)}" already exists for task ${taskId}; refusing to overwrite or delete it.`);
+  }
 
-  const addProc = spawnSync('git', ['worktree', 'add', worktreeRel, '-b', taskBranch, 'HEAD'], {
+  const branchProc = spawnSync('git', ['rev-parse', '--verify', '--quiet', `refs/heads/${taskBranch}`], {
+    cwd: root,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'ignore']
+  });
+  if (branchProc.status === 0) {
+    throw new Error(`Worktree branch collision: task branch "${taskBranch}" already exists for task ${taskId}; refusing to delete or overwrite it.`);
+  }
+
+  return { root, worktreeRel: normalizePath(worktreeRel), worktreeAbs: normalizePath(worktreeAbs), branch: taskBranch };
+}
+
+/**
+ * Creates an isolated git worktree for a task branching from the primary tree HEAD.
+ */
+function createTaskWorktree(targetRoot, runId, taskId, options = {}) {
+  const preflight = preflightTaskWorktree(targetRoot, runId, taskId);
+  const { root, worktreeRel, worktreeAbs, branch: taskBranch } = preflight;
+
+  let baseCommit = options && typeof options.baseCommit === 'string' && options.baseCommit.trim()
+    ? options.baseCommit.trim()
+    : null;
+  if (!baseCommit) {
+    const baseProc = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    if (baseProc.error || baseProc.status !== 0 || !String(baseProc.stdout || '').trim()) {
+      throw new Error(`Cannot create git worktree at ${worktreeRel}: unable to resolve HEAD commit in the git repository.`);
+    }
+    baseCommit = String(baseProc.stdout).trim();
+  }
+
+  try {
+    fs.mkdirSync(path.dirname(worktreeAbs), { recursive: true });
+  } catch (mkdirErr) {
+    throw new Error(`Cannot create git worktree at ${worktreeRel}: worktree root is not writable (${mkdirErr.message}).`);
+  }
+
+  const addProc = spawnSync('git', ['worktree', 'add', worktreeRel, '-b', taskBranch, baseCommit], {
     cwd: root,
     encoding: 'utf8'
   });
 
   if (addProc.status !== 0) {
-    throw new Error(`Failed to create git worktree at ${worktreeRel}: ${addProc.stderr || 'git worktree add error'}`);
+    throw new Error(`Failed to create git worktree at ${worktreeRel}: ${String(addProc.stderr || '').trim() || 'git worktree add error'}`);
   }
 
   return {
-    worktreeRel: normalizePath(worktreeRel),
-    worktreeAbs: normalizePath(worktreeAbs),
+    taskId,
+    worktreeRel,
+    worktreeAbs,
+    path: worktreeRel,
     branch: taskBranch,
     baseCommit
   };
@@ -911,6 +1012,8 @@ module.exports = {
   hasNewTrackedChanges,
   hasWorktreeChanges,
   checkTaskDependencies,
+  preflightWorktreeEnvironment,
+  preflightTaskWorktree,
   createTaskWorktree,
   checkTaskChanges,
   integrateTaskWorktree,

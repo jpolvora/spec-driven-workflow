@@ -1756,6 +1756,7 @@ function printRunDryRunPlan(context) {
 
   const verificationSummary = verificationSummaryFor(config, options);
   const parallelFallbackReason = resolveRunParallelFallbackReason({ targetRoot, resolvedSpec, config, options });
+  const worktreePolicy = resolveWorktreePolicy({ targetRoot, config, options: { ...(options || {}), dryRun: true }, state: null });
 
   if (options.json) {
     console.log(JSON.stringify({
@@ -1766,6 +1767,7 @@ function printRunDryRunPlan(context) {
       specPath: normalizePath(path.relative(targetRoot, resolvedSpec)),
       root: normalizePath(targetRoot),
       settings,
+      worktreePolicy,
       strictMode: Boolean(readiness.strictMode),
       specStatus: readiness.status,
       readiness: {
@@ -1795,6 +1797,7 @@ function printRunDryRunPlan(context) {
   console.log(`[sdw-run dry-run] Specification: ${normalizePath(path.relative(targetRoot, resolvedSpec))} (${specSlug})`);
   console.log(`[sdw-run dry-run] Target root: ${normalizePath(targetRoot)}`);
   console.log(`[sdw-run dry-run] Settings: scoreMin=${settings.scoreMin}, pushDelivery=${settings.pushDelivery}, scmProvider=${settings.scmProvider}, useFeatureBranches=${settings.useFeatureBranches}, useWorktrees=${settings.useWorktrees}, branching=${settings.branching}`);
+  console.log(`[sdw-run dry-run] Worktree policy: ${worktreePolicy.effective ? `effective (source=${worktreePolicy.source})` : `skipped (reason=${worktreePolicy.skipReason})`}`);
   console.log(`[sdw-run dry-run] Readiness: strictMode=${settings.strictMode}, status=${readiness.status}, ready=${readiness.ready ? 'yes' : 'no'}`);
   if (readiness.blocked) {
     console.log(`[sdw-run dry-run] Warning: the spec ${normalizePath(path.relative(targetRoot, resolvedSpec))} is not ready/refined to be implemented (status: ${readiness.status}). Refine it with /sdw-spec grill ${normalizePath(path.relative(targetRoot, resolvedSpec))}.`);
@@ -2291,10 +2294,6 @@ function cmdRun(options) {
 
   let useWorktrees = Boolean(config.useWorktrees);
   let worktreesSource = 'config';
-  if (options.turbo && !options.worktrees) {
-    useWorktrees = false;
-    worktreesSource = 'turbo-default';
-  }
   if (options.noWorktrees) {
     useWorktrees = false;
     worktreesSource = 'cli';
@@ -2303,7 +2302,7 @@ function cmdRun(options) {
     worktreesSource = 'cli';
   }
 
-  const runtimeOverrides = (options.noWorktrees || options.worktrees || options.noFeatureBranch || options.featureBranch || (options.turbo && !options.worktrees))
+  const runtimeOverrides = (options.noWorktrees || options.worktrees || options.noFeatureBranch || options.featureBranch)
     ? { useWorktrees, useFeatureBranches, worktreesSource, featureBranchSource }
     : null;
 
@@ -2566,6 +2565,16 @@ function cmdRun(options) {
       path: sandboxMeta.root,
       branch: sandboxMeta.branch
     };
+    state = stateManager.saveRunState(targetRoot, state);
+  }
+
+  // Spec 00226: resolve and persist one worktree policy for this run. Dry-run
+  // never reaches this point; sandbox resolves with skipReason sandbox.
+  {
+    const worktreePolicy = resolveWorktreePolicy({ targetRoot, config, options, state });
+    state.worktreePolicy = worktreePolicy;
+    useWorktrees = worktreePolicy.effective === true;
+    state.worktreeSkipReason = worktreePolicy.effective ? null : (worktreePolicy.skipReason || null);
     state = stateManager.saveRunState(targetRoot, state);
   }
 
@@ -2893,18 +2902,13 @@ function cmdRun(options) {
       return 1;
     }
 
-    if (turboMode && !options.worktrees && useWorktrees) {
-      useWorktrees = false;
-      state.worktreeSkipReason = 'turbo mode: no per-task worktrees unless --worktrees is explicit';
-      state = stateManager.saveRunState(targetRoot, state);
-    }
-    const planLevel = dagPlan.complexity && (typeof dagPlan.complexity === 'string' ? dagPlan.complexity : dagPlan.complexity.level);
-    const planUnitCount = new Set((Array.isArray(dagPlan.tasks) ? dagPlan.tasks : []).map((t) => String(t.id).replace(/-(test|impl)$/, ''))).size;
-    if (useWorktrees && (planUnitCount <= 1 || planLevel === 'low' || planLevel === 'simple')) {
-      state.worktreeSkipReason = 'single low-complexity task';
-      useWorktrees = false;
-      state = stateManager.saveRunState(targetRoot, state);
-    }
+    // Spec 00226 AC1/AC5: effective worktrees apply to every execution mode;
+    // single-unit, low-complexity, sequential-subagent, and turbo runs no
+    // longer skip worktree creation. The recorded policy is the single source.
+    const step4Policy = state.worktreePolicy || resolveWorktreePolicy({ targetRoot, config, options, state });
+    if (!state.worktreePolicy) state.worktreePolicy = step4Policy;
+    useWorktrees = step4Policy.effective === true;
+    if (useWorktrees) state.worktreeSkipReason = null;
 
     const specAcs = dagPlanner.parseAcceptanceCriteria(effectiveSpecContent);
 
@@ -2923,20 +2927,6 @@ function cmdRun(options) {
     }
 
     if (implMode === 'subagent') {
-      // AC52: subagent mode runs in the primary tree unless a parallel-dag
-      // worktree decision was recorded at run creation (spec 00161 AC9).
-      const parallelWorktreeDecision = Boolean(
-        state.worktreeDecision
-        && state.worktreeDecision.effective === true
-        && state.worktreeDecision.source === 'parallel-dag'
-      );
-      if (useWorktrees && !parallelWorktreeDecision) {
-        useWorktrees = false;
-        state.worktreeSkipReason = 'subagent mode uses the primary working tree; task worktrees are only created in command mode';
-        state = stateManager.saveRunState(targetRoot, state);
-        console.log(`[Step 4: Worktree] Worktrees skipped in subagent mode; using the primary working tree.`);
-      }
-
       const dispatch = dispatchNextTask({
         targetRoot,
         state,
@@ -3014,9 +3004,20 @@ function cmdRun(options) {
 
         let wtInfo = null;
         if (useWorktrees) {
-          // AC10: branch from latest integrated commit of primary tree
+          // AC1/AC4: branch from latest integrated commit of primary tree,
+          // failing closed on git/collision/writability preflight errors.
           try {
             wtInfo = implementationRunner.createTaskWorktree(targetRoot, state.runId, task.id);
+            state.worktrees = Array.isArray(state.worktrees) ? state.worktrees : [];
+            recordWorktreeLease(state, {
+              taskId: task.id,
+              path: wtInfo.worktreeRel,
+              worktreeRel: wtInfo.worktreeRel,
+              branch: wtInfo.branch,
+              baseCommit: wtInfo.baseCommit,
+              status: 'active'
+            });
+            state = stateManager.saveRunState(targetRoot, state);
           } catch (wtErr) {
             console.error(`[Step 4: Worktree] Error creating worktree: ${wtErr.message}`);
             state = stateManager.updateStepState(targetRoot, state.runId, 4, 'worktree_failure', { error: wtErr.message });
@@ -3169,13 +3170,15 @@ function cmdRun(options) {
               taskBranch: wtInfo.branch
             });
             commitSha = intRes.commitSha;
-            state.worktrees = state.worktrees || [];
-            state.worktrees.push({
+            recordWorktreeLease(state, {
               taskId: task.id,
               path: wtInfo.worktreeRel,
+              worktreeRel: wtInfo.worktreeRel,
               branch: wtInfo.branch,
+              baseCommit: wtInfo.baseCommit,
               status: 'integrated',
-              commitSha
+              commitSha,
+              integratedCommit: commitSha
             });
           } catch (cpErr) {
             console.error(`[Step 4: Worktree] ${cpErr.message}`);
@@ -3191,11 +3194,12 @@ function cmdRun(options) {
               worktreeRel: wtInfo.worktreeRel,
               branches: [wtInfo.branch]
             });
-            state.worktrees = state.worktrees || [];
-            state.worktrees.push({
+            recordWorktreeLease(state, {
               taskId: task.id,
               path: wtInfo.worktreeRel,
+              worktreeRel: wtInfo.worktreeRel,
               branch: wtInfo.branch,
+              baseCommit: wtInfo.baseCommit,
               status: cleaned.pruneRequired ? 'prune_required_no_change' : 'removed_no_change',
               branchesDeleted: cleaned.branchesDeleted,
               branchesRemaining: cleaned.branchesRemaining,
@@ -4763,6 +4767,109 @@ function getDispatchRecord(state) {
   return dispatch;
 }
 
+// Spec 00226: one worktree policy for every run mode. Returns
+// { effective, source, skipReason, root }. Any intentional skip names its
+// reason; a selected effective policy never carries a skipReason. The policy
+// does not write anything (dry-run and negligible preflight are read-only).
+function configDeclaresUseWorktrees(targetRoot) {
+  try {
+    const raw = JSON.parse(fs.readFileSync(path.join(targetRoot, '.sdw', 'config.json'), 'utf8'));
+    return Boolean(raw && typeof raw === 'object' && Object.prototype.hasOwnProperty.call(raw, 'useWorktrees'));
+  } catch (e) {
+    return false;
+  }
+}
+
+function resolveWorktreePolicy({ targetRoot, config, options, state } = {}) {
+  const root = targetRoot ? path.resolve(targetRoot) : process.cwd();
+  const opts = options || {};
+  const cfg = config || {};
+  const policyRoot = normalizePath('.sdw/worktrees');
+  const sandboxed = Boolean(
+    opts._sandbox || opts.sandbox
+    || (state && state.sandbox && state.sandbox.enabled)
+    || (targetRoot && sandbox.readMarker(targetRoot))
+  );
+
+  if (opts.dryRun) {
+    return { effective: false, source: 'dry-run', skipReason: 'dry-run', root: policyRoot };
+  }
+  if (sandboxed) {
+    return { effective: false, source: 'sandbox', skipReason: 'sandbox', root: policyRoot };
+  }
+  if (opts.noWorktrees) {
+    return { effective: false, source: 'cli', skipReason: 'no-worktrees', root: policyRoot };
+  }
+  if (opts.worktrees) {
+    return { effective: true, source: 'cli', skipReason: null, root: policyRoot };
+  }
+  if (state && state.runtimeOverrides && typeof state.runtimeOverrides.useWorktrees === 'boolean') {
+    if (state.runtimeOverrides.useWorktrees === false) {
+      return { effective: false, source: 'cli', skipReason: 'no-worktrees', root: policyRoot };
+    }
+    return {
+      effective: true,
+      source: state.runtimeOverrides.worktreesSource === 'parallel-dag' ? 'parallel-dag' : 'cli',
+      skipReason: null,
+      root: policyRoot
+    };
+  }
+  if (state && state.worktreePolicy && typeof state.worktreePolicy.effective === 'boolean') {
+    return {
+      effective: state.worktreePolicy.effective === true,
+      source: state.worktreePolicy.source || 'recorded',
+      skipReason: state.worktreePolicy.skipReason || null,
+      root: state.worktreePolicy.root || policyRoot
+    };
+  }
+  const legacyDecision = state && state.worktreeDecision;
+  if (legacyDecision && typeof legacyDecision.effective === 'boolean') {
+    if (legacyDecision.effective === true) {
+      return { effective: true, source: legacyDecision.source || 'recorded', skipReason: null, root: policyRoot };
+    }
+    return {
+      effective: false,
+      source: legacyDecision.source || 'recorded',
+      skipReason: legacyDecision.fallbackReason || 'no-worktrees',
+      root: policyRoot
+    };
+  }
+  if (cfg.useWorktrees === true || (cfg.useWorktrees === undefined && state && state.useWorktrees === true)) {
+    return { effective: true, source: 'config', skipReason: null, root: policyRoot };
+  }
+  return {
+    effective: false,
+    source: 'config',
+    skipReason: configDeclaresUseWorktrees(root) ? 'config-disabled' : 'config-absent',
+    root: policyRoot
+  };
+}
+
+function recordWorktreeLease(state, lease) {
+  if (!state || !lease || !lease.taskId) return null;
+  state.worktrees = Array.isArray(state.worktrees) ? state.worktrees : [];
+  const leasePath = lease.path || lease.worktreeRel || null;
+  const index = state.worktrees.findIndex((entry) => entry && entry.taskId === lease.taskId
+    && ((leasePath && (entry.path === leasePath || entry.worktreeRel === leasePath))
+      || (lease.branch && entry.branch === lease.branch)));
+  const now = new Date().toISOString();
+  const previous = index >= 0 ? state.worktrees[index] : {};
+  const merged = {
+    ...previous,
+    ...lease,
+    taskId: lease.taskId,
+    ...(leasePath ? { path: leasePath, worktreeRel: leasePath } : {}),
+    createdAt: previous.createdAt || now,
+    updatedAt: now
+  };
+  if (lease.status === 'integrated' && lease.commitSha && !merged.integratedCommit) {
+    merged.integratedCommit = lease.commitSha;
+  }
+  if (index >= 0) state.worktrees[index] = merged;
+  else state.worktrees.push(merged);
+  return merged;
+}
+
 // Spec 00161 AC7: a run snapshots enableParallelDAG at creation, so a resume
 // honors the recorded setting even when the on-disk config later changes.
 function resolveParallelDagEnabled(state, config) {
@@ -5271,14 +5378,8 @@ function dispatchNextTask(context) {
       });
     }
   }
-  let worktreesEffective = false;
-  if (parallelRequested && !parallelFallbackReason) {
-    if (options && options.worktrees) worktreesEffective = true;
-    else if (runtimeOverrides && runtimeOverrides.useWorktrees === false) worktreesEffective = false;
-    else if (worktreeDecision && typeof worktreeDecision.effective === 'boolean') worktreesEffective = worktreeDecision.effective;
-    else if (runtimeOverrides && runtimeOverrides.useWorktrees === true) worktreesEffective = true;
-    else worktreesEffective = Boolean(config && config.useWorktrees) || Boolean(state && state.useWorktrees);
-  }
+  const taskWorktreePolicy = resolveWorktreePolicy({ targetRoot, config, options, state });
+  const worktreesEffective = taskWorktreePolicy.effective === true && !sandboxed;
 
   const activeTasks = activeIds.map(id => dagTasks.find(task => task.id === id)).filter(Boolean);
   let rejoinCandidate = null;
@@ -5323,22 +5424,51 @@ function dispatchNextTask(context) {
   }
 
   let worktrees = new Map();
-  if (parallelMode) {
+  if (worktreesEffective) {
+    const existingLeases = Array.isArray(state.worktrees) ? state.worktrees : [];
+    const reusedLeases = new Map();
+    for (const task of selected) {
+      const lease = existingLeases.find((entry) => entry && entry.taskId === task.id
+        && entry.status === 'active'
+        && typeof entry.path === 'string'
+        && fs.existsSync(path.resolve(targetRoot, entry.path)));
+      if (lease) {
+        reusedLeases.set(task.id, {
+          taskId: task.id,
+          worktreeRel: lease.path,
+          worktreeAbs: path.resolve(targetRoot, lease.path),
+          path: lease.path,
+          branch: lease.branch || `task/${state.runId}/${task.id}`,
+          baseCommit: lease.baseCommit || null
+        });
+      }
+    }
+    const createdFresh = [];
     try {
+      const sharedBaseCommit = getBaseCommit(targetRoot) || null;
       for (const task of selected) {
-        worktrees.set(task.id, implementationRunner.createTaskWorktree(targetRoot, state.runId, task.id));
+        if (!reusedLeases.has(task.id)) {
+          implementationRunner.preflightTaskWorktree(targetRoot, state.runId, task.id);
+        }
+      }
+      for (const task of selected) {
+        if (reusedLeases.has(task.id)) {
+          worktrees.set(task.id, reusedLeases.get(task.id));
+          continue;
+        }
+        const wtInfo = implementationRunner.createTaskWorktree(targetRoot, state.runId, task.id, { baseCommit: sharedBaseCommit });
+        worktrees.set(task.id, wtInfo);
+        createdFresh.push(wtInfo);
       }
     } catch (wtErr) {
-      parallelFallbackReason = 'worktree-creation-failed';
       const worktreeCleanup = [];
-      for (const [taskId, wtInfo] of worktrees.entries()) {
+      for (const wtInfo of createdFresh) {
         const cleaned = cleanupNoChangeTaskWorktree(targetRoot, {
           worktreeRel: wtInfo.worktreeRel,
-          branches: [wtInfo.branch],
-          force: true
+          branches: [wtInfo.branch]
         });
         worktreeCleanup.push({
-          taskId,
+          taskId: wtInfo.taskId,
           worktreeRel: wtInfo.worktreeRel,
           worktreeRemoved: cleaned.worktreeRemoved,
           branchesDeleted: cleaned.branchesDeleted,
@@ -5346,14 +5476,13 @@ function dispatchNextTask(context) {
           pruneRequired: cleaned.pruneRequired
         });
       }
-      state.parallelDag = {
-        ...(state.parallelDag && typeof state.parallelDag === 'object' ? state.parallelDag : {}),
-        worktreeCleanup
-      };
-      console.warn(`[sdw-run task next] Parallel worktree creation failed (${wtErr.message}); fallback reason=worktree-creation-failed; falling back to sequential dispatch.`);
-      selected = [ready];
-      parallelMode = false;
-      worktrees = new Map();
+      if (worktreeCleanup.length > 0) {
+        state.parallelDag = {
+          ...(state.parallelDag && typeof state.parallelDag === 'object' ? state.parallelDag : {}),
+          worktreeCleanup
+        };
+      }
+      return { ok: false, state, reason: wtErr.message };
     }
   }
 
@@ -5413,7 +5542,17 @@ function dispatchNextTask(context) {
         }, dispatchOptions)
       : null;
     const wtInfo = worktrees.get(readyTask.id) || null;
-    const taskUseWorktrees = Boolean(parallelMode && wtInfo);
+    const taskUseWorktrees = Boolean(wtInfo);
+    if (wtInfo) {
+      recordWorktreeLease(state, {
+        taskId: readyTask.id,
+        path: wtInfo.worktreeRel,
+        worktreeRel: wtInfo.worktreeRel,
+        branch: wtInfo.branch,
+        baseCommit: wtInfo.baseCommit || null,
+        status: 'active'
+      });
+    }
 
     const rendered = implementationRunner.renderTaskPrompt({
       targetRoot,
@@ -5780,7 +5919,8 @@ function cmdTaskFinish(options) {
   }
 
   const config = loadProjectConfig(targetRoot, options);
-  const useWorktrees = options.worktrees ? true : ((options.noWorktrees || isTurboRun(state)) ? false : Boolean(config.useWorktrees));
+  const finishWorktreePolicy = resolveWorktreePolicy({ targetRoot, config, options: options || {}, state });
+  const useWorktrees = finishWorktreePolicy.effective === true;
 
   const dagTasks = (Array.isArray(state.dagTasks) && state.dagTasks.length > 0)
     ? state.dagTasks
@@ -6050,7 +6190,9 @@ function cmdTaskFinish(options) {
     ? recordedTask.worktreeBranch.trim()
     : null;
   const taskBranch = recordedWorktreeBranch || `task/${state.runId}/${taskId}`;
-  const taskWorktreeRel = `.sdw/worktrees/${state.runId}/${taskId}`;
+  const taskWorktreeRel = typeof recordedTask.worktree === 'string' && recordedTask.worktree.trim()
+    ? normalizePath(recordedTask.worktree.trim())
+    : `.sdw/worktrees/${state.runId}/${taskId}`;
   const taskWorktreeAbs = path.resolve(targetRoot, taskWorktreeRel);
 
   const worktreeExists = useWorktrees && fs.existsSync(taskWorktreeAbs);
@@ -6137,10 +6279,10 @@ function cmdTaskFinish(options) {
       worktreeRel: taskWorktreeRel,
       branches: [taskBranch]
     });
-    state.worktrees = state.worktrees || [];
-    state.worktrees.push({
+    recordWorktreeLease(state, {
       taskId,
       path: taskWorktreeRel,
+      worktreeRel: taskWorktreeRel,
       branch: taskBranch,
       status: cleaned.pruneRequired ? 'prune_required_no_change' : 'removed_no_change',
       branchesDeleted: cleaned.branchesDeleted,
@@ -6159,13 +6301,14 @@ function cmdTaskFinish(options) {
         taskBranch
       });
       commitSha = intRes.commitSha;
-      state.worktrees = state.worktrees || [];
-      state.worktrees.push({
+      recordWorktreeLease(state, {
         taskId,
         path: taskWorktreeRel,
+        worktreeRel: taskWorktreeRel,
         branch: taskBranch,
         status: 'integrated',
-        commitSha
+        commitSha,
+        integratedCommit: commitSha
       });
     } catch (cpErr) {
       console.error(`Error: Worktree integration failed for ${taskId}: ${cpErr.message}`);
@@ -7885,6 +8028,11 @@ module.exports = {
   recordBlockedGate,
   clearBlockedGate,
   cleanupNoChangeTaskWorktree,
+  resolveWorktreePolicy,
+  resolveParallelWorktreeDecision,
+  resolveWorktreeFallbackReason,
+  resolveStateParallelFallbackReason,
+  recordWorktreeLease,
   syncSpecHeaderImplemented,
   evaluateSpecReadiness,
   advanceSpecToReady,
