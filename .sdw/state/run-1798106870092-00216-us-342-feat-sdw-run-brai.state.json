@@ -1,0 +1,686 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1798106870092-00216-us-342-feat-sdw-run-brai",
+  "specSlug": "00216-us-342-feat-sdw-run-brainstorm-native-h",
+  "specPath": "/root/source/spec-driven-workflow/.sdw/specs/00216-us-342-feat-sdw-run-brainstorm-native-h.md",
+  "projectRoot": "/root/source/spec-driven-workflow",
+  "status": "paused",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-24T10:07:53.624Z",
+  "updatedAt": "2026-12-24T15:40:53.227Z",
+  "baseCommit": "8d55ca74564b9f68f32966b5025b50643a3c1e0b",
+  "refineMode": false,
+  "mode": "turbo",
+  "turboForced": false,
+  "turboAuto": true,
+  "turboFallback": null,
+  "verification": {
+    "testScope": "affected",
+    "affectedTestCommandPresent": true,
+    "fullTests": false
+  },
+  "dag": {
+    "maxUnits": 5,
+    "maxAcsPerUnit": 8,
+    "maxFilesPerUnit": 5
+  },
+  "deliveryCommitCreated": true,
+  "branch": "feature/00216-us-342-feat-sdw-run-brainstorm-native-h",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00216-us-342-feat-sdw-run-brainstorm-native-h",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": null,
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": {
+    "useWorktrees": false,
+    "useFeatureBranches": true,
+    "worktreesSource": "turbo-default",
+    "featureBranchSource": "config"
+  },
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "ccfca2cce2e80dbc75d9e6665aa519730395c07a",
+  "reviewCommit": null,
+  "score": null,
+  "scoreIteration": 0,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-turbo",
+      "title": "Turbo: 00216-us-342-feat-sdw-run-brainstorm-native-h",
+      "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4",
+        "AC5",
+        "AC6"
+      ],
+      "dependencies": [],
+      "status": "pending",
+      "level": 0,
+      "parallelizable": false,
+      "turbo": true,
+      "targetFiles": [
+        "skills/sdw-run/scripts/sdw_run.cjs",
+        "skills/sdw-batch/scripts/batch_queue.cjs",
+        "skills/sdw-run/scripts/harness_adapters.cjs",
+        "skills/sdw-config/scripts/sdw_config.cjs",
+        ".sdw/config.schema.json",
+        "skills/sdw-config/references/config.schema.json",
+        "skills/sdw-run/references/orchestrator_protocol.md"
+      ],
+      "contextPrompt": "You are implementing the feature \"00216-us-342-feat-sdw-run-brainstorm-native-h\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: The feasibility study shall produce a per-harness capability matrix covering opencode, antigravity/agy, claude, cursor, and codex, with each context-query, programmatic-compaction, session-effect, and headless/subagent cell citing an official documentation path, `--help` output, or explicit unknown.\n- AC2: The feasibility study shall map every sdw-run step-advance checkpoint and sdw-batch item boundary to its file/function anchor, owner (CLI or host agent), and whether a pre-advance host query is possible.\n- AC3: The response contract shall define and validate `contextPercent` (number 0-100 or null), `compactionAvailable` (boolean), `nativeCompactionCommand` (string or null), and `recommendation` (`proceed`, `compact_then_proceed`, or `unknown`), and shall map missing, malformed, or contradictory answers to proceed-and-record.\n- AC4: When the one-harness spike crosses the configured threshold and native compaction is available, the spike shall record the check, request native compaction through the host response contract, and continue the workflow from on-disk run state through the existing resume contract without lost task, score, or delivery progress.\n- AC5: While the spike gate is disabled or absent, the system shall preserve existing sdw-run and sdw-batch behavior, exit codes, scores, and delivery gates unchanged.\n- AC6: The go/no-go feature draft shall name each harness's mechanism (documented-API probe, response contract, or unsupported), the proposed config surface and fail-open rule, and shall contain no vendor-specific compaction command hardcoded in product skills code."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00216-us-342-feat-sdw-run-brainstorm-native-h/run-1798106870092-00216-us-342-feat-sdw-run-brai",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-24T10:07:53.673Z",
+      "completedAt": "2026-12-24T10:07:53.707Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-24T10:07:53.737Z",
+      "completedAt": "2026-12-24T10:08:39.439Z",
+      "output": {
+        "hasGaps": false,
+        "gaps": [],
+        "gapsResolved": [],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            "skills/sdw-rules/scripts/sdw_rules.cjs"
+          ],
+          "architecturalApproach": "Goal: Verify whether the host agent harness session driving an sdw-run or sdw-batch can be asked, natively, for its current context-window usage and, when usage exceeds a threshold (proposed default: above 50%), be requested to compact its session before the workflow advances to the next step or the next batch specification. This specification is the local refinement of GitHub issue #342 and records a feasibility study; it authorizes no feature implementation until the maintainer approves a go decision.",
+          "testPlan": "If the host reports percent above threshold but compaction is unavailable, then the workflow must proceed unblocked and record unknown-capability, not loop asking."
+        },
+        "advisory": {
+          "signals": [
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00040-sdw-branching-strategy",
+              "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00040-sdw-branching-strategy",
+              "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "scm",
+              "path": ".sdw/specs/constitution/area-scm.md",
+              "specSlug": "00011-github-actions-integration",
+              "snippet": "Current state scm is the explicit source-control surface: one configured provider drives GitHub or Azure DevOps operations, repository automation runs through GitHub Actions, and imported tracker items close through the delivering pull request. scmProvider in .sdw/config.json selects the active provider ( github or azu"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "scm",
+              "path": ".sdw/specs/constitution/area-scm.md",
+              "specSlug": "00011-github-actions-integration",
+              "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-retro",
+              "path": ".sdw/specs/constitution/area-sdw-retro.md",
+              "specSlug": "00045-sdw-retro-auto-run",
+              "snippet": "Current state sdw-retro reviews one completed sdw-run run after delivery, reporting deterministic friction signals and evidence-bound improvement candidates from run state, step artifacts, and named transcripts. When retro.enabled is true , sdw-run runs the retrospective automatically and records the outcome in state.r"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-retro",
+              "path": ".sdw/specs/constitution/area-sdw-retro.md",
+              "specSlug": "00045-sdw-retro-auto-run",
+              "snippet": "Prefix Feature --- --- 00045 Automatic Retrospective After Delivery and Operational-Slip Detection 00047 Host-Aware Session Transcript Discovery and Context Fallback for Retrospectives 00048 Transcript Signal Precision — Command Shape and Repeated Invocation Matching 00049 Agent-Agnostic Transcript Discovery — Environm"
+            }
+          ]
+        }
+      },
+      "artifact": ".sdw/state/00216-us-342-feat-sdw-run-brainstorm-native-h/run-1798106870092-00216-us-342-feat-sdw-run-brai/00216-us-342-feat-sdw-run-brainstorm-native-h-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-24T10:08:40.209Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo",
+        "acCount": 6,
+        "targetFileCount": 7,
+        "acLimit": 20,
+        "targetFileLimit": 12,
+        "targetFiles": [
+          "skills/sdw-run/scripts/sdw_run.cjs",
+          "skills/sdw-batch/scripts/batch_queue.cjs",
+          "skills/sdw-run/scripts/harness_adapters.cjs",
+          "skills/sdw-config/scripts/sdw_config.cjs",
+          ".sdw/config.schema.json",
+          "skills/sdw-config/references/config.schema.json",
+          "skills/sdw-run/references/orchestrator_protocol.md"
+        ],
+        "guardrail": "pass",
+        "tasks": [
+          {
+            "id": "task-turbo",
+            "title": "Turbo: 00216-us-342-feat-sdw-run-brainstorm-native-h",
+            "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "dependencies": [],
+            "status": "pending",
+            "level": 0,
+            "parallelizable": false,
+            "turbo": true,
+            "targetFiles": [
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-batch/scripts/batch_queue.cjs",
+              "skills/sdw-run/scripts/harness_adapters.cjs",
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              ".sdw/config.schema.json",
+              "skills/sdw-config/references/config.schema.json",
+              "skills/sdw-run/references/orchestrator_protocol.md"
+            ],
+            "contextPrompt": "You are implementing the feature \"00216-us-342-feat-sdw-run-brainstorm-native-h\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: The feasibility study shall produce a per-harness capability matrix covering opencode, antigravity/agy, claude, cursor, and codex, with each context-query, programmatic-compaction, session-effect, and headless/subagent cell citing an official documentation path, `--help` output, or explicit unknown.\n- AC2: The feasibility study shall map every sdw-run step-advance checkpoint and sdw-batch item boundary to its file/function anchor, owner (CLI or host agent), and whether a pre-advance host query is possible.\n- AC3: The response contract shall define and validate `contextPercent` (number 0-100 or null), `compactionAvailable` (boolean), `nativeCompactionCommand` (string or null), and `recommendation` (`proceed`, `compact_then_proceed`, or `unknown`), and shall map missing, malformed, or contradictory answers to proceed-and-record.\n- AC4: When the one-harness spike crosses the configured threshold and native compaction is available, the spike shall record the check, request native compaction through the host response contract, and continue the workflow from on-disk run state through the existing resume contract without lost task, score, or delivery progress.\n- AC5: While the spike gate is disabled or absent, the system shall preserve existing sdw-run and sdw-batch behavior, exit codes, scores, and delivery gates unchanged.\n- AC6: The go/no-go feature draft shall name each harness's mechanism (documented-API probe, response contract, or unsupported), the proposed config surface and fail-open rule, and shall contain no vendor-specific compaction command hardcoded in product skills code."
+          }
+        ],
+        "totalTasks": 1
+      },
+      "artifact": null,
+      "tasks": [
+        {
+          "id": "task-turbo",
+          "title": "Turbo: 00216-us-342-feat-sdw-run-brainstorm-native-h",
+          "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "dependencies": [],
+          "status": "pending",
+          "level": 0,
+          "parallelizable": false,
+          "turbo": true,
+          "targetFiles": [
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-batch/scripts/batch_queue.cjs",
+            "skills/sdw-run/scripts/harness_adapters.cjs",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            ".sdw/config.schema.json",
+            "skills/sdw-config/references/config.schema.json",
+            "skills/sdw-run/references/orchestrator_protocol.md"
+          ],
+          "contextPrompt": "You are implementing the feature \"00216-us-342-feat-sdw-run-brainstorm-native-h\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: The feasibility study shall produce a per-harness capability matrix covering opencode, antigravity/agy, claude, cursor, and codex, with each context-query, programmatic-compaction, session-effect, and headless/subagent cell citing an official documentation path, `--help` output, or explicit unknown.\n- AC2: The feasibility study shall map every sdw-run step-advance checkpoint and sdw-batch item boundary to its file/function anchor, owner (CLI or host agent), and whether a pre-advance host query is possible.\n- AC3: The response contract shall define and validate `contextPercent` (number 0-100 or null), `compactionAvailable` (boolean), `nativeCompactionCommand` (string or null), and `recommendation` (`proceed`, `compact_then_proceed`, or `unknown`), and shall map missing, malformed, or contradictory answers to proceed-and-record.\n- AC4: When the one-harness spike crosses the configured threshold and native compaction is available, the spike shall record the check, request native compaction through the host response contract, and continue the workflow from on-disk run state through the existing resume contract without lost task, score, or delivery progress.\n- AC5: While the spike gate is disabled or absent, the system shall preserve existing sdw-run and sdw-batch behavior, exit codes, scores, and delivery gates unchanged.\n- AC6: The go/no-go feature draft shall name each harness's mechanism (documented-API probe, response contract, or unsupported), the proposed config surface and fail-open rule, and shall contain no vendor-specific compaction command hardcoded in product skills code."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-24T10:38:37.633Z",
+      "output": {
+        "tasks": {
+          "task-turbo": {
+            "id": "task-turbo",
+            "title": "Turbo: 00216-us-342-feat-sdw-run-brainstorm-native-h",
+            "status": "completed",
+            "promptPath": ".sdw/state/00216-us-342-feat-sdw-run-brainstorm-native-h/run-1798106870092-00216-us-342-feat-sdw-run-brai/task-task-turbo.prompt.md",
+            "evidencePath": ".sdw/state/00216-us-342-feat-sdw-run-brainstorm-native-h/run-1798106870092-00216-us-342-feat-sdw-run-brai/task-task-turbo.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-24T10:08:40.226Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "8cd7c82b0c652bffeb6c01ae1726a2886f6f78c2",
+            "checkpointTag": "sdw-checkpoint-run-1798106870092-00216-us-342-feat-sdw-run-brai-task-turbo",
+            "filesChanged": [
+              ".sdw/config.json",
+              ".sdw/config.schema.json",
+              "docs/00216-context-compaction-feasibility.md",
+              "docs/00216-context-compaction-go-no-go-draft.md",
+              "skills/sdw-batch/scripts/batch_queue.cjs",
+              "skills/sdw-config/references/config.schema.json",
+              "skills/sdw-config/references/config_spec.md",
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              "skills/sdw-run/scripts/context_compaction.cjs",
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-run/templates/context-response-contract.md",
+              "tests/sdw_00216_context_compaction.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "acEvidence": {
+              "AC1": "tests/sdw_00216_context_compaction.test.cjs::AC1: capability matrix covers opencode, antigravity/agy, claude, cursor, and codex with sourced or explicit unknown cells",
+              "AC2": "tests/sdw_00216_context_compaction.test.cjs::AC2: checkpoint map names every sdw-run step-advance and sdw-batch item-boundary anchor, owner, and pre-advance feasibility",
+              "AC3": "tests/sdw_00216_context_compaction.test.cjs::AC3: response contract validates all fields and maps missing, malformed, or contradictory answers to proceed-and-record",
+              "AC4": "tests/sdw_00216_context_compaction.test.cjs::AC4: one-harness spike records above-threshold check, requests host compaction, and resumes from disk without losing task, score, or delivery progress",
+              "AC5": "tests/sdw_00216_context_compaction.test.cjs::AC5: disabled or absent gate preserves sdw-run and sdw-batch behavior, exit codes, and state/manifest shape",
+              "AC6": "tests/sdw_00216_context_compaction.test.cjs::AC6: go/no-go draft names each harness mechanism, config surface, and fail-open rule; no vendor compaction command is hardcoded under skills/"
+            },
+            "writeSetExtensions": [
+              {
+                "path": ".sdw/config.json",
+                "reason": "Spec 00216 adds the disabled-by-default contextCompaction config key to both config.schema.json copies; the repository config schema sync invariants (tests/sdw_fault_injection_governance.test.cjs and tests/sdw_config.test.cjs) require every top-level schema property present in .sdw/config.json with the schema default (enabled false, thresholdPercent 50, mode contract)."
+              },
+              {
+                "path": "docs/00216-context-compaction-feasibility.md",
+                "reason": "AC1 and AC2 require the sourced per-harness capability matrix and step-advance checkpoint map feasibility artifact named by the updated specification."
+              },
+              {
+                "path": "docs/00216-context-compaction-go-no-go-draft.md",
+                "reason": "AC6 requires an authoring-valid go/no-go feature draft naming per-harness mechanism, config surface, and fail-open rule."
+              },
+              {
+                "path": "skills/sdw-config/references/config_spec.md",
+                "reason": "Spec 00216 Ordered Step 6 normatively names skills/sdw-config/references/config_spec.md for the contextCompaction config keys, defaults, and fail-open rule; updated alongside both schema copies to keep the configuration reference consistent."
+              },
+              {
+                "path": "skills/sdw-run/scripts/context_compaction.cjs",
+                "reason": "AC3/AC4/AC5 require the response-contract validator and fail-open checkpoint/at-most-once guardrail module used by sdw-run and sdw-batch."
+              },
+              {
+                "path": "skills/sdw-run/templates/context-response-contract.md",
+                "reason": "AC3 requires the agent-agnostic response contract template with no vendor-specific compaction command hardcoded."
+              }
+            ],
+            "summary": "Delivered the spec 00216 feasibility package plus the disabled-by-default context checkpoint gate: sourced per-harness capability matrix and checkpoint map docs, response-contract template and fail-open validator, opencode one-harness spike wiring in sdw-run and sdw-batch with state.contextChecks/manifest.contextChecks recording and at-most-once guard, config schema/defaults/docs, orchestrator protocol contract, guardrail tests, and an authoring-valid go/no-go draft with no vendor-specific compaction command hardcoded under skills/.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-24T10:26:46.996Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 709605,
+            "scope": "affected",
+            "fallbackReason": "shared-delta",
+            "selected": [],
+            "total": 200,
+            "selectorMs": 444,
+            "treeFingerprint": "c0460c298cd075548aaac9c68393fe154f5827ccfb4d59dcaff6446b9df80d83",
+            "treeHash": "32a934a577a1c79084a6866db169c0a800e3ad1e015080456e1d432103477016",
+            "head": "8cd7c82b0c652bffeb6c01ae1726a2886f6f78c2",
+            "recordedAt": "2026-12-24T10:38:37.614Z",
+            "gateRecordFile": ".sdw/state/00216-us-342-feat-sdw-run-brainstorm-native-h.gate-record.json"
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-turbo": {
+          "id": "task-turbo",
+          "title": "Turbo: 00216-us-342-feat-sdw-run-brainstorm-native-h",
+          "status": "completed",
+          "promptPath": ".sdw/state/00216-us-342-feat-sdw-run-brainstorm-native-h/run-1798106870092-00216-us-342-feat-sdw-run-brai/task-task-turbo.prompt.md",
+          "evidencePath": ".sdw/state/00216-us-342-feat-sdw-run-brainstorm-native-h/run-1798106870092-00216-us-342-feat-sdw-run-brai/task-task-turbo.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-24T10:08:40.226Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "8cd7c82b0c652bffeb6c01ae1726a2886f6f78c2",
+          "checkpointTag": "sdw-checkpoint-run-1798106870092-00216-us-342-feat-sdw-run-brai-task-turbo",
+          "filesChanged": [
+            ".sdw/config.json",
+            ".sdw/config.schema.json",
+            "docs/00216-context-compaction-feasibility.md",
+            "docs/00216-context-compaction-go-no-go-draft.md",
+            "skills/sdw-batch/scripts/batch_queue.cjs",
+            "skills/sdw-config/references/config.schema.json",
+            "skills/sdw-config/references/config_spec.md",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "skills/sdw-run/scripts/context_compaction.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/templates/context-response-contract.md",
+            "tests/sdw_00216_context_compaction.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "acEvidence": {
+            "AC1": "tests/sdw_00216_context_compaction.test.cjs::AC1: capability matrix covers opencode, antigravity/agy, claude, cursor, and codex with sourced or explicit unknown cells",
+            "AC2": "tests/sdw_00216_context_compaction.test.cjs::AC2: checkpoint map names every sdw-run step-advance and sdw-batch item-boundary anchor, owner, and pre-advance feasibility",
+            "AC3": "tests/sdw_00216_context_compaction.test.cjs::AC3: response contract validates all fields and maps missing, malformed, or contradictory answers to proceed-and-record",
+            "AC4": "tests/sdw_00216_context_compaction.test.cjs::AC4: one-harness spike records above-threshold check, requests host compaction, and resumes from disk without losing task, score, or delivery progress",
+            "AC5": "tests/sdw_00216_context_compaction.test.cjs::AC5: disabled or absent gate preserves sdw-run and sdw-batch behavior, exit codes, and state/manifest shape",
+            "AC6": "tests/sdw_00216_context_compaction.test.cjs::AC6: go/no-go draft names each harness mechanism, config surface, and fail-open rule; no vendor compaction command is hardcoded under skills/"
+          },
+          "writeSetExtensions": [
+            {
+              "path": ".sdw/config.json",
+              "reason": "Spec 00216 adds the disabled-by-default contextCompaction config key to both config.schema.json copies; the repository config schema sync invariants (tests/sdw_fault_injection_governance.test.cjs and tests/sdw_config.test.cjs) require every top-level schema property present in .sdw/config.json with the schema default (enabled false, thresholdPercent 50, mode contract)."
+            },
+            {
+              "path": "docs/00216-context-compaction-feasibility.md",
+              "reason": "AC1 and AC2 require the sourced per-harness capability matrix and step-advance checkpoint map feasibility artifact named by the updated specification."
+            },
+            {
+              "path": "docs/00216-context-compaction-go-no-go-draft.md",
+              "reason": "AC6 requires an authoring-valid go/no-go feature draft naming per-harness mechanism, config surface, and fail-open rule."
+            },
+            {
+              "path": "skills/sdw-config/references/config_spec.md",
+              "reason": "Spec 00216 Ordered Step 6 normatively names skills/sdw-config/references/config_spec.md for the contextCompaction config keys, defaults, and fail-open rule; updated alongside both schema copies to keep the configuration reference consistent."
+            },
+            {
+              "path": "skills/sdw-run/scripts/context_compaction.cjs",
+              "reason": "AC3/AC4/AC5 require the response-contract validator and fail-open checkpoint/at-most-once guardrail module used by sdw-run and sdw-batch."
+            },
+            {
+              "path": "skills/sdw-run/templates/context-response-contract.md",
+              "reason": "AC3 requires the agent-agnostic response contract template with no vendor-specific compaction command hardcoded."
+            }
+          ],
+          "summary": "Delivered the spec 00216 feasibility package plus the disabled-by-default context checkpoint gate: sourced per-harness capability matrix and checkpoint map docs, response-contract template and fail-open validator, opencode one-harness spike wiring in sdw-run and sdw-batch with state.contextChecks/manifest.contextChecks recording and at-most-once guard, config schema/defaults/docs, orchestrator protocol contract, guardrail tests, and an authoring-valid go/no-go draft with no vendor-specific compaction command hardcoded under skills/.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-24T10:26:46.996Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 709605,
+          "scope": "affected",
+          "fallbackReason": "shared-delta",
+          "selected": [],
+          "total": 200,
+          "selectorMs": 444,
+          "treeFingerprint": "c0460c298cd075548aaac9c68393fe154f5827ccfb4d59dcaff6446b9df80d83",
+          "treeHash": "32a934a577a1c79084a6866db169c0a800e3ad1e015080456e1d432103477016",
+          "head": "8cd7c82b0c652bffeb6c01ae1726a2886f6f78c2",
+          "recordedAt": "2026-12-24T10:38:37.614Z",
+          "gateRecordFile": ".sdw/state/00216-us-342-feat-sdw-run-brainstorm-native-h.gate-record.json"
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "activeTaskIds": [],
+        "sequence": 1,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [
+            ".sdw/specs/00216-us-342-feat-sdw-run-brainstorm-native-h.md"
+          ],
+          "hashes": {
+            ".sdw/specs/00216-us-342-feat-sdw-run-brainstorm-native-h.md": "9cb8290c2c2309d3580a006ab3810d3e530efdfded8b4af048c49e5aaa4fa657"
+          },
+          "head": "8d55ca74564b9f68f32966b5025b50643a3c1e0b"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-24T10:38:45.553Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo"
+      },
+      "artifact": null
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-24T10:38:52.746Z",
+      "completedAt": "2026-12-24T10:38:53.507Z",
+      "output": {
+        "deliveryCommit": "ccfca2cce2e80dbc75d9e6665aa519730395c07a",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-24T15:40:52.570Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo"
+      },
+      "artifact": null
+    },
+    "8": {
+      "name": "pr_preparation",
+      "status": "in_progress",
+      "startedAt": "2026-12-24T10:38:53.522Z",
+      "completedAt": null,
+      "output": null,
+      "artifact": null
+    }
+  },
+  "errors": [],
+  "enableParallelDAG": true,
+  "parallelDag": {
+    "enabled": true,
+    "execMode": "sequential",
+    "fallbackReason": "turbo"
+  },
+  "worktreeDecision": {
+    "effective": false,
+    "source": "parallel-dag",
+    "fallbackReason": "turbo"
+  },
+  "harnessReload": {
+    "previousSlug": "00217-us-341-enhance-sdw-spec-collision-free",
+    "changedFiles": [
+      "skills/sdw-spec/references/scm_contract.md",
+      "skills/sdw-spec/references/spec_standard.md",
+      "skills/sdw-spec/scripts/sdw_spec.cjs",
+      "skills/sdw-spec/scripts/spec_creator.cjs",
+      "skills/sdw-spec/scripts/spec_index.cjs",
+      "skills/sdw-spec/scripts/spec_sync.cjs",
+      "skills/sdw-spec/scripts/validate_spec.cjs"
+    ],
+    "atHead": "04bbaa6244240aca6fa131adbdf44d73b2d3e53f"
+  },
+  "step2": {
+    "advisory": {
+      "signals": [
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00040-sdw-branching-strategy",
+          "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00040-sdw-branching-strategy",
+          "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "scm",
+          "path": ".sdw/specs/constitution/area-scm.md",
+          "specSlug": "00011-github-actions-integration",
+          "snippet": "Current state scm is the explicit source-control surface: one configured provider drives GitHub or Azure DevOps operations, repository automation runs through GitHub Actions, and imported tracker items close through the delivering pull request. scmProvider in .sdw/config.json selects the active provider ( github or azu"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "scm",
+          "path": ".sdw/specs/constitution/area-scm.md",
+          "specSlug": "00011-github-actions-integration",
+          "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-retro",
+          "path": ".sdw/specs/constitution/area-sdw-retro.md",
+          "specSlug": "00045-sdw-retro-auto-run",
+          "snippet": "Current state sdw-retro reviews one completed sdw-run run after delivery, reporting deterministic friction signals and evidence-bound improvement candidates from run state, step artifacts, and named transcripts. When retro.enabled is true , sdw-run runs the retrospective automatically and records the outcome in state.r"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-retro",
+          "path": ".sdw/specs/constitution/area-sdw-retro.md",
+          "specSlug": "00045-sdw-retro-auto-run",
+          "snippet": "Prefix Feature --- --- 00045 Automatic Retrospective After Delivery and Operational-Slip Detection 00047 Host-Aware Session Transcript Discovery and Context Fallback for Retrospectives 00048 Transcript Signal Precision — Command Shape and Repeated Invocation Matching 00049 Agent-Agnostic Transcript Discovery — Environm"
+        }
+      ]
+    }
+  }
+}

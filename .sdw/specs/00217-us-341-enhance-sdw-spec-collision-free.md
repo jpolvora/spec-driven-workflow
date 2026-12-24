@@ -7,10 +7,9 @@ sourceIssue: 341
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/341
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-23
 ---
-
 # enhance(sdw-spec): collision-free spec prefixes for concurrent SCM imports across developers
 
 Goal: Make spec identification collision-free when two developers import different SCM issues into separate clones of the same consumer repository, so the numeric spec prefix can never be allocated twice to different work. This specification is the local refinement of GitHub issue #341; the prefix-scheme choice stays maintainer-owned and blocks step 1.

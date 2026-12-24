@@ -1,0 +1,102 @@
+{
+  "taskId": "task-2-test",
+  "status": "success",
+  "acIds": ["AC6", "AC7", "AC8", "AC9", "AC10"],
+  "filesChanged": [
+    "tests/sdw_worktrees_all_modes.test.cjs"
+  ],
+  "exactFileWaivers": [
+    {
+      "path": "tests/sdw_00161_parallel_dag_worktrees.test.cjs",
+      "reason": "Existing parallel-DAG worktree regression suite left untouched per the test-author scope; task-2-test adds its AC6-AC10 workflow/integration coverage to tests/sdw_worktrees_all_modes.test.cjs."
+    },
+    {
+      "path": "tests/sdw_00161_parallel_dag_worktree_cleanup.test.cjs",
+      "reason": "Existing cleanup regression suite left untouched; task-2-test tests worktree preservation and cleanup-relevant conflict behavior in tests/sdw_worktrees_all_modes.test.cjs without altering prior assertions."
+    },
+    {
+      "path": "tests/sdw_00161_parallel_dag_dispatch.test.cjs",
+      "reason": "Existing parallel-DAG dispatch regression suite left untouched; new AC6/AC8 lease and envelope assertions live in tests/sdw_worktrees_all_modes.test.cjs."
+    },
+    {
+      "path": "tests/sdw_00161_parallel_dag_finish.test.cjs",
+      "reason": "Existing finish regression suite left untouched and verified passing (3 tests) alongside the new AC9/AC10 finish coverage in tests/sdw_worktrees_all_modes.test.cjs."
+    },
+    {
+      "path": "tests/sdw_00161_parallel_dag_turbo.test.cjs",
+      "reason": "Existing turbo regression suite left untouched; task-2-test is scoped to AC6-AC10 workflow and integration coverage rather than editing legacy AC1/AC5 expectations."
+    },
+    {
+      "path": "tests/sdw_branch_worktree.test.cjs",
+      "reason": "Existing branch/worktree regression suite left untouched; task-2-test keeps new integration assertions isolated in tests/sdw_worktrees_all_modes.test.cjs."
+    },
+    {
+      "path": "tests/sdw_run_dispatch.test.cjs",
+      "reason": "Existing run-dispatch regression suite left untouched; task-2-test adds envelope, isolation, lock, and conflict coverage in tests/sdw_worktrees_all_modes.test.cjs."
+    },
+    {
+      "path": "tests/sdw_run_implementation.test.cjs",
+      "reason": "Existing implementation-runner regression suite left untouched; no new assertions are required there because task-2-test exercises the workflow through sdw-run commands and the CLI in the all-modes suite."
+    },
+    {
+      "path": "tests/sdw_run_task_finish_error_surface.test.cjs",
+      "reason": "Existing task-finish error-surface suite left untouched and confirmed passing (4 tests) as a regression check."
+    },
+    {
+      "path": "tests/sdw_run_refine.test.cjs",
+      "reason": "Existing second-pass regression suite left untouched; task-2-test adds no refine-specific assertions and leaves prior coverage intact."
+    },
+    {
+      "path": "tests/sdw_sandbox.test.cjs",
+      "reason": "Existing sandbox regression suite left untouched because AC6-AC10 workflow coverage is consolidated in tests/sdw_worktrees_all_modes.test.cjs."
+    },
+    {
+      "path": "tests/sdw_run.test.cjs",
+      "reason": "Existing full-run regression suite left untouched; task-2-test only extends the dedicated all-modes suite."
+    },
+    {
+      "path": "tests/sdw_site.test.cjs",
+      "reason": "Existing site island regression suite left untouched because task-2-test makes no docs or site changes."
+    },
+    {
+      "path": "tests/sdw_site_interactions.test.cjs",
+      "reason": "Existing site interaction regression suite left untouched because task-2-test makes no docs or site changes."
+    }
+  ],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "noChangeReason": "",
+  "tests": [
+    {
+      "name": "tests/sdw_worktrees_all_modes.test.cjs syntax check",
+      "status": "passed",
+      "command": "node --check tests/sdw_worktrees_all_modes.test.cjs",
+      "result": "exit 0: syntax valid"
+    },
+    {
+      "name": "AC6-AC10 focused worktree workflows suite (tests/sdw_worktrees_all_modes.test.cjs)",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT && node --test --test-name-pattern='AC6|AC7|AC8|AC9|AC10' tests/sdw_worktrees_all_modes.test.cjs",
+      "result": "exit 1: 8 tests, 3 passed, 5 failed for intended TDD-red gaps (AC7 prompt lacks explicit exclusive worktree/primary fence; AC9 evidence validation rejects a worktree-only new file and task finish has no per-run integration lock; AC10 cherry-pick conflict is not recorded on the lease)"
+    },
+    {
+      "name": "Full tests/sdw_worktrees_all_modes.test.cjs suite (AC1-AC10)",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT && node --test tests/sdw_worktrees_all_modes.test.cjs",
+      "result": "exit 1: 22 tests, 17 passed (all 14 prior AC1-AC5 tests plus AC6, AC8, and AC9 security-retry/regression), 5 failed as intended for the unimplemented AC7/AC9/AC10 behaviors"
+    },
+    {
+      "name": "Untouched task-finish regression suites (tests/sdw_run_task_finish_error_surface.test.cjs, tests/sdw_00161_parallel_dag_finish.test.cjs)",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT && node --test tests/sdw_run_task_finish_error_surface.test.cjs tests/sdw_00161_parallel_dag_finish.test.cjs",
+      "result": "exit 0: 7 tests passed, 0 failed"
+    },
+    {
+      "name": "Whitespace check",
+      "status": "passed",
+      "command": "git diff --check",
+      "result": "exit 0: no whitespace errors"
+    }
+  ],
+  "summary": "Appended 8 failing-first workflow/integration tests to tests/sdw_worktrees_all_modes.test.cjs covering AC6-AC10: worktree lease and envelope metadata, primary-state prompt/evidence/run-state isolation with exclusive worktree fence in subagent and command modes, shared parallel-wave base commit and primary-tree isolation until serialized cherry-pick integration, task-finish validation in the worktree, per-run integration locking with fail-closed contention and release/retry, integrated-commit tagging, and cherry-pick conflict preservation with conflict state recording and no checkpoint. Existing test files were left untouched."
+}

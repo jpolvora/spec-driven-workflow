@@ -687,4 +687,6 @@ review, and pull-request shipping.
 | 00220 | fix(sdw-run): prevent duplicate Step 7 review round records and overwritten reports |
 | 00221 | fix(sdw-run,sdw-config): validate activeProfile models against executing harness and record model fallback |
 | 00215 | fix(sdw-run): infer dispatch identity provider for slashless model IDs (e.g., Google Gemini on antigravity) |
+| 00216 | feat(sdw-run): brainstorm native harness auto-compaction between workflow steps (agent-agnostic context check) |
+| 00226 | feat(sdw-run): honor useWorktrees in every run mode with safe per-task worktree isolation |
 <!-- /sdw-constitution:managed -->

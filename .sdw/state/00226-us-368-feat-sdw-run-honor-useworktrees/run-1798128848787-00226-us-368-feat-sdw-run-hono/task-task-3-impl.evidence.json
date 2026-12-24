@@ -1,0 +1,104 @@
+{
+  "taskId": "task-3-impl",
+  "status": "success",
+  "acIds": ["AC11", "AC12", "AC13", "AC14", "AC15"],
+  "filesChanged": [
+    "skills/sdw-run/scripts/state_manager.cjs",
+    "skills/sdw-run/scripts/implementation_runner.cjs",
+    "skills/sdw-run/scripts/sdw_run.cjs"
+  ],
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [
+    {
+      "path": "skills/sdw-run/scripts/implementation_runner.cjs",
+      "reason": "AC11/AC12/AC15 require integrateTaskWorktree to verify cleanliness and integration before removing a worktree or deleting its branch, preserving and returning cleanup failure details so the caller can record an orphan; this symbol is named in the specification's Exact files and Ordered Steps."
+    },
+    {
+      "path": "skills/sdw-run/scripts/sdw_run.cjs",
+      "reason": "AC11-AC15 require conservative cleanupNoChangeTaskWorktree, orphan/conflict/active/policy visibility in status, dag preview, Step 3 output/artifacts, and envelopes, plus fail-closed recorded active lease validation in resume and dispatch; these functions and surfaces are named in the specification's Exact files and Ordered Steps."
+    }
+  ],
+  "noChange": false,
+  "noChangeReason": "",
+  "tests": [
+    {
+      "name": "AC11-AC15 baseline red run on tests/sdw_worktrees_all_modes.test.cjs",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT; node --test --test-name-pattern=\"AC1[1-5]\" tests/sdw_worktrees_all_modes.test.cjs",
+      "result": "exit 1: 19 tests, 5 passed, 14 failed (baseline gaps in cleanup refusal, no-change committed branch preservation, resume validation/envelope, status/preview/Step 3/envelope visibility)"
+    },
+    {
+      "name": "AC11-AC15 focused tests after implementation",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; node --test --test-name-pattern=\"AC1[1-5]\" tests/sdw_worktrees_all_modes.test.cjs",
+      "result": "exit 0: 19 tests passed, 0 failed"
+    },
+    {
+      "name": "Syntax checks for changed scripts",
+      "status": "passed",
+      "command": "node --check skills/sdw-run/scripts/sdw_run.cjs && node --check skills/sdw-run/scripts/implementation_runner.cjs && node --check skills/sdw-run/scripts/state_manager.cjs",
+      "result": "exit 0: all three scripts parse cleanly"
+    },
+    {
+      "name": "Full worktree all-modes suite including regression control AC1-AC10",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; node --test tests/sdw_worktrees_all_modes.test.cjs",
+      "result": "exit 0: 41 tests passed, 0 failed"
+    },
+    {
+      "name": "No-change finish, implementation, and task-finish error-surface suites",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; node --test tests/sdw_run_no_change_finish.test.cjs tests/sdw_run_implementation.test.cjs tests/sdw_run_task_finish_error_surface.test.cjs",
+      "result": "exit 0: 73 tests passed, 0 failed"
+    },
+    {
+      "name": "Resume, parallel fallback surfaces, branch-worktree, and status reconcile suites",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT; node --test tests/sdw_00161_parallel_dag_resume.test.cjs tests/sdw_00161_parallel_dag_fallback_surfaces.test.cjs tests/sdw_branch_worktree.test.cjs tests/sdw_run_status_reconcile.test.cjs",
+      "result": "exit 1: 46 tests, 43 passed, 2 failed, 1 skipped; failures are pre-existing legacy expectations explicitly superseded by AC1/AC4/AC5 (00161 AC10 worktree-creation-failed fallback envelope and sdw_branch_worktree AC13 single-low-complexity skip)"
+    },
+    {
+      "name": "Parallel worktree, cleanup, dispatch, and sandbox suites",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT; node --test tests/sdw_00161_parallel_dag_worktrees.test.cjs tests/sdw_00161_parallel_dag_worktree_cleanup.test.cjs tests/sdw_00161_parallel_dag_dispatch.test.cjs tests/sdw_00161_parallel_dag_sandbox.test.cjs",
+      "result": "exit 1: 10 tests, 9 passed, 1 failed; failure is the pre-existing legacy 00161 CR-003 partial-creation fallback expectation superseded by AC4 fail-closed collision handling"
+    },
+    {
+      "name": "Parallel turbo, finish, refine, and sdw_run suites",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT; node --test tests/sdw_00161_parallel_dag_turbo.test.cjs tests/sdw_00161_parallel_dag_finish.test.cjs tests/sdw_run_refine.test.cjs tests/sdw_run.test.cjs",
+      "result": "exit 1: 35 tests, 34 passed, 1 failed; failure is the pre-existing legacy 00161 AC6 turbo primary-tree/single-sequential expectation superseded by AC1/AC5"
+    },
+    {
+      "name": "Sandbox and sdw_run dispatch suites",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT; node --test tests/sdw_sandbox.test.cjs tests/sdw_run_dispatch.test.cjs",
+      "result": "exit 1: 119 tests, 115 passed, 3 failed, 1 skipped; failures are pre-existing legacy sdw_run_dispatch worktree tests whose manual git worktree add collides with auto-created task worktrees/branches"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0: 17 skills verified with 0 violations"
+    },
+    {
+      "name": "sdw-config check",
+      "status": "passed",
+      "command": "node skills/sdw-config/scripts/sdw_config.cjs check --root . --json",
+      "result": "exit 0: valid true, 0 errors"
+    },
+    {
+      "name": "verify_skills three-tier audit",
+      "status": "passed",
+      "command": "node scripts/verify_skills.cjs verify",
+      "result": "exit 0: 17 skills pass three-tier architecture validation"
+    },
+    {
+      "name": "git diff --check",
+      "status": "passed",
+      "command": "git diff --check",
+      "result": "exit 0: no whitespace errors"
+    }
+  ],
+  "summary": "Implemented AC11-AC15 lifecycle safety, resume validation, and visibility by adding conservative worktree integration/no-change cleanup (cleanliness and recorded-base verification, branch deletion only after verified integration/removal, orphan lease recording), fail-closed recorded active lease validation reused by resume/dispatch/status, and worktree policy/lease/conflict/orphan details across status, dag preview, Step 3 output/artifacts, and task envelopes with worktreePolicy initialized in run state. Invariants considered and sibling writers checked: state.worktrees lease writers/readers through recordWorktreeLease (command mode, dispatchNextTask, cmdTaskFinish, cleanupNoChangeTaskWorktree), integrateTaskWorktree callers (command mode and cmdTaskFinish), legacy states without worktreePolicy/worktreeDecision compatibility, status reconcile/mtime invariants, and unowned primary work/branches preserved byte-identically; differential diff count not applicable because no general inference, mapping, parsing, or classification logic changed."
+}

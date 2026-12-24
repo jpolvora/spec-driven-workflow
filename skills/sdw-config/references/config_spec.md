@@ -167,6 +167,31 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
       "description": "When true, sdw-run refuses to start a new run on a specification whose header status is not ready-to-implement. When false or absent (default), sdw-run advances draft or awaiting-approval specifications to ready-to-implement through the defined status transitions before running.",
       "default": false
     },
+    "contextCompaction": {
+      "type": "object",
+      "description": "Feasibility spike gate (spec 00216) for agent-agnostic host session context checks before workflow advancement. Disabled by default; no vendor-specific compaction command is hardcoded.",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Enable the host self-report context checkpoint gate. When false or absent, workflow behavior, exit codes, scores, and delivery gates are unchanged.",
+          "default": false
+        },
+        "thresholdPercent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Host context usage percentage above which native compaction is requested when available (default 50).",
+          "default": 50
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["contract"],
+          "description": "Response acquisition mode for the spike gate (spec 00216): contract self-report.",
+          "default": "contract"
+        }
+      },
+      "additionalProperties": false
+    },
     "securityChecksEnabled": {
       "type": "boolean",
       "description": "Enable pre-commit secrets and credentials leak scanning.",
@@ -174,7 +199,7 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
     },
     "useWorktrees": {
       "type": "boolean",
-      "description": "Enable per-task isolated git worktrees for dispatched subagents under .sdw/worktrees/{runId}/.",
+      "description": "Enable one exclusive per-task git worktree and task branch under .sdw/worktrees/{runId}/{taskId} for every dispatched task in sequential subagent, parallel subagent, command, turbo, and second-pass modes; disabled/absent, --no-worktrees, --sandbox, and --dry-run create none and record the disabled source or skip reason.",
       "default": false
     },
     "enableParallelDAG": {
@@ -416,8 +441,9 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
 | `harness.effortVariants` | `object` | `{}` | Map of canonical model ID to the non-empty unique array of effort values the model or harness supports (`low`, `medium`, `high`, `xhigh`, `max`, `default`). When a requested effort other than `default` is absent, dispatch clamps to the highest supported effort ranked below it (`low` < `medium` < `high` < `xhigh` < `max`), or the lowest listed when none is below. `default` is never clamped; unknown models, absent maps, and empty lists leave the effort unchanged. Prompts render the effective effort and the deviation line when requested and effective differ |
 | `autoResolveGaps` | `boolean` | `true` | Whether to auto-apply recommended grilling defaults when non-interactive |
 | `strictMode` | `boolean` | `false` | When `true`, `sdw-run` refuses to start a new run on a spec whose header status is not `ready-to-implement` (pointing to `/sdw-spec grill <spec>`); when `false` or absent, `sdw-run` advances `draft`/`awaiting-approval` specs to `ready-to-implement` through the defined status transitions before running. `--dry-run` reports the verdict read-only; resume, `--force`, and `--allow-archived` never bypass strict blocking |
+| `contextCompaction` | `object` | `{ enabled: false, thresholdPercent: 50, mode: "contract" }` | Feasibility spike gate (spec 00216) for the agent-agnostic host context self-report at workflow checkpoints. `enabled` boolean default `false` (absent/false preserves existing sdw-run and sdw-batch behavior, exit codes, scores, and delivery gates); `thresholdPercent` number 0-100 default `50`; `mode` enum `contract` default `"contract"`. Checks record in `state.contextChecks` and `manifest.contextChecks`; missing, malformed, or contradictory host answers fail open to proceed-and-record, and no vendor-specific compaction command is hardcoded in product skills code |
 | `securityChecksEnabled` | `boolean` | `false` | Enable pre-commit secrets and credentials leak scanning |
-| `useWorktrees` | `boolean` | `false` | Enable per-task isolated git worktrees for dispatched subagents under `.sdw/worktrees/{runId}/` |
+| `useWorktrees` | `boolean` | `false` | Enable one exclusive per-task git worktree and task branch under `.sdw/worktrees/{runId}/{taskId}` for every dispatched task in sequential subagent, parallel subagent, command, turbo, and second-pass modes; disabled/absent, `--no-worktrees`, `--sandbox`, and `--dry-run` create none and record the disabled source or skip reason (`sandbox` or `dry-run`). Worktree preflight failures (git unavailable, non-git workspace, unwritable root, path/branch collision) fail closed before dispatch |
 | `enableParallelDAG` | `boolean` | `false` | Enable parallel DAG dispatch of co-dispatchable tasks in a wave; absent or `false` keeps one-at-a-time sequential dispatch |
 | `parallelDagMinAcs` | `integer` (non-negative) | `6` | Minimum acceptance-criteria count for parallel DAG planning; below it the planner skips parallel calculation and plans sequentially with reason `small-work`, absent resolves to 6, `0` disables the small-work gate |
 | `turboBatch` | `string` (`auto` \| `on` \| `off`) | `"off"` | sdw-batch turbo selection (spec 00142): `auto` runs small items (within the `turboGuardrailMaxAcs` / `turboGuardrailMaxTargetFiles` limits, default 15 ACs and 6 declared target files, counted from acceptance-criterion targets, Exact-file declarations, ordered-step deliverables, and declared new files) on the sdw-run turbo short path, `on` forces turbo for every item, `off` (and an absent key) keeps every item on the full path; a batch `--turbo` switch overrides this value |
@@ -482,6 +508,11 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
   "sandboxDir": "{projectRoot}/.sdw/sandbox",
   "autoResolveGaps": true,
   "strictMode": false,
+  "contextCompaction": {
+    "enabled": false,
+    "thresholdPercent": 50,
+    "mode": "contract"
+  },
   "securityChecksEnabled": false,
   "useWorktrees": false,
   "enableParallelDAG": false,

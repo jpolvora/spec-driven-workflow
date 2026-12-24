@@ -1,0 +1,19 @@
+{
+  "passed": false,
+  "blockingCount": 1,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "command-mode-conflict-lease-not-recorded",
+      "file": "skills/sdw-run/scripts/sdw_run.cjs",
+      "line": 3199,
+      "evidence": "In the command-mode Step 4 integration path, when integrateTaskWorktree throws a cherry-pick conflict, the catch block only calls updateStepState(..., 'worktree_conflict', ...) and never updates the task's worktree lease. The lease recorded at worktree creation (status 'active') is left unchanged, so state.worktrees keeps reporting the task as active instead of 'conflict' and omits conflict details (files, reason, detectedAt). The subagent path (cmdTaskFinish) records the conflict lease via recordWorktreeLease with status 'conflict' and a conflict object, so command-mode runs diverge from AC10 and from status/orphan visibility. AC10 requires recording the conflict.",
+      "suggestedFix": "In the catch block at ~line 3199, before updateStepState, detect cpErr.isConflict and call recordWorktreeLease(state, { taskId: task.id, path: wtInfo.worktreeRel, worktreeRel: wtInfo.worktreeRel, branch: wtInfo.branch, baseCommit: wtInfo.baseCommit, status: 'conflict', conflict: { taskId: task.id, worktree: wtInfo.worktreeRel, branch: wtInfo.branch, commitSha: cpErr.commitSha || null, files: Array.isArray(cpErr.conflictFiles) ? cpErr.conflictFiles : [], reason: cpErr.message, detectedAt: new Date().toISOString() } }); then state = stateManager.saveRunState(targetRoot, state);",
+      "otherLocations": [
+        "skills/sdw-run/scripts/sdw_run.cjs:6701"
+      ],
+      "severity": "warning"
+    }
+  ],
+  "summary": "Implementation of spec 00226 passes all 2987 tests (4 skipped), sdw-config check, sdw-rules doctor, verify_skills, validate_spec, site tests, and git diff --check. One warning: command-mode cherry-pick conflicts are not recorded in the worktree lease (status stays 'active'), unlike the subagent path, leaving conflict details out of state.worktrees and status visibility. Fix is a small, surgical lease update in the command-mode conflict catch block."
+}

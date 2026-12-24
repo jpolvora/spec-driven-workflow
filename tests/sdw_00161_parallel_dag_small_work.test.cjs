@@ -18,6 +18,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { execFileSync } = require('node:child_process');
 
 const dagPlanner = require('../skills/sdw-run/scripts/dag_planner.cjs');
 const stateManager = require('../skills/sdw-run/scripts/state_manager.cjs');
@@ -114,6 +115,13 @@ function setupProject(acCount, files, minAcs) {
     ...(minAcs === undefined ? {} : { parallelDagMinAcs: minAcs })
   };
   fs.writeFileSync(path.join(root, '.sdw', 'config.json'), `${JSON.stringify(config, null, 2)}\n`, 'utf8');
+  // Spec 00226 AC4: useWorktrees: true requires a git repository and fails
+  // closed otherwise; keep this dispatch fixture runnable in worktree mode.
+  execFileSync('git', ['init', '-q'], { cwd: root, stdio: 'ignore' });
+  execFileSync('git', ['config', 'user.email', 'test@example.com'], { cwd: root, stdio: 'ignore' });
+  execFileSync('git', ['config', 'user.name', 'Test User'], { cwd: root, stdio: 'ignore' });
+  execFileSync('git', ['add', '-A'], { cwd: root, stdio: 'ignore' });
+  execFileSync('git', ['commit', '-q', '-m', 'fixture'], { cwd: root, stdio: 'ignore' });
   return { root, spec, config };
 }
 

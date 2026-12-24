@@ -42,7 +42,8 @@ function normalizePriority(value) {
 // Spec filenames: `00036-slug.md` (original) or `00036-v01-slug.md`,
 // `00036-v02-slug.md`, ... (versioned revisions). Both forms are valid;
 // the sync/index layer resolves the latest revision per prefix+slug group.
-const SPEC_FILENAME_RE = /^(\d{5})(?:-v(\d{2}))?-(.+)\.md$/;
+// Prefixes are at least five digits and widen for larger SCM provider ids.
+const SPEC_FILENAME_RE = /^(\d{5,})(?:-v(\d{2}))?-(.+)\.md$/;
 
 function parseSpecFilename(filename) {
   const base = String(filename || '').split('/').pop();

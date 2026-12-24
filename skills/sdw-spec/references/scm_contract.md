@@ -102,6 +102,8 @@ When `sdw-spec import` writes a specification from a tracker item, it persists t
 
 The validator checks `sourceIssue` and `sourceRepo` only when present: a non-integer `sourceIssue` or a `sourceRepo` outside `owner/repo` is rejected with an error naming the offending key. Specs that omit these keys stay valid.
 
+Provider item ids are provider-assigned positive integers. `sdw-spec import` treats `(source, sourceIssue)` as the specification identity: the same item imported again reuses or refuses the existing file, while equal numeric ids from different providers remain distinct. Imported prefixes are derived deterministically from `(source, provider id)` as defined in [`spec_standard.md`](spec_standard.md) section 2, widened past five digits when needed; prefix alone is never identity, and a pre-existing duplicate-prefix collision fails closed with `DuplicatePrefixCollisionError`.
+
 `sdw-ship-pr` renders the closing reference from these keys: `github` with `sourceRepo` → `Closes <sourceRepo>#<sourceIssue>`; `github` without `sourceRepo` → `Closes #<sourceIssue|id>`; `azure-devops` → `Fixes AB#<sourceIssue|id>`. A tracker specification that resolves no closing reference fails the `closing-reference` pre-PR gate (see `sdw-ship-pr/references/ship_protocol.md` §1.4).
 
 ## 3. Provider Implementations

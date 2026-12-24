@@ -1,0 +1,131 @@
+{
+  "taskId": "task-turbo",
+  "status": "success",
+  "acIds": [
+    "AC1",
+    "AC2",
+    "AC3",
+    "AC4",
+    "AC5",
+    "AC6"
+  ],
+  "filesChanged": [
+    ".sdw/config.json",
+    ".sdw/config.schema.json",
+    "docs/00216-context-compaction-feasibility.md",
+    "docs/00216-context-compaction-go-no-go-draft.md",
+    "skills/sdw-batch/scripts/batch_queue.cjs",
+    "skills/sdw-config/references/config.schema.json",
+    "skills/sdw-config/references/config_spec.md",
+    "skills/sdw-config/scripts/sdw_config.cjs",
+    "skills/sdw-run/references/orchestrator_protocol.md",
+    "skills/sdw-run/scripts/context_compaction.cjs",
+    "skills/sdw-run/scripts/sdw_run.cjs",
+    "skills/sdw-run/templates/context-response-contract.md",
+    "tests/sdw_00216_context_compaction.test.cjs"
+  ],
+  "acEvidence": {
+    "AC1": "tests/sdw_00216_context_compaction.test.cjs::AC1: capability matrix covers opencode, antigravity/agy, claude, cursor, and codex with sourced or explicit unknown cells",
+    "AC2": "tests/sdw_00216_context_compaction.test.cjs::AC2: checkpoint map names every sdw-run step-advance and sdw-batch item-boundary anchor, owner, and pre-advance feasibility",
+    "AC3": "tests/sdw_00216_context_compaction.test.cjs::AC3: response contract validates all fields and maps missing, malformed, or contradictory answers to proceed-and-record",
+    "AC4": "tests/sdw_00216_context_compaction.test.cjs::AC4: one-harness spike records above-threshold check, requests host compaction, and resumes from disk without losing task, score, or delivery progress",
+    "AC5": "tests/sdw_00216_context_compaction.test.cjs::AC5: disabled or absent gate preserves sdw-run and sdw-batch behavior, exit codes, and state/manifest shape",
+    "AC6": "tests/sdw_00216_context_compaction.test.cjs::AC6: go/no-go draft names each harness mechanism, config surface, and fail-open rule; no vendor compaction command is hardcoded under skills/"
+  },
+  "exactFileWaivers": [
+    {
+      "path": "skills/sdw-run/scripts/harness_adapters.cjs",
+      "reason": "No runtime adapter change is required: harness capability findings are recorded in docs/00216-context-compaction-feasibility.md, diagnoseHarness() already provides the harness identity the checkpoint contract needs, and the disabled-by-default gate lives in sdw_run.cjs and context_compaction.cjs."
+    }
+  ],
+  "writeSetDeclarations": [
+    {
+      "path": ".sdw/config.json",
+      "reason": "Spec 00216 adds the disabled-by-default contextCompaction config key to both config.schema.json copies; the repository config schema sync invariants (tests/sdw_fault_injection_governance.test.cjs and tests/sdw_config.test.cjs) require every top-level schema property present in .sdw/config.json with the schema default (enabled false, thresholdPercent 50, mode contract)."
+    },
+    {
+      "path": "skills/sdw-config/references/config_spec.md",
+      "reason": "Spec 00216 Ordered Step 6 normatively names skills/sdw-config/references/config_spec.md for the contextCompaction config keys, defaults, and fail-open rule; updated alongside both schema copies to keep the configuration reference consistent."
+    },
+    {
+      "path": "docs/00216-context-compaction-feasibility.md",
+      "reason": "AC1 and AC2 require the sourced per-harness capability matrix and step-advance checkpoint map feasibility artifact named by the updated specification."
+    },
+    {
+      "path": "docs/00216-context-compaction-go-no-go-draft.md",
+      "reason": "AC6 requires an authoring-valid go/no-go feature draft naming per-harness mechanism, config surface, and fail-open rule."
+    },
+    {
+      "path": "skills/sdw-run/scripts/context_compaction.cjs",
+      "reason": "AC3/AC4/AC5 require the response-contract validator and fail-open checkpoint/at-most-once guardrail module used by sdw-run and sdw-batch."
+    },
+    {
+      "path": "skills/sdw-run/templates/context-response-contract.md",
+      "reason": "AC3 requires the agent-agnostic response contract template with no vendor-specific compaction command hardcoded."
+    }
+  ],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "00216 context compaction targeted suite",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; node --test tests/sdw_00216_context_compaction.test.cjs",
+      "result": "7 tests passed, 0 failed"
+    },
+    {
+      "name": "config, defaults, governance, and batch suites",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; node --test tests/sdw_config.test.cjs tests/sdw_config_defaults.test.cjs tests/sdw_fault_injection_governance.test.cjs tests/sdw_batch.test.cjs",
+      "result": "204 tests passed, 0 failed"
+    },
+    {
+      "name": "run turbo/resume and batch regression suites",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; node --test tests/sdw_run_turbo.test.cjs tests/sdw_run_resume_review_pending.test.cjs tests/sdw_batch_harness_reload.test.cjs tests/sdw_batch_resume_reconcile.test.cjs tests/sdw_00168_batch_continuation.test.cjs",
+      "result": "84 tests passed, 0 failed"
+    },
+    {
+      "name": "site suites",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "108 passed, 1 skipped, 0 failed"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0; 17 skills verified with 0 violations"
+    },
+    {
+      "name": "spec authoring validation",
+      "status": "passed",
+      "command": "node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring .sdw/specs/00216-us-342-feat-sdw-run-brainstorm-native-h.md",
+      "result": "exit 0; PASS (6 ACs)"
+    },
+    {
+      "name": "go/no-go draft authoring validation",
+      "status": "passed",
+      "command": "node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring docs/00216-context-compaction-go-no-go-draft.md",
+      "result": "exit 0; PASS (8 ACs)"
+    },
+    {
+      "name": "sdw-config check",
+      "status": "passed",
+      "command": "node skills/sdw-config/scripts/sdw_config.cjs check",
+      "result": "exit 0; Status PASS (pre-existing advisory warnings for absent defaulted retro candidate keys)"
+    },
+    {
+      "name": "sdw-rules audit-spec",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs audit-spec .sdw/specs/00216-us-342-feat-sdw-run-brainstorm-native-h.md",
+      "result": "exit 0; passed with 3 advisory warnings"
+    },
+    {
+      "name": "syntax checks for changed scripts",
+      "status": "passed",
+      "command": "node --check skills/sdw-run/scripts/context_compaction.cjs && node --check skills/sdw-run/scripts/sdw_run.cjs && node --check skills/sdw-batch/scripts/batch_queue.cjs && node --check skills/sdw-config/scripts/sdw_config.cjs",
+      "result": "exit 0; all files parsed"
+    }
+  ],
+  "summary": "Delivered the spec 00216 feasibility package plus the disabled-by-default context checkpoint gate: sourced per-harness capability matrix and checkpoint map docs, response-contract template and fail-open validator, opencode one-harness spike wiring in sdw-run and sdw-batch with state.contextChecks/manifest.contextChecks recording and at-most-once guard, config schema/defaults/docs, orchestrator protocol contract, guardrail tests, and an authoring-valid go/no-go draft with no vendor-specific compaction command hardcoded under skills/."
+}

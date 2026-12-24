@@ -104,4 +104,5 @@ Memory operations never leak secrets and never block a workflow when a backend i
 |---|---|
 | 00034 | SDW Memory Skill — Central Knowledge Wrapper with Pluggable Store Backends |
 | 00136 | feat(sdw-memory, sdw-rules): query constitution and execution history to enrich spec authoring and task/fix loops |
+| 00209 | chore(memory): fix occurrence-ranked unfixed spec-memo traps for spec-driven-workflow (2026-12-23 audit) |
 <!-- /sdw-constitution:managed -->

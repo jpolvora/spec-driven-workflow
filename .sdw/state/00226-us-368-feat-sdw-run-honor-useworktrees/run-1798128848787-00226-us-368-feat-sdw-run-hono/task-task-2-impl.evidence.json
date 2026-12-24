@@ -1,0 +1,110 @@
+{
+  "taskId": "task-2-impl",
+  "status": "success",
+  "acIds": ["AC6", "AC7", "AC8", "AC9", "AC10"],
+  "filesChanged": [
+    ".sdw/directory-structure.md",
+    "docs/index.html",
+    "skills/sdw-run/scripts/implementation_runner.cjs",
+    "skills/sdw-run/scripts/sdw_run.cjs"
+  ],
+  "exactFileWaivers": [
+    {
+      "path": "scripts/build-site.cjs",
+      "reason": "The generator already renders the skill catalog cards, verbatim skills-data island, footer version, and constitution page; the worktree documentation update lives in docs/index.html static copy plus the regenerated island produced by running node scripts/build-site.cjs from the updated skills/sdw-run/SKILL.md, so no generator code change was required."
+    }
+  ],
+  "writeSetDeclarations": [
+    {
+      "path": "skills/sdw-run/scripts/implementation_runner.cjs",
+      "reason": "AC7 requires an explicit exclusive worktree fence in task prompts (renderTaskPrompt) and AC10 requires cherry-pick conflict metadata plus aborting only the primary cherry-pick while preserving the worktree and branch (integrateTaskWorktree); both symbols are named in the specification's Exact files and Ordered Steps."
+    },
+    {
+      "path": "skills/sdw-run/scripts/sdw_run.cjs",
+      "reason": "AC9/AC10 require the per-run integration lock around task finish, worktree-root evidence and turbo validation, and recording conflict status/details on the task worktree lease; all these behaviors live in cmdTaskFinish and its helpers named in the specification's Exact files and Ordered Steps."
+    }
+  ],
+  "noChange": false,
+  "noChangeReason": "",
+  "tests": [
+    {
+      "name": "AC6-AC10 baseline red run on tests/sdw_worktrees_all_modes.test.cjs before implementation",
+      "status": "failed",
+      "command": "node --test tests/sdw_worktrees_all_modes.test.cjs",
+      "result": "exit 1: 22 tests, 17 passed, 5 failed (AC7 prompt lacks exclusive fence, AC9 worktree-only new-file evidence rejected and no integration lock, AC10 lease status not recorded as conflict)"
+    },
+    {
+      "name": "Site regression baseline before docs island regeneration",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT; node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "exit 1: failed freshness and sdw-run island assertions because docs/index.html skills-data island predated task-1's skills/sdw-run/SKILL.md update"
+    },
+    {
+      "name": "Script syntax checks after implementation edits",
+      "status": "passed",
+      "command": "node --check skills/sdw-run/scripts/sdw_run.cjs && node --check skills/sdw-run/scripts/implementation_runner.cjs",
+      "result": "exit 0: both scripts parse cleanly"
+    },
+    {
+      "name": "AC6-AC10 focused tests",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT && node --test --test-name-pattern='AC6|AC7|AC8|AC9|AC10' tests/sdw_worktrees_all_modes.test.cjs",
+      "result": "exit 0: 8 tests passed, 0 failed"
+    },
+    {
+      "name": "Regenerate site island",
+      "status": "passed",
+      "command": "node scripts/build-site.cjs",
+      "result": "exit 0: generated 17 skill cards across 6 groups, stamped version 0.20.1, refreshed docs/index.html and byte-identical docs/constitution.html"
+    },
+    {
+      "name": "Site tests after docs copy and island regeneration",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "exit 0: 109 tests, 108 passed, 0 failed, 1 skipped (manual post-deploy check)"
+    },
+    {
+      "name": "Focused worktree lifecycle and finish suites",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; node --test tests/sdw_worktrees_all_modes.test.cjs tests/sdw_run_task_finish_error_surface.test.cjs tests/sdw_00161_parallel_dag_finish.test.cjs tests/sdw_run_branch_guard.test.cjs tests/sdw_run_evidence_schema.test.cjs tests/sdw_00169_task_write_set.test.cjs",
+      "result": "exit 0: 52 tests passed, 0 failed"
+    },
+    {
+      "name": "Broader worktree/dispatch regression batch",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT; node --test tests/sdw_00161_parallel_dag_worktrees.test.cjs tests/sdw_00161_parallel_dag_worktree_cleanup.test.cjs tests/sdw_00161_parallel_dag_dispatch.test.cjs tests/sdw_run_dispatch.test.cjs tests/sdw_run_implementation.test.cjs tests/sdw_dag_workflows.test.cjs",
+      "result": "exit 1: 79 tests, 75 passed, 4 failed; failures are pre-existing legacy expectations documented by task-1-impl (00161 CR-003 partial-creation fallback superseded by AC4 fail-closed, and three sdw_run_dispatch worktree tests whose manual git worktree add collides with task-1's auto-created worktree/branch)"
+    },
+    {
+      "name": "Prompt, worker environment, compaction, refine, and sandbox suites",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; node --test tests/sdw_run_prompt_templates.test.cjs tests/sdw_worker_environment.test.cjs tests/sdw_00216_context_compaction.test.cjs tests/sdw_run_refine.test.cjs tests/sdw_sandbox.test.cjs",
+      "result": "exit 0: 153 tests, 152 passed, 0 failed, 1 skipped"
+    },
+    {
+      "name": "sdw-config schema and workspace check",
+      "status": "passed",
+      "command": "node skills/sdw-config/scripts/sdw_config.cjs check --root . --json",
+      "result": "exit 0: valid true, 0 errors"
+    },
+    {
+      "name": "verify_skills three-tier audit",
+      "status": "passed",
+      "command": "node scripts/verify_skills.cjs verify",
+      "result": "exit 0: 17 skills pass three-tier architecture validation"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0: 17 skills verified with 0 violations"
+    },
+    {
+      "name": "git diff --check",
+      "status": "passed",
+      "command": "git diff --check",
+      "result": "exit 0: no whitespace errors"
+    }
+  ],
+  "summary": "Implemented AC6-AC10 by adding an explicit exclusive worktree write-fence line to rendered task prompts, acquiring a fail-closed per-run integration lock in task finish released in finally, validating task-finish evidence and turbo pointers against the task worktree (and command-mode evidence against its worktree), aborting only the primary cherry-pick on conflict while recording conflict status/details on the worktree lease and preserving worktree/task state, and updating .sdw/directory-structure.md, docs/index.html worktree copy, and the regenerated skills-data island. Invariants considered and sibling writers checked: state.worktrees lease writers/readers through recordWorktreeLease (command mode, dispatchNextTask, cmdTaskFinish, cleanupNoChangeTaskWorktree), resolveWorktreePolicy consumers in Step 4/task finish/dry-run/status, evidenceValidator projectRoot contract, security gate scanRoot, integrateTaskWorktree callers including command mode and error-surface tests, checkpoint/tag ordering against current primary HEAD, prompt renderer dispatch modes, stateManager.saveRunState writers under lock contention, and build-site island freshness; legacy states without worktree leases remain readable and unowned primary files survive untouched; differential diff count not applicable because no general inference, mapping, parsing, or classification logic changed."
+}

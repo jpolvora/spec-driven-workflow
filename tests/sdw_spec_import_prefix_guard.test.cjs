@@ -7,7 +7,7 @@ const path = require('path');
 const os = require('os');
 
 const { createNewSpec, importRemoteSpec } = require('../skills/sdw-spec/scripts/spec_creator.cjs');
-const { readIndex } = require('../skills/sdw-spec/scripts/spec_index.cjs');
+const { readIndex, DuplicatePrefixCollisionError } = require('../skills/sdw-spec/scripts/spec_index.cjs');
 const sdwSpec = require('../skills/sdw-spec/scripts/sdw_spec.cjs');
 
 function setupWorkspace() {
@@ -200,8 +200,10 @@ specDate: 2026-01-01
       scmProvider: itemProvider(77)
     });
 
-    assert.equal(imported.prefix, '00078', 'prefix advances past the existing local file');
-    assert.match(imported.slug, /^00078-us-77-/);
+    assert.equal(imported.prefix, '00077', 'SCM prefix is derived deterministically from the provider id');
+    assert.match(imported.slug, /^00077-us-77-/);
+    assert.ok(fs.existsSync(path.join(specsDir, '00077-local-collision.md')), 'local 00077 spec coexists as a distinct identity');
+    assert.notEqual(imported.slug, '00077-local-collision');
     const content = fs.readFileSync(imported.filePath, 'utf8');
     assert.match(content, /^id: "77"$/m);
     assert.match(content, /^source: github$/m);
@@ -215,7 +217,7 @@ specDate: 2026-01-01
   }
 });
 
-test('00211 AC4: import collision retries with the next unused prefix without overwriting an existing file', async () => {
+test('00211 AC4: import collision fails closed with DuplicatePrefixCollisionError without overwriting or retrying', async () => {
   const { tmpDir, specsDir } = setupWorkspace();
   const origWrite = fs.writeFileSync;
   try {
@@ -229,20 +231,28 @@ test('00211 AC4: import collision retries with the next unused prefix without ov
       return origWrite.apply(fs, arguments);
     };
 
-    const imported = await importRemoteSpec({
-      root: tmpDir,
-      provider: 'github',
-      id: '42',
-      scmProvider: itemProvider(42, { title: 'Race Target' })
-    });
+    await assert.rejects(
+      () => importRemoteSpec({
+        root: tmpDir,
+        provider: 'github',
+        id: '42',
+        scmProvider: itemProvider(42, { title: 'Race Target' })
+      }),
+      (err) => {
+        assert.ok(err instanceof DuplicatePrefixCollisionError);
+        assert.equal(err.name, 'DuplicatePrefixCollisionError');
+        assert.match(err.message, /00042-us-42-race-target\.md/);
+        return true;
+      }
+    );
 
     fs.writeFileSync = origWrite;
     assert.equal(injected, true, 'competing target path was created before the exclusive write');
-    assert.equal(imported.prefix, '00002', 'collision advanced to the next prefix');
-    assert.match(imported.slug, /^00002-us-42-race-target$/);
-    const existingFile = path.join(specsDir, '00001-us-42-race-target.md');
+    const existingFile = path.join(specsDir, '00042-us-42-race-target.md');
     assert.equal(fs.readFileSync(existingFile, 'utf8'), 'EXISTING-SENTINEL', 'existing file was not overwritten');
-    assert.ok(fs.existsSync(imported.filePath));
+    const files = fs.readdirSync(specsDir).filter((file) => file.endsWith('.md')).sort();
+    assert.deepEqual(files, ['00042-us-42-race-target.md'], 'failed import did not advance to a retry prefix');
+    assert.equal(fs.existsSync(path.join(specsDir, 'index.specs.md')), false, 'failed import registers no registry row');
   } finally {
     fs.writeFileSync = origWrite;
     fs.rmSync(tmpDir, { recursive: true, force: true });
@@ -276,12 +286,12 @@ test('00211 AC5: failed write removes the partial reservation and leaves no dang
   }
 });
 
-test('00211 AC6: concurrent imports under stale directory visibility allocate unique sequential prefixes', async () => {
+test('00211 AC6: concurrent imports under stale directory visibility derive distinct deterministic prefixes', async () => {
   const { tmpDir, specsDir } = setupWorkspace();
   const origReaddir = fs.readdirSync;
   try {
-    // Both invocations see the same stale empty specs directory listing, the
-    // race that previously let both allocate the same prefix.
+    // Both invocations see the same stale empty specs directory listing; the
+    // deterministic derived prefixes still keep the imports distinct.
     fs.readdirSync = function (dir, options) {
       if (typeof dir === 'string' && path.resolve(dir) === path.resolve(specsDir)) return [];
       return origReaddir.apply(fs, arguments);
@@ -292,8 +302,8 @@ test('00211 AC6: concurrent imports under stale directory visibility allocate un
       importRemoteSpec({ root: tmpDir, provider: 'github', id: '62', scmProvider: itemProvider(62, { title: 'Concurrent B' }) })
     ]);
 
-    assert.equal(first.prefix, '00001');
-    assert.equal(second.prefix, '00002');
+    assert.equal(first.prefix, '00061');
+    assert.equal(second.prefix, '00062');
     assert.notEqual(first.filePath, second.filePath);
 
     fs.readdirSync = origReaddir;
@@ -301,10 +311,10 @@ test('00211 AC6: concurrent imports under stale directory visibility allocate un
       .filter((file) => file.endsWith('.md') && file !== 'index.specs.md')
       .sort();
     assert.equal(files.length, 2, 'two distinct non-overlapping spec files');
-    assert.ok(files[0].startsWith('00001-us-61-'));
-    assert.ok(files[1].startsWith('00002-us-62-'));
+    assert.ok(files[0].startsWith('00061-us-61-'));
+    assert.ok(files[1].startsWith('00062-us-62-'));
     const prefixes = readIndex({ root: tmpDir }).entries.map((entry) => entry.prefix).sort();
-    assert.deepEqual(prefixes, ['00001', '00002']);
+    assert.deepEqual(prefixes, ['00061', '00062']);
   } finally {
     fs.readdirSync = origReaddir;
     fs.rmSync(tmpDir, { recursive: true, force: true });

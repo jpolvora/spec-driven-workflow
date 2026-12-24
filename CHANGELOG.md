@@ -1,5 +1,10 @@
 # Changelog
 
+### [2026-12-24 22:33] Agent: deepseek-v4.1-flash
+- **Prompt**: Deliver all pending SDW spec issues via sdw-batch and run a new release after the batch completes
+- **Done**: Delivered batch-1798102760273 4/4: 00217 PR #373, 00216 PR #374, 00226 PR #375 (worktree overhaul), 00209 PR #379 (memory audit umbrella reconciliation with 6 owned traps archived, 24 archived-set preserved, 14 verified-fixed and 20 pending kept active, 30 out-of-scope active traps itemized). Reconciled 00209 PR merge locally and completed the batch; bumped package.json/package-lock.json/README.md to 0.21.0 and regenerated docs/index.html.
+- **Result**: PASS: batch-1798102760273 completed 4/4 with all PRs merged and issue #340 closed; release v0.21.0
+
 ### [2026-12-24 09:39] Agent: deepseek-v4.1-flash
 - **Prompt**: Fix the release validation test's SCM auth dependency after the v0.20.0 tag workflow failed, then retry release as v0.20.1
 - **Done**: Spec 00224 AC6 test now validates a temporary config copy with scmProvider none so release CI no longer requires gh auth; bumped package.json, package-lock.json, and README.md to 0.20.1 and rebuilt docs/index.html. The v0.20.0 tag workflow failed before publishing, so no GitHub Release exists for v0.20.0; this retries via v0.20.1.

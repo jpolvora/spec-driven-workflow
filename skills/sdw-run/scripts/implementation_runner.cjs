@@ -245,6 +245,9 @@ function renderTaskPrompt(options) {
   prompt += `\n`;
 
   prompt += `## Scope Fence\n`;
+  if (useWorktrees && taskWorktreeRel) {
+    prompt += `- **Worktree fence (exclusive):** \`${workingDirRel}\` is your exclusive write fence: make every task edit inside this worktree and never in the primary working tree. Prompt, evidence, and run-state files stay under the primary project state directory.\n`;
+  }
   prompt += `- **Write fence:** read any project file (the specification's Exact files first as primary context); write only files in the task write set below. Role segregation still governs which files each role may write.\n`;
   if (role === 'test_author') {
     prompt += `- **Permitted:** only test files matching configured test file patterns (${patternsDisplay}).\n`;
@@ -500,28 +503,129 @@ function checkTaskDependencies(dagPlan, taskId, completedTaskIds = new Set()) {
 }
 
 /**
- * Creates an isolated git worktree for a task branching from the primary tree HEAD.
+ * Preflights the git/worktree environment before any worktree write.
+ *
+ * Fails closed with an actionable error naming the exact condition: git
+ * unavailable, workspace not a git repository, worktree root not a writable
+ * directory, or an existing worktree path/branch collision. Never creates,
+ * moves, or deletes anything.
  */
-function createTaskWorktree(targetRoot, runId, taskId) {
+function preflightWorktreeEnvironment(targetRoot) {
   const root = targetRoot ? path.resolve(targetRoot) : process.cwd();
+
+  const versionProc = spawnSync('git', ['--version'], { cwd: root, encoding: 'utf8' });
+  if (versionProc.error || versionProc.status !== 0) {
+    throw new Error('Cannot create git worktree: git is unavailable on PATH; install git and retry.');
+  }
+
+  const repoProc = spawnSync('git', ['rev-parse', '--is-inside-work-tree'], {
+    cwd: root,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'ignore']
+  });
+  if (repoProc.error || repoProc.status !== 0 || String(repoProc.stdout || '').trim() !== 'true') {
+    throw new Error(`Cannot create git worktree: workspace at "${normalizePath(root)}" is not a git repository.`);
+  }
+
+  const worktreeRootAbs = path.join(root, '.sdw', 'worktrees');
+  if (fs.existsSync(worktreeRootAbs)) {
+    let stat;
+    try {
+      stat = fs.statSync(worktreeRootAbs);
+    } catch (statErr) {
+      throw new Error(`Cannot create git worktree: worktree root "${normalizePath('.sdw/worktrees')}" is unreadable.`);
+    }
+    if (!stat.isDirectory()) {
+      throw new Error(`Cannot create git worktree: worktree root "${normalizePath('.sdw/worktrees')}" is not a writable directory; refusing to overwrite it.`);
+    }
+    try {
+      fs.accessSync(worktreeRootAbs, fs.constants.W_OK | fs.constants.X_OK);
+    } catch (accessErr) {
+      throw new Error(`Cannot create git worktree: worktree root "${normalizePath('.sdw/worktrees')}" is not writable.`);
+    }
+  } else {
+    const sdwAbs = path.join(root, '.sdw');
+    if (fs.existsSync(sdwAbs)) {
+      let sdwStat = null;
+      try { sdwStat = fs.statSync(sdwAbs); } catch (e) {}
+      if (!sdwStat || !sdwStat.isDirectory()) {
+        throw new Error(`Cannot create git worktree: state root "${normalizePath('.sdw')}" is not a writable directory.`);
+      }
+      try {
+        fs.accessSync(sdwAbs, fs.constants.W_OK | fs.constants.X_OK);
+      } catch (accessErr) {
+        throw new Error(`Cannot create git worktree: worktree root "${normalizePath('.sdw/worktrees')}" is not writable.`);
+      }
+    }
+  }
+
+  return { root, worktreeRootAbs };
+}
+
+/**
+ * Preflights a single task worktree path and branch without creating either.
+ */
+function preflightTaskWorktree(targetRoot, runId, taskId) {
+  const root = targetRoot ? path.resolve(targetRoot) : process.cwd();
+  preflightWorktreeEnvironment(root);
   const worktreeRel = `.sdw/worktrees/${runId}/${taskId}`;
   const worktreeAbs = path.join(root, worktreeRel);
   const taskBranch = `task/${runId}/${taskId}`;
 
-  const baseCommit = execSync('git rev-parse HEAD', { cwd: root, encoding: 'utf8' }).trim();
+  if (fs.existsSync(worktreeAbs)) {
+    throw new Error(`Worktree path collision: "${normalizePath(worktreeRel)}" already exists for task ${taskId}; refusing to overwrite or delete it.`);
+  }
 
-  const addProc = spawnSync('git', ['worktree', 'add', worktreeRel, '-b', taskBranch, 'HEAD'], {
+  const branchProc = spawnSync('git', ['rev-parse', '--verify', '--quiet', `refs/heads/${taskBranch}`], {
+    cwd: root,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'ignore']
+  });
+  if (branchProc.status === 0) {
+    throw new Error(`Worktree branch collision: task branch "${taskBranch}" already exists for task ${taskId}; refusing to delete or overwrite it.`);
+  }
+
+  return { root, worktreeRel: normalizePath(worktreeRel), worktreeAbs: normalizePath(worktreeAbs), branch: taskBranch };
+}
+
+/**
+ * Creates an isolated git worktree for a task branching from the primary tree HEAD.
+ */
+function createTaskWorktree(targetRoot, runId, taskId, options = {}) {
+  const preflight = preflightTaskWorktree(targetRoot, runId, taskId);
+  const { root, worktreeRel, worktreeAbs, branch: taskBranch } = preflight;
+
+  let baseCommit = options && typeof options.baseCommit === 'string' && options.baseCommit.trim()
+    ? options.baseCommit.trim()
+    : null;
+  if (!baseCommit) {
+    const baseProc = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    if (baseProc.error || baseProc.status !== 0 || !String(baseProc.stdout || '').trim()) {
+      throw new Error(`Cannot create git worktree at ${worktreeRel}: unable to resolve HEAD commit in the git repository.`);
+    }
+    baseCommit = String(baseProc.stdout).trim();
+  }
+
+  try {
+    fs.mkdirSync(path.dirname(worktreeAbs), { recursive: true });
+  } catch (mkdirErr) {
+    throw new Error(`Cannot create git worktree at ${worktreeRel}: worktree root is not writable (${mkdirErr.message}).`);
+  }
+
+  const addProc = spawnSync('git', ['worktree', 'add', worktreeRel, '-b', taskBranch, baseCommit], {
     cwd: root,
     encoding: 'utf8'
   });
 
   if (addProc.status !== 0) {
-    throw new Error(`Failed to create git worktree at ${worktreeRel}: ${addProc.stderr || 'git worktree add error'}`);
+    throw new Error(`Failed to create git worktree at ${worktreeRel}: ${String(addProc.stderr || '').trim() || 'git worktree add error'}`);
   }
 
   return {
-    worktreeRel: normalizePath(worktreeRel),
-    worktreeAbs: normalizePath(worktreeAbs),
+    taskId,
+    worktreeRel,
+    worktreeAbs,
+    path: worktreeRel,
     branch: taskBranch,
     baseCommit
   };
@@ -769,29 +873,100 @@ function integrateTaskWorktree(options) {
     stdio: ['ignore', 'pipe', 'pipe']
   });
   if (cherryProc.status !== 0) {
-    // Preserves worktree for inspection on conflict
+    // Preserves worktree for inspection on conflict; abort only the primary
+    // cherry-pick so the primary tree returns to its pre-integration state.
     const stderr = String(cherryProc.stderr || '').trim();
+    let conflictFiles = [];
+    try {
+      const unmerged = spawnSync('git', ['diff', '--name-only', '--diff-filter=U'], {
+        cwd: root,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'ignore']
+      });
+      if (unmerged.status === 0 && unmerged.stdout) {
+        conflictFiles = String(unmerged.stdout).split('\n').map(line => line.trim()).filter(Boolean);
+      }
+    } catch (e) {}
+    spawnSync('git', ['cherry-pick', '--abort'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
     const conflictErr = new Error(`Cherry-pick conflict during integration of task ${taskId} (commit ${taskCommitSha}). Worktree preserved at ${taskWorktreeRel}.${stderr ? ` ${stderr}` : ''}`);
     conflictErr.isConflict = true;
     conflictErr.commitSha = taskCommitSha;
+    conflictErr.conflictFiles = conflictFiles;
     throw conflictErr;
   }
 
-  // 3. Safe cleanup of worktree and branch (argv form: no shell interpolation)
-  try {
-    const rmProc = spawnSync('git', ['worktree', 'remove', taskWorktreeRel], { cwd: root, stdio: 'ignore' });
-    if (rmProc.status !== 0) throw new Error('git worktree remove failed');
+  // 3. Conservative cleanup: remove the worktree only after verified
+  // integration (the cherry-pick above) and observed cleanliness, then delete
+  // the branch only after the worktree is gone. Any refusal preserves both the
+  // worktree and branch and is returned for orphan recording.
+  const cleanup = {
+    worktreeRemoved: false,
+    branchesDeleted: [],
+    branchesRemaining: [],
+    pruneRequired: false,
+    reason: null
+  };
+  let worktreeClean = false;
+  const statusProc = spawnSync('git', ['status', '--porcelain', '--untracked-files=all'], {
+    cwd: taskWorktreeAbs,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+  if (statusProc.error || statusProc.status !== 0) {
+    cleanup.reason = 'unable to verify task worktree cleanliness';
+  } else if (String(statusProc.stdout || '').trim() !== '') {
+    cleanup.reason = 'task worktree contains uncommitted or untracked changes';
+  } else {
+    worktreeClean = true;
+  }
+  if (worktreeClean) {
+    const rmProc = spawnSync('git', ['worktree', 'remove', taskWorktreeRel], {
+      cwd: root,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe']
+    });
+    if (rmProc.status === 0) {
+      cleanup.worktreeRemoved = true;
+    } else {
+      cleanup.reason = String(rmProc.stderr || '').trim() || 'git worktree remove refused';
+    }
+  }
+  if (cleanup.worktreeRemoved) {
     // The cherry-pick above integrated the task commit as a new SHA, so the task
-    // branch tip is never an ancestor of HEAD: `-d` would always refuse (AC13).
-    const delProc = spawnSync('git', ['branch', '-D', taskBranch], { cwd: root, stdio: 'ignore' });
-    if (delProc.status !== 0) throw new Error('git branch delete failed');
-  } catch (rmErr) {
-    console.warn(`[sdw-run] Warning: Failed to cleanly remove worktree ${taskWorktreeRel}: ${rmErr.message}`);
+    // branch tip is not an ancestor of HEAD; deleting it is safe only after the
+    // verified cherry-pick and clean worktree removal above.
+    const delProc = spawnSync('git', ['branch', '-D', taskBranch], {
+      cwd: root,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe']
+    });
+    if (delProc.status === 0) {
+      cleanup.branchesDeleted.push(taskBranch);
+    } else {
+      cleanup.branchesRemaining.push(taskBranch);
+      cleanup.pruneRequired = true;
+      cleanup.reason = String(delProc.stderr || '').trim() || 'git branch delete failed';
+    }
+  } else {
+    const branchCheck = spawnSync('git', ['rev-parse', '--verify', '--quiet', `refs/heads/${taskBranch}`], {
+      cwd: root,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore']
+    });
+    if (branchCheck.status === 0) cleanup.branchesRemaining.push(taskBranch);
+    cleanup.pruneRequired = true;
+  }
+  if (cleanup.pruneRequired && !cleanup.reason) {
+    cleanup.reason = 'worktree cleanup refused; preserved for manual inspection';
+  }
+  if (cleanup.pruneRequired) {
+    console.warn(`[sdw-run] Warning: Failed to cleanly remove worktree ${taskWorktreeRel}${cleanup.reason ? `: ${cleanup.reason}` : ''}. Preserving worktree and branch for inspection.`);
   }
 
   return {
     commitSha: taskCommitSha,
-    integrated: true
+    integrated: true,
+    cleanup
   };
 }
 
@@ -911,6 +1086,8 @@ module.exports = {
   hasNewTrackedChanges,
   hasWorktreeChanges,
   checkTaskDependencies,
+  preflightWorktreeEnvironment,
+  preflightTaskWorktree,
   createTaskWorktree,
   checkTaskChanges,
   integrateTaskWorktree,

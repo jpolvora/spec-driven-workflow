@@ -1,0 +1,19 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "inaccurate-code-evidence-citation",
+      "file": ".sdw/specs/00209-us-340-chore-memory-fix-occurrence-rank.md",
+      "line": 82,
+      "evidence": "The verified-fixed table cites `skills/sdw-run/scripts/sdw_run.cjs lines 1515-1550` for validator-catch-must-fail-closed (#39), but the actual `printRunDryRunPlan()` / `validatorFailure` / `Validator unavailable` code now lives at lines 1673-1710. The same table also describes the import-dedupe fix as `existingSource === providerName`, while the implementation keys on `scmIdentityFromFrontmatter()` (source + sourceIssue), so local specs (source `local`) never match; no `existingSource` symbol exists.",
+      "suggestedFix": "- skills/sdw-run/scripts/sdw_run.cjs lines 1515-1550 no longer treat validation exceptions as valid.\n+ skills/sdw-run/scripts/sdw_run.cjs lines 1673-1710 (printRunDryRunPlan/validatorFailure) no longer treat validation exceptions as valid.\n- import dedupe now requires matching `source` as well as `id` (`existingSource === providerName`)\n+ import dedupe keys on scmIdentityFromFrontmatter (source + sourceIssue), so local specs never match a tracker identity",
+      "otherLocations": [
+        ".sdw/specs/00209-us-340-chore-memory-fix-occurrence-rank.md:77"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Documentation-only umbrella audit verified: 40 traps accounted for (6 archived owned, 14 verified-fixed active, 20 pending active), 24 prior archives intact, 30 out-of-scope traps active, focused specs 00210-00214 completed with recorded evidence. One non-blocking citation accuracy nit (stale line number and variable name in verified-fixed table)."
+}

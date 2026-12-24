@@ -299,7 +299,7 @@ test('AC3: worktree mode rejects a leaking task before the cherry-pick reaches H
     const state = stateManager.findLatestRunState(root);
     const taskId = state.steps[4].dispatch.activeTaskId;
     const wtRel = `.sdw/worktrees/${state.runId}/${taskId}`;
-    execSync(`git worktree add -q "${wtRel}" -b "sdw-${state.runId}-${taskId}" HEAD`, { cwd: root, stdio: 'ignore' });
+    assert.equal(fs.existsSync(path.join(root, wtRel)), true, 'dispatch created the task worktree');
 
     const fakeKey = 'AKIA' + 'W7C3R9T5Y2N8Q4LP';
     fs.appendFileSync(path.join(root, wtRel, 'app.cjs'), `const key = "${fakeKey}";\n`, 'utf8');
@@ -336,7 +336,7 @@ test('AC3: worktree mode tags the integrated primary-tree commit, not the worktr
     const state = stateManager.findLatestRunState(root);
     const taskId = state.steps[4].dispatch.activeTaskId;
     const wtRel = `.sdw/worktrees/${state.runId}/${taskId}`;
-    execSync(`git worktree add -q "${wtRel}" -b "sdw-${state.runId}-${taskId}" HEAD`, { cwd: root, stdio: 'ignore' });
+    assert.equal(fs.existsSync(path.join(root, wtRel)), true, 'dispatch created the task worktree');
 
     fs.appendFileSync(path.join(root, wtRel, 'app.cjs'), `// ${taskId} worktree work\n`, 'utf8');
     const evidence = {
@@ -372,7 +372,7 @@ test('AC3: worktree mode accepts the task when the checkpoint tag cannot be crea
     const state = stateManager.findLatestRunState(root);
     const taskId = state.steps[4].dispatch.activeTaskId;
     const wtRel = `.sdw/worktrees/${state.runId}/${taskId}`;
-    execSync(`git worktree add -q "${wtRel}" -b "sdw-${state.runId}-${taskId}" HEAD`, { cwd: root, stdio: 'ignore' });
+    assert.equal(fs.existsSync(path.join(root, wtRel)), true, 'dispatch created the task worktree');
 
     fs.appendFileSync(path.join(root, wtRel, 'app.cjs'), `// ${taskId} worktree work\n`, 'utf8');
     const evidence = {

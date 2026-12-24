@@ -1,0 +1,86 @@
+{
+  "score": 10,
+  "verdicts": [
+    {
+      "id": "AC1",
+      "verdict": "verified",
+      "evidence": "tests/sdw_worktrees_all_modes.test.cjs:286,314,355,413,436 prove one exclusive worktree and task branch per dispatched task in sequential subagent, parallel subagent, command, turbo, and second-pass modes; skills/sdw-run/scripts/sdw_run.cjs:5643 and :3015 route every mode through the same lease helper."
+    },
+    {
+      "id": "AC2",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4802 resolveWorktreePolicy returns effective:false with source and skipReason config-disabled, config-absent, or no-worktrees (cli); tests/sdw_worktrees_all_modes.test.cjs:498,524,550 assert the primary tree and recorded reason."
+    },
+    {
+      "id": "AC3",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4808-4822 returns skipReason dry-run and sandbox before any creation; tests/sdw_worktrees_all_modes.test.cjs:578,621 assert no worktree directory and the exact skip reason in text and JSON."
+    },
+    {
+      "id": "AC4",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/implementation_runner.cjs:513 preflightWorktreeEnvironment and :568 preflightTaskWorktree fail closed on git unavailable, non-git, unwritable root, and path/branch collision; skills/sdw-run/scripts/sdw_run.cjs:5711 preflights the whole selected wave before creating any lease; tests/sdw_worktrees_all_modes.test.cjs:653,683,723,787 prove no writes, no overwrite, and no deletion."
+    },
+    {
+      "id": "AC5",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:2913-2917 makes the recorded policy the single source with no single-unit, low-complexity, sequential-subagent, or turbo worktree skip; tests/sdw_worktrees_all_modes.test.cjs:286,355,413 and tests/sdw_00161_parallel_dag_turbo.test.cjs exercise each formerly skipped mode."
+    },
+    {
+      "id": "AC6",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4867 recordWorktreeLease persists taskId, path/worktreeRel, branch, baseCommit, status, createdAt and updatedAt; :5915-5916 and :5907 emit worktree, worktreeBranch, and workingDir in the envelope; tests/sdw_worktrees_all_modes.test.cjs:976 asserts the recorded metadata and envelope bindings."
+    },
+    {
+      "id": "AC7",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/implementation_runner.cjs:132 renderTaskPrompt writes prompt/evidence under the primary stateDir, sets workingDir to the task worktree, and renders the exclusive worktree fence; tests/sdw_worktrees_all_modes.test.cjs:1032,1098 assert edits land in the worktree while prompt, evidence, and run state stay primary."
+    },
+    {
+      "id": "AC8",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:5711 records one sharedBaseCommit for every freshly created wave lease; tests/sdw_worktrees_all_modes.test.cjs:1168 asserts all wave branches share the recorded base commit and the primary tree stays untouched until integration."
+    },
+    {
+      "id": "AC9",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:5080 acquireRunIntegrationLock with :6266-6274 locking cmdTaskFinish and releasing in finally; evidence/security validate against the worktree, :6695 integrates, then the checkpoint tag targets the integrated primary HEAD; skills/sdw-run/scripts/implementation_runner.cjs:837 commits in the worktree and cherry-picks; tests/sdw_worktrees_all_modes.test.cjs:1269,1336,1393 pass."
+    },
+    {
+      "id": "AC10",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/implementation_runner.cjs:885-895 aborts only the primary cherry-pick, preserves the worktree and branch, and throws a conflict error; skills/sdw-run/scripts/sdw_run.cjs:6720-6749 records the conflict lease, saves state, and exits 1 before any checkpoint; tests/sdw_worktrees_all_modes.test.cjs:1501 asserts no tag, no commit, and preserved worktree/branch including on retry."
+    },
+    {
+      "id": "AC11",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/implementation_runner.cjs:923 removes the worktree without --force only after a clean status and successful cherry-pick, deletes the branch only after removal, and returns the cleanup outcome; skills/sdw-run/scripts/sdw_run.cjs records status integrated or orphaned; tests/sdw_worktrees_all_modes.test.cjs:1781 proves a refused cleanup preserves and records the orphan and surfaces it in status."
+    },
+    {
+      "id": "AC12",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:6116 cleanupNoChangeTaskWorktree requires a clean worktree at its recorded base commit, uses git branch -d only when integrated, and preserves anything dirty or carrying commits; tests/sdw_worktrees_all_modes.test.cjs:1841,1902,1937 pass."
+    },
+    {
+      "id": "AC13",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4900 validateActiveWorktreeLease checks existence, .git link, toplevel, and branch; :5670-5690 reuse recorded active leases, and :6966-7060 resume fails closed with the recorded path and recovery guidance instead of recreating or deleting; tests/sdw_worktrees_all_modes.test.cjs:1979,2029,2063,2101,2140 pass."
+    },
+    {
+      "id": "AC14",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:1800 dry-run text, :2798/:5050 Step 3 output and artifact, :7206 dag preview JSON, :7354 status, :5918 task envelope, and :4993 buildStatusWorktreeView which downgrades missing/corrupt/mismatched executing tasks to non-effective; tests/sdw_worktrees_all_modes.test.cjs:2192-2511 cover every surface."
+    },
+    {
+      "id": "AC15",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/implementation_runner.cjs:923 uses git worktree remove without --force and never resets or cleans the primary checkout; skills/sdw-run/scripts/sdw_run.cjs:6116 deletes no-change branches only with git branch -d after base/integration checks; tests/sdw_worktrees_all_modes.test.cjs:2585,2622 prove unowned changes, untracked files, and unrelated branches survive both clean integration and a cherry-pick conflict."
+    }
+  ],
+  "qualitativeFindings": {
+    "quality": "High: git calls use argv form, failures are fail-closed with actionable messages, cleanup is conservative (orphan recording instead of force removal), the per-run lock recovers stale locks by pid liveness and always releases in finally, and docs (SKILL.md, orchestrator_protocol.md, config_spec.md, directory-structure.md, site island) match the implemented mode matrix.",
+    "simplicity": "Proportionate: no new config keys, one policy resolver and one lease record reused by dispatch, command mode, finish, resume, and status; helpers each have a single purpose. Minor edge: a second-pass task that honestly changes nothing but omits the explicit noChange flag would attempt an empty integration commit in worktree mode and fail rather than clean up; explicit noChange completions and all covered modes are correct.",
+    "performance": "No meaningful overhead: policy resolution is read-only string/stat work, the lock is a single transient file, and status validation runs a few git probes only for active leases. The full targeted suite of 86 worktree tests passes in ~61s."
+  },
+  "notes": "All 15 criteria verified. The inline diff in the prompt was capped at 120000 bytes; I cross-checked against the uncapped Step 5 diff artifact and the source tree at HEAD 45b8459f. The Step 4 gate record was confirmed reusable on the identical tree (recorded treeHash d1c2bac equals the recomputed current hash, head matches), so I relied on its 201-test pass and ran only targeted worktree suites: 86 tests, 86 pass, 0 fail. Verdict written to .sdw/state/00226-us-368-feat-sdw-run-honor-useworktrees/run-1798128848787-00226-us-368-feat-sdw-run-hono/step-5-judge.verdict.json."
+}

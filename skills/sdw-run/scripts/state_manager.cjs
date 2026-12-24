@@ -140,6 +140,7 @@ function createRunState(options) {
     branching: options.branching || null,
     branchingSync: options.branchingSync || null,
     worktrees: [],
+    worktreePolicy: null,
     worktreeSkipReason: null,
     runtimeOverrides: options.runtimeOverrides || null,
     scm: options.scm || {
