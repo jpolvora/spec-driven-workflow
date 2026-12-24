@@ -1,0 +1,58 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": ["AC3", "AC4", "AC5"],
+  "filesChanged": [
+    ".sdw/config.json",
+    "skills/sdw-run/scripts/sdw_run.cjs"
+  ],
+  "exactFileWaivers": [
+    {
+      "path": "skills/sdw-spec/references/grilling.md",
+      "reason": "Target-file path owned by the later grill interview tasks (AC8-AC13); this task covers AC3-AC5 only and no grilling protocol text was needed for the strictMode guard."
+    },
+    {
+      "path": "skills/sdw-spec/scripts/sdw_spec.cjs",
+      "reason": "No change needed for AC3-AC5: the existing cmdStatus defined-transition machinery is authoritative and is reused unchanged by the non-strict auto-ready path; the grill subcommand is owned by a later task (AC8/AC13)."
+    },
+    {
+      "path": "skills/sdw-spec/SKILL.md",
+      "reason": "Target-file path owned by the later grill routing/documentation tasks (AC9-AC12); no AC3-AC5 surface required a skill-doc change in this task."
+    }
+  ],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "00225 strictMode: tests/sdw_strict_mode.test.cjs",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; node --test tests/sdw_strict_mode.test.cjs",
+      "result": "exit 0; 8 tests, 8 pass, 0 fail in current state (AC3 strict abort on draft/awaiting-approval/abandoned/missing with zero writes, AC3 repeated/read-only/relaxed-retry sequence, AC4 ready proceeds, AC5 non-strict draft and absent-key awaiting-approval auto-ready)"
+    },
+    {
+      "name": "00225 config: tests/sdw_config.test.cjs tests/sdw_config_defaults.test.cjs (00225 pattern)",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT; node --test --test-name-pattern=\"00225\" tests/sdw_config.test.cjs tests/sdw_config_defaults.test.cjs",
+      "result": "exit 1; 5 tests, 1 pass, 4 fail in current state: AC1/AC2 config plumbing (DEFAULT_CONFIG/DEFAULT_SCHEMA, both schema copies, validateConfigSchema) is deferred to task-2-impl which owns those files, so the schema-default, init/sync-sequence, validateConfigSchema, and cmdCheck named tests fail as expected pending that task"
+    },
+    {
+      "name": "regression: tests/sdw_run_implementation.test.cjs tests/sdw_run_spec_sync.test.cjs tests/sdw_run.test.cjs",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; node --test tests/sdw_run_implementation.test.cjs tests/sdw_run_spec_sync.test.cjs tests/sdw_run.test.cjs",
+      "result": "exit 0; 70 tests, 70 pass, 0 fail in current state"
+    },
+    {
+      "name": "syntax check for touched production file",
+      "status": "passed",
+      "command": "node --check skills/sdw-run/scripts/sdw_run.cjs",
+      "result": "exit 0 (syntax-ok)"
+    },
+    {
+      "name": "memo vault step",
+      "status": "skipped",
+      "command": "command -v memo",
+      "result": "skipped: memo CLI absent from PATH on this host; recorded per worker determinism instead of silently skipping"
+    }
+  ],
+  "summary": "sdw-run now evaluates spec readiness after spec resolution and before any mutation: strictMode true aborts new runs on non-ready-to-implement specs with the required warning and zero writes (AC3), ready specs proceed with the header untouched (AC4), and strictMode false or absent advances draft/awaiting-approval to ready-to-implement through sdw_spec.cjs status transitions without --force (AC5), with loadProjectConfig resolving absent strictMode to exactly false and repo .sdw/config.json seeding strictMode false; dry-run reports readiness read-only and resume of an existing run skips the guard. AC1/AC2 config plumbing in skills/sdw-config/scripts/sdw_config.cjs and both config.schema.json copies is deferred to task-2-impl (orchestrator saved that diff and restored those files; they are not in filesChanged). Invariants considered: strictMode consumers (sdw-run guard, loadProjectConfig absent-key fallback) and producers deferred to task-2; sibling writers of the spec header checked (sdw_spec cmdStatus transitions authoritative, syncSpecHeaderImplemented pattern reused, spec_index updateSpecStatus registry-only); ordering (guard before profile/open-run/sandbox/index/branch/state writes; --force/--allow-archived never bypass). Differential in current state: strictMode corpus 8/8 pass versus 7/8 fail at red baseline, config 00225 pattern 1 pass/4 fail as expected with AC1/AC2 deferred, adjacent run regressions 70/70 pass."
+}
