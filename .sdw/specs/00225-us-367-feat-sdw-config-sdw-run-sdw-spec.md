@@ -7,10 +7,9 @@ sourceIssue: 367
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/367
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-24
 ---
-
 # feat(sdw-config,sdw-run,sdw-spec): add strictMode spec-readiness guardrail and sdw-spec grill/refine interview mode
 
 Goal: Add a top-level boolean configuration key `strictMode` (default `false`) that guards `sdw-run` starts against unrefined specifications, and add a `sdw-spec grill <spec>` command (alias `refine`, with `-grill`/`-refine` accepted) that runs a structured, grill-me-style interview to settle open decisions and architecture before a specification is approved for implementation.
