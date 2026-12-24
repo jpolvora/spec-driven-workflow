@@ -1137,6 +1137,178 @@ function parsePorcelain(statusText) {
     .filter(entry => entry.path);
 }
 
+// 00223 AC5: paths under the resolved stateDir stay out of every intermediate
+// implementation commit (ship dirty-worktree selection) in BOTH modes; when
+// includeStateArtifacts is true the dedicated complement commit (below) is
+// their only delivery path. Matching is on a directory boundary, so a sibling
+// such as .sdw/stateful never matches .sdw/state.
+function normalizeRelPath(value) {
+  let rel = String(value || '').trim().replace(/\\/g, '/');
+  while (rel.startsWith('./')) rel = rel.slice(2);
+  return rel.replace(/\/+$/, '');
+}
+
+function resolveShipStateDirRel(projectRoot, options = {}, configArg = null) {
+  if (typeof options.stateDirRel === 'string' && options.stateDirRel.trim()) {
+    return normalizeRelPath(options.stateDirRel);
+  }
+  const cfg = (configArg && typeof configArg === 'object') ? configArg
+    : ((options.config && typeof options.config === 'object') ? options.config : {});
+  const root = projectRoot || options.projectRoot || process.cwd();
+  const rawState = cfg.stateDir || options.stateDir || options.configStateDir || '{projectRoot}/.sdw/state';
+  if (typeof rawState === 'string' && rawState.trim()) {
+    try {
+      const abs = resolveStateDir(root, { ...cfg, stateDir: rawState });
+      const rel = normalizeRelPath(path.relative(root, abs));
+      if (rel && rel !== '..' && !rel.startsWith('../')) return rel;
+    } catch (e) {}
+    const raw = normalizeRelPath(rawState);
+    if (raw && !raw.includes('{') && !path.isAbsolute(rawState.replace(/\\/g, '/'))) return raw;
+  }
+  return '.sdw/state';
+}
+
+function shipIncludeStateArtifacts(options = {}, configArg = null) {
+  if (typeof options.includeStateArtifacts === 'boolean') return options.includeStateArtifacts;
+  if (options.config && typeof options.config.includeStateArtifacts === 'boolean') {
+    return options.config.includeStateArtifacts;
+  }
+  if (configArg && typeof configArg.includeStateArtifacts === 'boolean') {
+    return configArg.includeStateArtifacts;
+  }
+  return false;
+}
+
+function isUnderStateDirRel(file, stateRel) {
+  if (!stateRel) return false;
+  const rel = normalizeRelPath(file);
+  return rel === stateRel || rel.startsWith(`${stateRel}/`);
+}
+
+// Active in both modes (00223 AC3/AC4 false/absent, AC5 true): intermediate
+// commits never carry state paths.
+function excludedStateRel(projectRoot, options = {}, configArg = null) {
+  return resolveShipStateDirRel(projectRoot, options, configArg);
+}
+
+function isTransientStateFile(rel) {
+  const base = String(rel || '').split('/').pop() || '';
+  return /(?:\.tmp|\.lock|\.swp|\.swo)$/.test(base)
+    || base.endsWith('~')
+    || base === '.DS_Store';
+}
+
+// 00223 step 2 resolver: existing regular files for the active delivery only
+// (run state file, {stateDir}/{specSlug}/{runId}/ artifacts, spec gate record,
+// this run's ship log), sorted project-relative, transient/sandbox/worktree
+// paths excluded.
+function collectStateArtifacts(projectRoot, options = {}, configArg = null) {
+  let opts = options;
+  let cfg = configArg;
+  if (typeof options === 'string') opts = { specSlug: options };
+  if (typeof configArg === 'string') { opts = { ...(opts || {}), runId: configArg }; cfg = null; }
+  if (!opts || typeof opts !== 'object') opts = {};
+  if (!cfg || typeof cfg !== 'object') {
+    cfg = (opts.config && typeof opts.config === 'object') ? opts.config : {};
+  }
+  const root = projectRoot || opts.projectRoot || process.cwd();
+  const stateRel = resolveShipStateDirRel(root, opts, cfg);
+  const stateAbs = path.join(root, ...stateRel.split('/'));
+  let specSlug = opts.spec || opts.specSlug || cfg.specSlug || null;
+  const runId = opts.runId || cfg.runId || null;
+  const candidates = [];
+  const walk = (dir) => {
+    let entries = [];
+    try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch (e) { return; }
+    for (const ent of entries) {
+      const full = path.join(dir, ent.name);
+      if (ent.isDirectory()) walk(full);
+      else if (ent.isFile()) candidates.push(full);
+    }
+  };
+  let stateFileAbs = null;
+  try { stateFileAbs = runId ? locateStateFile(root, runId, specSlug, cfg) : null; } catch (e) { stateFileAbs = null; }
+  if (stateFileAbs) candidates.push(stateFileAbs);
+  if (!specSlug && stateFileAbs) {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(stateFileAbs, 'utf8'));
+      if (parsed && typeof parsed.specSlug === 'string' && parsed.specSlug.trim()) specSlug = parsed.specSlug.trim();
+    } catch (e) {}
+  }
+  if (runId) {
+    if (specSlug) {
+      walk(path.join(stateAbs, specSlug, String(runId)));
+    } else {
+      try {
+        for (const ent of fs.readdirSync(stateAbs, { withFileTypes: true })) {
+          if (ent.isDirectory()) walk(path.join(stateAbs, ent.name, String(runId)));
+        }
+      } catch (e) {}
+    }
+  }
+  if (specSlug) candidates.push(path.join(stateAbs, `${specSlug}.gate-record.json`));
+  try { candidates.push(resolveShipPrLogPath(root, cfg, runId || specSlug)); } catch (e) {}
+  const files = new Set();
+  for (const abs of candidates) {
+    try {
+      if (!abs || !fs.existsSync(abs) || !fs.statSync(abs).isFile()) continue;
+      const rel = normalizeRelPath(path.relative(root, abs));
+      if (!rel || rel === '..' || rel.startsWith('../') || path.isAbsolute(rel)) continue;
+      if (!isUnderStateDirRel(rel, stateRel)) continue;
+      const underState = rel === stateRel ? '' : rel.slice(stateRel.length + 1);
+      if (underState.startsWith('sandbox/') || underState.startsWith('worktrees/')) continue;
+      if (isTransientStateFile(rel)) continue;
+      files.add(rel);
+    } catch (e) {}
+  }
+  return [...files].sort();
+}
+
+// 00223 step 2 actuator: one deterministic complement commit containing only
+// the resolver's artifacts, force-added when .gitignore hides them (never
+// edits .gitignore), pushed to the PR head branch in remote mode or left
+// local in local mode. Failures are returned, never thrown to delivery.
+function commitStateArtifactsComplement(executor, projectRoot, options = {}) {
+  let exec = executor;
+  let root = projectRoot;
+  let opts = options;
+  if (typeof executor === 'string') { opts = (projectRoot && typeof projectRoot === 'object') ? projectRoot : {}; root = executor; exec = null; }
+  if (!opts || typeof opts !== 'object') opts = {};
+  root = root || opts.projectRoot || process.cwd();
+  if (typeof exec !== 'function') {
+    exec = (cmd) => execSync(cmd, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  }
+  const mode = opts.mode === 'local' ? 'local' : 'remote';
+  const base = { ok: false, status: 'skipped', mode, commit: null, files: [], pushed: false, skippedReason: null, error: null };
+  if (shipIncludeStateArtifacts(opts, opts.config || null) !== true) {
+    return { ...base, ok: true, skippedReason: 'includeStateArtifacts-disabled' };
+  }
+  if (opts.dryRun) return { ...base, ok: true, skippedReason: 'dry-run' };
+  if (opts.sandbox) return { ...base, ok: true, skippedReason: 'sandbox' };
+  let files = [];
+  try {
+    files = collectStateArtifacts(root, opts, opts.config || null);
+    if (files.length === 0) return { ...base, ok: true, skippedReason: 'no-artifacts' };
+    const quoted = files.map(shellQuote).join(' ');
+    exec(`git add -f -- ${quoted}`);
+    let staged = '';
+    try { staged = String(exec(`git diff --cached --name-only -- ${quoted}`) || ''); } catch (e) { staged = ''; }
+    if (!staged.trim()) return { ...base, ok: true, skippedReason: 'no-changes' };
+    const message = opts.message || 'chore(delivery): include state artifacts';
+    exec(`git commit -m ${shellQuote(message)} -- ${quoted}`);
+    const sha = String(exec('git rev-parse HEAD') || '').trim();
+    let pushed = false;
+    if (mode === 'remote') {
+      const headBranch = opts.head || opts.headBranch || String(exec('git rev-parse --abbrev-ref HEAD') || '').trim();
+      exec(`git push origin ${shellQuote(headBranch)}`);
+      pushed = true;
+    }
+    return { ...base, ok: true, status: 'committed', commit: sha, files, pushed };
+  } catch (e) {
+    return { ...base, status: 'failed', files, error: e && e.message ? e.message : String(e) };
+  }
+}
+
 function selectDirtyFiles(statusText, options = {}) {
   const normalize = p => String(p || '').trim().replace(/\\/g, '/');
   const entries = parsePorcelain(statusText);
@@ -1144,9 +1316,11 @@ function selectDirtyFiles(statusText, options = {}) {
     ? new Set(options.approved.map(normalize))
     : null;
   const runFiles = new Set((Array.isArray(options.runFiles) ? options.runFiles : []).map(normalize));
+  const stateRel = excludedStateRel(options.projectRoot || null, options, options.config || null);
+  const notState = entry => !isUnderStateDirRel(entry.path, stateRel);
   const selected = approved
-    ? entries.filter(entry => approved.has(entry.path))
-    : entries.filter(entry => runFiles.has(entry.path));
+    ? entries.filter(entry => approved.has(entry.path) && notState(entry))
+    : entries.filter(entry => runFiles.has(entry.path) && notState(entry));
   const excluded = entries.filter(entry => !selected.includes(entry));
   return {
     entries,
@@ -1165,9 +1339,24 @@ function commitDirtyWorktree(executor, projectRoot, options = {}) {
     return null;
   }
   if (!status.trim()) return null;
+  let effectiveOptions = options;
+  if (!options.config && !options.stateDir && !options.stateDirRel
+    && typeof options.includeStateArtifacts !== 'boolean') {
+    try {
+      const loaded = loadConfig(projectRoot);
+      if (loaded && typeof loaded === 'object' && Object.keys(loaded).length > 0) {
+        effectiveOptions = { ...options, config: loaded };
+      }
+    } catch (e) {}
+  }
   const selection = selectDirtyFiles(status, {
     approved: options.approved,
-    runFiles: options.runFiles
+    runFiles: options.runFiles,
+    config: effectiveOptions.config || options.config,
+    includeStateArtifacts: effectiveOptions.includeStateArtifacts,
+    stateDir: effectiveOptions.stateDir || options.stateDir,
+    stateDirRel: effectiveOptions.stateDirRel || options.stateDirRel,
+    projectRoot: effectiveOptions.projectRoot || projectRoot
   });
   const excluded = selection.excluded.map(entry => entry.path);
   if (selection.selected.length === 0) {
@@ -1335,6 +1524,8 @@ function reconcileStep8Memory(projectRoot, options = {}) {
 // Files the current run actually produced, used as the conservative default
 // when the host agent has not produced an approved dirty-file list.
 function collectRunFiles(projectRoot, options = {}, config = {}) {
+  const stateRel = excludedStateRel(projectRoot, options, config);
+  const keep = (file) => !isUnderStateDirRel(file, stateRel);
   const files = new Set();
   try {
     for (const file of constitutionDeliveryFiles(projectRoot, config)) files.add(file);
@@ -1342,16 +1533,22 @@ function collectRunFiles(projectRoot, options = {}, config = {}) {
   try {
     const specSlug = options.spec || options.specSlug || null;
     const statePath = locateStateFile(projectRoot, options.runId, specSlug, config);
-    if (!statePath || !fs.existsSync(statePath)) return [...files];
+    if (!statePath || !fs.existsSync(statePath)) return [...files].filter(keep);
     const state = JSON.parse(fs.readFileSync(statePath, 'utf8'));
     const tasks = (state.steps && state.steps[4] && state.steps[4].tasks) || {};
     for (const task of Object.values(tasks)) {
-      for (const file of task.filesChanged || []) files.add(String(file).replace(/\\/g, '/'));
+      for (const file of task.filesChanged || []) {
+        const rel = String(file).replace(/\\/g, '/');
+        if (keep(rel)) files.add(rel);
+      }
     }
-    if (state.specPath) files.add(String(state.specPath).replace(/\\/g, '/'));
-    return [...files];
+    if (state.specPath) {
+      const rel = String(state.specPath).replace(/\\/g, '/');
+      if (keep(rel)) files.add(rel);
+    }
+    return [...files].filter(keep);
   } catch (e) {
-    return [...files];
+    return [...files].filter(keep);
   }
 }
 
@@ -1658,6 +1855,7 @@ async function runShipPr(options = {}, customExecutor = null) {
     runStateGate: null,
     closingReference: null,
     pullRequest: null,
+    artifactCommit: null,
     // Spec 024 AC26: when merge is requested, an audit record exists from the
     // start, so a delivery that fails before the merge step still explains why
     // no merge happened.
@@ -1759,6 +1957,7 @@ async function runShipPr(options = {}, customExecutor = null) {
               adaptedActivePr: Boolean(report.adaptedActivePr),
               pushedBranch: report.pushed ? head : null,
               merge: report.merge || null,
+              artifactCommit: report.artifactCommit || null,
               issueClosure: report.issueClosure || null,
               branchingSync: report.branchingSync || null,
               reviewConvergence: report.reviewConvergence
@@ -1825,6 +2024,34 @@ async function runShipPr(options = {}, customExecutor = null) {
           warn(`[sdw-ship-pr] Warning: Could not update state file: ${saveErr.message}`);
         }
       }
+    }
+  };
+
+  // 00223 step 4: dedicated state-artifact complement, after PR creation or
+  // reuse and before review convergence (local-only fallback when no PR
+  // exists). Non-blocking: failures record artifactCommit.ok:false and the
+  // delivery result is unchanged.
+  const recordStateArtifactsComplement = (mode) => {
+    if (shipIncludeStateArtifacts(options, config) !== true) return;
+    try {
+      report.artifactCommit = commitStateArtifactsComplement(executor, projectRoot, {
+        config,
+        includeStateArtifacts: true,
+        runId: options.runId,
+        spec: specSlug,
+        specSlug,
+        head,
+        mode,
+        dryRun,
+        sandbox: Boolean(options.sandbox)
+      });
+    } catch (e) {
+      report.artifactCommit = { ok: false, status: 'failed', mode, commit: null, files: [], pushed: false, skippedReason: null, error: e && e.message ? e.message : String(e) };
+    }
+    if (report.artifactCommit && report.artifactCommit.ok === false) {
+      warn(`[sdw-ship-pr] State-artifact complement commit failed (recorded, delivery unchanged): ${report.artifactCommit.error || 'unknown error'}`);
+    } else if (report.artifactCommit && report.artifactCommit.status === 'committed') {
+      log(`[sdw-ship-pr] Committed ${report.artifactCommit.files.length} state artifact(s) as ${report.artifactCommit.commit}${report.artifactCommit.pushed ? ' and pushed to the pull request head branch' : ' locally'} before review convergence.`);
     }
   };
 
@@ -1921,6 +2148,9 @@ async function runShipPr(options = {}, customExecutor = null) {
             mergedAt: mergedPr.mergedAt || null
           };
           report.mergedPrObserved = true;
+          if (shipIncludeStateArtifacts(options, config) === true) {
+            report.artifactCommit = { ok: true, status: 'skipped', mode: 'remote', commit: null, files: [], pushed: false, skippedReason: 'already-merged', error: null };
+          }
           report.shipStatus = 'delivered';
           report.success = true;
           report.nonBlocking = false;
@@ -2270,6 +2500,9 @@ async function runShipPr(options = {}, customExecutor = null) {
           const dirtyCommit = commitDirtyWorktree(executor, projectRoot, {
             approved: effectiveApproved,
             runFiles,
+            config,
+            includeStateArtifacts: config.includeStateArtifacts,
+            projectRoot,
             message: options.dirtyCommitMessage || config.dirtyCommitMessage
           });
           if (dirtyCommit) {
@@ -2369,6 +2602,7 @@ async function runShipPr(options = {}, customExecutor = null) {
       log('[sdw-ship-pr] scmProvider is set to "none". Skipping remote pull request creation.');
       report.shipStatus = 'delivered_local';
       report.success = true;
+      recordStateArtifactsComplement('local');
     } else {
       if (!scmContract) {
         throw new Error('SCM provider contract module is unavailable.');
@@ -2465,6 +2699,8 @@ async function runShipPr(options = {}, customExecutor = null) {
           }
         }
       }
+
+      recordStateArtifactsComplement('remote');
 
       // Step 4: Post-PR Review Convergence
       if (scmCodeReviewEnabled) {
@@ -3726,7 +3962,12 @@ function cmdDirtyPlan(options = {}) {
     status = '';
   }
   const runFiles = collectRunFiles(projectRoot, options, config);
-  const selection = selectDirtyFiles(status, { runFiles });
+  const selection = selectDirtyFiles(status, {
+    runFiles,
+    config,
+    includeStateArtifacts: config.includeStateArtifacts,
+    projectRoot
+  });
   let statePath = null;
   try {
     statePath = locateStateFile(projectRoot, options.runId, options.spec || options.specSlug, config);
@@ -3867,6 +4108,8 @@ module.exports = {
   selectDirtyFiles,
   commitDirtyWorktree,
   collectRunFiles,
+  collectStateArtifacts,
+  commitStateArtifactsComplement,
   constitutionDeliveryFiles,
   reconcileStep8Memory,
   cmdDirtyPlan,
