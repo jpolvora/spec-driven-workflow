@@ -572,7 +572,9 @@ const DEFAULT_CONFIG = {
     testCommand: null,
     testScope: 'affected',
     affectedTestCommand: null,
-    timeoutMs: 600000
+    timeoutMs: 600000,
+    faultInjectionEnabled: false,
+    faultInjectionCatalog: '.sdw/faults.json'
   },
   dag: {
     maxUnits: 5,
@@ -1004,6 +1006,16 @@ const DEFAULT_SCHEMA = {
           "type": "integer",
           "default": 600000,
           "description": "Execution timeout in milliseconds."
+        },
+        "faultInjectionEnabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Opt-in Step 4 fault-injection verification substep. When true and the test gate passes, the isolated fault-injection gate runs against the integrated tree."
+        },
+        "faultInjectionCatalog": {
+          "type": "string",
+          "default": ".sdw/faults.json",
+          "description": "Project-relative path to the fault-injection catalog JSON."
         }
       },
       "additionalProperties": false
@@ -2020,6 +2032,16 @@ function validateConfigSchema(config, projectRoot) {
       if ('timeoutMs' in config.verification) {
         if (typeof config.verification.timeoutMs !== 'number' || config.verification.timeoutMs <= 0) {
           errors.push('Property "verification.timeoutMs" must be a positive integer.');
+        }
+      }
+      if ('faultInjectionEnabled' in config.verification) {
+        if (typeof config.verification.faultInjectionEnabled !== 'boolean') {
+          errors.push('Property "verification.faultInjectionEnabled" must be a boolean.');
+        }
+      }
+      if ('faultInjectionCatalog' in config.verification) {
+        if (typeof config.verification.faultInjectionCatalog !== 'string' || !config.verification.faultInjectionCatalog.trim()) {
+          errors.push('Property "verification.faultInjectionCatalog" must be a non-empty string.');
         }
       }
     }
