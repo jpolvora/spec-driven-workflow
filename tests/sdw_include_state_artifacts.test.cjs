@@ -762,3 +762,363 @@ test('AC8: with includeStateArtifacts true and state artifacts ignored by .gitig
   assert.equal(fs.readFileSync(path.join(env.dir, '.gitignore'), 'utf8'), env.gitignoreContent,
     '.gitignore is byte-identical after ship: artifacts were force-added, never un-ignored');
 });
+
+// ------------------------------------------------------- AC9 / AC10 / AC11
+// AC9: only active run/spec artifacts; transient, unrelated historical,
+// sandbox, and worktree paths excluded. AC10: dry-run / sandbox /
+// already-merged / no-artifacts skip with a recorded reason (dry-run writes
+// nothing). AC11: complement commit/push failure records artifactCommit.ok
+// false and leaves the delivery result unchanged.
+
+function ac9WriteFile(root, rel, content) {
+  const full = path.join(root, ...rel.split('/'));
+  fs.mkdirSync(path.dirname(full), { recursive: true });
+  fs.writeFileSync(full, content, 'utf8');
+  return full;
+}
+
+function ac9SnapshotTree(dir) {
+  const out = [];
+  const walkLocal = (cur, relBase) => {
+    let entries = [];
+    try { entries = fs.readdirSync(cur, { withFileTypes: true }); } catch (e) { return; }
+    for (const ent of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+      const rel = relBase ? `${relBase}/${ent.name}` : ent.name;
+      if (rel === '.git' || rel.startsWith('.git/')) continue;
+      if (ent.isDirectory()) walkLocal(path.join(cur, ent.name), rel);
+      else if (ent.isFile()) out.push(`${rel}=${fs.readFileSync(path.join(cur, ent.name), 'utf8')}`);
+    }
+  };
+  walkLocal(dir, '');
+  return out;
+}
+
+test('AC9: collectStateArtifacts returns exactly the active run/spec artifacts and excludes transient, unrelated historical, sandbox, worktree, and sibling-prefix paths (read-only inputs, repeated collects identical)', (t) => {
+  const dir = makeTemp(t, 'sdw-00223-ac9-resolver-');
+  const slug = '00223-test-spec';
+  const runId = 'run-1';
+  const config = { stateDir: '{projectRoot}/.sdw/state' };
+
+  const expected = [
+    `.sdw/state/${slug}.gate-record.json`,
+    `.sdw/state/${slug}/${runId}/evidence.json`,
+    `.sdw/state/${slug}/${runId}/nested/judge.json`,
+    `.sdw/state/${slug}/${runId}/task.prompt.md`,
+    `.sdw/state/${runId}.state.json`,
+    `.sdw/state/ship-pr-${runId}.log`
+  ];
+
+  // Active-delivery artifacts.
+  ac9WriteFile(dir, `.sdw/state/${runId}.state.json`, JSON.stringify({ runId, specSlug: slug }));
+  ac9WriteFile(dir, `.sdw/state/${slug}/${runId}/evidence.json`, '{"ok":true}\n');
+  ac9WriteFile(dir, `.sdw/state/${slug}/${runId}/nested/judge.json`, '{"score":9}\n');
+  ac9WriteFile(dir, `.sdw/state/${slug}/${runId}/task.prompt.md`, 'prompt\n');
+  ac9WriteFile(dir, `.sdw/state/${slug}.gate-record.json`, '{"gate":"record"}\n');
+  ac9WriteFile(dir, `.sdw/state/ship-pr-${runId}.log`, 'ship log\n');
+
+  // Transient files inside the active run directory.
+  for (const name of ['scratch.tmp', 'lock.lock', 'edit.swp', 'edit.swo', 'backup~', '.DS_Store']) {
+    ac9WriteFile(dir, `.sdw/state/${slug}/${runId}/${name}`, 'transient\n');
+  }
+  // Unrelated historical runs/specs, batch + monitor leftovers, sibling prefixes.
+  ac9WriteFile(dir, '.sdw/state/other-run.state.json', '{"runId":"other-run"}\n');
+  ac9WriteFile(dir, `.sdw/state/${slug}/other-run/evidence.json`, 'stale\n');
+  ac9WriteFile(dir, `.sdw/state/${slug}/run-11/evidence.json`, 'prefix-sibling run\n');
+  ac9WriteFile(dir, `.sdw/state/${slug}/run-1-extra/evidence.json`, 'suffix-sibling run\n');
+  ac9WriteFile(dir, '.sdw/state/other-spec/run-1/evidence.json', 'same runId, other spec\n');
+  ac9WriteFile(dir, '.sdw/state/other-spec.gate-record.json', 'other spec gate\n');
+  ac9WriteFile(dir, '.sdw/state/ship-pr-other-run.log', 'other ship log\n');
+  ac9WriteFile(dir, '.sdw/state/batch-999.json', 'batch manifest\n');
+  ac9WriteFile(dir, '.sdw/state/code-review.report.md', 'unscoped report\n');
+  ac9WriteFile(dir, `.sdw/state/${slug}2/${runId}/evidence.json`, 'spec prefix sibling\n');
+  ac9WriteFile(dir, `.sdw/state/${slug}2.gate-record.json`, 'spec prefix sibling gate\n');
+  // Sandbox / worktree / state-sibling paths.
+  ac9WriteFile(dir, '.sdw/state/sandbox/junk.txt', 'sandbox\n');
+  ac9WriteFile(dir, '.sdw/state/worktrees/wt/state.json', 'worktree state\n');
+  ac9WriteFile(dir, '.sdw/sandbox/junk.txt', 'sandbox\n');
+  ac9WriteFile(dir, '.sdw/worktrees/wt/file.txt', 'worktree\n');
+  ac9WriteFile(dir, '.sdw/stateful/keep.js', 'sibling of stateDir\n');
+
+  const before = ac9SnapshotTree(dir);
+  for (const attempt of ['first', 'second']) {
+    const collected = sdwShipPr.collectStateArtifacts(dir, { runId, specSlug: slug, config });
+    assert.deepEqual(collected, [...expected].sort(),
+      `${attempt}: resolver returns exactly the active run/spec artifacts, sorted`);
+    for (const forbidden of ['scratch.tmp', 'lock.lock', 'edit.swp', 'edit.swo', 'backup~', '.DS_Store',
+      'other-run', 'run-11', 'run-1-extra', 'other-spec', 'batch-999', 'code-review.report.md',
+      'sandbox', 'worktrees', 'stateful']) {
+      assert.ok(!collected.some(f => f.includes(forbidden)),
+        `${attempt}: collected set contains no "${forbidden}" path: ${collected.join(', ')}`);
+    }
+  }
+  assert.deepEqual(ac9SnapshotTree(dir), before,
+    'resolver is read-only: repeated collects create, modify, and delete nothing');
+});
+
+test('AC9 sequence: legacy run state predating the specSlug option still resolves its spec directory; traversal escapes never resolve into the collected set; later snapshot changes are picked up', (t) => {
+  const slug = '00223-test-spec';
+  const config = { stateDir: '{projectRoot}/.sdw/state' };
+
+  // Legacy record: specSlug lives only inside the run state file (no option,
+  // no steps marker from a newer format).
+  const legacy = makeTemp(t, 'sdw-00223-ac9-legacy-');
+  ac9WriteFile(legacy, '.sdw/state/run-legacy.state.json', JSON.stringify({ runId: 'run-legacy', specSlug: slug }));
+  ac9WriteFile(legacy, `.sdw/state/${slug}/run-legacy/evidence.json`, '{"legacy":true}\n');
+  ac9WriteFile(legacy, `.sdw/state/${slug}.gate-record.json`, '{}\n');
+  ac9WriteFile(legacy, '.sdw/state/ship-pr-run-legacy.log', 'legacy log\n');
+  const legacyExpected = [
+    `.sdw/state/${slug}.gate-record.json`,
+    `.sdw/state/${slug}/run-legacy/evidence.json`,
+    '.sdw/state/run-legacy.state.json',
+    '.sdw/state/ship-pr-run-legacy.log'
+  ].sort();
+  assert.deepEqual(
+    sdwShipPr.collectStateArtifacts(legacy, { runId: 'run-legacy', config }),
+    legacyExpected,
+    'legacy run state (specSlug only in the file) resolves exactly its active artifacts');
+
+  // Snapshot semantics on repeated collects: a newly written active artifact
+  // appears, a removed one drops out, decoys never enter.
+  ac9WriteFile(legacy, `.sdw/state/${slug}/run-legacy/late.json`, '{"late":true}\n');
+  ac9WriteFile(legacy, `.sdw/state/${slug}/run-legacy/late.tmp`, 'transient\n');
+  const withLate = sdwShipPr.collectStateArtifacts(legacy, { runId: 'run-legacy', config });
+  assert.ok(withLate.includes(`.sdw/state/${slug}/run-legacy/late.json`),
+    'second collect sees the artifact written after the first collect');
+  assert.ok(!withLate.some(f => f.endsWith('.tmp')), 'second collect still excludes transient files');
+  fs.rmSync(path.join(legacy, '.sdw', 'state', `${slug}.gate-record.json`));
+  assert.ok(!sdwShipPr.collectStateArtifacts(legacy, { runId: 'run-legacy', config })
+    .includes(`.sdw/state/${slug}.gate-record.json`),
+    'third collect drops the removed gate record (snapshot at collect time)');
+
+  // Traversal: specSlug escaping the stateDir must not pull in outside files.
+  const root = makeTemp(t, 'sdw-00223-ac9-traversal-');
+  const proj = path.join(root, 'proj');
+  fs.mkdirSync(path.join(proj, '.sdw', 'state'), { recursive: true });
+  ac9WriteFile(root, 'outside/run-1/evil.json', 'outside\n');
+  ac9WriteFile(proj, '.sdw/state/run-1.state.json', JSON.stringify({ runId: 'run-1' }));
+  ac9WriteFile(proj, '.sdw/state/ship-pr-run-1.log', 'log\n');
+  const traversed = sdwShipPr.collectStateArtifacts(proj,
+    { runId: 'run-1', specSlug: '../outside', config });
+  assert.deepEqual(traversed,
+    ['.sdw/state/run-1.state.json', '.sdw/state/ship-pr-run-1.log'],
+    `traversal specSlug collects only in-tree active files: ${traversed.join(', ')}`);
+  assert.ok(traversed.every(f => f.startsWith('.sdw/state/') && !f.includes('..')),
+    'every collected path stays under the resolved stateDir with no traversal segment');
+});
+
+test('AC10: commitStateArtifactsComplement skips dry-run and sandbox with exact recorded reasons and no writes, then a real run commits; an empty repo records no-artifacts', (t) => {
+  const dir = makeTemp(t, 'sdw-00223-ac10-actuator-');
+  initGitRepo(dir);
+  const slug = '00223-test-spec';
+  const runId = 'run-1';
+  const config = { stateDir: '{projectRoot}/.sdw/state' };
+  fs.mkdirSync(path.join(dir, 'src'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'src', 'impl.js'), 'base\n', 'utf8');
+  git(dir, 'add -A');
+  git(dir, 'commit -qm baseline');
+  const implSha = git(dir, 'rev-parse HEAD').trim();
+
+  ac9WriteFile(dir, `.sdw/state/${runId}.state.json`, JSON.stringify({ runId, specSlug: slug }));
+  ac9WriteFile(dir, `.sdw/state/${slug}/${runId}/evidence.json`, '{"ok":true}\n');
+  const expectedFiles = [`.sdw/state/${slug}/${runId}/evidence.json`, `.sdw/state/${runId}.state.json`].sort();
+  const baseOpts = { runId, specSlug: slug, config, includeStateArtifacts: true, mode: 'local' };
+
+  const dry = sdwShipPr.commitStateArtifactsComplement(null, dir, { ...baseOpts, dryRun: true });
+  assert.deepEqual(dry, {
+    ok: true, status: 'skipped', mode: 'local', commit: null, files: [],
+    pushed: false, skippedReason: 'dry-run', error: null
+  }, 'dry-run records the exact skipped shape with reason "dry-run"');
+  assert.equal(git(dir, 'rev-parse HEAD').trim(), implSha, 'dry-run creates no commit');
+  assert.equal(git(dir, 'diff --cached --name-only').trim(), '',
+    'dry-run stages nothing (writes nothing)');
+
+  const sandbox = sdwShipPr.commitStateArtifactsComplement(null, dir, { ...baseOpts, sandbox: true });
+  assert.deepEqual(sandbox, {
+    ok: true, status: 'skipped', mode: 'local', commit: null, files: [],
+    pushed: false, skippedReason: 'sandbox', error: null
+  }, 'sandbox records the exact skipped shape with reason "sandbox"');
+  assert.equal(git(dir, 'rev-parse HEAD').trim(), implSha, 'sandbox creates no commit');
+  assert.ok(statusPorcelain(dir).includes(`.sdw/state/${runId}.state.json`),
+    'sandbox leaves the artifacts uncommitted in the working tree');
+
+  const real = sdwShipPr.commitStateArtifactsComplement(null, dir, baseOpts);
+  assert.equal(real.ok, true, `real run after the skips commits: ${real.error || ''}`);
+  assert.equal(real.status, 'committed', 'real run after dry-run/sandbox skips commits (skips staged nothing)');
+  assert.deepEqual([...real.files].sort(), expectedFiles, 'real run commits exactly the active artifacts');
+  assert.notEqual(git(dir, 'rev-parse HEAD').trim(), implSha, 'real run advances HEAD with the complement commit');
+
+  const emptyDir = makeTemp(t, 'sdw-00223-ac10-empty-');
+  initGitRepo(emptyDir);
+  fs.writeFileSync(path.join(emptyDir, 'impl.js'), 'base\n', 'utf8');
+  git(emptyDir, 'add -A');
+  git(emptyDir, 'commit -qm baseline');
+  const emptyHead = git(emptyDir, 'rev-parse HEAD').trim();
+  const none = sdwShipPr.commitStateArtifactsComplement(null, emptyDir, baseOpts);
+  assert.deepEqual(none, {
+    ok: true, status: 'skipped', mode: 'local', commit: null, files: [],
+    pushed: false, skippedReason: 'no-artifacts', error: null
+  }, 'no artifacts records the exact skipped shape with reason "no-artifacts"');
+  assert.equal(git(emptyDir, 'rev-parse HEAD').trim(), emptyHead, 'no-artifacts run creates no commit');
+});
+
+test('AC10 e2e: runShipPr dry-run and sandbox record the exact skip reasons and create no complement commit', async (t) => {
+  const dryEnv = setupDeliveryRepo(t, { ignored: false, scmProvider: 'none', pushDelivery: false, codeReview: false });
+  const dryReport = await sdwShipPr.runShipPr({
+    projectRoot: dryEnv.dir, config: dryEnv.config, head: dryEnv.head, base: 'master',
+    runId: dryEnv.runId, specSlug: dryEnv.slug, spec: dryEnv.slug,
+    dryRun: true, maxIterations: 1, pollIntervalMs: 0
+  });
+  assert.deepEqual(dryReport.artifactCommit, {
+    ok: true, status: 'skipped', mode: 'local', commit: null, files: [],
+    pushed: false, skippedReason: 'dry-run', error: null
+  }, `dry-run ship records skippedReason "dry-run": ${JSON.stringify(dryReport.artifactCommit)}`);
+  assert.equal(git(dryEnv.dir, 'rev-parse HEAD').trim(), dryEnv.implSha, 'dry-run ship HEAD is unchanged');
+  assert.equal(git(dryEnv.dir, 'diff --cached --name-only').trim(), '', 'dry-run ship stages nothing');
+
+  const sandboxEnv = setupDeliveryRepo(t, { ignored: false, scmProvider: 'none', pushDelivery: false, codeReview: false });
+  const sandboxReport = await sdwShipPr.runShipPr({
+    projectRoot: sandboxEnv.dir, config: sandboxEnv.config, head: sandboxEnv.head, base: 'master',
+    runId: sandboxEnv.runId, specSlug: sandboxEnv.slug, spec: sandboxEnv.slug,
+    sandbox: true, maxIterations: 1, pollIntervalMs: 0
+  });
+  assert.deepEqual(sandboxReport.artifactCommit, {
+    ok: true, status: 'skipped', mode: 'local', commit: null, files: [],
+    pushed: false, skippedReason: 'sandbox', error: null
+  }, `sandbox ship records skippedReason "sandbox": ${JSON.stringify(sandboxReport.artifactCommit)}`);
+  assert.equal(git(sandboxEnv.dir, 'rev-parse HEAD').trim(), sandboxEnv.implSha,
+    'sandbox ship creates no complement commit');
+});
+
+test('AC10 e2e: runShipPr against an already-MERGED PR records skippedReason already-merged in the report and in persisted run state, and writes no commit', async (t) => {
+  const env = setupDeliveryRepo(t, { ignored: false, scmProvider: 'github', pushDelivery: true, codeReview: false });
+  const mergedRow = {
+    number: 42,
+    url: 'https://github.com/fake-owner/fake-repo/pull/42',
+    title: 'Existing PR',
+    state: 'MERGED',
+    headRefName: env.head,
+    baseRefName: 'master',
+    headRefOid: env.implSha,
+    mergedAt: '2026-12-23T00:00:00Z'
+  };
+  const real = (cmd) => execSync(cmd, { cwd: env.dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const executor = (cmd) => {
+    const c = String(cmd);
+    const isScmCli = /(^|\s)(gh|az)(\s|$)/.test(c) || c.includes('where gh') || c.includes('command -v gh');
+    if (!isScmCli) return real(c);
+    if (c.includes('where gh') || c.includes('command -v gh')) return '/usr/bin/gh';
+    if (c.includes('gh auth status')) return 'Logged in to github.com';
+    if (c.includes('--state open')) return '[]';
+    if (c.includes('--state all')) return JSON.stringify([mergedRow]);
+    if (c.includes('gh pr list')) return '[]';
+    if (c.includes('gh pr view') && c.includes('--json body')) return JSON.stringify({ body: 'Initial PR Body' });
+    if (c.includes('gh pr view')) return JSON.stringify(mergedRow);
+    if (c.includes('gh repo view')) return JSON.stringify({ owner: { login: 'fake-owner' }, name: 'fake-repo' });
+    return '{}';
+  };
+
+  const report = await sdwShipPr.runShipPr({
+    projectRoot: env.dir, config: env.config, head: env.head, base: 'master',
+    runId: env.runId, specSlug: env.slug, spec: env.slug,
+    maxIterations: 1, pollIntervalMs: 0
+  }, executor);
+
+  assert.equal(report.success, true, `already-merged delivery reports success: ${JSON.stringify(report.error || null)}`);
+  assert.equal(report.mergedPrObserved, true, 'the MERGED observation drives the early exit');
+  assert.deepEqual(report.artifactCommit, {
+    ok: true, status: 'skipped', mode: 'remote', commit: null, files: [],
+    pushed: false, skippedReason: 'already-merged', error: null
+  }, `already-merged records skippedReason "already-merged": ${JSON.stringify(report.artifactCommit)}`);
+  assert.equal(git(env.dir, 'rev-parse HEAD').trim(), env.implSha,
+    'already-merged creates no local complement commit (HEAD unchanged)');
+  const persisted = readJson(path.join(env.dir, '.sdw', 'state', `${env.runId}.state.json`));
+  const persistedArtifact = persisted.steps && persisted.steps[8] && persisted.steps[8].output
+    ? persisted.steps[8].output.artifactCommit : null;
+  assert.ok(persistedArtifact && persistedArtifact.skippedReason === 'already-merged',
+    `persisted steps[8].output.artifactCommit carries the same skip reason: ${JSON.stringify(persistedArtifact)}`);
+});
+
+test('AC11 e2e: a forced complement commit failure records artifactCommit.ok false with the exact error, leaves delivery successful and HEAD unchanged, and a retry recovers', async (t) => {
+  const env = setupDeliveryRepo(t, { ignored: false, scmProvider: 'none', pushDelivery: false, codeReview: false });
+  const real = (cmd) => execSync(cmd, { cwd: env.dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const failingExecutor = (cmd) => {
+    const c = String(cmd);
+    if (c.includes('git commit') && c.includes('state artifacts')) {
+      throw new Error('forced complement commit failure (AC11)');
+    }
+    return real(c);
+  };
+  const shipArgs = {
+    projectRoot: env.dir, config: env.config, head: env.head, base: 'master',
+    runId: env.runId, specSlug: env.slug, spec: env.slug,
+    maxIterations: 1, pollIntervalMs: 0
+  };
+
+  const failed = await sdwShipPr.runShipPr(shipArgs, failingExecutor);
+  assert.equal(failed.success, true,
+    `delivery result is unchanged by the artifact failure: ${JSON.stringify(failed.error || null)}`);
+  assert.equal(failed.shipStatus, 'delivered_local', 'delivery status is unchanged by the artifact failure');
+  assert.ok(failed.artifactCommit && typeof failed.artifactCommit === 'object',
+    `failure is recorded in artifactCommit: ${JSON.stringify(failed.artifactCommit)}`);
+  assert.equal(failed.artifactCommit.ok, false, 'artifactCommit.ok is exactly false on complement failure');
+  assert.equal(failed.artifactCommit.status, 'failed', 'artifactCommit.status is exactly "failed"');
+  assert.equal(failed.artifactCommit.commit, null, 'failed artifactCommit records no commit');
+  assert.equal(failed.artifactCommit.pushed, false, 'failed artifactCommit records pushed exactly false');
+  assert.match(String(failed.artifactCommit.error || ''), /forced complement commit failure \(AC11\)/,
+    'artifactCommit.error names the forced commit failure exactly');
+  assert.deepEqual([...(failed.artifactCommit.files || [])].sort(), env.expectedArtifacts,
+    'failed artifactCommit still lists the artifacts it attempted');
+  assert.equal(git(env.dir, 'rev-parse HEAD').trim(), env.implSha,
+    'failed complement commit leaves HEAD at the implementation commit');
+
+  const retried = await sdwShipPr.runShipPr(shipArgs, real);
+  assert.equal(retried.success, true, `retry delivery succeeds: ${JSON.stringify(retried.error || null)}`);
+  assert.equal(retried.artifactCommit.ok, true, 'retry records artifactCommit.ok exactly true');
+  assert.equal(retried.artifactCommit.status, 'committed', 'retry commits the complement');
+  assert.notEqual(git(env.dir, 'rev-parse HEAD').trim(), env.implSha,
+    'retry after the recorded failure completes the complement commit');
+  assert.deepEqual(headFiles(env.dir), env.expectedArtifacts,
+    'retry complement commit contains exactly the active-delivery artifacts');
+});
+
+test('AC11 e2e: a forced complement push failure records artifactCommit.ok false with the exact error and leaves the delivery result unchanged (local commit kept, origin untouched)', async (t) => {
+  const env = setupDeliveryRepo(t, { ignored: false, scmProvider: 'github', pushDelivery: true, codeReview: true });
+  const implBareRef = bareRef(env.bare, `refs/heads/${env.head}`);
+  assert.equal(implBareRef, env.implSha, 'setup: origin feature ref starts at the implementation commit');
+  const marker = {};
+  const hybrid = hybridShipExecutor(env.dir, env.bare, env.head, 'master', marker);
+  const executor = (cmd) => {
+    const c = String(cmd);
+    if (c.includes('git push')) {
+      const subject = git(env.dir, 'log -1 --pretty=%s HEAD').trim();
+      if (/state artifacts/i.test(subject)) {
+        throw new Error('forced complement push failure (AC11)');
+      }
+    }
+    return hybrid(c);
+  };
+
+  const report = await sdwShipPr.runShipPr({
+    projectRoot: env.dir, config: env.config, head: env.head, base: 'master',
+    runId: env.runId, specSlug: env.slug, spec: env.slug,
+    maxIterations: 1, pollIntervalMs: 0
+  }, executor);
+
+  assert.equal(report.success, true,
+    `delivery result is unchanged by the push failure: ${JSON.stringify(report.error || null)}`);
+  assert.ok(report.pullRequest && String(report.pullRequest.number) === '42',
+    `delivery PR is unchanged: ${JSON.stringify(report.pullRequest)}`);
+  assert.ok(report.artifactCommit && typeof report.artifactCommit === 'object',
+    `push failure is recorded in artifactCommit: ${JSON.stringify(report.artifactCommit)}`);
+  assert.equal(report.artifactCommit.ok, false, 'artifactCommit.ok is exactly false on push failure');
+  assert.equal(report.artifactCommit.status, 'failed', 'artifactCommit.status is exactly "failed"');
+  assert.equal(report.artifactCommit.pushed, false, 'artifactCommit.pushed is exactly false on push failure');
+  assert.match(String(report.artifactCommit.error || ''), /forced complement push failure \(AC11\)/,
+    'artifactCommit.error names the forced push failure exactly');
+  assert.deepEqual([...(report.artifactCommit.files || [])].sort(), env.expectedArtifacts,
+    'failed artifactCommit lists the artifacts whose push failed');
+  assert.equal(bareRef(env.bare, `refs/heads/${env.head}`), implBareRef,
+    'failed push leaves the origin PR head branch untouched');
+  assert.deepEqual(headFiles(env.dir), env.expectedArtifacts,
+    'the local complement commit landed before the failed push and contains exactly the active artifacts');
+});
