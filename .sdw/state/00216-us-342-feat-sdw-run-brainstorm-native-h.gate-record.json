@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "gate": "test",
+  "status": "passed",
+  "runId": "run-1798106870092-00216-us-342-feat-sdw-run-brai",
+  "specSlug": "00216-us-342-feat-sdw-run-brainstorm-native-h",
+  "treeHash": "32a934a577a1c79084a6866db169c0a800e3ad1e015080456e1d432103477016",
+  "head": "8cd7c82b0c652bffeb6c01ae1726a2886f6f78c2",
+  "generatedAt": "2026-12-24T10:38:37.614Z",
+  "evidence": {
+    "scope": "affected",
+    "fallbackReason": "shared-delta",
+    "selected": [],
+    "total": 200,
+    "durationMs": 709605,
+    "selectorMs": 444
+  }
+}
