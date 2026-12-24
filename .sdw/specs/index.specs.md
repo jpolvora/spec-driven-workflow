@@ -214,7 +214,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00214 | 00214-sdw-run-review-fix-dirty-baseline | fix(sdw-run): ignore pre-existing unowned dirt in review fix-finish fence | completed | medium | local | 2026-12-23 | PASS | - |
 | 00215 | 00215-us-338-fix-sdw-run-infer-dispatch-ident | fix(sdw-run): infer dispatch identity provider for slashless model IDs (e.g., Google Gemini on antigravity) | completed | medium | github | 2026-12-23 | PASS | - |
 | 00216 | 00216-us-342-feat-sdw-run-brainstorm-native-h | feat(sdw-run): brainstorm native harness auto-compaction between workflow steps (agent-agnostic context check) | pending | medium | github | 2026-12-23 | PASS | - |
-| 00217 | 00217-us-341-enhance-sdw-spec-collision-free | enhance(sdw-spec): collision-free spec prefixes for concurrent SCM imports across developers | pending | medium | github | 2026-12-23 | PASS | - |
+| 00217 | 00217-us-341-enhance-sdw-spec-collision-free | enhance(sdw-spec): collision-free spec prefixes for concurrent SCM imports across developers | completed | medium | github | 2026-12-23 | PASS | - |
 | 00218 | 00218-feat-sdw-yolo-add-sdw-yolo-workflow-skip | feat(sdw-yolo): add sdw-yolo workflow-skip skill and sdw-router integration | completed | medium | local | 2026-12-23 | PASS | - |
 | 00219 | 00219-us-350-fix-sdw-retro-aggregate-local-st | fix(sdw-retro): aggregate local Step 7 code-review rounds and findings | completed | medium | github | 2026-12-23 | PASS | - |
 | 00220 | 00220-us-351-fix-sdw-run-prevent-duplicate-st | fix(sdw-run): prevent duplicate Step 7 review round records and overwritten reports | completed | medium | github | 2026-12-23 | PASS | - |
@@ -223,6 +223,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00223 | 00223-us-359-feat-sdw-config-sdw-ship-pr-sdw | feat(sdw-config,sdw-ship-pr,sdw-run): add includeStateArtifacts config key for delivery commits and PRs | completed | medium | github | 2026-12-23 | PASS | - |
 | 00224 | 00224-us-366-feat-repo-add-repository-local-s | feat(repo): add repository-local sdw-release skill for automated version releases | completed | medium | github | 2026-12-24 | PASS | - |
 | 00225 | 00225-us-367-feat-sdw-config-sdw-run-sdw-spec | feat(sdw-config,sdw-run,sdw-spec): add strictMode spec-readiness guardrail and sdw-spec grill/refine interview mode | completed | medium | github | 2026-12-24 | PASS | - |
+| 00226 | 00226-us-368-feat-sdw-run-honor-useworktrees | feat(sdw-run): honor useWorktrees in every run mode with safe per-task worktree isolation | pending | medium | github | 2026-12-24 | PASS | - |
 ## Lean-Core Cut (2026-10-25)
 
 The `develop` line was reset to `c7b56fa` (2026-10-22, PR #38). The specifications below are archived because their implementation is not part of the lean baseline; each document stays in the tree as a design record.
