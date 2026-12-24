@@ -531,6 +531,7 @@ const DEFAULT_CONFIG = {
     splitLines: 300
   },
   stateDir: '{projectRoot}/.sdw/state',
+  includeStateArtifacts: false,
   sandboxDir: '{projectRoot}/.sdw/sandbox',
   skillsRoot: '{projectRoot}/skills',
   autoResolveGaps: true,
@@ -785,6 +786,11 @@ const DEFAULT_SCHEMA = {
       "type": "string",
       "description": "Path to the directory storing run session state files. Supports tokens {projectRoot} and {skillsRoot}.",
       "default": "{projectRoot}/.sdw/state"
+    },
+    "includeStateArtifacts": {
+      "type": "boolean",
+      "description": "When true, sdw-ship-pr saves the active delivery's state artifacts under the configured stateDir in a dedicated complement commit on the delivery pull request (or a local-only commit when there is no pull request). When false or absent (default), state artifacts are excluded from delivery commits, ship dirty commits, and pull request branches.",
+      "default": false
     },
     "sandboxDir": {
       "type": "string",
@@ -1630,6 +1636,13 @@ function validateConfigSchema(config, projectRoot) {
   if ('enableTestingFeatures' in config) {
     if (typeof config.enableTestingFeatures !== 'boolean') {
       errors.push('Property "enableTestingFeatures" must be a boolean.');
+    }
+  }
+
+  // includeStateArtifacts
+  if ('includeStateArtifacts' in config) {
+    if (typeof config.includeStateArtifacts !== 'boolean') {
+      errors.push('Property "includeStateArtifacts" must be a boolean.');
     }
   }
 

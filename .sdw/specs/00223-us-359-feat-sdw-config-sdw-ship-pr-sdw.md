@@ -7,10 +7,9 @@ sourceIssue: 359
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/359
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-23
 ---
-
 # feat(sdw-config,sdw-ship-pr,sdw-run): add includeStateArtifacts config key for delivery commits and PRs
 
 Goal: Add the boolean configuration key `includeStateArtifacts` (default `false`) to `.sdw/config.json` and its schema so SDW can optionally save the active delivery's workflow state artifacts under the configured `stateDir` (default `.sdw/state/**`) in a dedicated complement commit on the delivery pull request (or a local-only commit on the feature branch when there is no PR), while keeping every implementation commit unchanged.

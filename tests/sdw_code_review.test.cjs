@@ -305,6 +305,47 @@ test('AC16: Blocking findings return non-zero exit with unresolved report', () =
   }
 });
 
+test('Spec 00223 AC12/AC13: getChangedFiles excludes resolved stateDir paths from a complement head, exactly, for default and custom stateDir', () => {
+  const dir = initRepoWithMain();
+  try {
+    const write = (rel, content) => {
+      const full = path.join(dir, ...rel.split('/'));
+      fs.mkdirSync(path.dirname(full), { recursive: true });
+      fs.writeFileSync(full, content, 'utf8');
+    };
+    const commitFeature = (stateRel, siblingRel) => {
+      git(dir, 'checkout -b feature-00223');
+      write('.sdw/config.json',
+        JSON.stringify({ stateDir: `{projectRoot}/${stateRel}`, includeStateArtifacts: true }));
+      git(dir, 'add -- .sdw/config.json');
+      git(dir, 'commit -m "chore: config"');
+      const baseSha = git(dir, 'rev-parse HEAD').trim();
+      write('src/impl.js', 'implementation\n');
+      write(`${stateRel}/00223-test-spec/run-1/evidence.json`, '{"marker":"STATE_ARTIFACT_MARKER_00223"}\n');
+      write(siblingRel, 'reviewable sibling\n');
+      git(dir, 'add -A');
+      git(dir, 'commit -m "feat: impl plus complement"');
+      return baseSha;
+    };
+
+    // Default stateDir, config on disk.
+    const defaultBase = commitFeature('.sdw/state', '.sdw/stateful/keep.js');
+    const changed = codeReview.getChangedFiles({ projectRoot: dir, base: defaultBase });
+    assert.deepEqual([...changed].sort(), ['.sdw/stateful/keep.js', 'src/impl.js'],
+      `default stateDir: getChangedFiles returns exactly the implementation files (got ${changed.join(', ')})`);
+
+    // Custom stateDir: only the configured path is excluded.
+    git(dir, 'switch main');
+    git(dir, 'branch -D feature-00223');
+    const customBase = commitFeature('custom/state', '.sdw/state/ordinary.js');
+    const customChanged = codeReview.getChangedFiles({ projectRoot: dir, base: customBase });
+    assert.deepEqual([...customChanged].sort(), ['.sdw/state/ordinary.js', 'src/impl.js'],
+      `custom stateDir: getChangedFiles returns exactly the non-state files (got ${customChanged.join(', ')})`);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('Negative: invalid base, invalid target, and non-git workspace fail closed', () => {
   const dir = initRepoWithMain();
   try {
