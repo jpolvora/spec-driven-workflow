@@ -560,11 +560,23 @@ const GRILLING_FRONTIER = [
   'evidence: artifact that proves each acceptance criterion'
 ];
 
+function stripMatchingSurroundingQuotes(value) {
+  const trimmed = String(value).trim();
+  if (trimmed.length >= 2) {
+    const first = trimmed[0];
+    const last = trimmed[trimmed.length - 1];
+    if ((first === '"' || first === "'") && last === first) {
+      return trimmed.slice(1, -1);
+    }
+  }
+  return trimmed;
+}
+
 function readHeaderStatus(content) {
   const fmMatch = content.match(/^---\s*\n([\s\S]*?)\n---\s*\n?/);
   if (!fmMatch) return null;
   const statusMatch = fmMatch[1].match(/^status:\s*(.*)$/m);
-  return statusMatch ? statusMatch[1].trim() : null;
+  return statusMatch ? stripMatchingSurroundingQuotes(statusMatch[1]) : null;
 }
 
 function resolveGrillSpecFile(options) {
@@ -672,7 +684,7 @@ function cmdStatus(options) {
   }
 
   const currentMatch = fmMatch[1].match(/^status:\s*(.*)$/m);
-  const currentStatus = currentMatch ? currentMatch[1].trim() : null;
+  const currentStatus = currentMatch ? stripMatchingSurroundingQuotes(currentMatch[1]) : null;
   if (currentStatus === nextStatus) {
     console.log(`[sdw-spec status] ${path.basename(specFile)} is already ${nextStatus}.`);
     return 0;

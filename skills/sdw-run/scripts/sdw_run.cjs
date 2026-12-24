@@ -944,8 +944,10 @@ function syncSpecHeaderImplemented(targetRoot, specSlug, options = {}) {
 }
 
 // Spec 00225 AC3-AC5: read the header status and evaluate the strictMode
-// readiness guard for a new run start. Only `ready-to-implement` is ready;
-// a missing status reports as `missing` with currentStatus null.
+// readiness guard for a new run start. Only `ready-to-implement` and
+// `implemented` are ready (already-delivered specs stay governed by the
+// lifecycle gates for --second-pass/--force reruns, not strictMode); a
+// missing status reports as `missing` with currentStatus null.
 function evaluateSpecReadiness(config, specContent) {
   const frontmatter = parseSpecFrontmatter(specContent || '');
   const rawStatus = frontmatter.status !== undefined && frontmatter.status !== null
@@ -953,7 +955,7 @@ function evaluateSpecReadiness(config, specContent) {
     : '';
   const currentStatus = rawStatus || null;
   const strictMode = Boolean(config && config.strictMode === true);
-  const ready = currentStatus === 'ready-to-implement';
+  const ready = currentStatus === 'ready-to-implement' || currentStatus === 'implemented';
   return {
     strictMode,
     status: currentStatus || 'missing',
@@ -2009,7 +2011,9 @@ function cmdRun(options) {
         return 1;
       }
       try { rawSpecContent = fs.readFileSync(resolvedSpec, 'utf8'); } catch (e) {}
-      console.log(`[sdw-run] Advanced spec ${specLabelForReadiness} to ready-to-implement via defined status transitions (strictMode: false).`);
+      if (advanced.ok && Array.isArray(advanced.transitions) && advanced.transitions.length > 0) {
+        console.log(`[sdw-run] Advanced spec ${specLabelForReadiness} to ready-to-implement via defined status transitions (strictMode: false).`);
+      }
     }
   }
 

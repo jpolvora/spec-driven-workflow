@@ -490,3 +490,41 @@ test('00225 AC13: sdw-spec grill refuses a read-only implemented spec byte-ident
   assert.equal(fs.readFileSync(ws.specAbs, 'utf8'), before, 'read-only spec bytes are unchanged after refusal');
   fs.chmodSync(ws.specAbs, 0o644);
 });
+
+// CR-003 regression: a quoted header status is read as the bare status, so a
+// `status: "draft"` (or `'draft'`) spec is grillable and the brief stays
+// read-only, consistent with parseSpecFrontmatter quote stripping.
+for (const [label, quoted] of [['double-quoted', '"draft"'], ['single-quoted', "'draft'"]]) {
+  test(`CR-003: sdw-spec grill accepts a ${label} draft header read-only`, (t) => {
+    const ws = makeWorkspace(t, { status: quoted });
+    assert.equal(headerStatusOf(ws.specAbs), quoted, `fixture carries the ${label} header exactly`);
+    const before = snapshotTree(ws.root);
+    const result = runSpecCli(['grill', SLUG, '--root', ws.root]);
+    assert.equal(result.code, 0, `grill on ${label} draft must exit exactly 0; got ${result.code}:\n${result.output}`);
+    assertBrief(result.output, 'draft');
+    assert.deepEqual(snapshotTree(ws.root), before, `grill on ${label} draft writes nothing (session preparation is read-only)`);
+    assert.equal(headerStatusOf(ws.specAbs), quoted, `header stays exactly ${quoted} after the brief`);
+  });
+}
+
+// CR-003 regression (same-class sweep): mismatched surrounding quotes are not
+// a matching pair, so the value is refused exactly as its raw status reads.
+test('CR-003: sdw-spec grill refuses a mismatched-quoted status and writes nothing', (t) => {
+  const ws = makeWorkspace(t, { status: '"draft\'' });
+  const before = snapshotTree(ws.root);
+  const result = runSpecCli(['grill', SLUG, '--root', ws.root]);
+  assert.equal(result.code, 1, `grill on mismatched-quoted status exits exactly 1; got ${result.code}:\n${result.output}`);
+  assert.match(result.output, /Refused: grilling requires a draft or awaiting-approval spec/,
+    `refusal states the draft/awaiting-approval requirement; got:\n${result.output}`);
+  assert.deepEqual(snapshotTree(ws.root), before, 'mismatched-quoted refusal writes nothing');
+});
+
+// CR-003 regression (same-class sibling): cmdStatus reads the current header
+// through the same quote stripping, so a quoted draft transitions cleanly.
+test('CR-003: sdw-spec status transitions from a quoted draft header', (t) => {
+  const ws = makeWorkspace(t, { status: '"draft"' });
+  const transition = runSpecCli(['status', SLUG, 'awaiting-approval', '--root', ws.root]);
+  assert.equal(transition.code, 0, `status transition from quoted draft exits exactly 0; got ${transition.code}:\n${transition.output}`);
+  assert.equal(headerStatusOf(ws.specAbs), 'awaiting-approval',
+    'header is exactly awaiting-approval after transitioning from a quoted draft');
+});

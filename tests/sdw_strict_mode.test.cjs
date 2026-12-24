@@ -456,3 +456,77 @@ test('00225 AC7 sequence: --new-run on a seeded runId stays blocked, plain resum
   assert.equal(fs.readFileSync(ws.captureAbs, 'utf8'), 'draft',
     'resumed implementation observes the header exactly draft (guard skipped, header not rewritten)');
 });
+
+// CR-001 regression: `implemented` counts as ready in the strictMode guard,
+// while draft/awaiting-approval/abandoned/missing stay blocked.
+test('CR-001: evaluateSpecReadiness treats implemented as ready and keeps other non-ready statuses blocked', () => {
+  const contentFor = (statusLine) => `---\nslug: strict-fixture\n${statusLine}---\n# Strict Mode Fixture\n`;
+  const implemented = sdwRun.evaluateSpecReadiness({ strictMode: true }, contentFor('status: implemented\n'));
+  assert.deepEqual(
+    { status: implemented.status, ready: implemented.ready, blocked: implemented.blocked },
+    { status: 'implemented', ready: true, blocked: false },
+    'strictMode reports an implemented spec ready/not blocked');
+  for (const [statusLine, label] of [
+    ['status: draft\n', 'draft'],
+    ['status: awaiting-approval\n', 'awaiting-approval'],
+    ['status: abandoned\n', 'abandoned'],
+    ['', 'missing']
+  ]) {
+    const verdict = sdwRun.evaluateSpecReadiness({ strictMode: true }, contentFor(statusLine));
+    assert.equal(verdict.ready, false, `${label} stays not-ready under strictMode`);
+    assert.equal(verdict.blocked, true, `${label} stays blocked under strictMode`);
+  }
+  const readyVerdict = sdwRun.evaluateSpecReadiness({ strictMode: true }, contentFor('status: ready-to-implement\n'));
+  assert.equal(readyVerdict.ready, true, 'ready-to-implement stays ready under strictMode');
+  assert.equal(readyVerdict.blocked, false, 'ready-to-implement stays not blocked under strictMode');
+});
+
+// CR-001 regression (integration): a strictMode + implemented start with
+// --force is not stopped by the readiness guard; the existing lifecycle
+// gates govern the rerun instead.
+test('CR-001: strictMode implemented spec with --force is not stopped by the readiness guard', { timeout: 180000 }, (t) => {
+  const ws = makeWorkspace(t, { strictMode: true, status: 'implemented' });
+  const result = runStart(ws, { force: true });
+  assert.doesNotMatch(result.output, NOT_READY_PHRASE,
+    `strict implemented --force start must not emit the readiness refusal; got:\n${result.output}`);
+  assert.equal(result.code, 0, `strict implemented --force start proceeds; got ${result.code}:\n${result.output}`);
+  assert.equal(fs.readFileSync(ws.captureAbs, 'utf8'), 'implemented',
+    'implementation observes the header exactly implemented (guard did not block or rewrite it)');
+});
+
+// CR-001 regression (integration): --second-pass on an implemented spec is
+// governed by the refine lifecycle gate, not blocked by strictMode.
+test('CR-001: strictMode implemented spec with --second-pass reaches the refine gate, not the readiness guard', { timeout: 180000 }, (t) => {
+  const ws = makeWorkspace(t, { strictMode: true, status: 'implemented' });
+  const result = runStart(ws, { refineMode: true });
+  assert.doesNotMatch(result.output, NOT_READY_PHRASE,
+    `--second-pass must not emit the strictMode readiness refusal; got:\n${result.output}`);
+  assert.ok(!fs.existsSync(ws.captureAbs), '--second-pass lifecycle refusal never reaches implementation');
+});
+
+// CR-002 regression: advanceSpecToReady is a no-op (ok, no transitions) for
+// statuses with no defined transition, and the caller only logs the advance
+// message when transitions actually occurred.
+test('CR-002: advanceSpecToReady no-op shapes carry no transitions and the advance log is guarded by transitions.length', () => {
+  for (const status of ['implemented', 'abandoned', 'ready-to-implement', 'missing', null]) {
+    const advanced = sdwRun.advanceSpecToReady('.', 'strict-fixture', status);
+    assert.equal(advanced.ok, true, `${status} advance is a no-op ok result`);
+    assert.deepEqual(advanced.transitions, [], `${status} advance carries exactly no transitions`);
+  }
+  const source = fs.readFileSync(path.join(REPO_ROOT, 'skills', 'sdw-run', 'scripts', 'sdw_run.cjs'), 'utf8');
+  assert.match(source,
+    /Array\.isArray\(advanced\.transitions\) && advanced\.transitions\.length > 0\) \{[\s\S]{0,200}Advanced spec/,
+    'the "Advanced spec" log is emitted only when advanced.transitions is a non-empty array');
+});
+
+// CR-002 regression (integration): a non-strict implemented run performs no
+// transition and must not claim the spec was advanced to ready-to-implement.
+test('CR-002: non-strict implemented run emits no misleading advance log', { timeout: 180000 }, (t) => {
+  const ws = makeWorkspace(t, { strictMode: false, status: 'implemented' });
+  const result = runStart(ws);
+  assert.equal(result.code, 0, `non-strict implemented run proceeds; got ${result.code}:\n${result.output}`);
+  assert.doesNotMatch(result.output, /Advanced spec .+ to ready-to-implement/,
+    `no-op transition must not log an advance; got:\n${result.output}`);
+  assert.equal(fs.readFileSync(ws.captureAbs, 'utf8'), 'implemented',
+    'implementation observes the header exactly implemented (no advance occurred)');
+});
