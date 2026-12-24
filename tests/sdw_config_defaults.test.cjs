@@ -403,7 +403,7 @@ test('00170 AC1: init materializes guardrail defaults 15/6 from the schema', (t)
 // TDD-red until DEFAULT_CONFIG/DEFAULT_SCHEMA/validateConfigSchema land it.
 // ---------------------------------------------------------------------------
 
-test('00223 AC1: embedded and both published schemas declare includeStateArtifacts boolean default false; repo config seeds false', () => {
+test('00223 AC1: embedded and both published schemas declare includeStateArtifacts boolean default false; repo config operator override true', () => {
   const sdwConfig = require('../skills/sdw-config/scripts/sdw_config.cjs');
   const repoRoot = path.resolve(__dirname, '..');
   assert.equal(sdwConfig.DEFAULT_CONFIG.includeStateArtifacts, false,
@@ -424,8 +424,8 @@ test('00223 AC1: embedded and both published schemas declare includeStateArtifac
     fs.readFileSync(path.join(repoRoot, '.sdw', 'config.schema.json'), 'utf8'),
     fs.readFileSync(path.join(repoRoot, 'skills', 'sdw-config', 'references', 'config.schema.json'), 'utf8'),
     'both schema copies stay byte-identical');
-  assert.equal(readJson(path.join(repoRoot, '.sdw', 'config.json')).includeStateArtifacts, false,
-    'repo .sdw/config.json seeds includeStateArtifacts exactly false');
+  assert.equal(readJson(path.join(repoRoot, '.sdw', 'config.json')).includeStateArtifacts, true,
+    'repo .sdw/config.json operator override sets includeStateArtifacts exactly true (deliberate operator commit b8d6ca7f; default remains false in DEFAULT_CONFIG and both schemas)');
 });
 
 test('00223 AC1 sequence: init seeds false; sync adds absent as false and preserves configured true across repeated attempts', (t) => {
