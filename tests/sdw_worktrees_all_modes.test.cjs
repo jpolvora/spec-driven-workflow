@@ -33,6 +33,7 @@ const dagPlanner = require('../skills/sdw-run/scripts/dag_planner.cjs');
 const sandbox = require('../skills/sdw-run/scripts/sandbox.cjs');
 const sdwRun = require('../skills/sdw-run/scripts/sdw_run.cjs');
 const stateManager = require('../skills/sdw-run/scripts/state_manager.cjs');
+const implementationRunner = require('../skills/sdw-run/scripts/implementation_runner.cjs');
 const { canonicalSpec } = require('./fixtures/canonical_spec.cjs');
 const { installJudgeEnv } = require('./fixtures/judge_env.cjs');
 
@@ -1596,5 +1597,1071 @@ test('AC10 cherry-pick conflict exits non-zero, preserves worktree and branch, r
       'the conflict remains recorded after the second attempt');
   } finally {
     fs.rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
+// ======================================================================
+// task-3-test lane: lifecycle safety, resume, visibility for AC11-AC15
+// AC11: clean integration removes worktree and branch only after verified
+//       integration/cleanliness; cleanup refusal preserves and records an
+//       orphan.
+// AC12: no-change cleanup removes only a clean worktree still at its base
+//       commit and never removes/deletes one with changes or commits.
+// AC13: resume reuses recorded active worktrees; missing, corrupt, or
+//       mismatched worktrees fail closed with recovery guidance without
+//       recreating or deleting them.
+// AC14: worktree policy, skip reasons, active/conflict/orphan state appear
+//       in status, dag preview, dry-run, Step 3 output, and envelopes; an
+//       executing task without a worktree is never reported effective.
+// AC15: unowned primary changes, dirty worktrees, and unmerged branches are
+//       never discarded, force-removed, reset/cleaned, or deleted.
+// ======================================================================
+
+function buildTask3Spec(slug, acCount = 1, files = ['src/app.cjs']) {
+  const acs = Array.from({ length: acCount }, (_, i) =>
+    `- AC${i + 1}: The system shall satisfy lifecycle criterion ${i + 1}.`);
+  return [
+    '---',
+    `slug: ${slug}`,
+    `title: "${slug}"`,
+    '---',
+    `# ${slug}`,
+    '',
+    'Exercises lifecycle safety.',
+    '',
+    '## Implementation Plan',
+    '',
+    '## Target Files',
+    ...files.map((file) => `- \`${file}\``),
+    '',
+    '## Acceptance Criteria',
+    ...acs,
+    ''
+  ].join('\n');
+}
+
+function setupTask3Repo(options = {}) {
+  const slug = options.slug || 'task3-fixture';
+  const files = options.files || ['src/app.cjs'];
+  const specContent = options.specContent
+    || buildTask3Spec(slug, options.acCount || 1, files);
+  return setupRepo({
+    slug,
+    files,
+    specContent,
+    config: { useWorktrees: true, ...(options.config || {}) },
+    git: options.git,
+    commitMessage: options.commitMessage
+  });
+}
+
+function listWorktreeEntries(root, runId) {
+  const dir = path.join(root, '.sdw', 'worktrees', runId);
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir).sort();
+}
+
+function dispatchTask3Fx(slug, configOverrides = {}, options = {}) {
+  const files = options.files || ['src/app.cjs'];
+  const fixture = setupTask3Repo({
+    slug,
+    acCount: options.acCount || 1,
+    files,
+    specContent: options.specContent,
+    config: configOverrides
+  });
+  const runId = options.runId || `run-${slug}`;
+  const run = withCapturedConsole(() => sdwRun.cmdRun({
+    root: fixture.root,
+    specPath: fixture.specRel,
+    runId,
+    segregateTests: false,
+    skipReview: true,
+    skipPr: true,
+    ...(options.runOptions || {})
+  }));
+  assert.equal(run.result, 4, `${slug}: run pauses at Step 4 dispatch: ${run.output}`);
+  const state = stateManager.loadRunState(fixture.root, runId);
+  const taskId = state.dagTasks[0].id;
+  const wtRel = normalizePath(`.sdw/worktrees/${runId}/${taskId}`);
+  const wtAbs = path.resolve(fixture.root, wtRel);
+  const branch = `task/${runId}/${taskId}`;
+  return { fixture, runId, state, taskId, wtRel, wtAbs, branch };
+}
+
+function writeNoChangeEvidence(root, state, taskId, overrides = {}) {
+  const record = (state.steps && state.steps[4] && state.steps[4].tasks && state.steps[4].tasks[taskId]) || {};
+  const dagTask = dagTaskFor(state, taskId) || {};
+  const evidenceRel = record.evidencePath || `.sdw/state/${state.specSlug}/${state.runId}/task-${taskId}.evidence.json`;
+  const evidenceAbs = path.resolve(root, evidenceRel);
+  fs.mkdirSync(path.dirname(evidenceAbs), { recursive: true });
+  fs.writeFileSync(evidenceAbs, JSON.stringify({
+    taskId,
+    status: 'success',
+    acIds: Array.isArray(dagTask.coveredAcs) ? dagTask.coveredAcs : [],
+    filesChanged: [],
+    noChange: true,
+    noChangeReason: 'The required criteria were already satisfied before dispatch.',
+    tests: [{ name: 'no-change verification', status: 'passed', command: 'node --test focused', result: 'exit 0' }],
+    summary: 'Verified no task edit was needed.',
+    ...overrides
+  }, null, 2), 'utf8');
+  return evidenceAbs;
+}
+
+function extractFirstJsonObject(output) {
+  const text = String(output || '');
+  const start = text.indexOf('{');
+  assert.notEqual(start, -1, `expected a JSON object in output: ${text}`);
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let i = start; i < text.length; i += 1) {
+    const ch = text[i];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === '\\') escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') inString = true;
+    else if (ch === '{') depth += 1;
+    else if (ch === '}') {
+      depth -= 1;
+      if (depth === 0) {
+        try {
+          return JSON.parse(text.slice(start, i + 1));
+        } catch (err) {
+          assert.fail(`expected parseable JSON in output (${err.message}): ${text}`);
+        }
+      }
+    }
+  }
+  assert.fail(`unterminated JSON object in output: ${text}`);
+}
+
+function recoverGuidancePattern() {
+  return /abandon|restore|recover|repair|resolve|manual/i;
+}
+
+function outputMentionsWorktreePolicy(output, pattern) {
+  return String(output || '').split(/\r?\n/).some((line) =>
+    /worktree/i.test(line)
+    && new RegExp(pattern, 'i').test(line)
+    && !/\]\s*Settings:/.test(line));
+}
+
+function prepareTask3Step4State(fixture, config, runId) {
+  const plan = dagPlanner.generateDagPlan(fixture.specContent, {
+    slug: fixture.slug,
+    blueprint: { targetFiles: fixture.files },
+    targetRoot: fixture.root,
+    segregateTests: false,
+    config,
+    quiet: true
+  });
+  assert.notEqual(plan.refused, true, `fixture plan is valid: ${plan.error || ''}`);
+  const baseCommit = gitResult(fixture.root, ['rev-parse', 'HEAD']).stdout;
+  const state = stateManager.createRunState({
+    root: fixture.root, specPath: fixture.specRel, slug: fixture.slug, runId, overwrite: true, baseCommit
+  });
+  state.specPath = fixture.specRel;
+  state.status = 'paused';
+  state.currentStep = 4;
+  state.dagTasks = plan.tasks;
+  state.useWorktrees = config.useWorktrees === true;
+  state.steps[3].status = 'completed';
+  state.steps[3].output = { tasks: plan.tasks, execMode: plan.execMode, levels: plan.levels };
+  state.steps[4].status = 'awaiting_implementation';
+  return { state, plan, config, baseCommit };
+}
+
+// ------------------------------------------------- AC11: cleanup safety ---
+
+test('AC11 cleanup refusal after clean integration preserves the worktree and branch, records an orphan lease, and surfaces it in status', () => {
+  const fx = dispatchTask3Fx('ac11-cleanup-refusal', { useWorktrees: true });
+  try {
+    const { root } = fx.fixture;
+    const baseHead = gitResult(root, ['rev-parse', 'HEAD']).stdout;
+    fs.appendFileSync(path.join(fx.wtAbs, 'src/app.cjs'), '// ac11 worktree edit\n', 'utf8');
+    // A post-commit hook creates an untracked file in the task worktree after
+    // the task commit so `git worktree remove` (without --force) refuses.
+    const hookAbs = path.join(root, '.git', 'hooks', 'post-commit');
+    fs.mkdirSync(path.dirname(hookAbs), { recursive: true });
+    fs.writeFileSync(hookAbs, [
+      '#!/bin/sh',
+      'top=$(git rev-parse --show-toplevel)',
+      'case "$top" in */.sdw/worktrees/*) ;; *) exit 0 ;; esac',
+      'printf "orphan cleanup blocker\\n" > "$top/ac11-orphan-blocker.txt"',
+      ''
+    ].join('\n'), 'utf8');
+    fs.chmodSync(hookAbs, 0o755);
+
+    const evidencePath = writeEvidenceForTask(root, fx.state, fx.taskId, ['src/app.cjs']);
+    const finish = withCapturedConsole(() => sdwRun.cmdTaskFinish({
+      root, runId: fx.runId, taskId: fx.taskId, evidencePath
+    }));
+    assert.equal(finish.result, 0, `integration succeeds and records the cleanup refusal: ${finish.output}`);
+
+    const headAfter = gitResult(root, ['rev-parse', 'HEAD']).stdout;
+    assert.notEqual(headAfter, baseHead, 'primary HEAD advances with the integrated task commit');
+    assert.equal(gitResult(root, ['rev-parse', `sdw-checkpoint-${fx.runId}-${fx.taskId}`]).stdout, headAfter,
+      'the integrated commit is tagged');
+    assert.match(fs.readFileSync(path.join(root, 'src/app.cjs'), 'utf8'), /\/\/ ac11 worktree edit/,
+      'the task worktree edit reached the primary tree');
+
+    assert.equal(fs.existsSync(fx.wtAbs), true, 'the worktree that could not be removed cleanly is preserved');
+    assert.equal(fs.readFileSync(path.join(fx.wtAbs, 'ac11-orphan-blocker.txt'), 'utf8'), 'orphan cleanup blocker\n',
+      'the untracked file blocking cleanup is preserved untouched');
+    assert.equal(branchExists(root, fx.branch), true, 'the task branch is preserved when the worktree cannot be removed');
+
+    const after = stateManager.loadRunState(root, fx.runId);
+    const lease = leaseFor(after, fx.taskId);
+    assert.ok(lease, 'the run state keeps the task lease');
+    assert.equal(lease.path, fx.wtRel, 'the orphan lease keeps the recorded worktree path');
+    assert.equal(lease.branch, fx.branch, 'the orphan lease keeps the recorded task branch');
+    assert.match(String(lease.status || ''), /orphan/i, `the lease records an orphaned status, got ${JSON.stringify(lease.status)}`);
+    const leaseText = JSON.stringify(lease);
+    assert.match(leaseText, /prune|cleanup|remaining|reason|error|worktreeRemoved|branchesDeleted|branchesRemaining/i,
+      `the lease records the cleanup failure result: ${leaseText}`);
+    assert.equal(after.steps[4].tasks[fx.taskId].status, 'completed', 'the integrated task is accepted');
+
+    const statusText = withCapturedConsole(() => sdwRun.cmdStatus({ root, runId: fx.runId }));
+    assert.equal(statusText.result, 0, `status succeeds: ${statusText.output}`);
+    assert.match(statusText.output, /orphan/i, `status surfaces the orphaned worktree: ${statusText.output}`);
+    assert.ok(statusText.output.includes(fx.wtRel), 'status names the orphaned worktree path');
+    assert.ok(statusText.output.includes(fx.branch), 'status names the orphaned task branch');
+  } finally {
+    fs.rmSync(fx.fixture.root, { recursive: true, force: true });
+  }
+});
+
+// ------------------------------------------------- AC12: no-change ------
+
+test('AC12 cleanupNoChangeTaskWorktree removes a clean base worktree and refuses a dirty worktree without deleting its branch', () => {
+  const fixture = setupTask3Repo({ slug: 'ac12-cleanup-dirty', config: { useWorktrees: true } });
+  const runId = 'run-ac12-dirty';
+  try {
+    const cleanWt = implementationRunner.createTaskWorktree(fixture.root, runId, 'task-clean');
+    const cleanCleanup = sdwRun.cleanupNoChangeTaskWorktree(fixture.root, {
+      worktreeRel: cleanWt.worktreeRel,
+      branches: [cleanWt.branch],
+      baseCommit: cleanWt.baseCommit
+    });
+    assert.equal(cleanCleanup.worktreeRemoved, true, 'a clean worktree at its base commit is removed');
+    assert.deepEqual(cleanCleanup.branchesDeleted, [cleanWt.branch], 'its base-commit branch is deleted');
+    assert.deepEqual(cleanCleanup.branchesRemaining, [], 'no branch remains for the clean no-change cleanup');
+    assert.equal(fs.existsSync(cleanWt.worktreeAbs), false, 'clean worktree directory is gone');
+    assert.equal(branchExists(fixture.root, cleanWt.branch), false, 'clean task branch is gone');
+
+    // A clean worktree still at its own recorded base commit remains eligible
+    // for no-change removal even when the primary HEAD has advanced since.
+    const advancedWt = implementationRunner.createTaskWorktree(fixture.root, runId, 'task-advanced');
+    fs.writeFileSync(path.join(fixture.root, 'operator-progress.txt'), 'primary advanced\n', 'utf8');
+    execSync('git add operator-progress.txt', { cwd: fixture.root, stdio: 'ignore' });
+    execSync('git commit -qm "operator progress after dispatch"', { cwd: fixture.root, stdio: 'ignore' });
+    assert.notEqual(gitResult(fixture.root, ['rev-parse', 'HEAD']).stdout, advancedWt.baseCommit,
+      'precondition: primary HEAD advanced beyond the worktree base');
+    const advancedCleanup = sdwRun.cleanupNoChangeTaskWorktree(fixture.root, {
+      worktreeRel: advancedWt.worktreeRel,
+      branches: [advancedWt.branch],
+      baseCommit: advancedWt.baseCommit
+    });
+    assert.equal(advancedCleanup.worktreeRemoved, true,
+      'a clean worktree still at its recorded base commit is removed after primary advances');
+    assert.deepEqual(advancedCleanup.branchesDeleted, [advancedWt.branch],
+      'its clean base-commit branch is deleted after primary advances');
+    assert.equal(fs.existsSync(advancedWt.worktreeAbs), false, 'the advanced-primary clean worktree directory is gone');
+    assert.equal(branchExists(fixture.root, advancedWt.branch), false, 'the advanced-primary clean task branch is gone');
+
+    const dirtyWt = implementationRunner.createTaskWorktree(fixture.root, runId, 'task-dirty');
+    fs.appendFileSync(path.join(dirtyWt.worktreeAbs, 'src/app.cjs'), '// uncommitted dirt\n', 'utf8');
+    fs.writeFileSync(path.join(dirtyWt.worktreeAbs, 'untracked-note.txt'), 'keep this untracked file\n', 'utf8');
+    const dirtyBaseRef = gitRef(fixture.root, `refs/heads/${dirtyWt.branch}`);
+    const dirtyCleanup = sdwRun.cleanupNoChangeTaskWorktree(fixture.root, {
+      worktreeRel: dirtyWt.worktreeRel,
+      branches: [dirtyWt.branch],
+      baseCommit: dirtyWt.baseCommit
+    });
+    assert.equal(dirtyCleanup.worktreeRemoved, false, 'a dirty worktree is never removed');
+    assert.deepEqual(dirtyCleanup.branchesDeleted, [], 'no branch is deleted while the dirty worktree is preserved');
+    assert.equal(dirtyCleanup.pruneRequired, true, 'the refused cleanup records that manual action/pruning is required');
+    assert.equal(fs.existsSync(dirtyWt.worktreeAbs), true, 'the dirty worktree directory stays in place');
+    assert.match(fs.readFileSync(path.join(dirtyWt.worktreeAbs, 'src/app.cjs'), 'utf8'), /\/\/ uncommitted dirt/,
+      'the dirty tracked edit is preserved intact');
+    assert.equal(fs.readFileSync(path.join(dirtyWt.worktreeAbs, 'untracked-note.txt'), 'utf8'), 'keep this untracked file\n',
+      'the untracked file is preserved intact');
+    assert.equal(branchExists(fixture.root, dirtyWt.branch), true, 'the dirty task branch is preserved');
+    assert.equal(gitRef(fixture.root, `refs/heads/${dirtyWt.branch}`), dirtyBaseRef,
+      'the preserved dirty task branch still points at its base commit');
+  } finally {
+    fs.rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
+test('AC12 cleanupNoChangeTaskWorktree preserves a clean worktree carrying commits and never deletes its unmerged branch', () => {
+  const fixture = setupTask3Repo({ slug: 'ac12-cleanup-commits', config: { useWorktrees: true } });
+  const runId = 'run-ac12-commits';
+  try {
+    const wt = implementationRunner.createTaskWorktree(fixture.root, runId, 'task-committed');
+    fs.appendFileSync(path.join(wt.worktreeAbs, 'src/app.cjs'), '// committed task work\n', 'utf8');
+    execSync('git add src/app.cjs', { cwd: wt.worktreeAbs, stdio: 'ignore' });
+    execSync('git commit -qm "task commit beyond base"', { cwd: wt.worktreeAbs, stdio: 'ignore' });
+    const commitSha = gitResult(wt.worktreeAbs, ['rev-parse', 'HEAD']).stdout;
+    const primaryHead = gitResult(fixture.root, ['rev-parse', 'HEAD']).stdout;
+    assert.notEqual(commitSha, primaryHead, 'precondition: worktree HEAD is not the base commit');
+    assert.equal(gitResult(wt.worktreeAbs, ['status', '--porcelain', '--untracked-files=all']).stdout, '',
+      'precondition: the committed task worktree is clean');
+
+    const cleanup = sdwRun.cleanupNoChangeTaskWorktree(fixture.root, {
+      worktreeRel: wt.worktreeRel,
+      branches: [wt.branch],
+      baseCommit: primaryHead
+    });
+    assert.equal(cleanup.worktreeRemoved, false, 'a worktree with commits beyond its base is not removed');
+    assert.deepEqual(cleanup.branchesDeleted, [], 'an unmerged task branch is never deleted');
+    assert.equal(cleanup.pruneRequired, true, 'preserving the committed worktree records manual/prune action');
+    assert.equal(fs.existsSync(wt.worktreeAbs), true, 'the committed worktree directory is preserved');
+    assert.equal(branchExists(fixture.root, wt.branch), true, 'the task branch is preserved');
+    assert.equal(gitRef(fixture.root, `refs/heads/${wt.branch}`), commitSha,
+      'the preserved task branch still points at its task commit');
+    assert.equal(gitResult(wt.worktreeAbs, ['rev-parse', 'HEAD']).stdout, commitSha,
+      'the worktree HEAD still has the preserved commit');
+    assert.match(fs.readFileSync(path.join(wt.worktreeAbs, 'src/app.cjs'), 'utf8'), /\/\/ committed task work/,
+      'the committed task content is preserved');
+  } finally {
+    fs.rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
+test('AC12 no-change finish rejects a dirty worktree, preserves it, and removes only after a clean base retry', () => {
+  const fx = dispatchTask3Fx('ac12-nochange-retry', { useWorktrees: true });
+  try {
+    const { root } = fx.fixture;
+    const baselineContent = fs.readFileSync(path.join(fx.wtAbs, 'src/app.cjs'), 'utf8');
+    fs.appendFileSync(path.join(fx.wtAbs, 'src/app.cjs'), '// unattributed worktree edit\n', 'utf8');
+    fs.writeFileSync(path.join(fx.wtAbs, 'no-change-untracked.txt'), 'preserve untracked work\n', 'utf8');
+    const evidencePath = writeNoChangeEvidence(root, fx.state, fx.taskId);
+
+    const rejected = withCapturedConsole(() => sdwRun.cmdTaskFinish({
+      root, runId: fx.runId, taskId: fx.taskId, evidencePath
+    }));
+    assert.equal(rejected.result, 1, `a no-change claim against a dirty worktree is rejected: ${rejected.output}`);
+    assert.equal(fs.existsSync(fx.wtAbs), true, 'the rejected attempt preserves the dirty worktree');
+    assert.equal(fs.readFileSync(path.join(fx.wtAbs, 'src/app.cjs'), 'utf8'), `${baselineContent}// unattributed worktree edit\n`,
+      'the rejected attempt preserves the worktree edit');
+    assert.equal(fs.readFileSync(path.join(fx.wtAbs, 'no-change-untracked.txt'), 'utf8'), 'preserve untracked work\n',
+      'the rejected attempt preserves the untracked worktree file');
+    assert.equal(branchExists(root, fx.branch), true, 'the rejected attempt preserves the task branch');
+    const afterReject = stateManager.loadRunState(root, fx.runId);
+    assert.equal(afterReject.steps[4].tasks[fx.taskId].status, 'dispatched', 'the rejected task stays dispatched');
+    assert.ok(afterReject.steps[4].dispatch.activeTaskIds.includes(fx.taskId), 'the rejected task stays active');
+
+    fs.writeFileSync(path.join(fx.wtAbs, 'src/app.cjs'), baselineContent, 'utf8');
+    fs.rmSync(path.join(fx.wtAbs, 'no-change-untracked.txt'), { force: true });
+    const retry = withCapturedConsole(() => sdwRun.cmdTaskFinish({
+      root, runId: fx.runId, taskId: fx.taskId, evidencePath
+    }));
+    assert.equal(retry.result, 0, `the clean base retry succeeds: ${retry.output}`);
+    assert.equal(fs.existsSync(fx.wtAbs), false, 'the clean base no-change worktree is removed');
+    assert.equal(branchExists(root, fx.branch), false, 'the clean base no-change branch is deleted');
+    const afterRetry = stateManager.loadRunState(root, fx.runId);
+    assert.equal(afterRetry.steps[4].tasks[fx.taskId].status, 'completed', 'the task completes');
+    assert.equal(afterRetry.steps[4].tasks[fx.taskId].noChange, true, 'the task is recorded as no-change');
+    assert.equal(leaseFor(afterRetry, fx.taskId).status, 'removed_no_change', 'the lease records no-change removal');
+  } finally {
+    fs.rmSync(fx.fixture.root, { recursive: true, force: true });
+  }
+});
+
+// ------------------------------------------------- AC13: resume safety ---
+
+test('AC13 resume reuses a recorded active worktree, preserves in-progress worktree edits, and re-emits its worktree envelope', () => {
+  const fx = dispatchTask3Fx('ac13-resume-reuse', { useWorktrees: true });
+  try {
+    const { root } = fx.fixture;
+    const primaryHeadBefore = gitResult(root, ['rev-parse', 'HEAD']).stdout;
+    const branchRefBefore = gitRef(root, `refs/heads/${fx.branch}`);
+    fs.appendFileSync(path.join(fx.wtAbs, 'src/app.cjs'), '// in-progress worktree edit\n', 'utf8');
+    const stateBefore = stateManager.loadRunState(root, fx.runId);
+
+    const resume = withCapturedConsole(() => sdwRun.cmdResume({
+      root, runId: fx.runId, json: true
+    }));
+    assert.equal(resume.result, 4, `resume re-emits the in-flight task envelope: ${resume.output}`);
+    const envelope = extractFirstJsonObject(resume.output);
+    assert.equal(envelope.taskId, fx.taskId, 'resume re-emits the active task envelope');
+    assert.equal(normalizePath(envelope.worktree), fx.wtRel, 'resume envelope keeps the recorded worktree path');
+    assert.equal(envelope.worktreeBranch, fx.branch, 'resume envelope keeps the recorded worktree branch');
+    assert.ok(
+      normalizePath(envelope.workingDir) === fx.wtRel
+      || normalizePath(path.resolve(root, envelope.workingDir)) === normalizePath(fx.wtAbs),
+      `resume envelope workingDir is the recorded worktree (got ${JSON.stringify(envelope.workingDir)})`
+    );
+    const resumePolicy = findWorktreePolicy(envelope);
+    assert.ok(resumePolicy, 'resume envelope surfaces the worktree policy');
+    assert.equal(resumePolicy.effective, true, 'resume envelope policy is effective');
+    assert.equal(fs.existsSync(fx.wtAbs), true, 'resume reuses the existing worktree instead of deleting it');
+    assert.equal(fs.existsSync(path.join(fx.wtAbs, '.sdw', 'state')), false,
+      'resume writes no prompt, evidence, or run-state artifacts inside the worktree');
+    assert.equal((fs.readFileSync(path.join(fx.wtAbs, 'src/app.cjs'), 'utf8').match(/in-progress worktree edit/g) || []).length, 1,
+      'resume preserves the in-progress edit without rewriting it');
+    assert.equal(gitResult(root, ['rev-parse', 'HEAD']).stdout, primaryHeadBefore, 'resume does not advance the primary HEAD');
+    assert.equal(gitRef(root, `refs/heads/${fx.branch}`), branchRefBefore, 'resume does not rewrite the task branch');
+    assert.deepEqual(listWorktreeEntries(root, fx.runId), [fx.taskId], 'resume creates no second worktree for the task');
+    const stateAfter = stateManager.loadRunState(root, fx.runId);
+    const leases = (Array.isArray(stateAfter.worktrees) ? stateAfter.worktrees : [])
+      .filter((entry) => entry && entry.taskId === fx.taskId);
+    assert.equal(leases.length, 1, 'resume keeps exactly one lease record for the active task');
+    assert.equal(leases[0].status, 'active', 'the reused lease stays active');
+    assert.equal(normalizePath(leases[0].path), fx.wtRel, 'the reused lease keeps its exact path');
+    assert.equal(leases[0].branch, fx.branch, 'the reused lease keeps its exact branch');
+    assert.deepEqual(
+      (stateAfter.worktrees || []).map((w) => w.taskId),
+      (stateBefore.worktrees || []).map((w) => w.taskId),
+      'resume does not add or rewrite worktree leases'
+    );
+  } finally {
+    fs.rmSync(fx.fixture.root, { recursive: true, force: true });
+  }
+});
+
+test('AC13 resume fails closed for a missing recorded worktree with its path and recovery guidance without recreating or deleting it', () => {
+  const fx = dispatchTask3Fx('ac13-resume-missing', { useWorktrees: true });
+  try {
+    const { root } = fx.fixture;
+    const primaryHead = gitResult(root, ['rev-parse', 'HEAD']).stdout;
+    const branchRef = gitRef(root, `refs/heads/${fx.branch}`);
+    fs.rmSync(fx.wtAbs, { recursive: true, force: true });
+
+    for (const attempt of [1, 2]) {
+      const resume = withCapturedConsole(() => sdwRun.cmdResume({ root, runId: fx.runId }));
+      assert.equal(resume.result, 1, `resume attempt ${attempt} fails closed for the missing worktree: ${resume.output}`);
+      assert.ok(resume.output.includes(fx.wtRel), `resume attempt ${attempt} names the recorded worktree path: ${resume.output}`);
+      assert.match(resume.output, /missing|not found|does not exist|absent|unavailable|invalid/i,
+        `resume attempt ${attempt} says the recorded worktree is missing: ${resume.output}`);
+      assert.match(resume.output, recoverGuidancePattern(),
+        `resume attempt ${attempt} gives recovery guidance: ${resume.output}`);
+      assert.equal(fs.existsSync(fx.wtAbs), false, `resume attempt ${attempt} does not recreate the missing worktree`);
+      assert.deepEqual(listWorktreeEntries(root, fx.runId), [], `resume attempt ${attempt} creates no worktree directory`);
+      assert.equal(branchExists(root, fx.branch), true, `resume attempt ${attempt} preserves the task branch`);
+      assert.equal(gitRef(root, `refs/heads/${fx.branch}`), branchRef, `resume attempt ${attempt} leaves the task branch unchanged`);
+      assert.equal(gitResult(root, ['rev-parse', 'HEAD']).stdout, primaryHead, `resume attempt ${attempt} leaves primary HEAD untouched`);
+    }
+    const after = stateManager.loadRunState(root, fx.runId);
+    assert.equal(after.steps[4].tasks[fx.taskId].status, 'dispatched', 'the active task remains dispatched for operator recovery');
+    assert.equal(after.steps[4].dispatch.activeTaskIds.includes(fx.taskId), true, 'the active task set is not mutated');
+    const lease = leaseFor(after, fx.taskId);
+    assert.ok(lease, 'the missing worktree lease record is preserved for operator recovery');
+    assert.equal(normalizePath(lease.path), fx.wtRel, 'the preserved lease keeps the recorded path');
+    assert.equal(lease.branch, fx.branch, 'the preserved lease keeps the recorded branch');
+  } finally {
+    fs.rmSync(fx.fixture.root, { recursive: true, force: true });
+  }
+});
+
+test('AC13 resume fails closed for a corrupt recorded worktree with recovery guidance without recreating or deleting it', () => {
+  const fx = dispatchTask3Fx('ac13-resume-corrupt', { useWorktrees: true });
+  try {
+    const { root } = fx.fixture;
+    const branchRef = gitRef(root, `refs/heads/${fx.branch}`);
+    const wtGitFile = path.join(fx.wtAbs, '.git');
+    const corruptContent = 'gitdir: /nonexistent-sdw-worktree-admin\n';
+    fs.writeFileSync(wtGitFile, corruptContent, 'utf8');
+    fs.writeFileSync(path.join(fx.wtAbs, 'corrupt-marker.txt'), 'operator marker content\n', 'utf8');
+
+    for (const attempt of [1, 2]) {
+      const resume = withCapturedConsole(() => sdwRun.cmdResume({ root, runId: fx.runId }));
+      assert.equal(resume.result, 1, `resume attempt ${attempt} fails closed for the corrupt worktree: ${resume.output}`);
+      assert.ok(resume.output.includes(fx.wtRel), `resume attempt ${attempt} names the recorded worktree path: ${resume.output}`);
+      assert.match(resume.output, /corrupt|invalid|unreadable|not a (valid |git )?worktree|not a git repository|broken|unusable/i,
+        `resume attempt ${attempt} identifies the corrupt worktree: ${resume.output}`);
+      assert.match(resume.output, recoverGuidancePattern(),
+        `resume attempt ${attempt} gives recovery guidance: ${resume.output}`);
+      assert.equal(fs.existsSync(fx.wtAbs), true, `resume attempt ${attempt} does not delete the corrupt worktree directory`);
+      assert.equal(fs.readFileSync(wtGitFile, 'utf8'), corruptContent,
+        `resume attempt ${attempt} leaves the corrupt .git pointer untouched`);
+      assert.equal(fs.readFileSync(path.join(fx.wtAbs, 'corrupt-marker.txt'), 'utf8'), 'operator marker content\n',
+        `resume attempt ${attempt} preserves operator files in the corrupt worktree`);
+      assert.equal(branchExists(root, fx.branch), true, `resume attempt ${attempt} preserves the task branch`);
+      assert.equal(gitRef(root, `refs/heads/${fx.branch}`), branchRef, `resume attempt ${attempt} leaves the task branch unchanged`);
+      assert.deepEqual(listWorktreeEntries(root, fx.runId), [fx.taskId],
+        `resume attempt ${attempt} does not recreate or duplicate the worktree`);
+    }
+    const afterLeave = stateManager.loadRunState(root, fx.runId);
+    const corruptLease = leaseFor(afterLeave, fx.taskId);
+    assert.ok(corruptLease, 'the corrupt worktree lease record is preserved');
+    assert.equal(normalizePath(corruptLease.path), fx.wtRel, 'the corrupt lease keeps its recorded path');
+    assert.equal(corruptLease.branch, fx.branch, 'the corrupt lease keeps its recorded branch');
+  } finally {
+    fs.rmSync(fx.fixture.root, { recursive: true, force: true });
+  }
+});
+
+test('AC13 resume fails closed for a mismatched recorded worktree branch with recovery guidance without recreating or deleting it', () => {
+  const fx = dispatchTask3Fx('ac13-resume-mismatch', { useWorktrees: true });
+  try {
+    const { root } = fx.fixture;
+    const recordedBranchRef = gitRef(root, `refs/heads/${fx.branch}`);
+    const switchProc = spawnSync('git', ['checkout', '-b', 'operator-other-branch'], { cwd: fx.wtAbs, encoding: 'utf8' });
+    assert.equal(switchProc.status, 0, `fixture switches the worktree branch: ${switchProc.stderr}`);
+    fs.appendFileSync(path.join(fx.wtAbs, 'src/app.cjs'), '// preserved mismatch edit\n', 'utf8');
+
+    for (const attempt of [1, 2]) {
+      const resume = withCapturedConsole(() => sdwRun.cmdResume({ root, runId: fx.runId }));
+      assert.equal(resume.result, 1, `resume attempt ${attempt} fails closed for the mismatched worktree: ${resume.output}`);
+      assert.ok(resume.output.includes(fx.wtRel), `resume attempt ${attempt} names the recorded worktree path: ${resume.output}`);
+      assert.ok(resume.output.includes(fx.branch), `resume attempt ${attempt} names the recorded branch: ${resume.output}`);
+      assert.match(resume.output, /mismatch|does not match|expected branch|wrong branch|different branch/i,
+        `resume attempt ${attempt} identifies the branch mismatch: ${resume.output}`);
+      assert.match(resume.output, recoverGuidancePattern(),
+        `resume attempt ${attempt} gives recovery guidance: ${resume.output}`);
+      assert.equal(fs.existsSync(fx.wtAbs), true, `resume attempt ${attempt} does not delete the mismatched worktree`);
+      const currentBranch = gitResult(fx.wtAbs, ['rev-parse', '--abbrev-ref', 'HEAD']).stdout;
+      assert.equal(currentBranch, 'operator-other-branch', `resume attempt ${attempt} leaves the worktree on its observed branch`);
+      assert.match(fs.readFileSync(path.join(fx.wtAbs, 'src/app.cjs'), 'utf8'), /\/\/ preserved mismatch edit/,
+        `resume attempt ${attempt} preserves worktree edits`);
+      assert.equal(branchExists(root, fx.branch), true, `resume attempt ${attempt} preserves the recorded task branch`);
+      assert.equal(gitRef(root, `refs/heads/${fx.branch}`), recordedBranchRef,
+        `resume attempt ${attempt} leaves the recorded task branch ref unchanged`);
+      assert.deepEqual(listWorktreeEntries(root, fx.runId), [fx.taskId],
+        `resume attempt ${attempt} does not recreate or duplicate the worktree`);
+    }
+    const afterMismatch = stateManager.loadRunState(root, fx.runId);
+    const mismatchLease = leaseFor(afterMismatch, fx.taskId);
+    assert.ok(mismatchLease, 'the mismatched worktree lease record is preserved');
+    assert.equal(normalizePath(mismatchLease.path), fx.wtRel, 'the mismatched lease keeps its recorded path');
+    assert.equal(mismatchLease.branch, fx.branch, 'the mismatched lease keeps its recorded branch');
+  } finally {
+    fs.rmSync(fx.fixture.root, { recursive: true, force: true });
+  }
+});
+
+test('AC13 dispatch fails closed for a recorded active lease whose worktree is missing instead of recreating it', () => {
+  const slug = 'ac13-dispatch-missing';
+  const fixture = setupTask3Repo({ slug, acCount: 1, files: ['src/app.cjs'], config: { useWorktrees: true } });
+  try {
+    const config = sdwRun.loadProjectConfig(fixture.root, {});
+    const runId = `run-${slug}`;
+    const prepared = prepareTask3Step4State(fixture, config, runId);
+    const taskId = prepared.plan.tasks[0].id;
+    const wtRel = normalizePath(`.sdw/worktrees/${runId}/${taskId}`);
+    const branch = `task/${runId}/${taskId}`;
+    prepared.state.worktrees = [{
+      taskId,
+      path: wtRel,
+      worktreeRel: wtRel,
+      branch,
+      baseCommit: prepared.baseCommit,
+      status: 'active',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    }];
+    // The recorded active lease exists but its worktree directory and branch
+    // are both missing, so a fresh create would silently recreate the lease.
+    assert.equal(fs.existsSync(path.join(fixture.root, wtRel)), false, 'precondition: worktree path is missing');
+    assert.equal(branchExists(fixture.root, branch), false, 'precondition: task branch is missing');
+
+    const dispatched = withCapturedConsole(() => sdwRun.dispatchNextTask({
+      targetRoot: fixture.root,
+      state: prepared.state,
+      dagPlan: { tasks: prepared.plan.tasks, execMode: prepared.plan.execMode },
+      specAcs: dagPlanner.parseAcceptanceCriteria(fixture.specContent),
+      specSlug: fixture.slug,
+      specPath: fixture.specRel,
+      options: {},
+      config
+    }));
+    assert.equal(dispatched.result.ok, false, `missing active worktree lease fails closed: ${dispatched.result.reason || ''}`);
+    assert.ok(String(dispatched.result.reason || '').includes(wtRel), `failure names the recorded worktree path: ${dispatched.result.reason}`);
+    assert.match(String(dispatched.result.reason || ''), /missing|not found|does not exist|absent/i,
+      `failure identifies the missing worktree: ${dispatched.result.reason}`);
+    assert.match(String(dispatched.result.reason || ''), recoverGuidancePattern(),
+      `failure gives recovery guidance: ${dispatched.result.reason}`);
+    assert.equal(fs.existsSync(path.join(fixture.root, wtRel)), false, 'dispatch does not recreate the missing worktree');
+    assert.equal(branchExists(fixture.root, branch), false, 'dispatch does not recreate the missing task branch');
+    assert.equal((dispatched.result.state.steps[4].dispatch.activeTaskId) || null, null,
+      'fail-closed dispatch records no active task id');
+  } finally {
+    fs.rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
+// ------------------------------------------------- AC14: visibility ------
+
+test('AC14 status text and JSON surface the worktree policy and exact skip reasons for disabled worktrees', () => {
+  const cases = [
+    {
+      label: 'config-disabled',
+      slug: 'ac14-status-disabled',
+      config: { useWorktrees: false },
+      runOptions: {},
+      expectedSkip: 'config-disabled'
+    },
+    {
+      label: 'no-worktrees',
+      slug: 'ac14-status-nowt',
+      config: { useWorktrees: true },
+      runOptions: { noWorktrees: true },
+      expectedSkip: 'no-worktrees'
+    }
+  ];
+  for (const entry of cases) {
+    const fixture = setupTask3Repo({ slug: entry.slug, config: entry.config });
+    try {
+      const runId = `run-${entry.slug}`;
+      const run = withCapturedConsole(() => sdwRun.cmdRun({
+        root: fixture.root, specPath: fixture.specRel, runId, segregateTests: false,
+        skipReview: true, skipPr: true, ...entry.runOptions
+      }));
+      assert.equal(run.result, 4, `${entry.label}: run pauses at Step 4 dispatch: ${run.output}`);
+      const state = stateManager.loadRunState(fixture.root, runId);
+      const policy = findWorktreePolicy(state);
+      assert.ok(policy, `${entry.label}: state records the worktree policy`);
+      assert.equal(policy.effective, false, `${entry.label}: policy is disabled`);
+      assert.equal(policy.skipReason, entry.expectedSkip, `${entry.label}: exact skip reason is recorded`);
+
+      const statusText = withCapturedConsole(() => sdwRun.cmdStatus({ root: fixture.root, runId }));
+      assert.equal(statusText.result, 0, `${entry.label}: status succeeds: ${statusText.output}`);
+      assert.match(statusText.output, /worktree/i,
+        `${entry.label}: status text surfaces the worktree policy: ${statusText.output}`);
+      assert.ok(statusText.output.toLowerCase().includes(entry.expectedSkip.toLowerCase()),
+        `${entry.label}: status text surfaces worktree skip reason ${entry.expectedSkip}: ${statusText.output}`);
+
+      const statusJson = withCapturedConsole(() => sdwRun.cmdStatus({ root: fixture.root, runId, json: true }));
+      assert.equal(statusJson.result, 0, `${entry.label}: status --json succeeds`);
+      const parsed = JSON.parse(statusJson.output.trim());
+      const reportedPolicy = findWorktreePolicy(parsed);
+      assert.ok(reportedPolicy, `${entry.label}: status --json exposes a worktree policy`);
+      assert.equal(reportedPolicy.effective, false, `${entry.label}: status --json policy is disabled`);
+      const markers = policyMarkers(reportedPolicy);
+      assert.ok(markers.some((marker) => marker.toLowerCase() === entry.expectedSkip.toLowerCase()),
+        `${entry.label}: status --json names the exact skip reason ${entry.expectedSkip}: ${JSON.stringify(markers)}`);
+    } finally {
+      fs.rmSync(fixture.root, { recursive: true, force: true });
+    }
+  }
+});
+
+test('AC14 status surfaces active, conflicted, and orphaned worktrees with path, branch, and detail in text and JSON', () => {
+  const fx = dispatchTask3Fx('ac14-status-report', { useWorktrees: true });
+  try {
+    const { root } = fx.fixture;
+    const conflictWt = implementationRunner.createTaskWorktree(root, fx.runId, 'task-conflict');
+    const orphanWt = implementationRunner.createTaskWorktree(root, fx.runId, 'task-orphan');
+    const state = stateManager.loadRunState(root, fx.runId);
+    const now = new Date().toISOString();
+    state.worktrees = Array.isArray(state.worktrees) ? state.worktrees : [];
+    state.worktrees.push({
+      taskId: 'task-conflict',
+      path: conflictWt.worktreeRel,
+      worktreeRel: conflictWt.worktreeRel,
+      branch: conflictWt.branch,
+      baseCommit: conflictWt.baseCommit,
+      status: 'conflict',
+      conflict: {
+        taskId: 'task-conflict',
+        reason: 'Cherry-pick conflict in src/conflict.cjs',
+        files: ['src/conflict.cjs'],
+        detectedAt: now
+      },
+      createdAt: now,
+      updatedAt: now
+    });
+    state.worktrees.push({
+      taskId: 'task-orphan',
+      path: orphanWt.worktreeRel,
+      worktreeRel: orphanWt.worktreeRel,
+      branch: orphanWt.branch,
+      baseCommit: orphanWt.baseCommit,
+      status: 'orphaned',
+      orphaned: true,
+      cleanup: {
+        worktreeRemoved: false,
+        branchesDeleted: [],
+        branchesRemaining: [orphanWt.branch],
+        pruneRequired: true,
+        reason: 'git worktree remove refused dirty worktree'
+      },
+      createdAt: now,
+      updatedAt: now
+    });
+    stateManager.saveRunState(root, state);
+
+    const statusText = withCapturedConsole(() => sdwRun.cmdStatus({ root, runId: fx.runId }));
+    assert.equal(statusText.result, 0, `status succeeds: ${statusText.output}`);
+    const text = statusText.output;
+    assert.ok(outputMentionsWorktreePolicy(text, 'effective'), `status text surfaces the effective worktree policy: ${text}`);
+    assert.ok(text.includes(fx.wtRel), `status text lists the active worktree path: ${text}`);
+    assert.match(text, /\bactive\b/i, `status text reports the active worktree state: ${text}`);
+    assert.ok(text.includes(fx.branch), `status text names the active worktree branch: ${text}`);
+    assert.ok(text.includes(conflictWt.worktreeRel), `status text lists the conflicted worktree: ${text}`);
+    assert.match(text, /conflict/i, `status text reports the conflict state: ${text}`);
+    assert.ok(text.includes(conflictWt.branch), `status text names the conflicted worktree branch: ${text}`);
+    assert.match(text, /src\/conflict\.cjs|Cherry-pick conflict/, `status text surfaces conflict detail: ${text}`);
+    assert.ok(text.includes(orphanWt.worktreeRel), `status text lists the orphaned worktree: ${text}`);
+    assert.match(text, /orphan/i, `status text reports the orphaned state: ${text}`);
+    assert.ok(text.includes(orphanWt.branch), `status text names the orphaned worktree branch: ${text}`);
+    assert.match(text, /dirty worktree|pruneRequired|prune required|prune/i, `status text surfaces orphan cleanup detail: ${text}`);
+
+    const statusJson = withCapturedConsole(() => sdwRun.cmdStatus({ root, runId: fx.runId, json: true }));
+    assert.equal(statusJson.result, 0, 'status --json succeeds');
+    const parsed = JSON.parse(statusJson.output.trim());
+    const parsedText = JSON.stringify(parsed);
+    assert.match(parsedText, /task-conflict/, 'status --json includes the conflicted task');
+    assert.match(parsedText, /task-orphan/, 'status --json includes the orphaned task');
+    assert.match(parsedText, /Cherry-pick conflict in src\/conflict\.cjs/, 'status --json includes conflict detail');
+    assert.match(parsedText, /git worktree remove refused dirty worktree/, 'status --json includes orphan cleanup detail');
+    const activeLease = (Array.isArray(parsed.worktrees) ? parsed.worktrees : []).find((w) => w.taskId === fx.taskId);
+    assert.ok(activeLease, 'status --json includes the active lease');
+    assert.equal(activeLease.status, 'active', 'status --json reports the active lease status');
+  } finally {
+    fs.rmSync(fx.fixture.root, { recursive: true, force: true });
+  }
+});
+
+test('AC14 dag preview text and JSON surface the worktree policy and exact skip reasons', () => {
+  const cases = [
+    { label: 'effective', slug: 'ac14-preview-effective', config: { useWorktrees: true }, options: {}, effective: true, skipReason: null },
+    { label: 'config-disabled', slug: 'ac14-preview-disabled', config: { useWorktrees: false }, options: {}, effective: false, skipReason: 'config-disabled' },
+    { label: 'no-worktrees', slug: 'ac14-preview-nowt', config: { useWorktrees: true }, options: { noWorktrees: true }, effective: false, skipReason: 'no-worktrees' }
+  ];
+  for (const entry of cases) {
+    const fixture = setupTask3Repo({ slug: entry.slug, acCount: 1, files: ['src/app.cjs'], config: entry.config });
+    try {
+      const jsonRun = withCapturedConsole(() => sdwRun.cmdDagPreview({
+        root: fixture.root, specPath: fixture.specRel, json: true, ...entry.options
+      }));
+      assert.equal(jsonRun.result, 0, `${entry.label}: preview --json succeeds: ${jsonRun.output}`);
+      const parsed = JSON.parse(jsonRun.output.trim());
+      const policy = findWorktreePolicy(parsed);
+      assert.ok(policy, `${entry.label}: preview --json includes a worktree policy`);
+      assert.equal(policy.effective, entry.effective, `${entry.label}: preview policy effective value`);
+      if (entry.effective) {
+        assert.ok(typeof policy.source === 'string' && policy.source.length > 0, `${entry.label}: preview policy names its source`);
+        assert.ok(!policy.skipReason, `${entry.label}: preview effective policy has no skipReason`);
+      } else {
+        assert.equal(policy.skipReason, entry.skipReason, `${entry.label}: preview policy reports exact skip reason`);
+      }
+
+      const textRun = withCapturedConsole(() => sdwRun.cmdDagPreview({
+        root: fixture.root, specPath: fixture.specRel, ...entry.options
+      }));
+      assert.equal(textRun.result, 0, `${entry.label}: preview text succeeds: ${textRun.output}`);
+      if (entry.effective) {
+        assert.equal(outputMentionsWorktreePolicy(textRun.output, 'effective'), true,
+          `${entry.label}: preview text surfaces the effective worktree policy: ${textRun.output}`);
+      } else {
+        assert.match(textRun.output, /worktree/i,
+          `${entry.label}: preview text surfaces the worktree policy: ${textRun.output}`);
+        assert.ok(textRun.output.toLowerCase().includes(entry.skipReason.toLowerCase()),
+          `${entry.label}: preview text surfaces ${entry.skipReason}: ${textRun.output}`);
+      }
+    } finally {
+      fs.rmSync(fixture.root, { recursive: true, force: true });
+    }
+  }
+});
+
+test('AC14 dry-run text and JSON surface the worktree policy and preview-only skip reason', () => {
+  const slug = 'ac14-dryrun';
+  const fixture = setupTask3Repo({
+    slug,
+    files: ['src/app.cjs'],
+    config: { useWorktrees: true },
+    specContent: canonicalSpec({
+      id: '226',
+      slug,
+      title: 'Dry-run visibility fixture',
+      source: 'local',
+      acs: ['The system shall preview the worktree policy without creating directories.']
+    })
+  });
+  try {
+    const jsonRun = withCapturedConsole(() => sdwRun.cmdRun({ root: fixture.root, specPath: fixture.specRel, dryRun: true, json: true }));
+    assert.equal(jsonRun.result, 0, `dry-run --json succeeds: ${jsonRun.output}`);
+    const parsed = JSON.parse(jsonRun.output.trim());
+    const policy = findWorktreePolicy(parsed);
+    assert.ok(policy, 'dry-run --json includes the worktree policy');
+    assert.equal(policy.effective, false, 'dry-run preview keeps worktrees disabled');
+    assert.equal(policy.skipReason, 'dry-run', 'dry-run reports exact skip reason dry-run');
+    const textRun = withCapturedConsole(() => sdwRun.cmdRun({ root: fixture.root, specPath: fixture.specRel, dryRun: true }));
+    assert.equal(textRun.result, 0, `dry-run text succeeds: ${textRun.output}`);
+    assert.equal(outputReportsWorktreeReason(textRun.output, 'dry-run'), true,
+      `dry-run text reports the worktree skip reason: ${textRun.output}`);
+    assert.equal(fs.existsSync(path.join(fixture.root, '.sdw', 'worktrees')), false, 'dry-run creates no worktree directory');
+  } finally {
+    fs.rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
+test('AC14 Step 3 output and artifact surface the worktree policy and skip reason', () => {
+  const cases = [
+    { label: 'effective', slug: 'ac14-step3-effective', config: { useWorktrees: true }, effective: true, skipReason: null },
+    { label: 'config-disabled', slug: 'ac14-step3-disabled', config: { useWorktrees: false }, effective: false, skipReason: 'config-disabled' }
+  ];
+  for (const entry of cases) {
+    const fixture = setupTask3Repo({ slug: entry.slug, acCount: 1, files: ['src/app.cjs'], config: entry.config });
+    try {
+      const runId = `run-${entry.slug}`;
+      const run = withCapturedConsole(() => sdwRun.cmdRun({
+        root: fixture.root, specPath: fixture.specRel, runId, segregateTests: false,
+        skipReview: true, skipPr: true
+      }));
+      assert.equal(run.result, 4, `${entry.label}: run pauses at Step 4 dispatch: ${run.output}`);
+      const state = stateManager.loadRunState(fixture.root, runId);
+      const step3Output = state.steps[3] && state.steps[3].output;
+      const step3Policy = findWorktreePolicy(step3Output);
+      assert.ok(step3Policy, `${entry.label}: Step 3 output records the worktree policy`);
+      assert.equal(step3Policy.effective, entry.effective, `${entry.label}: Step 3 policy effective value`);
+      if (entry.effective) {
+        assert.ok(typeof step3Policy.source === 'string' && step3Policy.source.length > 0,
+          `${entry.label}: Step 3 policy names its source`);
+      } else {
+        assert.equal(step3Policy.skipReason, entry.skipReason, `${entry.label}: Step 3 policy names the exact skip reason`);
+      }
+      const artifactRel = state.steps[3] && state.steps[3].artifact;
+      assert.ok(artifactRel, `${entry.label}: Step 3 records its artifact path`);
+      const artifactAbs = path.resolve(fixture.root, artifactRel);
+      assert.equal(fs.existsSync(artifactAbs), true, `${entry.label}: Step 3 artifact exists at ${artifactRel}`);
+      const artifactText = fs.readFileSync(artifactAbs, 'utf8');
+      assert.match(artifactText, /worktree/i, `${entry.label}: Step 3 artifact documents the worktree policy`);
+      if (entry.effective) {
+        assert.equal(outputMentionsWorktreePolicy(artifactText, 'effective'), true,
+          `${entry.label}: Step 3 artifact reports the effective policy: ${artifactText}`);
+      } else {
+        assert.match(artifactText, /worktree/i,
+          `${entry.label}: Step 3 artifact surfaces the worktree policy: ${artifactText}`);
+        assert.ok(artifactText.toLowerCase().includes(entry.skipReason.toLowerCase()),
+          `${entry.label}: Step 3 artifact reports exact skip reason ${entry.skipReason}: ${artifactText}`);
+      }
+    } finally {
+      fs.rmSync(fixture.root, { recursive: true, force: true });
+    }
+  }
+});
+
+test('AC14 task dispatch envelopes surface the worktree policy and exact disabled skip reasons', () => {
+  const cases = [
+    { label: 'effective', slug: 'ac14-env-effective', config: { useWorktrees: true }, options: {}, effective: true, skipReason: null },
+    { label: 'config-disabled', slug: 'ac14-env-disabled', config: { useWorktrees: false }, options: {}, effective: false, skipReason: 'config-disabled' },
+    { label: 'no-worktrees', slug: 'ac14-env-nowt', config: { useWorktrees: true }, options: { noWorktrees: true }, effective: false, skipReason: 'no-worktrees' }
+  ];
+  for (const entry of cases) {
+    const fixture = setupTask3Repo({ slug: entry.slug, acCount: 1, files: ['src/app.cjs'], config: entry.config });
+    try {
+      const config = sdwRun.loadProjectConfig(fixture.root, {});
+      const prepared = prepareTask3Step4State(fixture, config, `run-${entry.slug}`);
+      const dispatched = withCapturedConsole(() => sdwRun.dispatchNextTask({
+        targetRoot: fixture.root,
+        state: prepared.state,
+        dagPlan: { tasks: prepared.plan.tasks, execMode: prepared.plan.execMode },
+        specAcs: dagPlanner.parseAcceptanceCriteria(fixture.specContent),
+        specSlug: fixture.slug,
+        specPath: fixture.specRel,
+        options: entry.options,
+        config
+      }));
+      assert.equal(dispatched.result.ok, true, `${entry.label}: dispatch succeeds: ${dispatched.result.reason || ''}`);
+      const envelope = dispatched.result.envelope
+        || (Array.isArray(dispatched.result.envelopes) ? dispatched.result.envelopes[0] : null);
+      assert.ok(envelope, `${entry.label}: dispatch returns the task envelope`);
+      const policy = findWorktreePolicy(envelope);
+      assert.ok(policy, `${entry.label}: envelope includes the worktree policy: ${JSON.stringify(envelope)}`);
+      assert.equal(policy.effective, entry.effective, `${entry.label}: envelope policy effective value`);
+      if (entry.effective) {
+        assert.ok(typeof policy.source === 'string' && policy.source.length > 0, `${entry.label}: envelope policy names its source`);
+        assert.ok(!policy.skipReason, `${entry.label}: effective envelope policy carries no skipReason`);
+        assert.equal(normalizePath(envelope.worktree), normalizePath(`.sdw/worktrees/run-${entry.slug}/${prepared.plan.tasks[0].id}`),
+          `${entry.label}: effective envelope names the active worktree`);
+      } else {
+        assert.equal(policy.skipReason, entry.skipReason, `${entry.label}: envelope policy names exact skip reason`);
+        assert.ok(envelope.worktree == null, `${entry.label}: disabled envelope binds no worktree`);
+      }
+    } finally {
+      fs.rmSync(fixture.root, { recursive: true, force: true });
+    }
+  }
+});
+
+test('AC14 status never reports an executing task effective when its recorded worktree is missing', () => {
+  const fx = dispatchTask3Fx('ac14-status-missing', { useWorktrees: true });
+  try {
+    const { root } = fx.fixture;
+    fs.rmSync(fx.wtAbs, { recursive: true, force: true });
+    const statusText = withCapturedConsole(() => sdwRun.cmdStatus({ root, runId: fx.runId }));
+    assert.equal(statusText.result, 0, `status succeeds: ${statusText.output}`);
+    const text = statusText.output;
+    assert.equal(text.split(/\r?\n/).some((line) => line.includes(fx.taskId) && /\(active\)/i.test(line)), false,
+      `status must not report the missing worktree as active: ${text}`);
+    assert.match(text, /missing|not found|does not exist|unavailable|orphan|invalid|broken|stale/i,
+      `status identifies the missing executing worktree: ${text}`);
+    assert.ok(text.includes(fx.wtRel), 'status names the missing worktree path');
+
+    const statusJson = withCapturedConsole(() => sdwRun.cmdStatus({ root, runId: fx.runId, json: true }));
+    assert.equal(statusJson.result, 0, 'status --json succeeds');
+    const parsed = JSON.parse(statusJson.output.trim());
+    assert.match(JSON.stringify(parsed), /missing|not found|does not exist|unavailable|orphan|invalid|broken|stale/i,
+      'status --json identifies the missing executing worktree');
+  } finally {
+    fs.rmSync(fx.fixture.root, { recursive: true, force: true });
+  }
+});
+
+test('AC14 legacy state without worktree leases stays readable in status and never claims an executing task is worktree-effective', () => {
+  const fixture = setupTask3Repo({ slug: 'ac14-legacy', acCount: 1, files: ['src/app.cjs'], config: { useWorktrees: true } });
+  try {
+    const runId = 'run-ac14-legacy';
+    const baseCommit = gitResult(fixture.root, ['rev-parse', 'HEAD']).stdout;
+    const state = stateManager.createRunState({
+      root: fixture.root, specPath: fixture.specRel, slug: fixture.slug, runId, overwrite: true, baseCommit
+    });
+    const dagTasks = [{
+      id: 'task-legacy',
+      title: 'Legacy task',
+      role: 'implementation',
+      coveredAcs: ['AC1'],
+      dependencies: [],
+      targetFiles: ['src/app.cjs'],
+      status: 'pending'
+    }];
+    state.specPath = fixture.specRel;
+    state.status = 'paused';
+    state.currentStep = 4;
+    state.dagTasks = dagTasks;
+    state.useWorktrees = true;
+    state.worktreeDecision = { effective: true, source: 'parallel-dag' };
+    state.worktreeSkipReason = null;
+    delete state.worktreePolicy;
+    state.worktrees = [];
+    state.steps[3].status = 'completed';
+    state.steps[3].output = { tasks: dagTasks, execMode: 'sequential' };
+    state.steps[4].status = 'awaiting_implementation';
+    state.steps[4].dispatch = {
+      activeTaskId: 'task-legacy',
+      activeTaskIds: ['task-legacy'],
+      sequence: 1,
+      dispatchedAt: new Date().toISOString(),
+      abandonments: []
+    };
+    state.steps[4].tasks['task-legacy'] = {
+      id: 'task-legacy',
+      role: 'implementation',
+      title: 'Legacy task',
+      status: 'dispatched',
+      workingDir: '.',
+      coveredAcs: ['AC1'],
+      dependencies: [],
+      sequence: 1
+    };
+    stateManager.saveRunState(fixture.root, state);
+
+    const statusText = withCapturedConsole(() => sdwRun.cmdStatus({ root: fixture.root, runId }));
+    assert.equal(statusText.result, 0, `legacy state status succeeds: ${statusText.output}`);
+    assert.match(statusText.output, /worktree/i, `legacy status reports worktree visibility: ${statusText.output}`);
+    assert.match(statusText.output, /missing|not created|no worktree|no lease|none|inactive|unavailable|skipped/i,
+      `legacy status reports the absent worktree instead of claiming it effective: ${statusText.output}`);
+    assert.equal(statusText.output.split(/\r?\n/).some((line) =>
+      line.includes('task-legacy') && /\beffective\b|\(active\)/i.test(line)), false,
+    `legacy status never reports the executing task as an active/effective worktree: ${statusText.output}`);
+
+    const statusJson = withCapturedConsole(() => sdwRun.cmdStatus({ root: fixture.root, runId, json: true }));
+    assert.equal(statusJson.result, 0, 'legacy state status --json succeeds');
+    const parsed = JSON.parse(statusJson.output.trim());
+    const taskScopedEffectiveClaims = walkObjects(parsed).filter((object) => {
+      if (!object || typeof object !== 'object' || Array.isArray(object)) return false;
+      const referencesTask = object.taskId === 'task-legacy' || object.id === 'task-legacy';
+      return referencesTask && (object.worktreeEffective === true || object.effective === true);
+    });
+    assert.deepEqual(taskScopedEffectiveClaims, [],
+      'legacy status --json never reports the executing task as worktree-effective');
+  } finally {
+    fs.rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
+// ------------------------------------------------- AC15: zero loss ------
+
+test('AC15 unowned primary changes, untracked files, and unrelated branches survive worktree dispatch and clean integration', () => {
+  const fx = dispatchTask3Fx('ac15-zero-loss', { useWorktrees: true });
+  try {
+    const { root } = fx.fixture;
+    fs.writeFileSync(path.join(root, 'operator-note.txt'), 'baseline operator note\n', 'utf8');
+    execSync('git add operator-note.txt', { cwd: root, stdio: 'ignore' });
+    execSync('git commit -qm "operator baseline note"', { cwd: root, stdio: 'ignore' });
+    execSync('git branch operator-keep', { cwd: root, stdio: 'ignore' });
+    const operatorBranchRef = gitRef(root, 'refs/heads/operator-keep');
+    fs.writeFileSync(path.join(root, 'operator-note.txt'), 'uncommitted operator edit\n', 'utf8');
+    fs.writeFileSync(path.join(root, 'operator-untracked.txt'), 'untracked operator content\n', 'utf8');
+
+    fs.appendFileSync(path.join(fx.wtAbs, 'src/app.cjs'), '// ac15 worktree task edit\n', 'utf8');
+    const evidencePath = writeEvidenceForTask(root, fx.state, fx.taskId, ['src/app.cjs']);
+    const finish = withCapturedConsole(() => sdwRun.cmdTaskFinish({
+      root, runId: fx.runId, taskId: fx.taskId, evidencePath
+    }));
+    assert.equal(finish.result, 0, `task finish integrates cleanly: ${finish.output}`);
+
+    assert.equal(fs.readFileSync(path.join(root, 'operator-note.txt'), 'utf8'), 'uncommitted operator edit\n',
+      'unowned tracked working-tree edit survives byte-identically');
+    assert.equal(fs.readFileSync(path.join(root, 'operator-untracked.txt'), 'utf8'), 'untracked operator content\n',
+      'unowned untracked file survives byte-identically');
+    assert.equal(gitRef(root, 'refs/heads/operator-keep'), operatorBranchRef,
+      'unrelated branch ref is unchanged');
+    const statusLines = gitResult(root, ['status', '--porcelain', '--untracked-files=all']).stdout.split('\n').filter(Boolean);
+    assert.ok(statusLines.some((line) => /^\s?M operator-note\.txt$/.test(line)),
+      `unowned tracked edit remains uncommitted: ${JSON.stringify(statusLines)}`);
+    assert.ok(statusLines.some((line) => /^\?\? operator-untracked\.txt$/.test(line)),
+      `unowned untracked file remains untracked: ${JSON.stringify(statusLines)}`);
+    assert.match(fs.readFileSync(path.join(root, 'src/app.cjs'), 'utf8'), /\/\/ ac15 worktree task edit/,
+      'the task worktree edit integrated into the primary tree');
+  } finally {
+    fs.rmSync(fx.fixture.root, { recursive: true, force: true });
+  }
+});
+
+test('AC15 unowned primary changes, untracked files, and unrelated branches survive a cherry-pick conflict intact', () => {
+  const fx = dispatchTask3Fx('ac15-conflict-zero-loss', { useWorktrees: true });
+  try {
+    const { root } = fx.fixture;
+    fs.writeFileSync(path.join(root, 'operator-note.txt'), 'baseline operator note\n', 'utf8');
+    execSync('git add operator-note.txt', { cwd: root, stdio: 'ignore' });
+    execSync('git commit -qm "operator baseline note"', { cwd: root, stdio: 'ignore' });
+    execSync('git branch operator-keep', { cwd: root, stdio: 'ignore' });
+    const operatorBranchRef = gitRef(root, 'refs/heads/operator-keep');
+    fs.writeFileSync(path.join(root, 'operator-note.txt'), 'uncommitted operator edit\n', 'utf8');
+    fs.writeFileSync(path.join(root, 'operator-untracked.txt'), 'untracked operator content\n', 'utf8');
+
+    // The task edits src/app.cjs in its worktree while the primary commits a
+    // conflicting version of the same file, forcing a cherry-pick conflict.
+    fs.writeFileSync(path.join(fx.wtAbs, 'src/app.cjs'), '// ac15 worktree conflict version\n', 'utf8');
+    const evidencePath = writeEvidenceForTask(root, fx.state, fx.taskId, ['src/app.cjs']);
+    fs.writeFileSync(path.join(root, 'src/app.cjs'), '// operator conflict version\n', 'utf8');
+    execSync('git add src/app.cjs', { cwd: root, stdio: 'ignore' });
+    execSync('git commit -qm "operator conflict change"', { cwd: root, stdio: 'ignore' });
+    const conflictHead = gitResult(root, ['rev-parse', 'HEAD']).stdout;
+
+    const conflict = withCapturedConsole(() => sdwRun.cmdTaskFinish({
+      root, runId: fx.runId, taskId: fx.taskId, evidencePath
+    }));
+    assert.notEqual(conflict.result, 0, `cherry-pick conflict exits non-zero: ${conflict.output}`);
+    assert.equal(gitResult(root, ['rev-parse', 'HEAD']).stdout, conflictHead,
+      'the conflict creates no commit on the primary HEAD');
+
+    assert.equal(fs.readFileSync(path.join(root, 'src/app.cjs'), 'utf8'), '// operator conflict version\n',
+      'the primary conflicting file content is preserved');
+    assert.equal(fs.readFileSync(path.join(root, 'operator-note.txt'), 'utf8'), 'uncommitted operator edit\n',
+      'unowned tracked working-tree edit survives byte-identically');
+    assert.equal(fs.readFileSync(path.join(root, 'operator-untracked.txt'), 'utf8'), 'untracked operator content\n',
+      'unowned untracked file survives byte-identically');
+    assert.equal(gitRef(root, 'refs/heads/operator-keep'), operatorBranchRef, 'unrelated branch ref is unchanged');
+    assert.equal(fs.existsSync(fx.wtAbs), true, 'the conflicted worktree is preserved');
+    assert.equal(branchExists(root, fx.branch), true, 'the conflicted task branch is preserved');
+    assert.match(fs.readFileSync(path.join(fx.wtAbs, 'src/app.cjs'), 'utf8'), /\/\/ ac15 worktree conflict version/,
+      'the conflicted worktree edit is preserved');
+    const after = stateManager.loadRunState(root, fx.runId);
+    assert.equal(leaseFor(after, fx.taskId).status, 'conflict', 'the conflict is recorded on the lease');
+    assert.equal(after.steps[4].tasks[fx.taskId].status, 'dispatched', 'the conflicted task stays dispatched');
+  } finally {
+    fs.rmSync(fx.fixture.root, { recursive: true, force: true });
   }
 });
