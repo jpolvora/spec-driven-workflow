@@ -92,17 +92,46 @@ test('00116 AC8: every .sdw/config.json key is synced in both config schemas', (
   });
 });
 
-test('00116 AC8: this spec adds no fault-injection config key, so no config sync is owed', () => {
-  for (const [label, file] of [['.sdw/config.json', CONFIG_PATH],
-    ['.sdw/config.schema.json', SCHEMA_PATH],
+test('00377 AC1: fault-injection config keys are synced across config.json and both schema copies', () => {
+  const config = readJson(CONFIG_PATH);
+  assert.equal(
+    config.verification && config.verification.faultInjectionEnabled,
+    false,
+    '.sdw/config.json must set verification.faultInjectionEnabled to the exact default false'
+  );
+  assert.equal(
+    config.verification && config.verification.faultInjectionCatalog,
+    '.sdw/faults.json',
+    '.sdw/config.json must set verification.faultInjectionCatalog to the exact default ".sdw/faults.json"'
+  );
+
+  for (const [label, file] of [['.sdw/config.schema.json', SCHEMA_PATH],
     ['skills/sdw-config/references/config.schema.json', REF_SCHEMA_PATH]]) {
-    const parsed = readJson(file);
-    const properties = label.endsWith('config.json') ? Object.keys(parsed) : Object.keys(parsed.properties || {});
-    const faultKeys = properties.filter((key) => /fault/i.test(key));
-    assert.deepEqual(faultKeys, [], `${label} must carry no fault-injection config key; found: ${faultKeys.join(', ')}`);
-    for (const key of ['faultInjection', 'faults', 'faultCatalog']) {
-      assert.equal(properties.includes(key), false, `${label} must not define "${key}"`);
-    }
+    const schema = readJson(file);
+    const verification = schema.properties && schema.properties.verification;
+    const properties = verification && verification.properties;
+    assert.ok(properties, `${label} must declare verification properties`);
+    assert.equal(
+      properties.faultInjectionEnabled && properties.faultInjectionEnabled.type,
+      'boolean',
+      `${label} verification.faultInjectionEnabled must be boolean`
+    );
+    assert.equal(
+      properties.faultInjectionEnabled && properties.faultInjectionEnabled.default,
+      false,
+      `${label} verification.faultInjectionEnabled must default to exactly false`
+    );
+    assert.equal(
+      properties.faultInjectionCatalog && properties.faultInjectionCatalog.type,
+      'string',
+      `${label} verification.faultInjectionCatalog must be string`
+    );
+    assert.equal(
+      properties.faultInjectionCatalog && properties.faultInjectionCatalog.default,
+      '.sdw/faults.json',
+      `${label} verification.faultInjectionCatalog must default to exactly ".sdw/faults.json"`
+    );
+    assert.equal(verification.additionalProperties, false, `${label} verification stays closed`);
   }
 });
 
