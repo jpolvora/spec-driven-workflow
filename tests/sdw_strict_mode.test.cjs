@@ -15,6 +15,8 @@ const os = require('os');
 const { execSync, execFileSync } = require('child_process');
 
 const sdwRun = require('../skills/sdw-run/scripts/sdw_run.cjs');
+const stateManager = require('../skills/sdw-run/scripts/state_manager.cjs');
+const { canonicalSpec } = require('./fixtures/canonical_spec.cjs');
 require('./fixtures/judge_env.cjs').installJudgeEnv();
 
 const REPO_ROOT = path.resolve(__dirname, '..');
@@ -99,6 +101,47 @@ Fixture specification for the strictMode readiness guard.
       mode: 'command',
       segregateTests: false,
       command: `node "${implScriptAbs}" "${specAbs}" "${captureAbs}" "${REL_SPEC}"`
+    }
+  };
+}
+
+// Canonical (authoring-valid) variant for AC6 dry-run tests: the text
+// dry-run plan only reaches the readiness lines on a valid spec.
+function makeCanonicalWorkspace(t, { strictMode, status } = {}) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00225-strict-dry-'));
+  const relSpec = '.sdw/specs/00225-strict-fixture.md';
+  const specAbs = path.join(root, '.sdw', 'specs', '00225-strict-fixture.md');
+  t.after(() => {
+    try { fs.chmodSync(specAbs, 0o644); } catch (_) {}
+    fs.rmSync(root, { recursive: true, force: true });
+  });
+  execSync('git init -q', { cwd: root, stdio: 'ignore' });
+  execSync('git config user.name "SDW Tester"', { cwd: root, stdio: 'ignore' });
+  execSync('git config user.email "tester@sdw.org"', { cwd: root, stdio: 'ignore' });
+  fs.mkdirSync(path.dirname(specAbs), { recursive: true });
+  fs.writeFileSync(specAbs, canonicalSpec({
+    id: '225', slug: '00225-strict-fixture', title: 'Strict Mode Fixture', status
+  }), 'utf8');
+  const implScriptAbs = path.join(root, 'strict-impl.cjs');
+  fs.writeFileSync(implScriptAbs, IMPL_SCRIPT, 'utf8');
+  const captureAbs = path.join(root, 'strict-capture.txt');
+  const configPath = path.join(root, '.sdw', 'config.json');
+  const config = {
+    specsDir: '{projectRoot}/.sdw/specs',
+    stateDir: '{projectRoot}/.sdw/state',
+    sandboxDir: '{projectRoot}/.sdw/sandbox',
+    skillsRoot: SKILLS_ROOT.replace(/\\/g, '/')
+  };
+  if (strictMode !== undefined) config.strictMode = strictMode;
+  fs.writeFileSync(configPath, JSON.stringify(config, null, 2) + '\n', 'utf8');
+  execSync('git add -A && git commit -qm init', { cwd: root, stdio: 'ignore' });
+  return {
+    root, specAbs, captureAbs, configPath,
+    relSpec,
+    implOptions: {
+      mode: 'command',
+      segregateTests: false,
+      command: `node "${implScriptAbs}" "${specAbs}" "${captureAbs}" "${relSpec}"`
     }
   };
 }
@@ -260,4 +303,156 @@ test('00225 AC5 legacy: absent strictMode in a pre-existing config auto-readies 
   assert.equal(result.code, 0, `legacy-config run must succeed; got ${result.code}:\n${result.output}`);
   assert.equal(fs.readFileSync(ws.captureAbs, 'utf8'), 'ready-to-implement',
     'implementation observes the header advanced to exactly ready-to-implement');
+});
+
+// AC6: --dry-run reports the strictMode readiness verdict (text) without
+// modifying the spec header, run state, branch, or sandbox.
+test('00225 AC6: dry-run text reports strictMode readiness verdict for a blocked draft with zero writes', { timeout: 180000 }, (t) => {
+  const ws = makeCanonicalWorkspace(t, { strictMode: true, status: 'draft' });
+  const before = snapshotTree(ws.root);
+  const branchesBefore = listBranches(ws.root);
+  const result = runStart(ws, { dryRun: true });
+  assert.equal(result.code, 0, `dry-run on a valid spec exits exactly 0; got ${result.code}:\n${result.output}`);
+  assert.match(result.output, /Readiness: strictMode=true, status=draft, ready=no/,
+    `text dry-run names the exact verdict; got:\n${result.output}`);
+  assert.match(result.output, NOT_READY_PHRASE, `blocked dry-run carries the readiness warning; got:\n${result.output}`);
+  assert.match(result.output, /\/sdw-spec grill /, `blocked dry-run points at the grill handoff; got:\n${result.output}`);
+  assert.deepEqual(snapshotTree(ws.root), before, 'dry-run leaves the whole tree byte-identical (header untouched)');
+  assert.deepEqual(listBranches(ws.root), branchesBefore, 'dry-run creates no branch');
+  assert.deepEqual(listStateFiles(ws.root), [], 'dry-run creates no run-state files');
+  assert.ok(!fs.existsSync(path.join(ws.root, '.sdw', 'sandbox')), 'dry-run creates no sandbox');
+  assert.ok(!fs.existsSync(ws.captureAbs), 'dry-run never reaches implementation');
+});
+
+// AC6: --dry-run reports the verdict in JSON with exact readiness fields.
+test('00225 AC6: dry-run JSON reports exact readiness fields for a blocked draft with zero writes', { timeout: 180000 }, (t) => {
+  const ws = makeCanonicalWorkspace(t, { strictMode: true, status: 'draft' });
+  const before = snapshotTree(ws.root);
+  const branchesBefore = listBranches(ws.root);
+  const result = runStart(ws, { dryRun: true, json: true });
+  assert.equal(result.code, 0, `JSON dry-run on a valid spec exits exactly 0; got ${result.code}:\n${result.output}`);
+  const start = result.output.indexOf('{');
+  const end = result.output.lastIndexOf('}');
+  assert.ok(start >= 0 && end > start, `JSON dry-run emits a JSON object; got:\n${result.output}`);
+  const plan = JSON.parse(result.output.slice(start, end + 1));
+  assert.equal(plan.mode, 'dry-run');
+  assert.equal(plan.executed, false, 'dry-run plan is not executed');
+  assert.equal(plan.strictMode, true, 'top-level strictMode is exactly true');
+  assert.equal(plan.settings.strictMode, true, 'settings.strictMode is exactly true');
+  assert.equal(plan.specStatus, 'draft', 'specStatus is exactly draft');
+  assert.deepEqual(plan.readiness, { strictMode: true, status: 'draft', ready: false, blocked: true },
+    'readiness block pins the exact blocked verdict');
+  assert.deepEqual(snapshotTree(ws.root), before, 'JSON dry-run leaves the tree byte-identical');
+  assert.deepEqual(listBranches(ws.root), branchesBefore, 'JSON dry-run creates no branch');
+  assert.deepEqual(listStateFiles(ws.root), [], 'JSON dry-run creates no run-state files');
+});
+
+// AC6 edge: non-strict dry-run reports ready=no/blocked=false and must NOT
+// auto-advance the header (dry-run never mutates, even in non-strict mode).
+test('00225 AC6: non-strict dry-run reports blocked=false and leaves a draft header exactly draft', { timeout: 180000 }, (t) => {
+  const ws = makeCanonicalWorkspace(t, { strictMode: false, status: 'draft' });
+  const before = snapshotTree(ws.root);
+  const branchesBefore = listBranches(ws.root);
+  const jsonResult = runStart(ws, { dryRun: true, json: true });
+  assert.equal(jsonResult.code, 0, `non-strict JSON dry-run exits exactly 0; got:\n${jsonResult.output}`);
+  const plan = JSON.parse(jsonResult.output.slice(jsonResult.output.indexOf('{'), jsonResult.output.lastIndexOf('}') + 1));
+  assert.deepEqual(plan.readiness, { strictMode: false, status: 'draft', ready: false, blocked: false },
+    'non-strict dry-run readiness is exactly ready=false, blocked=false');
+  const textResult = runStart(ws, { dryRun: true });
+  assert.match(textResult.output, /Readiness: strictMode=false, status=draft, ready=no/,
+    `non-strict text dry-run names the exact verdict; got:\n${textResult.output}`);
+  assert.deepEqual(snapshotTree(ws.root), before, 'non-strict dry-run never auto-advances the header');
+  assert.deepEqual(listBranches(ws.root), branchesBefore, 'non-strict dry-run creates no branch');
+  assert.deepEqual(listStateFiles(ws.root), [], 'non-strict dry-run creates no run-state files');
+});
+
+// AC6: a ready spec under strictMode reports ready=yes/blocked=false.
+test('00225 AC6: strict dry-run on ready-to-implement reports ready=yes, blocked=false, zero writes', { timeout: 180000 }, (t) => {
+  const ws = makeCanonicalWorkspace(t, { strictMode: true, status: 'ready-to-implement' });
+  const before = snapshotTree(ws.root);
+  const result = runStart(ws, { dryRun: true });
+  assert.equal(result.code, 0, `strict ready dry-run exits exactly 0; got:\n${result.output}`);
+  assert.match(result.output, /Readiness: strictMode=true, status=ready-to-implement, ready=yes/,
+    `ready dry-run names the exact verdict; got:\n${result.output}`);
+  assert.doesNotMatch(result.output, NOT_READY_PHRASE, 'ready dry-run emits no readiness refusal');
+  assert.deepEqual(snapshotTree(ws.root), before, 'ready dry-run leaves the tree byte-identical');
+});
+
+// AC6 sequence (stateful): repeated dry-runs on a read-only spec keep
+// reporting the identical verdict and never write.
+test('00225 AC6 sequence: repeated dry-runs on a read-only spec report the identical verdict', { timeout: 180000 }, (t) => {
+  const ws = makeCanonicalWorkspace(t, { strictMode: true, status: 'awaiting-approval' });
+  fs.chmodSync(ws.specAbs, 0o444);
+  const before = fs.readFileSync(ws.specAbs, 'utf8');
+  for (const attempt of ['first', 'second']) {
+    const result = runStart(ws, { dryRun: true });
+    assert.equal(result.code, 0, `${attempt} read-only dry-run exits exactly 0; got:\n${result.output}`);
+    assert.match(result.output, /Readiness: strictMode=true, status=awaiting-approval, ready=no/,
+      `${attempt} dry-run verdict is identical; got:\n${result.output}`);
+    assert.equal(fs.readFileSync(ws.specAbs, 'utf8'), before, `${attempt} dry-run leaves the read-only spec byte-identical`);
+  }
+  fs.chmodSync(ws.specAbs, 0o644);
+  assert.deepEqual(listStateFiles(ws.root), [], 'repeated dry-runs create no run state');
+});
+
+// AC7: --force on a new start does not bypass strictMode blocking.
+test('00225 AC7: --force does not bypass strictMode blocking on a new start', { timeout: 180000 }, (t) => {
+  const ws = makeWorkspace(t, { strictMode: true, status: 'draft' });
+  const before = snapshotTree(ws.root);
+  const branchesBefore = listBranches(ws.root);
+  const result = runStart(ws, { force: true });
+  assertStrictAbort(ws, result, 'draft');
+  assert.deepEqual(snapshotTree(ws.root), before, '--force strict abort leaves the tree byte-identical');
+  assert.deepEqual(listBranches(ws.root), branchesBefore, '--force strict abort creates no branch');
+});
+
+// AC7: --allow-archived on a new start does not bypass strictMode blocking.
+test('00225 AC7: --allow-archived does not bypass strictMode blocking on a new start', { timeout: 180000 }, (t) => {
+  const ws = makeWorkspace(t, { strictMode: true, status: 'awaiting-approval' });
+  const before = snapshotTree(ws.root);
+  const branchesBefore = listBranches(ws.root);
+  const result = runStart(ws, { allowArchived: true });
+  assertStrictAbort(ws, result, 'awaiting-approval');
+  assert.deepEqual(snapshotTree(ws.root), before, '--allow-archived strict abort leaves the tree byte-identical');
+  assert.deepEqual(listBranches(ws.root), branchesBefore, '--allow-archived strict abort creates no branch');
+});
+
+// AC7 named consumer (invariant sweep): a batch-delegated new start is
+// guarded exactly like a human start; batch delegation never bypasses.
+test('00225 AC7 named consumer: batch-delegated strict start is blocked like a human start', { timeout: 180000 }, (t) => {
+  const ws = makeWorkspace(t, { strictMode: true, status: 'draft' });
+  const before = snapshotTree(ws.root);
+  const branchesBefore = listBranches(ws.root);
+  const result = runStart(ws, { batchDelegated: true });
+  assertStrictAbort(ws, result, 'draft');
+  assert.deepEqual(snapshotTree(ws.root), before, 'batch-delegated strict abort leaves the tree byte-identical');
+  assert.deepEqual(listBranches(ws.root), branchesBefore, 'batch-delegated strict abort creates no branch');
+});
+
+// AC7 sequence (stateful, failure-after-success shape): a legacy run state
+// seeded before strictMode existed blocks --new-run reuse of that runId,
+// then a plain resume of the same runId skips the guard and runs with the
+// header observed exactly draft (guard neither blocks nor rewrites it).
+test('00225 AC7 sequence: --new-run on a seeded runId stays blocked, plain resume of it skips the guard', { timeout: 180000 }, (t) => {
+  const ws = makeWorkspace(t, { strictMode: true, status: 'draft' });
+  const runId = 'run-00225-legacy-resume';
+  stateManager.createRunState({
+    root: ws.root, specPath: ws.relSpec, slug: 'strict-fixture', runId
+  });
+  const before = snapshotTree(ws.root);
+  const branchesBefore = listBranches(ws.root);
+
+  const guarded = runStart(ws, { runId, newRun: true });
+  assert.notEqual(guarded.code, 0, `--new-run must stay strict-blocked; got ${guarded.code}:\n${guarded.output}`);
+  assert.match(guarded.output, NOT_READY_PHRASE, `--new-run carries the readiness warning; got:\n${guarded.output}`);
+  assert.deepEqual(snapshotTree(ws.root), before, '--new-run blocked attempt leaves the seeded tree byte-identical');
+  assert.deepEqual(listBranches(ws.root), branchesBefore, '--new-run blocked attempt creates no branch');
+  assert.ok(!fs.existsSync(ws.captureAbs), '--new-run blocked attempt never reaches implementation');
+
+  const resumed = runStart(ws, { runId });
+  assert.doesNotMatch(resumed.output, NOT_READY_PHRASE,
+    `resume of an existing run state skips the guard; got:\n${resumed.output}`);
+  assert.equal(resumed.code, 0, `resumed run proceeds normally; got ${resumed.code}:\n${resumed.output}`);
+  assert.equal(fs.readFileSync(ws.captureAbs, 'utf8'), 'draft',
+    'resumed implementation observes the header exactly draft (guard skipped, header not rewritten)');
 });
