@@ -36,6 +36,18 @@ function resolvePaths(projectRoot) {
   };
 }
 
+function stripMatchingSurroundingQuotes(value) {
+  const trimmed = String(value == null ? '' : value).trim();
+  if (trimmed.length >= 2) {
+    const first = trimmed[0];
+    const last = trimmed[trimmed.length - 1];
+    if ((first === '"' || first === "'") && first === last) {
+      return trimmed.slice(1, -1);
+    }
+  }
+  return trimmed;
+}
+
 function parseFrontmatter(content) {
   const match = content.match(/^---\s*\n([\s\S]*?)\n---\s*\n?/);
   if (!match) return {};
@@ -43,7 +55,7 @@ function parseFrontmatter(content) {
   for (const line of match[1].split('\n')) {
     const item = line.match(/^([A-Za-z][A-Za-z0-9_-]*):\s*(.*)$/);
     if (item) {
-      let val = item[2].trim().replace(/^['"]|['"]$/g, '');
+      let val = stripMatchingSurroundingQuotes(item[2]);
       if (val === 'null') val = null;
       values[item[1]] = val;
     }

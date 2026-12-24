@@ -500,6 +500,39 @@ test('CR-001 follow-up: evaluateSpecReadiness strips only a matching quote pair 
   }
 });
 
+test('PR #369 follow-up: sibling frontmatter parsers agree on mismatched-quoted statuses', () => {
+  const mismatched = '---\nslug: q\nstatus: "draft\'\n---\n# Q\n';
+  const matched = '---\nslug: q\nstatus: "draft"\n---\n# Q\n';
+  const parsers = [
+    ['sdw-spec spec_index', require('../skills/sdw-spec/scripts/spec_index.cjs').parseFrontmatter],
+    ['sdw-router', require('../skills/sdw-router/scripts/sdw_router.cjs').parseFrontmatter],
+    ['sdw-doctor', require('../skills/sdw-doctor/scripts/sdw_doctor.cjs').parseFrontmatter],
+    ['verify-skills', require('../scripts/verify_skills.cjs').parseFrontmatter]
+  ];
+  for (const [label, parse] of parsers) {
+    assert.equal(parse(mismatched).status, '"draft\'', `${label} keeps mismatched quotes intact`);
+    assert.equal(parse(matched).status, 'draft', `${label} strips matching quotes`);
+  }
+  const unsafeSingleFirst = `.replace(/^['"]|['"]$/g, '')`;
+  const unsafeDoubleFirst = `.replace(/^["']|["']$/g, '')`;
+  for (const rel of [
+    'skills/sdw-spec/scripts/spec_index.cjs',
+    'skills/sdw-spec/scripts/validate_spec.cjs',
+    'skills/sdw-router/scripts/sdw_router.cjs',
+    'skills/sdw-doctor/scripts/sdw_doctor.cjs',
+    'skills/sdw-batch/scripts/batch_queue.cjs',
+    'skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs',
+    'skills/sdw-rules/scripts/sdw_rules.cjs',
+    'scripts/verify_skills.cjs',
+    'scripts/validate_evals.cjs'
+  ]) {
+    const source = fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');
+    assert.match(source, /function stripMatchingSurroundingQuotes\(value\)/, `${rel} uses the matching-pair quote helper`);
+    assert.ok(!source.includes(unsafeSingleFirst), `${rel} has no unsafe single-first quote stripping`);
+    assert.ok(!source.includes(unsafeDoubleFirst), `${rel} has no unsafe double-first quote stripping`);
+  }
+});
+
 // CR-001 regression (integration): a strictMode + implemented start with
 // --force is not stopped by the readiness guard; the existing lifecycle
 // gates govern the rerun instead.
