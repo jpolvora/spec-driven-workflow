@@ -690,4 +690,5 @@ review, and pull-request shipping.
 | 00216 | feat(sdw-run): brainstorm native harness auto-compaction between workflow steps (agent-agnostic context check) |
 | 00226 | feat(sdw-run): honor useWorktrees in every run mode with safe per-task worktree isolation |
 | 00377 | sdw-run: wire fault-injection verification as an opt-in Step 4 gate substep |
+| 00386 | fix(sdw-run): fail closed on missing or invalid task worktree in task finish |
 <!-- /sdw-constitution:managed -->

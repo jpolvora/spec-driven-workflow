@@ -3249,6 +3249,25 @@ function cmdRun(options) {
           return 1;
         }
 
+        // Spec 00386 step 2: command-mode integration shares the task-finish
+        // fail-closed lease guard. Validate the just-created lease before
+        // evidence validation or integration so a worker-deleted, corrupt,
+        // or branch-switched worktree cannot fall back to the primary tree.
+        if (useWorktrees && wtInfo) {
+          const commandLeaseValidation = validateActiveWorktreeLease(targetRoot, {
+            taskId: task.id,
+            path: wtInfo.worktreeRel,
+            worktreeRel: wtInfo.worktreeRel,
+            branch: wtInfo.branch
+          });
+          if (!commandLeaseValidation.ok) {
+            const errMsg = commandLeaseValidation.reason;
+            console.error(`[Step 4: Implementation] ${errMsg}`);
+            state = stateManager.updateStepState(targetRoot, state.runId, 4, 'failed', { error: errMsg, task: task.id });
+            return 1;
+          }
+        }
+
         // Validate evidence file. Mirror cmdTaskFinish: ordered-step units
         // carry their orderedStepNumber as the coverage key and overflow
         // units (coveredAcs []) use the 0 sentinel, so empty acIds is valid
@@ -6647,6 +6666,31 @@ function runTaskFinishUnlocked(options) {
     ? normalizePath(recordedWorktreeTask.worktree.trim())
     : `.sdw/worktrees/${state.runId}/${taskId}`;
   const taskWorktreeAbs = path.resolve(targetRoot, taskWorktreeRel);
+  // Spec 00386: fail closed on a missing, corrupt, or branch-mismatched
+  // recorded worktree before evidence validation, security scanning,
+  // integration, checkpoint tagging, or task completion. Legacy runs with no
+  // recorded lease or task worktree keep primary-tree behavior below; when
+  // the synthesized task worktree path itself exists, validate it too.
+  const recordedActiveLease = findRecordedWorktreeLease(state, taskId);
+  const hasRecordedWorktree = Boolean(recordedActiveLease
+    || recordedWorktreeTask.worktree || recordedWorktreeTask.worktreeBranch);
+  if (useWorktrees && (hasRecordedWorktree || fs.existsSync(taskWorktreeAbs))) {
+    const leasePath = recordedActiveLease
+      ? normalizePath(recordedActiveLease.path || recordedActiveLease.worktreeRel || taskWorktreeRel)
+      : taskWorktreeRel;
+    const leaseBranch = (recordedActiveLease && recordedActiveLease.branch) || taskBranch;
+    const leaseValidation = validateActiveWorktreeLease(targetRoot, {
+      ...(recordedActiveLease || {}),
+      taskId,
+      path: leasePath,
+      worktreeRel: leasePath,
+      branch: leaseBranch
+    });
+    if (!leaseValidation.ok) {
+      console.error(`Error: ${leaseValidation.reason} The task stays dispatched; no evidence validation, commit, cherry-pick, checkpoint tag, or task completion was performed, and the recorded worktree path and task branch are preserved.`);
+      return 1;
+    }
+  }
   const worktreeExists = useWorktrees && fs.existsSync(taskWorktreeAbs);
   const effectiveUseWorktrees = useWorktrees && worktreeExists;
   const validationRoot = effectiveUseWorktrees ? taskWorktreeAbs : targetRoot;

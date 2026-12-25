@@ -227,7 +227,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00377 | 00377-us-377-sdw-run-wire-fault-injection-ver | sdw-run: wire fault-injection verification as an opt-in Step 4 gate substep | completed | medium | github | 2026-12-24 | PASS | - |
 | 00378 | 00378-us-378-feat-sdw-verify-ad-hoc-skill-to | feat(sdw-verify): ad-hoc skill to adversarially verify a spec against the current branch and propose follow-up work | completed | medium | github | 2026-12-24 | PASS | - |
 | 00385 | 00385-us-385-feat-sdw-security-checks-sdw-shi | feat(sdw-security-checks,sdw-ship-pr,sdw-run): add privacy redaction and commit/push/PR leak gates | pending | medium | github | 2026-12-25 | PASS | - |
-| 00386 | 00386-us-386-fix-sdw-run-fail-closed-on-missi | fix(sdw-run): fail closed on missing or invalid task worktree in task finish | pending | medium | github | 2026-12-25 | PASS | - |
+| 00386 | 00386-us-386-fix-sdw-run-fail-closed-on-missi | fix(sdw-run): fail closed on missing or invalid task worktree in task finish | completed | medium | github | 2026-12-25 | PASS | - |
 | 00387 | 00387-us-387-fix-sdw-run-preflight-every-comm | fix(sdw-run): preflight every command-mode worktree before executing any task | pending | medium | github | 2026-12-25 | PASS | - |
 | 00388 | 00388-us-388-fix-sdw-run-accept-clean-no-chan | fix(sdw-run): accept clean no-change worktrees after parallel integration advances primary HEAD | pending | medium | github | 2026-12-25 | PASS | - |
 | 00389 | 00389-us-389-fix-sdw-run-make-subagent-worktr | fix(sdw-run): make subagent worktree prompts anchor evidence paths to primary state | pending | medium | github | 2026-12-25 | PASS | - |
