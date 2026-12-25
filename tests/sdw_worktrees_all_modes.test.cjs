@@ -3320,6 +3320,8 @@ test('00389 AC4 resume re-emits the same anchored evidence and working-directory
       'resume workingDir matches the initial working directory');
     assert.equal(normalizePath(envelope.worktree), normalizePath(recordBefore.worktree),
       'resume envelope keeps the recorded worktree path');
+    assert.ok(envelope.finishCommand.includes(`--root "${normalizePath(fixture.root)}"`),
+      'resume finishCommand anchors --root to the primary project root for worktree mode');
   } finally {
     fs.rmSync(fixture.root, { recursive: true, force: true });
   }

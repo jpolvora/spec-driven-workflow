@@ -7417,7 +7417,7 @@ function cmdResume(options) {
               dependencies: activeRecord.dependencies || activeTask.dependencies || [],
               harness: resumeDispatch,
               subagentBrief: `Spawn one subagent for this task only. Give it: read ${resumeAnchoredPaths ? `"${resumePromptFile}"` : resumePromptFile} and execute it exactly as written, then report back per its report contract.${resumeModelEffort ? ` ${resumeModelEffort}` : ''}${resumeSandboxed ? ` Run every command with cwd "${resumeWorkingDir}". Sandbox fence: exclusive write directory and working directory "${resumeWorkingDir}"; never write outside the fence, to the source workspace, OS locations, or through the linked node_modules junction.` : ''}`,
-              finishCommand: `node "${runCommandPath()}" task finish --run-id ${state.runId} --task ${activeTaskId} --evidence ${resumeAnchoredPaths ? `"${resumeEvidenceFile}"` : resumeEvidenceFile}${followUpRootFlag(targetRoot)}`
+              finishCommand: `node "${runCommandPath()}" task finish --run-id ${state.runId} --task ${activeTaskId} --evidence ${resumeAnchoredPaths ? `"${resumeEvidenceFile}"` : resumeEvidenceFile}${resumeAnchoredPaths ? ` --root "${normalizePath(targetRoot)}"` : followUpRootFlag(targetRoot)}`
             };
             if (recordedWorktreeRel) {
               envelope.worktree = recordedWorktreeRel;
