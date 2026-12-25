@@ -2732,3 +2732,170 @@ test('AC15 unowned primary changes, untracked files, and unrelated branches surv
     fs.rmSync(fx.fixture.root, { recursive: true, force: true });
   }
 });
+
+// ======================================================================
+// Spec 00386: task finish fails closed on missing/corrupt/mismatched
+// recorded worktree (AC1-AC5). The lease guard runs before evidence
+// validation, so a primary-tree edit cannot corroborate a deleted
+// worktree task (probe P1).
+// ======================================================================
+
+function assert00386RejectedFinish(fx, finish, headBefore, pattern, label) {
+  const root = fx.fixture.root;
+  assert.equal(finish.result, 1, `${label}: task finish rejects with exit 1: ${finish.output}`);
+  assert.match(finish.output, pattern, `${label}: rejection names the validation status: ${finish.output}`);
+  assert.ok(finish.output.includes(fx.wtRel), `${label}: rejection names the recorded worktree path ${fx.wtRel}: ${finish.output}`);
+  assert.match(finish.output, /Recover by restoring the recorded worktree/i,
+    `${label}: rejection carries recovery guidance: ${finish.output}`);
+  assert.equal(gitResult(root, ['rev-parse', 'HEAD']).stdout, headBefore,
+    `${label}: primary HEAD is unchanged (no primary commit or cherry-pick)`);
+  assert.equal(gitResult(root, ['tag', '--list', `sdw-checkpoint-${fx.runId}-${fx.taskId}`]).stdout, '',
+    `${label}: no checkpoint tag is created`);
+  const after = stateManager.loadRunState(root, fx.runId);
+  assert.equal(after.steps[4].tasks[fx.taskId].status, 'dispatched',
+    `${label}: task stays dispatched, not completed`);
+  assert.ok(!after.steps[4].tasks[fx.taskId].checkpointTag,
+    `${label}: task record carries no checkpoint tag`);
+  const lease = leaseFor(after, fx.taskId);
+  assert.ok(lease, `${label}: recorded lease is preserved`);
+  assert.equal(normalizePath(lease.path), fx.wtRel, `${label}: recorded worktree path is preserved`);
+  assert.equal(lease.branch, fx.branch, `${label}: recorded task branch is preserved`);
+  assert.equal(branchExists(root, fx.branch), true, `${label}: task branch still exists`);
+  assert.equal(fs.readFileSync(path.join(root, 'src/app.cjs'), 'utf8'), '// primary unowned edit\n',
+    `${label}: unowned primary working-tree edit is left untouched`);
+  return after;
+}
+
+function prepare00386Finish(slug) {
+  const fx = dispatchTask3Fx(slug, { useWorktrees: true });
+  const root = fx.fixture.root;
+  const headBefore = gitResult(root, ['rev-parse', 'HEAD']).stdout;
+  const branchBefore = gitRef(root, `refs/heads/${fx.branch}`);
+  fs.appendFileSync(path.join(fx.wtAbs, 'src/app.cjs'), '// worktree task edit\n', 'utf8');
+  const evidencePath = writeEvidenceForTask(root, fx.state, fx.taskId, ['src/app.cjs']);
+  // P1 shape: an unowned primary-tree edit that bare primary validation
+  // would wrongly corroborate once the recorded worktree is gone.
+  fs.writeFileSync(path.join(root, 'src/app.cjs'), '// primary unowned edit\n', 'utf8');
+  return { fx, root, headBefore, branchBefore, evidencePath };
+}
+
+test('00386 AC1/AC3/AC4 missing recorded worktree: task finish fails closed before primary validation, commit, or tag', () => {
+  const { fx, root, headBefore, branchBefore, evidencePath } = prepare00386Finish('wt-386-missing');
+  try {
+    fs.rmSync(fx.wtAbs, { recursive: true, force: true });
+    assert.equal(fs.existsSync(fx.wtAbs), false, 'precondition: recorded worktree is missing');
+
+    const finish = withCapturedConsole(() => sdwRun.cmdTaskFinish({
+      root, runId: fx.runId, taskId: fx.taskId, evidencePath
+    }));
+    assert00386RejectedFinish(fx, finish, headBefore, /missing/i, 'missing worktree');
+    assert.match(finish.output, new RegExp(escapeRegExp(fx.branch)),
+      'missing-worktree rejection names the expected task branch');
+    assert.equal(gitRef(root, `refs/heads/${fx.branch}`), branchBefore,
+      'missing worktree: task branch ref is unchanged');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00386 AC2/AC3/AC4 corrupt recorded worktree: task finish rejects with corrupt status and preserves primary tree', () => {
+  const { fx, root, headBefore, branchBefore, evidencePath } = prepare00386Finish('wt-386-corrupt');
+  try {
+    fs.rmSync(path.join(fx.wtAbs, '.git'), { recursive: true, force: true });
+    assert.equal(fs.existsSync(path.join(fx.wtAbs, '.git')), false, 'precondition: worktree .git link removed');
+
+    const finish = withCapturedConsole(() => sdwRun.cmdTaskFinish({
+      root, runId: fx.runId, taskId: fx.taskId, evidencePath
+    }));
+    assert00386RejectedFinish(fx, finish, headBefore, /corrupt/i, 'corrupt worktree');
+    assert.equal(gitRef(root, `refs/heads/${fx.branch}`), branchBefore,
+      'corrupt worktree: task branch ref is unchanged');
+    assert.equal(fs.existsSync(fx.wtAbs), true, 'corrupt worktree directory is preserved for inspection');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00386 AC2/AC3/AC4 branch-mismatched recorded worktree: task finish rejects with mismatch status and preserves branch', () => {
+  const { fx, root, headBefore, branchBefore, evidencePath } = prepare00386Finish('wt-386-mismatch');
+  try {
+    const switched = gitResult(fx.wtAbs, ['switch', '-c', 'wt-386-other-branch']);
+    assert.equal(switched.status, 0, `precondition: worktree switched to another branch: ${switched.stderr}`);
+
+    const finish = withCapturedConsole(() => sdwRun.cmdTaskFinish({
+      root, runId: fx.runId, taskId: fx.taskId, evidencePath
+    }));
+    assert00386RejectedFinish(fx, finish, headBefore, /mismatch|does not match/i, 'branch mismatch');
+    assert.equal(gitRef(root, `refs/heads/${fx.branch}`), branchBefore,
+      'branch mismatch: task branch ref is unchanged');
+    assert.equal(gitResult(fx.wtAbs, ['branch', '--show-current']).stdout, 'wt-386-other-branch',
+      'branch mismatch: worktree checkout is left as found for inspection');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00386 AC5 valid recorded worktree: task finish retains validation, integration, tag, and cleanup behavior', () => {
+  const fx = dispatchTask3Fx('wt-386-valid', { useWorktrees: true });
+  const root = fx.fixture.root;
+  try {
+    fs.appendFileSync(path.join(fx.wtAbs, 'src/app.cjs'), '// worktree task edit\n', 'utf8');
+    const evidencePath = writeEvidenceForTask(root, fx.state, fx.taskId, ['src/app.cjs']);
+
+    const finish = withCapturedConsole(() => sdwRun.cmdTaskFinish({
+      root, runId: fx.runId, taskId: fx.taskId, evidencePath
+    }));
+    assert.equal(finish.result, 0, `valid worktree finish integrates: ${finish.output}`);
+    assert.match(fs.readFileSync(path.join(root, 'src/app.cjs'), 'utf8'), /\/\/ worktree task edit/,
+      'valid worktree edit integrates into the primary tree');
+    assert.notEqual(gitResult(root, ['tag', '--list', `sdw-checkpoint-${fx.runId}-${fx.taskId}`]).stdout, '',
+      'valid worktree finish still creates the checkpoint tag');
+    const after = stateManager.loadRunState(root, fx.runId);
+    assert.equal(after.steps[4].tasks[fx.taskId].status, 'completed', 'valid worktree task completes');
+    assert.equal(leaseFor(after, fx.taskId).status, 'integrated', 'valid worktree lease records integration');
+    assert.equal(fs.existsSync(fx.wtAbs), false, 'valid worktree finish still cleans up the worktree');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00386 step2 command mode: worker-deleted worktree fails closed before integration or checkpoint', () => {
+  const command = [
+    'node -e "',
+    "const fs=require('fs');",
+    "const acs=process.env.SDW_AC_IDS.split(',').filter(Boolean);",
+    "const ev={taskId:process.env.SDW_TASK_ID,status:'success',acIds:acs,filesChanged:['src/file1.cjs'],tests:[{name:'command worker',status:'passed'}],summary:'command worker deletes its worktree'};",
+    'fs.writeFileSync(process.env.SDW_EVIDENCE_FILE,JSON.stringify(ev));',
+    "fs.rmSync(process.cwd(),{recursive:true,force:true});",
+    '"'
+  ].join('');
+  const fixture = setupRepo({
+    slug: 'wt-386-cmd',
+    acCount: 1,
+    files: ['src/file1.cjs'],
+    config: {
+      useWorktrees: true,
+      implementation: { mode: 'command', command, timeoutMs: 30000 }
+    }
+  });
+  try {
+    const runId = 'run-wt-386-cmd';
+    const headBefore = gitResult(fixture.root, ['rev-parse', 'HEAD']).stdout;
+    const run = withCapturedConsole(() => sdwRun.cmdRun({
+      root: fixture.root, specPath: fixture.specRel, runId, segregateTests: false,
+      skipReview: true, skipPr: true, minScore: 0
+    }));
+    assert.notEqual(run.result, 0, `command-mode missing worktree fails closed: ${run.output}`);
+    assert.match(run.output, /missing/i, `command-mode rejection names the missing status: ${run.output}`);
+    assert.ok(run.output.includes(`.sdw/worktrees/${runId}/task-1`),
+      `command-mode rejection names the recorded worktree path: ${run.output}`);
+    assert.equal(gitResult(fixture.root, ['rev-parse', 'HEAD']).stdout, headBefore,
+      'command-mode rejection creates no primary commit');
+    assert.equal(gitResult(fixture.root, ['tag', '--list', `sdw-checkpoint-${runId}-task-1`]).stdout, '',
+      'command-mode rejection creates no checkpoint tag');
+    assert.equal(fs.readFileSync(path.join(fixture.root, 'src/file1.cjs'), 'utf8'), '// baseline\n',
+      'command-mode rejection leaves the primary file untouched');
+  } finally {
+    fs.rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
