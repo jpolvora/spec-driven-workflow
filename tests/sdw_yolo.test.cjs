@@ -782,7 +782,7 @@ test('AC6: sdw_yolo.cjs plan never auto-confirms on affirmative prompt text and 
   assert.deepEqual(snapshotTree(workDir), before, 'AC6 adversarial sequence must perform zero disk writes');
 });
 
-test('AC7: sdw-rules doctor and verify_skills.cjs verify pass for 17 sdw-* skills including sdw-yolo', () => {
+test('AC7: sdw-rules doctor and verify_skills.cjs verify pass for 18 sdw-* skills including sdw-yolo', () => {
   const rulesScript = path.join(REPO_ROOT, 'skills', 'sdw-rules', 'scripts', 'sdw_rules.cjs');
   const verifyScript = path.join(REPO_ROOT, 'scripts', 'verify_skills.cjs');
 
@@ -792,7 +792,7 @@ test('AC7: sdw-rules doctor and verify_skills.cjs verify pass for 17 sdw-* skill
     env: cleanEnv()
   });
   assert.equal(rulesRes.status, 0, `sdw-rules doctor failed (${rulesRes.status}): ${rulesRes.stdout}${rulesRes.stderr}`);
-  assert.match(rulesRes.stdout, /17 skills verified with 0 violations/);
+  assert.match(rulesRes.stdout, /18 skills verified with 0 violations/);
 
   const verifyRes = spawnSync(process.execPath, [verifyScript, 'verify'], {
     cwd: REPO_ROOT,
@@ -800,13 +800,13 @@ test('AC7: sdw-rules doctor and verify_skills.cjs verify pass for 17 sdw-* skill
     env: cleanEnv()
   });
   assert.equal(verifyRes.status, 0, `verify_skills.cjs verify failed (${verifyRes.status}): ${verifyRes.stdout}${verifyRes.stderr}`);
-  assert.match(verifyRes.stdout, /Audited 17 skill\(s\) under skills\//);
+  assert.match(verifyRes.stdout, /Audited 18 skill\(s\) under skills\//);
   assert.match(verifyRes.stdout, /\+ sdw-yolo\b/);
-  assert.match(verifyRes.stdout, /17 eval files across 17 skills/);
+  assert.match(verifyRes.stdout, /18 eval files across 18 skills/);
   assert.match(verifyRes.stdout, /PASS:/);
 });
 
-test('AC7: sdw-doctor expects and detects all 17 sdw-* skills including sdw-yolo with zero skill errors', () => {
+test('AC7: sdw-doctor expects and detects all 18 sdw-* skills including sdw-yolo with zero skill errors', () => {
   const sdwDoctorPath = path.join(REPO_ROOT, 'skills', 'sdw-doctor', 'scripts', 'sdw_doctor.cjs');
   const sdwDoctor = require(sdwDoctorPath);
 
@@ -817,13 +817,13 @@ test('AC7: sdw-doctor expects and detects all 17 sdw-* skills including sdw-yolo
   );
   assert.equal(
     sdwDoctor.EXPECTED_SKILLS.length,
-    17,
-    `sdw_doctor.cjs EXPECTED_SKILLS must declare 17 skills, found ${sdwDoctor.EXPECTED_SKILLS.length}`
+    18,
+    `sdw_doctor.cjs EXPECTED_SKILLS must declare 18 skills, found ${sdwDoctor.EXPECTED_SKILLS.length}`
   );
 
   const report = sdwDoctor.runDoctor({ root: REPO_ROOT, homeDir: null });
-  assert.equal(report.expectedSkills.length, 17);
-  assert.equal(report.presentSkills.length, 17);
+  assert.equal(report.expectedSkills.length, 18);
+  assert.equal(report.presentSkills.length, 18);
   assert.equal(report.presentSkills.includes('sdw-yolo'), true);
   const skillErrors = report.findings.filter((entry) => entry.level === 'error' && String(entry.code || '').startsWith('skill-'));
   assert.deepEqual(skillErrors, [], `expected zero skill-* error findings, got: ${JSON.stringify(skillErrors)}`);
@@ -835,12 +835,12 @@ test('AC7: sdw-doctor expects and detects all 17 sdw-* skills including sdw-yolo
   });
   assert.match(
     cliRes.stdout,
-    /Skills:\s+17\/17 present/,
-    `sdw-doctor check must report 17/17 skills present, got:\n${cliRes.stdout.slice(0, 600)}`
+    /Skills:\s+18\/18 present/,
+    `sdw-doctor check must report 18/18 skills present, got:\n${cliRes.stdout.slice(0, 600)}`
   );
 });
 
-test('AC7: regenerated docs/index.html and build-site.cjs cover 17 sdw-* skills (18 product-discoverable including ws-memo; repo-local extras excluded)', () => {
+test('AC7: regenerated docs/index.html and build-site.cjs cover 18 sdw-* skills (19 product-discoverable including ws-memo; repo-local extras excluded)', () => {
   const skillsRoot = path.join(REPO_ROOT, 'skills');
   const sdwSkills = fs.readdirSync(skillsRoot, { withFileTypes: true })
     .filter((entry) => entry.isDirectory() && entry.name.startsWith('sdw-') && fs.existsSync(path.join(skillsRoot, entry.name, 'SKILL.md')))
@@ -855,10 +855,10 @@ test('AC7: regenerated docs/index.html and build-site.cjs cover 17 sdw-* skills 
     : [];
   const discoverable = [...new Set([...sdwSkills, ...localSkills.filter((name) => name === 'ws-memo')])].sort();
 
-  assert.equal(sdwSkills.length, 17, `expected 17 sdw-* skills under skills/, found ${sdwSkills.length}: ${sdwSkills.join(', ')}`);
+  assert.equal(sdwSkills.length, 18, `expected 18 sdw-* skills under skills/, found ${sdwSkills.length}: ${sdwSkills.join(', ')}`);
   assert.equal(sdwSkills.includes('sdw-yolo'), true);
-  assert.equal(discoverable.includes('ws-memo'), true, 'ws-memo must be discoverable alongside the 17 sdw-* skills');
-  assert.equal(discoverable.length, 18, `expected 18 product-discoverable skills including ws-memo, found ${discoverable.length}: ${discoverable.join(', ')}`);
+  assert.equal(discoverable.includes('ws-memo'), true, 'ws-memo must be discoverable alongside the 18 sdw-* skills');
+  assert.equal(discoverable.length, 19, `expected 19 product-discoverable skills including ws-memo, found ${discoverable.length}: ${discoverable.join(', ')}`);
   assert.equal(localSkills.includes('sdw-release'), true, 'repo-local sdw-release skill remains present outside the shipped product catalog');
 
   const buildSiteSrc = fs.readFileSync(path.join(REPO_ROOT, 'scripts', 'build-site.cjs'), 'utf8');
@@ -869,13 +869,15 @@ test('AC7: regenerated docs/index.html and build-site.cjs cover 17 sdw-* skills 
   );
 
   const indexHtml = fs.readFileSync(path.join(REPO_ROOT, 'docs', 'index.html'), 'utf8');
-  assert.match(indexHtml, /17\s+skills/i);
-  assert.match(indexHtml, /18\s+discoverable skills/i);
+  assert.match(indexHtml, /18\s+skills/i);
+  assert.match(indexHtml, /19\s+discoverable skills/i);
   assert.match(indexHtml, /ws-memo/);
   assert.match(indexHtml, /data-name="sdw-yolo"\s+data-group="Orchestration"/);
+  assert.match(indexHtml, /data-name="sdw-verify"\s+data-group="Quality"/);
   const island = parseSkillsDataIsland(indexHtml);
-  assert.equal(Object.keys(island).length, 17);
+  assert.equal(Object.keys(island).length, 18);
   assert.equal(Object.hasOwn(island, 'sdw-yolo'), true);
+  assert.equal(Object.hasOwn(island, 'sdw-verify'), true);
 });
 
 test('CR-001 regression: leading sdw-yolo punctuation and @skills/@.agents prefixes route and strip consistently', (t) => {

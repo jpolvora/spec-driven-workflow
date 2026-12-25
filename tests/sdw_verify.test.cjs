@@ -9,11 +9,26 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { spawnSync } = require('node:child_process');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
 const SKILL_DIR = path.join(REPO_ROOT, 'skills', 'sdw-verify');
 const SKILL_MD = path.join(SKILL_DIR, 'SKILL.md');
 const PROTOCOL_MD = path.join(SKILL_DIR, 'references', 'verify_protocol.md');
+
+function cleanEnv() {
+  const env = { ...process.env };
+  delete env.NODE_TEST_CONTEXT;
+  return env;
+}
+
+function runNodeScript(script, args = []) {
+  return spawnSync(process.execPath, [script, ...args], {
+    cwd: REPO_ROOT,
+    encoding: 'utf8',
+    env: cleanEnv()
+  });
+}
 
 function readRequired(file, label) {
   assert.ok(
@@ -347,5 +362,276 @@ test('Negative AC9: without an explicit per-finding choice no finding is convert
     protocol,
     /only\s+after\s+(?:the\s+)?user\s+(?:chooses?|selects?|approves?|confirms?)|(?:creates?|produces?|authors?)\s+(?:nothing|no)\b[^\n]{0,80}automatic|nothing\s+(?:is\s+)?(?:created|converted|authored|filed)\s+automatically|never\s+(?:creates?|converts?|files?|authors?|routes?)[^\n]{0,80}automatic|no\s+(?:finding|item|conversion)[^\n]{0,120}(?:without|until)[^\n]{0,120}(?:explicit|choice|choose|selected)/i,
     'follow-up conversion must wait for the user choice and never happen automatically'
+  );
+});
+
+test('AC10: selecting no findings or choosing to create nothing creates no SCM issue, local specification, commit, push, or pull request', () => {
+  const protocol = readRequired(PROTOCOL_MD, 'sdw-verify verification protocol');
+  const noSelection = /selects?\s+no\s+findings?|chooses?\s+to\s+create\s+nothing|selects?\s+none|chooses?\s+none/i;
+
+  assert.match(protocol, noSelection, 'protocol must cover selecting no findings or choosing to create nothing');
+  for (const [label, pattern] of [
+    ['an SCM issue', /\bno\s+SCM\s+issue\b/i],
+    ['a local specification', /\bno\s+local\s+specification\b/i],
+    ['a commit', /\bno\s+commit\b/i],
+    ['a push', /\bno\s+push\b/i],
+    ['a pull request', /\bno\s+pull\s+request\b/i]
+  ]) {
+    assert.ok(
+      cuesNear(protocol, noSelection, pattern, 600),
+      `selecting no findings or choosing to create nothing must create ${label}`
+    );
+  }
+  assert.match(
+    protocol,
+    /never\s+create[\s\S]{0,160}automatically/i,
+    'protocol must never create SCM issues, specifications, commits, pushes, or pull requests automatically'
+  );
+});
+
+test('AC11: sdw-verify relies on LLM reasoning and context management with no deterministic probe scripts, rigid report schema, CLI exit-code contract, or network credential dependency', () => {
+  const protocol = readRequired(PROTOCOL_MD, 'sdw-verify verification protocol');
+  const skill = readRequired(SKILL_MD, 'sdw-verify Tier 1 entrypoint');
+
+  const contractParagraph = protocol
+    .split(/\r?\n\r?\n/)
+    .find((paragraph) => /deterministic\s+probe\s+scripts?/i.test(paragraph));
+  assert.ok(contractParagraph, 'protocol must explicitly disclaim mandatory deterministic probe scripts');
+  assert.match(contractParagraph, /\b(?:no|without|never|not)\b/i, 'the deterministic probe script disclaimer must carry a negation');
+  for (const [label, pattern] of [
+    ['rigid report schema', /rigid\s+(?:JSON\s+)?report\s+schema/i],
+    ['CLI exit-code contract', /CLI\s+exit[- ]code\s+contract/i],
+    ['network credential dependency', /network\s+credential\s+dependency/i]
+  ]) {
+    assert.match(contractParagraph, pattern, `protocol must disclaim a ${label}`);
+  }
+  assert.match(protocol, /LLM[- ]driven|LLM\s+reasoning/i, 'skill must rely on LLM reasoning in a normal agent session');
+  assert.match(protocol, /context[- ]heavy|context[- ]management|context\s+management/i, 'skill must rely on context management');
+
+  const scriptsDir = path.join(SKILL_DIR, 'scripts');
+  assert.ok(
+    fs.existsSync(scriptsDir) && fs.statSync(scriptsDir).isDirectory(),
+    'sdw-verify must ship a Tier 3 scripts/ directory placeholder'
+  );
+  const executableScripts = walkFiles(scriptsDir).filter((file) =>
+    /\.(?:c?js|mjs|sh|ps1|py)$/i.test(file) || (fs.statSync(file).mode & 0o111) !== 0
+  );
+  assert.deepEqual(
+    executableScripts.map((file) => path.relative(REPO_ROOT, file).split(path.sep).join('/')),
+    [],
+    'sdw-verify must ship no mandatory deterministic probe script under scripts/'
+  );
+  assert.doesNotMatch(
+    `${skill}\n${protocol}`,
+    /\bscripts\/[A-Za-z0-9_.-]+\.(?:cjs|js|mjs|sh)\b/i,
+    'sdw-verify must not document a CLI script contract under scripts/'
+  );
+});
+
+test('AC12: sdw-verify follows the three-tier standard with a <=120-line SKILL.md that announces load, reads version from package.json, references sdw-rules, and links the protocol', () => {
+  const skill = readRequired(SKILL_MD, 'sdw-verify Tier 1 entrypoint');
+  const block = parseFrontmatter(skill);
+
+  assert.equal(frontmatterValue(block, 'name'), 'sdw-verify', 'SKILL.md frontmatter name must be sdw-verify');
+  assert.ok(frontmatterValue(block, 'description'), 'SKILL.md frontmatter description is required');
+  assert.ok(
+    frontmatterList(block, 'invocation_names').includes('sdw-verify'),
+    'SKILL.md invocation_names must include sdw-verify'
+  );
+  assert.match(skill, /^#\s+sdw-verify\s*$/m, 'SKILL.md must have the sdw-verify title');
+  assert.ok(
+    skill.includes('> When this skill is loaded, output "sdw-verify loaded."'),
+    'SKILL.md must include the sdw-verify load announcement'
+  );
+  assert.match(skill, /read\s+`version`\s+from\s+`package\.json`/i, 'SKILL.md must read its version from package.json');
+  assert.match(skill, /v<version>/, 'SKILL.md must render the version directive as v<version>');
+  assert.doesNotMatch(skill, /\bv\d+\.\d+\.\d+\b/i, 'SKILL.md must not hardcode a version');
+  assert.match(skill, /sdw-rules\/SKILL\.md/, 'SKILL.md must reference sdw-rules');
+  assert.match(skill, /references\/verify_protocol\.md/, 'SKILL.md must link references/verify_protocol.md');
+
+  const lineCount = skill.split(/\r?\n/).length;
+  assert.ok(lineCount <= 120, `Tier 1 SKILL.md must be at most 120 lines, got ${lineCount}`);
+  for (const forbidden of ['AGENTS.md', 'README.md', 'GLOSSARY.md', 'FEATURES.md']) {
+    assert.ok(!skill.includes(forbidden), `SKILL.md must not reference repository-root harness document ${forbidden}`);
+  }
+  assert.ok(fs.existsSync(PROTOCOL_MD), 'Tier 2 references/verify_protocol.md must exist');
+});
+
+test('AC12: sdw-verify ships valid evals/evals.json and Tier 3 scripts placeholder accepted by repository validators', () => {
+  const evalsFile = path.join(SKILL_DIR, 'evals', 'evals.json');
+  const evals = JSON.parse(readRequired(evalsFile, 'sdw-verify eval metadata'));
+
+  assert.equal(evals.skill_name, 'sdw-verify', 'evals.json skill_name must be sdw-verify');
+  assert.ok(Array.isArray(evals.evals) && evals.evals.length >= 2, 'evals.json must declare at least two cases');
+  assert.deepEqual(
+    evals.evals.map((entry) => entry.id),
+    Array.from({ length: evals.evals.length }, (_, index) => index + 1),
+    'eval ids must run consecutively from 1'
+  );
+  for (const entry of evals.evals) {
+    assert.ok(typeof entry.prompt === 'string' && entry.prompt.includes('sdw-verify'), `eval ${entry.id} prompt must include the sdw-verify invocation`);
+    assert.ok(typeof entry.expected_output === 'string' && entry.expected_output.trim().length > 0, `eval ${entry.id} must declare expected_output`);
+    assert.ok(Array.isArray(entry.assertions) && entry.assertions.length >= 3, `eval ${entry.id} must declare at least three assertions`);
+    for (const assertion of entry.assertions) {
+      assert.ok(typeof assertion === 'string' && assertion.trim().length > 0, `eval ${entry.id} assertions must be non-empty strings`);
+    }
+  }
+  const allEvalText = JSON.stringify(evals);
+  assert.match(allEvalText, /approv/i, 'evals must cover the plan approval gate');
+  assert.match(allEvalText, /evidence/i, 'evals must cover evidence-backed reporting');
+  assert.match(allEvalText, /report/i, 'evals must cover reporting');
+  assert.match(allEvalText, /sdw-spec/i, 'evals must cover follow-up routing through sdw-spec');
+  assert.match(
+    allEvalText,
+    /(?:none|no\s+findings?|create\s+nothing|no\s+follow[- ]?ups?|nothing\s+(?:is\s+)?created)/i,
+    'evals must cover choosing no follow-up work'
+  );
+  assert.match(
+    allEvalText,
+    /(?:read[- ]?only|unchanged|without\s+(?:modifying|mutating)|no\s+(?:branch\s+)?(?:mutation|changes|edits)|not\s+mutat)/i,
+    'evals must cover keeping the inspected branch unchanged'
+  );
+
+  const scriptsDir = path.join(SKILL_DIR, 'scripts');
+  assert.ok(fs.existsSync(scriptsDir) && fs.statSync(scriptsDir).isDirectory(), 'Tier 3 scripts/ directory must exist');
+  assert.ok(fs.existsSync(path.join(scriptsDir, '.gitkeep')), 'Tier 3 directory must contain only scripts/.gitkeep');
+
+  const validateRes = runNodeScript(path.join(REPO_ROOT, 'scripts', 'validate_evals.cjs'));
+  assert.equal(
+    validateRes.status,
+    0,
+    `validate_evals.cjs must accept sdw-verify evals (exit ${validateRes.status}): ${validateRes.stdout}${validateRes.stderr}`
+  );
+  assert.match(validateRes.stdout, /Validated 18 eval files across 18 skills/);
+
+  const verifyRes = runNodeScript(path.join(REPO_ROOT, 'scripts', 'verify_skills.cjs'), ['verify']);
+  assert.equal(
+    verifyRes.status,
+    0,
+    `verify_skills.cjs verify must pass for sdw-verify (exit ${verifyRes.status}): ${verifyRes.stdout}${verifyRes.stderr}`
+  );
+  assert.match(verifyRes.stdout, /Audited 18 skill\(s\) under skills\//);
+  assert.match(verifyRes.stdout, /\+ sdw-verify\b/);
+  assert.match(verifyRes.stdout, /18 eval files across 18 skills/);
+  assert.match(verifyRes.stdout, /PASS:/);
+});
+
+test('AC13: sdw-verify is registered in sdw-router and sdw-doctor', () => {
+  const routerScript = path.join(REPO_ROOT, 'skills', 'sdw-router', 'scripts', 'sdw_router.cjs');
+  const explicitRes = runNodeScript(routerScript, [
+    'route',
+    '/sdw-verify .sdw/specs/00378-us-378-feat-sdw-verify-ad-hoc-skill-to.md',
+    '--json'
+  ]);
+  assert.equal(
+    explicitRes.status,
+    0,
+    `sdw-router must route an explicit sdw-verify invocation to the readable skill (exit ${explicitRes.status}): ${explicitRes.stdout}${explicitRes.stderr}`
+  );
+  const explicitRoute = JSON.parse(explicitRes.stdout);
+  assert.equal(explicitRoute.matched, true, 'explicit sdw-verify invocation must match');
+  assert.equal(explicitRoute.targetSkill, 'sdw-verify', 'explicit sdw-verify invocation must route to sdw-verify');
+  assert.ok(!explicitRoute.hasError, `explicit sdw-verify route must not report an error: ${explicitRoute.error || ''}`);
+
+  const intentRes = runNodeScript(routerScript, ['route', 'adversarial verification', '--json']);
+  assert.equal(
+    intentRes.status,
+    0,
+    `sdw-router must route manual verification intent to the readable skill (exit ${intentRes.status}): ${intentRes.stdout}${intentRes.stderr}`
+  );
+  const intentRoute = JSON.parse(intentRes.stdout);
+  assert.equal(intentRoute.targetSkill, 'sdw-verify', 'manual verification intent must route to sdw-verify');
+  assert.ok(!intentRoute.hasError, `manual verification intent route must not report an error: ${intentRoute.error || ''}`);
+
+  const routerSkill = readRequired(path.join(REPO_ROOT, 'skills', 'sdw-router', 'SKILL.md'), 'sdw-router SKILL.md');
+  const routingTable = readRequired(
+    path.join(REPO_ROOT, 'skills', 'sdw-router', 'references', 'routing_table.md'),
+    'sdw-router routing table'
+  );
+  assert.match(routerSkill, /sdw-verify/, 'sdw-router SKILL.md must register sdw-verify');
+  assert.match(routingTable, /\/sdw-verify/, 'sdw-router routing table must name the explicit sdw-verify invocation');
+
+  const doctorScript = path.join(REPO_ROOT, 'skills', 'sdw-doctor', 'scripts', 'sdw_doctor.cjs');
+  const sdwDoctor = require(doctorScript);
+  assert.equal(sdwDoctor.EXPECTED_SKILLS.includes('sdw-verify'), true, 'sdw-doctor EXPECTED_SKILLS must include sdw-verify');
+  assert.equal(sdwDoctor.EXPECTED_SKILLS.length, 18, `sdw-doctor must expect 18 skills, found ${sdwDoctor.EXPECTED_SKILLS.length}`);
+
+  const report = sdwDoctor.runDoctor({ root: REPO_ROOT, homeDir: null });
+  assert.equal(report.presentSkills.includes('sdw-verify'), true, 'sdw-doctor must detect the installed sdw-verify skill');
+  assert.equal(report.presentSkills.length, 18, `sdw-doctor must detect 18 present skills, found ${report.presentSkills.length}`);
+  const skillErrors = report.findings.filter(
+    (entry) => entry.level === 'error' && String(entry.code || '').startsWith('skill-')
+  );
+  assert.deepEqual(
+    skillErrors,
+    [],
+    `sdw-doctor must report zero skill-* errors, got: ${JSON.stringify(skillErrors)}`
+  );
+  const checksDoc = readRequired(path.join(REPO_ROOT, 'skills', 'sdw-doctor', 'references', 'checks.md'), 'sdw-doctor checks.md');
+  assert.match(checksDoc, /sdw-verify/, 'sdw-doctor checks reference must document sdw-verify');
+
+  const doctorRes = runNodeScript(doctorScript, ['check']);
+  assert.equal(
+    doctorRes.status,
+    0,
+    `sdw-doctor check must pass with sdw-verify installed (exit ${doctorRes.status}): ${doctorRes.stdout}${doctorRes.stderr}`
+  );
+  assert.match(doctorRes.stdout, /Skills:\s+18\/18 present/);
+});
+
+test('AC13: sdw-verify is documented in README, FEATURES, GLOSSARY, AGENTS, docs/llms.txt, and docs/index.html with regenerated site data', () => {
+  const manualVerify = /(?:ad[- ]?hoc|manual)[^\n]{0,120}verif|verif[^\n]{0,120}(?:ad[- ]?hoc|manual)/i;
+
+  const readme = readRequired(path.join(REPO_ROOT, 'README.md'), 'README.md');
+  assert.match(readme, /sdw-verify/, 'README.md must document sdw-verify');
+  assert.ok(cuesNear(readme, /sdw-verify/, manualVerify, 600), 'README.md must document manual/ad-hoc verification for sdw-verify');
+  assert.match(readme, /\b18\b[^\n]{0,30}sdw-\*/i, 'README.md must state 18 sdw-* skills');
+  assert.match(readme, /\b19\b[^\n]{0,40}discoverable/i, 'README.md must state 19 discoverable skills');
+  assert.doesNotMatch(readme, /\b17\s+(?:`?sdw-\*`?\s+)?skills\b/i, 'README.md must not keep stale 17-skill counts');
+  assert.match(readme, /--skill sdw-verify\b/, 'README.md install commands must include sdw-verify');
+  assert.match(readme, /\|\s*`sdw-verify`\s*\|/, 'README.md skill table must include an sdw-verify row');
+  assert.match(readme, /(?:├──|└──)\s*sdw-verify\//, 'README.md directory tree must list sdw-verify');
+
+  const features = readRequired(path.join(REPO_ROOT, 'FEATURES.md'), 'FEATURES.md');
+  assert.match(features, /sdw-verify/, 'FEATURES.md must document sdw-verify');
+  assert.ok(cuesNear(features, /sdw-verify/, manualVerify, 800), 'FEATURES.md must document manual/ad-hoc verification for sdw-verify');
+
+  const glossary = readRequired(path.join(REPO_ROOT, 'GLOSSARY.md'), 'GLOSSARY.md');
+  assert.match(glossary, /sdw-verify/, 'GLOSSARY.md must define sdw-verify vocabulary');
+  assert.ok(cuesNear(glossary, /sdw-verify/, manualVerify, 600), 'GLOSSARY.md must define manual/ad-hoc verification for sdw-verify');
+
+  const agents = readRequired(path.join(REPO_ROOT, 'AGENTS.md'), 'AGENTS.md');
+  assert.match(agents, /sdw-verify/, 'AGENTS.md must document the sdw-verify manual route');
+  assert.ok(cuesNear(agents, /sdw-verify/, manualVerify, 600), 'AGENTS.md must document manual/ad-hoc verification routing to sdw-verify');
+
+  const llms = readRequired(path.join(REPO_ROOT, 'docs', 'llms.txt'), 'docs/llms.txt');
+  assert.match(llms, /\b18\b[^\n]{0,30}sdw-\*/i, 'docs/llms.txt must state 18 sdw-* skills');
+  assert.match(llms, /\b19\b[^\n]{0,40}discoverable/i, 'docs/llms.txt must state 19 discoverable skills');
+  assert.match(llms, /\/sdw-verify\b/, 'docs/llms.txt must document the /sdw-verify invocation');
+
+  const index = readRequired(path.join(REPO_ROOT, 'docs', 'index.html'), 'docs/index.html');
+  assert.match(index, /\b18\s+skills/i, 'docs/index.html must show 18 skills');
+  assert.match(index, /\b19\s+discoverable\s+skills/i, 'docs/index.html must show 19 discoverable skills');
+  assert.doesNotMatch(
+    index,
+    /\b17\s+(?:<code>sdw-\*<\/code>\s+|`?sdw-\*`?\s+)?skills\b/i,
+    'docs/index.html must not keep stale 17-skill counts'
+  );
+  assert.match(index, /data-name="sdw-verify"\s+data-group="Quality"/, 'docs/index.html must render the sdw-verify catalog card under Quality');
+  assert.ok(cuesNear(index, /sdw-verify/, manualVerify, 600), 'docs/index.html must describe manual/ad-hoc verification for sdw-verify');
+
+  const islandMatch = index.match(/<script[^>]*type=["']application\/json["'][^>]*\bid=["']skills-data["'][^>]*>([\s\S]*?)<\/script>/i)
+    || index.match(/<script[^>]*\bid=["']skills-data["'][^>]*>([\s\S]*?)<\/script>/i);
+  assert.ok(islandMatch, 'docs/index.html must contain the skills-data island');
+  const island = JSON.parse(islandMatch[1]);
+  assert.equal(Object.keys(island).length, 18, `skills-data island must embed 18 skills, found ${Object.keys(island).length}`);
+  const skill = readRequired(SKILL_MD, 'sdw-verify Tier 1 entrypoint');
+  assert.equal(island['sdw-verify'], skill, 'skills-data island must embed skills/sdw-verify/SKILL.md verbatim');
+
+  const buildSite = readRequired(path.join(REPO_ROOT, 'scripts', 'build-site.cjs'), 'scripts/build-site.cjs');
+  assert.match(
+    buildSite,
+    /\['Quality',\s*\[[^\]]*'sdw-verify'[^\]]*\]\]/,
+    'scripts/build-site.cjs must place sdw-verify under Quality'
   );
 });
