@@ -126,6 +126,7 @@ At session start, or when receiving task instructions, inspect and apply [`skill
 - Spec authoring, formatting, validation, indexing → `sdw-spec`. **Authoring/registration never triggers `sdw-run`.**
 - Spec implementation, orchestration, delivery → `sdw-run`, only on an explicit implementation order (see `sdw-rules`). `sdw-run` executes exactly one specification.
 - Multiple specifications / a spec queue → `sdw-batch`, which loops single `sdw-run` runs.
+- Manual ad-hoc verification of a specification against the current branch → `sdw-verify` (not a pipeline step; reads the specification and branch read-only and waits for explicit plan approval before probes).
 - Release invocation → `sdw-release` (`@.agents/skills/sdw-release/SKILL.md`). Invoking `/sdw-release` is explicit authorization to run the documented release workflow end to end without per-step confirmation; it stops on any failed gate or unresolved thread.
 - General conversational or non-SDW coding → pass through without interception.
 
