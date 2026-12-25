@@ -1178,14 +1178,15 @@ function resolveFaultInjectionCatalog(targetRoot, verificationConfig) {
     && verificationConfig.faultInjectionCatalog.trim().length > 0
     ? verificationConfig.faultInjectionCatalog.trim()
     : '.sdw/faults.json';
-  const catalogAbs = path.isAbsolute(configured)
-    ? path.normalize(configured)
-    : path.resolve(root, configured);
+  if (path.isAbsolute(configured) || /^[A-Za-z]:/.test(configured)) {
+    throw new Error(`invalid verification.faultInjectionCatalog "${configured}": expected a project-relative path inside the project root (fail closed, no mutations)`);
+  }
+  const catalogAbs = path.resolve(root, configured);
   const rel = path.relative(root, catalogAbs);
-  let displayPath;
-  if (!rel) displayPath = '.';
-  else if (!rel.startsWith('..') && !path.isAbsolute(rel)) displayPath = rel.split(path.sep).join('/');
-  else displayPath = catalogAbs.split(path.sep).join('/');
+  if (rel === '..' || rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel)) {
+    throw new Error(`invalid verification.faultInjectionCatalog "${configured}": resolves outside the project root (fail closed, no mutations)`);
+  }
+  const displayPath = !rel ? '.' : rel.split(path.sep).join('/');
   return { displayPath, catalogAbs };
 }
 
@@ -1216,33 +1217,55 @@ function runFaultInjectionGate(targetRoot, config, options, context) {
     return false;
   }
 
-  const { displayPath, catalogAbs } = resolveFaultInjectionCatalog(targetRoot, verificationConfig);
-  const cliPath = path.join(__dirname, 'fault_injection.cjs');
-  const proc = spawnSync(
-    process.execPath,
-    [cliPath, '--root', targetRoot, '--faults', catalogAbs, '--json', '--timeout-ms', String(context.gateTimeoutMs)],
-    { cwd: targetRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }
-  );
-
+  const rawCatalog = verificationConfig
+    && typeof verificationConfig.faultInjectionCatalog === 'string'
+    && verificationConfig.faultInjectionCatalog.trim().length > 0
+    ? verificationConfig.faultInjectionCatalog.trim()
+    : null;
+  let displayPath = rawCatalog;
+  let catalogAbs = null;
+  let catalogError = null;
+  let proc = null;
   let report = null;
   let parseError = null;
-  if (proc.error) {
-    parseError = `fault-injection CLI spawn failed: ${proc.error.message}`;
-  } else {
-    try {
-      report = JSON.parse(String(proc.stdout || ''));
-    } catch (err) {
-      parseError = `fault-injection CLI produced unparseable JSON output: ${err.message}`;
+  try {
+    ({ displayPath, catalogAbs } = resolveFaultInjectionCatalog(targetRoot, verificationConfig));
+  } catch (err) {
+    catalogError = err && err.message ? err.message : String(err);
+    report = {
+      faults: [],
+      summary: { detected: 0, undetected: 0, invalid: 0, total: 0 },
+      error: catalogError
+    };
+  }
+  if (!catalogError) {
+    const cliPath = path.join(__dirname, 'fault_injection.cjs');
+    proc = spawnSync(
+      process.execPath,
+      [cliPath, '--root', targetRoot, '--faults', catalogAbs, '--json', '--timeout-ms', String(context.gateTimeoutMs)],
+      { cwd: targetRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }
+    );
+    if (proc.error) {
+      parseError = `fault-injection CLI spawn failed: ${proc.error.message}`;
+    } else {
+      try {
+        report = JSON.parse(String(proc.stdout || ''));
+      } catch (err) {
+        parseError = `fault-injection CLI produced unparseable JSON output: ${err.message}`;
+      }
     }
   }
   if (!report || typeof report !== 'object' || Array.isArray(report)) {
+    parseError = parseError || 'fault-injection CLI produced a malformed report (expected JSON object)';
     report = { faults: [], summary: { detected: 0, undetected: 0, invalid: 0, total: 0 } };
+  } else if (!Array.isArray(report.faults) || !report.summary || typeof report.summary !== 'object' || Array.isArray(report.summary)) {
+    parseError = parseError || 'fault-injection CLI report is missing faults/summary';
   }
   const faults = Array.isArray(report.faults) ? report.faults : [];
-  const summary = report.summary && typeof report.summary === 'object'
+  const summary = report.summary && typeof report.summary === 'object' && !Array.isArray(report.summary)
     ? report.summary
     : { detected: 0, undetected: 0, invalid: 0, total: faults.length };
-  const exitCode = typeof proc.status === 'number' ? proc.status : null;
+  const exitCode = proc && typeof proc.status === 'number' ? proc.status : null;
   const treeHash = gateRecord.computeTreeHash(targetRoot) || null;
 
   let artifactPath = null;
@@ -1259,10 +1282,19 @@ function runFaultInjectionGate(targetRoot, config, options, context) {
     }
   }
 
-  const failed = Boolean(parseError) || Boolean(writeError)
+  const summaryTotal = Number(summary.total);
+  const noFaultsEvaluated = !(Number.isFinite(summaryTotal) && summaryTotal > 0)
+    || faults.length !== summaryTotal
+    || Number(summary.detected || 0) !== summaryTotal;
+  const unprovenFaultShape = faults.some((entry) => (
+    !entry || typeof entry !== 'object' || entry.detected !== true || entry.status !== 'detected'
+  ));
+  const failed = Boolean(parseError) || Boolean(writeError) || Boolean(catalogError)
     || exitCode !== 0
     || Number(summary.undetected || 0) > 0
     || Number(summary.invalid || 0) > 0
+    || noFaultsEvaluated
+    || unprovenFaultShape
     || Boolean(report.error);
   const status = failed ? 'failed' : 'passed';
   const record = {
@@ -1279,6 +1311,9 @@ function runFaultInjectionGate(targetRoot, config, options, context) {
   if (report.error) errorParts.push(String(report.error));
   if (parseError) errorParts.push(parseError);
   if (writeError) errorParts.push(writeError);
+  if (exitCode === 0 && (noFaultsEvaluated || unprovenFaultShape) && !parseError && !report.error) {
+    errorParts.push(`fault-injection CLI exit 0 report did not prove all faults detected (summary.total=${summary.total === undefined ? 'missing' : summary.total}, faults=${faults.length})`);
+  }
   if (errorParts.length > 0) record.error = errorParts.join('; ');
   gates.faultInjection = record;
 
@@ -1290,7 +1325,7 @@ function runFaultInjectionGate(targetRoot, config, options, context) {
         console.error(`[Step 4: Fault Injection] UNVERIFIED: requirement unverified: ${subject}`);
       }
     }
-    if (proc.stderr) {
+    if (proc && proc.stderr) {
       const diagnostics = String(proc.stderr).trim();
       if (diagnostics) console.error(`[Step 4: Fault Injection] ${diagnostics}`);
     }
@@ -3435,7 +3470,7 @@ function cmdRun(options) {
         console.log(`[Step 4: Implementation] Task ${task.id} accepted (commit ${commitSha}, ${evidenceData.acIds.length} ACs, ${evidenceData.filesChanged.length} files).`);
       }
 
-      const gateResults = runVerificationGates(targetRoot, config, { ...options, runId: state.runId, slug: specSlug, baseCommit: state.baseCommit });
+      const gateResults = runVerificationGates(targetRoot, config, { ...options, runId: state.runId, slug: specSlug, baseCommit: state.baseCommit, artifactsDir: state.artifactsDir });
       if (!gateResults.passed) {
         state = stateManager.loadRunState(targetRoot, state.runId);
         state.steps[4].status = 'failed';
@@ -7004,7 +7039,7 @@ function runTaskFinishUnlocked(options) {
     console.log(`\nAll ${dagTasks.length} DAG tasks have completed!`);
     // Run verification gates (AC17, AC18, AC19)
     console.log(`Executing verification gates on integrated tree...`);
-    const gateResults = runVerificationGates(targetRoot, config, { ...options, runId: state.runId, slug: state.specSlug, baseCommit: state.baseCommit });
+    const gateResults = runVerificationGates(targetRoot, config, { ...options, runId: state.runId, slug: state.specSlug, baseCommit: state.baseCommit, artifactsDir: state.artifactsDir });
     // runVerificationGates records failures through stateManager.recordError, which reloads and
     // writes the state file. Reload before writing gates so those failures are not overwritten.
     state = stateManager.loadRunState(targetRoot, state.runId) || state;
@@ -7263,7 +7298,7 @@ function cmdResume(options) {
     // All tasks completed. Execute build and test verification gates (AC20)
     const config = loadProjectConfig(targetRoot, options);
     console.log(`[sdw-run resume] All ${dagTasks.length} DAG task(s) completed. Running verification gates...`);
-    const gateResults = runVerificationGates(targetRoot, config, { ...options, runId: state.runId, slug: state.specSlug, baseCommit: state.baseCommit });
+    const gateResults = runVerificationGates(targetRoot, config, { ...options, runId: state.runId, slug: state.specSlug, baseCommit: state.baseCommit, artifactsDir: state.artifactsDir });
     // runVerificationGates records failures through stateManager.recordError, which reloads and
     // writes the state file. Reload before assigning gates so the map is not discarded.
     state = stateManager.loadRunState(targetRoot, state.runId) || state;

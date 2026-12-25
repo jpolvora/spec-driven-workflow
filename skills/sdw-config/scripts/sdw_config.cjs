@@ -1597,6 +1597,25 @@ function constitutionPathEscapes(value) {
   return false;
 }
 
+// Rootless containment check for plain project-relative config paths such as
+// verification.faultInjectionCatalog: absolute forms (POSIX, UNC, drive) or a
+// ".." segment climbing above the project root escape even without a root.
+function relativePathEscapesRoot(value) {
+  const normalized = normalizePath(String(value).trim());
+  if (normalized.startsWith('/') || /^[A-Za-z]:/.test(normalized)) return true;
+  let depth = 0;
+  for (const segment of normalized.split('/')) {
+    if (segment === '' || segment === '.') continue;
+    if (segment === '..') {
+      if (depth <= 0) return true;
+      depth -= 1;
+    } else {
+      depth += 1;
+    }
+  }
+  return false;
+}
+
 // Spec 00170: the single resolution path for the turbo size guardrail limits.
 // Absent or null keys fall back to DEFAULT_CONFIG (15 ACs / 6 target files);
 // present values must be non-negative integers (0 is allowed and fits nothing
@@ -2040,8 +2059,17 @@ function validateConfigSchema(config, projectRoot) {
         }
       }
       if ('faultInjectionCatalog' in config.verification) {
-        if (typeof config.verification.faultInjectionCatalog !== 'string' || !config.verification.faultInjectionCatalog.trim()) {
+        const catalog = config.verification.faultInjectionCatalog;
+        if (typeof catalog !== 'string' || !catalog.trim()) {
           errors.push('Property "verification.faultInjectionCatalog" must be a non-empty string.');
+        } else {
+          const catalogTrimmed = catalog.trim();
+          const escapesRoot = path.isAbsolute(catalogTrimmed)
+            || relativePathEscapesRoot(catalogTrimmed)
+            || (projectRoot && !isPathInsideRoot(path.resolve(projectRoot, catalogTrimmed), projectRoot));
+          if (escapesRoot) {
+            errors.push('Property "verification.faultInjectionCatalog" must be a project-relative path inside the project root.');
+          }
         }
       }
     }
