@@ -132,8 +132,8 @@
         "effort": "high"
       },
       "judge": {
-        "model": "opencode-go/subq-savant-1.4",
-        "effort": "high"
+         "model": "opencode-go/muse-ember-1.1",
+        "effort": "max"
       },
       "reviewer": {
         "model": "opencode-go/beam-contributor",
@@ -144,7 +144,7 @@
         "effort": "max"
       },
       "ship": {
-        "model": "opencode-go/hy4-flash",
+        "model": "opencode-go/muse-ember-1.1",
         "effort": "high"
       },
       "retro": {
@@ -152,7 +152,7 @@
         "effort": "high"
       },
       "refine": {
-        "model": "opencode-go/deepseek-v4.1-flash",
+         "model": "opencode-go/deepseek-v4.1-flash",
         "effort": "max"
       }
     },
