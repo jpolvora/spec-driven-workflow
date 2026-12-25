@@ -2899,3 +2899,193 @@ test('00386 step2 command mode: worker-deleted worktree fails closed before inte
     fs.rmSync(fixture.root, { recursive: true, force: true });
   }
 });
+
+// ======================================================================
+// Spec 00387: command-mode preflight of every incomplete task worktree
+// AC1: preflight git, root writability, and every incomplete task path and
+//      branch before the first task command.
+// AC2: any preflight or lease creation failure exits non-zero before any
+//      task command, commit, or completion record.
+// AC3: pre-existing paths, branches, and primary changes are preserved.
+// AC4: partial lease creation failure removes only freshly created clean
+//      leases and records the cleanup outcome.
+// AC5: when all checks pass, tasks execute with existing semantics.
+// ======================================================================
+
+const worker387Code = [
+  "const fs=require('fs'),path=require('path');",
+  "const prompt=fs.readFileSync(process.env.SDW_PROMPT_FILE,'utf8');",
+  "const section=(prompt.split('## Target Files')[1]||'').split('\\n## ')[0];",
+  "const bt=String.fromCharCode(96);",
+  "const targets=section.split(bt).filter((part,idx)=>idx%2===1&&part.trim().length>0);",
+  "const target=targets.find(f=>fs.existsSync(f))||targets[0];",
+  "fs.appendFileSync(target,'// edit by '+process.env.SDW_TASK_ID+'\\n');",
+  "fs.appendFileSync(path.join(process.env.SDW_TARGET_ROOT,'.sdw','state','marker-387.txt'),process.env.SDW_TASK_ID+'\\n');",
+  "const acs=(process.env.SDW_AC_IDS||'').split(',').filter(Boolean);",
+  "fs.writeFileSync(process.env.SDW_EVIDENCE_FILE,JSON.stringify({taskId:process.env.SDW_TASK_ID,status:'success',acIds:acs,filesChanged:[target],tests:[{name:'00387 command worker',status:'passed'}],summary:'00387 command worker edited its preflighted worktree'}));"
+].join('');
+
+function setup387CommandFixture(slug) {
+  return setupRepo({
+    slug,
+    acCount: 9,
+    files: fileList(6),
+    config: {
+      useWorktrees: true,
+      enableParallelDAG: true,
+      dag: { maxUnits: 5, maxAcsPerUnit: 5, maxFilesPerUnit: 3 },
+      implementation: { mode: 'command', command: `node -e "${worker387Code}"`, timeoutMs: 30000 }
+    }
+  });
+}
+
+test('00387 AC1-AC3 later-task branch collision: command mode fails before any task command, commit, or completion and preserves everything', () => {
+  const fixture = setup387CommandFixture('wt-387-collide');
+  try {
+    const taskIds = plannedTaskIds(fixture);
+    assert.ok(taskIds.length >= 2, `fixture plans multiple tasks (got ${JSON.stringify(taskIds)})`);
+    const [firstId, laterId] = [taskIds[0], taskIds[taskIds.length - 1]];
+    const runId = 'run-wt-387-collide';
+    const headBefore = gitResult(fixture.root, ['rev-parse', 'HEAD']).stdout;
+    const laterBranch = `task/${runId}/${laterId}`;
+    assert.equal(gitResult(fixture.root, ['branch', laterBranch, 'HEAD']).status, 0, 'fixture seeds the later-task branch collision');
+    const laterBranchBefore = gitRef(fixture.root, `refs/heads/${laterBranch}`);
+    const unownedAbs = path.join(fixture.root, 'unowned-387.txt');
+    fs.writeFileSync(unownedAbs, 'unowned primary content\n', 'utf8');
+    const trackedAbs = path.join(fixture.root, fixture.files[0]);
+    fs.appendFileSync(trackedAbs, '// unowned primary edit\n', 'utf8');
+    const trackedBefore = fs.readFileSync(trackedAbs, 'utf8');
+
+    const run = withCapturedConsole(() => sdwRun.cmdRun({
+      root: fixture.root, specPath: fixture.specRel, runId, segregateTests: false,
+      skipReview: true, skipPr: true, minScore: 0
+    }));
+    assert.notEqual(run.result, 0, `later-task collision exits non-zero: ${run.output}`);
+    assert.match(run.output, /branch/i, 'collision error names the branch');
+    assert.ok(run.output.includes(laterBranch), 'collision error names the later task branch');
+    assert.equal(fs.existsSync(path.join(fixture.root, '.sdw', 'state', 'marker-387.txt')), false,
+      'no task command executed before the later-task collision was detected');
+    assert.equal(gitResult(fixture.root, ['rev-parse', 'HEAD']).stdout, headBefore,
+      'primary HEAD is unchanged: no task commit landed');
+    assert.equal(fs.existsSync(path.join(fixture.root, '.sdw', 'worktrees', runId)), false,
+      'preflight creates no worktree directory');
+    assert.equal(branchExists(fixture.root, laterBranch), true, 'pre-existing later-task branch is preserved');
+    assert.equal(gitRef(fixture.root, `refs/heads/${laterBranch}`), laterBranchBefore,
+      'pre-existing later-task branch still points at its original commit');
+    assert.equal(fs.readFileSync(unownedAbs, 'utf8'), 'unowned primary content\n',
+      'unowned primary file stays byte-identical');
+    assert.equal(fs.readFileSync(trackedAbs, 'utf8'), trackedBefore,
+      'unowned primary tracked edit stays byte-identical');
+    const state = readStateIfExists(fixture.root, runId);
+    assertNoActiveDispatch(state, firstId);
+    const recorded = (state && state.steps[4] && state.steps[4].tasks) || {};
+    assert.ok(Object.values(recorded).every((record) => record.status !== 'completed'),
+      'no task completion is recorded');
+  } finally {
+    fs.rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
+test('00387 AC4 partial lease creation failure: freshly created clean leases are removed and cleanup is recorded', () => {
+  const fixture = setup387CommandFixture('wt-387-partial');
+  const originalCreate = implementationRunner.createTaskWorktree;
+  try {
+    const taskIds = plannedTaskIds(fixture);
+    assert.ok(taskIds.length >= 2, `fixture plans multiple tasks (got ${JSON.stringify(taskIds)})`);
+    const [firstId, laterId] = [taskIds[0], taskIds[taskIds.length - 1]];
+    const runId = 'run-wt-387-partial';
+    const headBefore = gitResult(fixture.root, ['rev-parse', 'HEAD']).stdout;
+    const keepBranch = 'keep-387-branch';
+    assert.equal(gitResult(fixture.root, ['branch', keepBranch, 'HEAD']).status, 0, 'fixture seeds a pre-existing branch');
+    const keepBranchBefore = gitRef(fixture.root, `refs/heads/${keepBranch}`);
+    const sentinelAbs = path.join(fixture.root, 'preexisting-387', 'keep.txt');
+    fs.mkdirSync(path.dirname(sentinelAbs), { recursive: true });
+    fs.writeFileSync(sentinelAbs, 'pre-existing content\n', 'utf8');
+
+    implementationRunner.createTaskWorktree = (targetRoot, runIdArg, taskIdArg, options) => {
+      if (taskIdArg === laterId) {
+        throw new Error(`simulated lease creation failure for ${taskIdArg}`);
+      }
+      return originalCreate(targetRoot, runIdArg, taskIdArg, options);
+    };
+    let run;
+    try {
+      run = withCapturedConsole(() => sdwRun.cmdRun({
+        root: fixture.root, specPath: fixture.specRel, runId, segregateTests: false,
+        skipReview: true, skipPr: true, minScore: 0
+      }));
+    } finally {
+      implementationRunner.createTaskWorktree = originalCreate;
+    }
+    assert.notEqual(run.result, 0, `partial lease creation failure exits non-zero: ${run.output}`);
+    assert.equal(fs.existsSync(path.join(fixture.root, '.sdw', 'state', 'marker-387.txt')), false,
+      'no task command executed when a later lease creation fails');
+    assert.equal(gitResult(fixture.root, ['rev-parse', 'HEAD']).stdout, headBefore,
+      'primary HEAD is unchanged on partial lease creation failure');
+    assert.equal(fs.existsSync(path.join(fixture.root, '.sdw', 'worktrees', runId, firstId)), false,
+      'freshly created clean worktree is removed');
+    assert.equal(branchExists(fixture.root, `task/${runId}/${firstId}`), false,
+      'freshly created clean task branch is removed');
+    assert.equal(branchExists(fixture.root, keepBranch), true, 'pre-existing branch is preserved');
+    assert.equal(gitRef(fixture.root, `refs/heads/${keepBranch}`), keepBranchBefore,
+      'pre-existing branch still points at its original commit');
+    assert.equal(fs.readFileSync(sentinelAbs, 'utf8'), 'pre-existing content\n',
+      'pre-existing path content is preserved');
+    const state = stateManager.loadRunState(fixture.root, runId);
+    const cleanup = state.steps[4].worktreeCleanup
+      || (state.steps[4].output && state.steps[4].output.worktreeCleanup)
+      || (state.parallelDag && state.parallelDag.worktreeCleanup);
+    assert.ok(Array.isArray(cleanup), `cleanup outcome is recorded: ${JSON.stringify(state.steps[4])}`);
+    const firstEntry = cleanup.find((entry) => entry.taskId === firstId);
+    assert.ok(firstEntry, 'cleanup outcome names the freshly created first lease');
+    assert.equal(firstEntry.worktreeRemoved, true, 'cleanup records the worktree removal');
+    assert.deepEqual(firstEntry.branchesDeleted, [`task/${runId}/${firstId}`],
+      'cleanup records the branch deletion');
+    assert.equal(leaseFor(state, firstId).status, 'removed_partial_creation_cleanup',
+      'the cleaned lease records its cleanup status');
+    const recorded = state.steps[4].tasks || {};
+    assert.ok(Object.values(recorded).every((record) => record.status !== 'completed'),
+      'no task completion is recorded');
+  } finally {
+    implementationRunner.createTaskWorktree = originalCreate;
+    fs.rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
+test('00387 AC5 all preflight checks pass: multi-task command mode executes and integrates every task', () => {
+  const fixture = setup387CommandFixture('wt-387-success');
+  try {
+    const taskIds = plannedTaskIds(fixture);
+    assert.ok(taskIds.length >= 2, `fixture plans multiple tasks (got ${JSON.stringify(taskIds)})`);
+    const runId = 'run-wt-387-success';
+    const headBefore = gitResult(fixture.root, ['rev-parse', 'HEAD']).stdout;
+    const run = withCapturedConsole(() => sdwRun.cmdRun({
+      root: fixture.root, specPath: fixture.specRel, runId, segregateTests: false,
+      skipReview: true, skipPr: true, minScore: 0
+    }));
+    assert.equal(run.result, 0, `command mode completes when preflight passes: ${run.output}`);
+    const markerAbs = path.join(fixture.root, '.sdw', 'state', 'marker-387.txt');
+    assert.equal(fs.existsSync(markerAbs), true, 'command workers recorded their execution');
+    assert.deepEqual(fs.readFileSync(markerAbs, 'utf8').trim().split('\n'), taskIds,
+      'every task command executed once, in plan order');
+    assert.notEqual(gitResult(fixture.root, ['rev-parse', 'HEAD']).stdout, headBefore,
+      'integrated task commits advance primary HEAD');
+    const state = stateManager.loadRunState(fixture.root, runId);
+    for (const taskId of taskIds) {
+      assert.equal(state.steps[4].tasks[taskId].status, 'completed', `task ${taskId} completed`);
+      assert.equal(fs.existsSync(path.join(fixture.root, '.sdw', 'worktrees', runId, taskId)), false,
+        `task ${taskId} worktree is cleaned up after integration`);
+    }
+    const editedFiles = fixture.files.filter((file) =>
+      /\/\/ edit by task-/.test(fs.readFileSync(path.join(fixture.root, file), 'utf8')));
+    assert.equal(editedFiles.length, taskIds.length,
+      `one integrated edit lands per task (edited: ${JSON.stringify(editedFiles)})`);
+    for (const taskId of taskIds) {
+      assert.ok(fixture.files.some((file) =>
+        fs.readFileSync(path.join(fixture.root, file), 'utf8').includes(`// edit by ${taskId}`)),
+        `task ${taskId} edit is integrated into the primary tree`);
+    }
+  } finally {
+    fs.rmSync(fixture.root, { recursive: true, force: true });
+  }
+});

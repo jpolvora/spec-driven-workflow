@@ -34,8 +34,8 @@ named 9-role presets under top-level `profiles` and pick one with
 `activeProfile` (schema default `"default"`):
 
 - **`default`**: all 9 roles set to `"current"` (host-inherited model).
-- **`opencode-cheaper`**: `orch` `"current"`, `judge` `opencode-go/subq-savant-1.4`
-  (`high`), `refine` `opencode-go/subq-savant-1.4` (`default`), remaining
+- **`opencode-cheaper`**: `orch` `"current"`, `judge` `opencode-go/subq-savant-1.5`
+  (`high`), `refine` `opencode-go/subq-savant-1.5` (`default`), remaining
   6 roles `opencode-go/beam-contributor` (`high`).
 - **`opencode-max`**: `orch` `"current"`, `implement` `opencode-go/muse-ember-1.1`
   (`max`), `test` `opencode-go/deepseek-v4.1-flash` (`max`), `judge`
