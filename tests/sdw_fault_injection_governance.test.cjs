@@ -92,17 +92,46 @@ test('00116 AC8: every .sdw/config.json key is synced in both config schemas', (
   });
 });
 
-test('00116 AC8: this spec adds no fault-injection config key, so no config sync is owed', () => {
-  for (const [label, file] of [['.sdw/config.json', CONFIG_PATH],
-    ['.sdw/config.schema.json', SCHEMA_PATH],
+test('00377 AC1: fault-injection config keys are synced across config.json and both schema copies', () => {
+  const config = readJson(CONFIG_PATH);
+  assert.equal(
+    config.verification && config.verification.faultInjectionEnabled,
+    false,
+    '.sdw/config.json must set verification.faultInjectionEnabled to the exact default false'
+  );
+  assert.equal(
+    config.verification && config.verification.faultInjectionCatalog,
+    '.sdw/faults.json',
+    '.sdw/config.json must set verification.faultInjectionCatalog to the exact default ".sdw/faults.json"'
+  );
+
+  for (const [label, file] of [['.sdw/config.schema.json', SCHEMA_PATH],
     ['skills/sdw-config/references/config.schema.json', REF_SCHEMA_PATH]]) {
-    const parsed = readJson(file);
-    const properties = label.endsWith('config.json') ? Object.keys(parsed) : Object.keys(parsed.properties || {});
-    const faultKeys = properties.filter((key) => /fault/i.test(key));
-    assert.deepEqual(faultKeys, [], `${label} must carry no fault-injection config key; found: ${faultKeys.join(', ')}`);
-    for (const key of ['faultInjection', 'faults', 'faultCatalog']) {
-      assert.equal(properties.includes(key), false, `${label} must not define "${key}"`);
-    }
+    const schema = readJson(file);
+    const verification = schema.properties && schema.properties.verification;
+    const properties = verification && verification.properties;
+    assert.ok(properties, `${label} must declare verification properties`);
+    assert.equal(
+      properties.faultInjectionEnabled && properties.faultInjectionEnabled.type,
+      'boolean',
+      `${label} verification.faultInjectionEnabled must be boolean`
+    );
+    assert.equal(
+      properties.faultInjectionEnabled && properties.faultInjectionEnabled.default,
+      false,
+      `${label} verification.faultInjectionEnabled must default to exactly false`
+    );
+    assert.equal(
+      properties.faultInjectionCatalog && properties.faultInjectionCatalog.type,
+      'string',
+      `${label} verification.faultInjectionCatalog must be string`
+    );
+    assert.equal(
+      properties.faultInjectionCatalog && properties.faultInjectionCatalog.default,
+      '.sdw/faults.json',
+      `${label} verification.faultInjectionCatalog must default to exactly ".sdw/faults.json"`
+    );
+    assert.equal(verification.additionalProperties, false, `${label} verification stays closed`);
   }
 });
 
@@ -195,4 +224,182 @@ test('00116 CR-002: fault-injection bullet is a standalone tool, not a sdw_run.c
   const html = fs.readFileSync(SITE_INDEX_PATH, 'utf8');
   assert.ok(html.includes('\\n## Standalone Tools\\n\\n- `fault-injection'),
     'docs/index.html island places the fault-injection bullet directly under Standalone Tools');
+});
+
+// ---------------------------------------------------------------------------
+// Spec 00377 AC10: documentation, config/schema copies, ship evidence contract,
+// and generated site claims stay synchronized with the opt-in Step 4 gate.
+// ---------------------------------------------------------------------------
+
+const ORCHESTRATOR_PATH = path.join(REPO_ROOT, 'skills', 'sdw-run', 'references', 'orchestrator_protocol.md');
+const SHIP_PROTOCOL_PATH = path.join(REPO_ROOT, 'skills', 'sdw-ship-pr', 'references', 'ship_protocol.md');
+const CONFIG_SPEC_PATH = path.join(REPO_ROOT, 'skills', 'sdw-config', 'references', 'config_spec.md');
+const README_PATH = path.join(REPO_ROOT, 'README.md');
+const FEATURES_PATH = path.join(REPO_ROOT, 'FEATURES.md');
+const CONFIG_CLI_PATH = path.join(REPO_ROOT, 'skills', 'sdw-config', 'scripts', 'sdw_config.cjs');
+
+function sliceBetween(text, startMarker, endMarker) {
+  const start = text.indexOf(startMarker);
+  assert.ok(start !== -1, `missing section start: ${startMarker}`);
+  const end = endMarker ? text.indexOf(endMarker, start + startMarker.length) : -1;
+  assert.ok(!endMarker || end !== -1, `missing section end: ${endMarker}`);
+  return text.slice(start, end === -1 ? undefined : end);
+}
+
+function readSkillsDataIsland(html) {
+  const match = html.match(/<script[^>]*type=["']application\/json["'][^>]*\bid=["']skills-data["'][^>]*>([\s\S]*?)<\/script>/i)
+    || html.match(/<script[^>]*\bid=["']skills-data["'][^>]*>([\s\S]*?)<\/script>/i);
+  assert.ok(match, 'docs/index.html carries the generated skills-data island');
+  return JSON.parse(match[1].trim());
+}
+
+test('00377 AC10: sdw-run SKILL.md Step 4 and Standalone Tools document the opt-in Step 4 fault-injection gate', () => {
+  const skill = fs.readFileSync(SKILL_PATH, 'utf8');
+  const step4 = sliceBetween(skill, '4. **Implementation Execution', '5. **Evaluate Conformance Score');
+  assert.match(step4, /fault[- ]injection/i, 'SKILL.md Step 4 must document the opt-in fault-injection substep');
+  assert.ok(step4.includes('faultInjectionEnabled'), 'Step 4 must name verification.faultInjectionEnabled');
+  assert.ok(step4.includes('faultInjectionCatalog'), 'Step 4 must name verification.faultInjectionCatalog');
+  assert.ok(step4.includes('.sdw/faults.json'), 'Step 4 must name the default catalog .sdw/faults.json');
+  assert.match(step4, /default[^\n]{0,12}false/i, 'Step 4 must document the default-off setting');
+  assert.match(step4, /gates\.faultInjection|gate\.faultInjection|step 4[^\n]{0,40}fault/i,
+    'Step 4 must document the recorded gate entry');
+  assert.ok(step4.includes('step-4-fault-injection.json'), 'Step 4 must name the Step 4 fault-injection artifact');
+  assert.match(step4, /blockedGate[^\n]{0,100}faultInjection|faultInjection[^\n]{0,100}blockedGate/i,
+    'Step 4 must document faultInjection failure mapping');
+
+  const standaloneStart = skill.indexOf('## Standalone Tools');
+  const standaloneEnd = skill.indexOf('## One Specification Per Run');
+  assert.ok(standaloneStart !== -1 && standaloneEnd > standaloneStart, 'Standalone Tools section exists');
+  const standalone = skill.slice(standaloneStart, standaloneEnd);
+  assert.match(standalone, /`?fault-injection/, 'standalone fault-injection bullet stays in Standalone Tools');
+  assert.match(standalone, /opt-in[^\n]{0,120}Step 4|Step 4[^\n]{0,120}opt-in/i,
+    'standalone bullet must state the CLI is also the opt-in Step 4 substep');
+  assert.ok(standalone.includes('faultInjectionEnabled'),
+    'standalone bullet must name verification.faultInjectionEnabled for the opt-in wiring');
+
+  assert.doesNotMatch(skill, /not a default `sdw-run` gate in this delivery/i,
+    'SKILL.md must drop the stale "not a default gate in this delivery" claim');
+  assert.doesNotMatch(skill, /Standalone-first: not a default/i,
+    'SKILL.md must drop the stale standalone-only claim');
+});
+
+test('00377 AC10: orchestrator_protocol documents precedence, ordering, report/artifact, failure mapping, and node_modules isolation', () => {
+  const protocol = fs.readFileSync(ORCHESTRATOR_PATH, 'utf8');
+  const gateSection = sliceBetween(protocol, '### Build & Test Verification Gates', '### LLM-Judge Conformance Scoring');
+  const faultSection = sliceBetween(protocol, '#### Fault Injection Gate', '### LLM-Judge Conformance Scoring');
+
+  assert.match(gateSection, /fault[- ]injection/i, 'Build & Test Verification Gates must mention the fault-injection substep');
+  assert.ok(gateSection.includes('verification.faultInjectionEnabled'),
+    'Build & Test Verification Gates must name verification.faultInjectionEnabled');
+  assert.ok(gateSection.includes('verification.faultInjectionCatalog'),
+    'Build & Test Verification Gates must name verification.faultInjectionCatalog');
+
+  for (const needle of [
+    'verification.faultInjectionEnabled',
+    'verification.faultInjectionCatalog',
+    '.sdw/faults.json',
+    'gates.faultInjection',
+    'artifactPath',
+    'treeHash',
+    'blockedGate',
+    'faultInjection',
+    'disabled',
+    'enableTestingFeatures is false',
+    'test-gate-not-passed',
+    'node_modules'
+  ]) {
+    assert.ok(faultSection.includes(needle), `Fault Injection Gate subsection must document "${needle}"`);
+  }
+  assert.match(faultSection, /after[^\n]{0,100}test gate|after the existing test/i,
+    'gate ordering must run after the test gate');
+  assert.match(faultSection, /before[^\n]{0,80}Step 4|before[^\n]{0,80}returns/i,
+    'gate ordering must finish within Step 4 before it completes');
+  assert.ok(faultSection.includes('step-4-fault-injection.json'),
+    'Fault Injection Gate subsection must name the Step 4 artifact file');
+  assert.match(faultSection, /failedDeliveryGates|deliver[^\n]{0,60}prevent|prevent[^\n]{0,60}deliver/i,
+    'failure must map through delivery blocking');
+  assert.match(faultSection, /ship/i, 'failure must note shipping prevention');
+  assert.match(faultSection, /preserv[^\n]{0,80}exit|exit[^\n]{0,80}preserv|standalone exit/i,
+    'standalone exit code provenance must be documented');
+  assert.match(faultSection, /symlink|junction/i, 'node_modules isolation must name symlink/junction exposure');
+  assert.match(faultSection, /read-?only/i, 'node_modules isolation must state read-only exposure');
+  assert.match(faultSection, /module-resolution/i, 'node_modules isolation must retain the module-resolution rule');
+  assert.match(faultSection, /undetected/i, 'module-resolution failures must remain undetected');
+  assert.match(faultSection, /node skills\/sdw-run\/scripts\/fault_injection\.cjs/,
+    'standalone CLI anchor remains documented');
+
+  assert.doesNotMatch(protocol, /Fault injection is \*\*not\*\* a default `sdw-run` gate/i,
+    'orchestrator protocol must drop the stale no Step 4 wiring claim');
+  assert.doesNotMatch(protocol, /no Step 4\/5 wiring/i, 'orchestrator protocol must drop the stale no-wiring note');
+  assert.doesNotMatch(protocol, /therefore fails to load in the copy/i,
+    'orchestrator protocol must drop the stale node_modules-excluded failure expectation');
+});
+
+test('00377 AC10: config schema/defaults, root config copies, config_spec, ship_protocol, and directory-structure stay synced', () => {
+  const config = readJson(CONFIG_PATH);
+  assert.equal(config.verification.faultInjectionEnabled, false);
+  assert.equal(config.verification.faultInjectionCatalog, '.sdw/faults.json');
+  assert.equal(
+    fs.readFileSync(SCHEMA_PATH, 'utf8'),
+    fs.readFileSync(REF_SCHEMA_PATH, 'utf8'),
+    '.sdw/config.schema.json and skills/sdw-config/references/config.schema.json must stay byte-identical'
+  );
+  for (const file of [CONFIG_SPEC_PATH]) {
+    const text = fs.readFileSync(file, 'utf8');
+    assert.ok(text.includes('faultInjectionEnabled'), `${path.relative(REPO_ROOT, file)} must document faultInjectionEnabled`);
+    assert.ok(text.includes('faultInjectionCatalog'), `${path.relative(REPO_ROOT, file)} must document faultInjectionCatalog`);
+    assert.ok(text.includes('.sdw/faults.json'), `${path.relative(REPO_ROOT, file)} must document the .sdw/faults.json default`);
+  }
+  const shipProtocol = fs.readFileSync(SHIP_PROTOCOL_PATH, 'utf8');
+  assert.ok(shipProtocol.includes('faultInjection'), 'ship_protocol must surface faultInjection evidence');
+  assert.ok(shipProtocol.includes('blockedGate'), 'ship_protocol must surface blockedGate failure state');
+  assert.match(shipProtocol, /Step 4[^\n]{0,120}failed|failed[^\n]{0,120}Step 4/i,
+    'ship_protocol must note a failed fault-injection gate leaves Step 4 failed');
+  assert.match(shipProtocol, /refuses shipping|refuse shipping/i,
+    'ship_protocol must state shipping refuses through the Step 4 check');
+
+  const check = spawnNode([CONFIG_CLI_PATH, 'check', '--root', '.']);
+  assert.equal(check.status, 0, `sdw-config check must pass with the synced config/schema:\n${check.output}`);
+
+  // Chosen design adds only a file inside the existing artifacts directory and
+  // reuses .sdw/faults.json, so directory-structure needs no new layout.
+  const structure = fs.readFileSync(DIRECTORY_STRUCTURE_PATH, 'utf8');
+  assert.ok(structure.includes('.sdw/faults.json'), 'directory-structure keeps documenting .sdw/faults.json');
+  assert.match(structure, /\{slug\}\/\{runId\}\//, 'directory-structure documents the existing per-run artifact tree');
+});
+
+test('00377 AC10: README, FEATURES, docs/index.html prose and skills-data island carry the opt-in Step 4 claims', () => {
+  const readme = fs.readFileSync(README_PATH, 'utf8');
+  assert.ok(readme.includes('faultInjectionEnabled'), 'README.md must name verification.faultInjectionEnabled');
+  assert.ok(readme.includes('faultInjectionCatalog'), 'README.md must name verification.faultInjectionCatalog');
+  assert.ok(readme.includes('.sdw/faults.json'), 'README.md must name the .sdw/faults.json catalog default');
+  assert.match(readme, /opt-in[^\n]{0,120}fault[- ]injection|fault[- ]injection[^\n]{0,120}opt-in/i,
+    'README.md must describe the opt-in fault-injection gate');
+  assert.match(readme, /Step 4/i, 'README.md must place fault injection in Step 4');
+
+  const features = fs.readFileSync(FEATURES_PATH, 'utf8');
+  assert.ok(features.includes('faultInjectionEnabled'), 'FEATURES.md must name verification.faultInjectionEnabled');
+  assert.ok(features.includes('faultInjectionCatalog'), 'FEATURES.md must name verification.faultInjectionCatalog');
+  assert.ok(features.includes('.sdw/faults.json'), 'FEATURES.md must name the .sdw/faults.json catalog default');
+  assert.match(features, /opt-in[^\n]{0,120}Step 4|Step 4[^\n]{0,120}opt-in/i,
+    'FEATURES.md must describe the opt-in Step 4 gate');
+  assert.match(features, /node_modules/i, 'FEATURES.md must document node_modules isolation');
+  assert.doesNotMatch(features, /not as a default `sdw-run` gate/i,
+    'FEATURES.md must drop the stale not-a-default-gate claim');
+
+  const html = fs.readFileSync(SITE_INDEX_PATH, 'utf8');
+  const island = readSkillsDataIsland(html);
+  const islandText = island['sdw-run'] || '';
+  assert.ok(islandText.includes('faultInjectionEnabled'), 'skills-data island must carry the updated sdw-run fault-injection docs');
+  assert.ok(islandText.includes('faultInjectionCatalog'), 'skills-data island must carry the catalog key');
+  assert.ok(islandText.includes('.sdw/faults.json'), 'skills-data island must carry the catalog default');
+  assert.ok(islandText.includes('step-4-fault-injection.json'), 'skills-data island must carry the Step 4 artifact name');
+  assert.doesNotMatch(islandText, /not a default `sdw-run` gate in this delivery/i,
+    'skills-data island must not carry the stale standalone-only claim');
+
+  const prose = html.replace(/<script[^>]*\bid=["']skills-data["'][^>]*>[\s\S]*?<\/script>/i, '');
+  assert.ok(prose.includes('faultInjectionEnabled'), 'docs/index.html prose must name verification.faultInjectionEnabled');
+  assert.match(prose, /opt-in[^\n]{0,160}fault[- ]injection|fault[- ]injection[^\n]{0,160}opt-in/i,
+    'docs/index.html prose must describe the opt-in fault-injection gate');
+  assert.match(prose, /Step 4/i, 'docs/index.html prose must place the gate in Step 4');
 });

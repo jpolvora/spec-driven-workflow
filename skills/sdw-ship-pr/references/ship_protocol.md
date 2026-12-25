@@ -23,7 +23,7 @@ Before publishing branches or creating remote pull requests, `sdw-ship-pr` evalu
 
 When `--run-id` is supplied, `sdw-ship-pr` loads `.sdw/state/{runId}.state.json` (honoring the configured `stateDir`) and refuses the branch push and pull request creation unless:
 
-- Step 4 (`code_review`) is `completed`;
+- Step 4 (`code_review`) is `completed`; a failed fault-injection gate leaves Step 4 `failed` with `blockedGate: faultInjection`, so this existing Step 4 check refuses shipping;
 - Step 6 (`conformance_score`) is `completed`;
 - Step 7 (`delegated_review`) is `completed` when review runs for the ship (`scmCodeReviewEnabled` or `--poll-pr`, with an SCM provider other than `none`);
 - `state.score` is present and `>= scoreMin` (default `9`).

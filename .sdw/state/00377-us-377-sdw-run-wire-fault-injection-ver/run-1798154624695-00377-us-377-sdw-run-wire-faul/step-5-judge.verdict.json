@@ -1,0 +1,71 @@
+{
+  "score": 10,
+  "verdicts": [
+    {
+      "id": "AC1",
+      "verdict": "verified",
+      "evidence": ".sdw/config.json:98-99 and .sdw/config.schema.json:537-546 define faultInjectionEnabled=false and faultInjectionCatalog=.sdw/faults.json; skills/sdw-config/scripts/sdw_config.cjs:576-577,1010-1018,2037-2045 mirror defaults and validate types; skills/sdw-run/scripts/sdw_run.cjs:1174-1190 resolves the catalog project-relative and :1223,1317-1319 passes verification.timeoutMs as fallback; skills/sdw-run/scripts/fault_injection.cjs:321 lets per-fault timeoutMs override it."
+    },
+    {
+      "id": "AC2",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:1204-1207 records { status: 'skipped', reason: 'disabled' } and returns before resolving the catalog or spawning the CLI when faultInjectionEnabled !== true; verified by tests/sdw_fault_injection_step4.test.cjs:339."
+    },
+    {
+      "id": "AC3",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:1198-1202 checks enableTestingFeatures first and records { status: 'skipped', reason: 'enableTestingFeatures is false' } without reading the catalog; verified by tests/sdw_fault_injection_step4.test.cjs:391."
+    },
+    {
+      "id": "AC4",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:1208-1219 records { status: 'failed', reason: 'test-gate-not-passed' }, records the Step 4 error, returns false, and spawns no fault work when gates.test is missing or not passed; verified by tests/sdw_fault_injection_step4.test.cjs:453,491."
+    },
+    {
+      "id": "AC5",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:1220-1284 runs skills/sdw-run/scripts/fault_injection.cjs with --json and --timeout-ms against targetRoot and records status, exitCode, summary, faults, catalog, artifactPath, durationMs, treeHash in gates.faultInjection; :1583-1591 invokes it after the test gate; tests/sdw_fault_injection_step4_workflows.test.cjs:305,330 verify all fields, artifact contents, and integrated tree hash."
+    },
+    {
+      "id": "AC6",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:1262-1267 sets passed only when exitCode is 0 with undetected=0 and invalid=0, returns true at :1304, and :1583-1591 leaves passed true when all faults are detected; tests/sdw_fault_injection_step4_workflows.test.cjs:305,330,453,479 confirm Step 4 completes."
+    },
+    {
+      "id": "AC7",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:1262-1303 marks failed on non-zero exit, undetected/invalid summary, report error, parse or artifact errors; logs UNVERIFIED: requirement unverified for each invalid/undetected fault at :1288-1292; preserves standalone exitCode at :1244 and :1270; existing :3445,7020,7277 set blockedGate from failedDeliveryGates and return 1; skills/sdw-ship-pr/references/ship_protocol.md:26 confirms shipping refuses through the Step 4 check; tests/sdw_fault_injection_step4_workflows.test.cjs:371,516,548,585 cover undetected, ambiguous anchor, malformed/missing catalog, isolation failure, delivery/ship prevention, and exit codes."
+    },
+    {
+      "id": "AC8",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:1583-1591 adds the gate inside runVerificationGates used by task finish, direct run, resume, turbo, and sandbox; skills/sdw-run/scripts/fault_injection.cjs:206-229,283,405 links and unlinks node_modules only in the isolated temp copy; tests/sdw_fault_injection_step4_workflows.test.cjs:330,371,416,453,479 verify all paths run the gate and preserve unrelated dirty/untracked files and sandbox source tree."
+    },
+    {
+      "id": "AC9",
+      "verdict": "verified",
+      "evidence": "The diff changes no Step 5 judge prompt, envelope, or score derivation code; tests/sdw_fault_injection_step4.test.cjs:717,740 prove byte-identical prompts and envelopes and identical round(verified/total*10) score output when fault injection is skipped or passed."
+    },
+    {
+      "id": "AC10",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/SKILL.md:89, skills/sdw-run/references/orchestrator_protocol.md:251,256-264, skills/sdw-ship-pr/references/ship_protocol.md:26, .sdw/config.schema.json, skills/sdw-config/references/config.schema.json, skills/sdw-config/references/config_spec.md, skills/sdw-config/scripts/sdw_config.cjs:576-577,1010-1018, .sdw/config.json:98-99, README.md:79,151, FEATURES.md:93, and docs/index.html:265,784 are synchronized; docs/index.html skills-data island matches skills/sdw-run/SKILL.md byte-for-byte; no layout change required .sdw/directory-structure.md; verified by tests/sdw_fault_injection_governance.test.cjs:256,286,338,371."
+    },
+    {
+      "id": "AC11",
+      "verdict": "verified",
+      "evidence": "tests/sdw_fault_injection_step4.test.cjs:165-528 covers config/defaults, default-off, enableTestingFeatures false, and test-gate-not-passed; tests/sdw_fault_injection_step4.test.cjs:717,740 cover unchanged judge and score output; tests/sdw_fault_injection_step4_workflows.test.cjs:305,330,371,453,479,516,548,585,738 cover enabled-pass, enabled-undetected, invalid/missing/malformed catalog, ambiguous anchor, restoration, and all workflow paths; tests/sdw_fault_injection.test.cjs:940,988,1040 cover node_modules restoration and isolation."
+    },
+    {
+      "id": "AC12",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/fault_injection.cjs:206-217 creates a directory symlink or Windows junction for root node_modules, :219-229 and :405 unlinks it before removing the isolated copy, :283 integrates it after copyRoot, and module-resolution failures remain undetected at :356-375; tests/sdw_fault_injection.test.cjs:940,988,1040 verify dependency detection, original tree/node_modules byte-identity, link-failure isolation exit 2, and undetected module-resolution failures."
+    }
+  ],
+  "qualitativeFindings": {
+    "quality": "Implementation is correct and fail-closed: precedence is explicit (testing features, disabled, test-gate-not-passed, run), standalone exit codes are preserved, artifact write and parse failures fail closed, blockedGate flows through existing failedDeliveryGates, and documentation matches behavior. No correctness gaps found.",
+    "simplicity": "Helpers are small and single-purpose (resolveFaultInjectionCatalog, runFaultInjectionGate, linkNodeModulesReadOnly, unlinkNodeModulesLink), reuse existing gate record, artifact writer, config schema/default, and blocking machinery, and add no runtime dependencies or speculative abstractions.",
+    "performance": "Default-off adds only constant-time checks and reads no catalog or spawns the CLI; enabled runs one isolated copy per catalog fault through the existing gate; treeHash is computed once per gate run and Step 5 behavior is untouched."
+  },
+  "notes": "The prompt diff was capped at 120000 bytes; all 12 criteria were judged against the full adjacent step-5-judge-uncapped.diff.txt and the current working tree. The reusable Step 4 gate record tree hash (e60ad61e0ac6878b70ebb2bce24036f514f23a5c5b00ae4ba8c5f1e356f0fa9c) matched the current tree, and targeted governance/config/spec checks passed. All 12 criteria are verified; score 10."
+}

@@ -533,6 +533,16 @@
           "type": "integer",
           "default": 600000,
           "description": "Execution timeout in milliseconds."
+        },
+        "faultInjectionEnabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Opt-in Step 4 fault-injection verification substep. When true and the test gate passes, the isolated fault-injection gate runs against the integrated tree."
+        },
+        "faultInjectionCatalog": {
+          "type": "string",
+          "default": ".sdw/faults.json",
+          "description": "Project-relative path to the fault-injection catalog JSON."
         }
       },
       "additionalProperties": false

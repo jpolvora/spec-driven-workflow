@@ -464,6 +464,8 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
 | `verification.testScope` | `string` | `"affected"` | Scope of during-run test gates: `"affected"` runs only tests selected for the changed delta, `"full"` runs the whole suite. Absent `verification.testScope` resolves to `"affected"` and the resolution is announced at the gate, in `--dry-run` output, and in the run banner; explicit `"full"` reproduces full-suite behavior at every during-run gate. `sdw-run --full-tests` forces full at Step 4 for one run and locks into `state.verification` (a mismatched flag on resume refuses). The Step 8 ship gate always runs the full suite regardless of this setting |
 | `verification.affectedTestCommand` | `string \| null` | `null` | Command for affected-scope during-run test gates; `{files}` is replaced with the quotePath-quoted selected test files. Required when `runAllTests` is true, testing features are on, and `testScope` resolves to `"affected"` |
 | `verification.timeoutMs` | `integer` | `600000` | Execution timeout for both verification gates |
+| `verification.faultInjectionEnabled` | `boolean` | `false` | Opt-in Step 4 fault-injection verification substep. When true and the test gate passes, the isolated fault-injection gate runs against the integrated tree |
+| `verification.faultInjectionCatalog` | `string` | `".sdw/faults.json"` | Project-relative path to the fault-injection catalog JSON |
 | `dag.maxUnits` | `integer` | `5` | Maximum execution units a complex specification may decompose into in sdw-run Step 3 before it refuses with a split proposal (minimum 1; validation names the offending key, e.g. `dag.maxUnits`). Resolved thresholds are snapshotted into `state.dag` at run creation; resume reuses the snapshot, a mid-run config edit applies to the next run, and legacy states without `state.dag` (like configs without `dag`) read the 5 / 5 / 3 defaults |
 | `dag.maxAcsPerUnit` | `integer` | `5` | Maximum acceptance criteria chunked into one complex execution unit in sdw-run Step 3 (minimum 1; validation names the offending key, e.g. `dag.maxAcsPerUnit`) |
 | `dag.maxFilesPerUnit` | `integer` | `3` | Maximum production files chunked into one complex execution unit in sdw-run Step 3 (minimum 1; validation names the offending key, e.g. `dag.maxFilesPerUnit`) |
@@ -536,7 +538,9 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
     "testCommand": null,
     "testScope": "affected",
     "affectedTestCommand": null,
-    "timeoutMs": 600000
+    "timeoutMs": 600000,
+    "faultInjectionEnabled": false,
+    "faultInjectionCatalog": ".sdw/faults.json"
   },
   "dag": {
     "maxUnits": 5,
