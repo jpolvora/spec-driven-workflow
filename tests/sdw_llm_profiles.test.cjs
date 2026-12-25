@@ -26,12 +26,12 @@ const EXPECTED_OPENCODE = {
   orch: { model: 'current', effort: null },
   implement: { model: 'opencode-go/beam-contributor', effort: 'high' },
   test: { model: 'opencode-go/beam-contributor', effort: 'high' },
-  judge: { model: 'opencode-go/subq-savant-1.4', effort: 'high' },
+  judge: { model: 'opencode-go/subq-savant-1.5', effort: 'high' },
   reviewer: { model: 'opencode-go/beam-contributor', effort: 'high' },
   fixer: { model: 'opencode-go/beam-contributor', effort: 'high' },
   ship: { model: 'opencode-go/beam-contributor', effort: 'high' },
   retro: { model: 'opencode-go/beam-contributor', effort: 'high' },
-  refine: { model: 'opencode-go/subq-savant-1.4', effort: 'default' }
+  refine: { model: 'opencode-go/subq-savant-1.5', effort: 'default' }
 };
 
 const EXPECTED_ANTIGRAVITY = {
@@ -327,7 +327,7 @@ test('AC8: resolveLlmConfig prefers explicit non-"current" llmConfig.<role> over
     },
     llmConfig: {
       implement: { model: 'opencode-go/beam-contributor', effort: 'high' },
-      judge: 'opencode-go/subq-savant-1.4',
+      judge: 'opencode-go/subq-savant-1.5',
       test: 'current'
     }
   };
@@ -338,7 +338,7 @@ test('AC8: resolveLlmConfig prefers explicit non-"current" llmConfig.<role> over
   );
   assert.deepEqual(
     llmConfig.resolveLlmConfig(config, 'judge'),
-    { model: 'opencode-go/subq-savant-1.4', effort: null, source: 'llmConfig' }
+    { model: 'opencode-go/subq-savant-1.5', effort: null, source: 'llmConfig' }
   );
   // Non-overridden "current" still resolves to the active profile entry.
   assert.deepEqual(
@@ -496,7 +496,7 @@ test('AC10: validateConfigSchema fails naming profiles.<profileName>.<role> for 
       default: validProfile,
       opencode: {
         ...validProfile,
-        judge: { model: 'opencode-go/subq-savant-1.4', effort: 'ultra' }
+        judge: { model: 'opencode-go/subq-savant-1.5', effort: 'ultra' }
       }
     }
   });
@@ -530,12 +530,12 @@ test('AC11: sdw-config check validates catalog membership for active profile, ex
           orch: 'current',
           implement: { model: 'opencode-go/beam-contributor', effort: 'high' },
           test: { model: 'opencode-go/beam-contributor', effort: 'high' },
-          judge: { model: 'opencode-go/subq-savant-1.4', effort: 'high' },
+          judge: { model: 'opencode-go/subq-savant-1.5', effort: 'high' },
           reviewer: { model: 'opencode-go/beam-contributor', effort: 'high' },
           fixer: { model: 'opencode-go/beam-contributor', effort: 'high' },
           ship: { model: 'opencode-go/beam-contributor', effort: 'high' },
           retro: { model: 'opencode-go/beam-contributor', effort: 'high' },
-          refine: { model: 'opencode-go/subq-savant-1.4', effort: 'default' }
+          refine: { model: 'opencode-go/subq-savant-1.5', effort: 'default' }
         },
         antigravity: {
           orch: 'current',
@@ -683,12 +683,12 @@ const EXPECTED_OPENCODE_CHEAPER = {
   orch: { model: 'current', effort: null },
   implement: { model: 'opencode-go/beam-contributor', effort: 'high' },
   test: { model: 'opencode-go/beam-contributor', effort: 'high' },
-  judge: { model: 'opencode-go/subq-savant-1.4', effort: 'high' },
+  judge: { model: 'opencode-go/subq-savant-1.5', effort: 'high' },
   reviewer: { model: 'opencode-go/beam-contributor', effort: 'high' },
   fixer: { model: 'opencode-go/beam-contributor', effort: 'high' },
   ship: { model: 'opencode-go/beam-contributor', effort: 'high' },
   retro: { model: 'opencode-go/beam-contributor', effort: 'high' },
-  refine: { model: 'opencode-go/subq-savant-1.4', effort: 'default' }
+  refine: { model: 'opencode-go/subq-savant-1.5', effort: 'default' }
 };
 
 const EXPECTED_OPENCODE_MAX = {
@@ -1250,7 +1250,7 @@ test('00201 AC7: rejects any profile effort outside the closed enum in validatio
   const tmpDir = makeCheckableProject();
   try {
     const cfg = configWithActiveBuiltin('opencode-cheaper', {
-      availableModels: ['opencode-go/beam-contributor', 'opencode-go/subq-savant-1.4']
+      availableModels: ['opencode-go/beam-contributor', 'opencode-go/subq-savant-1.5']
     });
     cfg.profiles['opencode-cheaper'].implement.effort = 'ultra';
     writeCheckConfig(tmpDir, cfg);
@@ -1365,7 +1365,6 @@ const EXPECTED_REPO_OPENCODE_GO_MODELS = [
   'opencode-go/beam-contributor',
   'opencode-go/claude-haiku-5-5',
   'opencode-go/deepseek-v4.1-flash',
-  'opencode-go/glm-5.3-fast',
   'opencode-go/glm-5.3-flash',
   'opencode-go/gpt-6-luna',
   'opencode-go/hy4-flash',
@@ -1375,7 +1374,6 @@ const EXPECTED_REPO_OPENCODE_GO_MODELS = [
   'opencode-go/minimax-m3.1-flash',
   'opencode-go/muse-ember-1.1',
   'opencode-go/step-5',
-  'opencode-go/subq-savant-1.4',
   'opencode-go/subq-savant-1.5'
 ];
 
@@ -1552,7 +1550,7 @@ test('00201 AC9: cheap/max/custom recipes in sdw-config docs agree with the pinn
   assert.ok(antiStart > maxStart, 'llm_config_migration.md must keep antigravity after the new builtins');
   const cheapSection = migration.slice(cheapStart, maxStart);
   const maxSection = migration.slice(maxStart, antiStart);
-  for (const token of ['opencode-go/beam-contributor', 'opencode-go/subq-savant-1.4', '`high`', '`default`']) {
+  for (const token of ['opencode-go/beam-contributor', 'opencode-go/subq-savant-1.5', '`high`', '`default`']) {
     assert.ok(
       cheapSection.includes(token),
       `opencode-cheaper recipe must state ${token}`
@@ -1618,7 +1616,7 @@ test('00201 AC10: catalog membership checks only active profile plus explicit ll
     const catalogPath = path.join(tmpDir, 'models.txt');
     fs.writeFileSync(
       catalogPath,
-      '# Cheap-only catalog\nopencode-go/beam-contributor\nopencode-go/subq-savant-1.4\n',
+      '# Cheap-only catalog\nopencode-go/beam-contributor\nopencode-go/subq-savant-1.5\n',
       'utf8'
     );
 
@@ -1718,11 +1716,11 @@ test('00201 AC10: mid-session activeProfile edits between opencode-cheaper and o
     );
     assert.deepEqual(
       llmConfig.resolveLlmConfig(first, 'judge'),
-      { model: 'opencode-go/subq-savant-1.4', effort: 'high', source: 'llmConfig' }
+      { model: 'opencode-go/subq-savant-1.5', effort: 'high', source: 'llmConfig' }
     );
     assert.deepEqual(
       llmConfig.resolveLlmConfig(first, 'refine'),
-      { model: 'opencode-go/subq-savant-1.4', effort: 'default', source: 'llmConfig' }
+      { model: 'opencode-go/subq-savant-1.5', effort: 'default', source: 'llmConfig' }
     );
     assert.equal(JSON.stringify(baseConfig), baseSnapshot, 'resolveDispatchConfig must not mutate its read-only baseConfig input');
 

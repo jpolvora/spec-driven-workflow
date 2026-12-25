@@ -351,7 +351,7 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
       "description": "Named per-role LLM configuration profiles. Built-in presets are \"default\", \"opencode-cheaper\", \"opencode-max\", and \"antigravity\"; custom keys accept any valid 9-role profile object.",
       "properties": {
         "default": { "type": "object", "description": "All 9 roles inherit the host model (\"current\")." },
-        "opencode-cheaper": { "type": "object", "description": "OpenCode preset using opencode-go/beam-contributor and opencode-go/subq-savant-1.4." },
+        "opencode-cheaper": { "type": "object", "description": "OpenCode preset using opencode-go/beam-contributor and opencode-go/subq-savant-1.5." },
         "opencode-max": { "type": "object", "description": "OpenCode preset using opencode-go/muse-ember-1.1, opencode-go/deepseek-v4.1-flash, opencode-go/hy4-flash, and opencode-go/beam-contributor." },
         "antigravity": { "type": "object", "description": "Antigravity preset using gemini-helium-* and gemini-4-hydrogen-low." }
       },
@@ -568,12 +568,12 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
       "orch": { "model": "current" },
       "implement": { "model": "opencode-go/beam-contributor", "effort": "high" },
       "test": { "model": "opencode-go/beam-contributor", "effort": "high" },
-      "judge": { "model": "opencode-go/subq-savant-1.4", "effort": "high" },
+      "judge": { "model": "opencode-go/subq-savant-1.5", "effort": "high" },
       "reviewer": { "model": "opencode-go/beam-contributor", "effort": "high" },
       "fixer": { "model": "opencode-go/beam-contributor", "effort": "high" },
       "ship": { "model": "opencode-go/beam-contributor", "effort": "high" },
       "retro": { "model": "opencode-go/beam-contributor", "effort": "high" },
-      "refine": { "model": "opencode-go/subq-savant-1.4", "effort": "default" }
+      "refine": { "model": "opencode-go/subq-savant-1.5", "effort": "default" }
     },
     "opencode-max": {
       "orch": { "model": "current" },
