@@ -3158,19 +3158,86 @@ function cmdRun(options) {
       // AC21: execute implementation.command once per DAG task
       console.log(`[Step 4: Implementation] Running in command mode for ${dagPlan.tasks.length} task(s)...`);
 
-      if (useWorktrees) {
-        const gitCheck = spawnSync('git', ['--version'], { cwd: targetRoot, encoding: 'utf8' });
-        const hasGitDir = fs.existsSync(path.join(targetRoot, '.git'));
-        if (gitCheck.status !== 0 || !hasGitDir) {
-          console.error('[Step 4: Worktree] Git unavailable or not a git repository for worktree operations.');
-          state = stateManager.updateStepState(targetRoot, state.runId, 4, 'worktree_failure', { error: 'Git unavailable' });
-          return 1;
-        }
-      }
-
       const completedTaskIds = new Set(
         Object.keys(state.steps[4].tasks || {}).filter(k => state.steps[4].tasks[k].status === 'completed')
       );
+
+      // Spec 00387 AC1-AC4: when worktrees are effective, preflight every
+      // incomplete task (git availability, repository root, writability, and
+      // each task worktree path and branch) and create all leases before the
+      // first task command executes, commits, or records completion. A
+      // later-task collision therefore fails closed with no task executed.
+      // Partial lease creation removes only freshly created clean leases and
+      // records the cleanup outcome; pre-existing paths, branches, and
+      // primary working-tree changes are never touched.
+      const commandWorktreeLeases = new Map();
+      if (useWorktrees) {
+        const pendingTasks = dagPlan.tasks.filter(task => !completedTaskIds.has(task.id));
+        try {
+          for (const task of pendingTasks) {
+            implementationRunner.preflightTaskWorktree(targetRoot, state.runId, task.id);
+          }
+          const sharedBaseCommit = getBaseCommit(targetRoot) || null;
+          for (const task of pendingTasks) {
+            const wtInfo = implementationRunner.createTaskWorktree(
+              targetRoot, state.runId, task.id,
+              sharedBaseCommit ? { baseCommit: sharedBaseCommit } : {}
+            );
+            commandWorktreeLeases.set(task.id, wtInfo);
+            recordWorktreeLease(state, {
+              taskId: task.id,
+              path: wtInfo.worktreeRel,
+              worktreeRel: wtInfo.worktreeRel,
+              branch: wtInfo.branch,
+              baseCommit: wtInfo.baseCommit,
+              status: 'active'
+            });
+          }
+          if (pendingTasks.length > 0) {
+            state = stateManager.saveRunState(targetRoot, state);
+          }
+        } catch (wtErr) {
+          const worktreeCleanup = [];
+          for (const [taskId, wtInfo] of commandWorktreeLeases) {
+            const cleaned = cleanupNoChangeTaskWorktree(targetRoot, {
+              worktreeRel: wtInfo.worktreeRel,
+              branches: [wtInfo.branch],
+              baseCommit: wtInfo.baseCommit
+            });
+            worktreeCleanup.push({
+              taskId,
+              worktreeRel: wtInfo.worktreeRel,
+              worktreeRemoved: cleaned.worktreeRemoved,
+              branchesDeleted: cleaned.branchesDeleted,
+              branchesRemaining: cleaned.branchesRemaining,
+              pruneRequired: cleaned.pruneRequired
+            });
+            recordWorktreeLease(state, {
+              taskId,
+              path: wtInfo.worktreeRel,
+              worktreeRel: wtInfo.worktreeRel,
+              branch: wtInfo.branch,
+              baseCommit: wtInfo.baseCommit,
+              status: cleaned.pruneRequired ? 'prune_required_partial_creation_cleanup' : 'removed_partial_creation_cleanup',
+              cleanup: cleaned
+            });
+          }
+          if (worktreeCleanup.length > 0) {
+            state.steps[4].worktreeCleanup = worktreeCleanup;
+            state.parallelDag = {
+              ...(state.parallelDag && typeof state.parallelDag === 'object' ? state.parallelDag : {}),
+              worktreeCleanup
+            };
+            stateManager.saveRunState(targetRoot, state);
+          }
+          console.error(`[Step 4: Worktree] Error creating worktree: ${wtErr.message}`);
+          state = stateManager.updateStepState(targetRoot, state.runId, 4, 'worktree_failure', {
+            error: wtErr.message,
+            ...(worktreeCleanup.length > 0 ? { worktreeCleanup } : {})
+          });
+          return 1;
+        }
+      }
 
       for (const task of dagPlan.tasks) {
         if (completedTaskIds.has(task.id)) {
@@ -3189,24 +3256,63 @@ function cmdRun(options) {
 
         let wtInfo = null;
         if (useWorktrees) {
-          // AC1/AC4: branch from latest integrated commit of primary tree,
-          // failing closed on git/collision/writability preflight errors.
-          try {
-            wtInfo = implementationRunner.createTaskWorktree(targetRoot, state.runId, task.id);
-            state.worktrees = Array.isArray(state.worktrees) ? state.worktrees : [];
-            recordWorktreeLease(state, {
-              taskId: task.id,
-              path: wtInfo.worktreeRel,
-              worktreeRel: wtInfo.worktreeRel,
-              branch: wtInfo.branch,
-              baseCommit: wtInfo.baseCommit,
-              status: 'active'
-            });
-            state = stateManager.saveRunState(targetRoot, state);
-          } catch (wtErr) {
-            console.error(`[Step 4: Worktree] Error creating worktree: ${wtErr.message}`);
-            state = stateManager.updateStepState(targetRoot, state.runId, 4, 'worktree_failure', { error: wtErr.message });
-            return 1;
+          // Spec 00387: use the lease preflighted and created before the
+          // first task command. Preserve sequential command-mode branching:
+          // when an earlier task integrated and HEAD moved past this lease's
+          // base, replace the still-clean lease from the latest HEAD before
+          // this task's command runs.
+          wtInfo = commandWorktreeLeases.get(task.id) || null;
+          if (!wtInfo) {
+            try {
+              wtInfo = implementationRunner.createTaskWorktree(targetRoot, state.runId, task.id);
+              commandWorktreeLeases.set(task.id, wtInfo);
+              state.worktrees = Array.isArray(state.worktrees) ? state.worktrees : [];
+              recordWorktreeLease(state, {
+                taskId: task.id,
+                path: wtInfo.worktreeRel,
+                worktreeRel: wtInfo.worktreeRel,
+                branch: wtInfo.branch,
+                baseCommit: wtInfo.baseCommit,
+                status: 'active'
+              });
+              state = stateManager.saveRunState(targetRoot, state);
+            } catch (wtErr) {
+              console.error(`[Step 4: Worktree] Error creating worktree: ${wtErr.message}`);
+              state = stateManager.updateStepState(targetRoot, state.runId, 4, 'worktree_failure', { error: wtErr.message });
+              return 1;
+            }
+          } else {
+            const currentHead = getBaseCommit(targetRoot);
+            if (currentHead && wtInfo.baseCommit && currentHead !== wtInfo.baseCommit) {
+              const cleaned = cleanupNoChangeTaskWorktree(targetRoot, {
+                worktreeRel: wtInfo.worktreeRel,
+                branches: [wtInfo.branch],
+                baseCommit: wtInfo.baseCommit
+              });
+              if (!cleaned.worktreeRemoved || cleaned.pruneRequired) {
+                const errMsg = `Cannot refresh command-mode worktree lease for ${task.id} from the latest HEAD: the pre-created lease at ${wtInfo.worktreeRel} is not a clean removable worktree; refusing to proceed.`;
+                console.error(`[Step 4: Worktree] ${errMsg}`);
+                state = stateManager.updateStepState(targetRoot, state.runId, 4, 'worktree_failure', { error: errMsg });
+                return 1;
+              }
+              try {
+                wtInfo = implementationRunner.createTaskWorktree(targetRoot, state.runId, task.id);
+                commandWorktreeLeases.set(task.id, wtInfo);
+                recordWorktreeLease(state, {
+                  taskId: task.id,
+                  path: wtInfo.worktreeRel,
+                  worktreeRel: wtInfo.worktreeRel,
+                  branch: wtInfo.branch,
+                  baseCommit: wtInfo.baseCommit,
+                  status: 'active'
+                });
+                state = stateManager.saveRunState(targetRoot, state);
+              } catch (wtErr) {
+                console.error(`[Step 4: Worktree] Error creating worktree: ${wtErr.message}`);
+                state = stateManager.updateStepState(targetRoot, state.runId, 4, 'worktree_failure', { error: wtErr.message });
+                return 1;
+              }
+            }
           }
         }
 
