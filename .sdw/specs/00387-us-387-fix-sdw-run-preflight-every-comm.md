@@ -7,10 +7,9 @@ sourceIssue: 387
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/387
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-25
 ---
-
 # fix(sdw-run): preflight every command-mode worktree before executing any task
 
 Goal: Preflight git, repository, writability, and every incomplete task worktree path and branch before command-mode execution starts, so command mode fails closed before the first task command runs or commits.
