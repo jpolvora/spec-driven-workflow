@@ -1,5 +1,10 @@
 # Changelog
 
+### [2026-12-25 00:11] Agent: deepseek-v4.1-flash
+- **Prompt**: Release v0.22.0 after batch-1798154624668 completed: 00377 fault-injection Step 4 gate and 00378 sdw-verify ad-hoc skill merged; 00376 refined pending not implemented
+- **Done**: Delivered batch-1798154624668 (2/2): 00377 PR #381 merged (opt-in Step 4 fault-injection gate, config keys, node_modules isolation fix); 00378 PR #382 merged (ad-hoc sdw-verify skill, router/doctor registration, docs/site/evals/tests). Refined 00376 as pending without implementing. Bumped package.json, package-lock.json, README.md to 0.22.0 and regenerated docs/index.html.
+- **Result**: PASS: batch-1798154624668 completed 2/2 with PRs #381/#382 merged; release v0.22.0
+
 ### [2026-12-24 22:33] Agent: deepseek-v4.1-flash
 - **Prompt**: Deliver all pending SDW spec issues via sdw-batch and run a new release after the batch completes
 - **Done**: Delivered batch-1798102760273 4/4: 00217 PR #373, 00216 PR #374, 00226 PR #375 (worktree overhaul), 00209 PR #379 (memory audit umbrella reconciliation with 6 owned traps archived, 24 archived-set preserved, 14 verified-fixed and 20 pending kept active, 30 out-of-scope active traps itemized). Reconciled 00209 PR merge locally and completed the batch; bumped package.json/package-lock.json/README.md to 0.21.0 and regenerated docs/index.html.
