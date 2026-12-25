@@ -55,3 +55,50 @@
 [sdw-ship-pr] Pull request reused: https://github.com/jpolvora/spec-driven-workflow/pull/381
 [sdw-ship-pr] Notice: Amending an active pull request while review/approval is pending is not a recommended practice, but adapting as a non-blocking operation: updating PR #381 description with the current head summary...
 [sdw-ship-pr] Successfully updated PR description for PR #381.
+[sdw-ship-pr] Committed 29 state artifact(s) as 7c5a93e513e8c1dd099fc1685957a91d00518f92 and pushed to the pull request head branch before review convergence.
+[sdw-ship-pr] SCM review convergence enabled for PR #381.
+[sdw-ship-pr] Native check watch budget: if supported, watching until checks settle (refresh every 20s); otherwise the bounded poll interval (20000ms) applies.
+[sdw-ship-pr] Convergence round 1/3...
+[sdw-ship-pr] All checks passed and 0 active review threads detected; confirming stability before declaring convergence.
+[sdw-ship-pr] Waiting for checks to start: elapsed 622ms; attempt 1; no checks reported yet (checks-start timeout 30000ms).
+[sdw-ship-pr] Waiting for checks to start: elapsed 6234ms; attempt 2; 4 checks (pass: 0, pending: 4, fail: 0) (checks-start timeout 30000ms).
+[sdw-ship-pr] 4 check(s) reported after 6234ms; watching the pipeline.
+[sdw-ship-pr] Waiting with native check watch (github PR #381). Expected wait budget: watching until checks settle, refreshed every 20s.
+[sdw-ship-pr] Waiting for checks: elapsed 0ms; 4 checks (pass: 0, pending: 4, fail: 0) (native check watch, PR #381; poll interval 20000ms).
+[sdw-ship-pr] Waiting for checks: elapsed 41495ms; 4 checks (pass: 0, pending: 4, fail: 0) (native check watch, PR #381; poll interval 20000ms).
+[sdw-ship-pr] Waiting for checks: elapsed 82714ms; 4 checks (pass: 0, pending: 4, fail: 0) (native check watch, PR #381; poll interval 20000ms).
+[sdw-ship-pr] Waiting for checks: elapsed 123943ms; 4 checks (pass: 0, pending: 4, fail: 0) (native check watch, PR #381; poll interval 20000ms).
+[sdw-ship-pr] Waiting for checks: elapsed 165241ms; 4 checks (pass: 0, pending: 3, fail: 1) (native check watch, PR #381; poll interval 20000ms).
+[sdw-ship-pr] Native check watch reported no successful run watch; falling back to the poll interval.
+[sdw-ship-pr] Waiting for checks: elapsed 0ms; 4 checks (pass: 0, pending: 3, fail: 1) (poll interval 20000ms).
+[sdw-ship-pr] Waiting for checks: elapsed 20020ms; 4 checks (pass: 0, pending: 3, fail: 1) (poll interval 20000ms).
+[sdw-ship-pr] Confirmation snapshot did not pass (late-associated or non-terminal checks); continuing convergence rounds.
+[sdw-ship-pr] Detected 1 active review thread(s).
+[sdw-ship-pr] reviewFixCommand unset; delegating to sdw-fixer: node "/home/jone/source/spec-driven-workflow/skills/sdw-fixer/scripts/sdw_fixer.cjs" run --findings "/tmp/sdw-fixer-cIZtAV/findings.json" --report "/tmp/sdw-fixer-cIZtAV/result.json"
+[sdw-ship-pr] Applying review fixes via review fix command: node "/home/jone/source/spec-driven-workflow/skills/sdw-fixer/scripts/sdw_fixer.cjs" run --findings "/tmp/sdw-fixer-cIZtAV/findings.json" --report "/tmp/sdw-fixer-cIZtAV/result.json"
+[sdw-ship-pr] review fix command finished after 50738ms.
+[sdw-ship-pr] Verifying review fixes with test command: node --test 
+[sdw-ship-pr] review-fix test command finished after 226517ms.
+[sdw-ship-pr] sdw-fixer reported no-op: no deterministic fix applies to these threads; manual agent remediation required (see cooperative protocol above).
+[sdw-ship-pr] sdw-fixer recorded 1 amendment(s) while applying the batch.
+[sdw-ship-pr] reviewFixCommand produced no changes; refusing to resolve review threads.
+[sdw-ship-pr] Pull request did not converge: 1 failing check(s), 1 active thread(s) remain.
+[sdw-ship-pr] Merge skipped: review did not converge.
+[Branch Sync] skipped: the pull request is not MERGED yet.
+[Branch Cleanup] pull request not observed as MERGED
+[sdw-ship-pr] Updated run state at /home/jone/source/spec-driven-workflow/.sdw/state/run-1798154624695-00377-us-377-sdw-run-wire-faul.state.json
+[sdw-ship-pr] progress log: /home/jone/source/spec-driven-workflow/.sdw/state/ship-pr-run-1798154624695-00377-us-377-sdw-run-wire-faul.log
+[sdw-ship-pr] Active pull request #381 exists for feature/00377-us-377-sdw-run-wire-fault-injection-ver -> develop; converging the open PR instead of reporting a historical MERGED delivery.
+[sdw-ship-pr] Evaluating pre-PR requirements...
+[sdw-ship-pr] Running runAllTests test gate (npm test); expected duration up to 1200000ms (timeout budget); gate record: tree-hash-mismatch.
+[sdw-ship-pr] runAllTests test gate finished after 226685ms.
+[sdw-ship-pr] Evaluating security leak checks...
+[sdw-ship-pr] Run-state gate passed: step 4, step 6 and step 7 completed, score 10 >= scoreMin 10.
+[sdw-ship-pr] No prepare obligations discovered.
+[sdw-ship-pr] Active PR #381 detected (https://github.com/jpolvora/spec-driven-workflow/pull/381). Notice: Amending an active pull request while review/approval is pending is not a recommended practice, but adapting as a non-blocking operation: complementing PR with new commits and delivery details.
+[sdw-ship-pr] Working tree is dirty; commit skipped (no approved or run-scoped file is currently dirty).
+[sdw-ship-pr] Pushing branch feature/00377-us-377-sdw-run-wire-fault-injection-ver to remote origin (complementing active PR #381)...
+[sdw-ship-pr] Preparing pull request via github...
+[sdw-ship-pr] Pull request reused: https://github.com/jpolvora/spec-driven-workflow/pull/381
+[sdw-ship-pr] Notice: Amending an active pull request while review/approval is pending is not a recommended practice, but adapting as a non-blocking operation: updating PR #381 description with the current head summary...
+[sdw-ship-pr] Successfully updated PR description for PR #381.

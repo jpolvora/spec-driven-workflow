@@ -8,7 +8,7 @@
   "currentStep": 8,
   "totalSteps": 8,
   "createdAt": "2026-12-24T23:23:46.371Z",
-  "updatedAt": "2026-12-25T01:06:33.933Z",
+  "updatedAt": "2026-12-25T01:19:47.935Z",
   "baseCommit": "242dd62c9d83630d9ec890291708a9b1be31ff47",
   "refineMode": false,
   "mode": "full",
@@ -45,7 +45,7 @@
     "reason": "pull request not observed as MERGED",
     "integrationBranch": "develop",
     "workBranch": "develop",
-    "at": "2026-12-25T01:00:57.334Z"
+    "at": "2026-12-25T01:18:49.160Z"
   },
   "worktrees": [
     {
@@ -2196,14 +2196,14 @@
       "step": 8,
       "name": "pr_preparation",
       "status": "in_progress",
-      "timestamp": "2026-12-25T01:00:57.338Z",
-      "completedAt": "2026-12-25T01:00:57.338Z",
+      "timestamp": "2026-12-25T01:18:49.164Z",
+      "completedAt": "2026-12-25T01:18:49.164Z",
       "artifact": null,
       "output": {
-        "error": "Pull request did not converge: 1 failing check(s), 0 active thread(s) remain"
+        "error": "Pull request did not converge: 1 failing check(s), 1 active thread(s) remain"
       },
-      "error": "Pull request did not converge: 1 failing check(s), 0 active thread(s) remain",
-      "startedAt": "2026-12-25T01:06:33.530Z"
+      "error": "Pull request did not converge: 1 failing check(s), 1 active thread(s) remain",
+      "startedAt": "2026-12-25T01:19:47.546Z"
     }
   },
   "errors": [
@@ -2211,6 +2211,12 @@
       "step": 8,
       "timestamp": "2026-12-25T01:00:57.358Z",
       "error": "Pull request did not converge: 1 failing check(s), 0 active thread(s) remain",
+      "stepFailure": true
+    },
+    {
+      "step": 8,
+      "timestamp": "2026-12-25T01:18:49.196Z",
+      "error": "Pull request did not converge: 1 failing check(s), 1 active thread(s) remain",
       "stepFailure": true
     }
   ],
@@ -2562,8 +2568,8 @@
   "blockedGate": {
     "gate": "convergence",
     "step": 8,
-    "detail": "Pull request did not converge: 1 failing check(s), 0 active thread(s) remain",
-    "at": "2026-12-25T01:00:57.362Z"
+    "detail": "Pull request did not converge: 1 failing check(s), 1 active thread(s) remain",
+    "at": "2026-12-25T01:18:49.202Z"
   },
   "codeReviewSkillsRoot": "skills",
   "pullRequest": {
@@ -2571,7 +2577,7 @@
     "url": "https://github.com/jpolvora/spec-driven-workflow/pull/381",
     "head": "feature/00377-us-377-sdw-run-wire-fault-injection-ver",
     "base": "develop",
-    "reused": false,
+    "reused": true,
     "dryRun": false
   },
   "shipStatus": "review_pending",
