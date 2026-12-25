@@ -1,5 +1,10 @@
 # Changelog
 
+### [2026-12-25 00:22] Agent: deepseek-v4.1-flash
+- **Prompt**: Fix the release validation test's SCM auth dependency after the v0.22.0 tag workflow failed, then retry release as v0.22.1
+- **Done**: 00377 AC10 test now validates a temporary config copy with scmProvider none so release CI no longer requires gh auth; updated GitHub Actions checkout and setup-node to v7 (Node 24) across workflows to remove the Node 20 deprecation warnings; bumped package.json, package-lock.json, and README.md to 0.22.1 and rebuilt docs/index.html. The v0.22.0 tag workflow failed before publishing, so no GitHub Release exists for v0.22.0; this retries via v0.22.1.
+- **Result**: PASS: AC10 passes locally with a clean unauthenticated HOME; release v0.22.1
+
 ### [2026-12-25 00:11] Agent: deepseek-v4.1-flash
 - **Prompt**: Release v0.22.0 after batch-1798154624668 completed: 00377 fault-injection Step 4 gate and 00378 sdw-verify ad-hoc skill merged; 00376 refined pending not implemented
 - **Done**: Delivered batch-1798154624668 (2/2): 00377 PR #381 merged (opt-in Step 4 fault-injection gate, config keys, node_modules isolation fix); 00378 PR #382 merged (ad-hoc sdw-verify skill, router/doctor registration, docs/site/evals/tests). Refined 00376 as pending without implementing. Bumped package.json, package-lock.json, README.md to 0.22.0 and regenerated docs/index.html.

@@ -6,6 +6,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const { assertConfigSchemaSync } = require('./fixtures/config_schema_sync.cjs');
@@ -358,8 +359,39 @@ test('00377 AC10: config schema/defaults, root config copies, config_spec, ship_
   assert.match(shipProtocol, /refuses shipping|refuse shipping/i,
     'ship_protocol must state shipping refuses through the Step 4 check');
 
-  const check = spawnNode([CONFIG_CLI_PATH, 'check', '--root', '.']);
-  assert.equal(check.status, 0, `sdw-config check must pass with the synced config/schema:\n${check.output}`);
+  // Validate the repository config without depending on host SCM credentials:
+  // copy the config into a temp project with scmProvider "none" so the check
+  // stays deterministic in CI where the SCM CLI is unauthenticated.
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00377-config-'));
+  try {
+    const tmpSdw = path.join(tmpRoot, '.sdw');
+    fs.mkdirSync(path.join(tmpSdw, 'specs'), { recursive: true });
+    fs.copyFileSync(
+      path.join(REPO_ROOT, '.sdw', 'config.schema.json'),
+      path.join(tmpSdw, 'config.schema.json')
+    );
+    fs.copyFileSync(
+      path.join(REPO_ROOT, '.sdw', 'directory-structure.md'),
+      path.join(tmpSdw, 'directory-structure.md')
+    );
+    const configForCheck = JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8'));
+    configForCheck.scmProvider = 'none';
+    fs.writeFileSync(path.join(tmpSdw, 'config.json'), JSON.stringify(configForCheck, null, 2), 'utf8');
+
+    const check = spawnNode([
+      CONFIG_CLI_PATH,
+      'check',
+      '--root',
+      tmpRoot,
+      '--skills-root',
+      path.join(REPO_ROOT, 'skills'),
+      '--json'
+    ]);
+    assert.equal(check.status, 0, `sdw-config check must pass with the synced config/schema:\n${check.output}`);
+    assert.match(check.output, /"valid":\s*true/, `sdw-config check must report valid: true:\n${check.output}`);
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
 
   // Chosen design adds only a file inside the existing artifacts directory and
   // reuses .sdw/faults.json, so directory-structure needs no new layout.
