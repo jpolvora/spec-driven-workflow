@@ -94,7 +94,9 @@
     "testCommand": "npm test",
     "testScope": "affected",
     "affectedTestCommand": "node --test {files}",
-    "timeoutMs": 1200000
+    "timeoutMs": 1200000,
+    "faultInjectionEnabled": false,
+    "faultInjectionCatalog": ".sdw/faults.json"
   },
   "requiredBuild": false,
   "runAllTests": true,
