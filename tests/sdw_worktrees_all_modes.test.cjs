@@ -3594,3 +3594,198 @@ test('00390 AC5 existing preflight errors are preserved for missing git, non-git
     fs.rmSync(fixture.root, { recursive: true, force: true });
   }
 });
+
+// ======================================================================
+// Spec 00391: parallel rejoin preserves the shared wave base commit.
+// AC1: rejoin branches from the active wave's recorded shared base.
+// AC2: conflicting/missing recorded active bases fail closed, no worktree.
+// AC3: a fresh wave (no active leases) branches from current primary HEAD.
+// AC4: the new lease, task record, and envelope record the shared base.
+// AC5: existing wave creation/cleanup/errors are preserved (suite above).
+// ======================================================================
+
+function prepareRejoinFixture(slug, activeLeases) {
+  const fixture = setupRepo({
+    slug,
+    acCount: 7,
+    files: ['src/b.cjs', 'src/c.cjs', 'src/d.cjs'],
+    config: {
+      useWorktrees: true,
+      enableParallelDAG: true,
+      dag: { maxUnits: 5, maxAcsPerUnit: 5, maxFilesPerUnit: 3 }
+    }
+  });
+  const runId = `run-${slug}`;
+  const originalHead = gitResult(fixture.root, ['rev-parse', 'HEAD']).stdout;
+  // Simulate sibling integration advancing primary HEAD past the wave base.
+  fs.writeFileSync(path.join(fixture.root, 'src/advanced.cjs'), '// advanced\n', 'utf8');
+  execSync('git add src/advanced.cjs', { cwd: fixture.root, stdio: 'ignore' });
+  execSync('git commit -qm advanced', { cwd: fixture.root, stdio: 'ignore' });
+  const advancedHead = gitResult(fixture.root, ['rev-parse', 'HEAD']).stdout;
+  assert.notEqual(advancedHead, originalHead, 'primary HEAD advanced past the wave base');
+
+  const config = sdwRun.loadProjectConfig(fixture.root, {});
+  const dagTasks = [
+    { id: 'task-b', title: 'task-b', role: 'implementation', targetFiles: ['src/b.cjs'], coveredAcs: ['AC1'], dependencies: [], parallelizable: true, level: 0 },
+    { id: 'task-c', title: 'task-c', role: 'implementation', targetFiles: ['src/c.cjs'], coveredAcs: ['AC2'], dependencies: [], parallelizable: true, level: 0 },
+    { id: 'task-d', title: 'task-d', role: 'implementation', targetFiles: ['src/d.cjs'], coveredAcs: ['AC3'], dependencies: [], parallelizable: true, level: 0 }
+  ];
+  const state = stateManager.createRunState({
+    root: fixture.root, specPath: fixture.specRel, slug: fixture.slug, runId, overwrite: true, baseCommit: originalHead
+  });
+  state.specPath = fixture.specRel;
+  state.status = 'paused';
+  state.currentStep = 4;
+  state.dagTasks = dagTasks;
+  state.useWorktrees = true;
+  const policy = sdwRun.resolveWorktreePolicy({ targetRoot: fixture.root, config, options: {}, state });
+  state.worktreePolicy = policy;
+  state.worktreeSkipReason = policy.effective ? null : (policy.skipReason || null);
+  state.steps[3].status = 'completed';
+  state.steps[3].output = { tasks: dagTasks, execMode: 'parallel', levels: [['task-b', 'task-c', 'task-d']] };
+  state.steps[4].status = 'awaiting_implementation';
+
+  const activeIds = [];
+  for (const spec of activeLeases) {
+    const creationBase = spec.base === 'advanced' ? advancedHead : originalHead;
+    const wtInfo = implementationRunner.createTaskWorktree(fixture.root, runId, spec.taskId, { baseCommit: creationBase });
+    const recordedBase = spec.base === 'missing' ? null : creationBase;
+    sdwRun.recordWorktreeLease(state, {
+      taskId: spec.taskId,
+      path: wtInfo.worktreeRel,
+      worktreeRel: wtInfo.worktreeRel,
+      branch: wtInfo.branch,
+      baseCommit: recordedBase,
+      status: 'active'
+    });
+    activeIds.push(spec.taskId);
+    state.steps[4].tasks[spec.taskId] = {
+      id: spec.taskId,
+      role: 'implementation',
+      title: spec.taskId,
+      status: 'dispatched',
+      promptPath: `.sdw/state/${fixture.slug}/${runId}/task-${spec.taskId}.prompt.md`,
+      evidencePath: `.sdw/state/${fixture.slug}/${runId}/task-${spec.taskId}.evidence.json`,
+      workingDir: normalizePath(wtInfo.worktreeRel),
+      worktree: normalizePath(wtInfo.worktreeRel),
+      worktreeBranch: wtInfo.branch,
+      coveredAcs: (dagTasks.find((t) => t.id === spec.taskId) || {}).coveredAcs || [],
+      dependencies: [],
+      sequence: activeIds.length,
+      dispatchedAt: new Date().toISOString()
+    };
+  }
+  state.steps[4].dispatch = {
+    activeTaskIds: activeIds.slice(),
+    activeTaskId: activeIds[0] || null,
+    sequence: activeIds.length,
+    dispatchedAt: activeIds.length > 0 ? new Date().toISOString() : null,
+    abandonments: [],
+    baseline: implementationRunner.captureDispatchBaseline(fixture.root)
+  };
+  return { fixture, runId, config, dagTasks, state, originalHead, advancedHead, activeIds };
+}
+
+function dispatchRejoinTask(prepared, taskId) {
+  return sdwRun.dispatchNextTask({
+    targetRoot: prepared.fixture.root,
+    state: prepared.state,
+    dagPlan: { tasks: prepared.dagTasks, execMode: 'parallel' },
+    specAcs: dagPlanner.parseAcceptanceCriteria(prepared.fixture.specContent),
+    specSlug: prepared.fixture.slug,
+    specPath: prepared.fixture.specRel,
+    options: { taskId },
+    config: prepared.config
+  });
+}
+
+test('00391 AC1/AC4 rejoin: dispatch branches from the active wave shared base, recorded on lease, task record, and envelope', () => {
+  const prepared = prepareRejoinFixture('wt-391-rejoin', [{ taskId: 'task-b', base: 'original' }]);
+  const { fixture, runId, state, originalHead, advancedHead } = prepared;
+  try {
+    const result = dispatchRejoinTask(prepared, 'task-c');
+    assert.equal(result.ok, true, `rejoin dispatch succeeds: ${result.reason || ''}`);
+    assert.notEqual(advancedHead, originalHead, 'primary HEAD has advanced past the shared base');
+
+    const lease = leaseFor(state, 'task-c');
+    assert.ok(lease, 'run state records a lease for the rejoined task');
+    assert.equal(lease.baseCommit, originalHead, 'new lease records the active wave shared base, not advanced HEAD');
+    assert.equal(lease.status, 'active', 'new lease is active');
+    assert.equal(gitResult(fixture.root, ['rev-parse', `refs/heads/${lease.branch}`]).stdout, originalHead,
+      'new task branch starts at the shared wave base');
+    assert.equal(gitResult(path.resolve(fixture.root, lease.path), ['rev-parse', 'HEAD']).stdout, originalHead,
+      'new worktree HEAD is the shared wave base');
+    assert.equal(state.steps[4].tasks['task-c'].baseCommit, originalHead,
+      'task record records the shared wave base');
+    const envelope = result.envelope;
+    assert.ok(envelope, 'rejoin dispatch returns an envelope');
+    assert.equal(envelope.baseCommit, originalHead, 'envelope records the shared wave base consistently with active leases');
+  } finally {
+    fs.rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
+test('00391 AC2 conflict: conflicting active lease bases fail closed with recovery guidance and create no worktree', () => {
+  const prepared = prepareRejoinFixture('wt-391-conflict', [
+    { taskId: 'task-b', base: 'original' },
+    { taskId: 'task-d', base: 'advanced' }
+  ]);
+  const { fixture, runId, state, originalHead } = prepared;
+  try {
+    const leasesBefore = JSON.stringify(state.worktrees);
+    const result = dispatchRejoinTask(prepared, 'task-c');
+    assert.equal(result.ok, false, 'conflicting active bases refuse rejoin dispatch');
+    assert.match(result.reason, /baseCommit/, 'refusal names the baseCommit problem');
+    assert.match(result.reason, /conflicting|missing/i, 'refusal names the conflicting bases');
+    assert.match(result.reason, /recover|reconcil|abandon/i, 'refusal carries recovery guidance');
+    assert.equal(fs.existsSync(path.join(fixture.root, '.sdw', 'worktrees', runId, 'task-c')), false,
+      'no worktree is created on conflict');
+    assert.equal(branchExists(fixture.root, `task/${runId}/task-c`), false, 'no task branch is created on conflict');
+    assert.equal(leaseFor(state, 'task-c'), null, 'no lease is recorded for the refused task');
+    assert.equal(JSON.stringify(state.worktrees), leasesBefore, 'active leases are unchanged by the failed rejoin');
+
+    // Retry succeeds after the lease data is reconciled to the shared base.
+    const conflicting = (state.worktrees || []).find((entry) => entry.taskId === 'task-d');
+    conflicting.baseCommit = originalHead;
+    const retry = dispatchRejoinTask(prepared, 'task-c');
+    assert.equal(retry.ok, true, `retry after reconciliation succeeds: ${retry.reason || ''}`);
+    assert.equal(leaseFor(state, 'task-c').baseCommit, originalHead, 'retry lease records the reconciled shared base');
+  } finally {
+    fs.rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
+test('00391 AC2 missing: an active lease without a baseCommit fails closed with recovery guidance and creates no worktree', () => {
+  const prepared = prepareRejoinFixture('wt-391-missing', [{ taskId: 'task-b', base: 'missing' }]);
+  const { fixture, runId, state } = prepared;
+  try {
+    const result = dispatchRejoinTask(prepared, 'task-c');
+    assert.equal(result.ok, false, 'missing active base refuses rejoin dispatch');
+    assert.match(result.reason, /baseCommit/, 'refusal names the baseCommit problem');
+    assert.match(result.reason, /missing/i, 'refusal names the missing base');
+    assert.match(result.reason, /recover|reconcil|abandon/i, 'refusal carries recovery guidance');
+    assert.equal(fs.existsSync(path.join(fixture.root, '.sdw', 'worktrees', runId, 'task-c')), false,
+      'no worktree is created when the active base is missing');
+    assert.equal(branchExists(fixture.root, `task/${runId}/task-c`), false, 'no task branch is created when the active base is missing');
+    assert.equal(leaseFor(state, 'task-c'), null, 'no lease is recorded for the refused task');
+  } finally {
+    fs.rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
+test('00391 AC3 fresh wave: dispatch with no active leases branches from current primary HEAD', () => {
+  const prepared = prepareRejoinFixture('wt-391-fresh', []);
+  const { fixture, runId, state, advancedHead } = prepared;
+  try {
+    const result = dispatchRejoinTask(prepared, 'task-b');
+    assert.equal(result.ok, true, `fresh-wave dispatch succeeds: ${result.reason || ''}`);
+    const lease = leaseFor(state, 'task-b');
+    assert.ok(lease, 'run state records a lease for the fresh-wave task');
+    assert.equal(lease.baseCommit, advancedHead, 'fresh wave branches from current primary HEAD');
+    assert.equal(gitResult(fixture.root, ['rev-parse', `refs/heads/${lease.branch}`]).stdout, advancedHead,
+      'fresh-wave task branch starts at current primary HEAD');
+    assert.equal(result.envelope.baseCommit, advancedHead, 'fresh-wave envelope records current primary HEAD as the base');
+  } finally {
+    fs.rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
