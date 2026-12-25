@@ -512,9 +512,10 @@ function checkTaskDependencies(dagPlan, taskId, completedTaskIds = new Set()) {
  * Preflights the git/worktree environment before any worktree write.
  *
  * Fails closed with an actionable error naming the exact condition: git
- * unavailable, workspace not a git repository, worktree root not a writable
- * directory, or an existing worktree path/branch collision. Never creates,
- * moves, or deletes anything.
+ * unavailable, workspace not a git repository, workspace root differing from
+ * the git repository toplevel (nested non-git workspace), worktree root not
+ * a writable directory, or an existing worktree path/branch collision.
+ * Never creates, moves, or deletes anything.
  */
 function preflightWorktreeEnvironment(targetRoot) {
   const root = targetRoot ? path.resolve(targetRoot) : process.cwd();
@@ -531,6 +532,38 @@ function preflightWorktreeEnvironment(targetRoot) {
   });
   if (repoProc.error || repoProc.status !== 0 || String(repoProc.stdout || '').trim() !== 'true') {
     throw new Error(`Cannot create git worktree: workspace at "${normalizePath(root)}" is not a git repository.`);
+  }
+
+  // Spec 00390: the workspace root must be its own git repository root.
+  // `git rev-parse --is-inside-work-tree` also succeeds for a directory
+  // nested inside a parent repository, which would otherwise create task
+  // branches in that parent repository. Compare canonical (realpath) paths
+  // so legitimate repository roots, linked worktrees, and symlinked roots
+  // whose toplevel equals their own root still pass.
+  const topProc = spawnSync('git', ['rev-parse', '--show-toplevel'], {
+    cwd: root,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'ignore']
+  });
+  const toplevel = topProc.error || topProc.status !== 0 ? '' : String(topProc.stdout || '').trim();
+  if (!toplevel) {
+    throw new Error(`Cannot create git worktree: workspace at "${normalizePath(root)}" is not a git repository root; git could not resolve its repository toplevel.`);
+  }
+  const canonicalPath = (value) => {
+    const resolved = path.resolve(value);
+    try {
+      return normalizePath(fs.realpathSync(resolved));
+    } catch (e) {
+      return normalizePath(resolved);
+    }
+  };
+  const canonicalRoot = canonicalPath(root);
+  const canonicalTop = canonicalPath(path.resolve(root, toplevel));
+  const samePath = process.platform === 'win32'
+    ? canonicalRoot.toLowerCase() === canonicalTop.toLowerCase()
+    : canonicalRoot === canonicalTop;
+  if (!samePath) {
+    throw new Error(`Cannot create git worktree: workspace at "${normalizePath(root)}" is a nested non-git workspace (non-git-workspace): git resolves its repository toplevel to "${canonicalTop}", not to the workspace root; initialize the workspace as its own git repository (git init) or run sdw-run from the repository root "${canonicalTop}".`);
   }
 
   const worktreeRootAbs = path.join(root, '.sdw', 'worktrees');
