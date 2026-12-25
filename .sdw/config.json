@@ -36,7 +36,7 @@
     "splitLines": 300
   },
   "stateDir": "{projectRoot}/.sdw/state",
-  "includeStateArtifacts": true,
+  "includeStateArtifacts": false,
   "sandboxDir": "{projectRoot}/.sdw/sandbox",
   "skillsRoot": "{projectRoot}/skills",
   "autoResolveGaps": true,
