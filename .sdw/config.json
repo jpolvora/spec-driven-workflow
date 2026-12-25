@@ -128,11 +128,11 @@
         "effort": "high"
       },
       "test": {
-        "model": "opencode-go/muse-ember-1.1",
+        "model": "opencode-go/mimo-v2.6-flash",
         "effort": "high"
       },
       "judge": {
-        "model": "opencode-go/subq-savant-1.5",
+        "model": "opencode-go/longcat-2.5",
         "effort": "high"
       },
       "reviewer": {
@@ -148,7 +148,7 @@
         "effort": "high"
       },
       "retro": {
-        "model": "opencode-go/hy4-flash",
+        "model": "opencode-go/iceman-contributor-free",
         "effort": "high"
       },
       "refine": {
