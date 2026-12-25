@@ -7,10 +7,9 @@ sourceIssue: 391
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/391
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-25
 ---
-
 # fix(sdw-run): preserve the shared wave base commit for parallel rejoin dispatch
 
 Goal: Make parallel rejoin dispatch derive its new task worktree base commit from the active wave leases recorded shared base instead of current primary HEAD, failing closed when active leases disagree.

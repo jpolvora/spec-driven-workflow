@@ -6041,6 +6041,46 @@ function dispatchNextTask(context) {
     } catch (wtErr) {
       return { ok: false, state, reason: wtErr.message };
     }
+    // Spec 00391: a parallel rejoin branches from the active wave's recorded
+    // shared lease baseCommit, not current primary HEAD (which sibling
+    // integrations may have advanced). Recorded active leases that conflict
+    // or lack a baseCommit fail closed before any worktree creation; with no
+    // recorded active leases, legacy resume behavior falls back to HEAD.
+    let rejoinBaseCommit = null;
+    if (rejoinCandidate) {
+      const activeLeaseIds = Array.from(new Set(
+        [...activeIds, dispatch.activeTaskId].filter(Boolean)
+      ));
+      const recordedActiveLeases = [];
+      for (const lease of (Array.isArray(state.worktrees) ? state.worktrees : [])) {
+        if (!lease || !activeLeaseIds.includes(lease.taskId)) continue;
+        if (lease.status && lease.status !== 'active') continue;
+        recordedActiveLeases.push({
+          taskId: lease.taskId,
+          baseCommit: typeof lease.baseCommit === 'string' && lease.baseCommit.trim()
+            ? lease.baseCommit.trim()
+            : null
+        });
+      }
+      if (recordedActiveLeases.length > 0) {
+        const missing = recordedActiveLeases.filter((entry) => !entry.baseCommit);
+        const distinct = Array.from(new Set(
+          recordedActiveLeases.map((entry) => entry.baseCommit).filter(Boolean)
+        ));
+        if (missing.length > 0 || distinct.length !== 1) {
+          const detail = recordedActiveLeases
+            .map((entry) => `${entry.taskId}=${entry.baseCommit || 'missing'}`)
+            .join(', ');
+          return {
+            ok: false,
+            state,
+            reason: `Cannot rejoin active parallel wave for task ${rejoinCandidate.id}: active worktree leases have conflicting or missing baseCommit values (${detail}). `
+              + `Recover by reconciling the active wave worktree leases to the single shared baseCommit they branched from, or abandon the active wave tasks, then retry. No worktree was created for ${rejoinCandidate.id}.`
+          };
+        }
+        rejoinBaseCommit = distinct[0];
+      }
+    }
     const reusedLeases = new Map();
     for (const task of selected) {
       const lease = findRecordedWorktreeLease(state, task.id);
@@ -6062,7 +6102,7 @@ function dispatchNextTask(context) {
     }
     const createdFresh = [];
     try {
-      const sharedBaseCommit = getBaseCommit(targetRoot) || null;
+      const sharedBaseCommit = rejoinBaseCommit || getBaseCommit(targetRoot) || null;
       for (const task of selected) {
         if (!reusedLeases.has(task.id)) {
           implementationRunner.preflightTaskWorktree(targetRoot, state.runId, task.id);
@@ -6233,6 +6273,7 @@ function dispatchNextTask(context) {
     if (wtInfo) {
       tasks[readyTask.id].worktree = wtInfo.worktreeRel;
       tasks[readyTask.id].worktreeBranch = wtInfo.branch;
+      if (wtInfo.baseCommit) tasks[readyTask.id].baseCommit = wtInfo.baseCommit;
     }
 
     const dispatchPayload = harnessAdapters.formatDispatch(adapterName, {
@@ -6274,6 +6315,7 @@ function dispatchNextTask(context) {
     if (wtInfo) {
       envelope.worktree = wtInfo.worktreeRel;
       envelope.worktreeBranch = wtInfo.branch;
+      if (wtInfo.baseCommit) envelope.baseCommit = wtInfo.baseCommit;
     }
     envelope.worktreePolicy = (taskWorktreePolicy.effective === true && !wtInfo)
       ? { ...taskWorktreePolicy, effective: false, skipReason: 'no-worktree-lease' }
