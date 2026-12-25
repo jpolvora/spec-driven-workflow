@@ -1614,9 +1614,37 @@ function isMonitorSessionPrompt(lower) {
   return /\b(?:monitor|watch|observe)\b[^.]{0,60}\b(?:sdw-run|sdw-batch)\b/i.test(lower);
 }
 
+const MANUAL_VERIFICATION_PATTERNS = [
+  /\badversarial\s+verification\b/,
+  /\bmanual\s+verification\b/,
+  /\bverification\s+plan\b/,
+  /\bverify\s+(?:the\s+|this\s+)?current\s+branch\b/,
+  /\bverify\s+(?:the\s+|this\s+)?implementation\b/
+];
+
+// Explicit implementation, code-review, or spec-authoring intent keeps its
+// primary skill even when manual verification wording is also present.
+function hasCompetingRoutingIntent(lower) {
+  if (/\bimplement(?:s|ed|ing)?\b/.test(lower)) return true;
+  if (/\borchestrat(?:e|es|ed|ing|ion)\b/.test(lower)) return true;
+  if (/\b(?:run|execute|deliver|process)\s+(?:the\s+|this\s+|a\s+|an\s+)?(?:spec|specification|workflow|pipeline)\b/.test(lower)) return true;
+  if (/\bcode[- ]review\b/.test(lower) || /\bdeep\s+review\b/.test(lower)) return true;
+  if (/\breview\s+(?:the\s+|this\s+|a\s+)?(?:code|changes|diff|working tree|pull request|pr|findings|fix\s+plan|spec|specification)\b/.test(lower)) return true;
+  if (/\b(?:create|author|draft|write)\s+(?:a\s+|an\s+|the\s+)?(?:(?:feature|bugfix|new|sdw)\s+){0,2}(?:spec|specification)\b/.test(lower)) return true;
+  if (/\b(?:grill|refine|validate|format|sync|archive|import|list|parse|update|modify|edit)\s+(?:a\s+|an\s+|the\s+|this\s+|our\s+)?(?:spec|specification)\b/.test(lower)) return true;
+  if (/^\s*(?:please\s+)?new\s+(?:sdw\s+)?(?:spec|specification)\b/.test(lower)) return true;
+  return false;
+}
+
 function isManualVerificationPrompt(lower) {
-  const keywords = (INTENT_RULES['sdw-verify'] && INTENT_RULES['sdw-verify'].primaryKeywords) || [];
-  return keywords.some((kw) => lower.includes(kw));
+  return MANUAL_VERIFICATION_PATTERNS.some((pattern) => pattern.test(lower));
+}
+
+function keywordMatches(lower, keyword) {
+  if (/^sdw-[a-z0-9-]+$/.test(keyword)) {
+    return new RegExp(`(?<![a-z0-9_-])${keyword}(?![a-z0-9_-])`).test(lower);
+  }
+  return lower.includes(keyword);
 }
 
 function isYoloIntentPrompt(lower) {
@@ -1825,8 +1853,10 @@ function routePrompt(prompt, options) {
     }
   }
 
-  // Manual adversarial verification intents belong to sdw-verify (Spec 00378).
-  if (isManualVerificationPrompt(lower)) {
+  // Manual adversarial verification intents belong to sdw-verify (Spec 00378),
+  // unless a stronger implement/review/spec-authoring intent is present.
+  const competingRoutingIntent = hasCompetingRoutingIntent(lower);
+  if (!competingRoutingIntent && isManualVerificationPrompt(lower)) {
     const verifySkill = availableSkills.find(s => s.name === 'sdw-verify');
     if (!verifySkill || !fs.existsSync(verifySkill.path) || !verifySkill.hasSkillMd) {
       return {
@@ -1854,12 +1884,15 @@ function routePrompt(prompt, options) {
     // sdw-yolo intent matching is decided exclusively by isYoloIntentPrompt
     // above so negated or substring hits cannot leak through raw scoring.
     if (skillName === 'sdw-yolo') continue;
+    // Competing implement/review/spec-authoring intent keeps its primary skill
+    // instead of tying with manual verification keywords.
+    if (skillName === 'sdw-verify' && competingRoutingIntent) continue;
     let score = 0;
     for (const pk of rules.primaryKeywords) {
-      if (lower.includes(pk)) score += 3;
+      if (keywordMatches(lower, pk)) score += 3;
     }
     for (const sk of rules.secondaryKeywords) {
-      if (lower.includes(sk)) score += 1;
+      if (keywordMatches(lower, sk)) score += 1;
     }
     scores[skillName] = score;
   }

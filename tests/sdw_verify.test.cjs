@@ -543,6 +543,48 @@ test('AC13: sdw-verify is registered in sdw-router and sdw-doctor', () => {
   assert.equal(intentRoute.targetSkill, 'sdw-verify', 'manual verification intent must route to sdw-verify');
   assert.ok(!intentRoute.hasError, `manual verification intent route must not report an error: ${intentRoute.error || ''}`);
 
+  const guardedRoutes = [
+    { prompt: 'implement spec 123 and verify implementation', expected: ['sdw-run'] },
+    { prompt: 'review code changes and verify implementation', expected: ['sdw-code-review'] },
+    { prompt: 'implement .sdw/specs/00378-us-378-feat-sdw-verify-ad-hoc-skill-to.md', expected: ['sdw-run', 'sdw-spec'] },
+    { prompt: 'inspect .sdw/specs/00378-us-378-feat-sdw-verify-ad-hoc-skill-to.md', expected: ['sdw-run', 'sdw-spec'] }
+  ];
+  for (const { prompt, expected } of guardedRoutes) {
+    const guardedRes = runNodeScript(routerScript, ['route', prompt, '--json']);
+    assert.equal(
+      guardedRes.status,
+      0,
+      `sdw-router must route "${prompt}" (exit ${guardedRes.status}): ${guardedRes.stdout}${guardedRes.stderr}`
+    );
+    const guardedRoute = JSON.parse(guardedRes.stdout);
+    assert.equal(guardedRoute.matched, true, `prompt must match: "${prompt}"`);
+    assert.ok(
+      expected.includes(guardedRoute.targetSkill),
+      `"${prompt}" must route to ${expected.join(' or ')}, got ${guardedRoute.targetSkill}`
+    );
+  }
+
+  const documentedVerifyPrompts = [
+    'sdw-verify spec 00378',
+    'adversarial verification of spec 00378',
+    'verify implementation of spec 00378',
+    'manual verification of spec 00378',
+    'verification plan for spec 00378',
+    'verify current branch against spec 00378',
+    'verify implementation of .sdw/specs/00378-us-378-feat-sdw-verify-ad-hoc-skill-to.md'
+  ];
+  for (const prompt of documentedVerifyPrompts) {
+    const verifyRes = runNodeScript(routerScript, ['route', prompt, '--json']);
+    assert.equal(
+      verifyRes.status,
+      0,
+      `sdw-router must route "${prompt}" (exit ${verifyRes.status}): ${verifyRes.stdout}${verifyRes.stderr}`
+    );
+    const verifyRoute = JSON.parse(verifyRes.stdout);
+    assert.equal(verifyRoute.targetSkill, 'sdw-verify', `documented trigger "${prompt}" must route to sdw-verify`);
+    assert.ok(!verifyRoute.hasError, `documented trigger "${prompt}" must not report an error: ${verifyRoute.error || ''}`);
+  }
+
   const routerSkill = readRequired(path.join(REPO_ROOT, 'skills', 'sdw-router', 'SKILL.md'), 'sdw-router SKILL.md');
   const routingTable = readRequired(
     path.join(REPO_ROOT, 'skills', 'sdw-router', 'references', 'routing_table.md'),
@@ -569,6 +611,13 @@ test('AC13: sdw-verify is registered in sdw-router and sdw-doctor', () => {
   );
   const checksDoc = readRequired(path.join(REPO_ROOT, 'skills', 'sdw-doctor', 'references', 'checks.md'), 'sdw-doctor checks.md');
   assert.match(checksDoc, /sdw-verify/, 'sdw-doctor checks reference must document sdw-verify');
+  for (const expectedSkill of sdwDoctor.EXPECTED_SKILLS) {
+    assert.match(
+      checksDoc,
+      new RegExp(`\\b${expectedSkill}\\b`),
+      `sdw-doctor checks reference must document expected skill ${expectedSkill}`
+    );
+  }
 
   const doctorRes = runNodeScript(doctorScript, ['check']);
   assert.equal(
