@@ -1,0 +1,65 @@
+{
+  "taskId": "task-3-test",
+  "status": "success",
+  "acIds": [
+    "AC10",
+    "AC11",
+    "AC12",
+    "AC13"
+  ],
+  "filesChanged": [
+    "tests/sdw_verify.test.cjs",
+    "tests/sdw_site.test.cjs",
+    "tests/sdw_site_interactions.test.cjs",
+    "tests/sdw_yolo.test.cjs"
+  ],
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "noChangeReason": "",
+  "tests": [
+    {
+      "name": "Declared test syntax check (tests/sdw_verify.test.cjs)",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT && source \"$NVM_DIR/nvm.sh\" && nvm use >/dev/null && node --check tests/sdw_verify.test.cjs",
+      "result": "exit 0; SYNTAX OK (Node v22.23.5)"
+    },
+    {
+      "name": "Declared test syntax check (tests/sdw_site.test.cjs)",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT && source \"$NVM_DIR/nvm.sh\" && nvm use >/dev/null && node --check tests/sdw_site.test.cjs",
+      "result": "exit 0; SYNTAX OK (Node v22.23.5)"
+    },
+    {
+      "name": "Declared test syntax check (tests/sdw_site_interactions.test.cjs)",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT && source \"$NVM_DIR/nvm.sh\" && nvm use >/dev/null && node --check tests/sdw_site_interactions.test.cjs",
+      "result": "exit 0; SYNTAX OK (Node v22.23.5)"
+    },
+    {
+      "name": "Declared test syntax check (tests/sdw_yolo.test.cjs)",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT && source \"$NVM_DIR/nvm.sh\" && nvm use >/dev/null && node --check tests/sdw_yolo.test.cjs",
+      "result": "exit 0; SYNTAX OK (Node v22.23.5)"
+    },
+    {
+      "name": "sdw-verify AC10-AC13 failing-first tests (tests/sdw_verify.test.cjs)",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT && source \"$NVM_DIR/nvm.sh\" && nvm use >/dev/null && node --test tests/sdw_verify.test.cjs",
+      "result": "exit 1; 20 tests, 13 passed, 7 failed. Intended TDD red: 2 existing AC1 tests fail because skills/sdw-verify/SKILL.md is owned by a later task; new AC11, AC12 (2 cases), and AC13 (2 cases) tests fail because SKILL.md, evals/evals.json, scripts/.gitkeep, documentation, and regenerated site data are not yet implemented. New AC10 test passes against the existing verification protocol."
+    },
+    {
+      "name": "Site and site-interaction regression suites (tests/sdw_site.test.cjs, tests/sdw_site_interactions.test.cjs)",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT && source \"$NVM_DIR/nvm.sh\" && nvm use >/dev/null && node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "exit 1; 109 tests, 102 passed, 6 failed, 1 skipped. Expected TDD red from updated AC13 counts/group map: skill count is currently 17 until skills/sdw-verify/SKILL.md exists, and docs/index.html still carries stale 17-skill copy/catalog/island pending regeneration by build-site.cjs."
+    },
+    {
+      "name": "YOLO focused suite (tests/sdw_yolo.test.cjs)",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT && source \"$NVM_DIR/nvm.sh\" && nvm use >/dev/null && node --test tests/sdw_yolo.test.cjs",
+      "result": "exit 1; 25 tests, 22 passed, 3 failed. Expected TDD red from updated AC13 counts: sdw-rules/verify_skills, sdw-doctor, and site skill counts still observe 17 installed skills until skills/sdw-verify/SKILL.md exists and docs/index.html is regenerated."
+    }
+  ],
+  "summary": "Added failing-first tests for AC10-AC13 in tests/sdw_verify.test.cjs covering no-finding/no-creation side-effect exclusions, LLM-only reasoning with no deterministic script/CLI/network contract, the <=120-line Tier 1 entrypoint plus valid evals and Tier 3 placeholder validated by repository consumers, and sdw-router/sdw-doctor registration plus documentation and regenerated skills-data island coverage. Updated tests/sdw_site.test.cjs, tests/sdw_site_interactions.test.cjs, and tests/sdw_yolo.test.cjs for 18 sdw-* / 19 discoverable skill counts, the Quality group entry, and the sdw-verify exemption from the per-skill .cjs CLI anchor requirement."
+}

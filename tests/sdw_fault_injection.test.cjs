@@ -113,17 +113,108 @@ function snapshotTree(root) {
   };
 }
 
-function runFaultInjection(fixtureDir, catalog, extraArgs = []) {
+function runFaultInjection(fixtureDir, catalog, extraArgs = [], envOverrides = null) {
   assert.ok(fs.existsSync(CLI), `CLI anchor exists at skills/sdw-run/scripts/fault_injection.cjs`);
+  const spawnOptions = { cwd: fixtureDir, encoding: 'utf8', timeout: 120000 };
+  if (envOverrides) {
+    const env = { ...process.env, ...envOverrides };
+    delete env.NODE_TEST_CONTEXT;
+    spawnOptions.env = env;
+  }
   const proc = spawnSync(
     process.execPath,
     [CLI, '--root', fixtureDir, '--faults', catalog, ...extraArgs],
-    { cwd: fixtureDir, encoding: 'utf8', timeout: 120000 }
+    spawnOptions
   );
   assert.equal(proc.error, undefined, proc.error ? proc.error.message : '');
   const stdout = proc.stdout || '';
   const stderr = proc.stderr || '';
   return { status: proc.status, stdout, stderr, output: `${stdout}\n${stderr}` };
+}
+
+const DEP_LIB_SOURCE = `'use strict';
+const tinydep = require('tinydep');
+function isAllowed(score, min) { return tinydep.compare(score, min); }
+module.exports = { isAllowed };
+`;
+
+const DEP_TEST_SOURCE = `'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const tinydep = require('tinydep');
+const { isAllowed } = require('./lib.js');
+test('dependency gate allows equal score', () => {
+  assert.equal(tinydep.compare(8, 8), true);
+  assert.equal(isAllowed(8, 8), true);
+});
+test('dependency gate rejects below-min score', () => {
+  assert.equal(isAllowed(7, 8), false);
+});
+`;
+
+const LINK_TEST_SOURCE = `'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const expected = fs.readFileSync('node-modules-target.txt', 'utf8').trim();
+test('isolated copy exposes node_modules through a read-only link', () => {
+  const linkPath = path.resolve('node_modules');
+  const stat = fs.lstatSync(linkPath);
+  assert.equal(stat.isSymbolicLink(), true, 'node_modules link is exposed in the isolated copy');
+  assert.equal(fs.realpathSync(linkPath), expected, 'the link resolves to the original node_modules');
+});
+`;
+
+const DEPENDENCY_FAULT = {
+  id: 'invert-dep-gate',
+  file: 'lib.js',
+  anchor: 'tinydep.compare(score, min)',
+  replacement: '!tinydep.compare(score, min)',
+  testCommand: 'node --test lib.test.cjs link.test.cjs',
+  expectTest: 'dependency gate allows equal score',
+  requirement: 'REQ-dep-gate: dependency-backed score comparison stays intact'
+};
+
+function createDependencyFixture(faults, options = {}) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-fault-injection-deps-'));
+  try {
+    fs.writeFileSync(path.join(dir, 'lib.js'), DEP_LIB_SOURCE, 'utf8');
+    fs.writeFileSync(path.join(dir, 'lib.test.cjs'), DEP_TEST_SOURCE, 'utf8');
+    fs.writeFileSync(path.join(dir, 'link.test.cjs'), LINK_TEST_SOURCE, 'utf8');
+    fs.writeFileSync(path.join(dir, 'README.md'), '# dependency fixture\n', 'utf8');
+    fs.writeFileSync(path.join(dir, 'faults.json'), JSON.stringify({ faults }, null, 2) + '\n', 'utf8');
+    const depDir = path.join(dir, 'node_modules', 'tinydep');
+    fs.mkdirSync(depDir, { recursive: true });
+    fs.writeFileSync(path.join(depDir, 'package.json'),
+      JSON.stringify({ name: 'tinydep', version: '1.0.0', main: 'index.js' }) + '\n', 'utf8');
+    fs.writeFileSync(path.join(depDir, 'index.js'),
+      "'use strict';\nmodule.exports = { compare: (a, b) => a >= b };\n", 'utf8');
+    fs.writeFileSync(path.join(dir, 'node-modules-target.txt'),
+      `${fs.realpathSync(path.join(dir, 'node_modules'))}\n`, 'utf8');
+    git(dir, ['init', '-q']);
+    git(dir, ['config', 'user.email', 'test@example.com']);
+    git(dir, ['config', 'user.name', 'Test']);
+    git(dir, ['add', '-A']);
+    git(dir, ['commit', '-qm', 'init']);
+    if (options.dirty) {
+      fs.appendFileSync(path.join(dir, 'README.md'), 'unrelated dirty change\n', 'utf8');
+      fs.writeFileSync(path.join(dir, 'unrelated.txt'), 'unrelated dirty file\n', 'utf8');
+    }
+    return { dir, catalog: path.join(dir, 'faults.json') };
+  } catch (err) {
+    removeTree(dir);
+    throw err;
+  }
+}
+
+function withPrivateTmp(fn) {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-fault-injection-tmp-'));
+  try {
+    return fn(tmp);
+  } finally {
+    removeTree(tmp);
+  }
 }
 
 function faultEntries(report) {
@@ -303,10 +394,11 @@ test('00116 AC3: working tree is byte-identical after an invalid run with unrela
   assertByteIdenticalAfterRun([absentAnchor], 2);
 });
 
-// CR-001 regression: node_modules is excluded from the isolated copy, so a
-// test file requiring an installed dependency fails to load there. That
-// file-level load failure must be undetected, never a false-positive detected.
-test('00116 CR-001: module-load failure from excluded node_modules is undetected, not detected', () => {
+// CR-001 regression: an absent dependency is genuinely unresolvable even when
+// node_modules exists, so a test file requiring it fails to load. That
+// module-resolution failure must be undetected, never a false-positive
+// detected.
+test('00116 CR-001: module-load failure from a genuinely missing dependency is undetected, not detected', () => {
   const fault = {
     id: 'unused-label-dep',
     file: 'unused.js',
@@ -319,15 +411,10 @@ test('00116 CR-001: module-load failure from excluded node_modules is undetected
     const depTest = `'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const dep = require('tinydep');
+const dep = require('missingdep');
 test('dependency loads', () => { assert.equal(dep.value, 42); });
 `;
     fs.writeFileSync(path.join(fx.dir, 'dep.test.cjs'), depTest, 'utf8');
-    const depDir = path.join(fx.dir, 'node_modules', 'tinydep');
-    fs.mkdirSync(depDir, { recursive: true });
-    fs.writeFileSync(path.join(depDir, 'package.json'),
-      JSON.stringify({ name: 'tinydep', version: '1.0.0', main: 'index.js' }) + '\n', 'utf8');
-    fs.writeFileSync(path.join(depDir, 'index.js'), "'use strict';\nmodule.exports = { value: 42 };\n", 'utf8');
 
     const result = runFaultInjection(fx.dir, fx.catalog, ['--json']);
     assert.equal(result.status, 1, result.output);
@@ -363,16 +450,11 @@ test('00116 regression: module-resolution failure inside a named test body is un
 const test = require('node:test');
 const assert = require('node:assert/strict');
 test('dependency loads inside test body', () => {
-  const dep = require('tinydep');
+  const dep = require('missingdep');
   assert.equal(dep.value, 42);
 });
 `;
     fs.writeFileSync(path.join(fx.dir, 'dep-body.test.cjs'), depBodyTest, 'utf8');
-    const depDir = path.join(fx.dir, 'node_modules', 'tinydep');
-    fs.mkdirSync(depDir, { recursive: true });
-    fs.writeFileSync(path.join(depDir, 'package.json'),
-      JSON.stringify({ name: 'tinydep', version: '1.0.0', main: 'index.js' }) + '\n', 'utf8');
-    fs.writeFileSync(path.join(depDir, 'index.js'), "'use strict';\nmodule.exports = { value: 42 };\n", 'utf8');
 
     const result = runFaultInjection(fx.dir, fx.catalog, ['--json']);
     assert.equal(result.status, 1, result.output);
@@ -848,4 +930,120 @@ test('00147 AC3: extractFailingTests ignores spec-reporter headings and keeps te
     'not ok 2 - lib.test.cjs'
   ].join('\n');
   assert.deepEqual(extractFailingTests(tapFailure), ['gate allows equal score', 'lib.test.cjs']);
+});
+
+// Spec 00377 AC12: when the project root contains node_modules, the isolated
+// copy exposes it through a symlink/junction without mutating the original
+// tree, a dependency-importing consumer can now detect a real behavior fault,
+// and module-resolution failures (covered above with missingdep) remain
+// undetected. The link must be removed before the temp tree is deleted.
+test('00377 AC12: dependency-importing fixture resolves linked node_modules, detects a real fault, and preserves the original tree', () => {
+  const fx = createDependencyFixture([DEPENDENCY_FAULT], { dirty: true });
+  try {
+    const before = snapshotTree(fx.dir);
+    const depHashBefore = sha256(fs.readFileSync(path.join(fx.dir, 'node_modules', 'tinydep', 'index.js')));
+    const nodeModulesStatBefore = fs.lstatSync(path.join(fx.dir, 'node_modules'));
+
+    withPrivateTmp((tmpDir) => {
+      const result = runFaultInjection(fx.dir, fx.catalog, ['--json'], {
+        TMPDIR: tmpDir,
+        TMP: tmpDir,
+        TEMP: tmpDir
+      });
+      assert.equal(result.status, 0, `dependency-backed fault must be detected (exit 0): ${result.output}`);
+      const report = parseJsonStdout(result);
+      const entries = faultEntries(report);
+      assert.equal(entries.length, 1);
+      assert.equal(entries[0].id, DEPENDENCY_FAULT.id);
+      assert.equal(entries[0].status, 'detected');
+      assert.equal(entries[0].detected, true);
+      assert.equal(entries[0].exitCode, 1, 'the failing test command exits non-zero');
+      assert.ok(
+        entries[0].failingTests.includes('dependency gate allows equal score'),
+        `failingTests names the dependency-backed failing test: ${JSON.stringify(entries[0].failingTests)}`
+      );
+      assert.equal(entries[0].restored, true);
+      assert.deepEqual(report.summary, { detected: 1, undetected: 0, invalid: 0, total: 1 });
+
+      const after = snapshotTree(fx.dir);
+      assert.deepEqual(after, before, 'the original tree (including node_modules and dirty files) must stay byte-identical');
+      assert.equal(
+        sha256(fs.readFileSync(path.join(fx.dir, 'node_modules', 'tinydep', 'index.js'))),
+        depHashBefore,
+        'original node_modules dependency bytes must stay unchanged'
+      );
+      assert.equal(
+        fs.lstatSync(path.join(fx.dir, 'node_modules')).isDirectory(),
+        nodeModulesStatBefore.isDirectory(),
+        'original node_modules must remain a real directory, not replaced by a link'
+      );
+      assert.deepEqual(fs.readdirSync(tmpDir), [],
+        'the isolated temp tree and its node_modules symlink must be removed after the run');
+    });
+  } finally {
+    removeTree(fx.dir);
+  }
+});
+
+test('00377 AC12: node_modules link creation failure is an isolation failure (exit 2, fail closed) with no leftover temp link', () => {
+  const fx = createDependencyFixture([DEPENDENCY_FAULT]);
+  const stubDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-symlink-stub-'));
+  try {
+    const before = snapshotTree(fx.dir);
+    const stubPath = path.join(stubDir, 'deny-symlink.cjs');
+    fs.writeFileSync(stubPath, `'use strict';
+const fs = require('fs');
+fs.symlinkSync = function denySymlink() {
+  const err = new Error('simulated symlink denial');
+  err.code = 'EACCES';
+  throw err;
+};
+`, 'utf8');
+
+    withPrivateTmp((tmpDir) => {
+      const env = {
+        ...process.env,
+        NODE_OPTIONS: `--require=${stubPath}`,
+        TMPDIR: tmpDir,
+        TMP: tmpDir,
+        TEMP: tmpDir
+      };
+      delete env.NODE_TEST_CONTEXT;
+      const proc = spawnSync(
+        process.execPath,
+        [CLI, '--root', fx.dir, '--faults', fx.catalog, '--json'],
+        { cwd: fx.dir, encoding: 'utf8', timeout: 120000, env }
+      );
+      assert.equal(proc.error, undefined, proc.error ? proc.error.message : '');
+      const output = `${proc.stdout || ''}\n${proc.stderr || ''}`;
+      assert.equal(proc.status, 2, `link failure must exit exactly 2 (fail closed): ${output}`);
+      const report = JSON.parse((proc.stdout || '').trim());
+      const entries = faultEntries(report);
+      assert.equal(entries.length, 1);
+      assert.equal(entries[0].status, 'invalid');
+      assert.equal(entries[0].invalid, true);
+      assert.equal(entries[0].detected, false);
+      assert.equal(entries[0].unverified, true);
+      assert.match(entries[0].error || '', /node_modules/i, `error names node_modules: ${entries[0].error}`);
+      assert.match(entries[0].error || '', /fail closed|no mutations/i, `error states fail closed: ${entries[0].error}`);
+      assert.deepEqual(summaryCounts(report), { detected: 0, undetected: 0, invalid: 1 });
+      assert.deepEqual(snapshotTree(fx.dir), before, 'link failure must not mutate the original tree');
+      assert.deepEqual(fs.readdirSync(tmpDir), [],
+        'the isolated temp tree must be removed even when linking node_modules fails');
+    });
+  } finally {
+    fs.rmSync(stubDir, { recursive: true, force: true });
+    removeTree(fx.dir);
+  }
+});
+
+test('00377 AC12: HELP documents the read-only node_modules link and undetected module-resolution failures', () => {
+  const help = spawnSync(process.execPath, [CLI, '--help'], { cwd: REPO_ROOT, encoding: 'utf8', timeout: 30000 });
+  const output = `${help.stdout || ''}\n${help.stderr || ''}`;
+  assert.equal(help.status, 0, output);
+  assert.match(output, /node_modules/, 'help documents node_modules exposure');
+  assert.match(output, /symlink|junction/i, 'help names the symlink/junction exposure');
+  assert.match(output, /read-?only|never written|not written|unmodified/i, 'help states node_modules is exposed read-only');
+  assert.match(output, /module-resolution/i, 'help keeps the module-resolution rule');
+  assert.match(output, /undetected/i, 'help states module-resolution failures remain undetected');
 });

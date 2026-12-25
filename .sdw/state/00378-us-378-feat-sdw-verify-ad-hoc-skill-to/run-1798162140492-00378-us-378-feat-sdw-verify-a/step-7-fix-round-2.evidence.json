@@ -1,0 +1,29 @@
+{
+  "runId": "run-1798162140492-00378-us-378-feat-sdw-verify-a",
+  "iteration": 2,
+  "modifiedFiles": [
+    "GLOSSARY.md",
+    "skills/sdw-router/scripts/sdw_router.cjs",
+    "tests/sdw_verify.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001",
+    "CR-002"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "node --check skills/sdw-router/scripts/sdw_router.cjs",
+      "node skills/sdw-router/scripts/sdw_router.cjs route \"verify implementation of spec 00378: check whether each criterion is implemented and actually works\" --json",
+      "node skills/sdw-router/scripts/sdw_router.cjs route \"verify current branch against spec implement-auth\" --json",
+      "node skills/sdw-router/scripts/sdw_router.cjs route \"verify implementation of spec 00378 and run spec tests for each criterion\" --json",
+      "node skills/sdw-router/scripts/sdw_router.cjs route \"verify implementation of .sdw/specs/00378-code-review-skill.md\" --json",
+      "node skills/sdw-router/scripts/sdw_router.cjs route \"verify implementation of spec 00378-orchestration-skill\" --json",
+      "node --test tests/sdw_verify.test.cjs tests/sdw_router.test.cjs tests/sdw_code_review.test.cjs",
+      "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "node --test tests/sdw_rules.test.cjs",
+      "node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs"
+    ]
+  },
+  "summary": "Fixed CR-001 by narrowing hasCompetingRoutingIntent() in skills/sdw-router/scripts/sdw_router.cjs to directive implementation/orchestration/workflow/code-review actions while excluding spec-test noun modifiers and filename/slug substrings; post-fix re-audit re-checked its routePrompt() consumers (the isManualVerificationPrompt early-return gate and the sdw-verify scoring skip), keywordMatches(), INTENT_RULES['sdw-verify'], routing_table.md trigger documentation, and the sdw_verify.test.cjs documented-trigger list against shapes considered: descriptive inflections (implemented/implements/implementing), hyphenated/path slugs (implement-auth, code-review-skill, orchestration-skill), verb-plus-spec-tests noun modifiers (run spec tests), and preserved directive prompts (implement spec, review code changes), with no out-of-fence gaps; fixed CR-002 by qualifying the GLOSSARY.md Product row Tier 3 scripts as deterministic scripts or placeholders for LLM-only skills and re-checked the GLOSSARY.md Skill row for consistent wording."
+}

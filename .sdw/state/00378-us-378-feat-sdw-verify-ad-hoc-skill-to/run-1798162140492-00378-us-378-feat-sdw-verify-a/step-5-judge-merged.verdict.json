@@ -1,0 +1,76 @@
+{
+  "score": 10,
+  "verdicts": [
+    {
+      "id": "AC1",
+      "verdict": "verified",
+      "evidence": "skills/sdw-verify/SKILL.md:5 provides the manually invoked sdw-verify skill; router registration is added and no sdw-run or sdw-batch files are touched in the subset diff."
+    },
+    {
+      "id": "AC2",
+      "verdict": "verified",
+      "evidence": "skills/sdw-verify/SKILL.md:23 maps every acceptance criterion, invariant, and edge case to implementation and working behavior, grounding findings in concrete evidence."
+    },
+    {
+      "id": "AC3",
+      "verdict": "verified",
+      "evidence": "skills/sdw-verify/SKILL.md:24 requires read-only inspection without modifying the specification, branch, registry, or git history."
+    },
+    {
+      "id": "AC4",
+      "verdict": "verified",
+      "evidence": "skills/sdw-verify/SKILL.md:27 requires a fresh dynamic adversarial plan per run naming hypotheses, probe areas, proposed checks, and expected failure signals."
+    },
+    {
+      "id": "AC5",
+      "verdict": "verified",
+      "evidence": "skills/sdw-verify/SKILL.md:31 requires presenting the plan and waiting for explicit approval, allowing approve, adjust, trim, or decline."
+    },
+    {
+      "id": "AC6",
+      "verdict": "verified",
+      "evidence": "skills/sdw-verify/references/verify_protocol.md:65 states that a declined or non-approved plan executes no probes and reports that verification did not run."
+    },
+    {
+      "id": "AC7",
+      "verdict": "verified",
+      "evidence": "skills/sdw-verify/references/verify_protocol.md:69 requires approved probes to keep the inspected branch, specification, registry, and git history unchanged and isolate mutating probes in a temporary copy or worktree."
+    },
+    {
+      "id": "AC8",
+      "verdict": "verified",
+      "evidence": "skills/sdw-verify/references/verify_protocol.md:83 specifies a report with confirmed findings, unverified items, quality or adversarial observations, and suggested follow-up fixes or specifications separating evidence from uncertainty."
+    },
+    {
+      "id": "AC9",
+      "verdict": "verified",
+      "evidence": "skills/sdw-verify/references/verify_protocol.md:110 requires an interactive ask of which findings to convert and an explicit per-finding choice between an SCM issue and a local specification through sdw-spec."
+    },
+    {
+      "id": "AC10",
+      "verdict": "verified",
+      "evidence": "skills/sdw-verify/references/verify_protocol.md:125 states that selecting no findings or choosing to create nothing creates no SCM issue, local specification, commit, push, or pull request."
+    },
+    {
+      "id": "AC11",
+      "verdict": "verified",
+      "evidence": "skills/sdw-verify/SKILL.md:12 states LLM-driven reasoning and context management with no mandatory deterministic probe scripts, rigid report schema, CLI exit-code contract, or network credential dependency."
+    },
+    {
+      "id": "AC12",
+      "verdict": "verified",
+      "evidence": "skills/sdw-verify/SKILL.md is a 49-line Tier 1 entrypoint that announces its load, reads its version from the package version field, references sdw-rules, and links the protocol; evals metadata is valid JSON and the Tier 3 placeholder exists."
+    },
+    {
+      "id": "AC13",
+      "verdict": "verified",
+      "evidence": "Registration: skills/sdw-router/SKILL.md:42; skills/sdw-router/references/routing_table.md:166; skills/sdw-router/scripts/sdw_router.cjs:238; skills/sdw-router/scripts/sdw_router.cjs:1773; skills/sdw-doctor/scripts/sdw_doctor.cjs:29; skills/sdw-doctor/references/checks.md:21. Docs: README.md:278; README.md:589; FEATURES.md:333; GLOSSARY.md:52; AGENTS.md:129; docs/llms.txt:12; docs/index.html:591; docs/index.html:799; scripts/build-site.cjs:16; tests/sdw_site.test.cjs; tests/sdw_site_interactions.test.cjs. All required surfaces document sdw-verify, update counts to 18 sdw-* skills and 19 discoverable, place sdw-verify under Quality in the build script, and embed the regenerated skills-data island with the updated sdw-router entry and verbatim sdw-verify entry."
+    }
+  ],
+  "qualitativeFindings": {
+    "quality": "The subset diff is coherent and well-specified: SKILL.md gives a compact 7-step state machine with clear Done-when gates, verify_protocol.md expands each step with explicit failure paths (missing/unreadable spec, declined or ambiguous approval, unisolated mutating probes, probe errors/timeouts, no-follow-up choice), and the router/doctor registrations in skills/sdw-router and skills/sdw-doctor are minimal and consistent with existing patterns. Tests in tests/sdw_verify.test.cjs provide direct behavioral assertions for the protocol text and skill metadata. | Registration and documentation are complete and internally consistent across all required surfaces: router (SKILL.md, routing_table.md, sdw_router.cjs), doctor (EXPECTED_SKILLS and checks.md), README.md, FEATURES.md, GLOSSARY.md, AGENTS.md, docs/llms.txt, docs/index.html, and scripts/build-site.cjs. Skill counts align everywhere at 18 sdw-* skills / 19 discoverable including ws-memo. docs/index.html shows the regenerated skills-data island containing the updated sdw-router entry and a verbatim sdw-verify entry, matching the generator's Quality group placement; tests were updated consistently to 18 skills.",
+    "simplicity": "No overengineering visible: sdw-verify ships no deterministic probe scripts (only an empty scripts/.gitkeep placeholder), keeps all behavioral guidance in prose protocol references, and limits repository integration to one router entry and one doctor skill entry. The router helper isManualVerificationPrompt is a small focused function reusing existing INTENT_RULES data. | Changes are additive and follow existing repository patterns: one router matrix row, one routing-table section, one INTENT_RULES entry, one EXPECTED_SKILLS entry, one build-site group item, and focused documentation updates. The isManualVerificationPrompt helper adds a small early-return branch ahead of the generic keyword scorer and partially duplicates INTENT_RULES primary keywords, but it is a single short function and stays within scope.",
+    "performance": "No runtime performance concerns in this subset: changes are documentation, skill metadata, a small router keyword check, and a doctor list entry; no heavy computation or network operations are introduced. | Negligible runtime impact: the new router check is a short keyword scan before existing scoring, and the doctor/build-site/documentation edits add only static entries. No unnecessary computational overhead in the supplied subset diff."
+  },
+  "notes": "split-judge merge: disjoint subset verdicts merged mechanically, each criterion judged exactly once by a fresh judge | Split-judge subset primary: judged only AC1-AC12 supplied, each exactly once, solely from the supplied subset diff of 10 touched files. All 12 criteria are satisfied in the visible diff; score = round(12/12 * 10) = 10. No criteria outside this subset were judged. | split-judge subset docs2: judged AC13 exactly once from the supplied subset diff (16 files, 101579 bytes). All required AC13 surfaces are visible in this subset diff, including the previously truncated docs/llms.txt, sdw-router/sdw-doctor registrations, scripts/build-site.cjs, and the regenerated docs/index.html skills-data island with the sdw-verify entry; AC13 is verified."
+}

@@ -1,0 +1,51 @@
+{
+  "taskId": "task-2-test",
+  "status": "success",
+  "acIds": [
+    "AC6",
+    "AC7",
+    "AC8",
+    "AC9"
+  ],
+  "filesChanged": [
+    "tests/sdw_verify.test.cjs"
+  ],
+  "exactFileWaivers": [
+    {
+      "path": "tests/sdw_site.test.cjs",
+      "reason": "Site documentation, skill-count, group-map, and 00147 AC6 exemption assertions belong to the AC13/site test task; AC6-AC9 assertions live in tests/sdw_verify.test.cjs and this task left the existing suite unchanged."
+    },
+    {
+      "path": "tests/sdw_site_interactions.test.cjs",
+      "reason": "Generated site catalog and skill-count interaction updates belong to the AC13/site test task; AC6-AC9 assertions live in tests/sdw_verify.test.cjs and this task left the existing suite unchanged."
+    },
+    {
+      "path": "tests/sdw_yolo.test.cjs",
+      "reason": "AC6-AC9 verification-protocol behavior is unrelated to sdw-yolo routing and plan rendering; this task left the existing suite unchanged."
+    }
+  ],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "noChangeReason": "",
+  "tests": [
+    {
+      "name": "sdw_verify test syntax check (tests/sdw_verify.test.cjs)",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT && source \"$NVM_DIR/nvm.sh\" && nvm use >/dev/null && node --check tests/sdw_verify.test.cjs",
+      "result": "exit 0; SYNTAX OK (v22.23.5)"
+    },
+    {
+      "name": "sdw-verify AC6-AC9 failing-first tests (tests/sdw_verify.test.cjs)",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT && source \"$NVM_DIR/nvm.sh\" && nvm use >/dev/null && node --test tests/sdw_verify.test.cjs",
+      "result": "exit 1; 14 tests, 0 passed, 14 failed; intended TDD red: the 7 prior AC1-AC5 tests plus 7 new AC6-AC9 tests fail because skills/sdw-verify/SKILL.md and skills/sdw-verify/references/verify_protocol.md do not exist yet."
+    },
+    {
+      "name": "Declared site/yolo regression suites (tests/sdw_site.test.cjs, tests/sdw_site_interactions.test.cjs, tests/sdw_yolo.test.cjs)",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT && source \"$NVM_DIR/nvm.sh\" && nvm use >/dev/null && node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs tests/sdw_yolo.test.cjs",
+      "result": "exit 1; 134 tests, 131 passed, 2 failed, 1 skipped. Both failures pre-exist this test-only edit: docs/index.html is stale after task-1-impl changed skills/sdw-router/SKILL.md, and sdw-doctor now expects 18 skills while skills/sdw-verify belongs to later tasks. This task left these test files unchanged."
+    }
+  ],
+  "summary": "Authored 7 failing-first tests in tests/sdw_verify.test.cjs pinning AC6-AC9: declined or non-approved plans execute no probes and report \"verification did not run\"; approved probes keep the inspected branch, specification, registry, and git history unchanged while mutating probes run only in an isolated temporary copy or worktree (and are refused or isolated before execution when isolation is unavailable); the report separates evidence-backed confirmed findings, unverified items, quality/adversarial observations, and suggested follow-up fixes or specifications, with errored/timed-out/inconclusive probes never silently converted to a pass; and after reporting completes the skill interactively asks which findings to convert with an explicit per-finding choice between an SCM issue and a local specification through sdw-spec, converting nothing automatically without that choice. New tests are intentionally red because the sdw-verify skill content belongs to later tasks; the existing site/yolo suites were run unchanged and show two baseline failures owned by pending AC13/site and skill-content tasks."
+}

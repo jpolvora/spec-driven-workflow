@@ -1,0 +1,74 @@
+{
+  "taskId": "task-2-test",
+  "status": "success",
+  "acIds": ["AC5", "AC6", "AC7", "AC8"],
+  "filesChanged": [
+    "tests/sdw_fault_injection_step4_workflows.test.cjs"
+  ],
+  "exactFileWaivers": [
+    {
+      "path": "tests/sdw_fault_injection_step4.test.cjs",
+      "reason": "Owned by task-1-test with AC1-AC4 assertions; AC5-AC8 workflow/integration coverage was added in the dedicated new tests/sdw_fault_injection_step4_workflows.test.cjs file so existing assertions remain untouched."
+    },
+    {
+      "path": "tests/sdw_fault_injection.test.cjs",
+      "reason": "Existing fault-injection CLI regression suite; AC5-AC8 workflow coverage lives in the new workflow test file and the AC12 node_modules isolation fixture change is owned by a later task."
+    },
+    {
+      "path": "tests/sdw_fault_injection_governance.test.cjs",
+      "reason": "Existing governance/config sync suite; AC5-AC8 do not change schema or documentation, so this regression file stays untouched."
+    },
+    {
+      "path": "tests/sdw_00177_judge_review_slim.test.cjs",
+      "reason": "Existing Step 5 judge regression suite; AC5-AC8 do not change judge behavior, so it remains an untouched regression guard."
+    },
+    {
+      "path": "tests/sdw_run.test.cjs",
+      "reason": "Existing sdw-run regression suite; AC5-AC8 coverage is isolated in the new workflow test file and this suite stays untouched."
+    },
+    {
+      "path": "tests/sdw_config.test.cjs",
+      "reason": "Existing config regression suite; AC5-AC8 do not change config parsing or validation, so this file stays untouched."
+    },
+    {
+      "path": "tests/sdw_config_defaults.test.cjs",
+      "reason": "Existing schema/defaults regression suite; AC5-AC8 do not change defaults, so this file stays untouched."
+    },
+    {
+      "path": "tests/sdw_sandbox.test.cjs",
+      "reason": "Existing sandbox regression suite; sandboxed fault-injection path coverage was added in the new workflow test file, leaving this suite untouched."
+    },
+    {
+      "path": "tests/sdw_site.test.cjs",
+      "reason": "Documentation and generated site coverage is owned by AC10 tasks; unchanged for AC5-AC8."
+    },
+    {
+      "path": "tests/sdw_site_interactions.test.cjs",
+      "reason": "Documentation and generated site interaction coverage is owned by AC10 tasks; unchanged for AC5-AC8."
+    }
+  ],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "noChangeReason": "",
+  "tests": [
+    {
+      "name": "Syntax check: tests/sdw_fault_injection_step4_workflows.test.cjs",
+      "status": "passed",
+      "command": "node --check tests/sdw_fault_injection_step4_workflows.test.cjs",
+      "result": "exit 0; file parses as CommonJS"
+    },
+    {
+      "name": "00377 AC5-AC8 workflow tests: tests/sdw_fault_injection_step4_workflows.test.cjs",
+      "status": "passed",
+      "command": "source \"$HOME/.nvm/nvm.sh\" && nvm use && unset NODE_TEST_CONTEXT && node --test tests/sdw_fault_injection_step4_workflows.test.cjs",
+      "result": "exit 0; 10 tests, 10 passed, 0 failed"
+    },
+    {
+      "name": "Existing declared suite check: tests/sdw_fault_injection_step4.test.cjs",
+      "status": "failed",
+      "command": "source \"$HOME/.nvm/nvm.sh\" && nvm use && unset NODE_TEST_CONTEXT && node --test tests/sdw_fault_injection_step4.test.cjs",
+      "result": "exit 1; 8 tests, 7 passed, 1 failed (pre-existing AC1 repository config/schema copy sync assertion owned by a later sync task; file untouched by task-2-test)"
+    }
+  ],
+  "summary": "Added 10 AC5-AC8 workflow and integration tests in tests/sdw_fault_injection_step4_workflows.test.cjs covering direct run, task finish, resume, turbo, and sandbox Step 4 paths, full gates.faultInjection record and artifact shape, fail-closed blockedGate/delivery/shipping prevention, standalone exit code preservation, UNVERIFIED requirement reporting, unrelated dirty/untracked working-tree preservation, repeated-attempt distinct errors, and legacy state resume. All 10 new tests pass on the current worktree; no production code or existing test files were modified."
+}

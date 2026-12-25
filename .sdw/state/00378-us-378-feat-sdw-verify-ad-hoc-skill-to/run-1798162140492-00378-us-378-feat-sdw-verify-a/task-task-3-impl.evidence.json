@@ -1,0 +1,113 @@
+{
+  "taskId": "task-3-impl",
+  "status": "success",
+  "acIds": [
+    "AC10",
+    "AC11",
+    "AC12",
+    "AC13"
+  ],
+  "filesChanged": [
+    "skills/sdw-verify/SKILL.md",
+    "skills/sdw-verify/scripts/.gitkeep",
+    "skills/sdw-verify/evals/evals.json",
+    "README.md",
+    "FEATURES.md",
+    "GLOSSARY.md",
+    "AGENTS.md",
+    "docs/index.html"
+  ],
+  "exactFileWaivers": [
+    {
+      "path": "skills/sdw-verify/references/verify_protocol.md",
+      "reason": "Task 2 already authored the complete protocol satisfying AC1-AC11 (approval gate, no-probe refusal paths, isolated mutating probes, evidence-backed report categories, LLM-only disclaimers, and interactive sdw-spec routing); every focused task-3 assertion passes against it unchanged, so editing it would only add churn."
+    },
+    {
+      "path": ".sdw/config.json",
+      "reason": "Specification Exact Files instructs leaving .sdw/config.json unchanged; activeProfile is already opencode for this harness and no configuration key was added or altered."
+    }
+  ],
+  "writeSetDeclarations": [
+    {
+      "path": "skills/sdw-verify/SKILL.md",
+      "reason": "New production Tier 1 entrypoint required by AC12 and the specification ordered steps; it was not present at baseline because earlier tasks left skill content creation to this task."
+    },
+    {
+      "path": "skills/sdw-verify/scripts/.gitkeep",
+      "reason": "New Tier 3 placeholder required by AC11/AC12 and the specification exact files so the LLM-only skill ships no deterministic probe script."
+    },
+    {
+      "path": "README.md",
+      "reason": "AC13 requires documenting sdw-verify in README.md, including the manual usage section, 18/19 skill counts, skill table row, directory tree entry, and install commands."
+    },
+    {
+      "path": "FEATURES.md",
+      "reason": "AC13 requires documenting the manual ad-hoc verification capability and claim sync in FEATURES.md."
+    },
+    {
+      "path": "GLOSSARY.md",
+      "reason": "AC13 requires sdw-verify vocabulary plus LLM-only skill clarity in GLOSSARY.md."
+    },
+    {
+      "path": "AGENTS.md",
+      "reason": "AC13 requires documenting the sdw-verify manual route in AGENTS.md section 6."
+    },
+    {
+      "path": "docs/index.html",
+      "reason": "AC13 requires regenerated catalog cards, skills-data island embedding the new SKILL.md verbatim, and updated static 18-skill/19-discoverable copy via node scripts/build-site.cjs."
+    }
+  ],
+  "noChange": false,
+  "noChangeReason": "",
+  "tests": [
+    {
+      "name": "sdw-verify AC10-AC13 focused tests (tests/sdw_verify.test.cjs)",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT && source \"$NVM_DIR/nvm.sh\" && nvm use >/dev/null && node --test tests/sdw_verify.test.cjs",
+      "result": "exit 0; 20 tests, 20 passed, 0 failed"
+    },
+    {
+      "name": "Declared site/yolo regression suites (tests/sdw_site.test.cjs, tests/sdw_site_interactions.test.cjs, tests/sdw_yolo.test.cjs)",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT && source \"$NVM_DIR/nvm.sh\" && nvm use >/dev/null && node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs tests/sdw_yolo.test.cjs",
+      "result": "exit 0; 134 tests, 133 passed, 0 failed, 1 skipped"
+    },
+    {
+      "name": "Skill packaging verification (scripts/verify_skills.cjs verify)",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT && source \"$NVM_DIR/nvm.sh\" && nvm use >/dev/null && node scripts/verify_skills.cjs verify",
+      "result": "exit 0; audited 18 skills, sdw-verify 49 lines with 1 reference and 0 scripts, 18 eval files across 18 skills, PASS"
+    },
+    {
+      "name": "Eval metadata validation (scripts/validate_evals.cjs)",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT && source \"$NVM_DIR/nvm.sh\" && nvm use >/dev/null && node scripts/validate_evals.cjs",
+      "result": "exit 0; Validated 18 eval files across 18 skills"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT && source \"$NVM_DIR/nvm.sh\" && nvm use >/dev/null && node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0; 18 skills verified with 0 violations"
+    },
+    {
+      "name": "Site generator build-site.cjs regeneration",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT && source \"$NVM_DIR/nvm.sh\" && nvm use >/dev/null && node scripts/build-site.cjs",
+      "result": "exit 0; generated 18 skill cards across 6 groups; stamped version 0.21.0 in docs/index.html; docs/constitution.html unchanged"
+    },
+    {
+      "name": "sdw-router explicit sdw-verify route",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT && source \"$NVM_DIR/nvm.sh\" && nvm use >/dev/null && node skills/sdw-router/scripts/sdw_router.cjs route \"/sdw-verify .sdw/specs/00378-us-378-feat-sdw-verify-ad-hoc-skill-to.md\" --json",
+      "result": "exit 0; matched true, targetSkill sdw-verify, confidence 1, reason explicit_invocation, no hasError"
+    },
+    {
+      "name": "sdw-doctor check",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT && source \"$NVM_DIR/nvm.sh\" && nvm use >/dev/null && node skills/sdw-doctor/scripts/sdw_doctor.cjs check",
+      "result": "exit 0; installation mode upstream, Skills 18/18 present, one pre-existing legacy-exemptions warning"
+    }
+  ],
+  "summary": "Created the Tier 1 skills/sdw-verify/SKILL.md entrypoint (49 lines, load banner, package.json version directive, sdw-rules reference, protocol link), added the Tier 3 scripts/.gitkeep placeholder and valid three-case evals/evals.json covering manual invocation, approval/decline gates, isolation, evidence-backed reporting, sdw-spec routing, and choosing to create nothing, updated README/FEATURES/GLOSSARY/AGENTS documentation and docs/index.html static 18-skill/19-discoverable copy, and regenerated docs/index.html with scripts/build-site.cjs. Invariants considered: SKILL.md frontmatter and line budget consumed by verify_skills.cjs, sdw_doctor.cjs, validate_evals.cjs, and build-site.cjs; generated docs/index.html regions single-written by build-site.cjs and verified byte-equal by freshness tests; 18 sdw-* / 19 discoverable counts consistent across README and docs; no persisted state, ordering metadata, or classification logic changed. Sibling writers/consumers checked: scripts/verify_skills.cjs, scripts/validate_evals.cjs, scripts/build-site.cjs, skills/sdw-doctor/scripts/sdw_doctor.cjs, skills/sdw-router/scripts/sdw_router.cjs, skills/sdw-rules/scripts/sdw_rules.cjs, and site/verify/yolo tests; differential/corpus diff count not applicable (no inference, mapping, parsing, or classification logic changed)."
+}

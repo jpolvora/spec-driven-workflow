@@ -572,7 +572,9 @@ const DEFAULT_CONFIG = {
     testCommand: null,
     testScope: 'affected',
     affectedTestCommand: null,
-    timeoutMs: 600000
+    timeoutMs: 600000,
+    faultInjectionEnabled: false,
+    faultInjectionCatalog: '.sdw/faults.json'
   },
   dag: {
     maxUnits: 5,
@@ -1004,6 +1006,16 @@ const DEFAULT_SCHEMA = {
           "type": "integer",
           "default": 600000,
           "description": "Execution timeout in milliseconds."
+        },
+        "faultInjectionEnabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Opt-in Step 4 fault-injection verification substep. When true and the test gate passes, the isolated fault-injection gate runs against the integrated tree."
+        },
+        "faultInjectionCatalog": {
+          "type": "string",
+          "default": ".sdw/faults.json",
+          "description": "Project-relative path to the fault-injection catalog JSON."
         }
       },
       "additionalProperties": false
@@ -1585,6 +1597,25 @@ function constitutionPathEscapes(value) {
   return false;
 }
 
+// Rootless containment check for plain project-relative config paths such as
+// verification.faultInjectionCatalog: absolute forms (POSIX, UNC, drive) or a
+// ".." segment climbing above the project root escape even without a root.
+function relativePathEscapesRoot(value) {
+  const normalized = normalizePath(String(value).trim());
+  if (normalized.startsWith('/') || /^[A-Za-z]:/.test(normalized)) return true;
+  let depth = 0;
+  for (const segment of normalized.split('/')) {
+    if (segment === '' || segment === '.') continue;
+    if (segment === '..') {
+      if (depth <= 0) return true;
+      depth -= 1;
+    } else {
+      depth += 1;
+    }
+  }
+  return false;
+}
+
 // Spec 00170: the single resolution path for the turbo size guardrail limits.
 // Absent or null keys fall back to DEFAULT_CONFIG (15 ACs / 6 target files);
 // present values must be non-negative integers (0 is allowed and fits nothing
@@ -2020,6 +2051,25 @@ function validateConfigSchema(config, projectRoot) {
       if ('timeoutMs' in config.verification) {
         if (typeof config.verification.timeoutMs !== 'number' || config.verification.timeoutMs <= 0) {
           errors.push('Property "verification.timeoutMs" must be a positive integer.');
+        }
+      }
+      if ('faultInjectionEnabled' in config.verification) {
+        if (typeof config.verification.faultInjectionEnabled !== 'boolean') {
+          errors.push('Property "verification.faultInjectionEnabled" must be a boolean.');
+        }
+      }
+      if ('faultInjectionCatalog' in config.verification) {
+        const catalog = config.verification.faultInjectionCatalog;
+        if (typeof catalog !== 'string' || !catalog.trim()) {
+          errors.push('Property "verification.faultInjectionCatalog" must be a non-empty string.');
+        } else {
+          const catalogTrimmed = catalog.trim();
+          const escapesRoot = path.isAbsolute(catalogTrimmed)
+            || relativePathEscapesRoot(catalogTrimmed)
+            || (projectRoot && !isPathInsideRoot(path.resolve(projectRoot, catalogTrimmed), projectRoot));
+          if (escapesRoot) {
+            errors.push('Property "verification.faultInjectionCatalog" must be a project-relative path inside the project root.');
+          }
         }
       }
     }

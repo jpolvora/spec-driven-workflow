@@ -21,7 +21,7 @@ declared once in [package.json](package.json).
 
 | At a glance | |
 |---|---|
-| Skills | 17 `sdw-*` skills, installable with `npx skills` |
+| Skills | 18 `sdw-*` skills, installable with `npx skills` |
 | Pipeline | `sdw-run`: 8 steps from spec to converged PR (explicit `--turbo` short path for quick fixes; full path is the default) |
 | Quality gate | Conformance score per acceptance criterion; below the configured minimum (default 9/10) the work loops back for rework |
 | Runtime | Zero runtime dependencies; Node.js 22.20+ standard library only |
@@ -33,7 +33,7 @@ declared once in [package.json](package.json).
 Requires **Node.js 22.20 or later**. From your project root:
 
 ```bash
-# Install all partners (17 sdw-* skills + ws-memo) into ./.agents/skills/
+# Install all partners (18 sdw-* skills + ws-memo) into ./.agents/skills/
 npx skills add jpolvora/spec-driven-workflow --all
 
 # Initialize the .sdw/ workspace and verify the installation
@@ -76,7 +76,7 @@ The same guardrails cover the shipped surface: a generated, area-split constitut
 | 1 | Ingestion | A human spec or tracker issue becomes an agent-ready specification (skipped when already formatted) |
 | 2 | Refinement | Decision gaps are grilled and resolved against project context and read-only `sdw-memory` constitution/history hints; a technical blueprint is persisted |
 | 3 | Planning | Scope and risk analysis decomposes the work into a DAG of atomic tasks |
-| 4 | Implementation | Tasks dispatch one at a time by default (subagent or CLI) with bounded `sdw-memory` context hints, evidence gates, and build/test verification; opt-in `enableParallelDAG` co-dispatches independent wave tasks in per-task worktrees |
+| 4 | Implementation | Tasks dispatch one at a time by default (subagent or CLI) with bounded `sdw-memory` context hints, evidence gates, build/test verification, and an opt-in fault-injection substep; opt-in `enableParallelDAG` co-dispatches independent wave tasks in per-task worktrees |
 | 5 | Scoring | An LLM judge scores each acceptance criterion against the diff (memory-free); below the minimum, work loops back |
 | 6 | Delivery commit | A structured commit is created only when every gate passes, after a secrets scan |
 | 7 | Code review | `sdw-code-review` reviews the diff and applies surgical fixes in a loop with active `sdw-memory` traps and fixer knowledge lookup |
@@ -148,7 +148,7 @@ flowchart TD
    - Parallel dispatch falls back to sequential with a named reason (`small-work`, `sandbox`, `turbo`, `no-worktrees`, `no-git`, or dispatch-time `worktree-creation-failed`) surfaced on the run/dry-run console, `dag preview`, the Step 3 artifact, `status`, and the next dispatch output; partial worktree-creation failure cleans up worktrees and branches created earlier in the wave, and because preview/dry-run/Step 3 precede worktree creation, `worktree-creation-failed` is known at dispatch/status only. Sandbox and turbo runs always dispatch sequentially even with `enableParallelDAG: true`.
    - Corroborates each task against a baseline captured at dispatch (dirty paths plus content hashes), so edits inherited from an earlier task never satisfy the evidence gate. `command` mode isolates multi-task plans in sequential git worktrees branching from primary `HEAD`; parallel-DAG subagent mode isolates each wave task in its own worktree and never dispatches parallel tasks in the primary tree, while sequential subagent dispatch uses the primary tree.
    - Requires task completion via `sdw-run task finish` with schema-validated evidence, including a required `status` where only `success` is accepted.
-   - Executes build and test verification gates (`verification.buildCommand`, `verification.testCommand`) once all tasks are accepted. Workers run focused checks for the files they touched only; during-run test gates select the affected tests for the changed delta under the resolved `verification.testScope` (absent `testScope` resolves to `affected` with an announcement), `sdw-run --full-tests` forces the full suite at Step 4 and locks into run state, and the Step 8 ship gate always runs the full suite.
+   - Executes build and test verification gates (`verification.buildCommand`, `verification.testCommand`) once all tasks are accepted. Workers run focused checks for the files they touched only; during-run test gates select the affected tests for the changed delta under the resolved `verification.testScope` (absent `testScope` resolves to `affected` with an announcement), `sdw-run --full-tests` forces the full suite at Step 4 and locks into run state, and the Step 8 ship gate always runs the full suite. After the test gate passes, the opt-in fault-injection substep (`verification.faultInjectionEnabled`, default `false`; optional `verification.faultInjectionCatalog`, default `.sdw/faults.json`) runs the isolated gate against the integrated tree, exposes the project's `node_modules` read-only through a symlink/junction, records `gates.faultInjection` plus the `{slug}-step-4-fault-injection.json` artifact, and fails closed with `blockedGate: faultInjection` when any fault is undetected or the catalog/isolation is invalid.
    - Inlines a bounded, provenance-labeled `## Project context (sdw-memory)` section (up to 4000 chars) into implement and review-fix briefs, consulted from constitution and history through `sdw-memory`; the section is omitted when neither source yields hints.
 
 5. **LLM-Judge Conformance Scoring**
@@ -228,6 +228,7 @@ spec-driven-workflow/
 │   ├── sdw-security-checks/      # Pre-commit secrets and credentials leak scanner
 │   ├── sdw-ship-pr/              # Standalone PR shipping & review convergence skill
 │   ├── sdw-spec/                 # Spec authoring, validation, sync, and index manager
+│   ├── sdw-verify/               # Manual ad-hoc adversarial verification of a spec against the current branch
 │   └── sdw-yolo/                 # Opt-in workflow-skip fast path with confirmation gate
 ├── tests/                        # Automated unit & integration test suites (tests/*.test.cjs)
 ├── AGENTS.md                     # Mandatory rules and protocols for AI agents
@@ -253,7 +254,7 @@ Verify what is available before installing:
 npx skills add jpolvora/spec-driven-workflow --list
 ```
 
-Expected: `18` discoverable skills — the 17 `sdw-*` skills plus `ws-memo`:
+Expected: `19` discoverable skills — the 18 `sdw-*` skills plus `ws-memo`:
 
 | Skill | Purpose |
 |---|---|
@@ -274,11 +275,12 @@ Expected: `18` discoverable skills — the 17 `sdw-*` skills plus `ws-memo`:
 | `sdw-ship-pr` | Pre-PR checks, branch push, PR creation, review convergence |
 | `sdw-changelog` | Appends prompt/work/result delivery entries to the project changelog |
 | `sdw-project` | Maintains the optional Product Constitution: an agent-authored current-state rollup built only from implemented specifications, with script-owned ledger, layout, and agent-state block preservation (`bootstrap`, `update`, `check`) |
+| `sdw-verify` | Manual ad-hoc adversarial verification of a specification against the current branch with explicit plan approval and optional follow-up routing |
 
 ### Copy-paste: install all SDW skills (recommended)
 
 ```bash
-npx skills add jpolvora/spec-driven-workflow --skill sdw-router --skill sdw-config --skill sdw-doctor --skill sdw-spec --skill sdw-run --skill sdw-batch --skill sdw-retro --skill sdw-monitor --skill sdw-yolo --skill sdw-rules --skill sdw-security-checks --skill sdw-code-review --skill sdw-fixer --skill sdw-memory --skill sdw-ship-pr --skill sdw-changelog --skill sdw-project -y
+npx skills add jpolvora/spec-driven-workflow --skill sdw-router --skill sdw-config --skill sdw-doctor --skill sdw-spec --skill sdw-run --skill sdw-batch --skill sdw-retro --skill sdw-monitor --skill sdw-yolo --skill sdw-rules --skill sdw-security-checks --skill sdw-code-review --skill sdw-fixer --skill sdw-memory --skill sdw-ship-pr --skill sdw-changelog --skill sdw-project --skill sdw-verify -y
 ```
 
 One-liner alternative (installs everything discoverable, including `ws-memo`):
@@ -298,7 +300,7 @@ npx skills add jpolvora/spec-driven-workflow
 ```bash
 # Project scope (default): installs to ./.agents/skills/, commit with your project
 # Global scope: available across all projects on the machine
-npx skills add jpolvora/spec-driven-workflow --skill sdw-router --skill sdw-config --skill sdw-doctor --skill sdw-spec --skill sdw-run --skill sdw-batch --skill sdw-retro --skill sdw-monitor --skill sdw-yolo --skill sdw-rules --skill sdw-security-checks --skill sdw-code-review --skill sdw-fixer --skill sdw-memory --skill sdw-ship-pr --skill sdw-changelog --skill sdw-project -g -y
+npx skills add jpolvora/spec-driven-workflow --skill sdw-router --skill sdw-config --skill sdw-doctor --skill sdw-spec --skill sdw-run --skill sdw-batch --skill sdw-retro --skill sdw-monitor --skill sdw-yolo --skill sdw-rules --skill sdw-security-checks --skill sdw-code-review --skill sdw-fixer --skill sdw-memory --skill sdw-ship-pr --skill sdw-changelog --skill sdw-project --skill sdw-verify -g -y
 
 # Target specific agents (default is auto-detected agents; use '*' for all agents)
 npx skills add jpolvora/spec-driven-workflow --skill sdw-run -a opencode -y
@@ -584,6 +586,16 @@ node skills/sdw-fixer/scripts/sdw_fixer.cjs doctor --json
 
 Findings use `{ file, line, rule, evidence, severityHint }` with project-relative paths. `sdw-ship-pr` builds this batch from active review threads and delegates automatically when `reviewFixCommand` is unset; `--no-learn` skips trap registration, and `SDW_FIXER_NO_MEMO=1` skips vault queries. All knowledge reads and writes go through `sdw-memory`. Contract: `skills/sdw-fixer/references/fixer_protocol.md`.
 
+### Using `sdw-verify` (Manual Ad-Hoc Verification)
+
+The `sdw-verify` skill is a manually invoked, LLM-driven verification path for a specification against the current branch. It never runs as a pipeline step and creates nothing automatically:
+
+```text
+/sdw-verify .sdw/specs/<spec-name>.md
+```
+
+It inspects the branch read-only, maps acceptance criteria, invariants, and edge cases to code, tests, and command evidence, then presents a fresh adversarial verification plan and waits for explicit approval before any probe. Any mutating probe runs only in an isolated temporary copy or worktree, keeping the inspected branch, specification, registry, and git history unchanged. The report separates confirmed evidence-backed findings from unverified items, and follow-up routing interactively asks per finding whether to create an SCM issue or a local specification through `sdw-spec`; choosing none creates no issue, specification, commit, push, or pull request.
+
 ### Using `sdw-memory` (Central Knowledge Wrapper)
 
 The `sdw-memory` skill is the single contract for product knowledge. It classifies entries as `trap`, `gap`, `pattern`, or `error`, queries every enabled backend, records verified learnings, and consolidates duplicates:
@@ -626,15 +638,15 @@ The helper uses the `OPENCODE_API_KEY` from the OS environment through the `open
 
 ## 6. Versioning & Releases
 
-- The packaging version is **0.21.0**, declared once in [`package.json`](package.json) and mirrored in [`package-lock.json`](package-lock.json).
+- The packaging version is **0.22.0**, declared once in [`package.json`](package.json) and mirrored in [`package-lock.json`](package-lock.json).
 - Delivery history is append-only in [CHANGELOG.md](CHANGELOG.md), written through `sdw-changelog`.
 - Release tags follow `vMAJOR.MINOR.PATCH`. Pushing a `v*.*.*` tag runs [`.github/workflows/release.yml`](.github/workflows/release.yml), which re-validates every specification, runs `npm test`, verifies packaging, and then publishes the GitHub Release with generated notes. No build artifacts are produced; skills are consumed from the repository sources.
 - Branches flow `feature/*` → `develop` → `master`. `master` accepts promotions from `develop` plus the explicit `release/*` and `hotfix/*` exceptions; branch protection is declared in [`.github/rulesets/`](.github/rulesets/).
 
 ```bash
 npm test                                   # verification before tagging
-git tag v0.21.0                            # tag the promoted master commit
-git push origin v0.21.0                    # triggers release.yml and publishes the release
+git tag v0.22.0                            # tag the promoted master commit
+git push origin v0.22.0                    # triggers release.yml and publishes the release
 ```
 
 ## 7. License & Contribution

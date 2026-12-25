@@ -1171,6 +1171,176 @@ function buildGateReuseDescriptor(gateRecord, currentFingerprint) {
   return { reusable: true, reason: null, gate: gateSummary(gateRecord) };
 }
 
+function resolveFaultInjectionCatalog(targetRoot, verificationConfig) {
+  const root = path.resolve(targetRoot);
+  const configured = verificationConfig
+    && typeof verificationConfig.faultInjectionCatalog === 'string'
+    && verificationConfig.faultInjectionCatalog.trim().length > 0
+    ? verificationConfig.faultInjectionCatalog.trim()
+    : '.sdw/faults.json';
+  if (path.isAbsolute(configured) || /^[A-Za-z]:/.test(configured)) {
+    throw new Error(`invalid verification.faultInjectionCatalog "${configured}": expected a project-relative path inside the project root (fail closed, no mutations)`);
+  }
+  const catalogAbs = path.resolve(root, configured);
+  const rel = path.relative(root, catalogAbs);
+  if (rel === '..' || rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel)) {
+    throw new Error(`invalid verification.faultInjectionCatalog "${configured}": resolves outside the project root (fail closed, no mutations)`);
+  }
+  const displayPath = !rel ? '.' : rel.split(path.sep).join('/');
+  return { displayPath, catalogAbs };
+}
+
+function runFaultInjectionGate(targetRoot, config, options, context) {
+  const verificationConfig = context.verificationConfig || {};
+  const runId = context.runId;
+  const specSlug = context.specSlug;
+  const gates = context.gates;
+  const startedAt = Date.now();
+
+  if (!context.enableTestingFeatures) {
+    gates.faultInjection = { status: 'skipped', reason: 'enableTestingFeatures is false' };
+    console.log('[Step 4: Verification Gate] Fault injection skipped (enableTestingFeatures: false).');
+    return true;
+  }
+  if (verificationConfig.faultInjectionEnabled !== true) {
+    gates.faultInjection = { status: 'skipped', reason: 'disabled' };
+    console.log('[Step 4: Verification Gate] Fault injection skipped (disabled).');
+    return true;
+  }
+  if (!gates.test || gates.test.status !== 'passed') {
+    gates.faultInjection = { status: 'failed', reason: 'test-gate-not-passed' };
+    const errMsg = 'Fault-injection gate failed: Step 4 test gate did not pass (test-gate-not-passed)';
+    console.error(`[Step 4: Verification Gate] ${errMsg}`);
+    if (runId) {
+      stateManager.recordError(targetRoot, runId, 4, errMsg);
+    }
+    return false;
+  }
+
+  const rawCatalog = verificationConfig
+    && typeof verificationConfig.faultInjectionCatalog === 'string'
+    && verificationConfig.faultInjectionCatalog.trim().length > 0
+    ? verificationConfig.faultInjectionCatalog.trim()
+    : null;
+  let displayPath = rawCatalog;
+  let catalogAbs = null;
+  let catalogError = null;
+  let proc = null;
+  let report = null;
+  let parseError = null;
+  try {
+    ({ displayPath, catalogAbs } = resolveFaultInjectionCatalog(targetRoot, verificationConfig));
+  } catch (err) {
+    catalogError = err && err.message ? err.message : String(err);
+    report = {
+      faults: [],
+      summary: { detected: 0, undetected: 0, invalid: 0, total: 0 },
+      error: catalogError
+    };
+  }
+  if (!catalogError) {
+    const cliPath = path.join(__dirname, 'fault_injection.cjs');
+    proc = spawnSync(
+      process.execPath,
+      [cliPath, '--root', targetRoot, '--faults', catalogAbs, '--json', '--timeout-ms', String(context.gateTimeoutMs)],
+      { cwd: targetRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }
+    );
+    if (proc.error) {
+      parseError = `fault-injection CLI spawn failed: ${proc.error.message}`;
+    } else {
+      try {
+        report = JSON.parse(String(proc.stdout || ''));
+      } catch (err) {
+        parseError = `fault-injection CLI produced unparseable JSON output: ${err.message}`;
+      }
+    }
+  }
+  if (!report || typeof report !== 'object' || Array.isArray(report)) {
+    parseError = parseError || 'fault-injection CLI produced a malformed report (expected JSON object)';
+    report = { faults: [], summary: { detected: 0, undetected: 0, invalid: 0, total: 0 } };
+  } else if (!Array.isArray(report.faults) || !report.summary || typeof report.summary !== 'object' || Array.isArray(report.summary)) {
+    parseError = parseError || 'fault-injection CLI report is missing faults/summary';
+  }
+  const faults = Array.isArray(report.faults) ? report.faults : [];
+  const summary = report.summary && typeof report.summary === 'object' && !Array.isArray(report.summary)
+    ? report.summary
+    : { detected: 0, undetected: 0, invalid: 0, total: faults.length };
+  const exitCode = proc && typeof proc.status === 'number' ? proc.status : null;
+  const treeHash = gateRecord.computeTreeHash(targetRoot) || null;
+
+  let artifactPath = null;
+  let writeError = null;
+  if (runId && specSlug) {
+    try {
+      const absDir = artifactWriter.ensureArtifactDir(targetRoot, specSlug, runId, options && options.artifactsDir);
+      const artifactFile = path.join(absDir, `${specSlug}-step-4-fault-injection.json`);
+      fs.writeFileSync(artifactFile, `${JSON.stringify(report, null, 2)}\n`, 'utf8');
+      artifactPath = path.relative(path.resolve(targetRoot), artifactFile).split(path.sep).join('/');
+    } catch (err) {
+      writeError = `fault-injection artifact write failed: ${err.message}`;
+      artifactPath = null;
+    }
+  }
+
+  const summaryTotal = Number(summary.total);
+  const noFaultsEvaluated = !(Number.isFinite(summaryTotal) && summaryTotal > 0)
+    || faults.length !== summaryTotal
+    || Number(summary.detected || 0) !== summaryTotal;
+  const unprovenFaultShape = faults.some((entry) => (
+    !entry || typeof entry !== 'object' || entry.detected !== true || entry.status !== 'detected'
+  ));
+  const failed = Boolean(parseError) || Boolean(writeError) || Boolean(catalogError)
+    || exitCode !== 0
+    || Number(summary.undetected || 0) > 0
+    || Number(summary.invalid || 0) > 0
+    || noFaultsEvaluated
+    || unprovenFaultShape
+    || Boolean(report.error);
+  const status = failed ? 'failed' : 'passed';
+  const record = {
+    status,
+    exitCode,
+    summary,
+    faults,
+    catalog: displayPath,
+    artifactPath,
+    durationMs: Date.now() - startedAt,
+    treeHash
+  };
+  const errorParts = [];
+  if (report.error) errorParts.push(String(report.error));
+  if (parseError) errorParts.push(parseError);
+  if (writeError) errorParts.push(writeError);
+  if (exitCode === 0 && (noFaultsEvaluated || unprovenFaultShape) && !parseError && !report.error) {
+    errorParts.push(`fault-injection CLI exit 0 report did not prove all faults detected (summary.total=${summary.total === undefined ? 'missing' : summary.total}, faults=${faults.length})`);
+  }
+  if (errorParts.length > 0) record.error = errorParts.join('; ');
+  gates.faultInjection = record;
+
+  if (failed) {
+    for (const entry of faults) {
+      if (!entry || typeof entry !== 'object') continue;
+      if (entry.status === 'invalid' || entry.detected === false) {
+        const subject = entry.requirement || entry.id || '(unknown fault)';
+        console.error(`[Step 4: Fault Injection] UNVERIFIED: requirement unverified: ${subject}`);
+      }
+    }
+    if (proc && proc.stderr) {
+      const diagnostics = String(proc.stderr).trim();
+      if (diagnostics) console.error(`[Step 4: Fault Injection] ${diagnostics}`);
+    }
+    const errMsg = `Fault-injection gate failed (exitCode=${exitCode === null ? 'null' : exitCode}, undetected=${summary.undetected || 0}, invalid=${summary.invalid || 0})${record.error ? `: ${record.error}` : ''}`;
+    console.error(`[Step 4: Verification Gate] ${errMsg}`);
+    if (runId) {
+      stateManager.recordError(targetRoot, runId, 4, errMsg);
+    }
+    return false;
+  }
+
+  console.log(`[Step 4: Verification Gate] Fault injection passed (${summary.detected || 0}/${summary.total || faults.length} detected, ${record.durationMs}ms).`);
+  return true;
+}
+
 function runVerificationGates(targetRoot, config, options = {}) {
   assertNodeVersion();
   const gates = {};
@@ -1444,6 +1614,16 @@ function runVerificationGates(targetRoot, config, options = {}) {
       console.warn(`[Step 4: Verification Gate] Could not record test gate (${e.message}); later gates fail closed and rerun.`);
     }
   }
+
+  const faultInjectionPassed = runFaultInjectionGate(targetRoot, config, options, {
+    gates,
+    specSlug,
+    runId,
+    verificationConfig,
+    gateTimeoutMs,
+    enableTestingFeatures
+  });
+  if (!faultInjectionPassed) passed = false;
 
   return { passed, gates };
 }
@@ -3290,7 +3470,7 @@ function cmdRun(options) {
         console.log(`[Step 4: Implementation] Task ${task.id} accepted (commit ${commitSha}, ${evidenceData.acIds.length} ACs, ${evidenceData.filesChanged.length} files).`);
       }
 
-      const gateResults = runVerificationGates(targetRoot, config, { ...options, runId: state.runId, slug: specSlug, baseCommit: state.baseCommit });
+      const gateResults = runVerificationGates(targetRoot, config, { ...options, runId: state.runId, slug: specSlug, baseCommit: state.baseCommit, artifactsDir: state.artifactsDir });
       if (!gateResults.passed) {
         state = stateManager.loadRunState(targetRoot, state.runId);
         state.steps[4].status = 'failed';
@@ -6859,7 +7039,7 @@ function runTaskFinishUnlocked(options) {
     console.log(`\nAll ${dagTasks.length} DAG tasks have completed!`);
     // Run verification gates (AC17, AC18, AC19)
     console.log(`Executing verification gates on integrated tree...`);
-    const gateResults = runVerificationGates(targetRoot, config, { ...options, runId: state.runId, slug: state.specSlug, baseCommit: state.baseCommit });
+    const gateResults = runVerificationGates(targetRoot, config, { ...options, runId: state.runId, slug: state.specSlug, baseCommit: state.baseCommit, artifactsDir: state.artifactsDir });
     // runVerificationGates records failures through stateManager.recordError, which reloads and
     // writes the state file. Reload before writing gates so those failures are not overwritten.
     state = stateManager.loadRunState(targetRoot, state.runId) || state;
@@ -7118,7 +7298,7 @@ function cmdResume(options) {
     // All tasks completed. Execute build and test verification gates (AC20)
     const config = loadProjectConfig(targetRoot, options);
     console.log(`[sdw-run resume] All ${dagTasks.length} DAG task(s) completed. Running verification gates...`);
-    const gateResults = runVerificationGates(targetRoot, config, { ...options, runId: state.runId, slug: state.specSlug, baseCommit: state.baseCommit });
+    const gateResults = runVerificationGates(targetRoot, config, { ...options, runId: state.runId, slug: state.specSlug, baseCommit: state.baseCommit, artifactsDir: state.artifactsDir });
     // runVerificationGates records failures through stateManager.recordError, which reloads and
     // writes the state file. Reload before assigning gates so the map is not discarded.
     state = stateManager.loadRunState(targetRoot, state.runId) || state;
@@ -8533,6 +8713,8 @@ if (require.main === module) {
 
 module.exports = {
   runVerificationGates,
+  resolveFaultInjectionCatalog,
+  runFaultInjectionGate,
   computeTreeFingerprint,
   cmdRun,
   cmdResume,

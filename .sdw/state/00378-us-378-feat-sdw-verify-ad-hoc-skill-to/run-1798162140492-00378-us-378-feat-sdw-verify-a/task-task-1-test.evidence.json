@@ -1,0 +1,45 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": [
+    "AC1",
+    "AC2",
+    "AC3",
+    "AC4",
+    "AC5"
+  ],
+  "filesChanged": [
+    "tests/sdw_verify.test.cjs"
+  ],
+  "exactFileWaivers": [
+    {
+      "path": "tests/sdw_site.test.cjs",
+      "reason": "Site documentation, skill-count, group-map, and 00147 AC6 exemption assertions belong to the AC13/site test task; AC1-AC5 assertions live in tests/sdw_verify.test.cjs and existing suite passes unchanged."
+    },
+    {
+      "path": "tests/sdw_site_interactions.test.cjs",
+      "reason": "Generated site catalog and skill-count interaction updates belong to the AC13/site test task; no AC1-AC5 assertion requires changing this existing suite and it passes unchanged."
+    },
+    {
+      "path": "tests/sdw_yolo.test.cjs",
+      "reason": "AC1-AC5 behavior is unrelated to sdw-yolo routing and plan rendering; this existing suite passes unchanged."
+    }
+  ],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "sdw-verify AC1-AC5 failing-first tests (tests/sdw_verify.test.cjs)",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT && source \"$NVM_DIR/nvm.sh\" && nvm use >/dev/null && node --test tests/sdw_verify.test.cjs",
+      "result": "exit 1; 7 tests, 0 passed, 7 failed. All failures are the intended TDD red: skills/sdw-verify/SKILL.md and skills/sdw-verify/references/verify_protocol.md do not exist yet at baseline."
+    },
+    {
+      "name": "Spec-declared regression suites (tests/sdw_site.test.cjs, tests/sdw_site_interactions.test.cjs, tests/sdw_yolo.test.cjs)",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT && source \"$NVM_DIR/nvm.sh\" && nvm use >/dev/null && node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs tests/sdw_yolo.test.cjs",
+      "result": "exit 0; 134 tests, 133 passed, 0 failed, 1 skipped."
+    }
+  ],
+  "summary": "Authored failing-first tests in tests/sdw_verify.test.cjs pinning AC1-AC5 for the ad-hoc sdw-verify skill: manual skill layout and absence from sdw-run/sdw-batch wiring, specification/current-branch assessment grounded in code/test/command evidence, missing-spec refusal with no probes, read-only specification/branch/registry/git history, fresh dynamic adversarial plan fields, and explicit plan approval gate with approve/adjust/trim/decline choices. The red run fails because skills/sdw-verify/SKILL.md and references/verify_protocol.md do not exist yet; existing declared site and yolo suites pass unchanged."
+}

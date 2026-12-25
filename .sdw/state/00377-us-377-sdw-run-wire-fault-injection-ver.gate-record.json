@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "gate": "test",
+  "status": "passed",
+  "runId": "run-1798154624695-00377-us-377-sdw-run-wire-faul",
+  "specSlug": "00377-us-377-sdw-run-wire-fault-injection-ver",
+  "treeHash": "e60ad61e0ac6878b70ebb2bce24036f514f23a5c5b00ae4ba8c5f1e356f0fa9c",
+  "head": "d12a46db4e7bfae533af907ea6b601107c2d65ce",
+  "generatedAt": "2026-12-25T00:16:40.866Z",
+  "evidence": {
+    "scope": "affected",
+    "fallbackReason": "shared-delta",
+    "selected": [],
+    "total": 203,
+    "durationMs": 196662,
+    "selectorMs": 148
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "taskId": "task-5-impl",
+  "status": "success",
+  "acIds": [],
+  "filesChanged": [],
+  "exactFileWaivers": [
+    {
+      "path": "README.md",
+      "reason": "Already updated in the baseline worktree by task-3-impl (HEAD 58530695): 18 sdw-* skill count, 19 discoverable including ws-memo, directory tree entry, skill table row, install commands including --skill sdw-verify, manual usage section, and no stale 17-skill counts; the AC13 focused assertions pass unchanged, so no further edit is needed."
+    },
+    {
+      "path": "FEATURES.md",
+      "reason": "Already updated in the baseline worktree by task-3-impl (HEAD 58530695) with capability section 22 documenting manual ad-hoc adversarial verification, explicit plan approval, isolated probes, evidence-backed reporting, and interactive sdw-spec follow-up routing; the AC13 focused assertions pass unchanged, so no further edit is needed."
+    },
+    {
+      "path": "GLOSSARY.md",
+      "reason": "Already updated in the baseline worktree by task-3-impl (HEAD 58530695) with the Ad-hoc verification (sdw-verify) vocabulary row and LLM-only skill clarity in the Skill row; the AC13 focused assertions pass unchanged, so no further edit is needed."
+    },
+    {
+      "path": "AGENTS.md",
+      "reason": "Already updated in the baseline worktree by task-3-impl (HEAD 58530695) section 6 router autoload with the manual sdw-verify route (not a pipeline step; read-only inspection and explicit plan approval before probes); the AC13 focused assertions pass unchanged, so no further edit is needed."
+    }
+  ],
+  "writeSetDeclarations": [],
+  "noChange": true,
+  "noChangeReason": "All four declared exact files for this overflow unit (README.md, FEATURES.md, GLOSSARY.md, AGENTS.md) were already completed in the baseline worktree by task-3-impl at HEAD 58530695 with the documentation coverage required by ordered step 6 and AC13, and the focused package/skill/site suites including the AC13 documentation test already pass without any additional edit, so no work is needed.",
+  "tests": [
+    {
+      "name": "Skill packaging verification (scripts/verify_skills.cjs verify)",
+      "status": "passed",
+      "command": "source ~/.nvm/nvm.sh && nvm use >/dev/null 2>&1 && unset NODE_TEST_CONTEXT && node scripts/verify_skills.cjs verify",
+      "result": "exit 0; audited 18 skills including sdw-verify (SKILL.md: 50 lines, refs: 1, scripts: 0); 18 eval files across 18 skills; PASS"
+    },
+    {
+      "name": "Eval metadata validation (scripts/validate_evals.cjs)",
+      "status": "passed",
+      "command": "source ~/.nvm/nvm.sh && nvm use >/dev/null 2>&1 && unset NODE_TEST_CONTEXT && node scripts/validate_evals.cjs",
+      "result": "exit 0; validated 18 eval files across 18 skills"
+    },
+    {
+      "name": "sdw-rules skill doctor (skills/sdw-rules/scripts/sdw_rules.cjs doctor)",
+      "status": "passed",
+      "command": "source ~/.nvm/nvm.sh && nvm use >/dev/null 2>&1 && unset NODE_TEST_CONTEXT && node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0; 18 skills verified with 0 violations"
+    },
+    {
+      "name": "Focused sdw-verify and site test suites",
+      "status": "passed",
+      "command": "source ~/.nvm/nvm.sh && nvm use >/dev/null 2>&1 && unset NODE_TEST_CONTEXT && node --test tests/sdw_verify.test.cjs tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "exit 0; 129 tests, 128 passed, 0 failed, 1 skipped; includes AC13 documentation assertions for README, FEATURES, GLOSSARY, AGENTS, docs/llms.txt, and docs/index.html"
+    }
+  ],
+  "summary": "No production change was needed because all four declared exact files (README.md, FEATURES.md, GLOSSARY.md, AGENTS.md) were already documented for sdw-verify in the baseline worktree by task-3-impl (HEAD 58530695) and all focused validators and site tests pass unchanged. Invariants considered: documentation skill counts (18 sdw-* / 19 discoverable), no stale 17-skill copy, sdw-verify not wired into sdw-run/sdw-batch, and generated docs/index.html parity; sibling writers/consumers checked: scripts/build-site.cjs, scripts/verify_skills.cjs, scripts/validate_evals.cjs, skills/sdw-rules/scripts/sdw_rules.cjs, skills/sdw-router/scripts/sdw_router.cjs, and skills/sdw-doctor/scripts/sdw_doctor.cjs; differential/corpus diff count not applicable because no inference, mapping, parsing, or classification logic changed."
+}

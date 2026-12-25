@@ -1,0 +1,73 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4"],
+  "filesChanged": [
+    "skills/sdw-config/scripts/sdw_config.cjs",
+    "skills/sdw-run/scripts/sdw_run.cjs"
+  ],
+  "exactFileWaivers": [
+    {
+      "path": "skills/sdw-run/scripts/fault_injection.cjs",
+      "reason": "AC1-AC4 only add configuration and Step 4 gating; the standalone CLI and its node_modules isolation change (AC12, owned by another task) are intentionally untouched so existing 00116 CR-001 tests that pin excluded node_modules behavior stay green."
+    },
+    {
+      "path": ".sdw/faults.json",
+      "reason": "The existing dogfood catalog is already usable as the default .sdw/faults.json referenced by AC1-AC4; no catalog content change is required for these criteria."
+    }
+  ],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "noChangeReason": "",
+  "tests": [
+    {
+      "name": "syntax check for touched scripts",
+      "status": "passed",
+      "command": "node --check skills/sdw-run/scripts/sdw_run.cjs && node --check skills/sdw-config/scripts/sdw_config.cjs",
+      "result": "exit 0; both scripts parse"
+    },
+    {
+      "name": "00377 Step 4 AC1-AC4 suite (tests/sdw_fault_injection_step4.test.cjs)",
+      "status": "failed",
+      "command": "node --test tests/sdw_fault_injection_step4.test.cjs",
+      "result": "exit 1; 7/8 passed, 1 failed (AC1 root config/schema sync assertion reads out-of-scope .sdw/config.json and schema copies)"
+    },
+    {
+      "name": "fault-injection governance and config suites",
+      "status": "failed",
+      "command": "node --test tests/sdw_fault_injection_governance.test.cjs tests/sdw_config.test.cjs tests/sdw_config_defaults.test.cjs",
+      "result": "exit 1; 121/122 passed, 1 failed (00377 AC1 root config/schema sync assertion reads out-of-scope .sdw/config.json and schema copies)"
+    },
+    {
+      "name": "sdw-run, judge, and testing-features regression suites",
+      "status": "passed",
+      "command": "node --test tests/sdw_00177_judge_review_slim.test.cjs tests/sdw_run.test.cjs tests/sdw_enable_testing_features.test.cjs",
+      "result": "exit 0; 70/70 tests passed"
+    },
+    {
+      "name": "fault-injection CLI regression suite",
+      "status": "passed",
+      "command": "node --test tests/sdw_fault_injection.test.cjs",
+      "result": "exit 0; 25/25 tests passed"
+    },
+    {
+      "name": "sdw-config repository check",
+      "status": "passed",
+      "command": "node skills/sdw-config/scripts/sdw_config.cjs check --root .",
+      "result": "exit 0; Status: PASS"
+    },
+    {
+      "name": "published schema byte-identity",
+      "status": "passed",
+      "command": "cmp -s .sdw/config.schema.json skills/sdw-config/references/config.schema.json",
+      "result": "exit 0; reverted baseline schema copies byte-identical"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0; 17 skills verified with 0 violations"
+    }
+  ],
+  "summary": "Implemented opt-in Step 4 fault-injection configuration and gating in sdw_config.cjs (DEFAULT_CONFIG/DEFAULT_SCHEMA defaults and validation for verification.faultInjectionEnabled and verification.faultInjectionCatalog) and sdw_run.cjs (catalog resolution and runVerificationGates precedence/records for disabled, testing-features-off, test-gate-not-passed, and enabled run/artifact/report paths); root .sdw/config.json and both published schema files were reverted to baseline and their synchronization belongs to a later task, which is why the two repo-copy sync assertions currently fail. Invariants considered: build -> test -> test-gate record -> fault injection -> return ordering, failedDeliveryGates treating skipped gates as non-failing, legacy configs without the keys defaulting safely, and unchanged Step 5 gateReuse; sibling writers checked: gateRecord.writeGateRecord, artifactWriter.ensureArtifactDir, stateManager.recordError, and DEFAULT_SCHEMA/DEFAULT_CONFIG schema sync; differential corpus check not applicable (no inference, mapping, parsing, or classification change)."
+}

@@ -1,0 +1,79 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": [
+    "AC1",
+    "AC2",
+    "AC3",
+    "AC4",
+    "AC5"
+  ],
+  "filesChanged": [
+    "skills/sdw-router/SKILL.md",
+    "skills/sdw-router/scripts/sdw_router.cjs",
+    "skills/sdw-router/references/routing_table.md",
+    "skills/sdw-doctor/scripts/sdw_doctor.cjs",
+    "skills/sdw-doctor/references/checks.md"
+  ],
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "noChangeReason": "",
+  "tests": [
+    {
+      "name": "sdw-verify AC1-AC5 focused tests (tests/sdw_verify.test.cjs)",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT && source \"$NVM_DIR/nvm.sh\" && nvm use >/dev/null && node --test tests/sdw_verify.test.cjs",
+      "result": "exit 1; 7 tests, 0 passed, 7 failed; expected red because skills/sdw-verify content files belong to later tasks"
+    },
+    {
+      "name": "Router and evals focused suites (tests/sdw_router.test.cjs, tests/sdw_evals.test.cjs)",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT && source \"$NVM_DIR/nvm.sh\" && nvm use >/dev/null && node --test tests/sdw_router.test.cjs tests/sdw_evals.test.cjs",
+      "result": "exit 0; 65 tests, 65 passed, 0 failed"
+    },
+    {
+      "name": "Doctor focused suite (tests/sdw_doctor.test.cjs)",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT && source \"$NVM_DIR/nvm.sh\" && nvm use >/dev/null && node --test tests/sdw_doctor.test.cjs",
+      "result": "exit 1; 22 tests, 21 passed, 1 failed; upstream audit expects the sdw-verify skill directory owned by a later task (17 !== 18)"
+    },
+    {
+      "name": "Rules and LLM-config focused suites (tests/sdw_rules.test.cjs, tests/sdw_llm_config.test.cjs)",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT && source \"$NVM_DIR/nvm.sh\" && nvm use >/dev/null && node --test tests/sdw_rules.test.cjs tests/sdw_llm_config.test.cjs",
+      "result": "exit 0; 34 tests, 34 passed, 0 failed"
+    },
+    {
+      "name": "Skill packaging verification",
+      "status": "passed",
+      "command": "node scripts/verify_skills.cjs verify",
+      "result": "exit 0; audited 17 skills, 17 eval files across 17 skills, PASS"
+    },
+    {
+      "name": "Eval metadata validation",
+      "status": "passed",
+      "command": "node scripts/validate_evals.cjs",
+      "result": "exit 0; validated 17 eval files across 17 skills"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0; 17 skills verified with 0 violations"
+    },
+    {
+      "name": "sdw-router explicit sdw-verify route",
+      "status": "failed",
+      "command": "node skills/sdw-router/scripts/sdw_router.cjs route \"/sdw-verify .sdw/specs/00378-us-378-feat-sdw-verify-ad-hoc-skill-to.md\" --json",
+      "result": "exit 1; targetSkill sdw-verify, hasError true naming missing or unreadable skills/sdw-verify until the later skill-creation task"
+    },
+    {
+      "name": "sdw-doctor check expects sdw-verify",
+      "status": "failed",
+      "command": "node skills/sdw-doctor/scripts/sdw_doctor.cjs check --json",
+      "result": "exit 1; ok false with one skill-missing error for sdw-verify owned by a later task and one pre-existing spec-legacy-exempt warning"
+    }
+  ],
+  "summary": "Implemented the in-scope router and doctor registration for sdw-verify: INTENT_RULES, dedicated manual-verification intent check, knownExplicitSkills, SKILL.md matrix row, routing_table entry, EXPECTED_SKILLS, and checks.md; the skills/sdw-verify skill content files (SKILL.md, references/verify_protocol.md, scripts/.gitkeep, evals/evals.json) belong to later tasks and were reverted out of this task. Invariants considered: read-only verification ownership by later skill files, absence from sdw-run/sdw-batch wiring, skill packaging discovery, router explicit-invocation precedence and missing-skill fail-closed behavior, doctor expected-skill discovery, and no persisted format change; sibling writers/consumers checked: sdw-router INTENT_RULES/routePrompt, sdw-doctor EXPECTED_SKILLS, scripts/verify_skills.cjs, scripts/validate_evals.cjs, scripts/build-site.cjs, sdw-rules doctor, and site/yolo/evals test consumers; router differential corpus check: 49 prompts, diff count 3, all intended sdw-verify routes (currently missing-skill until later task), 46 unchanged."
+}

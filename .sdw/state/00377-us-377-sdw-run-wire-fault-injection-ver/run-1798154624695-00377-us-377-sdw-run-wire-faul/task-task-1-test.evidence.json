@@ -1,0 +1,72 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4"],
+  "filesChanged": [
+    "tests/sdw_fault_injection_step4.test.cjs",
+    "tests/sdw_fault_injection_governance.test.cjs"
+  ],
+  "exactFileWaivers": [
+    {
+      "path": "tests/sdw_fault_injection.test.cjs",
+      "reason": "Owned by later node_modules isolation acceptance (AC12); Task 1 AC1-AC4 coverage was added in tests/sdw_fault_injection_step4.test.cjs and this existing regression suite was left unchanged."
+    },
+    {
+      "path": "tests/sdw_00177_judge_review_slim.test.cjs",
+      "reason": "Existing Step 5 judge regression suite; AC1-AC4 do not change judge behavior, so the suite remains untouched as a regression guard."
+    },
+    {
+      "path": "tests/sdw_run.test.cjs",
+      "reason": "Existing Step 4 run/gate regression suite; AC1-AC4 assertions were added in the focused step4 test file, so no existing assertion in this suite was modified."
+    },
+    {
+      "path": "tests/sdw_config.test.cjs",
+      "reason": "Existing config regression suite; new AC1 config default and validation coverage lives in tests/sdw_fault_injection_step4.test.cjs, so this file was left unchanged."
+    },
+    {
+      "path": "tests/sdw_config_defaults.test.cjs",
+      "reason": "Existing generic schema/defaults regression suite; it automatically exercises schema defaults once implementation lands, so no task-1 test edit was needed."
+    },
+    {
+      "path": "tests/sdw_sandbox.test.cjs",
+      "reason": "Sandbox Step 4 path integration is owned by a later task (AC8); left untouched as a regression suite for AC1-AC4."
+    },
+    {
+      "path": "tests/sdw_site.test.cjs",
+      "reason": "Documentation and site synchronization is owned by a later task (AC10); left untouched for AC1-AC4."
+    },
+    {
+      "path": "tests/sdw_site_interactions.test.cjs",
+      "reason": "Documentation and site interactions are owned by a later task (AC10); left untouched for AC1-AC4."
+    }
+  ],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "Focused syntax check for tests/sdw_fault_injection_step4.test.cjs and tests/sdw_fault_injection_governance.test.cjs",
+      "status": "passed",
+      "command": "node --check tests/sdw_fault_injection_step4.test.cjs && node --check tests/sdw_fault_injection_governance.test.cjs",
+      "result": "exit 0; both files parse as CommonJS"
+    },
+    {
+      "name": "TDD red focused run: tests/sdw_fault_injection_step4.test.cjs",
+      "status": "failed",
+      "command": "env -u NODE_TEST_CONTEXT node --test tests/sdw_fault_injection_step4.test.cjs",
+      "result": "exit 1; 8 tests, 0 passed, 8 failed (expected red: opt-in config surface and gates.faultInjection are not implemented yet)"
+    },
+    {
+      "name": "TDD red run: tests/sdw_fault_injection_step4.test.cjs and tests/sdw_fault_injection_governance.test.cjs",
+      "status": "failed",
+      "command": "env -u NODE_TEST_CONTEXT node --test tests/sdw_fault_injection_step4.test.cjs tests/sdw_fault_injection_governance.test.cjs",
+      "result": "exit 1; 16 tests, 7 passed, 9 failed (expected red: all 8 new AC1-AC4 tests plus the updated AC1 governance sync test fail on absent fault-injection config keys and gates.faultInjection)"
+    },
+    {
+      "name": "memo memory query (memo CLI absent from PATH)",
+      "status": "skipped",
+      "command": "command -v memo",
+      "result": "memo not found on PATH; memory query step skipped rather than silently skipped (no local memory file written)"
+    }
+  ],
+  "summary": "Added failing-first AC1-AC4 tests in tests/sdw_fault_injection_step4.test.cjs covering opt-in config defaults/validation, relative catalog resolution, timeout fallback and per-fault override, default-off and testing-features-off skips, and fail-closed test-gate-not-passed behavior; replaced the stale no-fault-config-key assertion in tests/sdw_fault_injection_governance.test.cjs with sync assertions. No production code was modified."
+}

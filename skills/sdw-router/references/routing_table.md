@@ -163,6 +163,17 @@ When evaluating a user turn, the router applies four strict precedence tiers:
   - "Review code changes against the base branch and plan fixes"
   - "Check review findings and apply surgical fixes"
 
+### Skill: `sdw-verify`
+- **Domain**: Manual ad-hoc adversarial verification of a specification against the current branch: read-only inspection, a fresh dynamic verification plan with explicit user approval, isolated mutating probes, evidence-backed findings, and optional interactive follow-up routing to `sdw-spec`.
+- **Explicit Invocations**: `/sdw-verify`, `@sdw-verify`, `sdw-verify`
+- **Trigger Keywords**:
+  - `sdw-verify`, `adversarial verification`, `verify implementation`
+  - `manual verification`, `verification plan`, `verify current branch`
+- **Typical Prompts**:
+  - "/sdw-verify .sdw/specs/00378-us-378-feat-sdw-verify-ad-hoc-skill-to.md"
+  - "Run adversarial verification of spec 00378 against the current branch"
+  - "Verify implementation of this specification on the current branch"
+
 ---
 
 ## 3. Disambiguation on Tied Confidence

@@ -1,0 +1,46 @@
+{
+  "passed": false,
+  "blockingCount": 3,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "malformed-report-fail-open",
+      "file": "skills/sdw-run/scripts/sdw_run.cjs",
+      "line": 1238,
+      "evidence": "JSON.parse failures set parseError, but a successfully parsed non-object/scalar value (null, [], 42) or an object missing faults/summary (e.g. {}) is replaced by an empty fallback report at lines 1238-1244 without setting parseError. If the child exits 0, failed (lines 1262-1266) evaluates false because exitCode is 0, summary counts default to 0, and report.error is absent, so gates.faultInjection is recorded as passed with zero faults. A malformed report such as {\"faults\":[{\"detected\":false}]} without summary also passes. This violates the fail-closed contract for unparseable or malformed CLI output required by AC7 and the orchestrator protocol.",
+      "suggestedFix": "-  if (!report || typeof report !== 'object' || Array.isArray(report)) {\n-    report = { faults: [], summary: { detected: 0, undetected: 0, invalid: 0, total: 0 } };\n-  }\n+  if (!report || typeof report !== 'object' || Array.isArray(report)) {\n+    parseError = parseError || 'fault-injection CLI produced a malformed report (expected JSON object)';\n+    report = { faults: [], summary: { detected: 0, undetected: 0, invalid: 0, total: 0 } };\n+  } else if (!Array.isArray(report.faults) || !report.summary || typeof report.summary !== 'object' || Array.isArray(report.summary)) {\n+    parseError = parseError || 'fault-injection CLI report is missing faults/summary';\n+  }\n+  // Also fail closed when an exit-0 report proves no faults were evaluated:\n+  // || Number(summary.total || 0) <= 0 || (Array.isArray(report.faults) && report.faults.some((f) => !f || f.detected !== true || f.status !== 'detected'))",
+      "otherLocations": [
+        "skills/sdw-run/scripts/sdw_run.cjs:1241",
+        "skills/sdw-run/scripts/sdw_run.cjs:1262"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "artifact-dir-contract",
+      "file": "skills/sdw-run/scripts/sdw_run.cjs",
+      "line": 1252,
+      "evidence": "The fault-injection artifact is written with ensureArtifactDir(..., options && options.artifactsDir), but the three Step 4 gate callers (cmdRun at line 3438, cmdTaskFinish at line 7007, cmdResume at line 7266) pass only { ...options, runId, slug, baseCommit } and never forwarding state.artifactsDir. This misses spec 00377 Ordered Step 3 (\"add options.artifactsDir to the three call-site option objects\"). When a run state records a non-default artifactsDir (state_manager.createRunState accepts one), the fault artifact lands under the default {stateDir}/{slug}/{runId} instead of state.artifactsDir and gates.faultInjection.artifactPath disagrees with the artifact directory declared by state.steps 2/3/5/7.",
+      "suggestedFix": "-    const gateResults = runVerificationGates(targetRoot, config, { ...options, runId: state.runId, slug: specSlug, baseCommit: state.baseCommit });\n+    const gateResults = runVerificationGates(targetRoot, config, { ...options, runId: state.runId, slug: specSlug, baseCommit: state.baseCommit, artifactsDir: state.artifactsDir });\n\nRepeat the same `artifactsDir: state.artifactsDir` addition at lines 7007 and 7266.",
+      "otherLocations": [
+        "skills/sdw-run/scripts/sdw_run.cjs:3438",
+        "skills/sdw-run/scripts/sdw_run.cjs:7007",
+        "skills/sdw-run/scripts/sdw_run.cjs:7266"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "config-path-containment",
+      "file": "skills/sdw-config/scripts/sdw_config.cjs",
+      "line": 2042,
+      "evidence": "AC1 and both config schemas document verification.faultInjectionCatalog as a project-relative path, but validateConfigSchema only rejects non-string or empty values (lines 2042-2046). Absolute paths and `..` traversals pass `sdw-config check`. resolveFaultInjectionCatalog (skills/sdw-run/scripts/sdw_run.cjs:1181-1188) accepts absolute configured paths verbatim and resolves relative paths without containment, so a catalog outside the project root can be read and its testCommand commands executed.",
+      "suggestedFix": "-      if ('faultInjectionCatalog' in config.verification) {\n-        if (typeof config.verification.faultInjectionCatalog !== 'string' || !config.verification.faultInjectionCatalog.trim()) {\n-          errors.push('Property \"verification.faultInjectionCatalog\" must be a non-empty string.');\n-        }\n-      }\n+      if ('faultInjectionCatalog' in config.verification) {\n+        const catalog = config.verification.faultInjectionCatalog;\n+        if (typeof catalog !== 'string' || !catalog.trim()) {\n+          errors.push('Property \"verification.faultInjectionCatalog\" must be a non-empty string.');\n+        } else if (path.isAbsolute(catalog.trim()) || (projectRoot && !isPathInsideRoot(path.resolve(projectRoot, catalog.trim()), projectRoot))) {\n+          errors.push('Property \"verification.faultInjectionCatalog\" must be a project-relative path inside the project root.');\n+        }\n+      }\n\nAlso reject path traversal (`..` segments) when no projectRoot is supplied, matching the constitution.file validation pattern.",
+      "otherLocations": [
+        "skills/sdw-run/scripts/sdw_run.cjs:1181"
+      ],
+      "severity": "warning"
+    }
+  ],
+  "summary": "Three blocking warnings: (1) malformed or empty fault-injection CLI report shapes can be recorded as passed instead of failing closed; (2) Step 4 callers do not forward state.artifactsDir to the fault gate, so custom artifact directories are ignored; (3) verification.faultInjectionCatalog is not validated or resolved as a project-relative contained path. Focused tests (60 pass) and full npm test (3015 total, 3014 pass, 1 skipped) pass, but the contract and fail-closed gaps remain."
+}
