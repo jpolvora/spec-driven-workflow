@@ -1,0 +1,76 @@
+{
+  "score": 0,
+  "verdicts": [
+    {
+      "id": "AC1",
+      "verdict": "failed",
+      "evidence": "Missing behaviour not visible: the capped diff (truncated at 120000 bytes) never shows skills/sdw-verify/SKILL.md content; only README.md directory/usage text, AGENTS.md routing text, and docs/index.html skill-card metadata reference skills/sdw-verify/SKILL.md, so the skill's manual invocation behaviour and non-wiring into sdw-run/sdw-batch cannot be verified from the visible diff."
+    },
+    {
+      "id": "AC2",
+      "verdict": "failed",
+      "evidence": "Missing behaviour not visible: skills/sdw-verify/SKILL.md and skills/sdw-verify/references/verify_protocol.md are beyond the truncated diff; only README.md and FEATURES.md prose describe mapping criteria to code/test/command evidence, which does not verify the skill implementation."
+    },
+    {
+      "id": "AC3",
+      "verdict": "failed",
+      "evidence": "Missing behaviour not visible: the read-only inspection contract in skills/sdw-verify/SKILL.md and verify_protocol.md is not visible in the capped diff; README.md/AGENTS.md prose alone cannot verify that the skill leaves spec, branch, registry, and git history untouched."
+    },
+    {
+      "id": "AC4",
+      "verdict": "failed",
+      "evidence": "Missing behaviour not visible: no visible diff hunk defines the fresh dynamic adversarial plan generation in skills/sdw-verify/SKILL.md or verify_protocol.md; only a FEATURES.md summary line appears in the truncated diff."
+    },
+    {
+      "id": "AC5",
+      "verdict": "failed",
+      "evidence": "Missing behaviour not visible: the plan-presentation and explicit-approval gate is not visible in skills/sdw-verify/SKILL.md or verify_protocol.md; only documentation claims in README.md and FEATURES.md are visible due to truncation."
+    },
+    {
+      "id": "AC6",
+      "verdict": "failed",
+      "evidence": "Missing behaviour not visible: no visible diff hunk contains the decline/non-approval failure path in skills/sdw-verify/SKILL.md or verify_protocol.md; only a FEATURES.md summary describes it."
+    },
+    {
+      "id": "AC7",
+      "verdict": "failed",
+      "evidence": "Missing behaviour not visible: skills/sdw-verify/SKILL.md and verify_protocol.md are beyond the diff cap, so the isolated temporary copy/worktree probe behavior and preservation of branch, spec, registry, and git history cannot be verified."
+    },
+    {
+      "id": "AC8",
+      "verdict": "failed",
+      "evidence": "Missing behaviour not visible: the report-generation behavior in skills/sdw-verify/SKILL.md and verify_protocol.md is not visible in the capped diff; only FEATURES.md/README.md prose summaries appear."
+    },
+    {
+      "id": "AC9",
+      "verdict": "failed",
+      "evidence": "Missing behaviour not visible: the interactive per-finding SCM-issue versus sdw-spec choice requirement cannot be verified because skills/sdw-verify/SKILL.md and verify_protocol.md are truncated from the diff."
+    },
+    {
+      "id": "AC10",
+      "verdict": "failed",
+      "evidence": "Missing behaviour not visible: the no-creation path when the user selects no findings is not visible in skills/sdw-verify/SKILL.md or verify_protocol.md; only FEATURES.md and README.md prose state it."
+    },
+    {
+      "id": "AC11",
+      "verdict": "failed",
+      "evidence": "Missing behaviour not visible: although GLOSSARY.md mentions an LLM-only skill with a Tier 3 placeholder and skills/sdw-verify/scripts/.gitkeep is in the touched-files list, the skill text in skills/sdw-verify/SKILL.md is not visible, so absence of mandatory deterministic scripts, rigid schema, CLI exit-code contract, and network credential dependency cannot be verified."
+    },
+    {
+      "id": "AC12",
+      "verdict": "failed",
+      "evidence": "Missing behaviour not visible: skills/sdw-verify/SKILL.md, skills/sdw-verify/references/verify_protocol.md, and skills/sdw-verify/evals/evals.json are beyond the truncation point, so line count, load announcement, package.json version rendering, sdw-rules reference, protocol link, and valid evals JSON cannot be verified."
+    },
+    {
+      "id": "AC13",
+      "verdict": "failed",
+      "evidence": "Missing evidence: README.md, FEATURES.md, GLOSSARY.md, AGENTS.md, and part of docs/index.html (including the sdw-router island row) are visible, but docs/llms.txt, the sdw-router and sdw-doctor registration changes, and scripts/build-site.cjs are beyond the truncated diff and cannot be verified."
+    }
+  ],
+  "qualitativeFindings": {
+    "quality": "The visible portion of the diff contains coherent documentation and count updates across README.md, FEATURES.md, GLOSSARY.md, AGENTS.md, and part of docs/index.html. The actual skill implementation, routing/doctor registration, protocol reference, evals, build script, and tests are beyond the 120000-byte truncation point, so implementation quality and correctness cannot be verified.",
+    "simplicity": "Implementation simplicity cannot be assessed because skills/sdw-verify/*, skills/sdw-router/*, skills/sdw-doctor/*, scripts/build-site.cjs, and tests/sdw_verify.test.cjs are not visible in the capped diff. Visible documentation edits are concise and consistent.",
+    "performance": "No executable implementation is visible in the capped diff, so performance efficiency cannot be assessed."
+  },
+  "notes": "The supplied diff is truncated at 120000 bytes (diffTruncated=true; capped text ends inside docs/index.html's skills-data island at the sdw-spec entry). Per the judge contract, only the visible diff was judged, and criteria requiring hunks beyond the truncation point were marked failed rather than assuming unseen work. The Step 4 test gate record reports passed on the identical tree (205 tests) and was not rerun."
+}

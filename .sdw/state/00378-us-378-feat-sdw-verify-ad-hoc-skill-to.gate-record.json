@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "gate": "test",
+  "status": "passed",
+  "runId": "run-1798162140492-00378-us-378-feat-sdw-verify-a",
+  "specSlug": "00378-us-378-feat-sdw-verify-ad-hoc-skill-to",
+  "treeHash": "f47ee914e17851250bcc075834bbda5a3ca3d41d24764d72e98556bcc32eaa82",
+  "head": "5853069502df5147b1f6db79179b3529e119733e",
+  "generatedAt": "2026-12-25T02:11:37.827Z",
+  "evidence": {
+    "scope": "affected",
+    "fallbackReason": "shared-delta",
+    "selected": [],
+    "total": 205,
+    "durationMs": 231990,
+    "selectorMs": 315
+  }
+}

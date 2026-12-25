@@ -1,0 +1,26 @@
+{
+  "runId": "run-1798162140492-00378-us-378-feat-sdw-verify-a",
+  "iteration": 1,
+  "modifiedFiles": [
+    "skills/sdw-router/scripts/sdw_router.cjs",
+    "skills/sdw-doctor/references/checks.md",
+    "tests/sdw_verify.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001",
+    "CR-002",
+    "CR-003"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "node --check skills/sdw-router/scripts/sdw_router.cjs",
+      "node --test tests/sdw_verify.test.cjs",
+      "node --test tests/sdw_router.test.cjs tests/sdw_router_issue_default.test.cjs tests/sdw_spec_bugfix_type_and_router_intent.test.cjs tests/sdw_doctor.test.cjs tests/sdw_code_review.test.cjs",
+      "node --test tests/sdw_rules.test.cjs",
+      "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs"
+    ]
+  },
+  "summary": "Re-checked sdw-router routePrompt precedence, INTENT_RULES keyword scoring, and explicit-invocation paths against routing_table.md and SKILL.md trigger documentation; re-audited sdw-doctor checks.md against EXPECTED_SKILLS and tests/sdw_verify.test.cjs AC13 assertions; same-class sweep considered bare skill-name substrings inside spec filenames, verify-implementation overriding implement/review/spec-authoring intents, and documented manual-verification phrases being outranked by generic spec scoring."
+}

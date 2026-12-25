@@ -13,7 +13,7 @@ const GROUPS = [
   ['Foundation', ['sdw-router', 'sdw-rules']],
   ['Spec and config', ['sdw-spec', 'sdw-config', 'sdw-doctor', 'sdw-project']],
   ['Orchestration', ['sdw-run', 'sdw-batch', 'sdw-retro', 'sdw-monitor', 'sdw-yolo']],
-  ['Quality', ['sdw-code-review', 'sdw-fixer', 'sdw-security-checks']],
+  ['Quality', ['sdw-code-review', 'sdw-fixer', 'sdw-security-checks', 'sdw-verify']],
   ['Delivery', ['sdw-ship-pr', 'sdw-changelog']],
   ['Knowledge', ['sdw-memory']]
 ];

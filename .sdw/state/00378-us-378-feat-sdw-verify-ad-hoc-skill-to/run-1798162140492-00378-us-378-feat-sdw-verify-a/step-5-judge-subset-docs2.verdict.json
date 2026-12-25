@@ -1,0 +1,16 @@
+{
+  "score": 10,
+  "verdicts": [
+    {
+      "id": "AC13",
+      "verdict": "verified",
+      "evidence": "Registration: skills/sdw-router/SKILL.md:42; skills/sdw-router/references/routing_table.md:166; skills/sdw-router/scripts/sdw_router.cjs:238; skills/sdw-router/scripts/sdw_router.cjs:1773; skills/sdw-doctor/scripts/sdw_doctor.cjs:29; skills/sdw-doctor/references/checks.md:21. Docs: README.md:278; README.md:589; FEATURES.md:333; GLOSSARY.md:52; AGENTS.md:129; docs/llms.txt:12; docs/index.html:591; docs/index.html:799; scripts/build-site.cjs:16; tests/sdw_site.test.cjs; tests/sdw_site_interactions.test.cjs. All required surfaces document sdw-verify, update counts to 18 sdw-* skills and 19 discoverable, place sdw-verify under Quality in the build script, and embed the regenerated skills-data island with the updated sdw-router entry and verbatim sdw-verify entry."
+    }
+  ],
+  "qualitativeFindings": {
+    "quality": "Registration and documentation are complete and internally consistent across all required surfaces: router (SKILL.md, routing_table.md, sdw_router.cjs), doctor (EXPECTED_SKILLS and checks.md), README.md, FEATURES.md, GLOSSARY.md, AGENTS.md, docs/llms.txt, docs/index.html, and scripts/build-site.cjs. Skill counts align everywhere at 18 sdw-* skills / 19 discoverable including ws-memo. docs/index.html shows the regenerated skills-data island containing the updated sdw-router entry and a verbatim sdw-verify entry, matching the generator's Quality group placement; tests were updated consistently to 18 skills.",
+    "simplicity": "Changes are additive and follow existing repository patterns: one router matrix row, one routing-table section, one INTENT_RULES entry, one EXPECTED_SKILLS entry, one build-site group item, and focused documentation updates. The isManualVerificationPrompt helper adds a small early-return branch ahead of the generic keyword scorer and partially duplicates INTENT_RULES primary keywords, but it is a single short function and stays within scope.",
+    "performance": "Negligible runtime impact: the new router check is a short keyword scan before existing scoring, and the doctor/build-site/documentation edits add only static entries. No unnecessary computational overhead in the supplied subset diff."
+  },
+  "notes": "split-judge subset docs2: judged AC13 exactly once from the supplied subset diff (16 files, 101579 bytes). All required AC13 surfaces are visible in this subset diff, including the previously truncated docs/llms.txt, sdw-router/sdw-doctor registrations, scripts/build-site.cjs, and the regenerated docs/index.html skills-data island with the sdw-verify entry; AC13 is verified."
+}

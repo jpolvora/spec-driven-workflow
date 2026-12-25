@@ -21,7 +21,7 @@ declared once in [package.json](package.json).
 
 | At a glance | |
 |---|---|
-| Skills | 17 `sdw-*` skills, installable with `npx skills` |
+| Skills | 18 `sdw-*` skills, installable with `npx skills` |
 | Pipeline | `sdw-run`: 8 steps from spec to converged PR (explicit `--turbo` short path for quick fixes; full path is the default) |
 | Quality gate | Conformance score per acceptance criterion; below the configured minimum (default 9/10) the work loops back for rework |
 | Runtime | Zero runtime dependencies; Node.js 22.20+ standard library only |
@@ -33,7 +33,7 @@ declared once in [package.json](package.json).
 Requires **Node.js 22.20 or later**. From your project root:
 
 ```bash
-# Install all partners (17 sdw-* skills + ws-memo) into ./.agents/skills/
+# Install all partners (18 sdw-* skills + ws-memo) into ./.agents/skills/
 npx skills add jpolvora/spec-driven-workflow --all
 
 # Initialize the .sdw/ workspace and verify the installation
@@ -228,6 +228,7 @@ spec-driven-workflow/
 │   ├── sdw-security-checks/      # Pre-commit secrets and credentials leak scanner
 │   ├── sdw-ship-pr/              # Standalone PR shipping & review convergence skill
 │   ├── sdw-spec/                 # Spec authoring, validation, sync, and index manager
+│   ├── sdw-verify/               # Manual ad-hoc adversarial verification of a spec against the current branch
 │   └── sdw-yolo/                 # Opt-in workflow-skip fast path with confirmation gate
 ├── tests/                        # Automated unit & integration test suites (tests/*.test.cjs)
 ├── AGENTS.md                     # Mandatory rules and protocols for AI agents
@@ -253,7 +254,7 @@ Verify what is available before installing:
 npx skills add jpolvora/spec-driven-workflow --list
 ```
 
-Expected: `18` discoverable skills — the 17 `sdw-*` skills plus `ws-memo`:
+Expected: `19` discoverable skills — the 18 `sdw-*` skills plus `ws-memo`:
 
 | Skill | Purpose |
 |---|---|
@@ -274,11 +275,12 @@ Expected: `18` discoverable skills — the 17 `sdw-*` skills plus `ws-memo`:
 | `sdw-ship-pr` | Pre-PR checks, branch push, PR creation, review convergence |
 | `sdw-changelog` | Appends prompt/work/result delivery entries to the project changelog |
 | `sdw-project` | Maintains the optional Product Constitution: an agent-authored current-state rollup built only from implemented specifications, with script-owned ledger, layout, and agent-state block preservation (`bootstrap`, `update`, `check`) |
+| `sdw-verify` | Manual ad-hoc adversarial verification of a specification against the current branch with explicit plan approval and optional follow-up routing |
 
 ### Copy-paste: install all SDW skills (recommended)
 
 ```bash
-npx skills add jpolvora/spec-driven-workflow --skill sdw-router --skill sdw-config --skill sdw-doctor --skill sdw-spec --skill sdw-run --skill sdw-batch --skill sdw-retro --skill sdw-monitor --skill sdw-yolo --skill sdw-rules --skill sdw-security-checks --skill sdw-code-review --skill sdw-fixer --skill sdw-memory --skill sdw-ship-pr --skill sdw-changelog --skill sdw-project -y
+npx skills add jpolvora/spec-driven-workflow --skill sdw-router --skill sdw-config --skill sdw-doctor --skill sdw-spec --skill sdw-run --skill sdw-batch --skill sdw-retro --skill sdw-monitor --skill sdw-yolo --skill sdw-rules --skill sdw-security-checks --skill sdw-code-review --skill sdw-fixer --skill sdw-memory --skill sdw-ship-pr --skill sdw-changelog --skill sdw-project --skill sdw-verify -y
 ```
 
 One-liner alternative (installs everything discoverable, including `ws-memo`):
@@ -298,7 +300,7 @@ npx skills add jpolvora/spec-driven-workflow
 ```bash
 # Project scope (default): installs to ./.agents/skills/, commit with your project
 # Global scope: available across all projects on the machine
-npx skills add jpolvora/spec-driven-workflow --skill sdw-router --skill sdw-config --skill sdw-doctor --skill sdw-spec --skill sdw-run --skill sdw-batch --skill sdw-retro --skill sdw-monitor --skill sdw-yolo --skill sdw-rules --skill sdw-security-checks --skill sdw-code-review --skill sdw-fixer --skill sdw-memory --skill sdw-ship-pr --skill sdw-changelog --skill sdw-project -g -y
+npx skills add jpolvora/spec-driven-workflow --skill sdw-router --skill sdw-config --skill sdw-doctor --skill sdw-spec --skill sdw-run --skill sdw-batch --skill sdw-retro --skill sdw-monitor --skill sdw-yolo --skill sdw-rules --skill sdw-security-checks --skill sdw-code-review --skill sdw-fixer --skill sdw-memory --skill sdw-ship-pr --skill sdw-changelog --skill sdw-project --skill sdw-verify -g -y
 
 # Target specific agents (default is auto-detected agents; use '*' for all agents)
 npx skills add jpolvora/spec-driven-workflow --skill sdw-run -a opencode -y
@@ -583,6 +585,16 @@ node skills/sdw-fixer/scripts/sdw_fixer.cjs doctor --json
 ```
 
 Findings use `{ file, line, rule, evidence, severityHint }` with project-relative paths. `sdw-ship-pr` builds this batch from active review threads and delegates automatically when `reviewFixCommand` is unset; `--no-learn` skips trap registration, and `SDW_FIXER_NO_MEMO=1` skips vault queries. All knowledge reads and writes go through `sdw-memory`. Contract: `skills/sdw-fixer/references/fixer_protocol.md`.
+
+### Using `sdw-verify` (Manual Ad-Hoc Verification)
+
+The `sdw-verify` skill is a manually invoked, LLM-driven verification path for a specification against the current branch. It never runs as a pipeline step and creates nothing automatically:
+
+```text
+/sdw-verify .sdw/specs/<spec-name>.md
+```
+
+It inspects the branch read-only, maps acceptance criteria, invariants, and edge cases to code, tests, and command evidence, then presents a fresh adversarial verification plan and waits for explicit approval before any probe. Any mutating probe runs only in an isolated temporary copy or worktree, keeping the inspected branch, specification, registry, and git history unchanged. The report separates confirmed evidence-backed findings from unverified items, and follow-up routing interactively asks per finding whether to create an SCM issue or a local specification through `sdw-spec`; choosing none creates no issue, specification, commit, push, or pull request.
 
 ### Using `sdw-memory` (Central Knowledge Wrapper)
 

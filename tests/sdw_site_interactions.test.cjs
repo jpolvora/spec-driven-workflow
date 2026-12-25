@@ -29,7 +29,7 @@ const SKILL_GROUPS = {
   Foundation: ['sdw-router', 'sdw-rules'],
   'Spec and config': ['sdw-spec', 'sdw-config', 'sdw-doctor', 'sdw-project'],
   Orchestration: ['sdw-run', 'sdw-batch', 'sdw-retro', 'sdw-monitor', 'sdw-yolo'],
-  Quality: ['sdw-code-review', 'sdw-fixer', 'sdw-security-checks'],
+  Quality: ['sdw-code-review', 'sdw-fixer', 'sdw-security-checks', 'sdw-verify'],
   Delivery: ['sdw-ship-pr', 'sdw-changelog'],
   Knowledge: ['sdw-memory']
 };
@@ -180,12 +180,12 @@ test('AC9: site.js opens the modal from a card, reads the embedded island, close
   assert.match(js, /skill-modal-close/, 'site.js must wire the dialog close button');
 });
 
-test('AC9: committed skills-data island holds all 17 skills verbatim, including sdw-run frontmatter and body', () => {
+test('AC9: committed skills-data island holds all 18 skills verbatim, including sdw-run frontmatter and body', () => {
   const html = readRequired(indexPath, 'docs/index.html (AC9 island)');
   const island = parseSkillsData(html, 'docs/index.html');
   const onDisk = skillsOnDisk();
-  assert.equal(onDisk.length, 17, `repo must ship 17 skills, found ${onDisk.length}: ${onDisk.join(', ')}`);
-  assert.equal(Object.keys(island).length, 17, `skills-data island must hold exactly 17 skills, found ${Object.keys(island).length}: ${Object.keys(island).sort().join(', ')}`);
+  assert.equal(onDisk.length, 18, `repo must ship 18 skills, found ${onDisk.length}: ${onDisk.join(', ')}`);
+  assert.equal(Object.keys(island).length, 18, `skills-data island must hold exactly 18 skills, found ${Object.keys(island).length}: ${Object.keys(island).sort().join(', ')}`);
   for (const dirName of onDisk) {
     assert.ok(Object.hasOwn(island, dirName), `skills-data island must embed the full text of ${dirName} keyed by name`);
     assert.equal(typeof island[dirName], 'string', `island entry for ${dirName} must be the full SKILL.md text`);
@@ -217,7 +217,7 @@ test('AC9: generator run on a tmp fixture embeds fixture skill texts in the isla
   assert.equal(proc.status, 0, `generator must exit 0 on a valid fixture tree, got ${proc.status}: ${proc.stdout}${proc.stderr}`);
   const generated = fs.readFileSync(path.join(fixtureRoot, 'docs', 'index.html'), 'utf8');
   const island = parseSkillsData(generated, 'fixture docs/index.html');
-  assert.equal(Object.keys(island).length, 17, `fixture island must hold all 17 fixture skills, found ${Object.keys(island).length}`);
+  assert.equal(Object.keys(island).length, 18, `fixture island must hold all 18 fixture skills, found ${Object.keys(island).length}`);
   assert.match(island['sdw-run'], /^---\r?\nname:\s*sdw-run\b/m, 'fixture island sdw-run text must contain its frontmatter name');
   assert.ok(island['sdw-run'].includes(token), 'fixture island must embed the fixture sdw-run body token, proving build-time embedding');
 });
@@ -253,7 +253,7 @@ test('AC10: site.js filters cards client-side from the search input and group pi
 test('AC10: every generated card carries data-name/data-group attributes and its description text', () => {
   const html = readRequired(indexPath, 'docs/index.html (AC10 cards)');
   const cards = [...html.matchAll(/<article\s+class="skill-card"([^>]*)>([\s\S]*?)<\/article>/g)];
-  assert.equal(cards.length, 17, `generated catalog must render exactly 17 skill cards, found ${cards.length}`);
+  assert.equal(cards.length, 18, `generated catalog must render exactly 18 skill cards, found ${cards.length}`);
   const seen = new Set();
   for (const [, attrs, inner] of cards) {
     const name = attrs.match(/\bdata-name=["']([^"']+)["']/);
@@ -273,7 +273,7 @@ test('AC10: every generated card carries data-name/data-group attributes and its
       `card for ${name[1]} must show its description text so description search can match it`
     );
   }
-  assert.deepEqual([...seen].sort(), skillsOnDisk(), 'cards must cover exactly the 17 skills on disk');
+  assert.deepEqual([...seen].sort(), skillsOnDisk(), 'cards must cover exactly the 18 skills on disk');
 });
 
 test('AC11: a skill missing its description frontmatter field fails the build naming the skill', (t) => {

@@ -330,6 +330,16 @@
 - **Leading-Invocation Routing Precedence:** `sdw-router` routes leading explicit `sdw-yolo` invocations and workflow-skip/yolo intent phrases to `sdw-yolo` before iterating other skill names, keeping prompts that mention `sdw-spec`, `sdw-run`, or `sdw-ship-pr` attached to `sdw-yolo`.
 - **Non-Destructive Safety Floor:** Even after confirmation, unowned working-tree edits remain protected, secrets must never be exposed or committed, and host/OS access controls are never bypassed.
 
+### 22. 🧪 `sdw-verify` — Manual Ad-Hoc Adversarial Verification
+
+*Manually invoked, LLM-driven verification of a specification against the current branch.*
+
+- **Manual and Ad-Hoc:** Invoked explicitly as `/sdw-verify <spec>` by a developer, tester, or product owner; never wired into `sdw-run`, `sdw-batch`, or any automated gate.
+- **Read-Only Inspection and Fresh Plan:** Maps every acceptance criterion, invariant, edge case, and out-of-scope boundary against code, tests, and commands, then generates a fresh dynamic adversarial plan with hypotheses, probe areas, proposed checks or experiments, and expected failure signals.
+- **Explicit Approval Before Probes:** Presents the plan and waits for explicit approval, adjustment, trimming, or decline; declining or ignoring the plan executes no probes and reports that verification did not run.
+- **Isolated Probes and Evidence-Backed Report:** Leaves the inspected branch, specification, registry, and git history unchanged, runs any mutating probe only in an isolated temporary copy or worktree, and reports confirmed findings, unverified items, quality or adversarial observations, and suggested follow-up fixes or specifications while separating evidence from uncertainty.
+- **Interactive Follow-Up Routing:** After reporting completes, asks per finding whether to create an SCM issue or a local specification through `sdw-spec`; selecting no findings or choosing to create nothing creates no SCM issue, local specification, commit, push, or pull request.
+
 ---
 
 ## 🗺️ Product Roadmap & Upcoming Horizons

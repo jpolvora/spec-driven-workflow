@@ -39,7 +39,7 @@ const SKILL_GROUPS = {
   Foundation: ['sdw-router', 'sdw-rules'],
   'Spec and config': ['sdw-spec', 'sdw-config', 'sdw-doctor', 'sdw-project'],
   Orchestration: ['sdw-run', 'sdw-batch', 'sdw-retro', 'sdw-monitor', 'sdw-yolo'],
-  Quality: ['sdw-code-review', 'sdw-fixer', 'sdw-security-checks'],
+  Quality: ['sdw-code-review', 'sdw-fixer', 'sdw-security-checks', 'sdw-verify'],
   Delivery: ['sdw-ship-pr', 'sdw-changelog'],
   Knowledge: ['sdw-memory']
 };
@@ -298,7 +298,7 @@ test('AC3: hero install terminal has Project/Global scope tabs, a copy button, a
   assert.match(hero, /copy/i, 'install terminal must have a copy button (text or aria-label)');
   assert.match(hero, /npx\s+skills/, 'install terminal must show the npx skills command');
   assert.match(hero, /8[-\s]step/i, 'metrics strip must carry the 8-step pipeline stat');
-  assert.match(hero, /17\s+skills/i, 'metrics strip must carry the 17-skills stat');
+  assert.match(hero, /18\s+skills/i, 'metrics strip must carry the 18-skills stat');
   assert.match(hero, /9\/10/, 'metrics strip must carry the conformance gate stat (9/10)');
   assert.match(hero, /zero runtime/i, 'metrics strip must carry the zero-runtime-dependencies stat');
 });
@@ -418,7 +418,7 @@ test('AC7: light theme block overrides color tokens and layout collapses at mobi
 test('AC8: committed catalog cards carry every skill frontmatter name, description, invocation, and group', () => {
   const html = readRequired(indexPath, 'docs/index.html (AC8 catalog)');
   const onDisk = skillsOnDisk();
-  assert.equal(onDisk.length, 17, `repo must ship 17 skills, found ${onDisk.length}: ${onDisk.join(', ')}`);
+  assert.equal(onDisk.length, 18, `repo must ship 18 skills, found ${onDisk.length}: ${onDisk.join(', ')}`);
   for (const dirName of onDisk) {
     const fm = parseFrontmatter(fs.readFileSync(path.join(skillsDir, dirName, 'SKILL.md'), 'utf8'));
     assert.ok(fm.name, `${dirName}/SKILL.md frontmatter must declare name`);
@@ -1905,11 +1905,18 @@ test('00147 AC6: repository preserves zero runtime dependencies and deterministi
 
   const skillDirs = fs.readdirSync(skillsDir, { withFileTypes: true })
     .filter((entry) => entry.isDirectory() && fs.existsSync(path.join(skillsDir, entry.name, 'SKILL.md')));
-  assert.equal(skillDirs.length, 17, `repo must ship 17 skills, found ${skillDirs.length}`);
+  assert.equal(skillDirs.length, 18, `repo must ship 18 skills, found ${skillDirs.length}`);
+  // Spec 00378 intentionally ships sdw-verify as an LLM-only skill with no
+  // deterministic .cjs CLI contract; every other skill keeps its CLI anchor.
+  const LLM_ONLY_SKILLS = new Set(['sdw-verify']);
   for (const dir of skillDirs) {
     const scriptsDir = path.join(skillsDir, dir.name, 'scripts');
-    assert.ok(fs.existsSync(scriptsDir), `skill ${dir.name} must keep its deterministic scripts/ CLI anchor directory`);
+    assert.ok(fs.existsSync(scriptsDir), `skill ${dir.name} must keep its scripts/ directory`);
     const scripts = fs.readdirSync(scriptsDir).filter((name) => name.endsWith('.cjs'));
+    if (LLM_ONLY_SKILLS.has(dir.name)) {
+      assert.deepEqual(scripts, [], `LLM-only skill ${dir.name} must not ship a .cjs CLI anchor script`);
+      continue;
+    }
     assert.ok(scripts.length > 0, `skill ${dir.name} must ship at least one .cjs CLI anchor script`);
   }
 });

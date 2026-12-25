@@ -26,6 +26,7 @@ const EXPECTED_SKILLS = [
   'sdw-security-checks',
   'sdw-ship-pr',
   'sdw-spec',
+  'sdw-verify',
   'sdw-yolo'
 ];
 
