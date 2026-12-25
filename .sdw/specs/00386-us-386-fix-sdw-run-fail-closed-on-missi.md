@@ -7,10 +7,9 @@ sourceIssue: 386
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/386
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-25
 ---
-
 # fix(sdw-run): fail closed on missing or invalid task worktree in task finish
 
 Goal: Make worktree-mode task finish validate the recorded active worktree lease before validating evidence or integrating, failing closed with recovery guidance for missing, corrupt, or branch-mismatched worktrees.
