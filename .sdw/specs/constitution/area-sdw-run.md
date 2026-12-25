@@ -689,4 +689,5 @@ review, and pull-request shipping.
 | 00215 | fix(sdw-run): infer dispatch identity provider for slashless model IDs (e.g., Google Gemini on antigravity) |
 | 00216 | feat(sdw-run): brainstorm native harness auto-compaction between workflow steps (agent-agnostic context check) |
 | 00226 | feat(sdw-run): honor useWorktrees in every run mode with safe per-task worktree isolation |
+| 00377 | sdw-run: wire fault-injection verification as an opt-in Step 4 gate substep |
 <!-- /sdw-constitution:managed -->
