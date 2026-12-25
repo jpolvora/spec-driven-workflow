@@ -3970,7 +3970,7 @@ function cmdRun(options) {
         if (isSubagent) {
           console.log(`\n[Step 5: Conformance Scoring] Dispatched fresh-context judge subagent [mode: subagent, criticity: ${judgeBundle.criticity}].`);
           console.log(`Judge envelope: ${JSON.stringify(envelope, null, 2)}`);
-          const judgeModelEffort = formatModelEffortInstruction((envelope && envelope.model) || judgeMeta.model, (envelope && envelope.effort) || judgeMeta.effort);
+          const judgeModelEffort = formatModelEffortInstruction((envelope && envelope.model) || judgeMeta.model, (envelope && envelope.effort) || judgeMeta.effort, envelope && envelope.modelRef);
           console.log(`Spawn one fresh-context subagent to evaluate conformance against ${judgePaths.promptFileRel}${judgeModelEffort ? ` ${judgeModelEffort}` : ''}`);
           console.log(`When the judge subagent completes, submit the verdict JSON with:`);
           console.log(`  node "${runCommandPath()}" score submit --run-id ${state.runId} --verdict ${judgePaths.verdictFileRel}${followUpRootFlag(targetRoot)}`);
@@ -4498,7 +4498,7 @@ function cmdRun(options) {
 
       console.log(`\n[Step 7: Delegated Review] Dispatched fresh-context reviewer subagent [round: ${currentRound}/${reviewConfig.maxIterations}, mode: subagent]`);
       console.log(`Reviewer envelope: ${JSON.stringify(envelope, null, 2)}`);
-      const reviewerModelEffort = formatModelEffortInstruction(envelope && envelope.model, envelope && envelope.effort);
+      const reviewerModelEffort = formatModelEffortInstruction(envelope && envelope.model, envelope && envelope.effort, envelope && envelope.modelRef);
       console.log(`Spawn one fresh-context reviewer subagent to evaluate code changes against ${reviewPaths.promptFileRel}${reviewerModelEffort ? ` ${reviewerModelEffort}` : ''}`);
       console.log(`When review completes, submit report JSON with:`);
       console.log(`  node "${runCommandPath()}" review submit --run-id ${state.runId} --report ${reviewPaths.reportFileRel}${followUpRootFlag(targetRoot)}`);
@@ -5581,10 +5581,17 @@ function readSpecAcsForState(targetRoot, state) {
   }
 }
 
-function formatModelEffortInstruction(model, effort) {
+function formatModelEffortInstruction(model, effort, modelRef) {
   const parts = [];
-  if (model === 'current') {
+  const encoded = typeof modelRef === 'string' && modelRef.trim()
+    ? modelRef.trim()
+    : (typeof harnessAdapters.encodeModelReference === 'function'
+      ? harnessAdapters.encodeModelReference(model, effort)
+      : model);
+  if (model === 'current' || encoded === 'current') {
     parts.push('Use model "current": inherit the current host model');
+  } else if (encoded) {
+    parts.push(`Use model "${encoded}"`);
   } else if (model) {
     parts.push(`Use model "${model}"`);
   }
@@ -6291,7 +6298,7 @@ function dispatchNextTask(context) {
     tasks[readyTask.id].effort = dispatchPayload.effort;
     tasks[readyTask.id].requestedEffort = dispatchPayload.requestedEffort;
     tasks[readyTask.id].effectiveEffort = dispatchPayload.effectiveEffort;
-    const taskModelEffort = formatModelEffortInstruction(dispatchPayload.model, dispatchPayload.effort);
+    const taskModelEffort = formatModelEffortInstruction(dispatchPayload.model, dispatchPayload.effort, dispatchPayload.modelRef);
 
     const envelope = {
       runId: state.runId,
@@ -7468,7 +7475,7 @@ function cmdResume(options) {
               model: resumeModel,
               effort: resumeEffort
             }, { config: resumeConfig, env: options && options.env ? options.env : process.env, availableModels: (options && options.availableModels) || resumeConfig.availableModels });
-            const resumeModelEffort = formatModelEffortInstruction(resumeDispatch.model, resumeDispatch.effort);
+            const resumeModelEffort = formatModelEffortInstruction(resumeDispatch.model, resumeDispatch.effort, resumeDispatch.modelRef);
 
             const envelope = {
               runId: state.runId,
@@ -8250,7 +8257,7 @@ function cmdReviewSubmit(options) {
   console.log(`[sdw-run review submit] ${validation.data.blockingCount} blocking finding(s) identified in round ${currentRound}.`);
   console.log(`Initiating remediation round ${currentRound}/${maxIterations}.`);
   console.log(`Fixer envelope: ${JSON.stringify(fixerEnvelope, null, 2)}`);
-  const fixerModelEffort = formatModelEffortInstruction(fixerEnvelope.model, fixerEnvelope.effort);
+  const fixerModelEffort = formatModelEffortInstruction(fixerEnvelope.model, fixerEnvelope.effort, fixerEnvelope.modelRef);
   console.log(`Spawn fresh fixer subagent scoped to: ${fixerEnvelope.targetFiles.join(', ')}${fixerModelEffort ? ` ${fixerModelEffort}` : ''}`);
   console.log(`When fix is applied, submit fix evidence with:`);
   console.log(`  node "${runCommandPath()}" review fix-finish --run-id ${state.runId} --evidence ${paths.fixEvidenceFileRel}${followUpRootFlag(targetRoot)}`);

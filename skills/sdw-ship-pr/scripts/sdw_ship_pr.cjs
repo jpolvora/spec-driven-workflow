@@ -986,7 +986,8 @@ function parseArgs(args) {
  * Order: an explicit acting-agent model (the `--model` value, which carries a
  * dispatch-envelope model when the caller supplies one), then the shared role
  * resolution via resolveLlmConfig for the given role, rendered verbatim for
- * any provider shape. When neither yields a concrete id, the exact unknown
+ * any provider shape, with the clamped role effort encoded as `#variant`
+ * (spec 00398). When neither yields a concrete id, the exact unknown
  * fallback names the config-detected role value; the footer is never omitted
  * and never fabricates a skill name as a model.
  */
@@ -996,8 +997,36 @@ function resolveResolutionModel(config, explicitModel, role = 'ship') {
     const trimmed = value.trim();
     return trimmed && trimmed !== 'current' ? trimmed : null;
   };
+  // Spec 00398: encode the clamped role effort into the attribution model
+  // reference (provider/model#variant) via the shared sdw-run encoder, so
+  // ship-time spawns bind the variant the same way. Absent/default efforts
+  // and `current` keep the plain reference; an already-encoded explicit
+  // reference is preserved verbatim.
+  const encodeWithEffort = (model, effort) => {
+    if (!model || model.includes('#')) return model;
+    try {
+      const harnessAdapters = require('../../sdw-run/scripts/harness_adapters.cjs');
+      if (harnessAdapters && typeof harnessAdapters.encodeModelReference === 'function') {
+        let effective = effort;
+        if (effort && typeof harnessAdapters.resolveEffectiveEffort === 'function') {
+          const clamped = harnessAdapters.resolveEffectiveEffort(effort, model, config || {});
+          effective = clamped && clamped.effectiveEffort;
+        }
+        return harnessAdapters.encodeModelReference(model, effective);
+      }
+    } catch (e) {}
+    const eff = typeof effort === 'string' ? effort.trim().toLowerCase() : '';
+    return ['low', 'medium', 'high', 'xhigh', 'max'].includes(eff) ? `${model}#${eff}` : model;
+  };
+  let roleEffort = null;
+  try {
+    if (sdwConfig && typeof sdwConfig.resolveLlmConfig === 'function') {
+      const roleResolved = sdwConfig.resolveLlmConfig(config || {}, role);
+      if (roleResolved && typeof roleResolved === 'object') roleEffort = roleResolved.effort || null;
+    }
+  } catch (e) {}
   const explicit = pickConcrete(explicitModel);
-  if (explicit) return explicit;
+  if (explicit) return encodeWithEffort(explicit, roleEffort);
 
   let detected = null;
   try {
@@ -1005,7 +1034,7 @@ function resolveResolutionModel(config, explicitModel, role = 'ship') {
       const resolved = sdwConfig.resolveLlmConfig(config || {}, role);
       const model = resolved && typeof resolved === 'object' ? resolved.model : resolved;
       detected = pickConcrete(model) || (typeof model === 'string' && model.trim() ? model.trim() : null);
-      if (pickConcrete(model)) return pickConcrete(model);
+      if (pickConcrete(model)) return encodeWithEffort(pickConcrete(model), (resolved && resolved.effort) || roleEffort);
     }
   } catch (e) {}
   if (!detected) {
@@ -1013,8 +1042,9 @@ function resolveResolutionModel(config, explicitModel, role = 'ship') {
       ? config.llmConfig[role]
       : undefined;
     const roleModel = typeof roleValue === 'string' ? roleValue : (roleValue && typeof roleValue === 'object' ? roleValue.model : null);
+    const roleValueEffort = roleValue && typeof roleValue === 'object' ? roleValue.effort : null;
     detected = pickConcrete(roleModel) || (typeof roleModel === 'string' && roleModel.trim() ? roleModel.trim() : 'current');
-    if (pickConcrete(roleModel)) return pickConcrete(roleModel);
+    if (pickConcrete(roleModel)) return encodeWithEffort(pickConcrete(roleModel), roleValueEffort || roleEffort);
   }
   return `unknown - maybe ${detected} (detected in config.json)`;
 }

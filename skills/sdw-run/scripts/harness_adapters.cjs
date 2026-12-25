@@ -273,6 +273,24 @@ function resolveEffectiveEffort(requestedEffort, model, config) {
   };
 }
 
+/**
+ * Encodes a resolved effective effort into the spawn model reference as
+ * `provider/model#variant` (spec 00398). Only real ranked efforts suffix;
+ * absent, `default`, invalid, and `current` models keep the plain reference
+ * so the host default applies and no effort is invented. An existing
+ * `#variant` suffix is replaced by the effective effort. Never throws.
+ */
+function encodeModelReference(model, effort) {
+  if (typeof model !== 'string') return model === undefined ? null : model;
+  const trimmed = model.trim();
+  if (!trimmed) return trimmed;
+  const base = trimmed.split('#')[0];
+  if (!base || base === 'current') return base || trimmed;
+  const eff = typeof effort === 'string' ? effort.trim().toLowerCase() : '';
+  if (!EFFORT_RANK.includes(eff)) return base;
+  return `${base}#${eff}`;
+}
+
 function resolveDispatchModel(taskContext = {}, options = {}) {
   const subagentDefaults = (options.config && options.config.harness && options.config.harness.subagent) || {};
   const llmRole = taskRoleToLlmRole(taskContext.role);
@@ -313,6 +331,7 @@ function resolveDispatchModel(taskContext = {}, options = {}) {
   const resolved = resolveEffectiveEffort(requestedEffort, model, options.config || {});
   return {
     model,
+    modelRef: encodeModelReference(model, resolved.effectiveEffort),
     effort: resolved.effectiveEffort,
     requestedEffort: resolved.requestedEffort,
     effectiveEffort: resolved.effectiveEffort,
@@ -346,7 +365,7 @@ function formatDispatch(adapterName, taskContext = {}, options = {}) {
   const promptText = promptFile
     ? `Read ${promptFile} and execute it exactly as written, then report back per its report contract.`
     : (taskContext.promptContent || '');
-  const { model, effort, requestedEffort, effectiveEffort, llmRole } = resolveDispatchModel(taskContext, options);
+  const { model, modelRef, effort, requestedEffort, effectiveEffort, llmRole } = resolveDispatchModel(taskContext, options);
   // Escape order matters: backslash first, then the characters that stay
   // shell-active inside double quotes (" $ `), so the quoted argument is inert.
   const escapedPromptText = promptText
@@ -377,6 +396,7 @@ function formatDispatch(adapterName, taskContext = {}, options = {}) {
         mode: 'cli',
         command,
         model,
+        modelRef,
         effort,
         requestedEffort,
         effectiveEffort
@@ -393,6 +413,7 @@ function formatDispatch(adapterName, taskContext = {}, options = {}) {
         mode: 'cli',
         command,
         model,
+        modelRef,
         effort,
         requestedEffort,
         effectiveEffort
@@ -406,6 +427,7 @@ function formatDispatch(adapterName, taskContext = {}, options = {}) {
         mode: 'cli',
         command,
         model,
+        modelRef,
         effort,
         requestedEffort,
         effectiveEffort
@@ -420,6 +442,7 @@ function formatDispatch(adapterName, taskContext = {}, options = {}) {
         mode: 'cli',
         command,
         model,
+        modelRef,
         effort,
         requestedEffort,
         effectiveEffort
@@ -435,6 +458,7 @@ function formatDispatch(adapterName, taskContext = {}, options = {}) {
         mode: 'cli',
         command,
         model,
+        modelRef,
         effort,
         requestedEffort,
         effectiveEffort
@@ -451,6 +475,7 @@ function formatDispatch(adapterName, taskContext = {}, options = {}) {
         mode: 'cli',
         command,
         model,
+        modelRef,
         effort,
         requestedEffort,
         effectiveEffort
@@ -467,6 +492,7 @@ function formatDispatch(adapterName, taskContext = {}, options = {}) {
         instruction,
         promptFile,
         model,
+        modelRef,
         effort,
         requestedEffort,
         effectiveEffort
@@ -484,6 +510,7 @@ function formatDispatch(adapterName, taskContext = {}, options = {}) {
         instruction,
         promptFile,
         model,
+        modelRef,
         effort,
         requestedEffort,
         effectiveEffort
@@ -539,6 +566,7 @@ module.exports = {
   ADAPTER_ALIASES,
   resolveCanonicalAdapter,
   resolveEffectiveEffort,
+  encodeModelReference,
   resolveDispatchModel,
   isSessionEvidence,
   detectHarness,

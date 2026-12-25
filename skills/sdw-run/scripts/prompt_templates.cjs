@@ -109,6 +109,24 @@ function resolvedIdentityValue(value) {
   return text;
 }
 
+function encodeModelReference(model, effort) {
+  const text = resolvedIdentityValue(model);
+  if (!text) return text;
+  try {
+    const harnessMod = require('./harness_adapters.cjs');
+    if (harnessMod && typeof harnessMod.encodeModelReference === 'function') {
+      return harnessMod.encodeModelReference(text, resolvedIdentityValue(effort));
+    }
+  } catch (_) {
+    // fall through to the local encoding rule below
+  }
+  const base = text.split('#')[0];
+  if (!base || base === 'current') return base || text;
+  const eff = resolvedIdentityValue(effort);
+  if (!eff || !['low', 'medium', 'high', 'xhigh', 'max'].includes(eff.toLowerCase())) return base;
+  return `${base}#${eff.toLowerCase()}`;
+}
+
 function renderDispatchIdentity(options = {}) {
   const opts = options || {};
   const provider = resolvedIdentityValue(opts.provider);
@@ -117,10 +135,11 @@ function renderDispatchIdentity(options = {}) {
   const requestedEffort = resolvedIdentityValue(opts.requestedEffort);
   const effectiveEffort = resolvedIdentityValue(
     opts.effectiveEffort !== undefined ? opts.effectiveEffort : opts.effort);
+  const modelRef = resolvedIdentityValue(opts.modelRef) || encodeModelReference(model, effectiveEffort);
   const lines = [
     '## Dispatch Identity',
     `- Provider: ${provider || 'unresolved'}`,
-    `- Model: ${model || 'unresolved'}`,
+    `- Model: ${modelRef || 'unresolved'}`,
     `- Effective effort: ${effectiveEffort || 'unresolved'}`,
     `- Harness: ${harness || 'unresolved'}`
   ];
@@ -308,10 +327,12 @@ function resolveDispatchIdentity(role, options = {}) {
     }
   }
 
+  const modelRef = firstIdentityOption(opts.modelRef, model ? encodeModelReference(model, effectiveEffort) : null);
   return {
     role: roleId,
     provider,
     model,
+    modelRef,
     requestedEffort,
     effectiveEffort,
     harness
@@ -326,6 +347,7 @@ module.exports = {
   ROLE_LLM_ROLES,
   loadRoleBriefs,
   resolveDispatchIdentity,
+  encodeModelReference,
   renderDispatchIdentity,
   renderRoleBriefBlock,
   prependRoleBrief
