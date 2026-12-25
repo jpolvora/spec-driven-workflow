@@ -471,3 +471,27 @@ test('00385 gate fix: worktree scan skips untracked state artifacts, still repor
     assert.ok(scopedBad.findings.some(f => f.file === 'bad.js' && f.type === 'AWS Access Key'));
   } finally { fs.rmSync(tmpDir, { recursive: true, force: true }); }
 });
+
+test('00385 CR: path-like free-form state strings are always redacted after normalization', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.homedir(), '.sdw-sec-00385-cr-'));
+  try {
+    const secret = 'AKIA' + '1234567890ABCDEF';
+    const email = 'alice@' + 'corp.local';
+    const homePath = '/home/' + 'alice/secret-notes.txt';
+    const note = ['wrote', tmpDir + '/.sdw/state/notes.md', 'key', secret, 'mail', email, 'home', homePath].join(' ');
+
+    const sanitized = stateManager.sanitizeForPersist(note, tmpDir);
+    assert.ok(!sanitized.includes(secret), `secret persisted: ${sanitized}`);
+    assert.ok(!sanitized.includes(email), `email persisted: ${sanitized}`);
+    assert.ok(!sanitized.includes(homePath), `home path persisted: ${sanitized}`);
+    assert.ok(!sanitized.includes(tmpDir.replace(/\\/g, '/')), `absolute root persisted: ${sanitized}`);
+    assert.ok(sanitized.includes('/.sdw/state/notes.md'), `path tail should survive normalization: ${sanitized}`);
+
+    stateManager.createRunState({ root: tmpDir, runId: 'run-00385-cr', slug: 'cr-spec', specPath: '.sdw/specs/cr-spec.md' });
+    stateManager.updateStepState(tmpDir, 'run-00385-cr', 4, 'in_progress', { note });
+    const onDisk = fs.readFileSync(stateManager.getStateFilePath(tmpDir, 'run-00385-cr'), 'utf8');
+    for (const raw of [secret, email, homePath, tmpDir.replace(/\\/g, '/')]) {
+      assert.ok(!onDisk.includes(raw), `persisted state leaked: ${raw}`);
+    }
+  } finally { fs.rmSync(tmpDir, { recursive: true, force: true }); }
+});

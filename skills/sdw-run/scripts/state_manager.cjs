@@ -85,7 +85,8 @@ function sanitizeForPersist(value, targetRoot) {
     // Path-like values become project-relative or {projectRoot} tokens;
     // other strings still get shared secret/privacy redaction.
     const looksPath = value.startsWith('/') || /^[A-Za-z]:[\\/]/.test(value) || value.includes('/.sdw/');
-    return looksPath ? toPortablePath(value, targetRoot) : redactStateText(value, targetRoot);
+    const normalized = looksPath ? toPortablePath(value, targetRoot) : value;
+    return redactStateText(normalized, targetRoot);
   }
   if (Array.isArray(value)) return value.map(item => sanitizeForPersist(item, targetRoot));
   if (value && typeof value === 'object') {
