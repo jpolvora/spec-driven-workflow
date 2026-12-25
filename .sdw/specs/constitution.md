@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-25 · Specs folded: 193 · Areas: 16
+- Updated: 2026-12-25 · Specs folded: 194 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 193 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 194 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -15,7 +15,7 @@ The product is currently delivered by 193 implemented specification(s) across 16
 
 | Area | Summary | Specs | Details |
 |---|---|---|---|
-| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed | 56 | [area-sdw-run.md](constitution/area-sdw-run.md) |
+| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed | 57 | [area-sdw-run.md](constitution/area-sdw-run.md) |
 | sdw-spec | `sdw-spec` owns the specification lifecycle: authoring, validation, registry | 13 | [area-sdw-spec.md](constitution/area-sdw-spec.md) |
 | agent-entrypoints | `agent-entrypoints` is the always-loaded front door of SDW: `sdw-router` routes each | 4 | [area-agent-entrypoints.md](constitution/area-agent-entrypoints.md) |
 | packaging | `packaging` keeps SDW distributable as plain Markdown and Node.js files, installable | 2 | [area-packaging.md](constitution/area-packaging.md) |
@@ -229,6 +229,7 @@ The product is currently delivered by 193 implemented specification(s) across 16
 | 191 | 00378 | 00378-us-378-feat-sdw-verify-ad-hoc-skill-to | feat(sdw-verify): ad-hoc skill to adversarially verify a spec against the current branch and propose follow-up work | general |
 | 192 | 00386 | 00386-us-386-fix-sdw-run-fail-closed-on-missi | fix(sdw-run): fail closed on missing or invalid task worktree in task finish | sdw-run |
 | 193 | 00387 | 00387-us-387-fix-sdw-run-preflight-every-comm | fix(sdw-run): preflight every command-mode worktree before executing any task | sdw-run |
+| 194 | 00388 | 00388-us-388-fix-sdw-run-accept-clean-no-chan | fix(sdw-run): accept clean no-change worktrees after parallel integration advances primary HEAD | sdw-run |
 
 ## Delivered features
 
@@ -427,4 +428,5 @@ The product is currently delivered by 193 implemented specification(s) across 16
 | 00378-us-378-feat-sdw-verify-ad-hoc-skill-to | 00378 | feat(sdw-verify): ad-hoc skill to adversarially verify a spec against the current branch and propose follow-up work |
 | 00386-us-386-fix-sdw-run-fail-closed-on-missi | 00386 | fix(sdw-run): fail closed on missing or invalid task worktree in task finish |
 | 00387-us-387-fix-sdw-run-preflight-every-comm | 00387 | fix(sdw-run): preflight every command-mode worktree before executing any task |
+| 00388-us-388-fix-sdw-run-accept-clean-no-chan | 00388 | fix(sdw-run): accept clean no-change worktrees after parallel integration advances primary HEAD |
 <!-- /sdw-constitution:managed -->

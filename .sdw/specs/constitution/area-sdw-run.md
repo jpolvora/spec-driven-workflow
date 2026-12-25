@@ -692,4 +692,5 @@ review, and pull-request shipping.
 | 00377 | sdw-run: wire fault-injection verification as an opt-in Step 4 gate substep |
 | 00386 | fix(sdw-run): fail closed on missing or invalid task worktree in task finish |
 | 00387 | fix(sdw-run): preflight every command-mode worktree before executing any task |
+| 00388 | fix(sdw-run): accept clean no-change worktrees after parallel integration advances primary HEAD |
 <!-- /sdw-constitution:managed -->
