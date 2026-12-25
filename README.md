@@ -534,7 +534,12 @@ node skills/sdw-security-checks/scripts/sdw_security_checks.cjs scan --staged
 
 # Emit structured JSON report
 node skills/sdw-security-checks/scripts/sdw_security_checks.cjs scan --staged --json
+
+# Scan a branch range plus commit metadata, branch name, and PR title/body
+node skills/sdw-security-checks/scripts/sdw_security_checks.cjs scan --range develop..HEAD --metadata --pr-title "title" --pr-body "body"
 ```
+
+Beyond credentials, the scanner detects developer-machine details (absolute home paths, hostnames, usernames, local git identities, private IPs, MAC addresses) and PII (email, phone, CPF/CNPJ, Luhn-validated credit cards), reports only file/line/type/severity, and redacts raw values everywhere. `sdw-ship-pr` runs the same gate over the branch range, metadata, and PR title/body before push and PR creation/update; public repositories get stricter blocking for personal identifiers and local paths without extra configuration.
 
 ### Using `sdw-ship-pr` (PR Shipping & Review Convergence)
 

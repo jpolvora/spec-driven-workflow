@@ -16,7 +16,7 @@ Before publishing branches or creating remote pull requests, `sdw-ship-pr` evalu
 | `requiredBuild` | boolean | false | If true, runs `npm run build` or project build command | Build failure halts ship |
 | `runAllTests` | boolean | false | If true, the Step 8 ship gate runs `npm test` or the full test suite regardless of `verification.testScope` (during-run gates instead select the affected tests for the changed delta; `sdw-run --full-tests` forces full at Step 4 and locks into run state). Skipped when `enableTestingFeatures` is false | Test failure halts ship |
 | `enableTestingFeatures` | boolean | false | Global master toggle for testing features. When false, test gate is skipped on the pre-PR board with status 'skipped', during-run test gates keep the same skipped reason without invoking the affected selector, and post-PR review fix loops skip test execution | N/A |
-| `securityChecksEnabled` | boolean | true | Delegates to `sdw-security-checks` over the worktree for credentials, private keys, or exposed tokens | Leak detection or scanner failure halts ship |
+| `securityChecksEnabled` | boolean | false | Delegates to `sdw-security-checks` over the branch range, commit metadata, branch name, and PR title/body for credentials, private keys, machine details, PII, or exposed tokens; public repositories get stricter blocking without extra configuration | Leak detection or scanner failure halts ship before push and before PR create/update |
 | `reviewFixCommand` | string | null | Command that applies review-thread fixes before the convergence loop resolves threads | Unset: active threads are reported as `review_pending`, never auto-resolved without verified fix |
 
 ### 1.1 Run-State Evidence Gate (`--run-id`)
@@ -57,7 +57,7 @@ Every evaluated pre-PR check contributes one `prePrBoard` row, in evaluation ord
 | `prePrCommand` | `prePrCommand` |
 | `build` | `requiredBuild` |
 | `tests` | `runAllTests` |
-| `security` | `securityChecksEnabled` scan of the worktree |
+| `security` | `securityChecksEnabled` gate over the branch range (`base..head` added lines across commits, including added-then-deleted paths), commit messages and author/committer metadata, the head branch name, and the PR title/body, run before push and before PR creation or update; repository visibility is resolved through the SCM provider (`gh repo view --json visibility,isPrivate`) and a public repository upgrades personal-identifier, absolute-path, and PII findings to blocking HIGH without separate consumer configuration. Findings expose only file, line, type, and severity, and generated PR bodies pass through the shared scanner redaction. When the base/head refs are not both resolvable locally the gate falls back to a worktree scan plus the same metadata/branch/PR inputs |
 | `runState` | the `--run-id` evidence gate |
 | `discovery` | the prepare-obligation scan and acknowledgement |
 | `closing-reference` | the tracker closing-reference gate (only when a supported tracker `source` is declared) |
