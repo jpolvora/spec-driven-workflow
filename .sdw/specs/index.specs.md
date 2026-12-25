@@ -224,7 +224,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00224 | 00224-us-366-feat-repo-add-repository-local-s | feat(repo): add repository-local sdw-release skill for automated version releases | completed | medium | github | 2026-12-24 | PASS | - |
 | 00225 | 00225-us-367-feat-sdw-config-sdw-run-sdw-spec | feat(sdw-config,sdw-run,sdw-spec): add strictMode spec-readiness guardrail and sdw-spec grill/refine interview mode | completed | medium | github | 2026-12-24 | PASS | - |
 | 00226 | 00226-us-368-feat-sdw-run-honor-useworktrees | feat(sdw-run): honor useWorktrees in every run mode with safe per-task worktree isolation | completed | medium | github | 2026-12-24 | PASS | - |
-| 00377 | 00377-us-377-sdw-run-wire-fault-injection-ver | sdw-run: wire fault-injection verification as an opt-in Step 4 gate substep | pending | medium | github | 2026-12-24 | PASS | - |
+| 00377 | 00377-us-377-sdw-run-wire-fault-injection-ver | sdw-run: wire fault-injection verification as an opt-in Step 4 gate substep | completed | medium | github | 2026-12-24 | PASS | - |
 | 00378 | 00378-us-378-feat-sdw-verify-ad-hoc-skill-to | feat(sdw-verify): ad-hoc skill to adversarially verify a spec against the current branch and propose follow-up work | pending | medium | github | 2026-12-24 | PASS | - |
 ## Lean-Core Cut (2026-10-25)
 

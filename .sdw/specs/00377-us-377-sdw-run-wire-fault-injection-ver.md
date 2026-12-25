@@ -7,10 +7,9 @@ sourceIssue: 377
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/377
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-24
 ---
-
 # sdw-run: wire fault-injection verification as an opt-in Step 4 gate substep
 
 Goal: wire the existing isolated fault-injection gate (`skills/sdw-run/scripts/fault_injection.cjs`, delivered standalone by spec 00116) into `sdw-run` as an opt-in substep of Step 4 Build & Test Verification Gates. The substep runs after the test gate passes and before Step 4 completes, so the eight-step workflow keeps its current shape and no new step is added.
