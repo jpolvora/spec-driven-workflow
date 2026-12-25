@@ -235,6 +235,11 @@ const INTENT_RULES = {
     secondaryKeywords: ['review findings', 'fix review', 'review fix plan', 'run review', 'review working tree', 'blocking findings', 'code review report'],
     recommendedOption: 'Run deep working-tree code review and fix planning using sdw-code-review'
   },
+  'sdw-verify': {
+    primaryKeywords: ['sdw-verify', 'adversarial verification', 'verify implementation'],
+    secondaryKeywords: ['manual verification', 'verification plan', 'verify current branch', 'probe areas', 'expected failure signals'],
+    recommendedOption: 'Run manual ad-hoc adversarial verification of a specification against the current branch using sdw-verify'
+  },
   'sdw-project': {
     primaryKeywords: ['constitution', 'product constitution', 'current-state', 'current state', 'project rollup', 'new project', 'new sdw project', 'project creation', 'sdw-project init'],
     secondaryKeywords: ['update constitution', 'bootstrap constitution', 'constitution check', 'constitution update', 'sdw-project'],
@@ -1609,6 +1614,11 @@ function isMonitorSessionPrompt(lower) {
   return /\b(?:monitor|watch|observe)\b[^.]{0,60}\b(?:sdw-run|sdw-batch)\b/i.test(lower);
 }
 
+function isManualVerificationPrompt(lower) {
+  const keywords = (INTENT_RULES['sdw-verify'] && INTENT_RULES['sdw-verify'].primaryKeywords) || [];
+  return keywords.some((kw) => lower.includes(kw));
+}
+
 function isYoloIntentPrompt(lower) {
   // Respect a leading explicit invocation of any non-yolo sdw-* skill.
   if (/^\s*(?:[/@]|@(?:skills\/|\.agents\/skills\/))?sdw-(?!yolo(?![a-z0-9_-]))[a-z0-9_-]+(?![a-z0-9_-])/i.test(lower)) {
@@ -1760,7 +1770,7 @@ function routePrompt(prompt, options) {
     }
   }
 
-  const knownExplicitSkills = ['sdw-config', 'sdw-doctor', 'sdw-monitor', 'sdw-spec', 'sdw-run', 'sdw-router', 'sdw-rules', 'sdw-security-checks', 'sdw-ship-pr', 'sdw-code-review', 'sdw-fixer', 'sdw-yolo'];
+  const knownExplicitSkills = ['sdw-config', 'sdw-doctor', 'sdw-monitor', 'sdw-spec', 'sdw-run', 'sdw-router', 'sdw-rules', 'sdw-security-checks', 'sdw-ship-pr', 'sdw-code-review', 'sdw-fixer', 'sdw-yolo', 'sdw-verify'];
   for (const s of knownExplicitSkills) {
     if (new RegExp(`(?:^|\\s)[/@]?${s}\\b`, 'i').test(lower)) {
       // It was explicitly requested but might be missing on disk
@@ -1813,6 +1823,29 @@ function routePrompt(prompt, options) {
         options: { subcommand: 'init' }
       };
     }
+  }
+
+  // Manual adversarial verification intents belong to sdw-verify (Spec 00378).
+  if (isManualVerificationPrompt(lower)) {
+    const verifySkill = availableSkills.find(s => s.name === 'sdw-verify');
+    if (!verifySkill || !fs.existsSync(verifySkill.path) || !verifySkill.hasSkillMd) {
+      return {
+        matched: true,
+        targetSkill: 'sdw-verify',
+        confidence: 0.9,
+        reason: 'intent_match',
+        hasError: true,
+        error: `Routed skill "sdw-verify" directory is missing or unreadable on disk at "${verifySkill ? verifySkill.path : 'skills/sdw-verify'}". Please ensure the skill is installed under skills/, .agents/skills/, or $HOME/.agents/skills/.`
+      };
+    }
+    return {
+      matched: true,
+      targetSkill: 'sdw-verify',
+      confidence: 0.9,
+      reason: 'intent_match',
+      skill: verifySkill,
+      isAmbiguous: false
+    };
   }
 
   // 2. Keyword & Intent Scoring (AC3, AC4, AC5)
