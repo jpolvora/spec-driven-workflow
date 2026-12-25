@@ -2524,6 +2524,22 @@ function cmdRun(options) {
   let activeBranch = currentBranch;
   let branchReused = false;
 
+  // Spec 00390: when worktrees are effective, the shared root identity
+  // preflight (workspace root must equal the git toplevel) runs before any
+  // feature-branch activation, so a nested non-git workspace fails closed
+  // with no branch creation, worktree creation, or dispatch. Dry-run has
+  // already returned above; sandbox runs execute in a clone that is its own
+  // repository root and never create worktrees.
+  if (useWorktrees && !options.sandbox && startStep <= 4) {
+    try {
+      implementationRunner.preflightWorktreeEnvironment(targetRoot);
+    } catch (wtErr) {
+      console.error(`[sdw-run] ${wtErr.message}`);
+      options._runResult = { error: wtErr.message };
+      return 1;
+    }
+  }
+
   // Feature branch activation before step 1 (AC6, AC8)
   // Dirty working trees are allowed: execution proceeds independently of git
   // state and delivery commits stage only tracked spec files (scoped commits).
@@ -3174,6 +3190,9 @@ function cmdRun(options) {
       if (useWorktrees) {
         const pendingTasks = dagPlan.tasks.filter(task => !completedTaskIds.has(task.id));
         try {
+          // Spec 00390: the shared root identity check runs before any
+          // command-mode lease creation or task command execution.
+          implementationRunner.preflightWorktreeEnvironment(targetRoot);
           for (const task of pendingTasks) {
             implementationRunner.preflightTaskWorktree(targetRoot, state.runId, task.id);
           }
@@ -6014,6 +6033,14 @@ function dispatchNextTask(context) {
 
   let worktrees = new Map();
   if (worktreesEffective) {
+    // Spec 00390: the shared root identity check runs on every subagent
+    // dispatch, including reused-lease redispatch, before any worktree or
+    // branch creation and before the task is recorded as dispatched.
+    try {
+      implementationRunner.preflightWorktreeEnvironment(targetRoot);
+    } catch (wtErr) {
+      return { ok: false, state, reason: wtErr.message };
+    }
     const reusedLeases = new Map();
     for (const task of selected) {
       const lease = findRecordedWorktreeLease(state, task.id);

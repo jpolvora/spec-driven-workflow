@@ -7,10 +7,9 @@ sourceIssue: 390
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/390
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-25
 ---
-
 # fix(sdw-run): reject nested non-git workspaces during worktree preflight
 
 Goal: Require the workspace root to be its own git repository root by comparing canonical root paths with git show-toplevel, failing closed before any worktree or branch operation when the root is nested inside another repository.

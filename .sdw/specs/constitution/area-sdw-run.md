@@ -694,4 +694,5 @@ review, and pull-request shipping.
 | 00387 | fix(sdw-run): preflight every command-mode worktree before executing any task |
 | 00388 | fix(sdw-run): accept clean no-change worktrees after parallel integration advances primary HEAD |
 | 00389 | fix(sdw-run): make subagent worktree prompts anchor evidence paths to primary state |
+| 00390 | fix(sdw-run): reject nested non-git workspaces during worktree preflight |
 <!-- /sdw-constitution:managed -->

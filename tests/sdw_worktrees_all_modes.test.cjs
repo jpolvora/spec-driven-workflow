@@ -3347,3 +3347,250 @@ test('00389 AC5 non-worktree prompt rendering stays relative', () => {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+// ======================================================================
+// spec 00390: nested non-git workspace rejection
+// AC1: nested workspace (git toplevel differs from workspace root) fails
+//      worktree preflight with an actionable non-git-workspace error.
+// AC2: failed root identity preflight creates no branch, worktree, task
+//      dispatch, or task completion.
+// AC3: canonical-path comparison lets valid repository roots, linked git
+//      worktrees, and symlinked roots pass.
+// AC4: subagent dispatch and command-mode worktree execution apply the
+//      same shared root identity check.
+// AC5: existing preflight errors (missing git, non-git, unwritable root,
+//      path/branch collisions) are preserved.
+// ======================================================================
+
+function setupNestedWorkspace(options = {}) {
+  const slug = options.slug || 'wt-390-nested';
+  const parentRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-390-parent-'));
+  execSync('git init -q', { cwd: parentRoot, stdio: 'ignore' });
+  execSync('git config user.email test@example.com', { cwd: parentRoot, stdio: 'ignore' });
+  execSync('git config user.name "SDW Test"', { cwd: parentRoot, stdio: 'ignore' });
+  fs.writeFileSync(path.join(parentRoot, 'parent.txt'), 'parent baseline\n', 'utf8');
+  execSync('git add -A', { cwd: parentRoot, stdio: 'ignore' });
+  execSync('git commit -qm "parent baseline"', { cwd: parentRoot, stdio: 'ignore' });
+
+  const childRoot = path.join(parentRoot, 'child-ws');
+  const files = options.files || ['src/file1.cjs'];
+  const specRel = `.sdw/specs/${slug}.md`;
+  const specContent = buildSpec(slug, options.acCount || 1, files);
+  fs.mkdirSync(path.join(childRoot, '.sdw', 'specs'), { recursive: true });
+  fs.writeFileSync(path.join(childRoot, specRel), specContent, 'utf8');
+  for (const file of files) {
+    const abs = path.join(childRoot, file);
+    fs.mkdirSync(path.dirname(abs), { recursive: true });
+    fs.writeFileSync(abs, '// baseline\n', 'utf8');
+  }
+  const config = {
+    specsDir: '{projectRoot}/.sdw/specs',
+    useWorktrees: true,
+    ...(options.config || {}),
+    implementation: {
+      mode: 'subagent',
+      segregateTests: false,
+      testPatterns: [],
+      ...((options.config && options.config.implementation) || {})
+    }
+  };
+  fs.writeFileSync(path.join(childRoot, '.sdw', 'config.json'), `${JSON.stringify(config, null, 2)}\n`, 'utf8');
+  return { parentRoot, childRoot, slug, specRel, specContent, files, config };
+}
+
+test('00390 AC1/AC2 nested non-git workspace: preflight fails with a non-git-workspace error and creates no branch or worktree', () => {
+  const fx = setupNestedWorkspace({ slug: 'wt-390-direct' });
+  try {
+    const runId = 'run-390-nested';
+    const branchBefore = gitResult(fx.childRoot, ['branch', '--show-current']).stdout;
+    assert.throws(
+      () => implementationRunner.preflightWorktreeEnvironment(fx.childRoot),
+      /non-git-workspace/,
+      'nested workspace fails root identity preflight with the non-git-workspace error'
+    );
+    assert.throws(
+      () => implementationRunner.preflightTaskWorktree(fx.childRoot, runId, 'task-1'),
+      /non-git-workspace/,
+      'task worktree preflight applies the same root identity check'
+    );
+    assert.throws(
+      () => implementationRunner.createTaskWorktree(fx.childRoot, runId, 'task-1'),
+      /non-git-workspace/,
+      'worktree creation fails closed before creating anything'
+    );
+    assert.equal(branchExists(fx.parentRoot, `task/${runId}/task-1`), false,
+      'no task branch is created in the parent repository');
+    assert.equal(fs.existsSync(path.join(fx.childRoot, '.sdw', 'worktrees')), false,
+      'no worktree directory is created under the nested workspace');
+    assert.equal(fs.existsSync(path.join(fx.parentRoot, '.sdw', 'worktrees')), false,
+      'no worktree directory is created under the parent repository');
+    assert.equal(gitResult(fx.childRoot, ['branch', '--show-current']).stdout, branchBefore,
+      'the parent repository checked-out branch is unchanged');
+  } finally {
+    fs.rmSync(fx.parentRoot, { recursive: true, force: true });
+  }
+});
+
+test('00390 AC3 valid repository root, linked worktree, and symlinked root pass canonical root preflight', () => {
+  const fixture = setupRepo({
+    slug: 'wt-390-valid', acCount: 1, files: ['src/app.cjs'], config: { useWorktrees: true }
+  });
+  const auxRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-390-aux-'));
+  try {
+    assert.doesNotThrow(
+      () => implementationRunner.preflightWorktreeEnvironment(fixture.root),
+      'a legitimate repository root passes preflight'
+    );
+    const linkedRoot = path.join(auxRoot, 'linked-wt');
+    const linkedAdd = gitResult(fixture.root, ['worktree', 'add', linkedRoot, 'HEAD']);
+    assert.equal(linkedAdd.status, 0, `fixture creates a linked worktree: ${linkedAdd.stderr}`);
+    assert.doesNotThrow(
+      () => implementationRunner.preflightWorktreeEnvironment(linkedRoot),
+      'a linked git worktree whose toplevel is its own root passes preflight'
+    );
+    const linkPath = path.join(auxRoot, 'repo-link');
+    fs.symlinkSync(fixture.root, linkPath, 'dir');
+    assert.doesNotThrow(
+      () => implementationRunner.preflightWorktreeEnvironment(linkPath),
+      'a symlinked repository root passes via canonical path comparison'
+    );
+    assert.doesNotThrow(
+      () => implementationRunner.preflightTaskWorktree(fixture.root, 'run-390-valid', 'task-1'),
+      'task worktree preflight passes for a valid repository root'
+    );
+  } finally {
+    fs.rmSync(auxRoot, { recursive: true, force: true });
+    fs.rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
+test('00390 AC4 subagent dispatch: nested workspace fails cmdRun before any branch, worktree, or dispatch', () => {
+  const fx = setupNestedWorkspace({
+    slug: 'wt-390-subagent',
+    config: { useWorktrees: true, useFeatureBranches: true }
+  });
+  try {
+    const runId = 'run-390-subagent';
+    const branchBefore = gitResult(fx.childRoot, ['branch', '--show-current']).stdout;
+    const run = withCapturedConsole(() => sdwRun.cmdRun({
+      root: fx.childRoot, specPath: fx.specRel, runId, segregateTests: false,
+      skipReview: true, skipPr: true
+    }));
+    assert.equal(run.result, 1, `nested subagent run fails closed with exit 1: ${run.output}`);
+    assert.match(run.output, /non-git-workspace/, 'the failure names the non-git-workspace root identity error');
+    assertNoActiveDispatch(readStateIfExists(fx.childRoot, runId), 'task-1');
+    assert.equal(fs.existsSync(path.join(fx.childRoot, '.sdw', 'worktrees', runId)), false,
+      'no worktree is created for the nested workspace');
+    assert.equal(branchExists(fx.parentRoot, `feature/${fx.slug}`), false,
+      'no feature branch is created in the parent repository');
+    const taskBranches = gitResult(fx.parentRoot, ['branch', '--list', `task/${runId}/*`]).stdout;
+    assert.equal(taskBranches, '', 'no task branch is created in the parent repository');
+    assert.equal(gitResult(fx.childRoot, ['branch', '--show-current']).stdout, branchBefore,
+      'the checked-out branch is unchanged after failed preflight');
+  } finally {
+    fs.rmSync(fx.parentRoot, { recursive: true, force: true });
+  }
+});
+
+test('00390 AC4 command mode: nested workspace fails before any task command, branch, worktree, or completion', () => {
+  const command = [
+    'node -e "',
+    "const fs=require('fs'),path=require('path');",
+    "fs.writeFileSync(path.join(process.env.SDW_TARGET_ROOT,'command-ran.txt'),'ran\\n');",
+    "const acs=process.env.SDW_AC_IDS.split(',').filter(Boolean);",
+    "fs.writeFileSync(process.env.SDW_EVIDENCE_FILE,JSON.stringify({taskId:process.env.SDW_TASK_ID,status:'success',acIds:acs,filesChanged:['src/file1.cjs'],tests:[{name:'nested command worker',status:'passed'}],summary:'must never run'}));",
+    '"'
+  ].join('');
+  const fx = setupNestedWorkspace({
+    slug: 'wt-390-command',
+    config: {
+      useWorktrees: true,
+      useFeatureBranches: true,
+      implementation: { mode: 'command', command, timeoutMs: 30000 }
+    }
+  });
+  try {
+    const runId = 'run-390-command';
+    const run = withCapturedConsole(() => sdwRun.cmdRun({
+      root: fx.childRoot, specPath: fx.specRel, runId, segregateTests: false,
+      skipReview: true, skipPr: true, minScore: 0
+    }));
+    assert.equal(run.result, 1, `nested command-mode run fails closed with exit 1: ${run.output}`);
+    assert.match(run.output, /non-git-workspace/, 'the failure names the non-git-workspace root identity error');
+    assert.equal(fs.existsSync(path.join(fx.childRoot, 'command-ran.txt')), false,
+      'no task command executes for the nested workspace');
+    assert.equal(fs.existsSync(path.join(fx.childRoot, '.sdw', 'worktrees', runId)), false,
+      'no worktree is created for the nested workspace');
+    assert.equal(branchExists(fx.parentRoot, `feature/${fx.slug}`), false,
+      'no feature branch is created in the parent repository');
+    const taskBranches = gitResult(fx.parentRoot, ['branch', '--list', `task/${runId}/*`]).stdout;
+    assert.equal(taskBranches, '', 'no task branch is created in the parent repository');
+    const state = readStateIfExists(fx.childRoot, runId);
+    assertNoActiveDispatch(state, 'task-1');
+    if (state) {
+      const record = state.steps[4].tasks && state.steps[4].tasks['task-1'];
+      assert.notEqual(record && record.status, 'completed', 'no task is recorded completed');
+    }
+  } finally {
+    fs.rmSync(fx.parentRoot, { recursive: true, force: true });
+  }
+});
+
+test('00390 AC5 existing preflight errors are preserved for missing git, non-git, unwritable root, and collisions', () => {
+  const fixture = setupRepo({
+    slug: 'wt-390-preserve', acCount: 1, files: ['src/app.cjs'], config: { useWorktrees: true }
+  });
+  const plainDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-390-plain-'));
+  const emptyBin = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-390-emptybin-'));
+  const originalPath = process.env.PATH;
+  try {
+    // Missing git keeps its existing unavailable error.
+    process.env.PATH = emptyBin;
+    try {
+      assert.throws(
+        () => implementationRunner.preflightWorktreeEnvironment(fixture.root),
+        /git is unavailable/,
+        'missing git keeps the existing unavailable error'
+      );
+    } finally {
+      process.env.PATH = originalPath;
+    }
+    // A plain non-git directory keeps the existing not-a-repository error.
+    assert.throws(
+      () => implementationRunner.preflightWorktreeEnvironment(plainDir),
+      /is not a git repository/,
+      'a workspace outside any repository keeps the existing non-git error'
+    );
+    // An unwritable worktree root keeps its existing error.
+    fs.writeFileSync(path.join(fixture.root, '.sdw', 'worktrees'), 'blocking file\n', 'utf8');
+    assert.throws(
+      () => implementationRunner.preflightWorktreeEnvironment(fixture.root),
+      /not a writable directory/,
+      'an unwritable worktree root keeps the existing error'
+    );
+    fs.rmSync(path.join(fixture.root, '.sdw', 'worktrees'), { force: true });
+
+    // Path and branch collisions keep their distinct existing errors.
+    const runId = 'run-390-collide';
+    const existingWtAbs = path.join(fixture.root, '.sdw', 'worktrees', runId, 'task-1');
+    fs.mkdirSync(existingWtAbs, { recursive: true });
+    assert.throws(
+      () => implementationRunner.preflightTaskWorktree(fixture.root, runId, 'task-1'),
+      /path collision/i,
+      'an existing worktree path keeps the existing collision error'
+    );
+    fs.rmSync(path.join(fixture.root, '.sdw', 'worktrees'), { recursive: true, force: true });
+    const branchCreate = gitResult(fixture.root, ['branch', `task/${runId}/task-1`, 'HEAD']);
+    assert.equal(branchCreate.status, 0, `fixture creates existing branch: ${branchCreate.stderr}`);
+    assert.throws(
+      () => implementationRunner.preflightTaskWorktree(fixture.root, runId, 'task-1'),
+      /branch collision/i,
+      'an existing task branch keeps the existing collision error'
+    );
+  } finally {
+    process.env.PATH = originalPath;
+    fs.rmSync(emptyBin, { recursive: true, force: true });
+    fs.rmSync(plainDir, { recursive: true, force: true });
+    fs.rmSync(fixture.root, { recursive: true, force: true });
+  }
+});

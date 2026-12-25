@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-25 · Specs folded: 195 · Areas: 16
+- Updated: 2026-12-25 · Specs folded: 196 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 195 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 196 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -15,7 +15,7 @@ The product is currently delivered by 195 implemented specification(s) across 16
 
 | Area | Summary | Specs | Details |
 |---|---|---|---|
-| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed | 58 | [area-sdw-run.md](constitution/area-sdw-run.md) |
+| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed | 59 | [area-sdw-run.md](constitution/area-sdw-run.md) |
 | sdw-spec | `sdw-spec` owns the specification lifecycle: authoring, validation, registry | 13 | [area-sdw-spec.md](constitution/area-sdw-spec.md) |
 | agent-entrypoints | `agent-entrypoints` is the always-loaded front door of SDW: `sdw-router` routes each | 4 | [area-agent-entrypoints.md](constitution/area-agent-entrypoints.md) |
 | packaging | `packaging` keeps SDW distributable as plain Markdown and Node.js files, installable | 2 | [area-packaging.md](constitution/area-packaging.md) |
@@ -231,6 +231,7 @@ The product is currently delivered by 195 implemented specification(s) across 16
 | 193 | 00387 | 00387-us-387-fix-sdw-run-preflight-every-comm | fix(sdw-run): preflight every command-mode worktree before executing any task | sdw-run |
 | 194 | 00388 | 00388-us-388-fix-sdw-run-accept-clean-no-chan | fix(sdw-run): accept clean no-change worktrees after parallel integration advances primary HEAD | sdw-run |
 | 195 | 00389 | 00389-us-389-fix-sdw-run-make-subagent-worktr | fix(sdw-run): make subagent worktree prompts anchor evidence paths to primary state | sdw-run |
+| 196 | 00390 | 00390-us-390-fix-sdw-run-reject-nested-non-gi | fix(sdw-run): reject nested non-git workspaces during worktree preflight | sdw-run |
 
 ## Delivered features
 
@@ -431,4 +432,5 @@ The product is currently delivered by 195 implemented specification(s) across 16
 | 00387-us-387-fix-sdw-run-preflight-every-comm | 00387 | fix(sdw-run): preflight every command-mode worktree before executing any task |
 | 00388-us-388-fix-sdw-run-accept-clean-no-chan | 00388 | fix(sdw-run): accept clean no-change worktrees after parallel integration advances primary HEAD |
 | 00389-us-389-fix-sdw-run-make-subagent-worktr | 00389 | fix(sdw-run): make subagent worktree prompts anchor evidence paths to primary state |
+| 00390-us-390-fix-sdw-run-reject-nested-non-gi | 00390 | fix(sdw-run): reject nested non-git workspaces during worktree preflight |
 <!-- /sdw-constitution:managed -->
