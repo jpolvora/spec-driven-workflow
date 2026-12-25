@@ -134,7 +134,7 @@ test('00174 CR-001 regression: real turbo dispatch prompt resolves the implement
       'real turbo dispatch prompt must open with the implementation role brief');
     for (const line of [
       '- Provider: opencode-go',
-      '- Model: opencode-go/impl-model',
+      '- Model: opencode-go/impl-model#xhigh',
       '- Effective effort: xhigh',
       '- Harness: opencode'
     ]) {
@@ -167,7 +167,7 @@ test('00184 AC1/AC2: a mid-session model change applies to the next turbo dispat
     const runId = firstState.runId;
     const firstPromptPath = path.resolve(root, firstState.steps[4].tasks['task-turbo'].promptPath);
     const firstPrompt = fs.readFileSync(firstPromptPath, 'utf8');
-    assert.ok(firstPrompt.includes('- Model: vendor/first-model'), 'first dispatch carries its resolved model');
+    assert.ok(firstPrompt.includes('- Model: vendor/first-model#high'), 'first dispatch carries its resolved model');
     assert.equal(firstState.steps[4].tasks['task-turbo'].model, 'vendor/first-model', 'in-flight dispatch keeps its model');
 
     // Operator tries a different model mid-session.
@@ -179,8 +179,8 @@ test('00184 AC1/AC2: a mid-session model change applies to the next turbo dispat
     assert.equal(nextState.steps[4].tasks['task-turbo'].model, 'vendor/second-model', 'next dispatch uses the newest config');
     const secondPrompt = fs.readFileSync(firstPromptPath, 'utf8');
     const secondModelLine = secondPrompt.split('\n').find(line => line.startsWith('- Model:'));
-    assert.equal(secondModelLine, '- Model: vendor/second-model', 'next dispatch identity names the new model');
-    assert.ok(firstPrompt.includes('- Model: vendor/first-model'), 'the earlier prompt snapshot is unchanged');
+    assert.equal(secondModelLine, '- Model: vendor/second-model#max', 'next dispatch identity names the new model');
+    assert.ok(firstPrompt.includes('- Model: vendor/first-model#high'), 'the earlier prompt snapshot is unchanged');
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-25 · Specs folded: 198 · Areas: 16
+- Updated: 2026-12-25 · Specs folded: 199 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 198 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 199 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -15,7 +15,7 @@ The product is currently delivered by 198 implemented specification(s) across 16
 
 | Area | Summary | Specs | Details |
 |---|---|---|---|
-| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed | 60 | [area-sdw-run.md](constitution/area-sdw-run.md) |
+| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed | 61 | [area-sdw-run.md](constitution/area-sdw-run.md) |
 | sdw-spec | `sdw-spec` owns the specification lifecycle: authoring, validation, registry | 13 | [area-sdw-spec.md](constitution/area-sdw-spec.md) |
 | agent-entrypoints | `agent-entrypoints` is the always-loaded front door of SDW: `sdw-router` routes each | 4 | [area-agent-entrypoints.md](constitution/area-agent-entrypoints.md) |
 | packaging | `packaging` keeps SDW distributable as plain Markdown and Node.js files, installable | 2 | [area-packaging.md](constitution/area-packaging.md) |
@@ -234,6 +234,7 @@ The product is currently delivered by 198 implemented specification(s) across 16
 | 196 | 00390 | 00390-us-390-fix-sdw-run-reject-nested-non-gi | fix(sdw-run): reject nested non-git workspaces during worktree preflight | sdw-run |
 | 197 | 00391 | 00391-us-391-fix-sdw-run-preserve-the-shared | fix(sdw-run): preserve the shared wave base commit for parallel rejoin dispatch | sdw-run |
 | 198 | 00385 | 00385-us-385-feat-sdw-security-checks-sdw-shi | feat(sdw-security-checks,sdw-ship-pr,sdw-run): add privacy redaction and commit/push/PR leak gates | sdw-security-checks |
+| 199 | 00398 | 00398-us-398-enforce-configured-effort-varian | Enforce configured effort variants in sdw-run dispatch prompts and harness commands | sdw-run |
 
 ## Delivered features
 
@@ -437,4 +438,5 @@ The product is currently delivered by 198 implemented specification(s) across 16
 | 00390-us-390-fix-sdw-run-reject-nested-non-gi | 00390 | fix(sdw-run): reject nested non-git workspaces during worktree preflight |
 | 00391-us-391-fix-sdw-run-preserve-the-shared | 00391 | fix(sdw-run): preserve the shared wave base commit for parallel rejoin dispatch |
 | 00385-us-385-feat-sdw-security-checks-sdw-shi | 00385 | feat(sdw-security-checks,sdw-ship-pr,sdw-run): add privacy redaction and commit/push/PR leak gates |
+| 00398-us-398-enforce-configured-effort-varian | 00398 | Enforce configured effort variants in sdw-run dispatch prompts and harness commands |
 <!-- /sdw-constitution:managed -->

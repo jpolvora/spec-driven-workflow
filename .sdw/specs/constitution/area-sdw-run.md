@@ -696,4 +696,5 @@ review, and pull-request shipping.
 | 00389 | fix(sdw-run): make subagent worktree prompts anchor evidence paths to primary state |
 | 00390 | fix(sdw-run): reject nested non-git workspaces during worktree preflight |
 | 00391 | fix(sdw-run): preserve the shared wave base commit for parallel rejoin dispatch |
+| 00398 | Enforce configured effort variants in sdw-run dispatch prompts and harness commands |
 <!-- /sdw-constitution:managed -->

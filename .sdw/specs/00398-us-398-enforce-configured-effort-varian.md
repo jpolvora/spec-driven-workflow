@@ -7,10 +7,9 @@ sourceIssue: 398
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/398
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-25
 ---
-
 # Enforce configured effort variants in sdw-run dispatch prompts and harness commands
 
 **Goal.** Every sdw-run and sdw-ship-pr dispatch must bind the effort resolved from `.sdw/config.json` (`llmConfig` roles or the active profile) into the actual worker spawn, so a configured effort such as `max` is enforced by the host instead of merely printed in the prompt.
