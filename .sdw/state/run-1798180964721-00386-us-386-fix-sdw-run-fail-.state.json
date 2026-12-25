@@ -1,0 +1,617 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1798180964721-00386-us-386-fix-sdw-run-fail-",
+  "specSlug": "00386-us-386-fix-sdw-run-fail-closed-on-missi",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00386-us-386-fix-sdw-run-fail-closed-on-missi.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "paused",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-25T06:42:46.132Z",
+  "updatedAt": "2026-12-25T06:49:58.934Z",
+  "baseCommit": "5edeb9ded050d44a5898cc3a1fadeeb6d7f9f36d",
+  "refineMode": false,
+  "mode": "turbo",
+  "turboForced": false,
+  "turboAuto": true,
+  "turboFallback": null,
+  "verification": {
+    "testScope": "affected",
+    "affectedTestCommandPresent": true,
+    "fullTests": false
+  },
+  "dag": {
+    "maxUnits": 5,
+    "maxAcsPerUnit": 8,
+    "maxFilesPerUnit": 5
+  },
+  "deliveryCommitCreated": true,
+  "branch": "feature/00386-us-386-fix-sdw-run-fail-closed-on-missi",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00386-us-386-fix-sdw-run-fail-closed-on-missi",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": null,
+  "worktrees": [],
+  "worktreePolicy": {
+    "effective": false,
+    "source": "parallel-dag",
+    "skipReason": "turbo",
+    "root": ".sdw/worktrees"
+  },
+  "worktreeSkipReason": "turbo",
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "cb83e352e6b69e9bea0d7c80596ed08f06713e70",
+  "reviewCommit": null,
+  "score": null,
+  "scoreIteration": 0,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-turbo",
+      "title": "Turbo: 00386-us-386-fix-sdw-run-fail-closed-on-missi",
+      "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4",
+        "AC5"
+      ],
+      "dependencies": [],
+      "status": "pending",
+      "level": 0,
+      "parallelizable": false,
+      "turbo": true,
+      "targetFiles": [
+        "skills/sdw-run/scripts/sdw_run.cjs",
+        "skills/sdw-run/references/orchestrator_protocol.md",
+        "tests/sdw_worktrees_all_modes.test.cjs"
+      ],
+      "declaredTestFiles": [
+        "tests/sdw_worktrees_all_modes.test.cjs"
+      ],
+      "contextPrompt": "You are implementing the feature \"00386-us-386-fix-sdw-run-fail-closed-on-missi\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: When worktrees are effective and the recorded active task worktree is missing, the system shall reject task finish with a non-zero exit code and recovery guidance naming the recorded worktree path.\n- AC2: When the recorded task worktree exists but is corrupt or has a branch mismatch, the system shall reject task finish with its validation status and recovery guidance.\n- AC3: If recorded worktree validation fails, then the system shall not validate evidence against the primary tree, create a primary commit, create a cherry-pick, create a checkpoint tag, or mark the task completed.\n- AC4: The system shall preserve the recorded worktree path and task branch and shall leave unowned primary working-tree changes untouched when validation fails.\n- AC5: When the recorded task worktree is valid, the system shall retain existing task finish validation, security, integration, tag, and cleanup behavior.\n\nScoped regression-test exception (turbo): the implementation non-goal \"Does not edit tests\" is waived only for these spec-declared regression test files, which this task must create or modify: tests/sdw_worktrees_all_modes.test.cjs. All other test files remain out of scope."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00386-us-386-fix-sdw-run-fail-closed-on-missi/run-1798180964721-00386-us-386-fix-sdw-run-fail-",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-25T06:42:46.140Z",
+      "completedAt": "2026-12-25T06:42:46.144Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-25T06:42:46.146Z",
+      "completedAt": "2026-12-25T06:42:53.873Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [],
+          "architecturalApproach": "Goal: Make worktree-mode task finish validate the recorded active worktree lease before validating evidence or integrating, failing closed with recovery guidance for missing, corrupt, or branch-mismatched worktrees.",
+          "testPlan": "If task finish completes with a missing recorded worktree and commits to the primary tree, the fail-closed requirement fails verification."
+        },
+        "advisory": {
+          "signals": [
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00040-sdw-branching-strategy",
+              "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00040-sdw-branching-strategy",
+              "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-spec",
+              "path": ".sdw/specs/constitution/area-sdw-spec.md",
+              "specSlug": "00002-sdw-spec-management",
+              "snippet": "Current state sdw-spec owns the specification lifecycle: authoring, validation, registry synchronization, status transitions, import, archival, and drift repair. init bootstraps {specsDir}/index.specs.md ; list shows registered specifications with statuses and validation health; sync reconciles the registry against on-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-spec",
+              "path": ".sdw/specs/constitution/area-sdw-spec.md",
+              "specSlug": "00002-sdw-spec-management",
+              "snippet": "Prefix Feature --- --- 00002 SDW Spec Management Skill 00038 SDW Spec Drift Repair 00077 Bugfix Specification Type and Router Intent Support 00082 sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes) 00131 sdw-spec import: synthesized acceptance criteria are"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-batch",
+              "path": ".sdw/specs/constitution/area-sdw-batch.md",
+              "specSlug": "00039-sdw-batch-skill",
+              "snippet": "Current state sdw-batch coordinates a queue of specifications by delegating each item to sdw-run as an independent single-specification run; the batch only queues, waits, and records outcomes. run <specPath...> validates every specification path before creating anything, then writes the queue manifest at .sdw/state/bat"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-batch",
+              "path": ".sdw/specs/constitution/area-sdw-batch.md",
+              "specSlug": "00039-sdw-batch-skill",
+              "snippet": "Prefix Feature --- --- 00039 SDW Batch Skill — Multi-Spec Queue Delegating to Single sdw-orch Runs 00046 Unattended Batch Retro Follow-Up — Queued Specs From Retrospective Candidates 00095 fix: sdw-batch shall await pull-request convergence and merge before starting the next queued spec 00107 Retro RETRO-001: sdw-batch"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "scm",
+              "path": ".sdw/specs/constitution/area-scm.md",
+              "specSlug": "00011-github-actions-integration",
+              "snippet": "Current state scm is the explicit source-control surface: one configured provider drives GitHub or Azure DevOps operations, repository automation runs through GitHub Actions, and imported tracker items close through the delivering pull request. scmProvider in .sdw/config.json selects the active provider ( github or azu"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "scm",
+              "path": ".sdw/specs/constitution/area-scm.md",
+              "specSlug": "00011-github-actions-integration",
+              "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
+            }
+          ]
+        }
+      },
+      "artifact": ".sdw/state/00386-us-386-fix-sdw-run-fail-closed-on-missi/run-1798180964721-00386-us-386-fix-sdw-run-fail-/00386-us-386-fix-sdw-run-fail-closed-on-missi-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-25T06:42:53.892Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo",
+        "worktreePolicy": {
+          "effective": false,
+          "source": "parallel-dag",
+          "skipReason": "turbo",
+          "root": ".sdw/worktrees"
+        },
+        "acCount": 5,
+        "targetFileCount": 3,
+        "acLimit": 20,
+        "targetFileLimit": 12,
+        "targetFiles": [
+          "skills/sdw-run/scripts/sdw_run.cjs",
+          "skills/sdw-run/references/orchestrator_protocol.md",
+          "tests/sdw_worktrees_all_modes.test.cjs"
+        ],
+        "guardrail": "pass",
+        "declaredTestFiles": [
+          "tests/sdw_worktrees_all_modes.test.cjs"
+        ],
+        "tasks": [
+          {
+            "id": "task-turbo",
+            "title": "Turbo: 00386-us-386-fix-sdw-run-fail-closed-on-missi",
+            "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [],
+            "status": "pending",
+            "level": 0,
+            "parallelizable": false,
+            "turbo": true,
+            "targetFiles": [
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              "tests/sdw_worktrees_all_modes.test.cjs"
+            ],
+            "declaredTestFiles": [
+              "tests/sdw_worktrees_all_modes.test.cjs"
+            ],
+            "contextPrompt": "You are implementing the feature \"00386-us-386-fix-sdw-run-fail-closed-on-missi\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: When worktrees are effective and the recorded active task worktree is missing, the system shall reject task finish with a non-zero exit code and recovery guidance naming the recorded worktree path.\n- AC2: When the recorded task worktree exists but is corrupt or has a branch mismatch, the system shall reject task finish with its validation status and recovery guidance.\n- AC3: If recorded worktree validation fails, then the system shall not validate evidence against the primary tree, create a primary commit, create a cherry-pick, create a checkpoint tag, or mark the task completed.\n- AC4: The system shall preserve the recorded worktree path and task branch and shall leave unowned primary working-tree changes untouched when validation fails.\n- AC5: When the recorded task worktree is valid, the system shall retain existing task finish validation, security, integration, tag, and cleanup behavior.\n\nScoped regression-test exception (turbo): the implementation non-goal \"Does not edit tests\" is waived only for these spec-declared regression test files, which this task must create or modify: tests/sdw_worktrees_all_modes.test.cjs. All other test files remain out of scope."
+          }
+        ],
+        "totalTasks": 1
+      },
+      "artifact": null,
+      "tasks": [
+        {
+          "id": "task-turbo",
+          "title": "Turbo: 00386-us-386-fix-sdw-run-fail-closed-on-missi",
+          "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [],
+          "status": "pending",
+          "level": 0,
+          "parallelizable": false,
+          "turbo": true,
+          "targetFiles": [
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "tests/sdw_worktrees_all_modes.test.cjs"
+          ],
+          "declaredTestFiles": [
+            "tests/sdw_worktrees_all_modes.test.cjs"
+          ],
+          "contextPrompt": "You are implementing the feature \"00386-us-386-fix-sdw-run-fail-closed-on-missi\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: When worktrees are effective and the recorded active task worktree is missing, the system shall reject task finish with a non-zero exit code and recovery guidance naming the recorded worktree path.\n- AC2: When the recorded task worktree exists but is corrupt or has a branch mismatch, the system shall reject task finish with its validation status and recovery guidance.\n- AC3: If recorded worktree validation fails, then the system shall not validate evidence against the primary tree, create a primary commit, create a cherry-pick, create a checkpoint tag, or mark the task completed.\n- AC4: The system shall preserve the recorded worktree path and task branch and shall leave unowned primary working-tree changes untouched when validation fails.\n- AC5: When the recorded task worktree is valid, the system shall retain existing task finish validation, security, integration, tag, and cleanup behavior.\n\nScoped regression-test exception (turbo): the implementation non-goal \"Does not edit tests\" is waived only for these spec-declared regression test files, which this task must create or modify: tests/sdw_worktrees_all_modes.test.cjs. All other test files remain out of scope."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-25T06:49:49.043Z",
+      "output": {
+        "tasks": {
+          "task-turbo": {
+            "id": "task-turbo",
+            "title": "Turbo: 00386-us-386-fix-sdw-run-fail-closed-on-missi",
+            "status": "completed",
+            "promptPath": ".sdw/state/00386-us-386-fix-sdw-run-fail-closed-on-missi/run-1798180964721-00386-us-386-fix-sdw-run-fail-/task-task-turbo.prompt.md",
+            "evidencePath": ".sdw/state/00386-us-386-fix-sdw-run-fail-closed-on-missi/run-1798180964721-00386-us-386-fix-sdw-run-fail-/task-task-turbo.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-25T06:42:53.897Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "e46ab41cad09dfd02b0f24ca9c0d1331bb477a80",
+            "checkpointTag": "sdw-checkpoint-run-1798180964721-00386-us-386-fix-sdw-run-fail-task-turbo",
+            "filesChanged": [
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              "tests/sdw_worktrees_all_modes.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "acEvidence": {
+              "AC1": "tests/sdw_worktrees_all_modes.test.cjs::00386 AC1/AC3/AC4 missing recorded worktree: task finish fails closed before primary validation, commit, or tag",
+              "AC2": "tests/sdw_worktrees_all_modes.test.cjs::00386 AC2/AC3/AC4 corrupt recorded worktree: task finish rejects with corrupt status and preserves primary tree",
+              "AC3": "tests/sdw_worktrees_all_modes.test.cjs::00386 AC1/AC3/AC4 missing recorded worktree: task finish fails closed before primary validation, commit, or tag",
+              "AC4": "tests/sdw_worktrees_all_modes.test.cjs::00386 AC2/AC3/AC4 branch-mismatched recorded worktree: task finish rejects with mismatch status and preserves branch",
+              "AC5": "tests/sdw_worktrees_all_modes.test.cjs::00386 AC5 valid recorded worktree: task finish retains validation, integration, tag, and cleanup behavior"
+            },
+            "summary": "task finish now validates the recorded active worktree lease with validateActiveWorktreeLease when worktrees are effective, rejecting missing/corrupt/branch-mismatched worktrees with exit 1 and recovery guidance before evidence validation, integration, tagging, or completion; command-mode shares the guard, protocol documents it, and regression tests cover missing, corrupt, mismatch, valid, and command-mode cases.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-25T06:46:04.529Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 223574,
+            "scope": "affected",
+            "fallbackReason": "shared-delta",
+            "selected": [],
+            "total": 205,
+            "selectorMs": 282,
+            "treeFingerprint": "2b64e7a735f7a8145cb49b2c9ad7b581b5b1bec7e760106f27214e26b99660fc",
+            "treeHash": "92e057d642e150207ee2b57879240a07f79bfbd626825a38135feafc5aa623ae",
+            "head": "e46ab41cad09dfd02b0f24ca9c0d1331bb477a80",
+            "recordedAt": "2026-12-25T06:49:49.038Z",
+            "gateRecordFile": ".sdw/state/00386-us-386-fix-sdw-run-fail-closed-on-missi.gate-record.json"
+          },
+          "faultInjection": {
+            "status": "skipped",
+            "reason": "disabled"
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-turbo": {
+          "id": "task-turbo",
+          "title": "Turbo: 00386-us-386-fix-sdw-run-fail-closed-on-missi",
+          "status": "completed",
+          "promptPath": ".sdw/state/00386-us-386-fix-sdw-run-fail-closed-on-missi/run-1798180964721-00386-us-386-fix-sdw-run-fail-/task-task-turbo.prompt.md",
+          "evidencePath": ".sdw/state/00386-us-386-fix-sdw-run-fail-closed-on-missi/run-1798180964721-00386-us-386-fix-sdw-run-fail-/task-task-turbo.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-25T06:42:53.897Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "e46ab41cad09dfd02b0f24ca9c0d1331bb477a80",
+          "checkpointTag": "sdw-checkpoint-run-1798180964721-00386-us-386-fix-sdw-run-fail-task-turbo",
+          "filesChanged": [
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "tests/sdw_worktrees_all_modes.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "acEvidence": {
+            "AC1": "tests/sdw_worktrees_all_modes.test.cjs::00386 AC1/AC3/AC4 missing recorded worktree: task finish fails closed before primary validation, commit, or tag",
+            "AC2": "tests/sdw_worktrees_all_modes.test.cjs::00386 AC2/AC3/AC4 corrupt recorded worktree: task finish rejects with corrupt status and preserves primary tree",
+            "AC3": "tests/sdw_worktrees_all_modes.test.cjs::00386 AC1/AC3/AC4 missing recorded worktree: task finish fails closed before primary validation, commit, or tag",
+            "AC4": "tests/sdw_worktrees_all_modes.test.cjs::00386 AC2/AC3/AC4 branch-mismatched recorded worktree: task finish rejects with mismatch status and preserves branch",
+            "AC5": "tests/sdw_worktrees_all_modes.test.cjs::00386 AC5 valid recorded worktree: task finish retains validation, integration, tag, and cleanup behavior"
+          },
+          "summary": "task finish now validates the recorded active worktree lease with validateActiveWorktreeLease when worktrees are effective, rejecting missing/corrupt/branch-mismatched worktrees with exit 1 and recovery guidance before evidence validation, integration, tagging, or completion; command-mode shares the guard, protocol documents it, and regression tests cover missing, corrupt, mismatch, valid, and command-mode cases.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-25T06:46:04.529Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 223574,
+          "scope": "affected",
+          "fallbackReason": "shared-delta",
+          "selected": [],
+          "total": 205,
+          "selectorMs": 282,
+          "treeFingerprint": "2b64e7a735f7a8145cb49b2c9ad7b581b5b1bec7e760106f27214e26b99660fc",
+          "treeHash": "92e057d642e150207ee2b57879240a07f79bfbd626825a38135feafc5aa623ae",
+          "head": "e46ab41cad09dfd02b0f24ca9c0d1331bb477a80",
+          "recordedAt": "2026-12-25T06:49:49.038Z",
+          "gateRecordFile": ".sdw/state/00386-us-386-fix-sdw-run-fail-closed-on-missi.gate-record.json"
+        },
+        "faultInjection": {
+          "status": "skipped",
+          "reason": "disabled"
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "activeTaskIds": [],
+        "sequence": 1,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [
+            ".sdw/specs/00386-us-386-fix-sdw-run-fail-closed-on-missi.md"
+          ],
+          "hashes": {
+            ".sdw/specs/00386-us-386-fix-sdw-run-fail-closed-on-missi.md": "807abcf69a3a5c0eb390d30d2eff6d6eb92dcf2d38d1c3159050748def9f57ab"
+          },
+          "head": "5edeb9ded050d44a5898cc3a1fadeeb6d7f9f36d"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-25T06:49:54.962Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo"
+      },
+      "artifact": null
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-25T06:49:57.823Z",
+      "completedAt": "2026-12-25T06:49:58.078Z",
+      "output": {
+        "deliveryCommit": "cb83e352e6b69e9bea0d7c80596ed08f06713e70",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-25T06:49:58.080Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo"
+      },
+      "artifact": null
+    },
+    "8": {
+      "name": "pr_preparation",
+      "status": "in_progress",
+      "startedAt": "2026-12-25T06:49:58.082Z",
+      "completedAt": null,
+      "output": null,
+      "artifact": null
+    }
+  },
+  "errors": [],
+  "enableParallelDAG": true,
+  "parallelDag": {
+    "enabled": true,
+    "execMode": "sequential",
+    "fallbackReason": "small-work"
+  },
+  "worktreeDecision": {
+    "effective": false,
+    "source": "parallel-dag",
+    "fallbackReason": "turbo"
+  },
+  "step2": {
+    "advisory": {
+      "signals": [
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00040-sdw-branching-strategy",
+          "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00040-sdw-branching-strategy",
+          "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-spec",
+          "path": ".sdw/specs/constitution/area-sdw-spec.md",
+          "specSlug": "00002-sdw-spec-management",
+          "snippet": "Current state sdw-spec owns the specification lifecycle: authoring, validation, registry synchronization, status transitions, import, archival, and drift repair. init bootstraps {specsDir}/index.specs.md ; list shows registered specifications with statuses and validation health; sync reconciles the registry against on-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-spec",
+          "path": ".sdw/specs/constitution/area-sdw-spec.md",
+          "specSlug": "00002-sdw-spec-management",
+          "snippet": "Prefix Feature --- --- 00002 SDW Spec Management Skill 00038 SDW Spec Drift Repair 00077 Bugfix Specification Type and Router Intent Support 00082 sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes) 00131 sdw-spec import: synthesized acceptance criteria are"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-batch",
+          "path": ".sdw/specs/constitution/area-sdw-batch.md",
+          "specSlug": "00039-sdw-batch-skill",
+          "snippet": "Current state sdw-batch coordinates a queue of specifications by delegating each item to sdw-run as an independent single-specification run; the batch only queues, waits, and records outcomes. run <specPath...> validates every specification path before creating anything, then writes the queue manifest at .sdw/state/bat"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-batch",
+          "path": ".sdw/specs/constitution/area-sdw-batch.md",
+          "specSlug": "00039-sdw-batch-skill",
+          "snippet": "Prefix Feature --- --- 00039 SDW Batch Skill — Multi-Spec Queue Delegating to Single sdw-orch Runs 00046 Unattended Batch Retro Follow-Up — Queued Specs From Retrospective Candidates 00095 fix: sdw-batch shall await pull-request convergence and merge before starting the next queued spec 00107 Retro RETRO-001: sdw-batch"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "scm",
+          "path": ".sdw/specs/constitution/area-scm.md",
+          "specSlug": "00011-github-actions-integration",
+          "snippet": "Current state scm is the explicit source-control surface: one configured provider drives GitHub or Azure DevOps operations, repository automation runs through GitHub Actions, and imported tracker items close through the delivering pull request. scmProvider in .sdw/config.json selects the active provider ( github or azu"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "scm",
+          "path": ".sdw/specs/constitution/area-scm.md",
+          "specSlug": "00011-github-actions-integration",
+          "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
+        }
+      ]
+    }
+  }
+}

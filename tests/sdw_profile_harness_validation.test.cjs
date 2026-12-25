@@ -73,7 +73,7 @@ test('AC1: opencode profile models mismatch under antigravity harness naming pro
   const judge = mismatches.find((m) => m.role === 'judge');
   assert.ok(judge, 'judge role must be reported');
   assert.equal(judge.profile, 'opencode-cheaper');
-  assert.equal(judge.model, 'opencode-go/subq-savant-1.4');
+  assert.equal(judge.model, 'opencode-go/subq-savant-1.5');
   assert.equal(judge.harness, 'antigravity');
   for (const token of ['opencode-cheaper', 'judge', judge.model, 'antigravity']) {
     assert.ok(judge.message.includes(token), `message must name "${token}": ${judge.message}`);
@@ -197,7 +197,7 @@ test('AC1/AC5: sdw-config check fails naming the mismatch under antigravity env,
     assert.equal(harnessCheck.passed, false);
     assert.equal(harnessCheck.status, 'fail');
     const joined = (agy.data.errors || []).join('\n');
-    for (const token of ['opencode-cheaper', 'judge', 'opencode-go/subq-savant-1.4', 'antigravity']) {
+    for (const token of ['opencode-cheaper', 'judge', 'opencode-go/subq-savant-1.5', 'antigravity']) {
       assert.ok(joined.includes(token), `error output must name "${token}": ${joined}`);
     }
     assert.equal(fs.readFileSync(configPath, 'utf8'), before,
@@ -269,7 +269,7 @@ test('AC2: sdw-run cmdRun exits non-zero before run state or prompt writes on ha
     }));
 
     assert.equal(result, 1, `cmdRun must exit non-zero on mismatch, output: ${output}`);
-    for (const token of ['opencode-cheaper', 'judge', 'opencode-go/subq-savant-1.4', 'antigravity']) {
+    for (const token of ['opencode-cheaper', 'judge', 'opencode-go/subq-savant-1.5', 'antigravity']) {
       assert.ok(output.includes(token), `refusal output must name "${token}": ${output}`);
     }
     const written = listFilesRecursive(path.join(tmpDir, '.sdw', 'state'));
@@ -308,7 +308,7 @@ test('AC2/AC3: sdw-run profileHarnessMismatches honors configured harness.adapte
 // ---------------------------------------------------------- AC4 judge ----
 
 test('AC4: unavailable judge model records requestedModel, actual model, and fallback true in judge config, envelope, and verdict output', () => {
-  const requested = 'opencode-go/subq-savant-1.4';
+  const requested = 'opencode-go/subq-savant-1.5';
   const { result: judgeConfig } = captureConsole(() => scoreEvaluator.resolveJudgeConfig({
     llmConfig: { judge: { model: requested, effort: 'high' } },
     scoring: {},

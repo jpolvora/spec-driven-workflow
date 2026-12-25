@@ -2524,6 +2524,22 @@ function cmdRun(options) {
   let activeBranch = currentBranch;
   let branchReused = false;
 
+  // Spec 00390: when worktrees are effective, the shared root identity
+  // preflight (workspace root must equal the git toplevel) runs before any
+  // feature-branch activation, so a nested non-git workspace fails closed
+  // with no branch creation, worktree creation, or dispatch. Dry-run has
+  // already returned above; sandbox runs execute in a clone that is its own
+  // repository root and never create worktrees.
+  if (useWorktrees && !options.sandbox && startStep <= 4) {
+    try {
+      implementationRunner.preflightWorktreeEnvironment(targetRoot);
+    } catch (wtErr) {
+      console.error(`[sdw-run] ${wtErr.message}`);
+      options._runResult = { error: wtErr.message };
+      return 1;
+    }
+  }
+
   // Feature branch activation before step 1 (AC6, AC8)
   // Dirty working trees are allowed: execution proceeds independently of git
   // state and delivery commits stage only tracked spec files (scoped commits).
@@ -3158,19 +3174,89 @@ function cmdRun(options) {
       // AC21: execute implementation.command once per DAG task
       console.log(`[Step 4: Implementation] Running in command mode for ${dagPlan.tasks.length} task(s)...`);
 
-      if (useWorktrees) {
-        const gitCheck = spawnSync('git', ['--version'], { cwd: targetRoot, encoding: 'utf8' });
-        const hasGitDir = fs.existsSync(path.join(targetRoot, '.git'));
-        if (gitCheck.status !== 0 || !hasGitDir) {
-          console.error('[Step 4: Worktree] Git unavailable or not a git repository for worktree operations.');
-          state = stateManager.updateStepState(targetRoot, state.runId, 4, 'worktree_failure', { error: 'Git unavailable' });
-          return 1;
-        }
-      }
-
       const completedTaskIds = new Set(
         Object.keys(state.steps[4].tasks || {}).filter(k => state.steps[4].tasks[k].status === 'completed')
       );
+
+      // Spec 00387 AC1-AC4: when worktrees are effective, preflight every
+      // incomplete task (git availability, repository root, writability, and
+      // each task worktree path and branch) and create all leases before the
+      // first task command executes, commits, or records completion. A
+      // later-task collision therefore fails closed with no task executed.
+      // Partial lease creation removes only freshly created clean leases and
+      // records the cleanup outcome; pre-existing paths, branches, and
+      // primary working-tree changes are never touched.
+      const commandWorktreeLeases = new Map();
+      if (useWorktrees) {
+        const pendingTasks = dagPlan.tasks.filter(task => !completedTaskIds.has(task.id));
+        try {
+          // Spec 00390: the shared root identity check runs before any
+          // command-mode lease creation or task command execution.
+          implementationRunner.preflightWorktreeEnvironment(targetRoot);
+          for (const task of pendingTasks) {
+            implementationRunner.preflightTaskWorktree(targetRoot, state.runId, task.id);
+          }
+          const sharedBaseCommit = getBaseCommit(targetRoot) || null;
+          for (const task of pendingTasks) {
+            const wtInfo = implementationRunner.createTaskWorktree(
+              targetRoot, state.runId, task.id,
+              sharedBaseCommit ? { baseCommit: sharedBaseCommit } : {}
+            );
+            commandWorktreeLeases.set(task.id, wtInfo);
+            recordWorktreeLease(state, {
+              taskId: task.id,
+              path: wtInfo.worktreeRel,
+              worktreeRel: wtInfo.worktreeRel,
+              branch: wtInfo.branch,
+              baseCommit: wtInfo.baseCommit,
+              status: 'active'
+            });
+          }
+          if (pendingTasks.length > 0) {
+            state = stateManager.saveRunState(targetRoot, state);
+          }
+        } catch (wtErr) {
+          const worktreeCleanup = [];
+          for (const [taskId, wtInfo] of commandWorktreeLeases) {
+            const cleaned = cleanupNoChangeTaskWorktree(targetRoot, {
+              worktreeRel: wtInfo.worktreeRel,
+              branches: [wtInfo.branch],
+              baseCommit: wtInfo.baseCommit
+            });
+            worktreeCleanup.push({
+              taskId,
+              worktreeRel: wtInfo.worktreeRel,
+              worktreeRemoved: cleaned.worktreeRemoved,
+              branchesDeleted: cleaned.branchesDeleted,
+              branchesRemaining: cleaned.branchesRemaining,
+              pruneRequired: cleaned.pruneRequired
+            });
+            recordWorktreeLease(state, {
+              taskId,
+              path: wtInfo.worktreeRel,
+              worktreeRel: wtInfo.worktreeRel,
+              branch: wtInfo.branch,
+              baseCommit: wtInfo.baseCommit,
+              status: cleaned.pruneRequired ? 'prune_required_partial_creation_cleanup' : 'removed_partial_creation_cleanup',
+              cleanup: cleaned
+            });
+          }
+          if (worktreeCleanup.length > 0) {
+            state.steps[4].worktreeCleanup = worktreeCleanup;
+            state.parallelDag = {
+              ...(state.parallelDag && typeof state.parallelDag === 'object' ? state.parallelDag : {}),
+              worktreeCleanup
+            };
+            stateManager.saveRunState(targetRoot, state);
+          }
+          console.error(`[Step 4: Worktree] Error creating worktree: ${wtErr.message}`);
+          state = stateManager.updateStepState(targetRoot, state.runId, 4, 'worktree_failure', {
+            error: wtErr.message,
+            ...(worktreeCleanup.length > 0 ? { worktreeCleanup } : {})
+          });
+          return 1;
+        }
+      }
 
       for (const task of dagPlan.tasks) {
         if (completedTaskIds.has(task.id)) {
@@ -3189,24 +3275,63 @@ function cmdRun(options) {
 
         let wtInfo = null;
         if (useWorktrees) {
-          // AC1/AC4: branch from latest integrated commit of primary tree,
-          // failing closed on git/collision/writability preflight errors.
-          try {
-            wtInfo = implementationRunner.createTaskWorktree(targetRoot, state.runId, task.id);
-            state.worktrees = Array.isArray(state.worktrees) ? state.worktrees : [];
-            recordWorktreeLease(state, {
-              taskId: task.id,
-              path: wtInfo.worktreeRel,
-              worktreeRel: wtInfo.worktreeRel,
-              branch: wtInfo.branch,
-              baseCommit: wtInfo.baseCommit,
-              status: 'active'
-            });
-            state = stateManager.saveRunState(targetRoot, state);
-          } catch (wtErr) {
-            console.error(`[Step 4: Worktree] Error creating worktree: ${wtErr.message}`);
-            state = stateManager.updateStepState(targetRoot, state.runId, 4, 'worktree_failure', { error: wtErr.message });
-            return 1;
+          // Spec 00387: use the lease preflighted and created before the
+          // first task command. Preserve sequential command-mode branching:
+          // when an earlier task integrated and HEAD moved past this lease's
+          // base, replace the still-clean lease from the latest HEAD before
+          // this task's command runs.
+          wtInfo = commandWorktreeLeases.get(task.id) || null;
+          if (!wtInfo) {
+            try {
+              wtInfo = implementationRunner.createTaskWorktree(targetRoot, state.runId, task.id);
+              commandWorktreeLeases.set(task.id, wtInfo);
+              state.worktrees = Array.isArray(state.worktrees) ? state.worktrees : [];
+              recordWorktreeLease(state, {
+                taskId: task.id,
+                path: wtInfo.worktreeRel,
+                worktreeRel: wtInfo.worktreeRel,
+                branch: wtInfo.branch,
+                baseCommit: wtInfo.baseCommit,
+                status: 'active'
+              });
+              state = stateManager.saveRunState(targetRoot, state);
+            } catch (wtErr) {
+              console.error(`[Step 4: Worktree] Error creating worktree: ${wtErr.message}`);
+              state = stateManager.updateStepState(targetRoot, state.runId, 4, 'worktree_failure', { error: wtErr.message });
+              return 1;
+            }
+          } else {
+            const currentHead = getBaseCommit(targetRoot);
+            if (currentHead && wtInfo.baseCommit && currentHead !== wtInfo.baseCommit) {
+              const cleaned = cleanupNoChangeTaskWorktree(targetRoot, {
+                worktreeRel: wtInfo.worktreeRel,
+                branches: [wtInfo.branch],
+                baseCommit: wtInfo.baseCommit
+              });
+              if (!cleaned.worktreeRemoved || cleaned.pruneRequired) {
+                const errMsg = `Cannot refresh command-mode worktree lease for ${task.id} from the latest HEAD: the pre-created lease at ${wtInfo.worktreeRel} is not a clean removable worktree; refusing to proceed.`;
+                console.error(`[Step 4: Worktree] ${errMsg}`);
+                state = stateManager.updateStepState(targetRoot, state.runId, 4, 'worktree_failure', { error: errMsg });
+                return 1;
+              }
+              try {
+                wtInfo = implementationRunner.createTaskWorktree(targetRoot, state.runId, task.id);
+                commandWorktreeLeases.set(task.id, wtInfo);
+                recordWorktreeLease(state, {
+                  taskId: task.id,
+                  path: wtInfo.worktreeRel,
+                  worktreeRel: wtInfo.worktreeRel,
+                  branch: wtInfo.branch,
+                  baseCommit: wtInfo.baseCommit,
+                  status: 'active'
+                });
+                state = stateManager.saveRunState(targetRoot, state);
+              } catch (wtErr) {
+                console.error(`[Step 4: Worktree] Error creating worktree: ${wtErr.message}`);
+                state = stateManager.updateStepState(targetRoot, state.runId, 4, 'worktree_failure', { error: wtErr.message });
+                return 1;
+              }
+            }
           }
         }
 
@@ -3247,6 +3372,25 @@ function cmdRun(options) {
           console.error(`[Step 4: Implementation] Task ${task.id} failed: ${errMsg}`);
           state = stateManager.updateStepState(targetRoot, state.runId, 4, 'failed', { error: errMsg, task: task.id });
           return 1;
+        }
+
+        // Spec 00386 step 2: command-mode integration shares the task-finish
+        // fail-closed lease guard. Validate the just-created lease before
+        // evidence validation or integration so a worker-deleted, corrupt,
+        // or branch-switched worktree cannot fall back to the primary tree.
+        if (useWorktrees && wtInfo) {
+          const commandLeaseValidation = validateActiveWorktreeLease(targetRoot, {
+            taskId: task.id,
+            path: wtInfo.worktreeRel,
+            worktreeRel: wtInfo.worktreeRel,
+            branch: wtInfo.branch
+          });
+          if (!commandLeaseValidation.ok) {
+            const errMsg = commandLeaseValidation.reason;
+            console.error(`[Step 4: Implementation] ${errMsg}`);
+            state = stateManager.updateStepState(targetRoot, state.runId, 4, 'failed', { error: errMsg, task: task.id });
+            return 1;
+          }
         }
 
         // Validate evidence file. Mirror cmdTaskFinish: ordered-step units
@@ -3314,10 +3458,12 @@ function cmdRun(options) {
         // Corroborate the empty claim against the tree (spec 00123 review),
         // mirroring `task finish`: reject when tracked changes were made
         // since the command baseline so the edits are never accepted
-        // unattributed or orphaned in the task worktree.
+        // unattributed or orphaned in the task worktree. Worktree mode
+        // compares against the lease base commit (spec 00388), so a clean
+        // worktree at its base is accepted after primary HEAD advanced.
         if (commandNoChange) {
           const unattributedChanges = useWorktrees && wtInfo
-            ? implementationRunner.hasWorktreeChanges(wtInfo.worktreeAbs, targetRoot)
+            ? implementationRunner.hasWorktreeChanges(wtInfo.worktreeAbs, targetRoot, wtInfo.baseCommit || null)
             : implementationRunner.hasNewTrackedChanges(targetRoot, commandBaseline);
           if (unattributedChanges) {
             const errMsg = `Task ${task.id} claims no change but the ${useWorktrees && wtInfo ? 'task working tree' : 'primary working tree'} contains tracked changes made since dispatch; refusing the no-change completion.`;
@@ -3824,7 +3970,7 @@ function cmdRun(options) {
         if (isSubagent) {
           console.log(`\n[Step 5: Conformance Scoring] Dispatched fresh-context judge subagent [mode: subagent, criticity: ${judgeBundle.criticity}].`);
           console.log(`Judge envelope: ${JSON.stringify(envelope, null, 2)}`);
-          const judgeModelEffort = formatModelEffortInstruction((envelope && envelope.model) || judgeMeta.model, (envelope && envelope.effort) || judgeMeta.effort);
+          const judgeModelEffort = formatModelEffortInstruction((envelope && envelope.model) || judgeMeta.model, (envelope && envelope.effort) || judgeMeta.effort, envelope && envelope.modelRef);
           console.log(`Spawn one fresh-context subagent to evaluate conformance against ${judgePaths.promptFileRel}${judgeModelEffort ? ` ${judgeModelEffort}` : ''}`);
           console.log(`When the judge subagent completes, submit the verdict JSON with:`);
           console.log(`  node "${runCommandPath()}" score submit --run-id ${state.runId} --verdict ${judgePaths.verdictFileRel}${followUpRootFlag(targetRoot)}`);
@@ -4352,7 +4498,7 @@ function cmdRun(options) {
 
       console.log(`\n[Step 7: Delegated Review] Dispatched fresh-context reviewer subagent [round: ${currentRound}/${reviewConfig.maxIterations}, mode: subagent]`);
       console.log(`Reviewer envelope: ${JSON.stringify(envelope, null, 2)}`);
-      const reviewerModelEffort = formatModelEffortInstruction(envelope && envelope.model, envelope && envelope.effort);
+      const reviewerModelEffort = formatModelEffortInstruction(envelope && envelope.model, envelope && envelope.effort, envelope && envelope.modelRef);
       console.log(`Spawn one fresh-context reviewer subagent to evaluate code changes against ${reviewPaths.promptFileRel}${reviewerModelEffort ? ` ${reviewerModelEffort}` : ''}`);
       console.log(`When review completes, submit report JSON with:`);
       console.log(`  node "${runCommandPath()}" review submit --run-id ${state.runId} --report ${reviewPaths.reportFileRel}${followUpRootFlag(targetRoot)}`);
@@ -5435,10 +5581,17 @@ function readSpecAcsForState(targetRoot, state) {
   }
 }
 
-function formatModelEffortInstruction(model, effort) {
+function formatModelEffortInstruction(model, effort, modelRef) {
   const parts = [];
-  if (model === 'current') {
+  const encoded = typeof modelRef === 'string' && modelRef.trim()
+    ? modelRef.trim()
+    : (typeof harnessAdapters.encodeModelReference === 'function'
+      ? harnessAdapters.encodeModelReference(model, effort)
+      : model);
+  if (model === 'current' || encoded === 'current') {
     parts.push('Use model "current": inherit the current host model');
+  } else if (encoded) {
+    parts.push(`Use model "${encoded}"`);
   } else if (model) {
     parts.push(`Use model "${model}"`);
   }
@@ -5887,6 +6040,54 @@ function dispatchNextTask(context) {
 
   let worktrees = new Map();
   if (worktreesEffective) {
+    // Spec 00390: the shared root identity check runs on every subagent
+    // dispatch, including reused-lease redispatch, before any worktree or
+    // branch creation and before the task is recorded as dispatched.
+    try {
+      implementationRunner.preflightWorktreeEnvironment(targetRoot);
+    } catch (wtErr) {
+      return { ok: false, state, reason: wtErr.message };
+    }
+    // Spec 00391: a parallel rejoin branches from the active wave's recorded
+    // shared lease baseCommit, not current primary HEAD (which sibling
+    // integrations may have advanced). Recorded active leases that conflict
+    // or lack a baseCommit fail closed before any worktree creation; with no
+    // recorded active leases, legacy resume behavior falls back to HEAD.
+    let rejoinBaseCommit = null;
+    if (rejoinCandidate) {
+      const activeLeaseIds = Array.from(new Set(
+        [...activeIds, dispatch.activeTaskId].filter(Boolean)
+      ));
+      const recordedActiveLeases = [];
+      for (const lease of (Array.isArray(state.worktrees) ? state.worktrees : [])) {
+        if (!lease || !activeLeaseIds.includes(lease.taskId)) continue;
+        if (lease.status && lease.status !== 'active') continue;
+        recordedActiveLeases.push({
+          taskId: lease.taskId,
+          baseCommit: typeof lease.baseCommit === 'string' && lease.baseCommit.trim()
+            ? lease.baseCommit.trim()
+            : null
+        });
+      }
+      if (recordedActiveLeases.length > 0) {
+        const missing = recordedActiveLeases.filter((entry) => !entry.baseCommit);
+        const distinct = Array.from(new Set(
+          recordedActiveLeases.map((entry) => entry.baseCommit).filter(Boolean)
+        ));
+        if (missing.length > 0 || distinct.length !== 1) {
+          const detail = recordedActiveLeases
+            .map((entry) => `${entry.taskId}=${entry.baseCommit || 'missing'}`)
+            .join(', ');
+          return {
+            ok: false,
+            state,
+            reason: `Cannot rejoin active parallel wave for task ${rejoinCandidate.id}: active worktree leases have conflicting or missing baseCommit values (${detail}). `
+              + `Recover by reconciling the active wave worktree leases to the single shared baseCommit they branched from, or abandon the active wave tasks, then retry. No worktree was created for ${rejoinCandidate.id}.`
+          };
+        }
+        rejoinBaseCommit = distinct[0];
+      }
+    }
     const reusedLeases = new Map();
     for (const task of selected) {
       const lease = findRecordedWorktreeLease(state, task.id);
@@ -5908,7 +6109,7 @@ function dispatchNextTask(context) {
     }
     const createdFresh = [];
     try {
-      const sharedBaseCommit = getBaseCommit(targetRoot) || null;
+      const sharedBaseCommit = rejoinBaseCommit || getBaseCommit(targetRoot) || null;
       for (const task of selected) {
         if (!reusedLeases.has(task.id)) {
           implementationRunner.preflightTaskWorktree(targetRoot, state.runId, task.id);
@@ -6046,11 +6247,17 @@ function dispatchNextTask(context) {
       projectContext: buildProjectContextSection(targetRoot, [specSlug, readyTask.id, readyTask.title, ...(Array.isArray(readyTask.targetFiles) ? readyTask.targetFiles : [])].join(' '))
     });
 
-    const displayPrompt = sandboxed ? normalizePath(rendered.promptFileAbs) : rendered.promptFileRel;
-    const displayEvidence = sandboxed ? normalizePath(rendered.evidenceFileAbs) : rendered.evidenceFileRel;
+    // Spec 00389: worktree-bound subagent dispatches anchor the prompt and
+    // evidence destinations to the absolute primary state paths so they
+    // resolve identically from the worktree working directory and the
+    // primary root. workingDir stays the relative worktree path; sandbox
+    // dispatch keeps its absolute clone-root working directory.
+    const anchoredPaths = sandboxed || Boolean(wtInfo);
+    const displayPrompt = anchoredPaths ? normalizePath(rendered.promptFileAbs) : rendered.promptFileRel;
+    const displayEvidence = anchoredPaths ? normalizePath(rendered.evidenceFileAbs) : rendered.evidenceFileRel;
     const displayWorkingDir = sandboxed ? normalizePath(targetRoot) : rendered.workingDirRel;
-    const evidenceArg = sandboxed ? `"${displayEvidence}"` : displayEvidence;
-    const rootFlag = sandboxed ? ` --root "${normalizePath(targetRoot)}"` : '';
+    const evidenceArg = anchoredPaths ? `"${displayEvidence}"` : displayEvidence;
+    const rootFlag = anchoredPaths ? ` --root "${normalizePath(targetRoot)}"` : '';
 
     const previous = tasks[readyTask.id] || {};
     dispatch.sequence = (dispatch.sequence || 0) + 1;
@@ -6073,6 +6280,7 @@ function dispatchNextTask(context) {
     if (wtInfo) {
       tasks[readyTask.id].worktree = wtInfo.worktreeRel;
       tasks[readyTask.id].worktreeBranch = wtInfo.branch;
+      if (wtInfo.baseCommit) tasks[readyTask.id].baseCommit = wtInfo.baseCommit;
     }
 
     const dispatchPayload = harnessAdapters.formatDispatch(adapterName, {
@@ -6090,7 +6298,7 @@ function dispatchNextTask(context) {
     tasks[readyTask.id].effort = dispatchPayload.effort;
     tasks[readyTask.id].requestedEffort = dispatchPayload.requestedEffort;
     tasks[readyTask.id].effectiveEffort = dispatchPayload.effectiveEffort;
-    const taskModelEffort = formatModelEffortInstruction(dispatchPayload.model, dispatchPayload.effort);
+    const taskModelEffort = formatModelEffortInstruction(dispatchPayload.model, dispatchPayload.effort, dispatchPayload.modelRef);
 
     const envelope = {
       runId: state.runId,
@@ -6108,12 +6316,13 @@ function dispatchNextTask(context) {
       acIds: readyTask.coveredAcs || [],
       dependencies: readyTask.dependencies || [],
       harness: dispatchPayload,
-      subagentBrief: `Spawn one subagent for this task only. Give it: read ${sandboxed ? `"${displayPrompt}"` : displayPrompt} and execute it exactly as written, then report back per its report contract.${taskModelEffort ? ` ${taskModelEffort}` : ''}${sandboxed ? ` Run every command with cwd "${displayWorkingDir}". Sandbox fence: exclusive write directory and working directory "${displayWorkingDir}"; never write outside the fence, to the source workspace, OS locations, or through the linked node_modules junction.` : ''}`,
+      subagentBrief: `Spawn one subagent for this task only. Give it: read ${anchoredPaths ? `"${displayPrompt}"` : displayPrompt} and execute it exactly as written, then report back per its report contract.${taskModelEffort ? ` ${taskModelEffort}` : ''}${sandboxed ? ` Run every command with cwd "${displayWorkingDir}". Sandbox fence: exclusive write directory and working directory "${displayWorkingDir}"; never write outside the fence, to the source workspace, OS locations, or through the linked node_modules junction.` : ''}`,
       finishCommand: `node "${runCommandPath()}" task finish --run-id ${state.runId} --task ${readyTask.id} --evidence ${evidenceArg}${rootFlag}`
     };
     if (wtInfo) {
       envelope.worktree = wtInfo.worktreeRel;
       envelope.worktreeBranch = wtInfo.branch;
+      if (wtInfo.baseCommit) envelope.baseCommit = wtInfo.baseCommit;
     }
     envelope.worktreePolicy = (taskWorktreePolicy.effective === true && !wtInfo)
       ? { ...taskWorktreePolicy, effective: false, skipReason: 'no-worktree-lease' }
@@ -6647,6 +6856,31 @@ function runTaskFinishUnlocked(options) {
     ? normalizePath(recordedWorktreeTask.worktree.trim())
     : `.sdw/worktrees/${state.runId}/${taskId}`;
   const taskWorktreeAbs = path.resolve(targetRoot, taskWorktreeRel);
+  // Spec 00386: fail closed on a missing, corrupt, or branch-mismatched
+  // recorded worktree before evidence validation, security scanning,
+  // integration, checkpoint tagging, or task completion. Legacy runs with no
+  // recorded lease or task worktree keep primary-tree behavior below; when
+  // the synthesized task worktree path itself exists, validate it too.
+  const recordedActiveLease = findRecordedWorktreeLease(state, taskId);
+  const hasRecordedWorktree = Boolean(recordedActiveLease
+    || recordedWorktreeTask.worktree || recordedWorktreeTask.worktreeBranch);
+  if (useWorktrees && (hasRecordedWorktree || fs.existsSync(taskWorktreeAbs))) {
+    const leasePath = recordedActiveLease
+      ? normalizePath(recordedActiveLease.path || recordedActiveLease.worktreeRel || taskWorktreeRel)
+      : taskWorktreeRel;
+    const leaseBranch = (recordedActiveLease && recordedActiveLease.branch) || taskBranch;
+    const leaseValidation = validateActiveWorktreeLease(targetRoot, {
+      ...(recordedActiveLease || {}),
+      taskId,
+      path: leasePath,
+      worktreeRel: leasePath,
+      branch: leaseBranch
+    });
+    if (!leaseValidation.ok) {
+      console.error(`Error: ${leaseValidation.reason} The task stays dispatched; no evidence validation, commit, cherry-pick, checkpoint tag, or task completion was performed, and the recorded worktree path and task branch are preserved.`);
+      return 1;
+    }
+  }
   const worktreeExists = useWorktrees && fs.existsSync(taskWorktreeAbs);
   const effectiveUseWorktrees = useWorktrees && worktreeExists;
   const validationRoot = effectiveUseWorktrees ? taskWorktreeAbs : targetRoot;
@@ -6813,14 +7047,20 @@ function runTaskFinishUnlocked(options) {
   // Corroborate the empty claim against the tree (spec 00123 review): a
   // no-change or refine-empty completion is accepted only when no tracked
   // change was made since dispatch. Worktree mode rejects any porcelain
-  // entry or worktree commit; primary mode rejects tracked paths that are
-  // new or hash-changed versus the dispatch baseline (inherited baseline
-  // dirt with an unchanged hash stays accepted, untracked files are
-  // ignored). On rejection the task stays dispatched so the edits are
-  // attributed by a retry or block delivery, never shipped unattributed.
+  // entry or a worktree HEAD past its recorded lease base commit (spec
+  // 00388: clean at the recorded base suffices even when sibling
+  // integrations advanced primary HEAD; a lease without a base commit falls
+  // back to the run base, then the legacy primary-HEAD comparison, and
+  // cleanup below refuses removal without a matching base); primary mode
+  // rejects tracked paths that are new or hash-changed versus the dispatch
+  // baseline (inherited baseline dirt with an unchanged hash stays accepted,
+  // untracked files are ignored). On rejection the task stays dispatched so
+  // the edits are attributed by a retry or block delivery, never shipped
+  // unattributed.
   if (refineNoChange || noChangeCompletion) {
+    const worktreeNoChangeBaseCommit = (recordedActiveLease && recordedActiveLease.baseCommit) || state.baseCommit || null;
     const unattributedChanges = effectiveUseWorktrees
-      ? implementationRunner.hasWorktreeChanges(taskWorktreeAbs, targetRoot)
+      ? implementationRunner.hasWorktreeChanges(taskWorktreeAbs, targetRoot, worktreeNoChangeBaseCommit)
       : implementationRunner.hasNewTrackedChanges(targetRoot, dispatch.baseline);
     if (unattributedChanges) {
       console.error(`Error: Task "${taskId}" claims no change, but the ${effectiveUseWorktrees ? 'task working tree' : 'primary working tree'} contains tracked changes made since dispatch. The task stays dispatched; list the changed files in "filesChanged" and retry, or revert the changes and retry the no-change completion.`);
@@ -7214,16 +7454,28 @@ function cmdResume(options) {
               || activeRecord.effort
               || activeTask.effort
               || resumeSpecFrontmatter.effort;
+            const resumeWorkingDir = recordedWorktreeRel || activeRecord.workingDir || '.';
+            // Spec 00389 (AC4): a worktree resume re-emits the same anchored
+            // primary-state prompt/evidence destinations as the initial
+            // dispatch. Recorded absolute values pass through; legacy
+            // recorded relative values anchor under the primary root.
+            const resumeAnchoredPaths = resumeSandboxed || Boolean(recordedWorktreeRel);
+            const anchorResumePath = (recordedPath) => {
+              if (!recordedPath) return null;
+              if (!resumeAnchoredPaths) return recordedPath;
+              return normalizePath(path.isAbsolute(recordedPath) ? recordedPath : path.resolve(targetRoot, recordedPath));
+            };
+            const resumePromptFile = anchorResumePath(activeRecord.promptPath);
+            const resumeEvidenceFile = anchorResumePath(activeRecord.evidencePath);
             const resumeDispatch = harnessAdapters.formatDispatch(resumeAdapter, {
               taskId: activeTaskId,
               role: activeRecord.role || activeTask.role || inferTaskRoleFromId(activeTaskId),
               title: activeRecord.title || activeTask.title || activeTaskId,
-              promptFile: activeRecord.promptPath || null,
+              promptFile: resumePromptFile,
               model: resumeModel,
               effort: resumeEffort
             }, { config: resumeConfig, env: options && options.env ? options.env : process.env, availableModels: (options && options.availableModels) || resumeConfig.availableModels });
-            const resumeModelEffort = formatModelEffortInstruction(resumeDispatch.model, resumeDispatch.effort);
-            const resumeWorkingDir = recordedWorktreeRel || activeRecord.workingDir || '.';
+            const resumeModelEffort = formatModelEffortInstruction(resumeDispatch.model, resumeDispatch.effort, resumeDispatch.modelRef);
 
             const envelope = {
               runId: state.runId,
@@ -7232,16 +7484,16 @@ function cmdResume(options) {
               title: activeRecord.title || activeTask.title || activeTaskId,
               status: 'dispatched',
               sequence: dispatch.sequence,
-              promptFile: activeRecord.promptPath || null,
+              promptFile: resumePromptFile,
               promptBytes: null,
-              evidenceFile: activeRecord.evidencePath || null,
+              evidenceFile: resumeEvidenceFile,
               specPath: state.specPath,
               workingDir: resumeWorkingDir,
               acIds: activeRecord.coveredAcs || activeTask.coveredAcs || [],
               dependencies: activeRecord.dependencies || activeTask.dependencies || [],
               harness: resumeDispatch,
-              subagentBrief: `Spawn one subagent for this task only. Give it: read ${activeRecord.promptPath} and execute it exactly as written, then report back per its report contract.${resumeModelEffort ? ` ${resumeModelEffort}` : ''}${resumeSandboxed ? ` Run every command with cwd "${resumeWorkingDir}". Sandbox fence: exclusive write directory and working directory "${resumeWorkingDir}"; never write outside the fence, to the source workspace, OS locations, or through the linked node_modules junction.` : ''}`,
-              finishCommand: `node "${runCommandPath()}" task finish --run-id ${state.runId} --task ${activeTaskId} --evidence ${resumeSandboxed ? `"${activeRecord.evidencePath}"` : activeRecord.evidencePath}${followUpRootFlag(targetRoot)}`
+              subagentBrief: `Spawn one subagent for this task only. Give it: read ${resumeAnchoredPaths ? `"${resumePromptFile}"` : resumePromptFile} and execute it exactly as written, then report back per its report contract.${resumeModelEffort ? ` ${resumeModelEffort}` : ''}${resumeSandboxed ? ` Run every command with cwd "${resumeWorkingDir}". Sandbox fence: exclusive write directory and working directory "${resumeWorkingDir}"; never write outside the fence, to the source workspace, OS locations, or through the linked node_modules junction.` : ''}`,
+              finishCommand: `node "${runCommandPath()}" task finish --run-id ${state.runId} --task ${activeTaskId} --evidence ${resumeAnchoredPaths ? `"${resumeEvidenceFile}"` : resumeEvidenceFile}${resumeAnchoredPaths ? ` --root "${normalizePath(targetRoot)}"` : followUpRootFlag(targetRoot)}`
             };
             if (recordedWorktreeRel) {
               envelope.worktree = recordedWorktreeRel;
@@ -8005,7 +8257,7 @@ function cmdReviewSubmit(options) {
   console.log(`[sdw-run review submit] ${validation.data.blockingCount} blocking finding(s) identified in round ${currentRound}.`);
   console.log(`Initiating remediation round ${currentRound}/${maxIterations}.`);
   console.log(`Fixer envelope: ${JSON.stringify(fixerEnvelope, null, 2)}`);
-  const fixerModelEffort = formatModelEffortInstruction(fixerEnvelope.model, fixerEnvelope.effort);
+  const fixerModelEffort = formatModelEffortInstruction(fixerEnvelope.model, fixerEnvelope.effort, fixerEnvelope.modelRef);
   console.log(`Spawn fresh fixer subagent scoped to: ${fixerEnvelope.targetFiles.join(', ')}${fixerModelEffort ? ` ${fixerModelEffort}` : ''}`);
   console.log(`When fix is applied, submit fix evidence with:`);
   console.log(`  node "${runCommandPath()}" review fix-finish --run-id ${state.runId} --evidence ${paths.fixEvidenceFileRel}${followUpRootFlag(targetRoot)}`);

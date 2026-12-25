@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-25 · Specs folded: 191 · Areas: 16
+- Updated: 2026-12-25 · Specs folded: 199 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 191 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 199 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -15,11 +15,11 @@ The product is currently delivered by 191 implemented specification(s) across 16
 
 | Area | Summary | Specs | Details |
 |---|---|---|---|
-| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed | 54 | [area-sdw-run.md](constitution/area-sdw-run.md) |
+| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed | 61 | [area-sdw-run.md](constitution/area-sdw-run.md) |
 | sdw-spec | `sdw-spec` owns the specification lifecycle: authoring, validation, registry | 13 | [area-sdw-spec.md](constitution/area-sdw-spec.md) |
 | agent-entrypoints | `agent-entrypoints` is the always-loaded front door of SDW: `sdw-router` routes each | 4 | [area-agent-entrypoints.md](constitution/area-agent-entrypoints.md) |
 | packaging | `packaging` keeps SDW distributable as plain Markdown and Node.js files, installable | 2 | [area-packaging.md](constitution/area-packaging.md) |
-| sdw-security-checks | `sdw-security-checks` is a deterministic, standard-library-only pre-commit scanner for | 1 | [area-sdw-security-checks.md](constitution/area-sdw-security-checks.md) |
+| sdw-security-checks | `sdw-security-checks` is a deterministic, standard-library-only pre-commit scanner for | 2 | [area-sdw-security-checks.md](constitution/area-sdw-security-checks.md) |
 | scm | `scm` is the explicit source-control surface: one configured provider drives GitHub or | 7 | [area-scm.md](constitution/area-scm.md) |
 | sdw-ship-pr | `sdw-ship-pr` owns the delivery tail: pre-PR verification gates, branch publishing, | 14 | [area-sdw-ship-pr.md](constitution/area-sdw-ship-pr.md) |
 | review-quality | `review-quality` is `sdw-code-review`, the standalone deep reviewer for committed and | 1 | [area-review-quality.md](constitution/area-review-quality.md) |
@@ -227,6 +227,14 @@ The product is currently delivered by 191 implemented specification(s) across 16
 | 189 | 00209 | 00209-us-340-chore-memory-fix-occurrence-rank | chore(memory): fix occurrence-ranked unfixed spec-memo traps for spec-driven-workflow (2026-12-23 audit) | sdw-memory |
 | 190 | 00377 | 00377-us-377-sdw-run-wire-fault-injection-ver | sdw-run: wire fault-injection verification as an opt-in Step 4 gate substep | sdw-run |
 | 191 | 00378 | 00378-us-378-feat-sdw-verify-ad-hoc-skill-to | feat(sdw-verify): ad-hoc skill to adversarially verify a spec against the current branch and propose follow-up work | general |
+| 192 | 00386 | 00386-us-386-fix-sdw-run-fail-closed-on-missi | fix(sdw-run): fail closed on missing or invalid task worktree in task finish | sdw-run |
+| 193 | 00387 | 00387-us-387-fix-sdw-run-preflight-every-comm | fix(sdw-run): preflight every command-mode worktree before executing any task | sdw-run |
+| 194 | 00388 | 00388-us-388-fix-sdw-run-accept-clean-no-chan | fix(sdw-run): accept clean no-change worktrees after parallel integration advances primary HEAD | sdw-run |
+| 195 | 00389 | 00389-us-389-fix-sdw-run-make-subagent-worktr | fix(sdw-run): make subagent worktree prompts anchor evidence paths to primary state | sdw-run |
+| 196 | 00390 | 00390-us-390-fix-sdw-run-reject-nested-non-gi | fix(sdw-run): reject nested non-git workspaces during worktree preflight | sdw-run |
+| 197 | 00391 | 00391-us-391-fix-sdw-run-preserve-the-shared | fix(sdw-run): preserve the shared wave base commit for parallel rejoin dispatch | sdw-run |
+| 198 | 00385 | 00385-us-385-feat-sdw-security-checks-sdw-shi | feat(sdw-security-checks,sdw-ship-pr,sdw-run): add privacy redaction and commit/push/PR leak gates | sdw-security-checks |
+| 199 | 00398 | 00398-us-398-enforce-configured-effort-varian | Enforce configured effort variants in sdw-run dispatch prompts and harness commands | sdw-run |
 
 ## Delivered features
 
@@ -423,4 +431,12 @@ The product is currently delivered by 191 implemented specification(s) across 16
 | 00209-us-340-chore-memory-fix-occurrence-rank | 00209 | chore(memory): fix occurrence-ranked unfixed spec-memo traps for spec-driven-workflow (2026-12-23 audit) |
 | 00377-us-377-sdw-run-wire-fault-injection-ver | 00377 | sdw-run: wire fault-injection verification as an opt-in Step 4 gate substep |
 | 00378-us-378-feat-sdw-verify-ad-hoc-skill-to | 00378 | feat(sdw-verify): ad-hoc skill to adversarially verify a spec against the current branch and propose follow-up work |
+| 00386-us-386-fix-sdw-run-fail-closed-on-missi | 00386 | fix(sdw-run): fail closed on missing or invalid task worktree in task finish |
+| 00387-us-387-fix-sdw-run-preflight-every-comm | 00387 | fix(sdw-run): preflight every command-mode worktree before executing any task |
+| 00388-us-388-fix-sdw-run-accept-clean-no-chan | 00388 | fix(sdw-run): accept clean no-change worktrees after parallel integration advances primary HEAD |
+| 00389-us-389-fix-sdw-run-make-subagent-worktr | 00389 | fix(sdw-run): make subagent worktree prompts anchor evidence paths to primary state |
+| 00390-us-390-fix-sdw-run-reject-nested-non-gi | 00390 | fix(sdw-run): reject nested non-git workspaces during worktree preflight |
+| 00391-us-391-fix-sdw-run-preserve-the-shared | 00391 | fix(sdw-run): preserve the shared wave base commit for parallel rejoin dispatch |
+| 00385-us-385-feat-sdw-security-checks-sdw-shi | 00385 | feat(sdw-security-checks,sdw-ship-pr,sdw-run): add privacy redaction and commit/push/PR leak gates |
+| 00398-us-398-enforce-configured-effort-varian | 00398 | Enforce configured effort variants in sdw-run dispatch prompts and harness commands |
 <!-- /sdw-constitution:managed -->

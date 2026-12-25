@@ -534,7 +534,12 @@ node skills/sdw-security-checks/scripts/sdw_security_checks.cjs scan --staged
 
 # Emit structured JSON report
 node skills/sdw-security-checks/scripts/sdw_security_checks.cjs scan --staged --json
+
+# Scan a branch range plus commit metadata, branch name, and PR title/body
+node skills/sdw-security-checks/scripts/sdw_security_checks.cjs scan --range develop..HEAD --metadata --pr-title "title" --pr-body "body"
 ```
+
+Beyond credentials, the scanner detects developer-machine details (absolute home paths, hostnames, usernames, local git identities, private IPs, MAC addresses) and PII (email, phone, CPF/CNPJ, Luhn-validated credit cards), reports only file/line/type/severity, and redacts raw values everywhere. `sdw-ship-pr` runs the same gate over the branch range, metadata, and PR title/body before push and PR creation/update; public repositories get stricter blocking for personal identifiers and local paths without extra configuration.
 
 ### Using `sdw-ship-pr` (PR Shipping & Review Convergence)
 
@@ -638,15 +643,15 @@ The helper uses the `OPENCODE_API_KEY` from the OS environment through the `open
 
 ## 6. Versioning & Releases
 
-- The packaging version is **0.22.1**, declared once in [`package.json`](package.json) and mirrored in [`package-lock.json`](package-lock.json).
+- The packaging version is **0.23.0**, declared once in [`package.json`](package.json) and mirrored in [`package-lock.json`](package-lock.json).
 - Delivery history is append-only in [CHANGELOG.md](CHANGELOG.md), written through `sdw-changelog`.
 - Release tags follow `vMAJOR.MINOR.PATCH`. Pushing a `v*.*.*` tag runs [`.github/workflows/release.yml`](.github/workflows/release.yml), which re-validates every specification, runs `npm test`, verifies packaging, and then publishes the GitHub Release with generated notes. No build artifacts are produced; skills are consumed from the repository sources.
 - Branches flow `feature/*` → `develop` → `master`. `master` accepts promotions from `develop` plus the explicit `release/*` and `hotfix/*` exceptions; branch protection is declared in [`.github/rulesets/`](.github/rulesets/).
 
 ```bash
 npm test                                   # verification before tagging
-git tag v0.22.1                            # tag the promoted master commit
-git push origin v0.22.1                    # triggers release.yml and publishes the release
+git tag v0.23.0                            # tag the promoted master commit
+git push origin v0.23.0                    # triggers release.yml and publishes the release
 ```
 
 ## 7. License & Contribution

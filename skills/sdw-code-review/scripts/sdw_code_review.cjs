@@ -292,8 +292,32 @@ const SECRET_PATTERNS = [
   { name: 'Slack Token', regex: /\bxox[bpras]-[0-9a-zA-Z-]{24,}\b/ },
   { name: 'API Key (sk-...)', regex: /\bsk-[a-zA-Z0-9]{32,}\b/ },
   { name: 'Private Key Block', regex: /-----BEGIN (RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY-----/ },
-  { name: 'Database URL with credentials', regex: /(postgresql|mysql|mongodb(\+srv)?|redis|jdbc):\/\/[^:\s]+:[^@\s]+@/ }
+  { name: 'Database URL with credentials', regex: /(postgresql|mysql|mongodb(\+srv)?|redis|jdbc):\/\/[^:\s]+:[^@\s]+@/ },
+  { name: 'npm Token', regex: /\bnpm_[A-Za-z0-9]{36}\b/ },
+  { name: 'PyPI Token', regex: /\bpypi-[A-Za-z0-9_-]{16,}\b/ },
+  { name: 'Google API Key', regex: /\bAIza[0-9A-Za-z\-_]{35}\b/ }
 ];
+
+const HUNK_REDACT_PATTERNS = [
+  /(?<![A-Za-z0-9/._-])\/(?:home|Users)\/[A-Za-z0-9._-]+(?:\/[^\s'"\]]*)?/g,
+  /\b[A-Za-z]:\\Users\\[^\\\s'"]+(?:\\[^\s'"]*)?/g,
+  /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,
+  /\b(?:10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3})\b/g,
+  /\b(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}\b/g,
+  /\b\d{4}[- ]?\d{4}[- ]?\d{4}[- ]?\d{4}\b/g,
+  /\bBearer\s+[A-Za-z0-9\-._~+/]{20,}/g
+];
+
+function redactHunkText(text) {
+  let out = String(text == null ? '' : text);
+  try {
+    const scanner = require('../../sdw-security-checks/scripts/sdw_security_checks.cjs');
+    if (scanner && typeof scanner.redactText === 'function') return scanner.redactText(out);
+  } catch (e) {}
+  for (const p of SECRET_PATTERNS) out = out.replace(new RegExp(p.regex.source, 'g'), '[REDACTED]');
+  for (const re of HUNK_REDACT_PATTERNS) out = out.replace(re, '[REDACTED]');
+  return out;
+}
 
 const SENSITIVE_FILE_PATTERNS = [
   /(^|\/)\.env$/,
@@ -349,10 +373,7 @@ function buildHunk(lines, lineNum) {
   const end = Math.min(lines.length, lineNum + 1);
   const slice = [];
   for (let i = start; i <= end; i++) {
-    let content = lines[i - 1] || '';
-    for (const p of SECRET_PATTERNS) {
-      content = content.replace(p.regex, '***REDACTED***');
-    }
+    const content = redactHunkText(lines[i - 1] || '');
     slice.push(`L${i}: ${content}`);
   }
   return slice.join('\n');
@@ -894,6 +915,8 @@ module.exports = {
   writeMarkdownReport,
   cmdDoctor,
   defaultReportPath,
+  buildHunk,
+  redactHunkText,
   SECRET_PATTERNS
 };
 

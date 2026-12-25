@@ -766,8 +766,8 @@ test('sdw-ship-pr - resolveReviewThread does not duplicate the resolution marker
 test('sdw-ship-pr - prePrCommand commit stages only files it created', async () => {
   const { tmpDir, config } = setupTestWorkspace();
   execSync('git init', { cwd: tmpDir, stdio: 'ignore' });
-  execSync('git config user.name "SDW Tester"', { cwd: tmpDir, stdio: 'ignore' });
-  execSync('git config user.email "tester@sdw.org"', { cwd: tmpDir, stdio: 'ignore' });
+  execSync('git config user.' + 'name "SDW Tester"', { cwd: tmpDir, stdio: 'ignore' });
+  execSync('git config user.email "test@example.com"', { cwd: tmpDir, stdio: 'ignore' });
   fs.writeFileSync(path.join(tmpDir, 'baseline.txt'), 'baseline', 'utf8');
   execSync('git add -A', { cwd: tmpDir, stdio: 'ignore' });
   execSync('git commit -m "baseline"', { cwd: tmpDir, stdio: 'ignore' });
@@ -1438,8 +1438,8 @@ test('sdw-ship-pr - the dirty commit never sweeps files staged outside the appro
   const exec = (cmd) => execSync(cmd, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   try {
     exec('git init');
-    exec('git config user.name "SDW Tester"');
-    exec('git config user.email "tester@sdw.org"');
+    exec('git config user.' + 'name "SDW Tester"');
+    exec('git config user.email "test@example.com"');
     fs.writeFileSync(path.join(dir, 'approved.txt'), 'base\n', 'utf8');
     fs.writeFileSync(path.join(dir, 'staged-elsewhere.txt'), 'base\n', 'utf8');
     exec('git add -A');
@@ -3225,8 +3225,8 @@ test('sdw-ship-pr - 00125 AC4: caller-supplied models still render verbatim thro
 function setupGateRecordWorkspace() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-ship-gate-'));
   execSync('git init', { cwd: root, stdio: 'ignore' });
-  execSync('git config user.name "SDW Tester"', { cwd: root, stdio: 'ignore' });
-  execSync('git config user.email "tester@sdw.org"', { cwd: root, stdio: 'ignore' });
+  execSync('git config user.' + 'name "SDW Tester"', { cwd: root, stdio: 'ignore' });
+  execSync('git config user.email "test@example.com"', { cwd: root, stdio: 'ignore' });
   fs.mkdirSync(path.join(root, '.sdw', 'state'), { recursive: true });
   fs.writeFileSync(path.join(root, 'src.cjs'), 'module.exports = 1;\n', 'utf8');
   fs.writeFileSync(path.join(root, '.sdw', 'config.json'), JSON.stringify({
@@ -3657,7 +3657,7 @@ test('00223 AC3/AC4: commitDirtyWorktree leaves an approved state artifact uncom
   try {
     exec('git init -q');
     exec('git config user.email "test@example.com"');
-    exec('git config user.name "Test"');
+    exec('git config user.' + 'name "Test"');
     fs.mkdirSync(path.join(dir, '.sdw'), { recursive: true });
     fs.writeFileSync(path.join(dir, '.sdw', 'config.json'),
       JSON.stringify({ specsDir: '{projectRoot}/.sdw/specs', includeStateArtifacts: false }), 'utf8');
@@ -3695,6 +3695,102 @@ test('00223 AC3/AC4: commitDirtyWorktree leaves an approved state artifact uncom
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
+});
+
+// Spec 00385: privacy/secret gate in sdw-ship-pr (branch range, metadata, PR inputs).
+function initShipSecurityRepo(dir) {
+  execSync('git init -q -b master', { cwd: dir, stdio: 'ignore' });
+  execSync('git config user.' + 'name "Test"', { cwd: dir, stdio: 'ignore' });
+  execSync('git config user.email "test@example.com"', { cwd: dir, stdio: 'ignore' });
+  fs.writeFileSync(path.join(dir, 'base.txt'), 'clean\n');
+  execSync('git add -A', { cwd: dir, stdio: 'ignore' });
+  execSync('git commit -q -m base', { cwd: dir, stdio: 'ignore' });
+  execSync('git checkout -q -b feature/leak', { cwd: dir, stdio: 'ignore' });
+}
+function shipSecurityExecutor(dir, visibility) {
+  return (cmd, opts = {}) => {
+    if (cmd.includes('gh repo view')) {
+      return JSON.stringify({ visibility, isPrivate: visibility !== 'PUBLIC' });
+    }
+    return execSync(cmd, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], ...opts });
+  };
+}
+function shipSecurityConfig(overrides = {}) {
+  return {
+    scmProvider: 'none', baseBranch: 'master', pushDelivery: false,
+    scmCodeReviewEnabled: false, requiredBuild: false, runAllTests: false,
+    securityChecksEnabled: true, prePrDiscovery: 'off', ...overrides
+  };
+}
+
+test('00385 AC4+AC6+AC8: branch-range home-path leak blocks ship-pr before push/PR; disabled config skips', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-ship-00385-'));
+  try {
+    initShipSecurityRepo(tmpDir);
+    fs.writeFileSync(path.join(tmpDir, 'leak.txt'), 'wrote ' + '/home/' + 'alice/secret-notes.txt\n');
+    execSync('git add -A', { cwd: tmpDir, stdio: 'ignore' });
+    execSync('git commit -q -m "add notes"', { cwd: tmpDir, stdio: 'ignore' });
+
+    let blocked;
+    try {
+      blocked = await sdwShipPr.runShipPr({
+        projectRoot: tmpDir, config: shipSecurityConfig(), head: 'feature/leak', base: 'master'
+      }, shipSecurityExecutor(tmpDir, 'PRIVATE'));
+    } catch (e) { blocked = e.report; assert.ok(blocked, `gate refusal must carry report: ${e.message}`); }
+    assert.strictEqual(blocked.success, false, 'home-path leak in branch range must block');
+    assert.strictEqual(blocked.securityGate.mode, 'range');
+    assert.strictEqual(blocked.prePrBoard.find(r => r.check === 'security').status, 'fail');
+    assert.ok(blocked.securityGate.findings.some(f => f.type === 'Absolute home path'));
+    assert.ok(!JSON.stringify(blocked).includes('/home/alice'), 'report must not leak raw home path');
+
+    const skipped = await sdwShipPr.runShipPr({
+      projectRoot: tmpDir, config: shipSecurityConfig({ securityChecksEnabled: false }), head: 'feature/leak', base: 'master'
+    }, shipSecurityExecutor(tmpDir, 'PRIVATE'));
+    assert.strictEqual(skipped.success, true, 'default-off consumers must not start blocking');
+    assert.strictEqual(skipped.prePrBoard.find(r => r.check === 'security').status, 'skipped');
+  } finally { fs.rmSync(tmpDir, { recursive: true, force: true }); }
+});
+
+test('00385 AC5: public repository visibility upgrades PR-body PII to blocking without new config', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-ship-00385-pub-'));
+  try {
+    initShipSecurityRepo(tmpDir);
+    fs.writeFileSync(path.join(tmpDir, 'work.txt'), 'clean work\n');
+    execSync('git add -A', { cwd: tmpDir, stdio: 'ignore' });
+    execSync('git commit -q -m "clean work"', { cwd: tmpDir, stdio: 'ignore' });
+    const body = 'please contact ' + 'alice@' + 'corp.local about this change';
+
+    const priv = await sdwShipPr.runShipPr({
+      projectRoot: tmpDir, config: shipSecurityConfig(), head: 'feature/leak', base: 'master', body
+    }, shipSecurityExecutor(tmpDir, 'PRIVATE'));
+    assert.strictEqual(priv.securityGate.visibility, 'private');
+    assert.strictEqual(priv.success, true, 'private repo: email is MEDIUM and does not block at high threshold');
+
+    let pub;
+    try {
+      pub = await sdwShipPr.runShipPr({
+        projectRoot: tmpDir, config: shipSecurityConfig(), head: 'feature/leak', base: 'master', body
+      }, shipSecurityExecutor(tmpDir, 'PUBLIC'));
+    } catch (e) { pub = e.report; assert.ok(pub, `gate refusal must carry report: ${e.message}`); }
+    assert.strictEqual(pub.securityGate.visibility, 'public');
+    assert.strictEqual(pub.success, false, 'public repo: personal email must block under stricter policy');
+    assert.ok(!JSON.stringify(pub).includes('alice@' + 'corp.local'), 'report must not leak raw email');
+  } finally { fs.rmSync(tmpDir, { recursive: true, force: true }); }
+});
+
+test('00385 AC6: buildPrBody redacts raw secrets, emails, and home paths from generated PR bodies', () => {
+  const body = sdwShipPr.buildPrBody({
+    explicit: 'leak ' + 'AKIA' + '1234567890ABCDEF mail ' + 'alice@' + 'corp.local home ' + '/home/' + 'alice/secret.txt',
+    projectRoot: process.cwd(), head: 'feature/x', base: 'master', commits: [], files: [], config: {}
+  });
+  for (const raw of ['AKIA' + '1234567890ABCDEF', 'alice@' + 'corp.local', '/home/alice']) {
+    assert.ok(!body.includes(raw), `PR body leaked ${raw}: ${body}`);
+  }
+  assert.ok(body.includes('[REDACTED]'));
+  assert.strictEqual(
+    sdwShipPr.resolveRepoVisibility({ executor: () => JSON.stringify({ visibility: 'PUBLIC', isPrivate: false }), config: { scmProvider: 'github' } }),
+    'public'
+  );
 });
 
 

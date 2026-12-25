@@ -1,5 +1,10 @@
 # Changelog
 
+### [2026-12-25 15:51] Agent: deepseek-v4.1-flash
+- **Prompt**: Finish workspace maintenance, deliver security and effort-encoding specs via sdw-batch, and release
+- **Done**: Committed imported specs 00376/00398, cleaned runtime state artifacts, pruned merged branches, and filed issue #399 for later skill audit. Delivered batch-1798218131070 2/2: 00385 PR #400 (privacy/redaction and branch/push/PR security gates, public visibility policy, run-state path normalization) and 00398 PR #401 (effort-variant encoding in dispatch references, prompts, and ship attribution). Fixed verification and public-scan gate blockers and one review thread. Bumped package.json, package-lock.json, and README.md to 0.23.0 and regenerated docs/index.html.
+- **Result**: PASS: PRs #400 and #401 merged; batch completed 2/2; release v0.23.0
+
 ### [2026-12-25 00:22] Agent: deepseek-v4.1-flash
 - **Prompt**: Fix the release validation test's SCM auth dependency after the v0.22.0 tag workflow failed, then retry release as v0.22.1
 - **Done**: 00377 AC10 test now validates a temporary config copy with scmProvider none so release CI no longer requires gh auth; updated GitHub Actions checkout and setup-node to v7 (Node 24) across workflows to remove the Node 20 deprecation warnings; bumped package.json, package-lock.json, and README.md to 0.22.1 and rebuilt docs/index.html. The v0.22.0 tag workflow failed before publishing, so no GitHub Release exists for v0.22.0; this retries via v0.22.1.

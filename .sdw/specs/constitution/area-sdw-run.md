@@ -690,4 +690,11 @@ review, and pull-request shipping.
 | 00216 | feat(sdw-run): brainstorm native harness auto-compaction between workflow steps (agent-agnostic context check) |
 | 00226 | feat(sdw-run): honor useWorktrees in every run mode with safe per-task worktree isolation |
 | 00377 | sdw-run: wire fault-injection verification as an opt-in Step 4 gate substep |
+| 00386 | fix(sdw-run): fail closed on missing or invalid task worktree in task finish |
+| 00387 | fix(sdw-run): preflight every command-mode worktree before executing any task |
+| 00388 | fix(sdw-run): accept clean no-change worktrees after parallel integration advances primary HEAD |
+| 00389 | fix(sdw-run): make subagent worktree prompts anchor evidence paths to primary state |
+| 00390 | fix(sdw-run): reject nested non-git workspaces during worktree preflight |
+| 00391 | fix(sdw-run): preserve the shared wave base commit for parallel rejoin dispatch |
+| 00398 | Enforce configured effort variants in sdw-run dispatch prompts and harness commands |
 <!-- /sdw-constitution:managed -->

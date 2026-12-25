@@ -107,6 +107,79 @@ function listBranchFiles(executor, base, head) {
   return out.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).slice(0, 100);
 }
 
+function loadSecurityScanner() {
+  try {
+    return require('../../sdw-security-checks/scripts/sdw_security_checks.cjs');
+  } catch (e) {
+    try {
+      return require(path.join(__dirname, '../../sdw-security-checks/scripts/sdw_security_checks.cjs'));
+    } catch (err) {
+      return null;
+    }
+  }
+}
+
+function redactSensitiveText(text) {
+  const scanner = loadSecurityScanner();
+  if (scanner && typeof scanner.redactText === 'function') return scanner.redactText(text);
+  return String(text == null ? '' : text)
+    .replace(/(?<![A-Za-z0-9/._-])\/(?:home|Users)\/[A-Za-z0-9._-]+(?:\/[^\s'"\]]*)?/g, '[REDACTED]')
+    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[REDACTED]')
+    .replace(/\bAKIA[0-9A-Z]{16}\b/g, '[REDACTED]');
+}
+
+function resolveRepoVisibility({ executor, config = {}, options = {} } = {}) {
+  const explicit = options.visibility || options.repoVisibility
+    || config.visibility || config.repoVisibility;
+  if (explicit) return String(explicit).toLowerCase() === 'public' ? 'public' : 'private';
+  if (options.publicRepo === true || config.publicRepo === true) return 'public';
+  const provider = String(options.scmProvider || config.scmProvider || '').toLowerCase();
+  if ((provider === 'github' || provider === 'none' || provider === '') && typeof executor === 'function') {
+    try {
+      const raw = String(executor('gh repo view --json visibility,isPrivate') || '').trim();
+      if (raw) {
+        const data = JSON.parse(raw);
+        const vis = String(data.visibility || '').toLowerCase();
+        if (vis === 'public' || data.isPrivate === false) return 'public';
+        if (vis === 'private' || data.isPrivate === true) return 'private';
+      }
+    } catch (e) {}
+  }
+  if ((provider === 'ado' || provider === 'azure-devops') && typeof executor === 'function' && options.repo) {
+    try {
+      const raw = String(executor(`az repos show --repository ${options.repo} --query isPrivate -o tsv`) || '').trim().toLowerCase();
+      if (raw === 'false') return 'public';
+      if (raw === 'true') return 'private';
+    } catch (e) {}
+  }
+  return 'private';
+}
+
+function gitRefResolvable(projectRoot, ref) {
+  if (!ref) return false;
+  try {
+    const res = spawnSync('git', ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`], { cwd: projectRoot, encoding: 'utf8', stdio: 'ignore' });
+    return res.status === 0;
+  } catch (e) {
+    return false;
+  }
+}
+
+function runShipSecurityGate({ projectRoot, config = {}, options = {}, executor, head, base, prTitle, prBody } = {}) {
+  const scanner = loadSecurityScanner();
+  const visibility = resolveRepoVisibility({ executor, config, options });
+  if (!scanner || typeof scanner.scan !== 'function') {
+    return { exitCode: 2, visibility, findings: [], message: 'Security checks enabled but the sdw-security-checks scanner is unavailable.' };
+  }
+  const branchName = options.branchName || head || null;
+  const canRange = Boolean(base && head && gitRefResolvable(projectRoot, base) && gitRefResolvable(projectRoot, head));
+  const scanOptions = canRange
+    ? { root: projectRoot, base, head, metadata: true, branchName, prTitle: prTitle || null, prBody: prBody || null, visibility }
+    : { root: projectRoot, staged: false, metadata: true, branchName, prTitle: prTitle || null, prBody: prBody || null, visibility };
+  const result = scanner.scan(scanOptions);
+  return { ...result, visibility: result.visibility || visibility, mode: canRange ? 'range' : 'worktree' };
+}
+
 function getSpecTitle(projectRoot, specSlug) {
   try {
     if (!specSlug) return null;
@@ -509,12 +582,12 @@ function buildPrBody({ explicit, projectRoot, specSlug, specTitle, head, base, c
   // closing reference, appended once.
   if (explicit) {
     const withTurbo = turbo ? `${explicit}\n\n## Turbo delivery\n${TURBO_DISCLOSURE}` : explicit;
-    return appendClosingKeyword(withTurbo, closingKeyword);
+    return redactSensitiveText(appendClosingKeyword(withTurbo, closingKeyword));
   }
   if ((!commits || commits.length === 0) && (!files || files.length === 0)) {
     const fallback = specSlug ? `Automated delivery for specification ${specSlug}.` : `Automated delivery pull request.`;
     const withTurbo = turbo ? `${fallback}\n\n## Turbo delivery\n${TURBO_DISCLOSURE}` : fallback;
-    return appendClosingKeyword(withTurbo, closingKeyword);
+    return redactSensitiveText(appendClosingKeyword(withTurbo, closingKeyword));
   }
   const lines = [];
   lines.push('## Summary');
@@ -579,7 +652,7 @@ function buildPrBody({ explicit, projectRoot, specSlug, specTitle, head, base, c
   if (config.requiredBuild) lines.push(`- Build: \`${(config.verification && config.verification.buildCommand) || 'npm run build'}\``);
   if (config.runAllTests) lines.push(`- Tests: \`${(config.verification && config.verification.testCommand) || 'npm test'}\``);
   lines.push(`- Security checks: ${config.securityChecksEnabled ? 'enabled' : 'disabled'}`);
-  return lines.join('\n');
+  return redactSensitiveText(lines.join('\n'));
 }
 
 /**
@@ -913,7 +986,8 @@ function parseArgs(args) {
  * Order: an explicit acting-agent model (the `--model` value, which carries a
  * dispatch-envelope model when the caller supplies one), then the shared role
  * resolution via resolveLlmConfig for the given role, rendered verbatim for
- * any provider shape. When neither yields a concrete id, the exact unknown
+ * any provider shape, with the clamped role effort encoded as `#variant`
+ * (spec 00398). When neither yields a concrete id, the exact unknown
  * fallback names the config-detected role value; the footer is never omitted
  * and never fabricates a skill name as a model.
  */
@@ -923,8 +997,36 @@ function resolveResolutionModel(config, explicitModel, role = 'ship') {
     const trimmed = value.trim();
     return trimmed && trimmed !== 'current' ? trimmed : null;
   };
+  // Spec 00398: encode the clamped role effort into the attribution model
+  // reference (provider/model#variant) via the shared sdw-run encoder, so
+  // ship-time spawns bind the variant the same way. Absent/default efforts
+  // and `current` keep the plain reference; an already-encoded explicit
+  // reference is preserved verbatim.
+  const encodeWithEffort = (model, effort) => {
+    if (!model || model.includes('#')) return model;
+    try {
+      const harnessAdapters = require('../../sdw-run/scripts/harness_adapters.cjs');
+      if (harnessAdapters && typeof harnessAdapters.encodeModelReference === 'function') {
+        let effective = effort;
+        if (effort && typeof harnessAdapters.resolveEffectiveEffort === 'function') {
+          const clamped = harnessAdapters.resolveEffectiveEffort(effort, model, config || {});
+          effective = clamped && clamped.effectiveEffort;
+        }
+        return harnessAdapters.encodeModelReference(model, effective);
+      }
+    } catch (e) {}
+    const eff = typeof effort === 'string' ? effort.trim().toLowerCase() : '';
+    return ['low', 'medium', 'high', 'xhigh', 'max'].includes(eff) ? `${model}#${eff}` : model;
+  };
+  let roleEffort = null;
+  try {
+    if (sdwConfig && typeof sdwConfig.resolveLlmConfig === 'function') {
+      const roleResolved = sdwConfig.resolveLlmConfig(config || {}, role);
+      if (roleResolved && typeof roleResolved === 'object') roleEffort = roleResolved.effort || null;
+    }
+  } catch (e) {}
   const explicit = pickConcrete(explicitModel);
-  if (explicit) return explicit;
+  if (explicit) return encodeWithEffort(explicit, roleEffort);
 
   let detected = null;
   try {
@@ -932,7 +1034,7 @@ function resolveResolutionModel(config, explicitModel, role = 'ship') {
       const resolved = sdwConfig.resolveLlmConfig(config || {}, role);
       const model = resolved && typeof resolved === 'object' ? resolved.model : resolved;
       detected = pickConcrete(model) || (typeof model === 'string' && model.trim() ? model.trim() : null);
-      if (pickConcrete(model)) return pickConcrete(model);
+      if (pickConcrete(model)) return encodeWithEffort(pickConcrete(model), (resolved && resolved.effort) || roleEffort);
     }
   } catch (e) {}
   if (!detected) {
@@ -940,8 +1042,9 @@ function resolveResolutionModel(config, explicitModel, role = 'ship') {
       ? config.llmConfig[role]
       : undefined;
     const roleModel = typeof roleValue === 'string' ? roleValue : (roleValue && typeof roleValue === 'object' ? roleValue.model : null);
+    const roleValueEffort = roleValue && typeof roleValue === 'object' ? roleValue.effort : null;
     detected = pickConcrete(roleModel) || (typeof roleModel === 'string' && roleModel.trim() ? roleModel.trim() : 'current');
-    if (pickConcrete(roleModel)) return pickConcrete(roleModel);
+    if (pickConcrete(roleModel)) return encodeWithEffort(pickConcrete(roleModel), roleValueEffort || roleEffort);
   }
   return `unknown - maybe ${detected} (detected in config.json)`;
 }
@@ -1894,6 +1997,7 @@ async function runShipPr(options = {}, customExecutor = null) {
     prepareObligations: [],
     prepareAck: null,
     runStateGate: null,
+    securityGate: null,
     closingReference: null,
     pullRequest: null,
     artifactCommit: null,
@@ -2355,12 +2459,26 @@ async function runShipPr(options = {}, customExecutor = null) {
           throw new Error('Security checks enabled but the sdw-security-checks scanner is unavailable.');
         }
 
-        // Scan the worktree: pre-PR changes are not staged yet.
-        const scanResult = securityScanner.scan({ root: projectRoot, staged: false });
+        // Scan branch range + commit metadata + branch name + PR title/body
+        // (spec 00385): this board gate runs before push and before PR
+        // create/update, so a leak planted in an existing branch commit
+        // blocks publishing. Falls back to worktree+metadata when the
+        // base/head refs are not both resolvable locally.
+        const scanResult = runShipSecurityGate({
+          projectRoot, config, options, executor, head, base,
+          prTitle: options.title || title,
+          prBody: options.body || body
+        });
+        report.securityGate = {
+          visibility: scanResult.visibility || 'private',
+          mode: scanResult.mode || 'worktree',
+          exitCode: scanResult.exitCode,
+          findings: (scanResult.findings || []).map(f => ({ file: f.file, line: f.line, type: f.type, severity: f.severity }))
+        };
         if (scanResult.exitCode !== 0) {
-          throw new Error(`Security checks failed: ${scanResult.message || 'blocking findings detected'}`);
+          throw new Error(`Security checks failed: ${redactSensitiveText(scanResult.message || 'blocking findings detected')}`);
         }
-        boardRow('security', 'pass', 'sdw-security-checks found no blocking leak');
+        boardRow('security', 'pass', `sdw-security-checks found no blocking leak (${scanResult.mode || 'worktree'}, repository visibility: ${scanResult.visibility || 'private'})`);
       } catch (securityErr) {
         failGate('security', securityErr.message);
       }
@@ -2720,6 +2838,7 @@ async function runShipPr(options = {}, customExecutor = null) {
         if (!options.body && amendmentNote && !(existingBody && existingBody.includes(`- Commit: \`${headCommit}\``))) parts.push(amendmentNote);
         let newBodyContent = parts.filter((part) => String(part || '').trim()).join('\n\n---\n\n');
         if (closingKeyword) newBodyContent = appendClosingKeyword(newBodyContent, closingKeyword);
+        newBodyContent = redactSensitiveText(newBodyContent);
         // When the live body could not be read, let the provider append our
         // regenerated content to it rather than overwrite unseen content.
         const appendBody = existingBody === null;
@@ -4138,6 +4257,10 @@ module.exports = {
   appendClosingKeyword,
   buildPrTitle,
   buildPrBody,
+  redactSensitiveText,
+  resolveRepoVisibility,
+  runShipSecurityGate,
+  loadSecurityScanner,
   isTurboRunState,
   stepSkippedWithReason,
   TURBO_DISCLOSURE,

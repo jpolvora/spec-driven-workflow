@@ -1049,10 +1049,12 @@ test('AC7 sequential subagent keeps edits in the worktree while prompt, evidence
     const promptRel = normalizePath(record.promptPath);
     const evidenceRel = normalizePath(record.evidencePath);
 
-    assert.equal(promptRel, normalizePath(`.sdw/state/${fixture.slug}/${runId}/task-${taskId}.prompt.md`),
-      'prompt file lives under the primary project state directory');
-    assert.equal(evidenceRel, normalizePath(`.sdw/state/${fixture.slug}/${runId}/task-${taskId}.evidence.json`),
-      'evidence file destination lives under the primary project state directory');
+    // Spec 00389: worktree dispatch anchors prompt/evidence destinations to
+    // absolute primary-state paths.
+    assert.equal(promptRel, normalizePath(path.resolve(fixture.root, `.sdw/state/${fixture.slug}/${runId}/task-${taskId}.prompt.md`)),
+      'prompt file destination is the absolute primary project state path');
+    assert.equal(evidenceRel, normalizePath(path.resolve(fixture.root, `.sdw/state/${fixture.slug}/${runId}/task-${taskId}.evidence.json`)),
+      'evidence file destination is the absolute primary project state path');
     assert.equal(fs.existsSync(path.resolve(fixture.root, promptRel)), true, 'prompt file exists in primary state');
     assert.equal(fs.readFileSync(path.resolve(fixture.root, promptRel), 'utf8').includes(wtRel), true,
       'prompt names the assigned worktree working directory');
@@ -1076,7 +1078,9 @@ test('AC7 sequential subagent keeps edits in the worktree while prompt, evidence
       'primary target file stays untouched while the worker edits the worktree');
     assert.equal(fs.existsSync(path.resolve(fixture.root, evidenceRel)), true,
       'evidence file exists in primary state before finish');
-    assert.equal(fs.existsSync(path.join(wtAbs, evidenceRel)), false,
+    assert.equal(normalizePath(path.resolve(wtAbs, evidenceRel)), normalizePath(path.resolve(fixture.root, evidenceRel)),
+      'resolving the anchored evidence destination from the worktree reaches the primary state path');
+    assert.equal(normalizePath(path.resolve(wtAbs, evidenceRel)).startsWith(normalizePath(wtAbs)), false,
       'evidence file is not written inside the worktree');
 
     const finish = withCapturedConsole(() => sdwRun.cmdTaskFinish({
@@ -2041,6 +2045,138 @@ test('AC12 no-change finish rejects a dirty worktree, preserves it, and removes 
   }
 });
 
+// ------------------------------------------------- spec 00388: no-change ---
+// AC1: a clean worktree still at its recorded lease base is accepted after a
+//      sibling integration advances primary HEAD.
+// AC2: dirty, untracked, or committed-beyond-base worktrees are rejected and
+//      preserved (dirty/untracked covered by the AC12 retry test above).
+// AC3: acceptance removes only the clean base worktree and its matching
+//      base branch.
+// AC5: task finish and command-mode completion share the recorded-base
+//      criterion (AC4 primary-tree baseline corroboration is unchanged and
+//      covered by the primary-tree no-change tests).
+
+test('00388 AC1/AC3 task finish accepts a clean base worktree after sibling integration advances primary HEAD and removes only its worktree and branch', () => {
+  const fx = dispatchTask3Fx('ac388-parallel-nochange', { useWorktrees: true });
+  try {
+    const { root } = fx.fixture;
+    const leaseBefore = leaseFor(stateManager.loadRunState(root, fx.runId), fx.taskId);
+    assert.ok(leaseBefore && leaseBefore.baseCommit, 'the dispatched task lease records its base commit');
+    const baseCommit = leaseBefore.baseCommit;
+    assert.equal(gitResult(fx.wtAbs, ['rev-parse', 'HEAD']).stdout, baseCommit,
+      'precondition: the no-change worktree sits at its recorded base commit');
+
+    // A sibling task integrates first, advancing primary HEAD past the base.
+    const sibling = implementationRunner.createTaskWorktree(root, fx.runId, 'task-sibling');
+    fs.appendFileSync(path.join(sibling.worktreeAbs, 'src/app.cjs'), '// sibling integration\n', 'utf8');
+    implementationRunner.integrateTaskWorktree({
+      targetRoot: root,
+      specSlug: fx.fixture.slug,
+      taskId: 'task-sibling',
+      taskWorktreeAbs: sibling.worktreeAbs,
+      taskWorktreeRel: sibling.worktreeRel,
+      taskBranch: sibling.branch
+    });
+    assert.notEqual(gitResult(root, ['rev-parse', 'HEAD']).stdout, baseCommit,
+      'precondition: sibling integration advanced primary HEAD beyond the recorded base');
+    assert.equal(fs.existsSync(sibling.worktreeAbs), false, 'the integrated sibling worktree is removed');
+    assert.equal(branchExists(root, sibling.branch), false, 'the integrated sibling branch is removed');
+
+    // The legacy primary-HEAD comparison would reject; the recorded-base
+    // criterion accepts the still-clean base worktree.
+    assert.equal(implementationRunner.hasWorktreeChanges(fx.wtAbs, root), true,
+      'precondition: comparing worktree HEAD to current primary HEAD reports changes');
+    assert.equal(implementationRunner.hasWorktreeChanges(fx.wtAbs, root, baseCommit), false,
+      'clean worktree at its recorded base reports no changes despite advanced primary HEAD');
+
+    const evidencePath = writeNoChangeEvidence(root, fx.state, fx.taskId);
+    const finish = withCapturedConsole(() => sdwRun.cmdTaskFinish({
+      root, runId: fx.runId, taskId: fx.taskId, evidencePath
+    }));
+    assert.equal(finish.result, 0, `clean base no-change task is accepted after sibling integration: ${finish.output}`);
+    assert.equal(fs.existsSync(fx.wtAbs), false, 'only the clean base worktree is removed');
+    assert.equal(branchExists(root, fx.branch), false, 'only the matching base task branch is deleted');
+    const after = stateManager.loadRunState(root, fx.runId);
+    assert.equal(after.steps[4].tasks[fx.taskId].status, 'completed', 'the no-change task completes');
+    assert.equal(after.steps[4].tasks[fx.taskId].noChange, true, 'the task is recorded as no-change');
+    assert.equal(leaseFor(after, fx.taskId).status, 'removed_no_change', 'the lease records no-change removal');
+  } finally {
+    fs.rmSync(fx.fixture.root, { recursive: true, force: true });
+  }
+});
+
+test('00388 AC2 task finish rejects a no-change claim for a worktree committed beyond its recorded base and preserves worktree and branch', () => {
+  const fx = dispatchTask3Fx('ac388-committed-nochange', { useWorktrees: true });
+  try {
+    const { root } = fx.fixture;
+    fs.appendFileSync(path.join(fx.wtAbs, 'src/app.cjs'), '// committed beyond base\n', 'utf8');
+    execSync('git add src/app.cjs', { cwd: fx.wtAbs, stdio: 'ignore' });
+    execSync('git commit -qm "task commit beyond base"', { cwd: fx.wtAbs, stdio: 'ignore' });
+    const commitSha = gitResult(fx.wtAbs, ['rev-parse', 'HEAD']).stdout;
+    const lease = leaseFor(stateManager.loadRunState(root, fx.runId), fx.taskId);
+    assert.ok(lease && lease.baseCommit && lease.baseCommit !== commitSha,
+      'precondition: worktree HEAD moved beyond the recorded base commit');
+    assert.equal(implementationRunner.hasWorktreeChanges(fx.wtAbs, root, lease.baseCommit), true,
+      'commits beyond the recorded base count as worktree changes');
+
+    const evidencePath = writeNoChangeEvidence(root, fx.state, fx.taskId);
+    const rejected = withCapturedConsole(() => sdwRun.cmdTaskFinish({
+      root, runId: fx.runId, taskId: fx.taskId, evidencePath
+    }));
+    assert.equal(rejected.result, 1, `a no-change claim over committed work is rejected: ${rejected.output}`);
+    assert.equal(fs.existsSync(fx.wtAbs), true, 'the rejected committed worktree is preserved');
+    assert.equal(gitResult(fx.wtAbs, ['rev-parse', 'HEAD']).stdout, commitSha,
+      'the preserved worktree HEAD still carries the task commit');
+    assert.equal(branchExists(root, fx.branch), true, 'the rejected task branch is preserved');
+    assert.equal(gitRef(root, `refs/heads/${fx.branch}`), commitSha,
+      'the preserved task branch still points at its task commit');
+    const after = stateManager.loadRunState(root, fx.runId);
+    assert.equal(after.steps[4].tasks[fx.taskId].status, 'dispatched', 'the rejected task stays dispatched');
+  } finally {
+    fs.rmSync(fx.fixture.root, { recursive: true, force: true });
+  }
+});
+
+test('00388 AC5 command-mode completion accepts a clean base worktree after primary HEAD advances and removes its worktree and branch', () => {
+  const workerCode = [
+    "const fs=require('fs'),path=require('path'),{execSync}=require('child_process');",
+    "const primary=process.env.SDW_TARGET_ROOT;",
+    "fs.writeFileSync(path.join(primary,'sibling-progress.txt'),'sibling integration\\n','utf8');",
+    "execSync('git add sibling-progress.txt',{cwd:primary,stdio:'ignore'});",
+    "execSync('git commit -qm sibling-integration',{cwd:primary,stdio:'ignore'});",
+    "const acs=(process.env.SDW_AC_IDS||'').split(',').filter(Boolean);",
+    "fs.writeFileSync(process.env.SDW_EVIDENCE_FILE,JSON.stringify({taskId:process.env.SDW_TASK_ID,status:'success',acIds:acs,filesChanged:[],noChange:true,noChangeReason:'criteria already satisfied; clean worktree at recorded base',tests:[{name:'00388 command no-change',status:'passed',command:'node --test focused',result:'exit 0'}],summary:'clean base worktree makes no change'}));"
+  ].join('');
+  const fixture = setupRepo({
+    slug: 'wt-388-cmd-nochange',
+    acCount: 1,
+    files: ['src/file1.cjs'],
+    config: {
+      useWorktrees: true,
+      implementation: { mode: 'command', command: `node -e "${workerCode}"`, timeoutMs: 30000 }
+    }
+  });
+  try {
+    const runId = 'run-wt-388-cmd-nochange';
+    const headBefore = gitResult(fixture.root, ['rev-parse', 'HEAD']).stdout;
+    const run = withCapturedConsole(() => sdwRun.cmdRun({
+      root: fixture.root, specPath: fixture.specRel, runId, segregateTests: false,
+      skipReview: true, skipPr: true, minScore: 0
+    }));
+    assert.equal(run.result, 0, `command-mode clean base no-change completes after primary advances: ${run.output}`);
+    assert.notEqual(gitResult(fixture.root, ['rev-parse', 'HEAD']).stdout, headBefore,
+      'primary HEAD advanced beyond the worktree recorded base during the command');
+    const wtAbs = path.join(fixture.root, '.sdw', 'worktrees', runId, 'task-1');
+    assert.equal(fs.existsSync(wtAbs), false, 'the clean base command worktree is removed');
+    assert.equal(branchExists(fixture.root, `task/${runId}/task-1`), false, 'the matching base task branch is deleted');
+    const after = stateManager.loadRunState(fixture.root, runId);
+    assert.equal(after.steps[4].tasks['task-1'].status, 'completed', 'the command-mode task completes');
+    assert.equal(after.steps[4].tasks['task-1'].noChange, true, 'the command-mode task is recorded as no-change');
+  } finally {
+    fs.rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
 // ------------------------------------------------- AC13: resume safety ---
 
 test('AC13 resume reuses a recorded active worktree, preserves in-progress worktree edits, and re-emits its worktree envelope', () => {
@@ -2730,5 +2866,926 @@ test('AC15 unowned primary changes, untracked files, and unrelated branches surv
     assert.equal(after.steps[4].tasks[fx.taskId].status, 'dispatched', 'the conflicted task stays dispatched');
   } finally {
     fs.rmSync(fx.fixture.root, { recursive: true, force: true });
+  }
+});
+
+// ======================================================================
+// Spec 00386: task finish fails closed on missing/corrupt/mismatched
+// recorded worktree (AC1-AC5). The lease guard runs before evidence
+// validation, so a primary-tree edit cannot corroborate a deleted
+// worktree task (probe P1).
+// ======================================================================
+
+function assert00386RejectedFinish(fx, finish, headBefore, pattern, label) {
+  const root = fx.fixture.root;
+  assert.equal(finish.result, 1, `${label}: task finish rejects with exit 1: ${finish.output}`);
+  assert.match(finish.output, pattern, `${label}: rejection names the validation status: ${finish.output}`);
+  assert.ok(finish.output.includes(fx.wtRel), `${label}: rejection names the recorded worktree path ${fx.wtRel}: ${finish.output}`);
+  assert.match(finish.output, /Recover by restoring the recorded worktree/i,
+    `${label}: rejection carries recovery guidance: ${finish.output}`);
+  assert.equal(gitResult(root, ['rev-parse', 'HEAD']).stdout, headBefore,
+    `${label}: primary HEAD is unchanged (no primary commit or cherry-pick)`);
+  assert.equal(gitResult(root, ['tag', '--list', `sdw-checkpoint-${fx.runId}-${fx.taskId}`]).stdout, '',
+    `${label}: no checkpoint tag is created`);
+  const after = stateManager.loadRunState(root, fx.runId);
+  assert.equal(after.steps[4].tasks[fx.taskId].status, 'dispatched',
+    `${label}: task stays dispatched, not completed`);
+  assert.ok(!after.steps[4].tasks[fx.taskId].checkpointTag,
+    `${label}: task record carries no checkpoint tag`);
+  const lease = leaseFor(after, fx.taskId);
+  assert.ok(lease, `${label}: recorded lease is preserved`);
+  assert.equal(normalizePath(lease.path), fx.wtRel, `${label}: recorded worktree path is preserved`);
+  assert.equal(lease.branch, fx.branch, `${label}: recorded task branch is preserved`);
+  assert.equal(branchExists(root, fx.branch), true, `${label}: task branch still exists`);
+  assert.equal(fs.readFileSync(path.join(root, 'src/app.cjs'), 'utf8'), '// primary unowned edit\n',
+    `${label}: unowned primary working-tree edit is left untouched`);
+  return after;
+}
+
+function prepare00386Finish(slug) {
+  const fx = dispatchTask3Fx(slug, { useWorktrees: true });
+  const root = fx.fixture.root;
+  const headBefore = gitResult(root, ['rev-parse', 'HEAD']).stdout;
+  const branchBefore = gitRef(root, `refs/heads/${fx.branch}`);
+  fs.appendFileSync(path.join(fx.wtAbs, 'src/app.cjs'), '// worktree task edit\n', 'utf8');
+  const evidencePath = writeEvidenceForTask(root, fx.state, fx.taskId, ['src/app.cjs']);
+  // P1 shape: an unowned primary-tree edit that bare primary validation
+  // would wrongly corroborate once the recorded worktree is gone.
+  fs.writeFileSync(path.join(root, 'src/app.cjs'), '// primary unowned edit\n', 'utf8');
+  return { fx, root, headBefore, branchBefore, evidencePath };
+}
+
+test('00386 AC1/AC3/AC4 missing recorded worktree: task finish fails closed before primary validation, commit, or tag', () => {
+  const { fx, root, headBefore, branchBefore, evidencePath } = prepare00386Finish('wt-386-missing');
+  try {
+    fs.rmSync(fx.wtAbs, { recursive: true, force: true });
+    assert.equal(fs.existsSync(fx.wtAbs), false, 'precondition: recorded worktree is missing');
+
+    const finish = withCapturedConsole(() => sdwRun.cmdTaskFinish({
+      root, runId: fx.runId, taskId: fx.taskId, evidencePath
+    }));
+    assert00386RejectedFinish(fx, finish, headBefore, /missing/i, 'missing worktree');
+    assert.match(finish.output, new RegExp(escapeRegExp(fx.branch)),
+      'missing-worktree rejection names the expected task branch');
+    assert.equal(gitRef(root, `refs/heads/${fx.branch}`), branchBefore,
+      'missing worktree: task branch ref is unchanged');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00386 AC2/AC3/AC4 corrupt recorded worktree: task finish rejects with corrupt status and preserves primary tree', () => {
+  const { fx, root, headBefore, branchBefore, evidencePath } = prepare00386Finish('wt-386-corrupt');
+  try {
+    fs.rmSync(path.join(fx.wtAbs, '.git'), { recursive: true, force: true });
+    assert.equal(fs.existsSync(path.join(fx.wtAbs, '.git')), false, 'precondition: worktree .git link removed');
+
+    const finish = withCapturedConsole(() => sdwRun.cmdTaskFinish({
+      root, runId: fx.runId, taskId: fx.taskId, evidencePath
+    }));
+    assert00386RejectedFinish(fx, finish, headBefore, /corrupt/i, 'corrupt worktree');
+    assert.equal(gitRef(root, `refs/heads/${fx.branch}`), branchBefore,
+      'corrupt worktree: task branch ref is unchanged');
+    assert.equal(fs.existsSync(fx.wtAbs), true, 'corrupt worktree directory is preserved for inspection');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00386 AC2/AC3/AC4 branch-mismatched recorded worktree: task finish rejects with mismatch status and preserves branch', () => {
+  const { fx, root, headBefore, branchBefore, evidencePath } = prepare00386Finish('wt-386-mismatch');
+  try {
+    const switched = gitResult(fx.wtAbs, ['switch', '-c', 'wt-386-other-branch']);
+    assert.equal(switched.status, 0, `precondition: worktree switched to another branch: ${switched.stderr}`);
+
+    const finish = withCapturedConsole(() => sdwRun.cmdTaskFinish({
+      root, runId: fx.runId, taskId: fx.taskId, evidencePath
+    }));
+    assert00386RejectedFinish(fx, finish, headBefore, /mismatch|does not match/i, 'branch mismatch');
+    assert.equal(gitRef(root, `refs/heads/${fx.branch}`), branchBefore,
+      'branch mismatch: task branch ref is unchanged');
+    assert.equal(gitResult(fx.wtAbs, ['branch', '--show-current']).stdout, 'wt-386-other-branch',
+      'branch mismatch: worktree checkout is left as found for inspection');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00386 AC5 valid recorded worktree: task finish retains validation, integration, tag, and cleanup behavior', () => {
+  const fx = dispatchTask3Fx('wt-386-valid', { useWorktrees: true });
+  const root = fx.fixture.root;
+  try {
+    fs.appendFileSync(path.join(fx.wtAbs, 'src/app.cjs'), '// worktree task edit\n', 'utf8');
+    const evidencePath = writeEvidenceForTask(root, fx.state, fx.taskId, ['src/app.cjs']);
+
+    const finish = withCapturedConsole(() => sdwRun.cmdTaskFinish({
+      root, runId: fx.runId, taskId: fx.taskId, evidencePath
+    }));
+    assert.equal(finish.result, 0, `valid worktree finish integrates: ${finish.output}`);
+    assert.match(fs.readFileSync(path.join(root, 'src/app.cjs'), 'utf8'), /\/\/ worktree task edit/,
+      'valid worktree edit integrates into the primary tree');
+    assert.notEqual(gitResult(root, ['tag', '--list', `sdw-checkpoint-${fx.runId}-${fx.taskId}`]).stdout, '',
+      'valid worktree finish still creates the checkpoint tag');
+    const after = stateManager.loadRunState(root, fx.runId);
+    assert.equal(after.steps[4].tasks[fx.taskId].status, 'completed', 'valid worktree task completes');
+    assert.equal(leaseFor(after, fx.taskId).status, 'integrated', 'valid worktree lease records integration');
+    assert.equal(fs.existsSync(fx.wtAbs), false, 'valid worktree finish still cleans up the worktree');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00386 step2 command mode: worker-deleted worktree fails closed before integration or checkpoint', () => {
+  const command = [
+    'node -e "',
+    "const fs=require('fs');",
+    "const acs=process.env.SDW_AC_IDS.split(',').filter(Boolean);",
+    "const ev={taskId:process.env.SDW_TASK_ID,status:'success',acIds:acs,filesChanged:['src/file1.cjs'],tests:[{name:'command worker',status:'passed'}],summary:'command worker deletes its worktree'};",
+    'fs.writeFileSync(process.env.SDW_EVIDENCE_FILE,JSON.stringify(ev));',
+    "fs.rmSync(process.cwd(),{recursive:true,force:true});",
+    '"'
+  ].join('');
+  const fixture = setupRepo({
+    slug: 'wt-386-cmd',
+    acCount: 1,
+    files: ['src/file1.cjs'],
+    config: {
+      useWorktrees: true,
+      implementation: { mode: 'command', command, timeoutMs: 30000 }
+    }
+  });
+  try {
+    const runId = 'run-wt-386-cmd';
+    const headBefore = gitResult(fixture.root, ['rev-parse', 'HEAD']).stdout;
+    const run = withCapturedConsole(() => sdwRun.cmdRun({
+      root: fixture.root, specPath: fixture.specRel, runId, segregateTests: false,
+      skipReview: true, skipPr: true, minScore: 0
+    }));
+    assert.notEqual(run.result, 0, `command-mode missing worktree fails closed: ${run.output}`);
+    assert.match(run.output, /missing/i, `command-mode rejection names the missing status: ${run.output}`);
+    assert.ok(run.output.includes(`.sdw/worktrees/${runId}/task-1`),
+      `command-mode rejection names the recorded worktree path: ${run.output}`);
+    assert.equal(gitResult(fixture.root, ['rev-parse', 'HEAD']).stdout, headBefore,
+      'command-mode rejection creates no primary commit');
+    assert.equal(gitResult(fixture.root, ['tag', '--list', `sdw-checkpoint-${runId}-task-1`]).stdout, '',
+      'command-mode rejection creates no checkpoint tag');
+    assert.equal(fs.readFileSync(path.join(fixture.root, 'src/file1.cjs'), 'utf8'), '// baseline\n',
+      'command-mode rejection leaves the primary file untouched');
+  } finally {
+    fs.rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
+// ======================================================================
+// Spec 00387: command-mode preflight of every incomplete task worktree
+// AC1: preflight git, root writability, and every incomplete task path and
+//      branch before the first task command.
+// AC2: any preflight or lease creation failure exits non-zero before any
+//      task command, commit, or completion record.
+// AC3: pre-existing paths, branches, and primary changes are preserved.
+// AC4: partial lease creation failure removes only freshly created clean
+//      leases and records the cleanup outcome.
+// AC5: when all checks pass, tasks execute with existing semantics.
+// ======================================================================
+
+const worker387Code = [
+  "const fs=require('fs'),path=require('path');",
+  "const prompt=fs.readFileSync(process.env.SDW_PROMPT_FILE,'utf8');",
+  "const section=(prompt.split('## Target Files')[1]||'').split('\\n## ')[0];",
+  "const bt=String.fromCharCode(96);",
+  "const targets=section.split(bt).filter((part,idx)=>idx%2===1&&part.trim().length>0);",
+  "const target=targets.find(f=>fs.existsSync(f))||targets[0];",
+  "fs.appendFileSync(target,'// edit by '+process.env.SDW_TASK_ID+'\\n');",
+  "fs.appendFileSync(path.join(process.env.SDW_TARGET_ROOT,'.sdw','state','marker-387.txt'),process.env.SDW_TASK_ID+'\\n');",
+  "const acs=(process.env.SDW_AC_IDS||'').split(',').filter(Boolean);",
+  "fs.writeFileSync(process.env.SDW_EVIDENCE_FILE,JSON.stringify({taskId:process.env.SDW_TASK_ID,status:'success',acIds:acs,filesChanged:[target],tests:[{name:'00387 command worker',status:'passed'}],summary:'00387 command worker edited its preflighted worktree'}));"
+].join('');
+
+function setup387CommandFixture(slug) {
+  return setupRepo({
+    slug,
+    acCount: 9,
+    files: fileList(6),
+    config: {
+      useWorktrees: true,
+      enableParallelDAG: true,
+      dag: { maxUnits: 5, maxAcsPerUnit: 5, maxFilesPerUnit: 3 },
+      implementation: { mode: 'command', command: `node -e "${worker387Code}"`, timeoutMs: 30000 }
+    }
+  });
+}
+
+test('00387 AC1-AC3 later-task branch collision: command mode fails before any task command, commit, or completion and preserves everything', () => {
+  const fixture = setup387CommandFixture('wt-387-collide');
+  try {
+    const taskIds = plannedTaskIds(fixture);
+    assert.ok(taskIds.length >= 2, `fixture plans multiple tasks (got ${JSON.stringify(taskIds)})`);
+    const [firstId, laterId] = [taskIds[0], taskIds[taskIds.length - 1]];
+    const runId = 'run-wt-387-collide';
+    const headBefore = gitResult(fixture.root, ['rev-parse', 'HEAD']).stdout;
+    const laterBranch = `task/${runId}/${laterId}`;
+    assert.equal(gitResult(fixture.root, ['branch', laterBranch, 'HEAD']).status, 0, 'fixture seeds the later-task branch collision');
+    const laterBranchBefore = gitRef(fixture.root, `refs/heads/${laterBranch}`);
+    const unownedAbs = path.join(fixture.root, 'unowned-387.txt');
+    fs.writeFileSync(unownedAbs, 'unowned primary content\n', 'utf8');
+    const trackedAbs = path.join(fixture.root, fixture.files[0]);
+    fs.appendFileSync(trackedAbs, '// unowned primary edit\n', 'utf8');
+    const trackedBefore = fs.readFileSync(trackedAbs, 'utf8');
+
+    const run = withCapturedConsole(() => sdwRun.cmdRun({
+      root: fixture.root, specPath: fixture.specRel, runId, segregateTests: false,
+      skipReview: true, skipPr: true, minScore: 0
+    }));
+    assert.notEqual(run.result, 0, `later-task collision exits non-zero: ${run.output}`);
+    assert.match(run.output, /branch/i, 'collision error names the branch');
+    assert.ok(run.output.includes(laterBranch), 'collision error names the later task branch');
+    assert.equal(fs.existsSync(path.join(fixture.root, '.sdw', 'state', 'marker-387.txt')), false,
+      'no task command executed before the later-task collision was detected');
+    assert.equal(gitResult(fixture.root, ['rev-parse', 'HEAD']).stdout, headBefore,
+      'primary HEAD is unchanged: no task commit landed');
+    assert.equal(fs.existsSync(path.join(fixture.root, '.sdw', 'worktrees', runId)), false,
+      'preflight creates no worktree directory');
+    assert.equal(branchExists(fixture.root, laterBranch), true, 'pre-existing later-task branch is preserved');
+    assert.equal(gitRef(fixture.root, `refs/heads/${laterBranch}`), laterBranchBefore,
+      'pre-existing later-task branch still points at its original commit');
+    assert.equal(fs.readFileSync(unownedAbs, 'utf8'), 'unowned primary content\n',
+      'unowned primary file stays byte-identical');
+    assert.equal(fs.readFileSync(trackedAbs, 'utf8'), trackedBefore,
+      'unowned primary tracked edit stays byte-identical');
+    const state = readStateIfExists(fixture.root, runId);
+    assertNoActiveDispatch(state, firstId);
+    const recorded = (state && state.steps[4] && state.steps[4].tasks) || {};
+    assert.ok(Object.values(recorded).every((record) => record.status !== 'completed'),
+      'no task completion is recorded');
+  } finally {
+    fs.rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
+test('00387 AC4 partial lease creation failure: freshly created clean leases are removed and cleanup is recorded', () => {
+  const fixture = setup387CommandFixture('wt-387-partial');
+  const originalCreate = implementationRunner.createTaskWorktree;
+  try {
+    const taskIds = plannedTaskIds(fixture);
+    assert.ok(taskIds.length >= 2, `fixture plans multiple tasks (got ${JSON.stringify(taskIds)})`);
+    const [firstId, laterId] = [taskIds[0], taskIds[taskIds.length - 1]];
+    const runId = 'run-wt-387-partial';
+    const headBefore = gitResult(fixture.root, ['rev-parse', 'HEAD']).stdout;
+    const keepBranch = 'keep-387-branch';
+    assert.equal(gitResult(fixture.root, ['branch', keepBranch, 'HEAD']).status, 0, 'fixture seeds a pre-existing branch');
+    const keepBranchBefore = gitRef(fixture.root, `refs/heads/${keepBranch}`);
+    const sentinelAbs = path.join(fixture.root, 'preexisting-387', 'keep.txt');
+    fs.mkdirSync(path.dirname(sentinelAbs), { recursive: true });
+    fs.writeFileSync(sentinelAbs, 'pre-existing content\n', 'utf8');
+
+    implementationRunner.createTaskWorktree = (targetRoot, runIdArg, taskIdArg, options) => {
+      if (taskIdArg === laterId) {
+        throw new Error(`simulated lease creation failure for ${taskIdArg}`);
+      }
+      return originalCreate(targetRoot, runIdArg, taskIdArg, options);
+    };
+    let run;
+    try {
+      run = withCapturedConsole(() => sdwRun.cmdRun({
+        root: fixture.root, specPath: fixture.specRel, runId, segregateTests: false,
+        skipReview: true, skipPr: true, minScore: 0
+      }));
+    } finally {
+      implementationRunner.createTaskWorktree = originalCreate;
+    }
+    assert.notEqual(run.result, 0, `partial lease creation failure exits non-zero: ${run.output}`);
+    assert.equal(fs.existsSync(path.join(fixture.root, '.sdw', 'state', 'marker-387.txt')), false,
+      'no task command executed when a later lease creation fails');
+    assert.equal(gitResult(fixture.root, ['rev-parse', 'HEAD']).stdout, headBefore,
+      'primary HEAD is unchanged on partial lease creation failure');
+    assert.equal(fs.existsSync(path.join(fixture.root, '.sdw', 'worktrees', runId, firstId)), false,
+      'freshly created clean worktree is removed');
+    assert.equal(branchExists(fixture.root, `task/${runId}/${firstId}`), false,
+      'freshly created clean task branch is removed');
+    assert.equal(branchExists(fixture.root, keepBranch), true, 'pre-existing branch is preserved');
+    assert.equal(gitRef(fixture.root, `refs/heads/${keepBranch}`), keepBranchBefore,
+      'pre-existing branch still points at its original commit');
+    assert.equal(fs.readFileSync(sentinelAbs, 'utf8'), 'pre-existing content\n',
+      'pre-existing path content is preserved');
+    const state = stateManager.loadRunState(fixture.root, runId);
+    const cleanup = state.steps[4].worktreeCleanup
+      || (state.steps[4].output && state.steps[4].output.worktreeCleanup)
+      || (state.parallelDag && state.parallelDag.worktreeCleanup);
+    assert.ok(Array.isArray(cleanup), `cleanup outcome is recorded: ${JSON.stringify(state.steps[4])}`);
+    const firstEntry = cleanup.find((entry) => entry.taskId === firstId);
+    assert.ok(firstEntry, 'cleanup outcome names the freshly created first lease');
+    assert.equal(firstEntry.worktreeRemoved, true, 'cleanup records the worktree removal');
+    assert.deepEqual(firstEntry.branchesDeleted, [`task/${runId}/${firstId}`],
+      'cleanup records the branch deletion');
+    assert.equal(leaseFor(state, firstId).status, 'removed_partial_creation_cleanup',
+      'the cleaned lease records its cleanup status');
+    const recorded = state.steps[4].tasks || {};
+    assert.ok(Object.values(recorded).every((record) => record.status !== 'completed'),
+      'no task completion is recorded');
+  } finally {
+    implementationRunner.createTaskWorktree = originalCreate;
+    fs.rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
+test('00387 AC5 all preflight checks pass: multi-task command mode executes and integrates every task', () => {
+  const fixture = setup387CommandFixture('wt-387-success');
+  try {
+    const taskIds = plannedTaskIds(fixture);
+    assert.ok(taskIds.length >= 2, `fixture plans multiple tasks (got ${JSON.stringify(taskIds)})`);
+    const runId = 'run-wt-387-success';
+    const headBefore = gitResult(fixture.root, ['rev-parse', 'HEAD']).stdout;
+    const run = withCapturedConsole(() => sdwRun.cmdRun({
+      root: fixture.root, specPath: fixture.specRel, runId, segregateTests: false,
+      skipReview: true, skipPr: true, minScore: 0
+    }));
+    assert.equal(run.result, 0, `command mode completes when preflight passes: ${run.output}`);
+    const markerAbs = path.join(fixture.root, '.sdw', 'state', 'marker-387.txt');
+    assert.equal(fs.existsSync(markerAbs), true, 'command workers recorded their execution');
+    assert.deepEqual(fs.readFileSync(markerAbs, 'utf8').trim().split('\n'), taskIds,
+      'every task command executed once, in plan order');
+    assert.notEqual(gitResult(fixture.root, ['rev-parse', 'HEAD']).stdout, headBefore,
+      'integrated task commits advance primary HEAD');
+    const state = stateManager.loadRunState(fixture.root, runId);
+    for (const taskId of taskIds) {
+      assert.equal(state.steps[4].tasks[taskId].status, 'completed', `task ${taskId} completed`);
+      assert.equal(fs.existsSync(path.join(fixture.root, '.sdw', 'worktrees', runId, taskId)), false,
+        `task ${taskId} worktree is cleaned up after integration`);
+    }
+    const editedFiles = fixture.files.filter((file) =>
+      /\/\/ edit by task-/.test(fs.readFileSync(path.join(fixture.root, file), 'utf8')));
+    assert.equal(editedFiles.length, taskIds.length,
+      `one integrated edit lands per task (edited: ${JSON.stringify(editedFiles)})`);
+    for (const taskId of taskIds) {
+      assert.ok(fixture.files.some((file) =>
+        fs.readFileSync(path.join(fixture.root, file), 'utf8').includes(`// edit by ${taskId}`)),
+        `task ${taskId} edit is integrated into the primary tree`);
+    }
+  } finally {
+    fs.rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
+// ======================================================================
+// Spec 00389: worktree prompts anchor evidence paths to primary state
+// AC1: worktree prompt displays evidence destination as absolute primary
+//      state path. AC2: resolving it from the worktree working directory
+//      or the primary root reaches the same primary state path. AC3:
+//      prompt/evidence/state stay outside the worktree fence. AC4: resume
+//      re-emits the same anchored evidence/working-directory paths. AC5:
+//      non-worktree rendering stays relative.
+// ======================================================================
+
+function displayedEvidencePath(promptText) {
+  const match = String(promptText).match(/Evidence File Destination:\*\* `([^`]+)`/);
+  assert.ok(match, 'prompt displays an evidence file destination');
+  return match[1];
+}
+
+test('00389 AC1/AC2/AC3 worktree subagent prompt anchors evidence to absolute primary state', () => {
+  const fixture = setupRepo({
+    slug: 'wt-389-anchor', acCount: 1, files: ['src/app.cjs'], config: { useWorktrees: true }
+  });
+  try {
+    const runId = 'run-wt-389-anchor';
+    const run = withCapturedConsole(() => sdwRun.cmdRun({
+      root: fixture.root, specPath: fixture.specRel, runId, segregateTests: false,
+      skipReview: true, skipPr: true
+    }));
+    assert.equal(run.result, 4, `worktree run pauses at dispatch: ${run.output}`);
+
+    const state = stateManager.loadRunState(fixture.root, runId);
+    const taskId = state.dagTasks[0].id;
+    const record = state.steps[4].tasks[taskId];
+    const wtRel = normalizePath(`.sdw/worktrees/${runId}/${taskId}`);
+    const wtAbs = path.resolve(fixture.root, wtRel);
+    const expectedEvidenceAbs = normalizePath(path.resolve(fixture.root, `.sdw/state/${fixture.slug}/${runId}/task-${taskId}.evidence.json`));
+    const expectedPromptAbs = normalizePath(path.resolve(fixture.root, `.sdw/state/${fixture.slug}/${runId}/task-${taskId}.prompt.md`));
+
+    assert.equal(normalizePath(record.evidencePath), expectedEvidenceAbs,
+      'recorded evidence destination is the absolute primary state path');
+    assert.equal(normalizePath(record.promptPath), expectedPromptAbs,
+      'recorded prompt destination is the absolute primary state path');
+    assert.equal(normalizePath(record.workingDir), wtRel,
+      'recorded working directory stays the relative task worktree');
+
+    const promptText = fs.readFileSync(path.resolve(fixture.root, record.promptPath), 'utf8');
+    const displayed = displayedEvidencePath(promptText);
+    assert.equal(path.isAbsolute(displayed), true, 'prompt evidence destination is absolute');
+    assert.equal(normalizePath(displayed), expectedEvidenceAbs, 'prompt evidence destination is under primary state');
+    assert.equal(normalizePath(path.resolve(wtAbs, displayed)), expectedEvidenceAbs,
+      'resolving the displayed evidence path from the worktree working directory reaches primary state');
+    assert.equal(normalizePath(path.resolve(fixture.root, displayed)), expectedEvidenceAbs,
+      'resolving the displayed evidence path from the primary root reaches the same primary state path');
+    assert.ok(promptText.includes(`## Evidence Schema (\`${expectedEvidenceAbs}\`)`),
+      'evidence schema heading names the same anchored destination');
+    assert.equal(normalizePath(path.resolve(wtAbs, displayed)).startsWith(normalizePath(wtAbs)), false,
+      'anchored evidence destination stays outside the worktree fence');
+    assert.equal(fs.existsSync(path.join(wtAbs, '.sdw', 'state')), false,
+      'no prompt, evidence, or run-state files are created inside the worktree');
+  } finally {
+    fs.rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
+test('00389 AC4 resume re-emits the same anchored evidence and working-directory paths', () => {
+  const fixture = setupRepo({
+    slug: 'wt-389-resume', acCount: 1, files: ['src/app.cjs'], config: { useWorktrees: true }
+  });
+  try {
+    const runId = 'run-wt-389-resume';
+    const run = withCapturedConsole(() => sdwRun.cmdRun({
+      root: fixture.root, specPath: fixture.specRel, runId, segregateTests: false,
+      skipReview: true, skipPr: true
+    }));
+    assert.equal(run.result, 4, `worktree run pauses at dispatch: ${run.output}`);
+
+    const stateBefore = stateManager.loadRunState(fixture.root, runId);
+    const taskId = stateBefore.dagTasks[0].id;
+    const recordBefore = stateBefore.steps[4].tasks[taskId];
+    assert.equal(path.isAbsolute(recordBefore.evidencePath), true,
+      'initial dispatch records an absolute evidence destination');
+
+    const resume = withCapturedConsole(() => sdwRun.cmdResume({
+      root: fixture.root, runId, json: true
+    }));
+    assert.equal(resume.result, 4, `resume re-emits the in-flight envelope: ${resume.output}`);
+    const envelope = extractFirstJsonObject(resume.output);
+    assert.equal(envelope.taskId, taskId, 'resume re-emits the active task envelope');
+    assert.equal(normalizePath(envelope.evidenceFile), normalizePath(recordBefore.evidencePath),
+      'resume evidenceFile matches the initial anchored evidence destination');
+    assert.equal(normalizePath(envelope.promptFile), normalizePath(recordBefore.promptPath),
+      'resume promptFile matches the initial anchored prompt destination');
+    assert.equal(normalizePath(envelope.workingDir), normalizePath(recordBefore.workingDir),
+      'resume workingDir matches the initial working directory');
+    assert.equal(normalizePath(envelope.worktree), normalizePath(recordBefore.worktree),
+      'resume envelope keeps the recorded worktree path');
+    assert.ok(envelope.finishCommand.includes(`--root "${normalizePath(fixture.root)}"`),
+      'resume finishCommand anchors --root to the primary project root for worktree mode');
+  } finally {
+    fs.rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
+test('00389 AC5 non-worktree prompt rendering stays relative', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-389-plain-'));
+  try {
+    const rendered = implementationRunner.renderTaskPrompt({
+      targetRoot: dir,
+      specSlug: 'demo-389',
+      runId: 'run-389-plain',
+      task: { id: 'task-1', title: 'Core', coveredAcs: ['AC1'] },
+      specAcs: [{ id: 'AC1', text: 'The system shall work.' }]
+    });
+    const promptText = fs.readFileSync(rendered.promptFileAbs, 'utf8');
+    assert.equal(displayedEvidencePath(promptText), normalizePath(rendered.evidenceFileRel),
+      'non-worktree evidence destination stays project-relative');
+    assert.ok(promptText.includes('**Working Directory:** `.`'), 'non-worktree working directory stays `.`');
+    assert.equal(path.isAbsolute(displayedEvidencePath(promptText)), false,
+      'non-worktree evidence destination is not made absolute');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// ======================================================================
+// spec 00390: nested non-git workspace rejection
+// AC1: nested workspace (git toplevel differs from workspace root) fails
+//      worktree preflight with an actionable non-git-workspace error.
+// AC2: failed root identity preflight creates no branch, worktree, task
+//      dispatch, or task completion.
+// AC3: canonical-path comparison lets valid repository roots, linked git
+//      worktrees, and symlinked roots pass.
+// AC4: subagent dispatch and command-mode worktree execution apply the
+//      same shared root identity check.
+// AC5: existing preflight errors (missing git, non-git, unwritable root,
+//      path/branch collisions) are preserved.
+// ======================================================================
+
+function setupNestedWorkspace(options = {}) {
+  const slug = options.slug || 'wt-390-nested';
+  const parentRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-390-parent-'));
+  execSync('git init -q', { cwd: parentRoot, stdio: 'ignore' });
+  execSync('git config user.email test@example.com', { cwd: parentRoot, stdio: 'ignore' });
+  execSync('git config user.name "SDW Test"', { cwd: parentRoot, stdio: 'ignore' });
+  fs.writeFileSync(path.join(parentRoot, 'parent.txt'), 'parent baseline\n', 'utf8');
+  execSync('git add -A', { cwd: parentRoot, stdio: 'ignore' });
+  execSync('git commit -qm "parent baseline"', { cwd: parentRoot, stdio: 'ignore' });
+
+  const childRoot = path.join(parentRoot, 'child-ws');
+  const files = options.files || ['src/file1.cjs'];
+  const specRel = `.sdw/specs/${slug}.md`;
+  const specContent = buildSpec(slug, options.acCount || 1, files);
+  fs.mkdirSync(path.join(childRoot, '.sdw', 'specs'), { recursive: true });
+  fs.writeFileSync(path.join(childRoot, specRel), specContent, 'utf8');
+  for (const file of files) {
+    const abs = path.join(childRoot, file);
+    fs.mkdirSync(path.dirname(abs), { recursive: true });
+    fs.writeFileSync(abs, '// baseline\n', 'utf8');
+  }
+  const config = {
+    specsDir: '{projectRoot}/.sdw/specs',
+    useWorktrees: true,
+    ...(options.config || {}),
+    implementation: {
+      mode: 'subagent',
+      segregateTests: false,
+      testPatterns: [],
+      ...((options.config && options.config.implementation) || {})
+    }
+  };
+  fs.writeFileSync(path.join(childRoot, '.sdw', 'config.json'), `${JSON.stringify(config, null, 2)}\n`, 'utf8');
+  return { parentRoot, childRoot, slug, specRel, specContent, files, config };
+}
+
+test('00390 AC1/AC2 nested non-git workspace: preflight fails with a non-git-workspace error and creates no branch or worktree', () => {
+  const fx = setupNestedWorkspace({ slug: 'wt-390-direct' });
+  try {
+    const runId = 'run-390-nested';
+    const branchBefore = gitResult(fx.childRoot, ['branch', '--show-current']).stdout;
+    assert.throws(
+      () => implementationRunner.preflightWorktreeEnvironment(fx.childRoot),
+      /non-git-workspace/,
+      'nested workspace fails root identity preflight with the non-git-workspace error'
+    );
+    assert.throws(
+      () => implementationRunner.preflightTaskWorktree(fx.childRoot, runId, 'task-1'),
+      /non-git-workspace/,
+      'task worktree preflight applies the same root identity check'
+    );
+    assert.throws(
+      () => implementationRunner.createTaskWorktree(fx.childRoot, runId, 'task-1'),
+      /non-git-workspace/,
+      'worktree creation fails closed before creating anything'
+    );
+    assert.equal(branchExists(fx.parentRoot, `task/${runId}/task-1`), false,
+      'no task branch is created in the parent repository');
+    assert.equal(fs.existsSync(path.join(fx.childRoot, '.sdw', 'worktrees')), false,
+      'no worktree directory is created under the nested workspace');
+    assert.equal(fs.existsSync(path.join(fx.parentRoot, '.sdw', 'worktrees')), false,
+      'no worktree directory is created under the parent repository');
+    assert.equal(gitResult(fx.childRoot, ['branch', '--show-current']).stdout, branchBefore,
+      'the parent repository checked-out branch is unchanged');
+  } finally {
+    fs.rmSync(fx.parentRoot, { recursive: true, force: true });
+  }
+});
+
+test('00390 AC3 valid repository root, linked worktree, and symlinked root pass canonical root preflight', () => {
+  const fixture = setupRepo({
+    slug: 'wt-390-valid', acCount: 1, files: ['src/app.cjs'], config: { useWorktrees: true }
+  });
+  const auxRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-390-aux-'));
+  try {
+    assert.doesNotThrow(
+      () => implementationRunner.preflightWorktreeEnvironment(fixture.root),
+      'a legitimate repository root passes preflight'
+    );
+    const linkedRoot = path.join(auxRoot, 'linked-wt');
+    const linkedAdd = gitResult(fixture.root, ['worktree', 'add', linkedRoot, 'HEAD']);
+    assert.equal(linkedAdd.status, 0, `fixture creates a linked worktree: ${linkedAdd.stderr}`);
+    assert.doesNotThrow(
+      () => implementationRunner.preflightWorktreeEnvironment(linkedRoot),
+      'a linked git worktree whose toplevel is its own root passes preflight'
+    );
+    const linkPath = path.join(auxRoot, 'repo-link');
+    fs.symlinkSync(fixture.root, linkPath, 'dir');
+    assert.doesNotThrow(
+      () => implementationRunner.preflightWorktreeEnvironment(linkPath),
+      'a symlinked repository root passes via canonical path comparison'
+    );
+    assert.doesNotThrow(
+      () => implementationRunner.preflightTaskWorktree(fixture.root, 'run-390-valid', 'task-1'),
+      'task worktree preflight passes for a valid repository root'
+    );
+  } finally {
+    fs.rmSync(auxRoot, { recursive: true, force: true });
+    fs.rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
+test('00390 AC4 subagent dispatch: nested workspace fails cmdRun before any branch, worktree, or dispatch', () => {
+  const fx = setupNestedWorkspace({
+    slug: 'wt-390-subagent',
+    config: { useWorktrees: true, useFeatureBranches: true }
+  });
+  try {
+    const runId = 'run-390-subagent';
+    const branchBefore = gitResult(fx.childRoot, ['branch', '--show-current']).stdout;
+    const run = withCapturedConsole(() => sdwRun.cmdRun({
+      root: fx.childRoot, specPath: fx.specRel, runId, segregateTests: false,
+      skipReview: true, skipPr: true
+    }));
+    assert.equal(run.result, 1, `nested subagent run fails closed with exit 1: ${run.output}`);
+    assert.match(run.output, /non-git-workspace/, 'the failure names the non-git-workspace root identity error');
+    assertNoActiveDispatch(readStateIfExists(fx.childRoot, runId), 'task-1');
+    assert.equal(fs.existsSync(path.join(fx.childRoot, '.sdw', 'worktrees', runId)), false,
+      'no worktree is created for the nested workspace');
+    assert.equal(branchExists(fx.parentRoot, `feature/${fx.slug}`), false,
+      'no feature branch is created in the parent repository');
+    const taskBranches = gitResult(fx.parentRoot, ['branch', '--list', `task/${runId}/*`]).stdout;
+    assert.equal(taskBranches, '', 'no task branch is created in the parent repository');
+    assert.equal(gitResult(fx.childRoot, ['branch', '--show-current']).stdout, branchBefore,
+      'the checked-out branch is unchanged after failed preflight');
+  } finally {
+    fs.rmSync(fx.parentRoot, { recursive: true, force: true });
+  }
+});
+
+test('00390 AC4 command mode: nested workspace fails before any task command, branch, worktree, or completion', () => {
+  const command = [
+    'node -e "',
+    "const fs=require('fs'),path=require('path');",
+    "fs.writeFileSync(path.join(process.env.SDW_TARGET_ROOT,'command-ran.txt'),'ran\\n');",
+    "const acs=process.env.SDW_AC_IDS.split(',').filter(Boolean);",
+    "fs.writeFileSync(process.env.SDW_EVIDENCE_FILE,JSON.stringify({taskId:process.env.SDW_TASK_ID,status:'success',acIds:acs,filesChanged:['src/file1.cjs'],tests:[{name:'nested command worker',status:'passed'}],summary:'must never run'}));",
+    '"'
+  ].join('');
+  const fx = setupNestedWorkspace({
+    slug: 'wt-390-command',
+    config: {
+      useWorktrees: true,
+      useFeatureBranches: true,
+      implementation: { mode: 'command', command, timeoutMs: 30000 }
+    }
+  });
+  try {
+    const runId = 'run-390-command';
+    const run = withCapturedConsole(() => sdwRun.cmdRun({
+      root: fx.childRoot, specPath: fx.specRel, runId, segregateTests: false,
+      skipReview: true, skipPr: true, minScore: 0
+    }));
+    assert.equal(run.result, 1, `nested command-mode run fails closed with exit 1: ${run.output}`);
+    assert.match(run.output, /non-git-workspace/, 'the failure names the non-git-workspace root identity error');
+    assert.equal(fs.existsSync(path.join(fx.childRoot, 'command-ran.txt')), false,
+      'no task command executes for the nested workspace');
+    assert.equal(fs.existsSync(path.join(fx.childRoot, '.sdw', 'worktrees', runId)), false,
+      'no worktree is created for the nested workspace');
+    assert.equal(branchExists(fx.parentRoot, `feature/${fx.slug}`), false,
+      'no feature branch is created in the parent repository');
+    const taskBranches = gitResult(fx.parentRoot, ['branch', '--list', `task/${runId}/*`]).stdout;
+    assert.equal(taskBranches, '', 'no task branch is created in the parent repository');
+    const state = readStateIfExists(fx.childRoot, runId);
+    assertNoActiveDispatch(state, 'task-1');
+    if (state) {
+      const record = state.steps[4].tasks && state.steps[4].tasks['task-1'];
+      assert.notEqual(record && record.status, 'completed', 'no task is recorded completed');
+    }
+  } finally {
+    fs.rmSync(fx.parentRoot, { recursive: true, force: true });
+  }
+});
+
+test('00390 AC5 existing preflight errors are preserved for missing git, non-git, unwritable root, and collisions', () => {
+  const fixture = setupRepo({
+    slug: 'wt-390-preserve', acCount: 1, files: ['src/app.cjs'], config: { useWorktrees: true }
+  });
+  const plainDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-390-plain-'));
+  const emptyBin = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-390-emptybin-'));
+  const originalPath = process.env.PATH;
+  try {
+    // Missing git keeps its existing unavailable error.
+    process.env.PATH = emptyBin;
+    try {
+      assert.throws(
+        () => implementationRunner.preflightWorktreeEnvironment(fixture.root),
+        /git is unavailable/,
+        'missing git keeps the existing unavailable error'
+      );
+    } finally {
+      process.env.PATH = originalPath;
+    }
+    // A plain non-git directory keeps the existing not-a-repository error.
+    assert.throws(
+      () => implementationRunner.preflightWorktreeEnvironment(plainDir),
+      /is not a git repository/,
+      'a workspace outside any repository keeps the existing non-git error'
+    );
+    // An unwritable worktree root keeps its existing error.
+    fs.writeFileSync(path.join(fixture.root, '.sdw', 'worktrees'), 'blocking file\n', 'utf8');
+    assert.throws(
+      () => implementationRunner.preflightWorktreeEnvironment(fixture.root),
+      /not a writable directory/,
+      'an unwritable worktree root keeps the existing error'
+    );
+    fs.rmSync(path.join(fixture.root, '.sdw', 'worktrees'), { force: true });
+
+    // Path and branch collisions keep their distinct existing errors.
+    const runId = 'run-390-collide';
+    const existingWtAbs = path.join(fixture.root, '.sdw', 'worktrees', runId, 'task-1');
+    fs.mkdirSync(existingWtAbs, { recursive: true });
+    assert.throws(
+      () => implementationRunner.preflightTaskWorktree(fixture.root, runId, 'task-1'),
+      /path collision/i,
+      'an existing worktree path keeps the existing collision error'
+    );
+    fs.rmSync(path.join(fixture.root, '.sdw', 'worktrees'), { recursive: true, force: true });
+    const branchCreate = gitResult(fixture.root, ['branch', `task/${runId}/task-1`, 'HEAD']);
+    assert.equal(branchCreate.status, 0, `fixture creates existing branch: ${branchCreate.stderr}`);
+    assert.throws(
+      () => implementationRunner.preflightTaskWorktree(fixture.root, runId, 'task-1'),
+      /branch collision/i,
+      'an existing task branch keeps the existing collision error'
+    );
+  } finally {
+    process.env.PATH = originalPath;
+    fs.rmSync(emptyBin, { recursive: true, force: true });
+    fs.rmSync(plainDir, { recursive: true, force: true });
+    fs.rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
+// ======================================================================
+// Spec 00391: parallel rejoin preserves the shared wave base commit.
+// AC1: rejoin branches from the active wave's recorded shared base.
+// AC2: conflicting/missing recorded active bases fail closed, no worktree.
+// AC3: a fresh wave (no active leases) branches from current primary HEAD.
+// AC4: the new lease, task record, and envelope record the shared base.
+// AC5: existing wave creation/cleanup/errors are preserved (suite above).
+// ======================================================================
+
+function prepareRejoinFixture(slug, activeLeases) {
+  const fixture = setupRepo({
+    slug,
+    acCount: 7,
+    files: ['src/b.cjs', 'src/c.cjs', 'src/d.cjs'],
+    config: {
+      useWorktrees: true,
+      enableParallelDAG: true,
+      dag: { maxUnits: 5, maxAcsPerUnit: 5, maxFilesPerUnit: 3 }
+    }
+  });
+  const runId = `run-${slug}`;
+  const originalHead = gitResult(fixture.root, ['rev-parse', 'HEAD']).stdout;
+  // Simulate sibling integration advancing primary HEAD past the wave base.
+  fs.writeFileSync(path.join(fixture.root, 'src/advanced.cjs'), '// advanced\n', 'utf8');
+  execSync('git add src/advanced.cjs', { cwd: fixture.root, stdio: 'ignore' });
+  execSync('git commit -qm advanced', { cwd: fixture.root, stdio: 'ignore' });
+  const advancedHead = gitResult(fixture.root, ['rev-parse', 'HEAD']).stdout;
+  assert.notEqual(advancedHead, originalHead, 'primary HEAD advanced past the wave base');
+
+  const config = sdwRun.loadProjectConfig(fixture.root, {});
+  const dagTasks = [
+    { id: 'task-b', title: 'task-b', role: 'implementation', targetFiles: ['src/b.cjs'], coveredAcs: ['AC1'], dependencies: [], parallelizable: true, level: 0 },
+    { id: 'task-c', title: 'task-c', role: 'implementation', targetFiles: ['src/c.cjs'], coveredAcs: ['AC2'], dependencies: [], parallelizable: true, level: 0 },
+    { id: 'task-d', title: 'task-d', role: 'implementation', targetFiles: ['src/d.cjs'], coveredAcs: ['AC3'], dependencies: [], parallelizable: true, level: 0 }
+  ];
+  const state = stateManager.createRunState({
+    root: fixture.root, specPath: fixture.specRel, slug: fixture.slug, runId, overwrite: true, baseCommit: originalHead
+  });
+  state.specPath = fixture.specRel;
+  state.status = 'paused';
+  state.currentStep = 4;
+  state.dagTasks = dagTasks;
+  state.useWorktrees = true;
+  const policy = sdwRun.resolveWorktreePolicy({ targetRoot: fixture.root, config, options: {}, state });
+  state.worktreePolicy = policy;
+  state.worktreeSkipReason = policy.effective ? null : (policy.skipReason || null);
+  state.steps[3].status = 'completed';
+  state.steps[3].output = { tasks: dagTasks, execMode: 'parallel', levels: [['task-b', 'task-c', 'task-d']] };
+  state.steps[4].status = 'awaiting_implementation';
+
+  const activeIds = [];
+  for (const spec of activeLeases) {
+    const creationBase = spec.base === 'advanced' ? advancedHead : originalHead;
+    const wtInfo = implementationRunner.createTaskWorktree(fixture.root, runId, spec.taskId, { baseCommit: creationBase });
+    const recordedBase = spec.base === 'missing' ? null : creationBase;
+    sdwRun.recordWorktreeLease(state, {
+      taskId: spec.taskId,
+      path: wtInfo.worktreeRel,
+      worktreeRel: wtInfo.worktreeRel,
+      branch: wtInfo.branch,
+      baseCommit: recordedBase,
+      status: 'active'
+    });
+    activeIds.push(spec.taskId);
+    state.steps[4].tasks[spec.taskId] = {
+      id: spec.taskId,
+      role: 'implementation',
+      title: spec.taskId,
+      status: 'dispatched',
+      promptPath: `.sdw/state/${fixture.slug}/${runId}/task-${spec.taskId}.prompt.md`,
+      evidencePath: `.sdw/state/${fixture.slug}/${runId}/task-${spec.taskId}.evidence.json`,
+      workingDir: normalizePath(wtInfo.worktreeRel),
+      worktree: normalizePath(wtInfo.worktreeRel),
+      worktreeBranch: wtInfo.branch,
+      coveredAcs: (dagTasks.find((t) => t.id === spec.taskId) || {}).coveredAcs || [],
+      dependencies: [],
+      sequence: activeIds.length,
+      dispatchedAt: new Date().toISOString()
+    };
+  }
+  state.steps[4].dispatch = {
+    activeTaskIds: activeIds.slice(),
+    activeTaskId: activeIds[0] || null,
+    sequence: activeIds.length,
+    dispatchedAt: activeIds.length > 0 ? new Date().toISOString() : null,
+    abandonments: [],
+    baseline: implementationRunner.captureDispatchBaseline(fixture.root)
+  };
+  return { fixture, runId, config, dagTasks, state, originalHead, advancedHead, activeIds };
+}
+
+function dispatchRejoinTask(prepared, taskId) {
+  return sdwRun.dispatchNextTask({
+    targetRoot: prepared.fixture.root,
+    state: prepared.state,
+    dagPlan: { tasks: prepared.dagTasks, execMode: 'parallel' },
+    specAcs: dagPlanner.parseAcceptanceCriteria(prepared.fixture.specContent),
+    specSlug: prepared.fixture.slug,
+    specPath: prepared.fixture.specRel,
+    options: { taskId },
+    config: prepared.config
+  });
+}
+
+test('00391 AC1/AC4 rejoin: dispatch branches from the active wave shared base, recorded on lease, task record, and envelope', () => {
+  const prepared = prepareRejoinFixture('wt-391-rejoin', [{ taskId: 'task-b', base: 'original' }]);
+  const { fixture, runId, state, originalHead, advancedHead } = prepared;
+  try {
+    const result = dispatchRejoinTask(prepared, 'task-c');
+    assert.equal(result.ok, true, `rejoin dispatch succeeds: ${result.reason || ''}`);
+    assert.notEqual(advancedHead, originalHead, 'primary HEAD has advanced past the shared base');
+
+    const lease = leaseFor(state, 'task-c');
+    assert.ok(lease, 'run state records a lease for the rejoined task');
+    assert.equal(lease.baseCommit, originalHead, 'new lease records the active wave shared base, not advanced HEAD');
+    assert.equal(lease.status, 'active', 'new lease is active');
+    assert.equal(gitResult(fixture.root, ['rev-parse', `refs/heads/${lease.branch}`]).stdout, originalHead,
+      'new task branch starts at the shared wave base');
+    assert.equal(gitResult(path.resolve(fixture.root, lease.path), ['rev-parse', 'HEAD']).stdout, originalHead,
+      'new worktree HEAD is the shared wave base');
+    assert.equal(state.steps[4].tasks['task-c'].baseCommit, originalHead,
+      'task record records the shared wave base');
+    const envelope = result.envelope;
+    assert.ok(envelope, 'rejoin dispatch returns an envelope');
+    assert.equal(envelope.baseCommit, originalHead, 'envelope records the shared wave base consistently with active leases');
+  } finally {
+    fs.rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
+test('00391 AC2 conflict: conflicting active lease bases fail closed with recovery guidance and create no worktree', () => {
+  const prepared = prepareRejoinFixture('wt-391-conflict', [
+    { taskId: 'task-b', base: 'original' },
+    { taskId: 'task-d', base: 'advanced' }
+  ]);
+  const { fixture, runId, state, originalHead } = prepared;
+  try {
+    const leasesBefore = JSON.stringify(state.worktrees);
+    const result = dispatchRejoinTask(prepared, 'task-c');
+    assert.equal(result.ok, false, 'conflicting active bases refuse rejoin dispatch');
+    assert.match(result.reason, /baseCommit/, 'refusal names the baseCommit problem');
+    assert.match(result.reason, /conflicting|missing/i, 'refusal names the conflicting bases');
+    assert.match(result.reason, /recover|reconcil|abandon/i, 'refusal carries recovery guidance');
+    assert.equal(fs.existsSync(path.join(fixture.root, '.sdw', 'worktrees', runId, 'task-c')), false,
+      'no worktree is created on conflict');
+    assert.equal(branchExists(fixture.root, `task/${runId}/task-c`), false, 'no task branch is created on conflict');
+    assert.equal(leaseFor(state, 'task-c'), null, 'no lease is recorded for the refused task');
+    assert.equal(JSON.stringify(state.worktrees), leasesBefore, 'active leases are unchanged by the failed rejoin');
+
+    // Retry succeeds after the lease data is reconciled to the shared base.
+    const conflicting = (state.worktrees || []).find((entry) => entry.taskId === 'task-d');
+    conflicting.baseCommit = originalHead;
+    const retry = dispatchRejoinTask(prepared, 'task-c');
+    assert.equal(retry.ok, true, `retry after reconciliation succeeds: ${retry.reason || ''}`);
+    assert.equal(leaseFor(state, 'task-c').baseCommit, originalHead, 'retry lease records the reconciled shared base');
+  } finally {
+    fs.rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
+test('00391 AC2 missing: an active lease without a baseCommit fails closed with recovery guidance and creates no worktree', () => {
+  const prepared = prepareRejoinFixture('wt-391-missing', [{ taskId: 'task-b', base: 'missing' }]);
+  const { fixture, runId, state } = prepared;
+  try {
+    const result = dispatchRejoinTask(prepared, 'task-c');
+    assert.equal(result.ok, false, 'missing active base refuses rejoin dispatch');
+    assert.match(result.reason, /baseCommit/, 'refusal names the baseCommit problem');
+    assert.match(result.reason, /missing/i, 'refusal names the missing base');
+    assert.match(result.reason, /recover|reconcil|abandon/i, 'refusal carries recovery guidance');
+    assert.equal(fs.existsSync(path.join(fixture.root, '.sdw', 'worktrees', runId, 'task-c')), false,
+      'no worktree is created when the active base is missing');
+    assert.equal(branchExists(fixture.root, `task/${runId}/task-c`), false, 'no task branch is created when the active base is missing');
+    assert.equal(leaseFor(state, 'task-c'), null, 'no lease is recorded for the refused task');
+  } finally {
+    fs.rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
+test('00391 AC3 fresh wave: dispatch with no active leases branches from current primary HEAD', () => {
+  const prepared = prepareRejoinFixture('wt-391-fresh', []);
+  const { fixture, runId, state, advancedHead } = prepared;
+  try {
+    const result = dispatchRejoinTask(prepared, 'task-b');
+    assert.equal(result.ok, true, `fresh-wave dispatch succeeds: ${result.reason || ''}`);
+    const lease = leaseFor(state, 'task-b');
+    assert.ok(lease, 'run state records a lease for the fresh-wave task');
+    assert.equal(lease.baseCommit, advancedHead, 'fresh wave branches from current primary HEAD');
+    assert.equal(gitResult(fixture.root, ['rev-parse', `refs/heads/${lease.branch}`]).stdout, advancedHead,
+      'fresh-wave task branch starts at current primary HEAD');
+    assert.equal(result.envelope.baseCommit, advancedHead, 'fresh-wave envelope records current primary HEAD as the base');
+  } finally {
+    fs.rmSync(fixture.root, { recursive: true, force: true });
   }
 });

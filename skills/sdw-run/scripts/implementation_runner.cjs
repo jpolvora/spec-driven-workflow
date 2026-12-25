@@ -169,8 +169,14 @@ function renderTaskPrompt(options) {
   const evidenceFileRel = normalizePath(path.relative(root, evidenceFileAbs));
 
   const workingDirRel = (useWorktrees && taskWorktreeRel) ? normalizePath(taskWorktreeRel) : '.';
+  // Spec 00389: in worktree mode the worker's working directory is the task
+  // worktree, so a relative evidence destination would resolve inside the
+  // worktree state tree. Anchor the evidence destination (and, via the
+  // dispatch envelope, the prompt destination) to the absolute primary
+  // project state path. Non-worktree rendering stays relative (AC5).
+  const worktreeAnchoredPaths = Boolean(useWorktrees && taskWorktreeRel);
   const workingDirDisplay = absolutePaths ? normalizePath(root) : workingDirRel;
-  const evidenceDisplay = absolutePaths ? normalizePath(evidenceFileAbs) : evidenceFileRel;
+  const evidenceDisplay = (absolutePaths || worktreeAnchoredPaths) ? normalizePath(evidenceFileAbs) : evidenceFileRel;
 
   const coveredAcs = Array.isArray(task.coveredAcs) ? task.coveredAcs : [];
   const normalizedAcs = Array.isArray(specAcs)
@@ -420,7 +426,7 @@ function renderTaskPrompt(options) {
   } else {
     prompt += `Run this once the evidence file exists:\n`;
     prompt += `\`\`\`bash\n`;
-    prompt += `node "${normalizePath(path.join(__dirname, 'sdw_run.cjs'))}" task finish --run-id ${runId} --task ${task.id} --evidence ${absolutePaths ? `"${evidenceDisplay}"` : evidenceFileRel}${absolutePaths ? ` --root "${normalizePath(root)}"` : ''}\n`;
+    prompt += `node "${normalizePath(path.join(__dirname, 'sdw_run.cjs'))}" task finish --run-id ${runId} --task ${task.id} --evidence ${(absolutePaths || worktreeAnchoredPaths) ? `"${evidenceDisplay}"` : evidenceFileRel}${(absolutePaths || worktreeAnchoredPaths) ? ` --root "${normalizePath(root)}"` : ''}\n`;
     prompt += `\`\`\`\n`;
   }
 
@@ -506,9 +512,10 @@ function checkTaskDependencies(dagPlan, taskId, completedTaskIds = new Set()) {
  * Preflights the git/worktree environment before any worktree write.
  *
  * Fails closed with an actionable error naming the exact condition: git
- * unavailable, workspace not a git repository, worktree root not a writable
- * directory, or an existing worktree path/branch collision. Never creates,
- * moves, or deletes anything.
+ * unavailable, workspace not a git repository, workspace root differing from
+ * the git repository toplevel (nested non-git workspace), worktree root not
+ * a writable directory, or an existing worktree path/branch collision.
+ * Never creates, moves, or deletes anything.
  */
 function preflightWorktreeEnvironment(targetRoot) {
   const root = targetRoot ? path.resolve(targetRoot) : process.cwd();
@@ -525,6 +532,38 @@ function preflightWorktreeEnvironment(targetRoot) {
   });
   if (repoProc.error || repoProc.status !== 0 || String(repoProc.stdout || '').trim() !== 'true') {
     throw new Error(`Cannot create git worktree: workspace at "${normalizePath(root)}" is not a git repository.`);
+  }
+
+  // Spec 00390: the workspace root must be its own git repository root.
+  // `git rev-parse --is-inside-work-tree` also succeeds for a directory
+  // nested inside a parent repository, which would otherwise create task
+  // branches in that parent repository. Compare canonical (realpath) paths
+  // so legitimate repository roots, linked worktrees, and symlinked roots
+  // whose toplevel equals their own root still pass.
+  const topProc = spawnSync('git', ['rev-parse', '--show-toplevel'], {
+    cwd: root,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'ignore']
+  });
+  const toplevel = topProc.error || topProc.status !== 0 ? '' : String(topProc.stdout || '').trim();
+  if (!toplevel) {
+    throw new Error(`Cannot create git worktree: workspace at "${normalizePath(root)}" is not a git repository root; git could not resolve its repository toplevel.`);
+  }
+  const canonicalPath = (value) => {
+    const resolved = path.resolve(value);
+    try {
+      return normalizePath(fs.realpathSync(resolved));
+    } catch (e) {
+      return normalizePath(resolved);
+    }
+  };
+  const canonicalRoot = canonicalPath(root);
+  const canonicalTop = canonicalPath(path.resolve(root, toplevel));
+  const samePath = process.platform === 'win32'
+    ? canonicalRoot.toLowerCase() === canonicalTop.toLowerCase()
+    : canonicalRoot === canonicalTop;
+  if (!samePath) {
+    throw new Error(`Cannot create git worktree: workspace at "${normalizePath(root)}" is a nested non-git workspace (non-git-workspace): git resolves its repository toplevel to "${canonicalTop}", not to the workspace root; initialize the workspace as its own git repository (git init) or run sdw-run from the repository root "${canonicalTop}".`);
   }
 
   const worktreeRootAbs = path.join(root, '.sdw', 'worktrees');
@@ -722,26 +761,42 @@ function hasNewTrackedChanges(root, baseline) {
 /**
  * Whether a task worktree carries changes a no-change claim must not skip
  * (spec 00123 review): any `git status --porcelain` entry (tracked edits,
- * staged files, untracked files) or a worktree HEAD that has diverged from
- * the primary HEAD through commits made inside the worktree. A status or
- * rev-parse that cannot run fails closed with true.
+ * staged files, untracked files) or commits made inside the worktree past
+ * its recorded lease base commit. When a base commit is known the worktree
+ * HEAD is compared to it, so a clean worktree still at its base is accepted
+ * even after a sibling integration advances the primary HEAD (spec 00388);
+ * without one the legacy conservative comparison to the primary HEAD applies.
+ * A status or rev-parse that cannot run fails closed with true.
  */
-function hasWorktreeChanges(worktreeAbs, primaryRoot) {
+function hasWorktreeChanges(worktreeAbs, primaryRoot, baseCommit) {
+  let primary = primaryRoot;
+  let expectedBase = typeof baseCommit === 'string' && baseCommit.trim() ? baseCommit.trim() : null;
+  if (primaryRoot && typeof primaryRoot === 'object') {
+    primary = primaryRoot.primaryRoot || null;
+    if (!expectedBase && typeof primaryRoot.baseCommit === 'string' && primaryRoot.baseCommit.trim()) {
+      expectedBase = primaryRoot.baseCommit.trim();
+    }
+  }
   if (!worktreeAbs || !fs.existsSync(worktreeAbs)) return false;
-  const statusProc = spawnSync('git', ['status', '--porcelain'], {
+  const statusProc = spawnSync('git', ['status', '--porcelain', '--untracked-files=all'], {
     cwd: worktreeAbs,
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'ignore']
   });
   if (statusProc.status !== 0) return true;
   if (String(statusProc.stdout || '').trim()) return true;
-  if (primaryRoot) {
-    const revParse = (cwd) => {
-      const proc = spawnSync('git', ['rev-parse', 'HEAD'], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
-      return proc.status === 0 && proc.stdout ? proc.stdout.trim() : null;
-    };
+  const revParse = (cwd) => {
+    const proc = spawnSync('git', ['rev-parse', 'HEAD'], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    return proc.status === 0 && proc.stdout ? proc.stdout.trim() : null;
+  };
+  if (expectedBase) {
     const worktreeHead = revParse(worktreeAbs);
-    const primaryHead = revParse(primaryRoot);
+    if (!worktreeHead) return true;
+    return worktreeHead !== expectedBase;
+  }
+  if (primary) {
+    const worktreeHead = revParse(worktreeAbs);
+    const primaryHead = revParse(primary);
     if (!worktreeHead || !primaryHead) return true;
     if (worktreeHead !== primaryHead) return true;
   }
