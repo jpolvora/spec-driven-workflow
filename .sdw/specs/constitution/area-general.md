@@ -688,4 +688,5 @@ dispatch, and model configuration.
 | 00205 | feat(sdw-monitor): add opt-in --capture-errors mode, fail-open emitter, and skill error hooks |
 | 00222 | chore(specs): retire or migrate legacy spec-invalid and spec-unregistered doctor findings |
 | 00224 | feat(repo): add repository-local sdw-release skill for automated version releases |
+| 00378 | feat(sdw-verify): ad-hoc skill to adversarially verify a spec against the current branch and propose follow-up work |
 <!-- /sdw-constitution:managed -->
