@@ -4,11 +4,11 @@
   "specSlug": "00377-us-377-sdw-run-wire-fault-injection-ver",
   "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00377-us-377-sdw-run-wire-fault-injection-ver.md",
   "projectRoot": "/home/jone/source/spec-driven-workflow",
-  "status": "paused",
+  "status": "failed",
   "currentStep": 8,
   "totalSteps": 8,
   "createdAt": "2026-12-24T23:23:46.371Z",
-  "updatedAt": "2026-12-25T00:53:05.751Z",
+  "updatedAt": "2026-12-25T01:06:33.933Z",
   "baseCommit": "242dd62c9d83630d9ec890291708a9b1be31ff47",
   "refineMode": false,
   "mode": "full",
@@ -40,7 +40,13 @@
     "syncWorkBranchAfterMerge": true,
     "pushSyncedWorkBranch": false
   },
-  "branchingSync": null,
+  "branchingSync": {
+    "status": "skipped",
+    "reason": "pull request not observed as MERGED",
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-25T01:00:57.334Z"
+  },
   "worktrees": [
     {
       "taskId": "task-1-test",
@@ -2187,15 +2193,27 @@
       "artifact": null
     },
     "8": {
+      "step": 8,
       "name": "pr_preparation",
       "status": "in_progress",
-      "startedAt": "2026-12-25T00:53:05.312Z",
-      "completedAt": null,
-      "output": null,
-      "artifact": null
+      "timestamp": "2026-12-25T01:00:57.338Z",
+      "completedAt": "2026-12-25T01:00:57.338Z",
+      "artifact": null,
+      "output": {
+        "error": "Pull request did not converge: 1 failing check(s), 0 active thread(s) remain"
+      },
+      "error": "Pull request did not converge: 1 failing check(s), 0 active thread(s) remain",
+      "startedAt": "2026-12-25T01:06:33.530Z"
     }
   },
-  "errors": [],
+  "errors": [
+    {
+      "step": 8,
+      "timestamp": "2026-12-25T01:00:57.358Z",
+      "error": "Pull request did not converge: 1 failing check(s), 0 active thread(s) remain",
+      "stepFailure": true
+    }
+  ],
   "enableParallelDAG": true,
   "parallelDag": {
     "enabled": true
@@ -2542,10 +2560,31 @@
     }
   ],
   "blockedGate": {
-    "gate": "test",
-    "step": 4,
-    "detail": "Step 4 verification gates failed",
-    "at": "2026-12-25T00:09:40.935Z"
+    "gate": "convergence",
+    "step": 8,
+    "detail": "Pull request did not converge: 1 failing check(s), 0 active thread(s) remain",
+    "at": "2026-12-25T01:00:57.362Z"
   },
-  "codeReviewSkillsRoot": "skills"
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "381",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/381",
+    "head": "feature/00377-us-377-sdw-run-wire-fault-injection-ver",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "review_pending",
+  "merge": {
+    "requested": true,
+    "attempted": false,
+    "ok": null,
+    "reason": "review did not converge",
+    "branchCleanup": {
+      "enabled": true,
+      "remoteDeleted": false,
+      "localDeleted": false,
+      "skippedReason": "pull request not observed as MERGED"
+    }
+  }
 }
