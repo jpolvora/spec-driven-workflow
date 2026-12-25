@@ -6173,11 +6173,17 @@ function dispatchNextTask(context) {
       projectContext: buildProjectContextSection(targetRoot, [specSlug, readyTask.id, readyTask.title, ...(Array.isArray(readyTask.targetFiles) ? readyTask.targetFiles : [])].join(' '))
     });
 
-    const displayPrompt = sandboxed ? normalizePath(rendered.promptFileAbs) : rendered.promptFileRel;
-    const displayEvidence = sandboxed ? normalizePath(rendered.evidenceFileAbs) : rendered.evidenceFileRel;
+    // Spec 00389: worktree-bound subagent dispatches anchor the prompt and
+    // evidence destinations to the absolute primary state paths so they
+    // resolve identically from the worktree working directory and the
+    // primary root. workingDir stays the relative worktree path; sandbox
+    // dispatch keeps its absolute clone-root working directory.
+    const anchoredPaths = sandboxed || Boolean(wtInfo);
+    const displayPrompt = anchoredPaths ? normalizePath(rendered.promptFileAbs) : rendered.promptFileRel;
+    const displayEvidence = anchoredPaths ? normalizePath(rendered.evidenceFileAbs) : rendered.evidenceFileRel;
     const displayWorkingDir = sandboxed ? normalizePath(targetRoot) : rendered.workingDirRel;
-    const evidenceArg = sandboxed ? `"${displayEvidence}"` : displayEvidence;
-    const rootFlag = sandboxed ? ` --root "${normalizePath(targetRoot)}"` : '';
+    const evidenceArg = anchoredPaths ? `"${displayEvidence}"` : displayEvidence;
+    const rootFlag = anchoredPaths ? ` --root "${normalizePath(targetRoot)}"` : '';
 
     const previous = tasks[readyTask.id] || {};
     dispatch.sequence = (dispatch.sequence || 0) + 1;
@@ -6235,7 +6241,7 @@ function dispatchNextTask(context) {
       acIds: readyTask.coveredAcs || [],
       dependencies: readyTask.dependencies || [],
       harness: dispatchPayload,
-      subagentBrief: `Spawn one subagent for this task only. Give it: read ${sandboxed ? `"${displayPrompt}"` : displayPrompt} and execute it exactly as written, then report back per its report contract.${taskModelEffort ? ` ${taskModelEffort}` : ''}${sandboxed ? ` Run every command with cwd "${displayWorkingDir}". Sandbox fence: exclusive write directory and working directory "${displayWorkingDir}"; never write outside the fence, to the source workspace, OS locations, or through the linked node_modules junction.` : ''}`,
+      subagentBrief: `Spawn one subagent for this task only. Give it: read ${anchoredPaths ? `"${displayPrompt}"` : displayPrompt} and execute it exactly as written, then report back per its report contract.${taskModelEffort ? ` ${taskModelEffort}` : ''}${sandboxed ? ` Run every command with cwd "${displayWorkingDir}". Sandbox fence: exclusive write directory and working directory "${displayWorkingDir}"; never write outside the fence, to the source workspace, OS locations, or through the linked node_modules junction.` : ''}`,
       finishCommand: `node "${runCommandPath()}" task finish --run-id ${state.runId} --task ${readyTask.id} --evidence ${evidenceArg}${rootFlag}`
     };
     if (wtInfo) {
@@ -7372,16 +7378,28 @@ function cmdResume(options) {
               || activeRecord.effort
               || activeTask.effort
               || resumeSpecFrontmatter.effort;
+            const resumeWorkingDir = recordedWorktreeRel || activeRecord.workingDir || '.';
+            // Spec 00389 (AC4): a worktree resume re-emits the same anchored
+            // primary-state prompt/evidence destinations as the initial
+            // dispatch. Recorded absolute values pass through; legacy
+            // recorded relative values anchor under the primary root.
+            const resumeAnchoredPaths = resumeSandboxed || Boolean(recordedWorktreeRel);
+            const anchorResumePath = (recordedPath) => {
+              if (!recordedPath) return null;
+              if (!resumeAnchoredPaths) return recordedPath;
+              return normalizePath(path.isAbsolute(recordedPath) ? recordedPath : path.resolve(targetRoot, recordedPath));
+            };
+            const resumePromptFile = anchorResumePath(activeRecord.promptPath);
+            const resumeEvidenceFile = anchorResumePath(activeRecord.evidencePath);
             const resumeDispatch = harnessAdapters.formatDispatch(resumeAdapter, {
               taskId: activeTaskId,
               role: activeRecord.role || activeTask.role || inferTaskRoleFromId(activeTaskId),
               title: activeRecord.title || activeTask.title || activeTaskId,
-              promptFile: activeRecord.promptPath || null,
+              promptFile: resumePromptFile,
               model: resumeModel,
               effort: resumeEffort
             }, { config: resumeConfig, env: options && options.env ? options.env : process.env, availableModels: (options && options.availableModels) || resumeConfig.availableModels });
             const resumeModelEffort = formatModelEffortInstruction(resumeDispatch.model, resumeDispatch.effort);
-            const resumeWorkingDir = recordedWorktreeRel || activeRecord.workingDir || '.';
 
             const envelope = {
               runId: state.runId,
@@ -7390,16 +7408,16 @@ function cmdResume(options) {
               title: activeRecord.title || activeTask.title || activeTaskId,
               status: 'dispatched',
               sequence: dispatch.sequence,
-              promptFile: activeRecord.promptPath || null,
+              promptFile: resumePromptFile,
               promptBytes: null,
-              evidenceFile: activeRecord.evidencePath || null,
+              evidenceFile: resumeEvidenceFile,
               specPath: state.specPath,
               workingDir: resumeWorkingDir,
               acIds: activeRecord.coveredAcs || activeTask.coveredAcs || [],
               dependencies: activeRecord.dependencies || activeTask.dependencies || [],
               harness: resumeDispatch,
-              subagentBrief: `Spawn one subagent for this task only. Give it: read ${activeRecord.promptPath} and execute it exactly as written, then report back per its report contract.${resumeModelEffort ? ` ${resumeModelEffort}` : ''}${resumeSandboxed ? ` Run every command with cwd "${resumeWorkingDir}". Sandbox fence: exclusive write directory and working directory "${resumeWorkingDir}"; never write outside the fence, to the source workspace, OS locations, or through the linked node_modules junction.` : ''}`,
-              finishCommand: `node "${runCommandPath()}" task finish --run-id ${state.runId} --task ${activeTaskId} --evidence ${resumeSandboxed ? `"${activeRecord.evidencePath}"` : activeRecord.evidencePath}${followUpRootFlag(targetRoot)}`
+              subagentBrief: `Spawn one subagent for this task only. Give it: read ${resumeAnchoredPaths ? `"${resumePromptFile}"` : resumePromptFile} and execute it exactly as written, then report back per its report contract.${resumeModelEffort ? ` ${resumeModelEffort}` : ''}${resumeSandboxed ? ` Run every command with cwd "${resumeWorkingDir}". Sandbox fence: exclusive write directory and working directory "${resumeWorkingDir}"; never write outside the fence, to the source workspace, OS locations, or through the linked node_modules junction.` : ''}`,
+              finishCommand: `node "${runCommandPath()}" task finish --run-id ${state.runId} --task ${activeTaskId} --evidence ${resumeAnchoredPaths ? `"${resumeEvidenceFile}"` : resumeEvidenceFile}${resumeAnchoredPaths ? ` --root "${normalizePath(targetRoot)}"` : followUpRootFlag(targetRoot)}`
             };
             if (recordedWorktreeRel) {
               envelope.worktree = recordedWorktreeRel;

@@ -1049,10 +1049,12 @@ test('AC7 sequential subagent keeps edits in the worktree while prompt, evidence
     const promptRel = normalizePath(record.promptPath);
     const evidenceRel = normalizePath(record.evidencePath);
 
-    assert.equal(promptRel, normalizePath(`.sdw/state/${fixture.slug}/${runId}/task-${taskId}.prompt.md`),
-      'prompt file lives under the primary project state directory');
-    assert.equal(evidenceRel, normalizePath(`.sdw/state/${fixture.slug}/${runId}/task-${taskId}.evidence.json`),
-      'evidence file destination lives under the primary project state directory');
+    // Spec 00389: worktree dispatch anchors prompt/evidence destinations to
+    // absolute primary-state paths.
+    assert.equal(promptRel, normalizePath(path.resolve(fixture.root, `.sdw/state/${fixture.slug}/${runId}/task-${taskId}.prompt.md`)),
+      'prompt file destination is the absolute primary project state path');
+    assert.equal(evidenceRel, normalizePath(path.resolve(fixture.root, `.sdw/state/${fixture.slug}/${runId}/task-${taskId}.evidence.json`)),
+      'evidence file destination is the absolute primary project state path');
     assert.equal(fs.existsSync(path.resolve(fixture.root, promptRel)), true, 'prompt file exists in primary state');
     assert.equal(fs.readFileSync(path.resolve(fixture.root, promptRel), 'utf8').includes(wtRel), true,
       'prompt names the assigned worktree working directory');
@@ -1076,7 +1078,9 @@ test('AC7 sequential subagent keeps edits in the worktree while prompt, evidence
       'primary target file stays untouched while the worker edits the worktree');
     assert.equal(fs.existsSync(path.resolve(fixture.root, evidenceRel)), true,
       'evidence file exists in primary state before finish');
-    assert.equal(fs.existsSync(path.join(wtAbs, evidenceRel)), false,
+    assert.equal(normalizePath(path.resolve(wtAbs, evidenceRel)), normalizePath(path.resolve(fixture.root, evidenceRel)),
+      'resolving the anchored evidence destination from the worktree reaches the primary state path');
+    assert.equal(normalizePath(path.resolve(wtAbs, evidenceRel)).startsWith(normalizePath(wtAbs)), false,
       'evidence file is not written inside the worktree');
 
     const finish = withCapturedConsole(() => sdwRun.cmdTaskFinish({
@@ -3219,5 +3223,127 @@ test('00387 AC5 all preflight checks pass: multi-task command mode executes and 
     }
   } finally {
     fs.rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
+// ======================================================================
+// Spec 00389: worktree prompts anchor evidence paths to primary state
+// AC1: worktree prompt displays evidence destination as absolute primary
+//      state path. AC2: resolving it from the worktree working directory
+//      or the primary root reaches the same primary state path. AC3:
+//      prompt/evidence/state stay outside the worktree fence. AC4: resume
+//      re-emits the same anchored evidence/working-directory paths. AC5:
+//      non-worktree rendering stays relative.
+// ======================================================================
+
+function displayedEvidencePath(promptText) {
+  const match = String(promptText).match(/Evidence File Destination:\*\* `([^`]+)`/);
+  assert.ok(match, 'prompt displays an evidence file destination');
+  return match[1];
+}
+
+test('00389 AC1/AC2/AC3 worktree subagent prompt anchors evidence to absolute primary state', () => {
+  const fixture = setupRepo({
+    slug: 'wt-389-anchor', acCount: 1, files: ['src/app.cjs'], config: { useWorktrees: true }
+  });
+  try {
+    const runId = 'run-wt-389-anchor';
+    const run = withCapturedConsole(() => sdwRun.cmdRun({
+      root: fixture.root, specPath: fixture.specRel, runId, segregateTests: false,
+      skipReview: true, skipPr: true
+    }));
+    assert.equal(run.result, 4, `worktree run pauses at dispatch: ${run.output}`);
+
+    const state = stateManager.loadRunState(fixture.root, runId);
+    const taskId = state.dagTasks[0].id;
+    const record = state.steps[4].tasks[taskId];
+    const wtRel = normalizePath(`.sdw/worktrees/${runId}/${taskId}`);
+    const wtAbs = path.resolve(fixture.root, wtRel);
+    const expectedEvidenceAbs = normalizePath(path.resolve(fixture.root, `.sdw/state/${fixture.slug}/${runId}/task-${taskId}.evidence.json`));
+    const expectedPromptAbs = normalizePath(path.resolve(fixture.root, `.sdw/state/${fixture.slug}/${runId}/task-${taskId}.prompt.md`));
+
+    assert.equal(normalizePath(record.evidencePath), expectedEvidenceAbs,
+      'recorded evidence destination is the absolute primary state path');
+    assert.equal(normalizePath(record.promptPath), expectedPromptAbs,
+      'recorded prompt destination is the absolute primary state path');
+    assert.equal(normalizePath(record.workingDir), wtRel,
+      'recorded working directory stays the relative task worktree');
+
+    const promptText = fs.readFileSync(path.resolve(fixture.root, record.promptPath), 'utf8');
+    const displayed = displayedEvidencePath(promptText);
+    assert.equal(path.isAbsolute(displayed), true, 'prompt evidence destination is absolute');
+    assert.equal(normalizePath(displayed), expectedEvidenceAbs, 'prompt evidence destination is under primary state');
+    assert.equal(normalizePath(path.resolve(wtAbs, displayed)), expectedEvidenceAbs,
+      'resolving the displayed evidence path from the worktree working directory reaches primary state');
+    assert.equal(normalizePath(path.resolve(fixture.root, displayed)), expectedEvidenceAbs,
+      'resolving the displayed evidence path from the primary root reaches the same primary state path');
+    assert.ok(promptText.includes(`## Evidence Schema (\`${expectedEvidenceAbs}\`)`),
+      'evidence schema heading names the same anchored destination');
+    assert.equal(normalizePath(path.resolve(wtAbs, displayed)).startsWith(normalizePath(wtAbs)), false,
+      'anchored evidence destination stays outside the worktree fence');
+    assert.equal(fs.existsSync(path.join(wtAbs, '.sdw', 'state')), false,
+      'no prompt, evidence, or run-state files are created inside the worktree');
+  } finally {
+    fs.rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
+test('00389 AC4 resume re-emits the same anchored evidence and working-directory paths', () => {
+  const fixture = setupRepo({
+    slug: 'wt-389-resume', acCount: 1, files: ['src/app.cjs'], config: { useWorktrees: true }
+  });
+  try {
+    const runId = 'run-wt-389-resume';
+    const run = withCapturedConsole(() => sdwRun.cmdRun({
+      root: fixture.root, specPath: fixture.specRel, runId, segregateTests: false,
+      skipReview: true, skipPr: true
+    }));
+    assert.equal(run.result, 4, `worktree run pauses at dispatch: ${run.output}`);
+
+    const stateBefore = stateManager.loadRunState(fixture.root, runId);
+    const taskId = stateBefore.dagTasks[0].id;
+    const recordBefore = stateBefore.steps[4].tasks[taskId];
+    assert.equal(path.isAbsolute(recordBefore.evidencePath), true,
+      'initial dispatch records an absolute evidence destination');
+
+    const resume = withCapturedConsole(() => sdwRun.cmdResume({
+      root: fixture.root, runId, json: true
+    }));
+    assert.equal(resume.result, 4, `resume re-emits the in-flight envelope: ${resume.output}`);
+    const envelope = extractFirstJsonObject(resume.output);
+    assert.equal(envelope.taskId, taskId, 'resume re-emits the active task envelope');
+    assert.equal(normalizePath(envelope.evidenceFile), normalizePath(recordBefore.evidencePath),
+      'resume evidenceFile matches the initial anchored evidence destination');
+    assert.equal(normalizePath(envelope.promptFile), normalizePath(recordBefore.promptPath),
+      'resume promptFile matches the initial anchored prompt destination');
+    assert.equal(normalizePath(envelope.workingDir), normalizePath(recordBefore.workingDir),
+      'resume workingDir matches the initial working directory');
+    assert.equal(normalizePath(envelope.worktree), normalizePath(recordBefore.worktree),
+      'resume envelope keeps the recorded worktree path');
+    assert.ok(envelope.finishCommand.includes(`--root "${normalizePath(fixture.root)}"`),
+      'resume finishCommand anchors --root to the primary project root for worktree mode');
+  } finally {
+    fs.rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
+test('00389 AC5 non-worktree prompt rendering stays relative', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-389-plain-'));
+  try {
+    const rendered = implementationRunner.renderTaskPrompt({
+      targetRoot: dir,
+      specSlug: 'demo-389',
+      runId: 'run-389-plain',
+      task: { id: 'task-1', title: 'Core', coveredAcs: ['AC1'] },
+      specAcs: [{ id: 'AC1', text: 'The system shall work.' }]
+    });
+    const promptText = fs.readFileSync(rendered.promptFileAbs, 'utf8');
+    assert.equal(displayedEvidencePath(promptText), normalizePath(rendered.evidenceFileRel),
+      'non-worktree evidence destination stays project-relative');
+    assert.ok(promptText.includes('**Working Directory:** `.`'), 'non-worktree working directory stays `.`');
+    assert.equal(path.isAbsolute(displayedEvidencePath(promptText)), false,
+      'non-worktree evidence destination is not made absolute');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
   }
 });
