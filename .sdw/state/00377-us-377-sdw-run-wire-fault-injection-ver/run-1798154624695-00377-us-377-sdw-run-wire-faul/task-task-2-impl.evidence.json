@@ -1,0 +1,53 @@
+{
+  "taskId": "task-2-impl",
+  "status": "success",
+  "acIds": ["AC5", "AC6", "AC7", "AC8"],
+  "filesChanged": [
+    "skills/sdw-config/references/config.schema.json",
+    "skills/sdw-config/references/config_spec.md",
+    "skills/sdw-ship-pr/references/ship_protocol.md"
+  ],
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "noChangeReason": "",
+  "tests": [
+    {
+      "name": "00377 AC5-AC8 workflow tests (tests/sdw_fault_injection_step4_workflows.test.cjs)",
+      "status": "passed",
+      "command": "source \"$HOME/.nvm/nvm.sh\" && nvm use && unset NODE_TEST_CONTEXT && node --test tests/sdw_fault_injection_step4_workflows.test.cjs",
+      "result": "exit 0; 10 tests, 10 passed, 0 failed"
+    },
+    {
+      "name": "Fault-injection Step 4, governance, and config suites",
+      "status": "failed",
+      "command": "source \"$HOME/.nvm/nvm.sh\" && nvm use && unset NODE_TEST_CONTEXT && node --test tests/sdw_fault_injection_step4.test.cjs tests/sdw_fault_injection_step4_workflows.test.cjs tests/sdw_fault_injection_governance.test.cjs tests/sdw_config.test.cjs tests/sdw_config_defaults.test.cjs",
+      "result": "exit 1; 134/140 passed, 6 failed because the out-of-scope root .sdw/config.json and .sdw/config.schema.json were restored to baseline and their fault-injection/config-schema sync belongs to a later task (failures: 00165 AC1, 00223 AC1, 00225 AC1, 00116 AC8, 00377 AC1 governance sync, 00377 AC1 step4 config sync)"
+    },
+    {
+      "name": "sdw-run, judge, sandbox, workflow, and changelog regression suites",
+      "status": "passed",
+      "command": "source \"$HOME/.nvm/nvm.sh\" && nvm use && unset NODE_TEST_CONTEXT && node --test tests/sdw_00177_judge_review_slim.test.cjs tests/sdw_run.test.cjs tests/sdw_sandbox.test.cjs tests/sdw_00166_workflows.test.cjs tests/sdw_changelog.test.cjs",
+      "result": "exit 0; 169 tests, 169 passed, 0 failed"
+    },
+    {
+      "name": "Config repository check",
+      "status": "passed",
+      "command": "source \"$HOME/.nvm/nvm.sh\" && nvm use && node skills/sdw-config/scripts/sdw_config.cjs check --root .",
+      "result": "exit 0; Status: PASS (baseline root config and schema validate cleanly)"
+    },
+    {
+      "name": "Published schema byte-identity with root schema copy",
+      "status": "failed",
+      "command": "cmp -s .sdw/config.schema.json skills/sdw-config/references/config.schema.json",
+      "result": "exit 1; expected difference because the reference schema carries the new keys while out-of-scope root .sdw/config.schema.json remains at baseline pending a later sync task"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "source \"$HOME/.nvm/nvm.sh\" && nvm use && node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0; 17 skills verified with 0 violations"
+    }
+  ],
+  "summary": "Updated the in-scope docs/schema surfaces: added verification.faultInjectionEnabled (boolean, default false) and verification.faultInjectionCatalog (string, default \".sdw/faults.json\") to skills/sdw-config/references/config.schema.json, documented them in skills/sdw-config/references/config_spec.md table and baseline JSON, and noted in skills/sdw-ship-pr/references/ship_protocol.md that a failed fault-injection gate leaves Step 4 failed with blockedGate faultInjection so the existing Step 4 ship check refuses shipping. Root .sdw/config.json and .sdw/config.schema.json were reverted to baseline; their sync belongs to a later task, which leaves six config/schema-sync tests failing until that task lands, while the 10 AC5-AC8 workflow tests and 169 regression tests (judge, sdw-run, sandbox, workflows, changelog) pass. Invariants considered: schema copies remain byte-identical once the later root sync lands, config defaults match embedded DEFAULT_CONFIG/DEFAULT_SCHEMA, additionalProperties=false preserved, legacy configs default safely, and Step 4 failure mapping through existing failedDeliveryGates/recordBlockedGate and sdw-ship-pr run-state evidence; sibling writers checked: sdw_config.cjs DEFAULT_CONFIG/DEFAULT_SCHEMA/validateConfigSchema, sdw_run.cjs runVerificationGates/failedDeliveryGates/recordBlockedGate, sdw_ship_pr.cjs evaluateRunStateGate, and config_schema_sync fixture; differential corpus check not applicable (documentation/config synchronization only, no inference, mapping, parsing, or classification change)."
+}

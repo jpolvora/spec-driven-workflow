@@ -1,0 +1,27 @@
+{
+  "runId": "run-1798154624695-00377-us-377-sdw-run-wire-faul",
+  "iteration": 1,
+  "modifiedFiles": [
+    "skills/sdw-run/scripts/sdw_run.cjs",
+    "skills/sdw-config/scripts/sdw_config.cjs",
+    "tests/sdw_00377_review_fix_round1.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001",
+    "CR-002",
+    "CR-003"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; node --check skills/sdw-run/scripts/sdw_run.cjs && node --check skills/sdw-config/scripts/sdw_config.cjs && node --check tests/sdw_00377_review_fix_round1.test.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; node skills/sdw-config/scripts/sdw_config.cjs check --root .",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_fault_injection_step4.test.cjs tests/sdw_fault_injection_step4_workflows.test.cjs tests/sdw_fault_injection.test.cjs tests/sdw_fault_injection_governance.test.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_00377_review_fix_round1.test.cjs",
+      "node --test --test-name-pattern='CR-00' tests/sdw_00377_review_fix_round1.test.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_00377_review_fix_round1.test.cjs tests/sdw_fault_injection_step4.test.cjs tests/sdw_fault_injection_step4_workflows.test.cjs tests/sdw_fault_injection.test.cjs tests/sdw_fault_injection_governance.test.cjs tests/sdw_config.test.cjs tests/sdw_config_defaults.test.cjs tests/sdw_run.test.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; npm test"
+    ]
+  },
+  "summary": "Fixed CR-001 in runFaultInjectionGate by failing closed on malformed/non-object reports, missing faults/summary, zero-total or inconsistent exit-0 reports, and non-detected fault entries (re-audited fault_injection.cjs report producer, artifact/error/state consumers, and same-class shapes: unparseable JSON, null/scalar/array JSON, {}, missing summary, empty/zero-total summary, summary totals with no entries, undetected entries on exit 0, non-object entries, spawn/parse/artifact failures); fixed CR-002 by forwarding state.artifactsDir from cmdRun, cmdTaskFinish, and cmdResume to runVerificationGates (re-audited all three gate callers, options pass-through, and artifactWriter.ensureArtifactDir); fixed CR-003 by rejecting absolute, drive-letter, and root-climbing traversal faultInjectionCatalog paths rootless and rooted in validateConfigSchema and resolveFaultInjectionCatalog with fail-closed gate failure before spawning the CLI (re-audited schema copies, DEFAULT_CONFIG, validateConfigSchema callers, and same-class shapes: POSIX/UNC/Windows absolute paths, absolute-inside-root, backslash traversal, nested root-climbing .. segments, and in-root normalized .. paths); focused regression tests and full npm test passed (3020 pass, 1 skipped)."
+}

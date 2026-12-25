@@ -1,0 +1,88 @@
+{
+  "taskId": "task-3-test",
+  "status": "success",
+  "acIds": ["AC9", "AC10", "AC11", "AC12"],
+  "filesChanged": [
+    "tests/sdw_fault_injection.test.cjs",
+    "tests/sdw_fault_injection_governance.test.cjs",
+    "tests/sdw_fault_injection_step4.test.cjs"
+  ],
+  "exactFileWaivers": [
+    {
+      "path": "tests/sdw_00177_judge_review_slim.test.cjs",
+      "reason": "Existing Step 5 judge regression suite; AC9 judge/envelope/score preservation tests were added to the declared tests/sdw_fault_injection_step4.test.cjs so this suite stayed untouched and passed as a regression guard."
+    },
+    {
+      "path": "tests/sdw_run.test.cjs",
+      "reason": "Existing sdw-run regression suite; no assertion needed updating for AC9-AC12 and it passed unchanged."
+    },
+    {
+      "path": "tests/sdw_config.test.cjs",
+      "reason": "Existing config regression suite; AC10 config/schema sync assertions live in tests/sdw_fault_injection_governance.test.cjs and this suite was left untouched."
+    },
+    {
+      "path": "tests/sdw_config_defaults.test.cjs",
+      "reason": "Existing schema/defaults regression suite; unchanged because AC10 sync coverage was added to the governance test file."
+    },
+    {
+      "path": "tests/sdw_sandbox.test.cjs",
+      "reason": "Existing sandbox regression suite; AC9-AC12 do not change sandbox behavior or its assertions, so this file stayed untouched."
+    },
+    {
+      "path": "tests/sdw_site.test.cjs",
+      "reason": "Existing site freshness/layout regression suite; AC10 doc synchronization assertions live in the governance suite and the site generator freshness guard remains untouched."
+    },
+    {
+      "path": "tests/sdw_site_interactions.test.cjs",
+      "reason": "Existing site interactions regression suite; AC10 prose/island assertions live in the governance suite and this file stayed untouched."
+    }
+  ],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "noChangeReason": "",
+  "tests": [
+    {
+      "name": "Syntax check: tests/sdw_fault_injection.test.cjs, tests/sdw_fault_injection_governance.test.cjs, tests/sdw_fault_injection_step4.test.cjs",
+      "status": "passed",
+      "command": "source \"$HOME/.nvm/nvm.sh\" && nvm use >/dev/null 2>&1 && node --check tests/sdw_fault_injection.test.cjs && node --check tests/sdw_fault_injection_governance.test.cjs && node --check tests/sdw_fault_injection_step4.test.cjs",
+      "result": "exit 0; syntax-ok node v22.23.5"
+    },
+    {
+      "name": "00377 AC12 TDD red: tests/sdw_fault_injection.test.cjs",
+      "status": "failed",
+      "command": "source \"$HOME/.nvm/nvm.sh\" && nvm use >/dev/null 2>&1; unset NODE_TEST_CONTEXT; node --test tests/sdw_fault_injection.test.cjs",
+      "result": "exit 1; 28 tests, 25 passed, 3 failed (expected red: dependency-importing detected fault, node_modules link-failure isolation, and HELP symlink documentation all fail on baseline fault_injection.cjs; updated missingdep module-resolution tests pass)"
+    },
+    {
+      "name": "00377 AC10 TDD red: tests/sdw_fault_injection_governance.test.cjs",
+      "status": "failed",
+      "command": "source \"$HOME/.nvm/nvm.sh\" && nvm use >/dev/null 2>&1; unset NODE_TEST_CONTEXT; node --test tests/sdw_fault_injection_governance.test.cjs",
+      "result": "exit 1; 12 tests, 6 passed, 6 failed (expected red: all 4 new AC10 doc/config sync tests plus 2 pre-existing root config/schema sync tests fail on baseline docs/config)"
+    },
+    {
+      "name": "00377 AC9/AC11 regression: tests/sdw_fault_injection_step4.test.cjs",
+      "status": "failed",
+      "command": "source \"$HOME/.nvm/nvm.sh\" && nvm use >/dev/null 2>&1; unset NODE_TEST_CONTEXT; node --test tests/sdw_fault_injection_step4.test.cjs",
+      "result": "exit 1; 10 tests, 9 passed, 1 failed (both new AC9 judge prompt/envelope and exact score 3 derivation tests pass; single failure is the pre-existing AC1 root config/schema sync owned by task-3-impl)"
+    },
+    {
+      "name": "Regression: tests/sdw_fault_injection_step4_workflows.test.cjs and tests/sdw_00177_judge_review_slim.test.cjs",
+      "status": "passed",
+      "command": "source \"$HOME/.nvm/nvm.sh\" && nvm use >/dev/null 2>&1; unset NODE_TEST_CONTEXT; node --test tests/sdw_fault_injection_step4_workflows.test.cjs tests/sdw_00177_judge_review_slim.test.cjs",
+      "result": "exit 0; 31 tests, 31 passed, 0 failed"
+    },
+    {
+      "name": "Regression: tests/sdw_run.test.cjs",
+      "status": "passed",
+      "command": "source \"$HOME/.nvm/nvm.sh\" && nvm use >/dev/null 2>&1; unset NODE_TEST_CONTEXT; node --test tests/sdw_run.test.cjs",
+      "result": "exit 0; 25 tests, 25 passed, 0 failed"
+    },
+    {
+      "name": "memo memory query (memo CLI absent from project Node PATH)",
+      "status": "skipped",
+      "command": "source \"$HOME/.nvm/nvm.sh\" && nvm use >/dev/null 2>&1; command -v memo",
+      "result": "memo not found on PATH under project Node env; memory query step skipped rather than silently skipped (no local memory file written)"
+    }
+  ],
+  "summary": "Added AC9 Step 5 judge prompt/envelope/score preservation tests, AC10 documentation/config/site synchronization assertions, and AC12 node_modules symlink isolation tests while updating the CR-001 fixtures to a genuinely missing dependency; AC12 and AC10 tests are red for the intended missing implementation and AC9 preservation tests pass. No production code was modified, and AC12 implementation will need skills/sdw-run/scripts/fault_injection.cjs to gain the read-only node_modules link and cleanup."
+}

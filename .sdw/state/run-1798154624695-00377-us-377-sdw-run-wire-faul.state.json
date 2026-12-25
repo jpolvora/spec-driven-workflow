@@ -1,0 +1,2551 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1798154624695-00377-us-377-sdw-run-wire-faul",
+  "specSlug": "00377-us-377-sdw-run-wire-fault-injection-ver",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00377-us-377-sdw-run-wire-fault-injection-ver.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "paused",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-24T23:23:46.371Z",
+  "updatedAt": "2026-12-25T00:53:05.751Z",
+  "baseCommit": "242dd62c9d83630d9ec890291708a9b1be31ff47",
+  "refineMode": false,
+  "mode": "full",
+  "turboForced": false,
+  "turboAuto": false,
+  "turboFallback": null,
+  "verification": {
+    "testScope": "affected",
+    "affectedTestCommandPresent": true,
+    "fullTests": false
+  },
+  "dag": {
+    "maxUnits": 5,
+    "maxAcsPerUnit": 8,
+    "maxFilesPerUnit": 5
+  },
+  "deliveryCommitCreated": true,
+  "branch": "feature/00377-us-377-sdw-run-wire-fault-injection-ver",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00377-us-377-sdw-run-wire-fault-injection-ver",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": null,
+  "worktrees": [
+    {
+      "taskId": "task-1-test",
+      "path": ".sdw/worktrees/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-1-test",
+      "worktreeRel": ".sdw/worktrees/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-1-test",
+      "branch": "task/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-1-test",
+      "baseCommit": "242dd62c9d83630d9ec890291708a9b1be31ff47",
+      "status": "integrated",
+      "createdAt": "2026-12-24T23:24:00.906Z",
+      "updatedAt": "2026-12-24T23:28:14.825Z",
+      "commitSha": "fe1936aede77ec839018b41c6c2b1eb0df09250e",
+      "integratedCommit": "fe1936aede77ec839018b41c6c2b1eb0df09250e",
+      "cleanup": {
+        "worktreeRemoved": true,
+        "branchesDeleted": [
+          "task/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-1-test"
+        ],
+        "branchesRemaining": [],
+        "pruneRequired": false,
+        "reason": null
+      }
+    },
+    {
+      "taskId": "task-1-impl",
+      "path": ".sdw/worktrees/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-1-impl",
+      "worktreeRel": ".sdw/worktrees/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-1-impl",
+      "branch": "task/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-1-impl",
+      "baseCommit": "fe1936aede77ec839018b41c6c2b1eb0df09250e",
+      "status": "integrated",
+      "createdAt": "2026-12-24T23:28:18.274Z",
+      "updatedAt": "2026-12-24T23:36:15.024Z",
+      "commitSha": "32a7717f570b898ddebc18c2b1b40e2bbdaf0e55",
+      "integratedCommit": "32a7717f570b898ddebc18c2b1b40e2bbdaf0e55",
+      "cleanup": {
+        "worktreeRemoved": true,
+        "branchesDeleted": [
+          "task/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-1-impl"
+        ],
+        "branchesRemaining": [],
+        "pruneRequired": false,
+        "reason": null
+      }
+    },
+    {
+      "taskId": "task-2-test",
+      "path": ".sdw/worktrees/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-2-test",
+      "worktreeRel": ".sdw/worktrees/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-2-test",
+      "branch": "task/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-2-test",
+      "baseCommit": "32a7717f570b898ddebc18c2b1b40e2bbdaf0e55",
+      "status": "integrated",
+      "createdAt": "2026-12-24T23:36:19.030Z",
+      "updatedAt": "2026-12-24T23:44:45.879Z",
+      "commitSha": "086878ff5fd13b9520da0e10e226e24ec16ce109",
+      "integratedCommit": "086878ff5fd13b9520da0e10e226e24ec16ce109",
+      "cleanup": {
+        "worktreeRemoved": true,
+        "branchesDeleted": [
+          "task/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-2-test"
+        ],
+        "branchesRemaining": [],
+        "pruneRequired": false,
+        "reason": null
+      }
+    },
+    {
+      "taskId": "task-2-impl",
+      "path": ".sdw/worktrees/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-2-impl",
+      "worktreeRel": ".sdw/worktrees/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-2-impl",
+      "branch": "task/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-2-impl",
+      "baseCommit": "086878ff5fd13b9520da0e10e226e24ec16ce109",
+      "status": "integrated",
+      "createdAt": "2026-12-24T23:44:46.915Z",
+      "updatedAt": "2026-12-24T23:50:07.176Z",
+      "commitSha": "15cd559415fff8df531ed1a4278a516be5524b9a",
+      "integratedCommit": "15cd559415fff8df531ed1a4278a516be5524b9a",
+      "cleanup": {
+        "worktreeRemoved": true,
+        "branchesDeleted": [
+          "task/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-2-impl"
+        ],
+        "branchesRemaining": [],
+        "pruneRequired": false,
+        "reason": null
+      }
+    },
+    {
+      "taskId": "task-3-test",
+      "path": ".sdw/worktrees/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-3-test",
+      "worktreeRel": ".sdw/worktrees/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-3-test",
+      "branch": "task/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-3-test",
+      "baseCommit": "15cd559415fff8df531ed1a4278a516be5524b9a",
+      "status": "integrated",
+      "createdAt": "2026-12-24T23:50:08.243Z",
+      "updatedAt": "2026-12-24T23:58:34.497Z",
+      "commitSha": "1316c69f5a2ce8a5ca4ee1953787591cdc64ee8a",
+      "integratedCommit": "1316c69f5a2ce8a5ca4ee1953787591cdc64ee8a",
+      "cleanup": {
+        "worktreeRemoved": true,
+        "branchesDeleted": [
+          "task/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-3-test"
+        ],
+        "branchesRemaining": [],
+        "pruneRequired": false,
+        "reason": null
+      }
+    },
+    {
+      "taskId": "task-3-impl",
+      "path": ".sdw/worktrees/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-3-impl",
+      "worktreeRel": ".sdw/worktrees/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-3-impl",
+      "branch": "task/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-3-impl",
+      "baseCommit": "1316c69f5a2ce8a5ca4ee1953787591cdc64ee8a",
+      "status": "integrated",
+      "createdAt": "2026-12-24T23:59:08.024Z",
+      "updatedAt": "2026-12-25T00:06:22.058Z",
+      "commitSha": "d12a46db4e7bfae533af907ea6b601107c2d65ce",
+      "integratedCommit": "d12a46db4e7bfae533af907ea6b601107c2d65ce",
+      "cleanup": {
+        "worktreeRemoved": true,
+        "branchesDeleted": [
+          "task/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-3-impl"
+        ],
+        "branchesRemaining": [],
+        "pruneRequired": false,
+        "reason": null
+      }
+    }
+  ],
+  "worktreePolicy": {
+    "effective": true,
+    "source": "parallel-dag",
+    "skipReason": null,
+    "root": ".sdw/worktrees"
+  },
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "650b8d15c4a96ec04c10ae2905d2e01a466c58de",
+  "reviewCommit": "1f42c56bc4c5a552fc2d6622ae9c7845d0bd0cd1",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "00377-us-377-sdw-run-wire-fault-injection-ver — Test Authoring (Core Logic & Foundation)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_fault_injection.test.cjs",
+        "tests/sdw_fault_injection_governance.test.cjs",
+        "tests/sdw_00177_judge_review_slim.test.cjs",
+        "tests/sdw_run.test.cjs",
+        "tests/sdw_config.test.cjs",
+        "tests/sdw_config_defaults.test.cjs",
+        "tests/sdw_sandbox.test.cjs",
+        "tests/sdw_fault_injection_step4.test.cjs",
+        "tests/sdw_site.test.cjs",
+        "tests/sdw_site_interactions.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: wire the existing isolated fault-injection gate (`skills/sdw-run/scripts/fault_injection.cjs`, delivered standalone by spec 00116) into `sdw-run` as an opt-in substep of Step 4 Build & Test Verification Gates. The substep runs after the test gate passes and before Step 4 completes, so the eight-step workflow keeps its current shape and no new step is added.",
+      "testPlan": "Default-off (`faultInjectionEnabled` absent or `false`, testing features enabled and test gate passing) records `{ status: 'skipped', reason: 'disabled' }`, reads no catalog, and creates no fault artifact; `enableTestingFeatures: false` (including when both toggles are off) records `{ status: 'skipped', reason: 'enableTestingFeatures is false' }`, reads no catalog, and never invokes the CLI.",
+      "contextPrompt": "You are authoring tests for Task 1 of \"00377-us-377-sdw-run-wire-fault-injection-ver\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall provide opt-in `verification.faultInjectionEnabled` (boolean, default `false`) and `verification.faultInjectionCatalog` (string, default `.sdw/faults.json`, project-relative), reuse `verification.timeoutMs` as the fallback timeout, and let a per-fault `timeoutMs` override it.\n- AC2: When `verification.faultInjectionEnabled` is false or absent, the system shall record Step 4 `gates.faultInjection` as `skipped` with reason `disabled` and invoke no fault-injection work.\n- AC3: When `enableTestingFeatures` is false, the system shall record Step 4 `gates.faultInjection` as `skipped` with the existing testing-features skip reason `enableTestingFeatures is false` and read no catalog.\n- AC4: When fault injection is enabled and the Step 4 test gate did not pass, the system shall fail closed by recording `gates.faultInjection` as `failed` with reason `test-gate-not-passed` and not running fault injection.\n\nArchitectural Approach:\nGoal: wire the existing isolated fault-injection gate (`skills/sdw-run/scripts/fault_injection.cjs`, delivered standalone by spec 00116) into `sdw-run` as an opt-in substep of Step 4 Build & Test Verification Gates. The substep runs after the test gate passes and before Step 4 completes, so the eight-step workflow keeps its current shape and no new step is added.\n\nTest Plan:\nDefault-off (`faultInjectionEnabled` absent or `false`, testing features enabled and test gate passing) records `{ status: 'skipped', reason: 'disabled' }`, reads no catalog, and creates no fault artifact; `enableTestingFeatures: false` (including when both toggles are off) records `{ status: 'skipped', reason: 'enableTestingFeatures is false' }`, reads no catalog, and never invokes the CLI."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "00377-us-377-sdw-run-wire-fault-injection-ver — Core Logic & Foundation",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-run/scripts/fault_injection.cjs",
+        ".sdw/faults.json",
+        "skills/sdw-run/scripts/sdw_run.cjs",
+        "skills/sdw-config/scripts/sdw_config.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: wire the existing isolated fault-injection gate (`skills/sdw-run/scripts/fault_injection.cjs`, delivered standalone by spec 00116) into `sdw-run` as an opt-in substep of Step 4 Build & Test Verification Gates. The substep runs after the test gate passes and before Step 4 completes, so the eight-step workflow keeps its current shape and no new step is added.",
+      "testPlan": "Default-off (`faultInjectionEnabled` absent or `false`, testing features enabled and test gate passing) records `{ status: 'skipped', reason: 'disabled' }`, reads no catalog, and creates no fault artifact; `enableTestingFeatures: false` (including when both toggles are off) records `{ status: 'skipped', reason: 'enableTestingFeatures is false' }`, reads no catalog, and never invokes the CLI.",
+      "contextPrompt": "You are implementing Task 1 for \"00377-us-377-sdw-run-wire-fault-injection-ver\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The system shall provide opt-in `verification.faultInjectionEnabled` (boolean, default `false`) and `verification.faultInjectionCatalog` (string, default `.sdw/faults.json`, project-relative), reuse `verification.timeoutMs` as the fallback timeout, and let a per-fault `timeoutMs` override it.\n- AC2: When `verification.faultInjectionEnabled` is false or absent, the system shall record Step 4 `gates.faultInjection` as `skipped` with reason `disabled` and invoke no fault-injection work.\n- AC3: When `enableTestingFeatures` is false, the system shall record Step 4 `gates.faultInjection` as `skipped` with the existing testing-features skip reason `enableTestingFeatures is false` and read no catalog.\n- AC4: When fault injection is enabled and the Step 4 test gate did not pass, the system shall fail closed by recording `gates.faultInjection` as `failed` with reason `test-gate-not-passed` and not running fault injection.\n\nArchitectural Approach:\nGoal: wire the existing isolated fault-injection gate (`skills/sdw-run/scripts/fault_injection.cjs`, delivered standalone by spec 00116) into `sdw-run` as an opt-in substep of Step 4 Build & Test Verification Gates. The substep runs after the test gate passes and before Step 4 completes, so the eight-step workflow keeps its current shape and no new step is added.\n\nTest Plan:\nDefault-off (`faultInjectionEnabled` absent or `false`, testing features enabled and test gate passing) records `{ status: 'skipped', reason: 'disabled' }`, reads no catalog, and creates no fault artifact; `enableTestingFeatures: false` (including when both toggles are off) records `{ status: 'skipped', reason: 'enableTestingFeatures is false' }`, reads no catalog, and never invokes the CLI."
+    },
+    {
+      "id": "task-2-test",
+      "role": "test_author",
+      "title": "00377-us-377-sdw-run-wire-fault-injection-ver — Test Authoring (Workflows & Integration)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC5",
+        "AC6",
+        "AC7",
+        "AC8"
+      ],
+      "level": 2,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: wire the existing isolated fault-injection gate (`skills/sdw-run/scripts/fault_injection.cjs`, delivered standalone by spec 00116) into `sdw-run` as an opt-in substep of Step 4 Build & Test Verification Gates. The substep runs after the test gate passes and before Step 4 completes, so the eight-step workflow keeps its current shape and no new step is added.",
+      "testPlan": "Default-off (`faultInjectionEnabled` absent or `false`, testing features enabled and test gate passing) records `{ status: 'skipped', reason: 'disabled' }`, reads no catalog, and creates no fault artifact; `enableTestingFeatures: false` (including when both toggles are off) records `{ status: 'skipped', reason: 'enableTestingFeatures is false' }`, reads no catalog, and never invokes the CLI.",
+      "contextPrompt": "You are authoring tests for Task 2 of \"00377-us-377-sdw-run-wire-fault-injection-ver\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC5: When fault injection is enabled and the Step 4 test gate passed, the system shall run the existing isolated fault-injection gate against the integrated tree and record `gates.faultInjection` with `status`, `exitCode`, `summary`, `faults`, `catalog`, `artifactPath`, `durationMs`, and `treeHash`.\n- AC6: If all faults are detected, then the system shall record `gates.faultInjection` as `passed` and allow Step 4 to complete.\n- AC7: If any fault is undetected, or the catalog is missing, malformed, has a missing or ambiguous anchor, or isolation fails, then the system shall record `gates.faultInjection` as `failed`, block Step 4 with `blockedGate: faultInjection`, prevent delivery and shipping, and report the requirement as unverified while preserving standalone exit code `2` in the gate report and exiting `1` from `sdw-run`.\n- AC8: When any Step 4 verification path runs (`task finish`, direct `run` execution, `resume`, turbo, or sandbox), the system shall run the fault-injection gate and leave the original working tree byte-identical, including unrelated dirty and untracked files.\n\nArchitectural Approach:\nGoal: wire the existing isolated fault-injection gate (`skills/sdw-run/scripts/fault_injection.cjs`, delivered standalone by spec 00116) into `sdw-run` as an opt-in substep of Step 4 Build & Test Verification Gates. The substep runs after the test gate passes and before Step 4 completes, so the eight-step workflow keeps its current shape and no new step is added.\n\nTest Plan:\nDefault-off (`faultInjectionEnabled` absent or `false`, testing features enabled and test gate passing) records `{ status: 'skipped', reason: 'disabled' }`, reads no catalog, and creates no fault artifact; `enableTestingFeatures: false` (including when both toggles are off) records `{ status: 'skipped', reason: 'enableTestingFeatures is false' }`, reads no catalog, and never invokes the CLI."
+    },
+    {
+      "id": "task-2-impl",
+      "role": "implementation",
+      "title": "00377-us-377-sdw-run-wire-fault-injection-ver — Workflows & Integration",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC5",
+        "AC6",
+        "AC7",
+        "AC8"
+      ],
+      "level": 3,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-config/references/config.schema.json",
+        "skills/sdw-config/references/config_spec.md",
+        "skills/sdw-ship-pr/references/ship_protocol.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: wire the existing isolated fault-injection gate (`skills/sdw-run/scripts/fault_injection.cjs`, delivered standalone by spec 00116) into `sdw-run` as an opt-in substep of Step 4 Build & Test Verification Gates. The substep runs after the test gate passes and before Step 4 completes, so the eight-step workflow keeps its current shape and no new step is added.",
+      "testPlan": "Default-off (`faultInjectionEnabled` absent or `false`, testing features enabled and test gate passing) records `{ status: 'skipped', reason: 'disabled' }`, reads no catalog, and creates no fault artifact; `enableTestingFeatures: false` (including when both toggles are off) records `{ status: 'skipped', reason: 'enableTestingFeatures is false' }`, reads no catalog, and never invokes the CLI.",
+      "contextPrompt": "You are implementing Task 2 for \"00377-us-377-sdw-run-wire-fault-injection-ver\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC5: When fault injection is enabled and the Step 4 test gate passed, the system shall run the existing isolated fault-injection gate against the integrated tree and record `gates.faultInjection` with `status`, `exitCode`, `summary`, `faults`, `catalog`, `artifactPath`, `durationMs`, and `treeHash`.\n- AC6: If all faults are detected, then the system shall record `gates.faultInjection` as `passed` and allow Step 4 to complete.\n- AC7: If any fault is undetected, or the catalog is missing, malformed, has a missing or ambiguous anchor, or isolation fails, then the system shall record `gates.faultInjection` as `failed`, block Step 4 with `blockedGate: faultInjection`, prevent delivery and shipping, and report the requirement as unverified while preserving standalone exit code `2` in the gate report and exiting `1` from `sdw-run`.\n- AC8: When any Step 4 verification path runs (`task finish`, direct `run` execution, `resume`, turbo, or sandbox), the system shall run the fault-injection gate and leave the original working tree byte-identical, including unrelated dirty and untracked files.\n\nArchitectural Approach:\nGoal: wire the existing isolated fault-injection gate (`skills/sdw-run/scripts/fault_injection.cjs`, delivered standalone by spec 00116) into `sdw-run` as an opt-in substep of Step 4 Build & Test Verification Gates. The substep runs after the test gate passes and before Step 4 completes, so the eight-step workflow keeps its current shape and no new step is added.\n\nTest Plan:\nDefault-off (`faultInjectionEnabled` absent or `false`, testing features enabled and test gate passing) records `{ status: 'skipped', reason: 'disabled' }`, reads no catalog, and creates no fault artifact; `enableTestingFeatures: false` (including when both toggles are off) records `{ status: 'skipped', reason: 'enableTestingFeatures is false' }`, reads no catalog, and never invokes the CLI."
+    },
+    {
+      "id": "task-3-test",
+      "role": "test_author",
+      "title": "00377-us-377-sdw-run-wire-fault-injection-ver — Test Authoring (Task 3)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC9",
+        "AC10",
+        "AC11",
+        "AC12"
+      ],
+      "level": 4,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: wire the existing isolated fault-injection gate (`skills/sdw-run/scripts/fault_injection.cjs`, delivered standalone by spec 00116) into `sdw-run` as an opt-in substep of Step 4 Build & Test Verification Gates. The substep runs after the test gate passes and before Step 4 completes, so the eight-step workflow keeps its current shape and no new step is added.",
+      "testPlan": "Default-off (`faultInjectionEnabled` absent or `false`, testing features enabled and test gate passing) records `{ status: 'skipped', reason: 'disabled' }`, reads no catalog, and creates no fault artifact; `enableTestingFeatures: false` (including when both toggles are off) records `{ status: 'skipped', reason: 'enableTestingFeatures is false' }`, reads no catalog, and never invokes the CLI.",
+      "contextPrompt": "You are authoring tests for Task 3 of \"00377-us-377-sdw-run-wire-fault-injection-ver\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC9: When the fault-injection gate passes or is skipped, the Step 5 judge prompt, envelope, and score derivation shall remain unchanged.\n- AC10: When fault-injection documentation or claims change, the system shall synchronize `skills/sdw-run/SKILL.md` Step 4, `skills/sdw-run/references/orchestrator_protocol.md`, the `sdw-ship-pr` evidence contract where surfaced, the `sdw-config` schema/defaults, `.sdw/config.json`, `.sdw/config.schema.json`, and `.sdw/directory-structure.md` only when layout changes, plus repository `README.md`, `FEATURES.md`, and the regenerated `docs/index.html` skills-data island.\n- AC11: The system shall add tests covering default-off, enabled-pass, enabled-undetected, invalid catalog, ambiguous anchor, `enableTestingFeatures: false`, `test-gate-not-passed`, restoration, and unchanged judge and score output.\n- AC12: When the project root contains `node_modules`, the fault-injection isolated copy shall expose it read-only through a symlink or Windows junction without mutating the original tree, and module-resolution failures shall remain undetected.\n\nArchitectural Approach:\nGoal: wire the existing isolated fault-injection gate (`skills/sdw-run/scripts/fault_injection.cjs`, delivered standalone by spec 00116) into `sdw-run` as an opt-in substep of Step 4 Build & Test Verification Gates. The substep runs after the test gate passes and before Step 4 completes, so the eight-step workflow keeps its current shape and no new step is added.\n\nTest Plan:\nDefault-off (`faultInjectionEnabled` absent or `false`, testing features enabled and test gate passing) records `{ status: 'skipped', reason: 'disabled' }`, reads no catalog, and creates no fault artifact; `enableTestingFeatures: false` (including when both toggles are off) records `{ status: 'skipped', reason: 'enableTestingFeatures is false' }`, reads no catalog, and never invokes the CLI."
+    },
+    {
+      "id": "task-3-impl",
+      "role": "implementation",
+      "title": "00377-us-377-sdw-run-wire-fault-injection-ver — Task 3",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC9",
+        "AC10",
+        "AC11",
+        "AC12"
+      ],
+      "level": 5,
+      "parallelizable": false,
+      "dependencies": [
+        "task-3-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "docs/index.html",
+        ".sdw/config.json",
+        ".sdw/directory-structure.md",
+        ".sdw/config.schema.json",
+        "skills/sdw-run/SKILL.md",
+        "skills/sdw-run/references/orchestrator_protocol.md",
+        "README.md",
+        "FEATURES.md",
+        "skills/sdw-run/scripts/fault_injection.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: wire the existing isolated fault-injection gate (`skills/sdw-run/scripts/fault_injection.cjs`, delivered standalone by spec 00116) into `sdw-run` as an opt-in substep of Step 4 Build & Test Verification Gates. The substep runs after the test gate passes and before Step 4 completes, so the eight-step workflow keeps its current shape and no new step is added.",
+      "testPlan": "Default-off (`faultInjectionEnabled` absent or `false`, testing features enabled and test gate passing) records `{ status: 'skipped', reason: 'disabled' }`, reads no catalog, and creates no fault artifact; `enableTestingFeatures: false` (including when both toggles are off) records `{ status: 'skipped', reason: 'enableTestingFeatures is false' }`, reads no catalog, and never invokes the CLI.",
+      "contextPrompt": "You are implementing Task 3 for \"00377-us-377-sdw-run-wire-fault-injection-ver\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC9: When the fault-injection gate passes or is skipped, the Step 5 judge prompt, envelope, and score derivation shall remain unchanged.\n- AC10: When fault-injection documentation or claims change, the system shall synchronize `skills/sdw-run/SKILL.md` Step 4, `skills/sdw-run/references/orchestrator_protocol.md`, the `sdw-ship-pr` evidence contract where surfaced, the `sdw-config` schema/defaults, `.sdw/config.json`, `.sdw/config.schema.json`, and `.sdw/directory-structure.md` only when layout changes, plus repository `README.md`, `FEATURES.md`, and the regenerated `docs/index.html` skills-data island.\n- AC11: The system shall add tests covering default-off, enabled-pass, enabled-undetected, invalid catalog, ambiguous anchor, `enableTestingFeatures: false`, `test-gate-not-passed`, restoration, and unchanged judge and score output.\n- AC12: When the project root contains `node_modules`, the fault-injection isolated copy shall expose it read-only through a symlink or Windows junction without mutating the original tree, and module-resolution failures shall remain undetected.\n\nArchitectural Approach:\nGoal: wire the existing isolated fault-injection gate (`skills/sdw-run/scripts/fault_injection.cjs`, delivered standalone by spec 00116) into `sdw-run` as an opt-in substep of Step 4 Build & Test Verification Gates. The substep runs after the test gate passes and before Step 4 completes, so the eight-step workflow keeps its current shape and no new step is added.\n\nTest Plan:\nDefault-off (`faultInjectionEnabled` absent or `false`, testing features enabled and test gate passing) records `{ status: 'skipped', reason: 'disabled' }`, reads no catalog, and creates no fault artifact; `enableTestingFeatures: false` (including when both toggles are off) records `{ status: 'skipped', reason: 'enableTestingFeatures is false' }`, reads no catalog, and never invokes the CLI."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00377-us-377-sdw-run-wire-fault-injection-ver/run-1798154624695-00377-us-377-sdw-run-wire-faul",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-24T23:23:46.385Z",
+      "completedAt": "2026-12-24T23:23:46.388Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-24T23:23:46.389Z",
+      "completedAt": "2026-12-24T23:23:59.472Z",
+      "output": {
+        "hasGaps": false,
+        "gaps": [],
+        "gapsResolved": [],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-run/scripts/fault_injection.cjs",
+            ".sdw/faults.json",
+            "skills/sdw-run/scripts/sandbox.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/scripts/gate_record.cjs",
+            "skills/sdw-run/scripts/artifact_writer.cjs",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            ".sdw/config.schema.json",
+            "skills/sdw-config/scripts/config_defaults.cjs",
+            "skills/sdw-config/references/config.schema.json",
+            "tests/fixtures/config_schema_sync.cjs",
+            "skills/sdw-config/references/config_spec.md",
+            "skills/sdw-run/SKILL.md",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "skills/sdw-ship-pr/references/ship_protocol.md",
+            "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+            "tests/sdw_fault_injection.test.cjs",
+            "tests/sdw_fault_injection_workflows.test.cjs",
+            "tests/sdw_fault_injection_governance.test.cjs",
+            "tests/sdw_00177_judge_review_slim.test.cjs",
+            "tests/sdw_run.test.cjs",
+            "tests/sdw_config.test.cjs",
+            "tests/sdw_config_defaults.test.cjs",
+            "tests/sdw_sandbox.test.cjs",
+            "scripts/build-site.cjs",
+            "docs/index.html",
+            ".sdw/config.json",
+            "tests/sdw_fault_injection_step4.test.cjs",
+            ".sdw/directory-structure.md",
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            "skills/sdw-rules/scripts/sdw_rules.cjs",
+            "skills/sdw-memory/scripts/sdw_memory.cjs"
+          ],
+          "architecturalApproach": "Goal: wire the existing isolated fault-injection gate (`skills/sdw-run/scripts/fault_injection.cjs`, delivered standalone by spec 00116) into `sdw-run` as an opt-in substep of Step 4 Build & Test Verification Gates. The substep runs after the test gate passes and before Step 4 completes, so the eight-step workflow keeps its current shape and no new step is added.",
+          "testPlan": "Default-off (`faultInjectionEnabled` absent or `false`, testing features enabled and test gate passing) records `{ status: 'skipped', reason: 'disabled' }`, reads no catalog, and creates no fault artifact; `enableTestingFeatures: false` (including when both toggles are off) records `{ status: 'skipped', reason: 'enableTestingFeatures is false' }`, reads no catalog, and never invokes the CLI."
+        },
+        "advisory": {
+          "signals": [
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00027-llm-judge-conformance-scoring",
+              "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00027-llm-judge-conformance-scoring",
+              "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "scm",
+              "path": ".sdw/specs/constitution/area-scm.md",
+              "specSlug": "00011-github-actions-integration",
+              "snippet": "Current state scm is the explicit source-control surface: one configured provider drives GitHub or Azure DevOps operations, repository automation runs through GitHub Actions, and imported tracker items close through the delivering pull request. scmProvider in .sdw/config.json selects the active provider ( github or azu"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "scm",
+              "path": ".sdw/specs/constitution/area-scm.md",
+              "specSlug": "00011-github-actions-integration",
+              "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-batch",
+              "path": ".sdw/specs/constitution/area-sdw-batch.md",
+              "specSlug": "00039-sdw-batch-skill",
+              "snippet": "Current state sdw-batch coordinates a queue of specifications by delegating each item to sdw-run as an independent single-specification run; the batch only queues, waits, and records outcomes. run <specPath...> validates every specification path before creating anything, then writes the queue manifest at .sdw/state/bat"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-batch",
+              "path": ".sdw/specs/constitution/area-sdw-batch.md",
+              "specSlug": "00039-sdw-batch-skill",
+              "snippet": "Prefix Feature --- --- 00039 SDW Batch Skill — Multi-Spec Queue Delegating to Single sdw-orch Runs 00046 Unattended Batch Retro Follow-Up — Queued Specs From Retrospective Candidates 00095 fix: sdw-batch shall await pull-request convergence and merge before starting the next queued spec 00107 Retro RETRO-001: sdw-batch"
+            }
+          ]
+        }
+      },
+      "artifact": ".sdw/state/00377-us-377-sdw-run-wire-fault-injection-ver/run-1798154624695-00377-us-377-sdw-run-wire-faul/00377-us-377-sdw-run-wire-fault-injection-ver-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-24T23:23:59.480Z",
+      "completedAt": "2026-12-24T23:23:59.999Z",
+      "output": {
+        "complexity": {
+          "acCount": 12,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "complex",
+          "isComplex": true
+        },
+        "execMode": "sequential",
+        "taskCount": 3,
+        "totalTasks": 6,
+        "levels": [
+          [
+            "task-1-test"
+          ],
+          [
+            "task-1-impl"
+          ],
+          [
+            "task-2-test"
+          ],
+          [
+            "task-2-impl"
+          ],
+          [
+            "task-3-test"
+          ],
+          [
+            "task-3-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ],
+            [
+              "task-1-test",
+              "task-2-test"
+            ],
+            [
+              "task-1-impl",
+              "task-2-test"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "taskFileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ],
+            [
+              "task-1-test",
+              "task-2-test"
+            ],
+            [
+              "task-1-test",
+              "task-2-impl"
+            ],
+            [
+              "task-1-test",
+              "task-3-test"
+            ],
+            [
+              "task-1-test",
+              "task-3-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-2-test"
+            ],
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-3-test"
+            ],
+            [
+              "task-1-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-2-test",
+              "task-2-impl"
+            ],
+            [
+              "task-2-test",
+              "task-3-test"
+            ],
+            [
+              "task-2-test",
+              "task-3-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-3-test"
+            ],
+            [
+              "task-2-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-3-test",
+              "task-3-impl"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "exactFileCoverage": {
+          "exactFiles": [
+            "skills/sdw-run/scripts/fault_injection.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            ".sdw/config.json",
+            ".sdw/config.schema.json",
+            "skills/sdw-config/references/config.schema.json",
+            "skills/sdw-config/references/config_spec.md",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-run/SKILL.md",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "skills/sdw-ship-pr/references/ship_protocol.md",
+            "README.md",
+            "FEATURES.md",
+            "docs/index.html",
+            ".sdw/directory-structure.md",
+            "tests/sdw_fault_injection_step4.test.cjs",
+            "tests/sdw_fault_injection.test.cjs",
+            "tests/sdw_fault_injection_governance.test.cjs",
+            "tests/sdw_00177_judge_review_slim.test.cjs",
+            "tests/sdw_run.test.cjs",
+            "tests/sdw_config.test.cjs",
+            "tests/sdw_config_defaults.test.cjs",
+            "tests/sdw_sandbox.test.cjs",
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs"
+          ],
+          "entries": [
+            {
+              "path": "skills/sdw-run/scripts/fault_injection.cjs",
+              "tasks": [
+                "task-1-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "skills/sdw-run/scripts/sdw_run.cjs",
+              "tasks": [
+                "task-1-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": ".sdw/config.json",
+              "tasks": [
+                "task-3-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": ".sdw/config.schema.json",
+              "tasks": [
+                "task-3-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "skills/sdw-config/references/config.schema.json",
+              "tasks": [
+                "task-2-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "skills/sdw-config/references/config_spec.md",
+              "tasks": [
+                "task-2-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "skills/sdw-config/scripts/sdw_config.cjs",
+              "tasks": [
+                "task-1-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "skills/sdw-run/SKILL.md",
+              "tasks": [
+                "task-3-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "skills/sdw-run/references/orchestrator_protocol.md",
+              "tasks": [
+                "task-3-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "skills/sdw-ship-pr/references/ship_protocol.md",
+              "tasks": [
+                "task-2-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "README.md",
+              "tasks": [
+                "task-3-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "FEATURES.md",
+              "tasks": [
+                "task-3-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "docs/index.html",
+              "tasks": [
+                "task-3-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": ".sdw/directory-structure.md",
+              "tasks": [
+                "task-3-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_fault_injection_step4.test.cjs",
+              "tasks": [
+                "task-1-test"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_fault_injection.test.cjs",
+              "tasks": [
+                "task-1-test"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_fault_injection_governance.test.cjs",
+              "tasks": [
+                "task-1-test"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_00177_judge_review_slim.test.cjs",
+              "tasks": [
+                "task-1-test"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_run.test.cjs",
+              "tasks": [
+                "task-1-test"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_config.test.cjs",
+              "tasks": [
+                "task-1-test"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_config_defaults.test.cjs",
+              "tasks": [
+                "task-1-test"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_sandbox.test.cjs",
+              "tasks": [
+                "task-1-test"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_site.test.cjs",
+              "tasks": [
+                "task-1-test"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_site_interactions.test.cjs",
+              "tasks": [
+                "task-1-test"
+              ],
+              "status": "assigned"
+            }
+          ],
+          "uncovered": []
+        },
+        "orderedStepCoverage": [
+          {
+            "step": 1,
+            "taskId": "task-1-impl",
+            "targetFiles": [
+              "skills/sdw-run/scripts/fault_injection.cjs",
+              "tests/sdw_fault_injection.test.cjs"
+            ]
+          },
+          {
+            "step": 2,
+            "taskId": "task-1-impl",
+            "targetFiles": [
+              ".sdw/config.schema.json",
+              "skills/sdw-config/references/config.schema.json",
+              ".sdw/faults.json",
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              ".sdw/config.json",
+              "skills/sdw-config/references/config_spec.md",
+              "tests/sdw_fault_injection_governance.test.cjs",
+              "tests/sdw_fault_injection_step4.test.cjs"
+            ]
+          },
+          {
+            "step": 3,
+            "taskId": "task-1-impl",
+            "targetFiles": [
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              ".sdw/faults.json",
+              "tests/sdw_fault_injection_step4.test.cjs"
+            ]
+          },
+          {
+            "step": 4,
+            "taskId": "task-1-impl",
+            "targetFiles": [
+              "skills/sdw-run/SKILL.md",
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              "skills/sdw-ship-pr/references/ship_protocol.md",
+              "README.md",
+              "FEATURES.md",
+              "docs/index.html",
+              ".sdw/directory-structure.md",
+              ".sdw/faults.json"
+            ]
+          },
+          {
+            "step": 5,
+            "taskId": "task-1-impl",
+            "targetFiles": []
+          }
+        ],
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00377-us-377-sdw-run-wire-fault-injection-ver — Test Authoring (Core Logic & Foundation)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_fault_injection.test.cjs",
+              "tests/sdw_fault_injection_governance.test.cjs",
+              "tests/sdw_00177_judge_review_slim.test.cjs",
+              "tests/sdw_run.test.cjs",
+              "tests/sdw_config.test.cjs",
+              "tests/sdw_config_defaults.test.cjs",
+              "tests/sdw_sandbox.test.cjs",
+              "tests/sdw_fault_injection_step4.test.cjs",
+              "tests/sdw_site.test.cjs",
+              "tests/sdw_site_interactions.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: wire the existing isolated fault-injection gate (`skills/sdw-run/scripts/fault_injection.cjs`, delivered standalone by spec 00116) into `sdw-run` as an opt-in substep of Step 4 Build & Test Verification Gates. The substep runs after the test gate passes and before Step 4 completes, so the eight-step workflow keeps its current shape and no new step is added.",
+            "testPlan": "Default-off (`faultInjectionEnabled` absent or `false`, testing features enabled and test gate passing) records `{ status: 'skipped', reason: 'disabled' }`, reads no catalog, and creates no fault artifact; `enableTestingFeatures: false` (including when both toggles are off) records `{ status: 'skipped', reason: 'enableTestingFeatures is false' }`, reads no catalog, and never invokes the CLI.",
+            "contextPrompt": "You are authoring tests for Task 1 of \"00377-us-377-sdw-run-wire-fault-injection-ver\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall provide opt-in `verification.faultInjectionEnabled` (boolean, default `false`) and `verification.faultInjectionCatalog` (string, default `.sdw/faults.json`, project-relative), reuse `verification.timeoutMs` as the fallback timeout, and let a per-fault `timeoutMs` override it.\n- AC2: When `verification.faultInjectionEnabled` is false or absent, the system shall record Step 4 `gates.faultInjection` as `skipped` with reason `disabled` and invoke no fault-injection work.\n- AC3: When `enableTestingFeatures` is false, the system shall record Step 4 `gates.faultInjection` as `skipped` with the existing testing-features skip reason `enableTestingFeatures is false` and read no catalog.\n- AC4: When fault injection is enabled and the Step 4 test gate did not pass, the system shall fail closed by recording `gates.faultInjection` as `failed` with reason `test-gate-not-passed` and not running fault injection.\n\nArchitectural Approach:\nGoal: wire the existing isolated fault-injection gate (`skills/sdw-run/scripts/fault_injection.cjs`, delivered standalone by spec 00116) into `sdw-run` as an opt-in substep of Step 4 Build & Test Verification Gates. The substep runs after the test gate passes and before Step 4 completes, so the eight-step workflow keeps its current shape and no new step is added.\n\nTest Plan:\nDefault-off (`faultInjectionEnabled` absent or `false`, testing features enabled and test gate passing) records `{ status: 'skipped', reason: 'disabled' }`, reads no catalog, and creates no fault artifact; `enableTestingFeatures: false` (including when both toggles are off) records `{ status: 'skipped', reason: 'enableTestingFeatures is false' }`, reads no catalog, and never invokes the CLI."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00377-us-377-sdw-run-wire-fault-injection-ver — Core Logic & Foundation",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-run/scripts/fault_injection.cjs",
+              ".sdw/faults.json",
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-config/scripts/sdw_config.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: wire the existing isolated fault-injection gate (`skills/sdw-run/scripts/fault_injection.cjs`, delivered standalone by spec 00116) into `sdw-run` as an opt-in substep of Step 4 Build & Test Verification Gates. The substep runs after the test gate passes and before Step 4 completes, so the eight-step workflow keeps its current shape and no new step is added.",
+            "testPlan": "Default-off (`faultInjectionEnabled` absent or `false`, testing features enabled and test gate passing) records `{ status: 'skipped', reason: 'disabled' }`, reads no catalog, and creates no fault artifact; `enableTestingFeatures: false` (including when both toggles are off) records `{ status: 'skipped', reason: 'enableTestingFeatures is false' }`, reads no catalog, and never invokes the CLI.",
+            "contextPrompt": "You are implementing Task 1 for \"00377-us-377-sdw-run-wire-fault-injection-ver\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The system shall provide opt-in `verification.faultInjectionEnabled` (boolean, default `false`) and `verification.faultInjectionCatalog` (string, default `.sdw/faults.json`, project-relative), reuse `verification.timeoutMs` as the fallback timeout, and let a per-fault `timeoutMs` override it.\n- AC2: When `verification.faultInjectionEnabled` is false or absent, the system shall record Step 4 `gates.faultInjection` as `skipped` with reason `disabled` and invoke no fault-injection work.\n- AC3: When `enableTestingFeatures` is false, the system shall record Step 4 `gates.faultInjection` as `skipped` with the existing testing-features skip reason `enableTestingFeatures is false` and read no catalog.\n- AC4: When fault injection is enabled and the Step 4 test gate did not pass, the system shall fail closed by recording `gates.faultInjection` as `failed` with reason `test-gate-not-passed` and not running fault injection.\n\nArchitectural Approach:\nGoal: wire the existing isolated fault-injection gate (`skills/sdw-run/scripts/fault_injection.cjs`, delivered standalone by spec 00116) into `sdw-run` as an opt-in substep of Step 4 Build & Test Verification Gates. The substep runs after the test gate passes and before Step 4 completes, so the eight-step workflow keeps its current shape and no new step is added.\n\nTest Plan:\nDefault-off (`faultInjectionEnabled` absent or `false`, testing features enabled and test gate passing) records `{ status: 'skipped', reason: 'disabled' }`, reads no catalog, and creates no fault artifact; `enableTestingFeatures: false` (including when both toggles are off) records `{ status: 'skipped', reason: 'enableTestingFeatures is false' }`, reads no catalog, and never invokes the CLI."
+          },
+          {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00377-us-377-sdw-run-wire-fault-injection-ver — Test Authoring (Workflows & Integration)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8"
+            ],
+            "level": 2,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: wire the existing isolated fault-injection gate (`skills/sdw-run/scripts/fault_injection.cjs`, delivered standalone by spec 00116) into `sdw-run` as an opt-in substep of Step 4 Build & Test Verification Gates. The substep runs after the test gate passes and before Step 4 completes, so the eight-step workflow keeps its current shape and no new step is added.",
+            "testPlan": "Default-off (`faultInjectionEnabled` absent or `false`, testing features enabled and test gate passing) records `{ status: 'skipped', reason: 'disabled' }`, reads no catalog, and creates no fault artifact; `enableTestingFeatures: false` (including when both toggles are off) records `{ status: 'skipped', reason: 'enableTestingFeatures is false' }`, reads no catalog, and never invokes the CLI.",
+            "contextPrompt": "You are authoring tests for Task 2 of \"00377-us-377-sdw-run-wire-fault-injection-ver\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC5: When fault injection is enabled and the Step 4 test gate passed, the system shall run the existing isolated fault-injection gate against the integrated tree and record `gates.faultInjection` with `status`, `exitCode`, `summary`, `faults`, `catalog`, `artifactPath`, `durationMs`, and `treeHash`.\n- AC6: If all faults are detected, then the system shall record `gates.faultInjection` as `passed` and allow Step 4 to complete.\n- AC7: If any fault is undetected, or the catalog is missing, malformed, has a missing or ambiguous anchor, or isolation fails, then the system shall record `gates.faultInjection` as `failed`, block Step 4 with `blockedGate: faultInjection`, prevent delivery and shipping, and report the requirement as unverified while preserving standalone exit code `2` in the gate report and exiting `1` from `sdw-run`.\n- AC8: When any Step 4 verification path runs (`task finish`, direct `run` execution, `resume`, turbo, or sandbox), the system shall run the fault-injection gate and leave the original working tree byte-identical, including unrelated dirty and untracked files.\n\nArchitectural Approach:\nGoal: wire the existing isolated fault-injection gate (`skills/sdw-run/scripts/fault_injection.cjs`, delivered standalone by spec 00116) into `sdw-run` as an opt-in substep of Step 4 Build & Test Verification Gates. The substep runs after the test gate passes and before Step 4 completes, so the eight-step workflow keeps its current shape and no new step is added.\n\nTest Plan:\nDefault-off (`faultInjectionEnabled` absent or `false`, testing features enabled and test gate passing) records `{ status: 'skipped', reason: 'disabled' }`, reads no catalog, and creates no fault artifact; `enableTestingFeatures: false` (including when both toggles are off) records `{ status: 'skipped', reason: 'enableTestingFeatures is false' }`, reads no catalog, and never invokes the CLI."
+          },
+          {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00377-us-377-sdw-run-wire-fault-injection-ver — Workflows & Integration",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8"
+            ],
+            "level": 3,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-config/references/config.schema.json",
+              "skills/sdw-config/references/config_spec.md",
+              "skills/sdw-ship-pr/references/ship_protocol.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: wire the existing isolated fault-injection gate (`skills/sdw-run/scripts/fault_injection.cjs`, delivered standalone by spec 00116) into `sdw-run` as an opt-in substep of Step 4 Build & Test Verification Gates. The substep runs after the test gate passes and before Step 4 completes, so the eight-step workflow keeps its current shape and no new step is added.",
+            "testPlan": "Default-off (`faultInjectionEnabled` absent or `false`, testing features enabled and test gate passing) records `{ status: 'skipped', reason: 'disabled' }`, reads no catalog, and creates no fault artifact; `enableTestingFeatures: false` (including when both toggles are off) records `{ status: 'skipped', reason: 'enableTestingFeatures is false' }`, reads no catalog, and never invokes the CLI.",
+            "contextPrompt": "You are implementing Task 2 for \"00377-us-377-sdw-run-wire-fault-injection-ver\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC5: When fault injection is enabled and the Step 4 test gate passed, the system shall run the existing isolated fault-injection gate against the integrated tree and record `gates.faultInjection` with `status`, `exitCode`, `summary`, `faults`, `catalog`, `artifactPath`, `durationMs`, and `treeHash`.\n- AC6: If all faults are detected, then the system shall record `gates.faultInjection` as `passed` and allow Step 4 to complete.\n- AC7: If any fault is undetected, or the catalog is missing, malformed, has a missing or ambiguous anchor, or isolation fails, then the system shall record `gates.faultInjection` as `failed`, block Step 4 with `blockedGate: faultInjection`, prevent delivery and shipping, and report the requirement as unverified while preserving standalone exit code `2` in the gate report and exiting `1` from `sdw-run`.\n- AC8: When any Step 4 verification path runs (`task finish`, direct `run` execution, `resume`, turbo, or sandbox), the system shall run the fault-injection gate and leave the original working tree byte-identical, including unrelated dirty and untracked files.\n\nArchitectural Approach:\nGoal: wire the existing isolated fault-injection gate (`skills/sdw-run/scripts/fault_injection.cjs`, delivered standalone by spec 00116) into `sdw-run` as an opt-in substep of Step 4 Build & Test Verification Gates. The substep runs after the test gate passes and before Step 4 completes, so the eight-step workflow keeps its current shape and no new step is added.\n\nTest Plan:\nDefault-off (`faultInjectionEnabled` absent or `false`, testing features enabled and test gate passing) records `{ status: 'skipped', reason: 'disabled' }`, reads no catalog, and creates no fault artifact; `enableTestingFeatures: false` (including when both toggles are off) records `{ status: 'skipped', reason: 'enableTestingFeatures is false' }`, reads no catalog, and never invokes the CLI."
+          },
+          {
+            "id": "task-3-test",
+            "role": "test_author",
+            "title": "00377-us-377-sdw-run-wire-fault-injection-ver — Test Authoring (Task 3)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC9",
+              "AC10",
+              "AC11",
+              "AC12"
+            ],
+            "level": 4,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: wire the existing isolated fault-injection gate (`skills/sdw-run/scripts/fault_injection.cjs`, delivered standalone by spec 00116) into `sdw-run` as an opt-in substep of Step 4 Build & Test Verification Gates. The substep runs after the test gate passes and before Step 4 completes, so the eight-step workflow keeps its current shape and no new step is added.",
+            "testPlan": "Default-off (`faultInjectionEnabled` absent or `false`, testing features enabled and test gate passing) records `{ status: 'skipped', reason: 'disabled' }`, reads no catalog, and creates no fault artifact; `enableTestingFeatures: false` (including when both toggles are off) records `{ status: 'skipped', reason: 'enableTestingFeatures is false' }`, reads no catalog, and never invokes the CLI.",
+            "contextPrompt": "You are authoring tests for Task 3 of \"00377-us-377-sdw-run-wire-fault-injection-ver\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC9: When the fault-injection gate passes or is skipped, the Step 5 judge prompt, envelope, and score derivation shall remain unchanged.\n- AC10: When fault-injection documentation or claims change, the system shall synchronize `skills/sdw-run/SKILL.md` Step 4, `skills/sdw-run/references/orchestrator_protocol.md`, the `sdw-ship-pr` evidence contract where surfaced, the `sdw-config` schema/defaults, `.sdw/config.json`, `.sdw/config.schema.json`, and `.sdw/directory-structure.md` only when layout changes, plus repository `README.md`, `FEATURES.md`, and the regenerated `docs/index.html` skills-data island.\n- AC11: The system shall add tests covering default-off, enabled-pass, enabled-undetected, invalid catalog, ambiguous anchor, `enableTestingFeatures: false`, `test-gate-not-passed`, restoration, and unchanged judge and score output.\n- AC12: When the project root contains `node_modules`, the fault-injection isolated copy shall expose it read-only through a symlink or Windows junction without mutating the original tree, and module-resolution failures shall remain undetected.\n\nArchitectural Approach:\nGoal: wire the existing isolated fault-injection gate (`skills/sdw-run/scripts/fault_injection.cjs`, delivered standalone by spec 00116) into `sdw-run` as an opt-in substep of Step 4 Build & Test Verification Gates. The substep runs after the test gate passes and before Step 4 completes, so the eight-step workflow keeps its current shape and no new step is added.\n\nTest Plan:\nDefault-off (`faultInjectionEnabled` absent or `false`, testing features enabled and test gate passing) records `{ status: 'skipped', reason: 'disabled' }`, reads no catalog, and creates no fault artifact; `enableTestingFeatures: false` (including when both toggles are off) records `{ status: 'skipped', reason: 'enableTestingFeatures is false' }`, reads no catalog, and never invokes the CLI."
+          },
+          {
+            "id": "task-3-impl",
+            "role": "implementation",
+            "title": "00377-us-377-sdw-run-wire-fault-injection-ver — Task 3",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC9",
+              "AC10",
+              "AC11",
+              "AC12"
+            ],
+            "level": 5,
+            "parallelizable": false,
+            "dependencies": [
+              "task-3-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "docs/index.html",
+              ".sdw/config.json",
+              ".sdw/directory-structure.md",
+              ".sdw/config.schema.json",
+              "skills/sdw-run/SKILL.md",
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              "README.md",
+              "FEATURES.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: wire the existing isolated fault-injection gate (`skills/sdw-run/scripts/fault_injection.cjs`, delivered standalone by spec 00116) into `sdw-run` as an opt-in substep of Step 4 Build & Test Verification Gates. The substep runs after the test gate passes and before Step 4 completes, so the eight-step workflow keeps its current shape and no new step is added.",
+            "testPlan": "Default-off (`faultInjectionEnabled` absent or `false`, testing features enabled and test gate passing) records `{ status: 'skipped', reason: 'disabled' }`, reads no catalog, and creates no fault artifact; `enableTestingFeatures: false` (including when both toggles are off) records `{ status: 'skipped', reason: 'enableTestingFeatures is false' }`, reads no catalog, and never invokes the CLI.",
+            "contextPrompt": "You are implementing Task 3 for \"00377-us-377-sdw-run-wire-fault-injection-ver\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC9: When the fault-injection gate passes or is skipped, the Step 5 judge prompt, envelope, and score derivation shall remain unchanged.\n- AC10: When fault-injection documentation or claims change, the system shall synchronize `skills/sdw-run/SKILL.md` Step 4, `skills/sdw-run/references/orchestrator_protocol.md`, the `sdw-ship-pr` evidence contract where surfaced, the `sdw-config` schema/defaults, `.sdw/config.json`, `.sdw/config.schema.json`, and `.sdw/directory-structure.md` only when layout changes, plus repository `README.md`, `FEATURES.md`, and the regenerated `docs/index.html` skills-data island.\n- AC11: The system shall add tests covering default-off, enabled-pass, enabled-undetected, invalid catalog, ambiguous anchor, `enableTestingFeatures: false`, `test-gate-not-passed`, restoration, and unchanged judge and score output.\n- AC12: When the project root contains `node_modules`, the fault-injection isolated copy shall expose it read-only through a symlink or Windows junction without mutating the original tree, and module-resolution failures shall remain undetected.\n\nArchitectural Approach:\nGoal: wire the existing isolated fault-injection gate (`skills/sdw-run/scripts/fault_injection.cjs`, delivered standalone by spec 00116) into `sdw-run` as an opt-in substep of Step 4 Build & Test Verification Gates. The substep runs after the test gate passes and before Step 4 completes, so the eight-step workflow keeps its current shape and no new step is added.\n\nTest Plan:\nDefault-off (`faultInjectionEnabled` absent or `false`, testing features enabled and test gate passing) records `{ status: 'skipped', reason: 'disabled' }`, reads no catalog, and creates no fault artifact; `enableTestingFeatures: false` (including when both toggles are off) records `{ status: 'skipped', reason: 'enableTestingFeatures is false' }`, reads no catalog, and never invokes the CLI."
+          }
+        ],
+        "worktreePolicy": {
+          "effective": true,
+          "source": "parallel-dag",
+          "skipReason": null,
+          "root": ".sdw/worktrees"
+        }
+      },
+      "artifact": ".sdw/state/00377-us-377-sdw-run-wire-fault-injection-ver/run-1798154624695-00377-us-377-sdw-run-wire-faul/00377-us-377-sdw-run-wire-fault-injection-ver-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00377-us-377-sdw-run-wire-fault-injection-ver — Test Authoring (Core Logic & Foundation)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_fault_injection.test.cjs",
+            "tests/sdw_fault_injection_governance.test.cjs",
+            "tests/sdw_00177_judge_review_slim.test.cjs",
+            "tests/sdw_run.test.cjs",
+            "tests/sdw_config.test.cjs",
+            "tests/sdw_config_defaults.test.cjs",
+            "tests/sdw_sandbox.test.cjs",
+            "tests/sdw_fault_injection_step4.test.cjs",
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: wire the existing isolated fault-injection gate (`skills/sdw-run/scripts/fault_injection.cjs`, delivered standalone by spec 00116) into `sdw-run` as an opt-in substep of Step 4 Build & Test Verification Gates. The substep runs after the test gate passes and before Step 4 completes, so the eight-step workflow keeps its current shape and no new step is added.",
+          "testPlan": "Default-off (`faultInjectionEnabled` absent or `false`, testing features enabled and test gate passing) records `{ status: 'skipped', reason: 'disabled' }`, reads no catalog, and creates no fault artifact; `enableTestingFeatures: false` (including when both toggles are off) records `{ status: 'skipped', reason: 'enableTestingFeatures is false' }`, reads no catalog, and never invokes the CLI.",
+          "contextPrompt": "You are authoring tests for Task 1 of \"00377-us-377-sdw-run-wire-fault-injection-ver\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall provide opt-in `verification.faultInjectionEnabled` (boolean, default `false`) and `verification.faultInjectionCatalog` (string, default `.sdw/faults.json`, project-relative), reuse `verification.timeoutMs` as the fallback timeout, and let a per-fault `timeoutMs` override it.\n- AC2: When `verification.faultInjectionEnabled` is false or absent, the system shall record Step 4 `gates.faultInjection` as `skipped` with reason `disabled` and invoke no fault-injection work.\n- AC3: When `enableTestingFeatures` is false, the system shall record Step 4 `gates.faultInjection` as `skipped` with the existing testing-features skip reason `enableTestingFeatures is false` and read no catalog.\n- AC4: When fault injection is enabled and the Step 4 test gate did not pass, the system shall fail closed by recording `gates.faultInjection` as `failed` with reason `test-gate-not-passed` and not running fault injection.\n\nArchitectural Approach:\nGoal: wire the existing isolated fault-injection gate (`skills/sdw-run/scripts/fault_injection.cjs`, delivered standalone by spec 00116) into `sdw-run` as an opt-in substep of Step 4 Build & Test Verification Gates. The substep runs after the test gate passes and before Step 4 completes, so the eight-step workflow keeps its current shape and no new step is added.\n\nTest Plan:\nDefault-off (`faultInjectionEnabled` absent or `false`, testing features enabled and test gate passing) records `{ status: 'skipped', reason: 'disabled' }`, reads no catalog, and creates no fault artifact; `enableTestingFeatures: false` (including when both toggles are off) records `{ status: 'skipped', reason: 'enableTestingFeatures is false' }`, reads no catalog, and never invokes the CLI."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00377-us-377-sdw-run-wire-fault-injection-ver — Core Logic & Foundation",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-run/scripts/fault_injection.cjs",
+            ".sdw/faults.json",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-config/scripts/sdw_config.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: wire the existing isolated fault-injection gate (`skills/sdw-run/scripts/fault_injection.cjs`, delivered standalone by spec 00116) into `sdw-run` as an opt-in substep of Step 4 Build & Test Verification Gates. The substep runs after the test gate passes and before Step 4 completes, so the eight-step workflow keeps its current shape and no new step is added.",
+          "testPlan": "Default-off (`faultInjectionEnabled` absent or `false`, testing features enabled and test gate passing) records `{ status: 'skipped', reason: 'disabled' }`, reads no catalog, and creates no fault artifact; `enableTestingFeatures: false` (including when both toggles are off) records `{ status: 'skipped', reason: 'enableTestingFeatures is false' }`, reads no catalog, and never invokes the CLI.",
+          "contextPrompt": "You are implementing Task 1 for \"00377-us-377-sdw-run-wire-fault-injection-ver\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The system shall provide opt-in `verification.faultInjectionEnabled` (boolean, default `false`) and `verification.faultInjectionCatalog` (string, default `.sdw/faults.json`, project-relative), reuse `verification.timeoutMs` as the fallback timeout, and let a per-fault `timeoutMs` override it.\n- AC2: When `verification.faultInjectionEnabled` is false or absent, the system shall record Step 4 `gates.faultInjection` as `skipped` with reason `disabled` and invoke no fault-injection work.\n- AC3: When `enableTestingFeatures` is false, the system shall record Step 4 `gates.faultInjection` as `skipped` with the existing testing-features skip reason `enableTestingFeatures is false` and read no catalog.\n- AC4: When fault injection is enabled and the Step 4 test gate did not pass, the system shall fail closed by recording `gates.faultInjection` as `failed` with reason `test-gate-not-passed` and not running fault injection.\n\nArchitectural Approach:\nGoal: wire the existing isolated fault-injection gate (`skills/sdw-run/scripts/fault_injection.cjs`, delivered standalone by spec 00116) into `sdw-run` as an opt-in substep of Step 4 Build & Test Verification Gates. The substep runs after the test gate passes and before Step 4 completes, so the eight-step workflow keeps its current shape and no new step is added.\n\nTest Plan:\nDefault-off (`faultInjectionEnabled` absent or `false`, testing features enabled and test gate passing) records `{ status: 'skipped', reason: 'disabled' }`, reads no catalog, and creates no fault artifact; `enableTestingFeatures: false` (including when both toggles are off) records `{ status: 'skipped', reason: 'enableTestingFeatures is false' }`, reads no catalog, and never invokes the CLI."
+        },
+        {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00377-us-377-sdw-run-wire-fault-injection-ver — Test Authoring (Workflows & Integration)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8"
+          ],
+          "level": 2,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: wire the existing isolated fault-injection gate (`skills/sdw-run/scripts/fault_injection.cjs`, delivered standalone by spec 00116) into `sdw-run` as an opt-in substep of Step 4 Build & Test Verification Gates. The substep runs after the test gate passes and before Step 4 completes, so the eight-step workflow keeps its current shape and no new step is added.",
+          "testPlan": "Default-off (`faultInjectionEnabled` absent or `false`, testing features enabled and test gate passing) records `{ status: 'skipped', reason: 'disabled' }`, reads no catalog, and creates no fault artifact; `enableTestingFeatures: false` (including when both toggles are off) records `{ status: 'skipped', reason: 'enableTestingFeatures is false' }`, reads no catalog, and never invokes the CLI.",
+          "contextPrompt": "You are authoring tests for Task 2 of \"00377-us-377-sdw-run-wire-fault-injection-ver\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC5: When fault injection is enabled and the Step 4 test gate passed, the system shall run the existing isolated fault-injection gate against the integrated tree and record `gates.faultInjection` with `status`, `exitCode`, `summary`, `faults`, `catalog`, `artifactPath`, `durationMs`, and `treeHash`.\n- AC6: If all faults are detected, then the system shall record `gates.faultInjection` as `passed` and allow Step 4 to complete.\n- AC7: If any fault is undetected, or the catalog is missing, malformed, has a missing or ambiguous anchor, or isolation fails, then the system shall record `gates.faultInjection` as `failed`, block Step 4 with `blockedGate: faultInjection`, prevent delivery and shipping, and report the requirement as unverified while preserving standalone exit code `2` in the gate report and exiting `1` from `sdw-run`.\n- AC8: When any Step 4 verification path runs (`task finish`, direct `run` execution, `resume`, turbo, or sandbox), the system shall run the fault-injection gate and leave the original working tree byte-identical, including unrelated dirty and untracked files.\n\nArchitectural Approach:\nGoal: wire the existing isolated fault-injection gate (`skills/sdw-run/scripts/fault_injection.cjs`, delivered standalone by spec 00116) into `sdw-run` as an opt-in substep of Step 4 Build & Test Verification Gates. The substep runs after the test gate passes and before Step 4 completes, so the eight-step workflow keeps its current shape and no new step is added.\n\nTest Plan:\nDefault-off (`faultInjectionEnabled` absent or `false`, testing features enabled and test gate passing) records `{ status: 'skipped', reason: 'disabled' }`, reads no catalog, and creates no fault artifact; `enableTestingFeatures: false` (including when both toggles are off) records `{ status: 'skipped', reason: 'enableTestingFeatures is false' }`, reads no catalog, and never invokes the CLI."
+        },
+        {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00377-us-377-sdw-run-wire-fault-injection-ver — Workflows & Integration",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8"
+          ],
+          "level": 3,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-config/references/config.schema.json",
+            "skills/sdw-config/references/config_spec.md",
+            "skills/sdw-ship-pr/references/ship_protocol.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: wire the existing isolated fault-injection gate (`skills/sdw-run/scripts/fault_injection.cjs`, delivered standalone by spec 00116) into `sdw-run` as an opt-in substep of Step 4 Build & Test Verification Gates. The substep runs after the test gate passes and before Step 4 completes, so the eight-step workflow keeps its current shape and no new step is added.",
+          "testPlan": "Default-off (`faultInjectionEnabled` absent or `false`, testing features enabled and test gate passing) records `{ status: 'skipped', reason: 'disabled' }`, reads no catalog, and creates no fault artifact; `enableTestingFeatures: false` (including when both toggles are off) records `{ status: 'skipped', reason: 'enableTestingFeatures is false' }`, reads no catalog, and never invokes the CLI.",
+          "contextPrompt": "You are implementing Task 2 for \"00377-us-377-sdw-run-wire-fault-injection-ver\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC5: When fault injection is enabled and the Step 4 test gate passed, the system shall run the existing isolated fault-injection gate against the integrated tree and record `gates.faultInjection` with `status`, `exitCode`, `summary`, `faults`, `catalog`, `artifactPath`, `durationMs`, and `treeHash`.\n- AC6: If all faults are detected, then the system shall record `gates.faultInjection` as `passed` and allow Step 4 to complete.\n- AC7: If any fault is undetected, or the catalog is missing, malformed, has a missing or ambiguous anchor, or isolation fails, then the system shall record `gates.faultInjection` as `failed`, block Step 4 with `blockedGate: faultInjection`, prevent delivery and shipping, and report the requirement as unverified while preserving standalone exit code `2` in the gate report and exiting `1` from `sdw-run`.\n- AC8: When any Step 4 verification path runs (`task finish`, direct `run` execution, `resume`, turbo, or sandbox), the system shall run the fault-injection gate and leave the original working tree byte-identical, including unrelated dirty and untracked files.\n\nArchitectural Approach:\nGoal: wire the existing isolated fault-injection gate (`skills/sdw-run/scripts/fault_injection.cjs`, delivered standalone by spec 00116) into `sdw-run` as an opt-in substep of Step 4 Build & Test Verification Gates. The substep runs after the test gate passes and before Step 4 completes, so the eight-step workflow keeps its current shape and no new step is added.\n\nTest Plan:\nDefault-off (`faultInjectionEnabled` absent or `false`, testing features enabled and test gate passing) records `{ status: 'skipped', reason: 'disabled' }`, reads no catalog, and creates no fault artifact; `enableTestingFeatures: false` (including when both toggles are off) records `{ status: 'skipped', reason: 'enableTestingFeatures is false' }`, reads no catalog, and never invokes the CLI."
+        },
+        {
+          "id": "task-3-test",
+          "role": "test_author",
+          "title": "00377-us-377-sdw-run-wire-fault-injection-ver — Test Authoring (Task 3)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC9",
+            "AC10",
+            "AC11",
+            "AC12"
+          ],
+          "level": 4,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: wire the existing isolated fault-injection gate (`skills/sdw-run/scripts/fault_injection.cjs`, delivered standalone by spec 00116) into `sdw-run` as an opt-in substep of Step 4 Build & Test Verification Gates. The substep runs after the test gate passes and before Step 4 completes, so the eight-step workflow keeps its current shape and no new step is added.",
+          "testPlan": "Default-off (`faultInjectionEnabled` absent or `false`, testing features enabled and test gate passing) records `{ status: 'skipped', reason: 'disabled' }`, reads no catalog, and creates no fault artifact; `enableTestingFeatures: false` (including when both toggles are off) records `{ status: 'skipped', reason: 'enableTestingFeatures is false' }`, reads no catalog, and never invokes the CLI.",
+          "contextPrompt": "You are authoring tests for Task 3 of \"00377-us-377-sdw-run-wire-fault-injection-ver\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC9: When the fault-injection gate passes or is skipped, the Step 5 judge prompt, envelope, and score derivation shall remain unchanged.\n- AC10: When fault-injection documentation or claims change, the system shall synchronize `skills/sdw-run/SKILL.md` Step 4, `skills/sdw-run/references/orchestrator_protocol.md`, the `sdw-ship-pr` evidence contract where surfaced, the `sdw-config` schema/defaults, `.sdw/config.json`, `.sdw/config.schema.json`, and `.sdw/directory-structure.md` only when layout changes, plus repository `README.md`, `FEATURES.md`, and the regenerated `docs/index.html` skills-data island.\n- AC11: The system shall add tests covering default-off, enabled-pass, enabled-undetected, invalid catalog, ambiguous anchor, `enableTestingFeatures: false`, `test-gate-not-passed`, restoration, and unchanged judge and score output.\n- AC12: When the project root contains `node_modules`, the fault-injection isolated copy shall expose it read-only through a symlink or Windows junction without mutating the original tree, and module-resolution failures shall remain undetected.\n\nArchitectural Approach:\nGoal: wire the existing isolated fault-injection gate (`skills/sdw-run/scripts/fault_injection.cjs`, delivered standalone by spec 00116) into `sdw-run` as an opt-in substep of Step 4 Build & Test Verification Gates. The substep runs after the test gate passes and before Step 4 completes, so the eight-step workflow keeps its current shape and no new step is added.\n\nTest Plan:\nDefault-off (`faultInjectionEnabled` absent or `false`, testing features enabled and test gate passing) records `{ status: 'skipped', reason: 'disabled' }`, reads no catalog, and creates no fault artifact; `enableTestingFeatures: false` (including when both toggles are off) records `{ status: 'skipped', reason: 'enableTestingFeatures is false' }`, reads no catalog, and never invokes the CLI."
+        },
+        {
+          "id": "task-3-impl",
+          "role": "implementation",
+          "title": "00377-us-377-sdw-run-wire-fault-injection-ver — Task 3",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC9",
+            "AC10",
+            "AC11",
+            "AC12"
+          ],
+          "level": 5,
+          "parallelizable": false,
+          "dependencies": [
+            "task-3-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "docs/index.html",
+            ".sdw/config.json",
+            ".sdw/directory-structure.md",
+            ".sdw/config.schema.json",
+            "skills/sdw-run/SKILL.md",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "README.md",
+            "FEATURES.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: wire the existing isolated fault-injection gate (`skills/sdw-run/scripts/fault_injection.cjs`, delivered standalone by spec 00116) into `sdw-run` as an opt-in substep of Step 4 Build & Test Verification Gates. The substep runs after the test gate passes and before Step 4 completes, so the eight-step workflow keeps its current shape and no new step is added.",
+          "testPlan": "Default-off (`faultInjectionEnabled` absent or `false`, testing features enabled and test gate passing) records `{ status: 'skipped', reason: 'disabled' }`, reads no catalog, and creates no fault artifact; `enableTestingFeatures: false` (including when both toggles are off) records `{ status: 'skipped', reason: 'enableTestingFeatures is false' }`, reads no catalog, and never invokes the CLI.",
+          "contextPrompt": "You are implementing Task 3 for \"00377-us-377-sdw-run-wire-fault-injection-ver\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC9: When the fault-injection gate passes or is skipped, the Step 5 judge prompt, envelope, and score derivation shall remain unchanged.\n- AC10: When fault-injection documentation or claims change, the system shall synchronize `skills/sdw-run/SKILL.md` Step 4, `skills/sdw-run/references/orchestrator_protocol.md`, the `sdw-ship-pr` evidence contract where surfaced, the `sdw-config` schema/defaults, `.sdw/config.json`, `.sdw/config.schema.json`, and `.sdw/directory-structure.md` only when layout changes, plus repository `README.md`, `FEATURES.md`, and the regenerated `docs/index.html` skills-data island.\n- AC11: The system shall add tests covering default-off, enabled-pass, enabled-undetected, invalid catalog, ambiguous anchor, `enableTestingFeatures: false`, `test-gate-not-passed`, restoration, and unchanged judge and score output.\n- AC12: When the project root contains `node_modules`, the fault-injection isolated copy shall expose it read-only through a symlink or Windows junction without mutating the original tree, and module-resolution failures shall remain undetected.\n\nArchitectural Approach:\nGoal: wire the existing isolated fault-injection gate (`skills/sdw-run/scripts/fault_injection.cjs`, delivered standalone by spec 00116) into `sdw-run` as an opt-in substep of Step 4 Build & Test Verification Gates. The substep runs after the test gate passes and before Step 4 completes, so the eight-step workflow keeps its current shape and no new step is added.\n\nTest Plan:\nDefault-off (`faultInjectionEnabled` absent or `false`, testing features enabled and test gate passing) records `{ status: 'skipped', reason: 'disabled' }`, reads no catalog, and creates no fault artifact; `enableTestingFeatures: false` (including when both toggles are off) records `{ status: 'skipped', reason: 'enableTestingFeatures is false' }`, reads no catalog, and never invokes the CLI."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-25T00:16:40.873Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00377-us-377-sdw-run-wire-fault-injection-ver — Test Authoring (Core Logic & Foundation)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00377-us-377-sdw-run-wire-fault-injection-ver/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00377-us-377-sdw-run-wire-fault-injection-ver/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-task-1-test.evidence.json",
+            "workingDir": ".sdw/worktrees/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-1-test",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-24T23:24:00.871Z",
+            "worktree": ".sdw/worktrees/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-1-test",
+            "worktreeBranch": "task/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-1-test",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "fe1936aede77ec839018b41c6c2b1eb0df09250e",
+            "checkpointTag": "sdw-checkpoint-run-1798154624695-00377-us-377-sdw-run-wire-faul-task-1-test",
+            "filesChanged": [
+              "tests/sdw_fault_injection_step4.test.cjs",
+              "tests/sdw_fault_injection_governance.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "summary": "Added failing-first AC1-AC4 tests in tests/sdw_fault_injection_step4.test.cjs covering opt-in config defaults/validation, relative catalog resolution, timeout fallback and per-fault override, default-off and testing-features-off skips, and fail-closed test-gate-not-passed behavior; replaced the stale no-fault-config-key assertion in tests/sdw_fault_injection_governance.test.cjs with sync assertions. No production code was modified.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-24T23:28:14.846Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00377-us-377-sdw-run-wire-fault-injection-ver — Core Logic & Foundation",
+            "status": "completed",
+            "promptPath": ".sdw/state/00377-us-377-sdw-run-wire-fault-injection-ver/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00377-us-377-sdw-run-wire-fault-injection-ver/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-task-1-impl.evidence.json",
+            "workingDir": ".sdw/worktrees/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-1-impl",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-24T23:28:18.235Z",
+            "worktree": ".sdw/worktrees/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-1-impl",
+            "worktreeBranch": "task/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-1-impl",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "32a7717f570b898ddebc18c2b1b40e2bbdaf0e55",
+            "checkpointTag": "sdw-checkpoint-run-1798154624695-00377-us-377-sdw-run-wire-faul-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              "skills/sdw-run/scripts/sdw_run.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "summary": "Implemented opt-in Step 4 fault-injection configuration and gating in sdw_config.cjs (DEFAULT_CONFIG/DEFAULT_SCHEMA defaults and validation for verification.faultInjectionEnabled and verification.faultInjectionCatalog) and sdw_run.cjs (catalog resolution and runVerificationGates precedence/records for disabled, testing-features-off, test-gate-not-passed, and enabled run/artifact/report paths); root .sdw/config.json and both published schema files were reverted to baseline and their synchronization belongs to a later task, which is why the two repo-copy sync assertions currently fail. Invariants considered: build -> test -> test-gate record -> fault injection -> return ordering, failedDeliveryGates treating skipped gates as non-failing, legacy configs without the keys defaulting safely, and unchanged Step 5 gateReuse; sibling writers checked: gateRecord.writeGateRecord, artifactWriter.ensureArtifactDir, stateManager.recordError, and DEFAULT_SCHEMA/DEFAULT_CONFIG schema sync; differential corpus check not applicable (no inference, mapping, parsing, or classification change).",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-24T23:36:15.046Z"
+          },
+          "task-2-test": {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00377-us-377-sdw-run-wire-fault-injection-ver — Test Authoring (Workflows & Integration)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00377-us-377-sdw-run-wire-fault-injection-ver/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-task-2-test.prompt.md",
+            "evidencePath": ".sdw/state/00377-us-377-sdw-run-wire-fault-injection-ver/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-task-2-test.evidence.json",
+            "workingDir": ".sdw/worktrees/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-2-test",
+            "coveredAcs": [
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "sequence": 3,
+            "dispatchedAt": "2026-12-24T23:36:18.976Z",
+            "worktree": ".sdw/worktrees/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-2-test",
+            "worktreeBranch": "task/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-2-test",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "086878ff5fd13b9520da0e10e226e24ec16ce109",
+            "checkpointTag": "sdw-checkpoint-run-1798154624695-00377-us-377-sdw-run-wire-faul-task-2-test",
+            "filesChanged": [
+              "tests/sdw_fault_injection_step4_workflows.test.cjs"
+            ],
+            "acIds": [
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8"
+            ],
+            "summary": "Added 10 AC5-AC8 workflow and integration tests in tests/sdw_fault_injection_step4_workflows.test.cjs covering direct run, task finish, resume, turbo, and sandbox Step 4 paths, full gates.faultInjection record and artifact shape, fail-closed blockedGate/delivery/shipping prevention, standalone exit code preservation, UNVERIFIED requirement reporting, unrelated dirty/untracked working-tree preservation, repeated-attempt distinct errors, and legacy state resume. All 10 new tests pass on the current worktree; no production code or existing test files were modified.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-24T23:44:45.898Z"
+          },
+          "task-2-impl": {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00377-us-377-sdw-run-wire-fault-injection-ver — Workflows & Integration",
+            "status": "completed",
+            "promptPath": ".sdw/state/00377-us-377-sdw-run-wire-fault-injection-ver/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-task-2-impl.prompt.md",
+            "evidencePath": ".sdw/state/00377-us-377-sdw-run-wire-fault-injection-ver/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-task-2-impl.evidence.json",
+            "workingDir": ".sdw/worktrees/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-2-impl",
+            "coveredAcs": [
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "sequence": 4,
+            "dispatchedAt": "2026-12-24T23:44:46.875Z",
+            "worktree": ".sdw/worktrees/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-2-impl",
+            "worktreeBranch": "task/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-2-impl",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "15cd559415fff8df531ed1a4278a516be5524b9a",
+            "checkpointTag": "sdw-checkpoint-run-1798154624695-00377-us-377-sdw-run-wire-faul-task-2-impl",
+            "filesChanged": [
+              "skills/sdw-config/references/config.schema.json",
+              "skills/sdw-config/references/config_spec.md",
+              "skills/sdw-ship-pr/references/ship_protocol.md"
+            ],
+            "acIds": [
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8"
+            ],
+            "summary": "Updated the in-scope docs/schema surfaces: added verification.faultInjectionEnabled (boolean, default false) and verification.faultInjectionCatalog (string, default \".sdw/faults.json\") to skills/sdw-config/references/config.schema.json, documented them in skills/sdw-config/references/config_spec.md table and baseline JSON, and noted in skills/sdw-ship-pr/references/ship_protocol.md that a failed fault-injection gate leaves Step 4 failed with blockedGate faultInjection so the existing Step 4 ship check refuses shipping. Root .sdw/config.json and .sdw/config.schema.json were reverted to baseline; their sync belongs to a later task, which leaves six config/schema-sync tests failing until that task lands, while the 10 AC5-AC8 workflow tests and 169 regression tests (judge, sdw-run, sandbox, workflows, changelog) pass. Invariants considered: schema copies remain byte-identical once the later root sync lands, config defaults match embedded DEFAULT_CONFIG/DEFAULT_SCHEMA, additionalProperties=false preserved, legacy configs default safely, and Step 4 failure mapping through existing failedDeliveryGates/recordBlockedGate and sdw-ship-pr run-state evidence; sibling writers checked: sdw_config.cjs DEFAULT_CONFIG/DEFAULT_SCHEMA/validateConfigSchema, sdw_run.cjs runVerificationGates/failedDeliveryGates/recordBlockedGate, sdw_ship_pr.cjs evaluateRunStateGate, and config_schema_sync fixture; differential corpus check not applicable (documentation/config synchronization only, no inference, mapping, parsing, or classification change).",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-24T23:50:07.192Z"
+          },
+          "task-3-test": {
+            "id": "task-3-test",
+            "role": "test_author",
+            "title": "00377-us-377-sdw-run-wire-fault-injection-ver — Test Authoring (Task 3)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00377-us-377-sdw-run-wire-fault-injection-ver/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-task-3-test.prompt.md",
+            "evidencePath": ".sdw/state/00377-us-377-sdw-run-wire-fault-injection-ver/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-task-3-test.evidence.json",
+            "workingDir": ".sdw/worktrees/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-3-test",
+            "coveredAcs": [
+              "AC9",
+              "AC10",
+              "AC11",
+              "AC12"
+            ],
+            "dependencies": [
+              "task-2-impl"
+            ],
+            "sequence": 5,
+            "dispatchedAt": "2026-12-24T23:50:08.192Z",
+            "worktree": ".sdw/worktrees/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-3-test",
+            "worktreeBranch": "task/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-3-test",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "1316c69f5a2ce8a5ca4ee1953787591cdc64ee8a",
+            "checkpointTag": "sdw-checkpoint-run-1798154624695-00377-us-377-sdw-run-wire-faul-task-3-test",
+            "filesChanged": [
+              "tests/sdw_fault_injection.test.cjs",
+              "tests/sdw_fault_injection_governance.test.cjs",
+              "tests/sdw_fault_injection_step4.test.cjs"
+            ],
+            "acIds": [
+              "AC9",
+              "AC10",
+              "AC11",
+              "AC12"
+            ],
+            "summary": "Added AC9 Step 5 judge prompt/envelope/score preservation tests, AC10 documentation/config/site synchronization assertions, and AC12 node_modules symlink isolation tests while updating the CR-001 fixtures to a genuinely missing dependency; AC12 and AC10 tests are red for the intended missing implementation and AC9 preservation tests pass. No production code was modified, and AC12 implementation will need skills/sdw-run/scripts/fault_injection.cjs to gain the read-only node_modules link and cleanup.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-24T23:58:34.517Z"
+          },
+          "task-3-impl": {
+            "id": "task-3-impl",
+            "role": "implementation",
+            "title": "00377-us-377-sdw-run-wire-fault-injection-ver — Task 3",
+            "status": "completed",
+            "promptPath": ".sdw/state/00377-us-377-sdw-run-wire-fault-injection-ver/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-task-3-impl.prompt.md",
+            "evidencePath": ".sdw/state/00377-us-377-sdw-run-wire-fault-injection-ver/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-task-3-impl.evidence.json",
+            "workingDir": ".sdw/worktrees/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-3-impl",
+            "coveredAcs": [
+              "AC9",
+              "AC10",
+              "AC11",
+              "AC12"
+            ],
+            "dependencies": [
+              "task-3-test"
+            ],
+            "sequence": 6,
+            "dispatchedAt": "2026-12-24T23:59:07.981Z",
+            "worktree": ".sdw/worktrees/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-3-impl",
+            "worktreeBranch": "task/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-3-impl",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "d12a46db4e7bfae533af907ea6b601107c2d65ce",
+            "checkpointTag": "sdw-checkpoint-run-1798154624695-00377-us-377-sdw-run-wire-faul-task-3-impl",
+            "filesChanged": [
+              ".sdw/config.json",
+              ".sdw/config.schema.json",
+              "FEATURES.md",
+              "README.md",
+              "docs/index.html",
+              "skills/sdw-run/SKILL.md",
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              "skills/sdw-run/scripts/fault_injection.cjs"
+            ],
+            "acIds": [
+              "AC9",
+              "AC10",
+              "AC11",
+              "AC12"
+            ],
+            "summary": "Implemented AC12 read-only node_modules symlink/junction isolation with link cleanup in skills/sdw-run/scripts/fault_injection.cjs and synchronized AC10 config/schema/docs/site claims across .sdw/config.json, .sdw/config.schema.json, skills/sdw-run/SKILL.md, skills/sdw-run/references/orchestrator_protocol.md, README.md, FEATURES.md, and the regenerated docs/index.html island; AC9 judge-preservation and AC11 test coverage remain green. Invariants considered: Step 4 artifact stays inside the existing {slug}/{runId}/ directory, both published schema copies stay byte-identical, legacy configs default fault injection off, module-resolution failures remain undetected, and the original tree and node_modules stay byte-identical; sibling writers checked: sdw_run.cjs gate/blockedGate consumers, sdw_config.cjs defaults and validation, scripts/build-site.cjs island generator, and sandbox.cjs linkNodeModules pattern; differential corpus check not applicable because no general inference, mapping, parsing, or classification logic changed.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-25T00:06:22.077Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 196662,
+            "scope": "affected",
+            "fallbackReason": "shared-delta",
+            "selected": [],
+            "total": 203,
+            "selectorMs": 148,
+            "treeFingerprint": "7f6fc4f1a52974764f81e150d40dbbc1809c12a71ae9bc5da4f4636d1c8eb8e8",
+            "treeHash": "e60ad61e0ac6878b70ebb2bce24036f514f23a5c5b00ae4ba8c5f1e356f0fa9c",
+            "head": "d12a46db4e7bfae533af907ea6b601107c2d65ce",
+            "recordedAt": "2026-12-25T00:16:40.866Z",
+            "gateRecordFile": ".sdw/state/00377-us-377-sdw-run-wire-fault-injection-ver.gate-record.json"
+          },
+          "faultInjection": {
+            "status": "skipped",
+            "reason": "disabled"
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00377-us-377-sdw-run-wire-fault-injection-ver — Test Authoring (Core Logic & Foundation)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00377-us-377-sdw-run-wire-fault-injection-ver/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00377-us-377-sdw-run-wire-fault-injection-ver/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-task-1-test.evidence.json",
+          "workingDir": ".sdw/worktrees/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-1-test",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-24T23:24:00.871Z",
+          "worktree": ".sdw/worktrees/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-1-test",
+          "worktreeBranch": "task/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-1-test",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "fe1936aede77ec839018b41c6c2b1eb0df09250e",
+          "checkpointTag": "sdw-checkpoint-run-1798154624695-00377-us-377-sdw-run-wire-faul-task-1-test",
+          "filesChanged": [
+            "tests/sdw_fault_injection_step4.test.cjs",
+            "tests/sdw_fault_injection_governance.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "summary": "Added failing-first AC1-AC4 tests in tests/sdw_fault_injection_step4.test.cjs covering opt-in config defaults/validation, relative catalog resolution, timeout fallback and per-fault override, default-off and testing-features-off skips, and fail-closed test-gate-not-passed behavior; replaced the stale no-fault-config-key assertion in tests/sdw_fault_injection_governance.test.cjs with sync assertions. No production code was modified.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-24T23:28:14.846Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00377-us-377-sdw-run-wire-fault-injection-ver — Core Logic & Foundation",
+          "status": "completed",
+          "promptPath": ".sdw/state/00377-us-377-sdw-run-wire-fault-injection-ver/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00377-us-377-sdw-run-wire-fault-injection-ver/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-task-1-impl.evidence.json",
+          "workingDir": ".sdw/worktrees/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-1-impl",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-24T23:28:18.235Z",
+          "worktree": ".sdw/worktrees/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-1-impl",
+          "worktreeBranch": "task/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-1-impl",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "32a7717f570b898ddebc18c2b1b40e2bbdaf0e55",
+          "checkpointTag": "sdw-checkpoint-run-1798154624695-00377-us-377-sdw-run-wire-faul-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "summary": "Implemented opt-in Step 4 fault-injection configuration and gating in sdw_config.cjs (DEFAULT_CONFIG/DEFAULT_SCHEMA defaults and validation for verification.faultInjectionEnabled and verification.faultInjectionCatalog) and sdw_run.cjs (catalog resolution and runVerificationGates precedence/records for disabled, testing-features-off, test-gate-not-passed, and enabled run/artifact/report paths); root .sdw/config.json and both published schema files were reverted to baseline and their synchronization belongs to a later task, which is why the two repo-copy sync assertions currently fail. Invariants considered: build -> test -> test-gate record -> fault injection -> return ordering, failedDeliveryGates treating skipped gates as non-failing, legacy configs without the keys defaulting safely, and unchanged Step 5 gateReuse; sibling writers checked: gateRecord.writeGateRecord, artifactWriter.ensureArtifactDir, stateManager.recordError, and DEFAULT_SCHEMA/DEFAULT_CONFIG schema sync; differential corpus check not applicable (no inference, mapping, parsing, or classification change).",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-24T23:36:15.046Z"
+        },
+        "task-2-test": {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00377-us-377-sdw-run-wire-fault-injection-ver — Test Authoring (Workflows & Integration)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00377-us-377-sdw-run-wire-fault-injection-ver/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-task-2-test.prompt.md",
+          "evidencePath": ".sdw/state/00377-us-377-sdw-run-wire-fault-injection-ver/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-task-2-test.evidence.json",
+          "workingDir": ".sdw/worktrees/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-2-test",
+          "coveredAcs": [
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "sequence": 3,
+          "dispatchedAt": "2026-12-24T23:36:18.976Z",
+          "worktree": ".sdw/worktrees/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-2-test",
+          "worktreeBranch": "task/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-2-test",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "086878ff5fd13b9520da0e10e226e24ec16ce109",
+          "checkpointTag": "sdw-checkpoint-run-1798154624695-00377-us-377-sdw-run-wire-faul-task-2-test",
+          "filesChanged": [
+            "tests/sdw_fault_injection_step4_workflows.test.cjs"
+          ],
+          "acIds": [
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8"
+          ],
+          "summary": "Added 10 AC5-AC8 workflow and integration tests in tests/sdw_fault_injection_step4_workflows.test.cjs covering direct run, task finish, resume, turbo, and sandbox Step 4 paths, full gates.faultInjection record and artifact shape, fail-closed blockedGate/delivery/shipping prevention, standalone exit code preservation, UNVERIFIED requirement reporting, unrelated dirty/untracked working-tree preservation, repeated-attempt distinct errors, and legacy state resume. All 10 new tests pass on the current worktree; no production code or existing test files were modified.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-24T23:44:45.898Z"
+        },
+        "task-2-impl": {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00377-us-377-sdw-run-wire-fault-injection-ver — Workflows & Integration",
+          "status": "completed",
+          "promptPath": ".sdw/state/00377-us-377-sdw-run-wire-fault-injection-ver/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-task-2-impl.prompt.md",
+          "evidencePath": ".sdw/state/00377-us-377-sdw-run-wire-fault-injection-ver/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-task-2-impl.evidence.json",
+          "workingDir": ".sdw/worktrees/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-2-impl",
+          "coveredAcs": [
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "sequence": 4,
+          "dispatchedAt": "2026-12-24T23:44:46.875Z",
+          "worktree": ".sdw/worktrees/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-2-impl",
+          "worktreeBranch": "task/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-2-impl",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "15cd559415fff8df531ed1a4278a516be5524b9a",
+          "checkpointTag": "sdw-checkpoint-run-1798154624695-00377-us-377-sdw-run-wire-faul-task-2-impl",
+          "filesChanged": [
+            "skills/sdw-config/references/config.schema.json",
+            "skills/sdw-config/references/config_spec.md",
+            "skills/sdw-ship-pr/references/ship_protocol.md"
+          ],
+          "acIds": [
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8"
+          ],
+          "summary": "Updated the in-scope docs/schema surfaces: added verification.faultInjectionEnabled (boolean, default false) and verification.faultInjectionCatalog (string, default \".sdw/faults.json\") to skills/sdw-config/references/config.schema.json, documented them in skills/sdw-config/references/config_spec.md table and baseline JSON, and noted in skills/sdw-ship-pr/references/ship_protocol.md that a failed fault-injection gate leaves Step 4 failed with blockedGate faultInjection so the existing Step 4 ship check refuses shipping. Root .sdw/config.json and .sdw/config.schema.json were reverted to baseline; their sync belongs to a later task, which leaves six config/schema-sync tests failing until that task lands, while the 10 AC5-AC8 workflow tests and 169 regression tests (judge, sdw-run, sandbox, workflows, changelog) pass. Invariants considered: schema copies remain byte-identical once the later root sync lands, config defaults match embedded DEFAULT_CONFIG/DEFAULT_SCHEMA, additionalProperties=false preserved, legacy configs default safely, and Step 4 failure mapping through existing failedDeliveryGates/recordBlockedGate and sdw-ship-pr run-state evidence; sibling writers checked: sdw_config.cjs DEFAULT_CONFIG/DEFAULT_SCHEMA/validateConfigSchema, sdw_run.cjs runVerificationGates/failedDeliveryGates/recordBlockedGate, sdw_ship_pr.cjs evaluateRunStateGate, and config_schema_sync fixture; differential corpus check not applicable (documentation/config synchronization only, no inference, mapping, parsing, or classification change).",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-24T23:50:07.192Z"
+        },
+        "task-3-test": {
+          "id": "task-3-test",
+          "role": "test_author",
+          "title": "00377-us-377-sdw-run-wire-fault-injection-ver — Test Authoring (Task 3)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00377-us-377-sdw-run-wire-fault-injection-ver/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-task-3-test.prompt.md",
+          "evidencePath": ".sdw/state/00377-us-377-sdw-run-wire-fault-injection-ver/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-task-3-test.evidence.json",
+          "workingDir": ".sdw/worktrees/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-3-test",
+          "coveredAcs": [
+            "AC9",
+            "AC10",
+            "AC11",
+            "AC12"
+          ],
+          "dependencies": [
+            "task-2-impl"
+          ],
+          "sequence": 5,
+          "dispatchedAt": "2026-12-24T23:50:08.192Z",
+          "worktree": ".sdw/worktrees/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-3-test",
+          "worktreeBranch": "task/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-3-test",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "1316c69f5a2ce8a5ca4ee1953787591cdc64ee8a",
+          "checkpointTag": "sdw-checkpoint-run-1798154624695-00377-us-377-sdw-run-wire-faul-task-3-test",
+          "filesChanged": [
+            "tests/sdw_fault_injection.test.cjs",
+            "tests/sdw_fault_injection_governance.test.cjs",
+            "tests/sdw_fault_injection_step4.test.cjs"
+          ],
+          "acIds": [
+            "AC9",
+            "AC10",
+            "AC11",
+            "AC12"
+          ],
+          "summary": "Added AC9 Step 5 judge prompt/envelope/score preservation tests, AC10 documentation/config/site synchronization assertions, and AC12 node_modules symlink isolation tests while updating the CR-001 fixtures to a genuinely missing dependency; AC12 and AC10 tests are red for the intended missing implementation and AC9 preservation tests pass. No production code was modified, and AC12 implementation will need skills/sdw-run/scripts/fault_injection.cjs to gain the read-only node_modules link and cleanup.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-24T23:58:34.517Z"
+        },
+        "task-3-impl": {
+          "id": "task-3-impl",
+          "role": "implementation",
+          "title": "00377-us-377-sdw-run-wire-fault-injection-ver — Task 3",
+          "status": "completed",
+          "promptPath": ".sdw/state/00377-us-377-sdw-run-wire-fault-injection-ver/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-task-3-impl.prompt.md",
+          "evidencePath": ".sdw/state/00377-us-377-sdw-run-wire-fault-injection-ver/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-task-3-impl.evidence.json",
+          "workingDir": ".sdw/worktrees/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-3-impl",
+          "coveredAcs": [
+            "AC9",
+            "AC10",
+            "AC11",
+            "AC12"
+          ],
+          "dependencies": [
+            "task-3-test"
+          ],
+          "sequence": 6,
+          "dispatchedAt": "2026-12-24T23:59:07.981Z",
+          "worktree": ".sdw/worktrees/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-3-impl",
+          "worktreeBranch": "task/run-1798154624695-00377-us-377-sdw-run-wire-faul/task-3-impl",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "d12a46db4e7bfae533af907ea6b601107c2d65ce",
+          "checkpointTag": "sdw-checkpoint-run-1798154624695-00377-us-377-sdw-run-wire-faul-task-3-impl",
+          "filesChanged": [
+            ".sdw/config.json",
+            ".sdw/config.schema.json",
+            "FEATURES.md",
+            "README.md",
+            "docs/index.html",
+            "skills/sdw-run/SKILL.md",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "skills/sdw-run/scripts/fault_injection.cjs"
+          ],
+          "acIds": [
+            "AC9",
+            "AC10",
+            "AC11",
+            "AC12"
+          ],
+          "summary": "Implemented AC12 read-only node_modules symlink/junction isolation with link cleanup in skills/sdw-run/scripts/fault_injection.cjs and synchronized AC10 config/schema/docs/site claims across .sdw/config.json, .sdw/config.schema.json, skills/sdw-run/SKILL.md, skills/sdw-run/references/orchestrator_protocol.md, README.md, FEATURES.md, and the regenerated docs/index.html island; AC9 judge-preservation and AC11 test coverage remain green. Invariants considered: Step 4 artifact stays inside the existing {slug}/{runId}/ directory, both published schema copies stay byte-identical, legacy configs default fault injection off, module-resolution failures remain undetected, and the original tree and node_modules stay byte-identical; sibling writers checked: sdw_run.cjs gate/blockedGate consumers, sdw_config.cjs defaults and validation, scripts/build-site.cjs island generator, and sandbox.cjs linkNodeModules pattern; differential corpus check not applicable because no general inference, mapping, parsing, or classification logic changed.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-25T00:06:22.077Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 196662,
+          "scope": "affected",
+          "fallbackReason": "shared-delta",
+          "selected": [],
+          "total": 203,
+          "selectorMs": 148,
+          "treeFingerprint": "7f6fc4f1a52974764f81e150d40dbbc1809c12a71ae9bc5da4f4636d1c8eb8e8",
+          "treeHash": "e60ad61e0ac6878b70ebb2bce24036f514f23a5c5b00ae4ba8c5f1e356f0fa9c",
+          "head": "d12a46db4e7bfae533af907ea6b601107c2d65ce",
+          "recordedAt": "2026-12-25T00:16:40.866Z",
+          "gateRecordFile": ".sdw/state/00377-us-377-sdw-run-wire-fault-injection-ver.gate-record.json"
+        },
+        "faultInjection": {
+          "status": "skipped",
+          "reason": "disabled"
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "activeTaskIds": [],
+        "sequence": 6,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [
+            ".sdw/specs/00377-us-377-sdw-run-wire-fault-injection-ver.md",
+            ".sdw/specs/00376-us-376-feat-sdw-run-sdw-spec-defer-docu.md"
+          ],
+          "hashes": {
+            ".sdw/specs/00377-us-377-sdw-run-wire-fault-injection-ver.md": "3d537393e5cc965a5c407b1cb72d79ef39a663fd694a47adcf8a9b26900937aa",
+            ".sdw/specs/00376-us-376-feat-sdw-run-sdw-spec-defer-docu.md": "a1e272595d98122b0e058d065825bacf0b15bfaeb35c3af2a0802b3a522d4bba"
+          },
+          "head": "1316c69f5a2ce8a5ca4ee1953787591cdc64ee8a"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-25T00:16:40.948Z",
+      "completedAt": "2026-12-25T00:20:00.157Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 10,
+        "totalAcs": 12,
+        "verifiedCount": 12,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "The system shall provide opt-in `verification.faultInjectionEnabled` (boolean, default `false`) and `verification.faultInjectionCatalog` (string, default `.sdw/faults.json`, project-relative), reuse `verification.timeoutMs` as the fallback timeout, and let a per-fault `timeoutMs` override it.",
+            "evidence": ".sdw/config.json:98-99 and .sdw/config.schema.json:537-546 define faultInjectionEnabled=false and faultInjectionCatalog=.sdw/faults.json; skills/sdw-config/scripts/sdw_config.cjs:576-577,1010-1018,2037-2045 mirror defaults and validate types; skills/sdw-run/scripts/sdw_run.cjs:1174-1190 resolves the catalog project-relative and :1223,1317-1319 passes verification.timeoutMs as fallback; skills/sdw-run/scripts/fault_injection.cjs:321 lets per-fault timeoutMs override it."
+          },
+          {
+            "id": "AC2",
+            "text": "When `verification.faultInjectionEnabled` is false or absent, the system shall record Step 4 `gates.faultInjection` as `skipped` with reason `disabled` and invoke no fault-injection work.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:1204-1207 records { status: 'skipped', reason: 'disabled' } and returns before resolving the catalog or spawning the CLI when faultInjectionEnabled !== true; verified by tests/sdw_fault_injection_step4.test.cjs:339."
+          },
+          {
+            "id": "AC3",
+            "text": "When `enableTestingFeatures` is false, the system shall record Step 4 `gates.faultInjection` as `skipped` with the existing testing-features skip reason `enableTestingFeatures is false` and read no catalog.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:1198-1202 checks enableTestingFeatures first and records { status: 'skipped', reason: 'enableTestingFeatures is false' } without reading the catalog; verified by tests/sdw_fault_injection_step4.test.cjs:391."
+          },
+          {
+            "id": "AC4",
+            "text": "When fault injection is enabled and the Step 4 test gate did not pass, the system shall fail closed by recording `gates.faultInjection` as `failed` with reason `test-gate-not-passed` and not running fault injection.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:1208-1219 records { status: 'failed', reason: 'test-gate-not-passed' }, records the Step 4 error, returns false, and spawns no fault work when gates.test is missing or not passed; verified by tests/sdw_fault_injection_step4.test.cjs:453,491."
+          },
+          {
+            "id": "AC5",
+            "text": "When fault injection is enabled and the Step 4 test gate passed, the system shall run the existing isolated fault-injection gate against the integrated tree and record `gates.faultInjection` with `status`, `exitCode`, `summary`, `faults`, `catalog`, `artifactPath`, `durationMs`, and `treeHash`.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:1220-1284 runs skills/sdw-run/scripts/fault_injection.cjs with --json and --timeout-ms against targetRoot and records status, exitCode, summary, faults, catalog, artifactPath, durationMs, treeHash in gates.faultInjection; :1583-1591 invokes it after the test gate; tests/sdw_fault_injection_step4_workflows.test.cjs:305,330 verify all fields, artifact contents, and integrated tree hash."
+          },
+          {
+            "id": "AC6",
+            "text": "If all faults are detected, then the system shall record `gates.faultInjection` as `passed` and allow Step 4 to complete.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:1262-1267 sets passed only when exitCode is 0 with undetected=0 and invalid=0, returns true at :1304, and :1583-1591 leaves passed true when all faults are detected; tests/sdw_fault_injection_step4_workflows.test.cjs:305,330,453,479 confirm Step 4 completes."
+          },
+          {
+            "id": "AC7",
+            "text": "If any fault is undetected, or the catalog is missing, malformed, has a missing or ambiguous anchor, or isolation fails, then the system shall record `gates.faultInjection` as `failed`, block Step 4 with `blockedGate: faultInjection`, prevent delivery and shipping, and report the requirement as unverified while preserving standalone exit code `2` in the gate report and exiting `1` from `sdw-run`.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:1262-1303 marks failed on non-zero exit, undetected/invalid summary, report error, parse or artifact errors; logs UNVERIFIED: requirement unverified for each invalid/undetected fault at :1288-1292; preserves standalone exitCode at :1244 and :1270; existing :3445,7020,7277 set blockedGate from failedDeliveryGates and return 1; skills/sdw-ship-pr/references/ship_protocol.md:26 confirms shipping refuses through the Step 4 check; tests/sdw_fault_injection_step4_workflows.test.cjs:371,516,548,585 cover undetected, ambiguous anchor, malformed/missing catalog, isolation failure, delivery/ship prevention, and exit codes."
+          },
+          {
+            "id": "AC8",
+            "text": "When any Step 4 verification path runs (`task finish`, direct `run` execution, `resume`, turbo, or sandbox), the system shall run the fault-injection gate and leave the original working tree byte-identical, including unrelated dirty and untracked files.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:1583-1591 adds the gate inside runVerificationGates used by task finish, direct run, resume, turbo, and sandbox; skills/sdw-run/scripts/fault_injection.cjs:206-229,283,405 links and unlinks node_modules only in the isolated temp copy; tests/sdw_fault_injection_step4_workflows.test.cjs:330,371,416,453,479 verify all paths run the gate and preserve unrelated dirty/untracked files and sandbox source tree."
+          },
+          {
+            "id": "AC9",
+            "text": "When the fault-injection gate passes or is skipped, the Step 5 judge prompt, envelope, and score derivation shall remain unchanged.",
+            "evidence": "The diff changes no Step 5 judge prompt, envelope, or score derivation code; tests/sdw_fault_injection_step4.test.cjs:717,740 prove byte-identical prompts and envelopes and identical round(verified/total*10) score output when fault injection is skipped or passed."
+          },
+          {
+            "id": "AC10",
+            "text": "When fault-injection documentation or claims change, the system shall synchronize `skills/sdw-run/SKILL.md` Step 4, `skills/sdw-run/references/orchestrator_protocol.md`, the `sdw-ship-pr` evidence contract where surfaced, the `sdw-config` schema/defaults, `.sdw/config.json`, `.sdw/config.schema.json`, and `.sdw/directory-structure.md` only when layout changes, plus repository `README.md`, `FEATURES.md`, and the regenerated `docs/index.html` skills-data island.",
+            "evidence": "skills/sdw-run/SKILL.md:89, skills/sdw-run/references/orchestrator_protocol.md:251,256-264, skills/sdw-ship-pr/references/ship_protocol.md:26, .sdw/config.schema.json, skills/sdw-config/references/config.schema.json, skills/sdw-config/references/config_spec.md, skills/sdw-config/scripts/sdw_config.cjs:576-577,1010-1018, .sdw/config.json:98-99, README.md:79,151, FEATURES.md:93, and docs/index.html:265,784 are synchronized; docs/index.html skills-data island matches skills/sdw-run/SKILL.md byte-for-byte; no layout change required .sdw/directory-structure.md; verified by tests/sdw_fault_injection_governance.test.cjs:256,286,338,371."
+          },
+          {
+            "id": "AC11",
+            "text": "The system shall add tests covering default-off, enabled-pass, enabled-undetected, invalid catalog, ambiguous anchor, `enableTestingFeatures: false`, `test-gate-not-passed`, restoration, and unchanged judge and score output.",
+            "evidence": "tests/sdw_fault_injection_step4.test.cjs:165-528 covers config/defaults, default-off, enableTestingFeatures false, and test-gate-not-passed; tests/sdw_fault_injection_step4.test.cjs:717,740 cover unchanged judge and score output; tests/sdw_fault_injection_step4_workflows.test.cjs:305,330,371,453,479,516,548,585,738 cover enabled-pass, enabled-undetected, invalid/missing/malformed catalog, ambiguous anchor, restoration, and all workflow paths; tests/sdw_fault_injection.test.cjs:940,988,1040 cover node_modules restoration and isolation."
+          },
+          {
+            "id": "AC12",
+            "text": "When the project root contains `node_modules`, the fault-injection isolated copy shall expose it read-only through a symlink or Windows junction without mutating the original tree, and module-resolution failures shall remain undetected.",
+            "evidence": "skills/sdw-run/scripts/fault_injection.cjs:206-217 creates a directory symlink or Windows junction for root node_modules, :219-229 and :405 unlinks it before removing the isolated copy, :283 integrates it after copyRoot, and module-resolution failures remain undetected at :356-375; tests/sdw_fault_injection.test.cjs:940,988,1040 verify dependency detection, original tree/node_modules byte-identity, link-failure isolation exit 2, and undetected module-resolution failures."
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          ".sdw/config.json",
+          ".sdw/config.schema.json",
+          ".sdw/specs/00377-us-377-sdw-run-wire-fault-injection-ver.md",
+          "FEATURES.md",
+          "README.md",
+          "docs/index.html",
+          "skills/sdw-config/references/config.schema.json",
+          "skills/sdw-config/references/config_spec.md",
+          "skills/sdw-config/scripts/sdw_config.cjs",
+          "skills/sdw-run/SKILL.md",
+          "skills/sdw-run/references/orchestrator_protocol.md",
+          "skills/sdw-run/scripts/fault_injection.cjs",
+          "skills/sdw-run/scripts/sdw_run.cjs",
+          "skills/sdw-ship-pr/references/ship_protocol.md",
+          "tests/sdw_fault_injection.test.cjs",
+          "tests/sdw_fault_injection_governance.test.cjs",
+          "tests/sdw_fault_injection_step4.test.cjs",
+          "tests/sdw_fault_injection_step4_workflows.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/subq-savant-1.4",
+          "requestedModel": "opencode-go/subq-savant-1.4",
+          "fallback": false,
+          "provider": null,
+          "effort": "high",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "The prompt diff was capped at 120000 bytes; all 12 criteria were judged against the full adjacent step-5-judge-uncapped.diff.txt and the current working tree. The reusable Step 4 gate record tree hash (e60ad61e0ac6878b70ebb2bce24036f514f23a5c5b00ae4ba8c5f1e356f0fa9c) matched the current tree, and targeted governance/config/spec checks passed. All 12 criteria are verified; score 10.",
+          "diffBytes": 261166,
+          "diffTruncated": true
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 10/10). 12/12 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": ".sdw/config.json:98-99 and .sdw/config.schema.json:537-546 define faultInjectionEnabled=false and faultInjectionCatalog=.sdw/faults.json; skills/sdw-config/scripts/sdw_config.cjs:576-577,1010-1018,2037-2045 mirror defaults and validate types; skills/sdw-run/scripts/sdw_run.cjs:1174-1190 resolves the catalog project-relative and :1223,1317-1319 passes verification.timeoutMs as fallback; skills/sdw-run/scripts/fault_injection.cjs:321 lets per-fault timeoutMs override it."
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:1204-1207 records { status: 'skipped', reason: 'disabled' } and returns before resolving the catalog or spawning the CLI when faultInjectionEnabled !== true; verified by tests/sdw_fault_injection_step4.test.cjs:339."
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:1198-1202 checks enableTestingFeatures first and records { status: 'skipped', reason: 'enableTestingFeatures is false' } without reading the catalog; verified by tests/sdw_fault_injection_step4.test.cjs:391."
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:1208-1219 records { status: 'failed', reason: 'test-gate-not-passed' }, records the Step 4 error, returns false, and spawns no fault work when gates.test is missing or not passed; verified by tests/sdw_fault_injection_step4.test.cjs:453,491."
+            },
+            {
+              "id": "AC5",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:1220-1284 runs skills/sdw-run/scripts/fault_injection.cjs with --json and --timeout-ms against targetRoot and records status, exitCode, summary, faults, catalog, artifactPath, durationMs, treeHash in gates.faultInjection; :1583-1591 invokes it after the test gate; tests/sdw_fault_injection_step4_workflows.test.cjs:305,330 verify all fields, artifact contents, and integrated tree hash."
+            },
+            {
+              "id": "AC6",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:1262-1267 sets passed only when exitCode is 0 with undetected=0 and invalid=0, returns true at :1304, and :1583-1591 leaves passed true when all faults are detected; tests/sdw_fault_injection_step4_workflows.test.cjs:305,330,453,479 confirm Step 4 completes."
+            },
+            {
+              "id": "AC7",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:1262-1303 marks failed on non-zero exit, undetected/invalid summary, report error, parse or artifact errors; logs UNVERIFIED: requirement unverified for each invalid/undetected fault at :1288-1292; preserves standalone exitCode at :1244 and :1270; existing :3445,7020,7277 set blockedGate from failedDeliveryGates and return 1; skills/sdw-ship-pr/references/ship_protocol.md:26 confirms shipping refuses through the Step 4 check; tests/sdw_fault_injection_step4_workflows.test.cjs:371,516,548,585 cover undetected, ambiguous anchor, malformed/missing catalog, isolation failure, delivery/ship prevention, and exit codes."
+            },
+            {
+              "id": "AC8",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:1583-1591 adds the gate inside runVerificationGates used by task finish, direct run, resume, turbo, and sandbox; skills/sdw-run/scripts/fault_injection.cjs:206-229,283,405 links and unlinks node_modules only in the isolated temp copy; tests/sdw_fault_injection_step4_workflows.test.cjs:330,371,416,453,479 verify all paths run the gate and preserve unrelated dirty/untracked files and sandbox source tree."
+            },
+            {
+              "id": "AC9",
+              "verdict": "verified",
+              "evidence": "The diff changes no Step 5 judge prompt, envelope, or score derivation code; tests/sdw_fault_injection_step4.test.cjs:717,740 prove byte-identical prompts and envelopes and identical round(verified/total*10) score output when fault injection is skipped or passed."
+            },
+            {
+              "id": "AC10",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/SKILL.md:89, skills/sdw-run/references/orchestrator_protocol.md:251,256-264, skills/sdw-ship-pr/references/ship_protocol.md:26, .sdw/config.schema.json, skills/sdw-config/references/config.schema.json, skills/sdw-config/references/config_spec.md, skills/sdw-config/scripts/sdw_config.cjs:576-577,1010-1018, .sdw/config.json:98-99, README.md:79,151, FEATURES.md:93, and docs/index.html:265,784 are synchronized; docs/index.html skills-data island matches skills/sdw-run/SKILL.md byte-for-byte; no layout change required .sdw/directory-structure.md; verified by tests/sdw_fault_injection_governance.test.cjs:256,286,338,371."
+            },
+            {
+              "id": "AC11",
+              "verdict": "verified",
+              "evidence": "tests/sdw_fault_injection_step4.test.cjs:165-528 covers config/defaults, default-off, enableTestingFeatures false, and test-gate-not-passed; tests/sdw_fault_injection_step4.test.cjs:717,740 cover unchanged judge and score output; tests/sdw_fault_injection_step4_workflows.test.cjs:305,330,371,453,479,516,548,585,738 cover enabled-pass, enabled-undetected, invalid/missing/malformed catalog, ambiguous anchor, restoration, and all workflow paths; tests/sdw_fault_injection.test.cjs:940,988,1040 cover node_modules restoration and isolation."
+            },
+            {
+              "id": "AC12",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/fault_injection.cjs:206-217 creates a directory symlink or Windows junction for root node_modules, :219-229 and :405 unlinks it before removing the isolated copy, :283 integrates it after copyRoot, and module-resolution failures remain undetected at :356-375; tests/sdw_fault_injection.test.cjs:940,988,1040 verify dependency detection, original tree/node_modules byte-identity, link-failure isolation exit 2, and undetected module-resolution failures."
+            }
+          ],
+          "qualitativeFindings": {
+            "quality": "Implementation is correct and fail-closed: precedence is explicit (testing features, disabled, test-gate-not-passed, run), standalone exit codes are preserved, artifact write and parse failures fail closed, blockedGate flows through existing failedDeliveryGates, and documentation matches behavior. No correctness gaps found.",
+            "simplicity": "Helpers are small and single-purpose (resolveFaultInjectionCatalog, runFaultInjectionGate, linkNodeModulesReadOnly, unlinkNodeModulesLink), reuse existing gate record, artifact writer, config schema/default, and blocking machinery, and add no runtime dependencies or speculative abstractions.",
+            "performance": "Default-off adds only constant-time checks and reads no catalog or spawns the CLI; enabled runs one isolated copy per catalog fault through the existing gate; treeHash is computed once per gate run and Step 5 behavior is untouched."
+          },
+          "notes": "The prompt diff was capped at 120000 bytes; all 12 criteria were judged against the full adjacent step-5-judge-uncapped.diff.txt and the current working tree. The reusable Step 4 gate record tree hash (e60ad61e0ac6878b70ebb2bce24036f514f23a5c5b00ae4ba8c5f1e356f0fa9c) matched the current tree, and targeted governance/config/spec checks passed. All 12 criteria are verified; score 10."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00377-us-377-sdw-run-wire-fault-injection-ver/run-1798154624695-00377-us-377-sdw-run-wire-faul/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00377-us-377-sdw-run-wire-fault-injection-ver/run-1798154624695-00377-us-377-sdw-run-wire-faul/step-5-judge.verdict.json",
+        "judgeUncappedDiffPath": ".sdw/state/00377-us-377-sdw-run-wire-fault-injection-ver/run-1798154624695-00377-us-377-sdw-run-wire-faul/step-5-judge-uncapped.diff.txt",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4",
+          "AC5",
+          "AC6",
+          "AC7",
+          "AC8",
+          "AC9",
+          "AC10",
+          "AC11",
+          "AC12"
+        ],
+        "judgedAt": "2026-12-25T00:20:00.154Z"
+      },
+      "artifact": ".sdw/state/00377-us-377-sdw-run-wire-fault-injection-ver/run-1798154624695-00377-us-377-sdw-run-wire-faul/00377-us-377-sdw-run-wire-fault-injection-ver-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-25T00:20:02.960Z",
+      "completedAt": "2026-12-25T00:20:03.203Z",
+      "output": {
+        "deliveryCommit": "650b8d15c4a96ec04c10ae2905d2e01a466c58de",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [],
+        "summary": "Round 2 clean approval. All three round-1 blocking warnings are fixed and verified: CR-001 fails closed on malformed, fault-free, or unproven exit-0 fault-injection reports; CR-002 forwards state.artifactsDir from cmdRun, cmdTaskFinish, and cmdResume; CR-003 rejects absolute and escaping verification.faultInjectionCatalog paths in validateConfigSchema and resolveFaultInjectionCatalog. Focused suites (66 tests, including tests/sdw_00377_review_fix_round1.test.cjs), site tests (244 total, 243 pass, 1 skipped manual check), and full npm test (3021 total, 3020 pass, 1 skipped) pass. Spec authoring validation, sdw-rules doctor, config check, schema byte-equality, docs synchronization, and generated docs/index.html island freshness all pass. No remaining defects found.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 2,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "attempt": 1,
+              "report": {
+                "passed": false,
+                "blockingCount": 3,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "malformed-report-fail-open",
+                    "file": "skills/sdw-run/scripts/sdw_run.cjs",
+                    "line": 1238,
+                    "evidence": "JSON.parse failures set parseError, but a successfully parsed non-object/scalar value (null, [], 42) or an object missing faults/summary (e.g. {}) is replaced by an empty fallback report at lines 1238-1244 without setting parseError. If the child exits 0, failed (lines 1262-1266) evaluates false because exitCode is 0, summary counts default to 0, and report.error is absent, so gates.faultInjection is recorded as passed with zero faults. A malformed report such as {\"faults\":[{\"detected\":false}]} without summary also passes. This violates the fail-closed contract for unparseable or malformed CLI output required by AC7 and the orchestrator protocol.",
+                    "suggestedFix": "-  if (!report || typeof report !== 'object' || Array.isArray(report)) {\n-    report = { faults: [], summary: { detected: 0, undetected: 0, invalid: 0, total: 0 } };\n-  }\n+  if (!report || typeof report !== 'object' || Array.isArray(report)) {\n+    parseError = parseError || 'fault-injection CLI produced a malformed report (expected JSON object)';\n+    report = { faults: [], summary: { detected: 0, undetected: 0, invalid: 0, total: 0 } };\n+  } else if (!Array.isArray(report.faults) || !report.summary || typeof report.summary !== 'object' || Array.isArray(report.summary)) {\n+    parseError = parseError || 'fault-injection CLI report is missing faults/summary';\n+  }\n+  // Also fail closed when an exit-0 report proves no faults were evaluated:\n+  // || Number(summary.total || 0) <= 0 || (Array.isArray(report.faults) && report.faults.some((f) => !f || f.detected !== true || f.status !== 'detected'))",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/sdw_run.cjs:1241",
+                      "skills/sdw-run/scripts/sdw_run.cjs:1262"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "artifact-dir-contract",
+                    "file": "skills/sdw-run/scripts/sdw_run.cjs",
+                    "line": 1252,
+                    "evidence": "The fault-injection artifact is written with ensureArtifactDir(..., options && options.artifactsDir), but the three Step 4 gate callers (cmdRun at line 3438, cmdTaskFinish at line 7007, cmdResume at line 7266) pass only { ...options, runId, slug, baseCommit } and never forwarding state.artifactsDir. This misses spec 00377 Ordered Step 3 (\"add options.artifactsDir to the three call-site option objects\"). When a run state records a non-default artifactsDir (state_manager.createRunState accepts one), the fault artifact lands under the default {stateDir}/{slug}/{runId} instead of state.artifactsDir and gates.faultInjection.artifactPath disagrees with the artifact directory declared by state.steps 2/3/5/7.",
+                    "suggestedFix": "-    const gateResults = runVerificationGates(targetRoot, config, { ...options, runId: state.runId, slug: specSlug, baseCommit: state.baseCommit });\n+    const gateResults = runVerificationGates(targetRoot, config, { ...options, runId: state.runId, slug: specSlug, baseCommit: state.baseCommit, artifactsDir: state.artifactsDir });\n\nRepeat the same `artifactsDir: state.artifactsDir` addition at lines 7007 and 7266.",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/sdw_run.cjs:3438",
+                      "skills/sdw-run/scripts/sdw_run.cjs:7007",
+                      "skills/sdw-run/scripts/sdw_run.cjs:7266"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-003",
+                    "defectClass": "config-path-containment",
+                    "file": "skills/sdw-config/scripts/sdw_config.cjs",
+                    "line": 2042,
+                    "evidence": "AC1 and both config schemas document verification.faultInjectionCatalog as a project-relative path, but validateConfigSchema only rejects non-string or empty values (lines 2042-2046). Absolute paths and `..` traversals pass `sdw-config check`. resolveFaultInjectionCatalog (skills/sdw-run/scripts/sdw_run.cjs:1181-1188) accepts absolute configured paths verbatim and resolves relative paths without containment, so a catalog outside the project root can be read and its testCommand commands executed.",
+                    "suggestedFix": "-      if ('faultInjectionCatalog' in config.verification) {\n-        if (typeof config.verification.faultInjectionCatalog !== 'string' || !config.verification.faultInjectionCatalog.trim()) {\n-          errors.push('Property \"verification.faultInjectionCatalog\" must be a non-empty string.');\n-        }\n-      }\n+      if ('faultInjectionCatalog' in config.verification) {\n+        const catalog = config.verification.faultInjectionCatalog;\n+        if (typeof catalog !== 'string' || !catalog.trim()) {\n+          errors.push('Property \"verification.faultInjectionCatalog\" must be a non-empty string.');\n+        } else if (path.isAbsolute(catalog.trim()) || (projectRoot && !isPathInsideRoot(path.resolve(projectRoot, catalog.trim()), projectRoot))) {\n+          errors.push('Property \"verification.faultInjectionCatalog\" must be a project-relative path inside the project root.');\n+        }\n+      }\n\nAlso reject path traversal (`..` segments) when no projectRoot is supplied, matching the constitution.file validation pattern.",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/sdw_run.cjs:1181"
+                    ],
+                    "severity": "warning"
+                  }
+                ],
+                "summary": "Three blocking warnings: (1) malformed or empty fault-injection CLI report shapes can be recorded as passed instead of failing closed; (2) Step 4 callers do not forward state.artifactsDir to the fault gate, so custom artifact directories are ignored; (3) verification.faultInjectionCatalog is not validated or resolved as a project-relative contained path. Focused tests (60 pass) and full npm test (3015 total, 3014 pass, 1 skipped) pass, but the contract and fail-closed gaps remain."
+              },
+              "reportFile": ".sdw/state/00377-us-377-sdw-run-wire-fault-injection-ver/run-1798154624695-00377-us-377-sdw-run-wire-faul/step-7-review-round-1.report.json"
+            },
+            {
+              "round": 2,
+              "attempt": 1,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [],
+                "summary": "Round 2 clean approval. All three round-1 blocking warnings are fixed and verified: CR-001 fails closed on malformed, fault-free, or unproven exit-0 fault-injection reports; CR-002 forwards state.artifactsDir from cmdRun, cmdTaskFinish, and cmdResume; CR-003 rejects absolute and escaping verification.faultInjectionCatalog paths in validateConfigSchema and resolveFaultInjectionCatalog. Focused suites (66 tests, including tests/sdw_00377_review_fix_round1.test.cjs), site tests (244 total, 243 pass, 1 skipped manual check), and full npm test (3021 total, 3020 pass, 1 skipped) pass. Spec authoring validation, sdw-rules doctor, config check, schema byte-equality, docs synchronization, and generated docs/index.html island freshness all pass. No remaining defects found."
+              },
+              "reportFile": ".sdw/state/00377-us-377-sdw-run-wire-fault-injection-ver/run-1798154624695-00377-us-377-sdw-run-wire-faul/step-7-review-round-2.report.json"
+            }
+          ],
+          "attempt": 1,
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "name": "pr_preparation",
+      "status": "in_progress",
+      "startedAt": "2026-12-25T00:53:05.312Z",
+      "completedAt": null,
+      "output": null,
+      "artifact": null
+    }
+  },
+  "errors": [],
+  "enableParallelDAG": true,
+  "parallelDag": {
+    "enabled": true
+  },
+  "worktreeDecision": {
+    "effective": true,
+    "source": "parallel-dag"
+  },
+  "step2": {
+    "advisory": {
+      "signals": [
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00027-llm-judge-conformance-scoring",
+          "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00027-llm-judge-conformance-scoring",
+          "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "scm",
+          "path": ".sdw/specs/constitution/area-scm.md",
+          "specSlug": "00011-github-actions-integration",
+          "snippet": "Current state scm is the explicit source-control surface: one configured provider drives GitHub or Azure DevOps operations, repository automation runs through GitHub Actions, and imported tracker items close through the delivering pull request. scmProvider in .sdw/config.json selects the active provider ( github or azu"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "scm",
+          "path": ".sdw/specs/constitution/area-scm.md",
+          "specSlug": "00011-github-actions-integration",
+          "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-batch",
+          "path": ".sdw/specs/constitution/area-sdw-batch.md",
+          "specSlug": "00039-sdw-batch-skill",
+          "snippet": "Current state sdw-batch coordinates a queue of specifications by delegating each item to sdw-run as an independent single-specification run; the batch only queues, waits, and records outcomes. run <specPath...> validates every specification path before creating anything, then writes the queue manifest at .sdw/state/bat"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-batch",
+          "path": ".sdw/specs/constitution/area-sdw-batch.md",
+          "specSlug": "00039-sdw-batch-skill",
+          "snippet": "Prefix Feature --- --- 00039 SDW Batch Skill — Multi-Spec Queue Delegating to Single sdw-orch Runs 00046 Unattended Batch Retro Follow-Up — Queued Specs From Retrospective Candidates 00095 fix: sdw-batch shall await pull-request convergence and merge before starting the next queued spec 00107 Retro RETRO-001: sdw-batch"
+        }
+      ]
+    }
+  },
+  "exactFileCoverage": {
+    "exactFiles": [
+      "skills/sdw-run/scripts/fault_injection.cjs",
+      "skills/sdw-run/scripts/sdw_run.cjs",
+      ".sdw/config.json",
+      ".sdw/config.schema.json",
+      "skills/sdw-config/references/config.schema.json",
+      "skills/sdw-config/references/config_spec.md",
+      "skills/sdw-config/scripts/sdw_config.cjs",
+      "skills/sdw-run/SKILL.md",
+      "skills/sdw-run/references/orchestrator_protocol.md",
+      "skills/sdw-ship-pr/references/ship_protocol.md",
+      "README.md",
+      "FEATURES.md",
+      "docs/index.html",
+      ".sdw/directory-structure.md",
+      "tests/sdw_fault_injection_step4.test.cjs",
+      "tests/sdw_fault_injection.test.cjs",
+      "tests/sdw_fault_injection_governance.test.cjs",
+      "tests/sdw_00177_judge_review_slim.test.cjs",
+      "tests/sdw_run.test.cjs",
+      "tests/sdw_config.test.cjs",
+      "tests/sdw_config_defaults.test.cjs",
+      "tests/sdw_sandbox.test.cjs",
+      "tests/sdw_site.test.cjs",
+      "tests/sdw_site_interactions.test.cjs"
+    ],
+    "entries": [
+      {
+        "path": "skills/sdw-run/scripts/fault_injection.cjs",
+        "tasks": [
+          "task-1-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "skills/sdw-run/scripts/sdw_run.cjs",
+        "tasks": [
+          "task-1-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": ".sdw/config.json",
+        "tasks": [
+          "task-3-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": ".sdw/config.schema.json",
+        "tasks": [
+          "task-3-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "skills/sdw-config/references/config.schema.json",
+        "tasks": [
+          "task-2-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "skills/sdw-config/references/config_spec.md",
+        "tasks": [
+          "task-2-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "skills/sdw-config/scripts/sdw_config.cjs",
+        "tasks": [
+          "task-1-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "skills/sdw-run/SKILL.md",
+        "tasks": [
+          "task-3-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "skills/sdw-run/references/orchestrator_protocol.md",
+        "tasks": [
+          "task-3-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "skills/sdw-ship-pr/references/ship_protocol.md",
+        "tasks": [
+          "task-2-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "README.md",
+        "tasks": [
+          "task-3-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "FEATURES.md",
+        "tasks": [
+          "task-3-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "docs/index.html",
+        "tasks": [
+          "task-3-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": ".sdw/directory-structure.md",
+        "tasks": [
+          "task-3-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_fault_injection_step4.test.cjs",
+        "tasks": [
+          "task-1-test"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_fault_injection.test.cjs",
+        "tasks": [
+          "task-1-test"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_fault_injection_governance.test.cjs",
+        "tasks": [
+          "task-1-test"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_00177_judge_review_slim.test.cjs",
+        "tasks": [
+          "task-1-test"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_run.test.cjs",
+        "tasks": [
+          "task-1-test"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_config.test.cjs",
+        "tasks": [
+          "task-1-test"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_config_defaults.test.cjs",
+        "tasks": [
+          "task-1-test"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_sandbox.test.cjs",
+        "tasks": [
+          "task-1-test"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_site.test.cjs",
+        "tasks": [
+          "task-1-test"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_site_interactions.test.cjs",
+        "tasks": [
+          "task-1-test"
+        ],
+        "status": "assigned"
+      }
+    ],
+    "uncovered": []
+  },
+  "orderedStepCoverage": [
+    {
+      "step": 1,
+      "taskId": "task-1-impl",
+      "targetFiles": [
+        "skills/sdw-run/scripts/fault_injection.cjs",
+        "tests/sdw_fault_injection.test.cjs"
+      ]
+    },
+    {
+      "step": 2,
+      "taskId": "task-1-impl",
+      "targetFiles": [
+        ".sdw/config.schema.json",
+        "skills/sdw-config/references/config.schema.json",
+        ".sdw/faults.json",
+        "skills/sdw-config/scripts/sdw_config.cjs",
+        ".sdw/config.json",
+        "skills/sdw-config/references/config_spec.md",
+        "tests/sdw_fault_injection_governance.test.cjs",
+        "tests/sdw_fault_injection_step4.test.cjs"
+      ]
+    },
+    {
+      "step": 3,
+      "taskId": "task-1-impl",
+      "targetFiles": [
+        "skills/sdw-run/scripts/sdw_run.cjs",
+        ".sdw/faults.json",
+        "tests/sdw_fault_injection_step4.test.cjs"
+      ]
+    },
+    {
+      "step": 4,
+      "taskId": "task-1-impl",
+      "targetFiles": [
+        "skills/sdw-run/SKILL.md",
+        "skills/sdw-run/references/orchestrator_protocol.md",
+        "skills/sdw-ship-pr/references/ship_protocol.md",
+        "README.md",
+        "FEATURES.md",
+        "docs/index.html",
+        ".sdw/directory-structure.md",
+        ".sdw/faults.json"
+      ]
+    },
+    {
+      "step": 5,
+      "taskId": "task-1-impl",
+      "targetFiles": []
+    }
+  ],
+  "blockedGate": {
+    "gate": "test",
+    "step": 4,
+    "detail": "Step 4 verification gates failed",
+    "at": "2026-12-25T00:09:40.935Z"
+  },
+  "codeReviewSkillsRoot": "skills"
+}

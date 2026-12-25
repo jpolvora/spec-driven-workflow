@@ -1,0 +1,69 @@
+{
+  "taskId": "task-3-impl",
+  "status": "success",
+  "acIds": ["AC9", "AC10", "AC11", "AC12"],
+  "filesChanged": [
+    ".sdw/config.json",
+    ".sdw/config.schema.json",
+    "FEATURES.md",
+    "README.md",
+    "docs/index.html",
+    "skills/sdw-run/SKILL.md",
+    "skills/sdw-run/references/orchestrator_protocol.md",
+    "skills/sdw-run/scripts/fault_injection.cjs"
+  ],
+  "exactFileWaivers": [
+    {
+      "path": ".sdw/directory-structure.md",
+      "reason": "No layout change: the Step 4 fault-injection report is written inside the existing {slug}/{runId}/ artifacts directory and reuses the existing .sdw/faults.json catalog, so directory-structure.md already documents the layout and needed no edit."
+    }
+  ],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "noChangeReason": "",
+  "tests": [
+    {
+      "name": "TDD baseline (expected red): tests/sdw_fault_injection.test.cjs, tests/sdw_fault_injection_governance.test.cjs, tests/sdw_fault_injection_step4.test.cjs",
+      "status": "failed",
+      "command": "source \"$HOME/.nvm/nvm.sh\" && nvm use >/dev/null 2>&1; unset NODE_TEST_CONTEXT; node --test tests/sdw_fault_injection.test.cjs tests/sdw_fault_injection_governance.test.cjs tests/sdw_fault_injection_step4.test.cjs",
+      "result": "exit 1; 50 tests, 40 passed, 10 failed (expected baseline red for AC12 node_modules link, AC10 doc/config sync, and root config/schema sync)"
+    },
+    {
+      "name": "Syntax check, sdw-config check, and site regeneration (docs/index.html island)",
+      "status": "passed",
+      "command": "source \"$HOME/.nvm/nvm.sh\" && nvm use >/dev/null 2>&1 && node --check skills/sdw-run/scripts/fault_injection.cjs && node skills/sdw-config/scripts/sdw_config.cjs check --root . && node scripts/build-site.cjs",
+      "result": "exit 0; config check PASS; build-site generated 17 skill cards across 6 groups and stamped version 0.21.0"
+    },
+    {
+      "name": "00377 AC9/AC10/AC11/AC12 focused suite: tests/sdw_fault_injection.test.cjs, tests/sdw_fault_injection_governance.test.cjs, tests/sdw_fault_injection_step4.test.cjs",
+      "status": "passed",
+      "command": "source \"$HOME/.nvm/nvm.sh\" && nvm use >/dev/null 2>&1; unset NODE_TEST_CONTEXT; node --test tests/sdw_fault_injection.test.cjs tests/sdw_fault_injection_governance.test.cjs tests/sdw_fault_injection_step4.test.cjs",
+      "result": "exit 0; 50 tests, 50 passed, 0 failed"
+    },
+    {
+      "name": "Regression: fault-injection workflows, config/defaults, Step 5 judge, sdw-run, and site suites",
+      "status": "passed",
+      "command": "source \"$HOME/.nvm/nvm.sh\" && nvm use >/dev/null 2>&1; unset NODE_TEST_CONTEXT; node --test tests/sdw_fault_injection_workflows.test.cjs tests/sdw_fault_injection_step4_workflows.test.cjs tests/sdw_config.test.cjs tests/sdw_config_defaults.test.cjs tests/sdw_00177_judge_review_slim.test.cjs tests/sdw_run.test.cjs tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "exit 0; 287 tests, 286 passed, 1 skipped, 0 failed"
+    },
+    {
+      "name": "Regression: tests/sdw_sandbox.test.cjs",
+      "status": "passed",
+      "command": "source \"$HOME/.nvm/nvm.sh\" && nvm use >/dev/null 2>&1; unset NODE_TEST_CONTEXT; node --test tests/sdw_sandbox.test.cjs",
+      "result": "exit 0; 103 tests, 103 passed, 0 failed"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "source \"$HOME/.nvm/nvm.sh\" && nvm use >/dev/null 2>&1; node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0; sdw-rules doctor passed: 17 skills verified with 0 violations"
+    },
+    {
+      "name": "memo memory query (memo CLI absent from project Node PATH)",
+      "status": "skipped",
+      "command": "source \"$HOME/.nvm/nvm.sh\" && nvm use >/dev/null 2>&1; command -v memo",
+      "result": "memo not found on PATH; memory query step recorded as skipped (no local memory file written)"
+    }
+  ],
+  "summary": "Implemented AC12 read-only node_modules symlink/junction isolation with link cleanup in skills/sdw-run/scripts/fault_injection.cjs and synchronized AC10 config/schema/docs/site claims across .sdw/config.json, .sdw/config.schema.json, skills/sdw-run/SKILL.md, skills/sdw-run/references/orchestrator_protocol.md, README.md, FEATURES.md, and the regenerated docs/index.html island; AC9 judge-preservation and AC11 test coverage remain green. Invariants considered: Step 4 artifact stays inside the existing {slug}/{runId}/ directory, both published schema copies stay byte-identical, legacy configs default fault injection off, module-resolution failures remain undetected, and the original tree and node_modules stay byte-identical; sibling writers checked: sdw_run.cjs gate/blockedGate consumers, sdw_config.cjs defaults and validation, scripts/build-site.cjs island generator, and sandbox.cjs linkNodeModules pattern; differential corpus check not applicable because no general inference, mapping, parsing, or classification logic changed."
+}
