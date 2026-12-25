@@ -568,10 +568,16 @@ test('AC13: sdw-verify is registered in sdw-router and sdw-doctor', () => {
     'sdw-verify spec 00378',
     'adversarial verification of spec 00378',
     'verify implementation of spec 00378',
+    'verify implementation of spec 00378: check whether each criterion is implemented and actually works',
+    'verify implementation of spec 00378 and run spec tests for each criterion',
     'manual verification of spec 00378',
     'verification plan for spec 00378',
     'verify current branch against spec 00378',
-    'verify implementation of .sdw/specs/00378-us-378-feat-sdw-verify-ad-hoc-skill-to.md'
+    'verify current branch against spec implement-auth',
+    'verify implementation of spec 00378-review-skill',
+    'verify implementation of .sdw/specs/00378-us-378-feat-sdw-verify-ad-hoc-skill-to.md',
+    'verify implementation of .sdw/specs/00378-code-review-skill.md',
+    'verify implementation of spec 00378-orchestration-skill'
   ];
   for (const prompt of documentedVerifyPrompts) {
     const verifyRes = runNodeScript(routerScript, ['route', prompt, '--json']);

@@ -96,7 +96,7 @@ Spec-Driven Workflow is **opinionated**: the words below mean what this project 
 
 | Term | SDW meaning | Also called / not to be confused with |
 |---|---|---|
-| **Product** | Everything this project ships under `skills/` — the skills, their `references/`, and their deterministic `scripts/` — as installed by consumers. Product code serves consumers on any harness and must not depend on this repository's development environment. | *SDW product*, *shipped skills*. Not the development harness (`.agents/skills/`, `AGENTS.md`, repository-root docs) and not a consumer's local `.sdw/` workspace. |
+| **Product** | Everything this project ships under `skills/` — the skills, their `references/`, and their Tier 3 `scripts/` (deterministic scripts or placeholders for LLM-only skills) — as installed by consumers. Product code serves consumers on any harness and must not depend on this repository's development environment. | *SDW product*, *shipped skills*. Not the development harness (`.agents/skills/`, `AGENTS.md`, repository-root docs) and not a consumer's local `.sdw/` workspace. |
 | **Canonical repository** | This project's checkout, where `skills/` is the source of truth and `.sdw/` is the consumer template. | *SDW repo*, *upstream*. Not a consumer workspace. |
 | **Upstream** | This repository as the canonical SDW source: where skills are authored, validated, and released from. `sdw-doctor` reports `upstream` mode when it runs here. | *Main repo*, *source of truth*, *canonical checkout*. Not a consumer project, not the global install, and not a published release. |
 | **Consumer project** | Any repository that installs SDW skills and owns its `.sdw/` workspace. | *Consumer*, *target repo*. Not the canonical repo. |

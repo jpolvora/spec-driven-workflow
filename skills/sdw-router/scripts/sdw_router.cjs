@@ -1624,11 +1624,18 @@ const MANUAL_VERIFICATION_PATTERNS = [
 
 // Explicit implementation, code-review, or spec-authoring intent keeps its
 // primary skill even when manual verification wording is also present.
+// Match directive actions on a target instead of descriptive words or
+// filename/slug substrings (for example "implemented", "implement-auth",
+// "orchestration-skill", or "code-review-skill").
 function hasCompetingRoutingIntent(lower) {
-  if (/\bimplement(?:s|ed|ing)?\b/.test(lower)) return true;
-  if (/\borchestrat(?:e|es|ed|ing|ion)\b/.test(lower)) return true;
-  if (/\b(?:run|execute|deliver|process)\s+(?:the\s+|this\s+|a\s+|an\s+)?(?:spec|specification|workflow|pipeline)\b/.test(lower)) return true;
-  if (/\bcode[- ]review\b/.test(lower) || /\bdeep\s+review\b/.test(lower)) return true;
+  if (/^\s*(?:please\s+)?implement(?![a-z0-9_-])/.test(lower)) return true;
+  if (/\bimplement\s+(?:the\s+|this\s+|a\s+|an\s+)?(?:spec|specification|feature|change|task|workflow)\b/.test(lower)) return true;
+  if (/^\s*(?:please\s+)?orchestrat(?:e|es|ed|ing)(?![a-z0-9_-])/.test(lower)) return true;
+  if (/\borchestrat(?:e|es|ed|ing)\s+(?:the\s+|this\s+|a\s+|an\s+)?(?:spec|specification|feature|change|task|workflow|pipeline|implementation|run|batch)\b/.test(lower)) return true;
+  if (/\borchestration\s+(?:of|for)\s+(?:the\s+|this\s+|a\s+|an\s+)?(?:spec|specification|feature|change|task|workflow|pipeline|implementation|run|batch)\b/.test(lower)) return true;
+  if (/\b(?:run|execute|deliver|process)\s+(?:the\s+|this\s+|a\s+|an\s+)?(?:spec|specification|workflow|pipeline)\b(?![\s-]+(?:tests?|checks?|suites?|validation|verification)\b)/.test(lower)) return true;
+  if (/(?<![a-z0-9_.\/-])code[- ]review(?![a-z0-9_.\/-])/.test(lower)) return true;
+  if (/\bdeep\s+review\b/.test(lower)) return true;
   if (/\breview\s+(?:the\s+|this\s+|a\s+)?(?:code|changes|diff|working tree|pull request|pr|findings|fix\s+plan|spec|specification)\b/.test(lower)) return true;
   if (/\b(?:create|author|draft|write)\s+(?:a\s+|an\s+|the\s+)?(?:(?:feature|bugfix|new|sdw)\s+){0,2}(?:spec|specification)\b/.test(lower)) return true;
   if (/\b(?:grill|refine|validate|format|sync|archive|import|list|parse|update|modify|edit)\s+(?:a\s+|an\s+|the\s+|this\s+|our\s+)?(?:spec|specification)\b/.test(lower)) return true;
