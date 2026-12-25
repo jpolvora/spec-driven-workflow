@@ -2041,6 +2041,138 @@ test('AC12 no-change finish rejects a dirty worktree, preserves it, and removes 
   }
 });
 
+// ------------------------------------------------- spec 00388: no-change ---
+// AC1: a clean worktree still at its recorded lease base is accepted after a
+//      sibling integration advances primary HEAD.
+// AC2: dirty, untracked, or committed-beyond-base worktrees are rejected and
+//      preserved (dirty/untracked covered by the AC12 retry test above).
+// AC3: acceptance removes only the clean base worktree and its matching
+//      base branch.
+// AC5: task finish and command-mode completion share the recorded-base
+//      criterion (AC4 primary-tree baseline corroboration is unchanged and
+//      covered by the primary-tree no-change tests).
+
+test('00388 AC1/AC3 task finish accepts a clean base worktree after sibling integration advances primary HEAD and removes only its worktree and branch', () => {
+  const fx = dispatchTask3Fx('ac388-parallel-nochange', { useWorktrees: true });
+  try {
+    const { root } = fx.fixture;
+    const leaseBefore = leaseFor(stateManager.loadRunState(root, fx.runId), fx.taskId);
+    assert.ok(leaseBefore && leaseBefore.baseCommit, 'the dispatched task lease records its base commit');
+    const baseCommit = leaseBefore.baseCommit;
+    assert.equal(gitResult(fx.wtAbs, ['rev-parse', 'HEAD']).stdout, baseCommit,
+      'precondition: the no-change worktree sits at its recorded base commit');
+
+    // A sibling task integrates first, advancing primary HEAD past the base.
+    const sibling = implementationRunner.createTaskWorktree(root, fx.runId, 'task-sibling');
+    fs.appendFileSync(path.join(sibling.worktreeAbs, 'src/app.cjs'), '// sibling integration\n', 'utf8');
+    implementationRunner.integrateTaskWorktree({
+      targetRoot: root,
+      specSlug: fx.fixture.slug,
+      taskId: 'task-sibling',
+      taskWorktreeAbs: sibling.worktreeAbs,
+      taskWorktreeRel: sibling.worktreeRel,
+      taskBranch: sibling.branch
+    });
+    assert.notEqual(gitResult(root, ['rev-parse', 'HEAD']).stdout, baseCommit,
+      'precondition: sibling integration advanced primary HEAD beyond the recorded base');
+    assert.equal(fs.existsSync(sibling.worktreeAbs), false, 'the integrated sibling worktree is removed');
+    assert.equal(branchExists(root, sibling.branch), false, 'the integrated sibling branch is removed');
+
+    // The legacy primary-HEAD comparison would reject; the recorded-base
+    // criterion accepts the still-clean base worktree.
+    assert.equal(implementationRunner.hasWorktreeChanges(fx.wtAbs, root), true,
+      'precondition: comparing worktree HEAD to current primary HEAD reports changes');
+    assert.equal(implementationRunner.hasWorktreeChanges(fx.wtAbs, root, baseCommit), false,
+      'clean worktree at its recorded base reports no changes despite advanced primary HEAD');
+
+    const evidencePath = writeNoChangeEvidence(root, fx.state, fx.taskId);
+    const finish = withCapturedConsole(() => sdwRun.cmdTaskFinish({
+      root, runId: fx.runId, taskId: fx.taskId, evidencePath
+    }));
+    assert.equal(finish.result, 0, `clean base no-change task is accepted after sibling integration: ${finish.output}`);
+    assert.equal(fs.existsSync(fx.wtAbs), false, 'only the clean base worktree is removed');
+    assert.equal(branchExists(root, fx.branch), false, 'only the matching base task branch is deleted');
+    const after = stateManager.loadRunState(root, fx.runId);
+    assert.equal(after.steps[4].tasks[fx.taskId].status, 'completed', 'the no-change task completes');
+    assert.equal(after.steps[4].tasks[fx.taskId].noChange, true, 'the task is recorded as no-change');
+    assert.equal(leaseFor(after, fx.taskId).status, 'removed_no_change', 'the lease records no-change removal');
+  } finally {
+    fs.rmSync(fx.fixture.root, { recursive: true, force: true });
+  }
+});
+
+test('00388 AC2 task finish rejects a no-change claim for a worktree committed beyond its recorded base and preserves worktree and branch', () => {
+  const fx = dispatchTask3Fx('ac388-committed-nochange', { useWorktrees: true });
+  try {
+    const { root } = fx.fixture;
+    fs.appendFileSync(path.join(fx.wtAbs, 'src/app.cjs'), '// committed beyond base\n', 'utf8');
+    execSync('git add src/app.cjs', { cwd: fx.wtAbs, stdio: 'ignore' });
+    execSync('git commit -qm "task commit beyond base"', { cwd: fx.wtAbs, stdio: 'ignore' });
+    const commitSha = gitResult(fx.wtAbs, ['rev-parse', 'HEAD']).stdout;
+    const lease = leaseFor(stateManager.loadRunState(root, fx.runId), fx.taskId);
+    assert.ok(lease && lease.baseCommit && lease.baseCommit !== commitSha,
+      'precondition: worktree HEAD moved beyond the recorded base commit');
+    assert.equal(implementationRunner.hasWorktreeChanges(fx.wtAbs, root, lease.baseCommit), true,
+      'commits beyond the recorded base count as worktree changes');
+
+    const evidencePath = writeNoChangeEvidence(root, fx.state, fx.taskId);
+    const rejected = withCapturedConsole(() => sdwRun.cmdTaskFinish({
+      root, runId: fx.runId, taskId: fx.taskId, evidencePath
+    }));
+    assert.equal(rejected.result, 1, `a no-change claim over committed work is rejected: ${rejected.output}`);
+    assert.equal(fs.existsSync(fx.wtAbs), true, 'the rejected committed worktree is preserved');
+    assert.equal(gitResult(fx.wtAbs, ['rev-parse', 'HEAD']).stdout, commitSha,
+      'the preserved worktree HEAD still carries the task commit');
+    assert.equal(branchExists(root, fx.branch), true, 'the rejected task branch is preserved');
+    assert.equal(gitRef(root, `refs/heads/${fx.branch}`), commitSha,
+      'the preserved task branch still points at its task commit');
+    const after = stateManager.loadRunState(root, fx.runId);
+    assert.equal(after.steps[4].tasks[fx.taskId].status, 'dispatched', 'the rejected task stays dispatched');
+  } finally {
+    fs.rmSync(fx.fixture.root, { recursive: true, force: true });
+  }
+});
+
+test('00388 AC5 command-mode completion accepts a clean base worktree after primary HEAD advances and removes its worktree and branch', () => {
+  const workerCode = [
+    "const fs=require('fs'),path=require('path'),{execSync}=require('child_process');",
+    "const primary=process.env.SDW_TARGET_ROOT;",
+    "fs.writeFileSync(path.join(primary,'sibling-progress.txt'),'sibling integration\\n','utf8');",
+    "execSync('git add sibling-progress.txt',{cwd:primary,stdio:'ignore'});",
+    "execSync('git commit -qm sibling-integration',{cwd:primary,stdio:'ignore'});",
+    "const acs=(process.env.SDW_AC_IDS||'').split(',').filter(Boolean);",
+    "fs.writeFileSync(process.env.SDW_EVIDENCE_FILE,JSON.stringify({taskId:process.env.SDW_TASK_ID,status:'success',acIds:acs,filesChanged:[],noChange:true,noChangeReason:'criteria already satisfied; clean worktree at recorded base',tests:[{name:'00388 command no-change',status:'passed',command:'node --test focused',result:'exit 0'}],summary:'clean base worktree makes no change'}));"
+  ].join('');
+  const fixture = setupRepo({
+    slug: 'wt-388-cmd-nochange',
+    acCount: 1,
+    files: ['src/file1.cjs'],
+    config: {
+      useWorktrees: true,
+      implementation: { mode: 'command', command: `node -e "${workerCode}"`, timeoutMs: 30000 }
+    }
+  });
+  try {
+    const runId = 'run-wt-388-cmd-nochange';
+    const headBefore = gitResult(fixture.root, ['rev-parse', 'HEAD']).stdout;
+    const run = withCapturedConsole(() => sdwRun.cmdRun({
+      root: fixture.root, specPath: fixture.specRel, runId, segregateTests: false,
+      skipReview: true, skipPr: true, minScore: 0
+    }));
+    assert.equal(run.result, 0, `command-mode clean base no-change completes after primary advances: ${run.output}`);
+    assert.notEqual(gitResult(fixture.root, ['rev-parse', 'HEAD']).stdout, headBefore,
+      'primary HEAD advanced beyond the worktree recorded base during the command');
+    const wtAbs = path.join(fixture.root, '.sdw', 'worktrees', runId, 'task-1');
+    assert.equal(fs.existsSync(wtAbs), false, 'the clean base command worktree is removed');
+    assert.equal(branchExists(fixture.root, `task/${runId}/task-1`), false, 'the matching base task branch is deleted');
+    const after = stateManager.loadRunState(fixture.root, runId);
+    assert.equal(after.steps[4].tasks['task-1'].status, 'completed', 'the command-mode task completes');
+    assert.equal(after.steps[4].tasks['task-1'].noChange, true, 'the command-mode task is recorded as no-change');
+  } finally {
+    fs.rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
 // ------------------------------------------------- AC13: resume safety ---
 
 test('AC13 resume reuses a recorded active worktree, preserves in-progress worktree edits, and re-emits its worktree envelope', () => {

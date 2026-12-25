@@ -3439,10 +3439,12 @@ function cmdRun(options) {
         // Corroborate the empty claim against the tree (spec 00123 review),
         // mirroring `task finish`: reject when tracked changes were made
         // since the command baseline so the edits are never accepted
-        // unattributed or orphaned in the task worktree.
+        // unattributed or orphaned in the task worktree. Worktree mode
+        // compares against the lease base commit (spec 00388), so a clean
+        // worktree at its base is accepted after primary HEAD advanced.
         if (commandNoChange) {
           const unattributedChanges = useWorktrees && wtInfo
-            ? implementationRunner.hasWorktreeChanges(wtInfo.worktreeAbs, targetRoot)
+            ? implementationRunner.hasWorktreeChanges(wtInfo.worktreeAbs, targetRoot, wtInfo.baseCommit || null)
             : implementationRunner.hasNewTrackedChanges(targetRoot, commandBaseline);
           if (unattributedChanges) {
             const errMsg = `Task ${task.id} claims no change but the ${useWorktrees && wtInfo ? 'task working tree' : 'primary working tree'} contains tracked changes made since dispatch; refusing the no-change completion.`;
@@ -6963,14 +6965,20 @@ function runTaskFinishUnlocked(options) {
   // Corroborate the empty claim against the tree (spec 00123 review): a
   // no-change or refine-empty completion is accepted only when no tracked
   // change was made since dispatch. Worktree mode rejects any porcelain
-  // entry or worktree commit; primary mode rejects tracked paths that are
-  // new or hash-changed versus the dispatch baseline (inherited baseline
-  // dirt with an unchanged hash stays accepted, untracked files are
-  // ignored). On rejection the task stays dispatched so the edits are
-  // attributed by a retry or block delivery, never shipped unattributed.
+  // entry or a worktree HEAD past its recorded lease base commit (spec
+  // 00388: clean at the recorded base suffices even when sibling
+  // integrations advanced primary HEAD; a lease without a base commit falls
+  // back to the run base, then the legacy primary-HEAD comparison, and
+  // cleanup below refuses removal without a matching base); primary mode
+  // rejects tracked paths that are new or hash-changed versus the dispatch
+  // baseline (inherited baseline dirt with an unchanged hash stays accepted,
+  // untracked files are ignored). On rejection the task stays dispatched so
+  // the edits are attributed by a retry or block delivery, never shipped
+  // unattributed.
   if (refineNoChange || noChangeCompletion) {
+    const worktreeNoChangeBaseCommit = (recordedActiveLease && recordedActiveLease.baseCommit) || state.baseCommit || null;
     const unattributedChanges = effectiveUseWorktrees
-      ? implementationRunner.hasWorktreeChanges(taskWorktreeAbs, targetRoot)
+      ? implementationRunner.hasWorktreeChanges(taskWorktreeAbs, targetRoot, worktreeNoChangeBaseCommit)
       : implementationRunner.hasNewTrackedChanges(targetRoot, dispatch.baseline);
     if (unattributedChanges) {
       console.error(`Error: Task "${taskId}" claims no change, but the ${effectiveUseWorktrees ? 'task working tree' : 'primary working tree'} contains tracked changes made since dispatch. The task stays dispatched; list the changed files in "filesChanged" and retry, or revert the changes and retry the no-change completion.`);

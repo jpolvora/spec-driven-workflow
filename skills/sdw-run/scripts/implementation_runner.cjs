@@ -722,26 +722,42 @@ function hasNewTrackedChanges(root, baseline) {
 /**
  * Whether a task worktree carries changes a no-change claim must not skip
  * (spec 00123 review): any `git status --porcelain` entry (tracked edits,
- * staged files, untracked files) or a worktree HEAD that has diverged from
- * the primary HEAD through commits made inside the worktree. A status or
- * rev-parse that cannot run fails closed with true.
+ * staged files, untracked files) or commits made inside the worktree past
+ * its recorded lease base commit. When a base commit is known the worktree
+ * HEAD is compared to it, so a clean worktree still at its base is accepted
+ * even after a sibling integration advances the primary HEAD (spec 00388);
+ * without one the legacy conservative comparison to the primary HEAD applies.
+ * A status or rev-parse that cannot run fails closed with true.
  */
-function hasWorktreeChanges(worktreeAbs, primaryRoot) {
+function hasWorktreeChanges(worktreeAbs, primaryRoot, baseCommit) {
+  let primary = primaryRoot;
+  let expectedBase = typeof baseCommit === 'string' && baseCommit.trim() ? baseCommit.trim() : null;
+  if (primaryRoot && typeof primaryRoot === 'object') {
+    primary = primaryRoot.primaryRoot || null;
+    if (!expectedBase && typeof primaryRoot.baseCommit === 'string' && primaryRoot.baseCommit.trim()) {
+      expectedBase = primaryRoot.baseCommit.trim();
+    }
+  }
   if (!worktreeAbs || !fs.existsSync(worktreeAbs)) return false;
-  const statusProc = spawnSync('git', ['status', '--porcelain'], {
+  const statusProc = spawnSync('git', ['status', '--porcelain', '--untracked-files=all'], {
     cwd: worktreeAbs,
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'ignore']
   });
   if (statusProc.status !== 0) return true;
   if (String(statusProc.stdout || '').trim()) return true;
-  if (primaryRoot) {
-    const revParse = (cwd) => {
-      const proc = spawnSync('git', ['rev-parse', 'HEAD'], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
-      return proc.status === 0 && proc.stdout ? proc.stdout.trim() : null;
-    };
+  const revParse = (cwd) => {
+    const proc = spawnSync('git', ['rev-parse', 'HEAD'], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    return proc.status === 0 && proc.stdout ? proc.stdout.trim() : null;
+  };
+  if (expectedBase) {
     const worktreeHead = revParse(worktreeAbs);
-    const primaryHead = revParse(primaryRoot);
+    if (!worktreeHead) return true;
+    return worktreeHead !== expectedBase;
+  }
+  if (primary) {
+    const worktreeHead = revParse(worktreeAbs);
+    const primaryHead = revParse(primary);
     if (!worktreeHead || !primaryHead) return true;
     if (worktreeHead !== primaryHead) return true;
   }
