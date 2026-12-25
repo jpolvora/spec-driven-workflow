@@ -1,0 +1,53 @@
+{
+  "taskId": "task-turbo",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4", "AC5"],
+  "filesChanged": [
+    "skills/sdw-run/scripts/sdw_run.cjs",
+    "skills/sdw-run/references/orchestrator_protocol.md",
+    "tests/sdw_worktrees_all_modes.test.cjs"
+  ],
+  "acEvidence": {
+    "AC1": "tests/sdw_worktrees_all_modes.test.cjs::00386 AC1/AC3/AC4 missing recorded worktree: task finish fails closed before primary validation, commit, or tag",
+    "AC2": "tests/sdw_worktrees_all_modes.test.cjs::00386 AC2/AC3/AC4 corrupt recorded worktree: task finish rejects with corrupt status and preserves primary tree",
+    "AC3": "tests/sdw_worktrees_all_modes.test.cjs::00386 AC1/AC3/AC4 missing recorded worktree: task finish fails closed before primary validation, commit, or tag",
+    "AC4": "tests/sdw_worktrees_all_modes.test.cjs::00386 AC2/AC3/AC4 branch-mismatched recorded worktree: task finish rejects with mismatch status and preserves branch",
+    "AC5": "tests/sdw_worktrees_all_modes.test.cjs::00386 AC5 valid recorded worktree: task finish retains validation, integration, tag, and cleanup behavior"
+  },
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "node --check sdw_run.cjs and sdw_worktrees_all_modes.test.cjs",
+      "status": "passed",
+      "command": "node --check skills/sdw-run/scripts/sdw_run.cjs && node --check tests/sdw_worktrees_all_modes.test.cjs",
+      "result": "exit 0"
+    },
+    {
+      "name": "00386 focused tests in tests/sdw_worktrees_all_modes.test.cjs",
+      "status": "passed",
+      "command": "node --test --test-name-pattern=\"00386\" tests/sdw_worktrees_all_modes.test.cjs",
+      "result": "exit 0; 5 pass, 0 fail"
+    },
+    {
+      "name": "declared regression file tests/sdw_worktrees_all_modes.test.cjs (full file)",
+      "status": "passed",
+      "command": "node --test tests/sdw_worktrees_all_modes.test.cjs",
+      "result": "exit 0; 47 pass, 0 fail"
+    },
+    {
+      "name": "adjacent no-change finish suite tests/sdw_run_no_change_finish.test.cjs",
+      "status": "passed",
+      "command": "node --test tests/sdw_run_no_change_finish.test.cjs",
+      "result": "exit 0; 28 pass, 0 fail"
+    },
+    {
+      "name": "memo bootstrap",
+      "status": "skipped",
+      "command": "command -v memo (under repo-pinned Node 22 via nvm use)",
+      "result": "skipped: memo not on PATH under Node 22 bin dir (present only under Node 26 bin); recorded per worker determinism rule instead of silently skipping"
+    }
+  ],
+  "summary": "task finish now validates the recorded active worktree lease with validateActiveWorktreeLease when worktrees are effective, rejecting missing/corrupt/branch-mismatched worktrees with exit 1 and recovery guidance before evidence validation, integration, tagging, or completion; command-mode shares the guard, protocol documents it, and regression tests cover missing, corrupt, mismatch, valid, and command-mode cases."
+}

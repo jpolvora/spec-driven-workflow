@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "gate": "test",
+  "status": "passed",
+  "runId": "run-1798180964721-00386-us-386-fix-sdw-run-fail-",
+  "specSlug": "00386-us-386-fix-sdw-run-fail-closed-on-missi",
+  "treeHash": "92e057d642e150207ee2b57879240a07f79bfbd626825a38135feafc5aa623ae",
+  "head": "e46ab41cad09dfd02b0f24ca9c0d1331bb477a80",
+  "generatedAt": "2026-12-25T06:49:49.038Z",
+  "evidence": {
+    "scope": "affected",
+    "fallbackReason": "shared-delta",
+    "selected": [],
+    "total": 205,
+    "durationMs": 223574,
+    "selectorMs": 282
+  }
+}
