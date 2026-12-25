@@ -7,10 +7,9 @@ sourceIssue: 389
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/389
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-25
 ---
-
 # fix(sdw-run): make subagent worktree prompts anchor evidence paths to primary state
 
 Goal: Render absolute primary-state evidence destinations in worktree-mode subagent prompts so resolving the evidence path from the stated working directory or the primary root reaches the same primary state file.
