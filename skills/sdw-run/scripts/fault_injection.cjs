@@ -219,10 +219,13 @@ function linkNodeModulesReadOnly(root, workDir) {
 function unlinkNodeModulesLink(isoBase) {
   if (!isoBase) return;
   const linkPath = path.join(isoBase, 'work', 'node_modules');
+  // copyRoot excludes node_modules, so this path is only ever the link created
+  // by linkNodeModulesReadOnly. Unlink unconditionally: lstatSync().isSymbolicLink()
+  // is false for Windows junctions, and rmSync would traverse the junction.
   try {
-    if (fs.lstatSync(linkPath).isSymbolicLink()) fs.unlinkSync(linkPath);
+    fs.unlinkSync(linkPath);
   } catch (_) {
-    // No link was created; nothing to unlink.
+    try { fs.rmdirSync(linkPath); } catch (__) {}
   }
 }
 
