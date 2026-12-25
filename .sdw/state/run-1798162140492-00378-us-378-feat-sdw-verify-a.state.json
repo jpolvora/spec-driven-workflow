@@ -1,0 +1,3033 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1798162140492-00378-us-378-feat-sdw-verify-a",
+  "specSlug": "00378-us-378-feat-sdw-verify-ad-hoc-skill-to",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00378-us-378-feat-sdw-verify-ad-hoc-skill-to.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "paused",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-25T01:29:02.273Z",
+  "updatedAt": "2026-12-25T03:01:07.861Z",
+  "baseCommit": "4882c78e77200d6c2b42919cd6fa349329253e9e",
+  "refineMode": false,
+  "mode": "full",
+  "turboForced": false,
+  "turboAuto": false,
+  "turboFallback": null,
+  "verification": {
+    "testScope": "affected",
+    "affectedTestCommandPresent": true,
+    "fullTests": false
+  },
+  "dag": {
+    "maxUnits": 5,
+    "maxAcsPerUnit": 8,
+    "maxFilesPerUnit": 5
+  },
+  "deliveryCommitCreated": true,
+  "branch": "feature/00378-us-378-feat-sdw-verify-ad-hoc-skill-to",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00378-us-378-feat-sdw-verify-ad-hoc-skill-to",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": null,
+  "worktrees": [
+    {
+      "taskId": "task-1-test",
+      "path": ".sdw/worktrees/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-1-test",
+      "worktreeRel": ".sdw/worktrees/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-1-test",
+      "branch": "task/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-1-test",
+      "baseCommit": "4882c78e77200d6c2b42919cd6fa349329253e9e",
+      "status": "integrated",
+      "createdAt": "2026-12-25T01:29:13.936Z",
+      "updatedAt": "2026-12-25T01:32:23.818Z",
+      "commitSha": "6c1d0ce8ebbc843892a5e24c8384c798f055bac2",
+      "integratedCommit": "6c1d0ce8ebbc843892a5e24c8384c798f055bac2",
+      "cleanup": {
+        "worktreeRemoved": true,
+        "branchesDeleted": [
+          "task/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-1-test"
+        ],
+        "branchesRemaining": [],
+        "pruneRequired": false,
+        "reason": null
+      }
+    },
+    {
+      "taskId": "task-1-impl",
+      "path": ".sdw/worktrees/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-1-impl",
+      "worktreeRel": ".sdw/worktrees/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-1-impl",
+      "branch": "task/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-1-impl",
+      "baseCommit": "6c1d0ce8ebbc843892a5e24c8384c798f055bac2",
+      "status": "integrated",
+      "createdAt": "2026-12-25T01:32:24.967Z",
+      "updatedAt": "2026-12-25T01:39:03.748Z",
+      "commitSha": "cefb8ab865faa9794d0f07b45c3b3acd5ab0235c",
+      "integratedCommit": "cefb8ab865faa9794d0f07b45c3b3acd5ab0235c",
+      "cleanup": {
+        "worktreeRemoved": true,
+        "branchesDeleted": [
+          "task/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-1-impl"
+        ],
+        "branchesRemaining": [],
+        "pruneRequired": false,
+        "reason": null
+      }
+    },
+    {
+      "taskId": "task-2-test",
+      "path": ".sdw/worktrees/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-2-test",
+      "worktreeRel": ".sdw/worktrees/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-2-test",
+      "branch": "task/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-2-test",
+      "baseCommit": "cefb8ab865faa9794d0f07b45c3b3acd5ab0235c",
+      "status": "integrated",
+      "createdAt": "2026-12-25T01:39:04.886Z",
+      "updatedAt": "2026-12-25T01:46:12.045Z",
+      "commitSha": "640810643844a7d2cd0ddc58b816c87dd07ef71b",
+      "integratedCommit": "640810643844a7d2cd0ddc58b816c87dd07ef71b",
+      "cleanup": {
+        "worktreeRemoved": true,
+        "branchesDeleted": [
+          "task/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-2-test"
+        ],
+        "branchesRemaining": [],
+        "pruneRequired": false,
+        "reason": null
+      }
+    },
+    {
+      "taskId": "task-2-impl",
+      "path": ".sdw/worktrees/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-2-impl",
+      "worktreeRel": ".sdw/worktrees/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-2-impl",
+      "branch": "task/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-2-impl",
+      "baseCommit": "640810643844a7d2cd0ddc58b816c87dd07ef71b",
+      "status": "integrated",
+      "createdAt": "2026-12-25T01:46:13.226Z",
+      "updatedAt": "2026-12-25T01:53:16.245Z",
+      "commitSha": "faa1b2fce0a9b0b095e4594ecee4ad23d656cf19",
+      "integratedCommit": "faa1b2fce0a9b0b095e4594ecee4ad23d656cf19",
+      "cleanup": {
+        "worktreeRemoved": true,
+        "branchesDeleted": [
+          "task/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-2-impl"
+        ],
+        "branchesRemaining": [],
+        "pruneRequired": false,
+        "reason": null
+      }
+    },
+    {
+      "taskId": "task-3-test",
+      "path": ".sdw/worktrees/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-3-test",
+      "worktreeRel": ".sdw/worktrees/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-3-test",
+      "branch": "task/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-3-test",
+      "baseCommit": "819f3b9065d74e89d033c0a1adc73d8c130b1827",
+      "status": "integrated",
+      "createdAt": "2026-12-25T01:53:17.353Z",
+      "updatedAt": "2026-12-25T01:58:35.509Z",
+      "commitSha": "1dc014aa9b7a3be456286277c33524c8528c986d",
+      "integratedCommit": "1dc014aa9b7a3be456286277c33524c8528c986d",
+      "cleanup": {
+        "worktreeRemoved": true,
+        "branchesDeleted": [
+          "task/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-3-test"
+        ],
+        "branchesRemaining": [],
+        "pruneRequired": false,
+        "reason": null
+      }
+    },
+    {
+      "taskId": "task-3-impl",
+      "path": ".sdw/worktrees/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-3-impl",
+      "worktreeRel": ".sdw/worktrees/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-3-impl",
+      "branch": "task/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-3-impl",
+      "baseCommit": "1dc014aa9b7a3be456286277c33524c8528c986d",
+      "status": "integrated",
+      "createdAt": "2026-12-25T01:58:36.659Z",
+      "updatedAt": "2026-12-25T02:04:41.237Z",
+      "commitSha": "b3a448e656f385299a48cfd852c0f43976d39d52",
+      "integratedCommit": "b3a448e656f385299a48cfd852c0f43976d39d52",
+      "cleanup": {
+        "worktreeRemoved": true,
+        "branchesDeleted": [
+          "task/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-3-impl"
+        ],
+        "branchesRemaining": [],
+        "pruneRequired": false,
+        "reason": null
+      }
+    },
+    {
+      "taskId": "task-4-impl",
+      "path": ".sdw/worktrees/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-4-impl",
+      "worktreeRel": ".sdw/worktrees/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-4-impl",
+      "branch": "task/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-4-impl",
+      "baseCommit": "5853069502df5147b1f6db79179b3529e119733e",
+      "status": "removed_no_change",
+      "createdAt": "2026-12-25T02:04:48.117Z",
+      "updatedAt": "2026-12-25T02:06:18.734Z",
+      "branchesDeleted": [
+        "task/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-4-impl"
+      ],
+      "branchesRemaining": [],
+      "noChange": true,
+      "cleanup": {
+        "worktreeRel": ".sdw/worktrees/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-4-impl",
+        "worktreeRemoved": true,
+        "branchesDeleted": [
+          "task/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-4-impl"
+        ],
+        "branchesRemaining": [],
+        "pruneRequired": false
+      }
+    },
+    {
+      "taskId": "task-5-impl",
+      "path": ".sdw/worktrees/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-5-impl",
+      "worktreeRel": ".sdw/worktrees/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-5-impl",
+      "branch": "task/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-5-impl",
+      "baseCommit": "5853069502df5147b1f6db79179b3529e119733e",
+      "status": "removed_no_change",
+      "createdAt": "2026-12-25T02:06:19.846Z",
+      "updatedAt": "2026-12-25T02:07:44.880Z",
+      "branchesDeleted": [
+        "task/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-5-impl"
+      ],
+      "branchesRemaining": [],
+      "noChange": true,
+      "cleanup": {
+        "worktreeRel": ".sdw/worktrees/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-5-impl",
+        "worktreeRemoved": true,
+        "branchesDeleted": [
+          "task/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-5-impl"
+        ],
+        "branchesRemaining": [],
+        "pruneRequired": false
+      }
+    }
+  ],
+  "worktreePolicy": {
+    "effective": true,
+    "source": "parallel-dag",
+    "skipReason": null,
+    "root": ".sdw/worktrees"
+  },
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "ee2d3353d419afc6b2a6fd0f8a7f467bc33fc7c7",
+  "reviewCommit": "90cafc7f44dd1f5837ccc9c58811917ecdfc87b3",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "00378-us-378-feat-sdw-verify-ad-hoc-skill-to — Test Authoring (Core Logic & Foundation)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4",
+        "AC5"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_site.test.cjs",
+        "tests/sdw_site_interactions.test.cjs",
+        "tests/sdw_yolo.test.cjs",
+        "tests/sdw_verify.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: deliver an ad-hoc `sdw-verify` skill that a developer, tester, or product owner can run manually against the current branch with a specification input to adversarially verify whether the specification was implemented and whether the behavior actually works, then propose evidence-backed follow-up work through `sdw-spec`.",
+      "testPlan": "Invoking `sdw-verify` without a readable specification input fails with a clear message and executes no probes.",
+      "contextPrompt": "You are authoring tests for Task 1 of \"00378-us-378-feat-sdw-verify-ad-hoc-skill-to\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall provide an ad-hoc sdw-verify skill under skills/sdw-verify that a developer, tester, or product owner can invoke manually against the current branch without wiring it into sdw-run, sdw-batch, or any automated pipeline step.\n- AC2: When invoked with a specification input, the sdw-verify skill shall inspect the current branch and assess whether each acceptance criterion, invariant, and edge case is implemented and actually works, grounding every finding in concrete code, test, or command evidence.\n- AC3: While inspecting or executing verification, the sdw-verify skill shall read the specification, code, tests, and commands without modifying the specification, branch, registry, or git history.\n- AC4: The sdw-verify skill shall generate a fresh dynamic adversarial verification plan for each run from the specification and observed implementation, naming hypotheses, probe areas, proposed checks or experiments, and expected failure signals.\n- AC5: When the generated plan is ready, the sdw-verify skill shall present it to the user and wait for explicit approval before executing any adversarial probe, allowing the user to approve, adjust, trim, or decline the plan.\n\nArchitectural Approach:\nGoal: deliver an ad-hoc `sdw-verify` skill that a developer, tester, or product owner can run manually against the current branch with a specification input to adversarially verify whether the specification was implemented and whether the behavior actually works, then propose evidence-backed follow-up work through `sdw-spec`.\n\nTest Plan:\nInvoking `sdw-verify` without a readable specification input fails with a clear message and executes no probes."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "00378-us-378-feat-sdw-verify-ad-hoc-skill-to — Core Logic & Foundation",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4",
+        "AC5"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-router/SKILL.md",
+        "skills/sdw-router/scripts/sdw_router.cjs",
+        "skills/sdw-router/references/routing_table.md",
+        "skills/sdw-doctor/scripts/sdw_doctor.cjs",
+        "skills/sdw-doctor/references/checks.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: deliver an ad-hoc `sdw-verify` skill that a developer, tester, or product owner can run manually against the current branch with a specification input to adversarially verify whether the specification was implemented and whether the behavior actually works, then propose evidence-backed follow-up work through `sdw-spec`.",
+      "testPlan": "Invoking `sdw-verify` without a readable specification input fails with a clear message and executes no probes.",
+      "contextPrompt": "You are implementing Task 1 for \"00378-us-378-feat-sdw-verify-ad-hoc-skill-to\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The system shall provide an ad-hoc sdw-verify skill under skills/sdw-verify that a developer, tester, or product owner can invoke manually against the current branch without wiring it into sdw-run, sdw-batch, or any automated pipeline step.\n- AC2: When invoked with a specification input, the sdw-verify skill shall inspect the current branch and assess whether each acceptance criterion, invariant, and edge case is implemented and actually works, grounding every finding in concrete code, test, or command evidence.\n- AC3: While inspecting or executing verification, the sdw-verify skill shall read the specification, code, tests, and commands without modifying the specification, branch, registry, or git history.\n- AC4: The sdw-verify skill shall generate a fresh dynamic adversarial verification plan for each run from the specification and observed implementation, naming hypotheses, probe areas, proposed checks or experiments, and expected failure signals.\n- AC5: When the generated plan is ready, the sdw-verify skill shall present it to the user and wait for explicit approval before executing any adversarial probe, allowing the user to approve, adjust, trim, or decline the plan.\n\nArchitectural Approach:\nGoal: deliver an ad-hoc `sdw-verify` skill that a developer, tester, or product owner can run manually against the current branch with a specification input to adversarially verify whether the specification was implemented and whether the behavior actually works, then propose evidence-backed follow-up work through `sdw-spec`.\n\nTest Plan:\nInvoking `sdw-verify` without a readable specification input fails with a clear message and executes no probes."
+    },
+    {
+      "id": "task-2-test",
+      "role": "test_author",
+      "title": "00378-us-378-feat-sdw-verify-ad-hoc-skill-to — Test Authoring (Workflows & Integration)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC6",
+        "AC7",
+        "AC8",
+        "AC9"
+      ],
+      "level": 2,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: deliver an ad-hoc `sdw-verify` skill that a developer, tester, or product owner can run manually against the current branch with a specification input to adversarially verify whether the specification was implemented and whether the behavior actually works, then propose evidence-backed follow-up work through `sdw-spec`.",
+      "testPlan": "Invoking `sdw-verify` without a readable specification input fails with a clear message and executes no probes.",
+      "contextPrompt": "You are authoring tests for Task 2 of \"00378-us-378-feat-sdw-verify-ad-hoc-skill-to\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC6: If the user declines the plan or does not explicitly approve it, then the sdw-verify skill shall execute no probes and report that verification did not run.\n- AC7: While executing approved probes, the sdw-verify skill shall keep the inspected branch, specification, registry, and git history unchanged, running any mutating probe only in an isolated temporary copy or worktree.\n- AC8: The sdw-verify skill shall produce a report containing confirmed findings, unverified items, quality or adversarial observations, and suggested follow-up fixes or specifications, clearly separating evidence-backed findings from uncertainty.\n- AC9: When reporting completes, the sdw-verify skill shall interactively ask the user which findings to convert and require an explicit per-finding choice between an SCM issue and a local specification authored through sdw-spec.\n\nArchitectural Approach:\nGoal: deliver an ad-hoc `sdw-verify` skill that a developer, tester, or product owner can run manually against the current branch with a specification input to adversarially verify whether the specification was implemented and whether the behavior actually works, then propose evidence-backed follow-up work through `sdw-spec`.\n\nTest Plan:\nInvoking `sdw-verify` without a readable specification input fails with a clear message and executes no probes."
+    },
+    {
+      "id": "task-2-impl",
+      "role": "implementation",
+      "title": "00378-us-378-feat-sdw-verify-ad-hoc-skill-to — Workflows & Integration",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC6",
+        "AC7",
+        "AC8",
+        "AC9"
+      ],
+      "level": 3,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "scripts/build-site.cjs",
+        "docs/llms.txt",
+        "docs/index.html",
+        "references/verify_protocol.md",
+        "skills/sdw-verify/references/verify_protocol.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: deliver an ad-hoc `sdw-verify` skill that a developer, tester, or product owner can run manually against the current branch with a specification input to adversarially verify whether the specification was implemented and whether the behavior actually works, then propose evidence-backed follow-up work through `sdw-spec`.",
+      "testPlan": "Invoking `sdw-verify` without a readable specification input fails with a clear message and executes no probes.",
+      "contextPrompt": "You are implementing Task 2 for \"00378-us-378-feat-sdw-verify-ad-hoc-skill-to\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC6: If the user declines the plan or does not explicitly approve it, then the sdw-verify skill shall execute no probes and report that verification did not run.\n- AC7: While executing approved probes, the sdw-verify skill shall keep the inspected branch, specification, registry, and git history unchanged, running any mutating probe only in an isolated temporary copy or worktree.\n- AC8: The sdw-verify skill shall produce a report containing confirmed findings, unverified items, quality or adversarial observations, and suggested follow-up fixes or specifications, clearly separating evidence-backed findings from uncertainty.\n- AC9: When reporting completes, the sdw-verify skill shall interactively ask the user which findings to convert and require an explicit per-finding choice between an SCM issue and a local specification authored through sdw-spec.\n\nArchitectural Approach:\nGoal: deliver an ad-hoc `sdw-verify` skill that a developer, tester, or product owner can run manually against the current branch with a specification input to adversarially verify whether the specification was implemented and whether the behavior actually works, then propose evidence-backed follow-up work through `sdw-spec`.\n\nTest Plan:\nInvoking `sdw-verify` without a readable specification input fails with a clear message and executes no probes."
+    },
+    {
+      "id": "task-3-test",
+      "role": "test_author",
+      "title": "00378-us-378-feat-sdw-verify-ad-hoc-skill-to — Test Authoring (Task 3)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC10",
+        "AC11",
+        "AC12",
+        "AC13"
+      ],
+      "level": 4,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: deliver an ad-hoc `sdw-verify` skill that a developer, tester, or product owner can run manually against the current branch with a specification input to adversarially verify whether the specification was implemented and whether the behavior actually works, then propose evidence-backed follow-up work through `sdw-spec`.",
+      "testPlan": "Invoking `sdw-verify` without a readable specification input fails with a clear message and executes no probes.",
+      "contextPrompt": "You are authoring tests for Task 3 of \"00378-us-378-feat-sdw-verify-ad-hoc-skill-to\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC10: If the user selects no findings or chooses to create nothing, then the sdw-verify skill shall create no SCM issue, local specification, commit, push, or pull request.\n- AC11: The sdw-verify skill shall rely on LLM reasoning and context management in a normal agent session, with no mandatory deterministic probe scripts, rigid report schema, CLI exit-code contract, or network credential dependency.\n- AC12: The sdw-verify skill shall follow the repository three-tier skill standard, with a Tier 1 SKILL.md of at most 120 lines that announces its load, reads its version from package.json, references sdw-rules, links references/verify_protocol.md, and ships valid evals/evals.json.\n- AC13: When sdw-verify is added, the repository shall register it in sdw-router and sdw-doctor and document it in README.md, FEATURES.md, GLOSSARY.md, AGENTS.md, docs/llms.txt, and docs/index.html, regenerating the skills-data island with node scripts/build-site.cjs.\n\nArchitectural Approach:\nGoal: deliver an ad-hoc `sdw-verify` skill that a developer, tester, or product owner can run manually against the current branch with a specification input to adversarially verify whether the specification was implemented and whether the behavior actually works, then propose evidence-backed follow-up work through `sdw-spec`.\n\nTest Plan:\nInvoking `sdw-verify` without a readable specification input fails with a clear message and executes no probes."
+    },
+    {
+      "id": "task-3-impl",
+      "role": "implementation",
+      "title": "00378-us-378-feat-sdw-verify-ad-hoc-skill-to — Task 3",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC10",
+        "AC11",
+        "AC12",
+        "AC13"
+      ],
+      "level": 5,
+      "parallelizable": false,
+      "dependencies": [
+        "task-3-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-verify/references/verify_protocol.md",
+        "skills/sdw-verify/evals/evals.json",
+        ".sdw/config.json",
+        "skills/sdw-verify/SKILL.md",
+        "skills/sdw-verify/scripts/.gitkeep",
+        "README.md",
+        "FEATURES.md",
+        "GLOSSARY.md",
+        "AGENTS.md",
+        "docs/index.html"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: deliver an ad-hoc `sdw-verify` skill that a developer, tester, or product owner can run manually against the current branch with a specification input to adversarially verify whether the specification was implemented and whether the behavior actually works, then propose evidence-backed follow-up work through `sdw-spec`.",
+      "testPlan": "Invoking `sdw-verify` without a readable specification input fails with a clear message and executes no probes.",
+      "contextPrompt": "You are implementing Task 3 for \"00378-us-378-feat-sdw-verify-ad-hoc-skill-to\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC10: If the user selects no findings or chooses to create nothing, then the sdw-verify skill shall create no SCM issue, local specification, commit, push, or pull request.\n- AC11: The sdw-verify skill shall rely on LLM reasoning and context management in a normal agent session, with no mandatory deterministic probe scripts, rigid report schema, CLI exit-code contract, or network credential dependency.\n- AC12: The sdw-verify skill shall follow the repository three-tier skill standard, with a Tier 1 SKILL.md of at most 120 lines that announces its load, reads its version from package.json, references sdw-rules, links references/verify_protocol.md, and ships valid evals/evals.json.\n- AC13: When sdw-verify is added, the repository shall register it in sdw-router and sdw-doctor and document it in README.md, FEATURES.md, GLOSSARY.md, AGENTS.md, docs/llms.txt, and docs/index.html, regenerating the skills-data island with node scripts/build-site.cjs.\n\nArchitectural Approach:\nGoal: deliver an ad-hoc `sdw-verify` skill that a developer, tester, or product owner can run manually against the current branch with a specification input to adversarially verify whether the specification was implemented and whether the behavior actually works, then propose evidence-backed follow-up work through `sdw-spec`.\n\nTest Plan:\nInvoking `sdw-verify` without a readable specification input fails with a clear message and executes no probes."
+    },
+    {
+      "id": "task-4-impl",
+      "role": "implementation",
+      "title": "00378-us-378-feat-sdw-verify-ad-hoc-skill-to — Ordered Step 1",
+      "description": "Execute the ordered-step deliverable assigned to this task unit.",
+      "coveredAcs": [],
+      "orderedStepNumber": 1,
+      "level": 6,
+      "parallelizable": false,
+      "dependencies": [
+        "task-3-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-verify/SKILL.md",
+        "package.json",
+        "references/verify_protocol.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: deliver an ad-hoc `sdw-verify` skill that a developer, tester, or product owner can run manually against the current branch with a specification input to adversarially verify whether the specification was implemented and whether the behavior actually works, then propose evidence-backed follow-up work through `sdw-spec`.",
+      "testPlan": "Invoking `sdw-verify` without a readable specification input fails with a clear message and executes no probes.",
+      "contextPrompt": "You are implementing ordered step 1 for \"00378-us-378-feat-sdw-verify-ad-hoc-skill-to\". Satisfy the ordered-step deliverable without modifying test files:\n\nOrdered-step deliverable (step 1): **Create the Tier 1 skill entrypoint.** Author `skills/sdw-verify/SKILL.md` with frontmatter `name: sdw-verify`, a one-line `description` describing manual ad-hoc adversarial verification, and `invocation_names` containing `sdw-verify`; add the H1, the load announcement `> When this skill is loaded, output \"sdw-verify loaded.\"`, the version directive reading `version` from `package.json` as `v<version>`, a `sdw-rules` reference (`../sdw-rules/SKILL.md`), and a link to `references/verify_protocol.md`. Keep the file at or below 120 lines and free of repository-root harness document tokens. Done when: `node scripts/verify_skills.cjs verify` recognizes `sdw-verify` with a valid Tier 1 entrypoint and `node skills/sdw-rules/scripts/sdw_rules.cjs doctor` reports zero violations.\n\nArchitectural Approach:\nGoal: deliver an ad-hoc `sdw-verify` skill that a developer, tester, or product owner can run manually against the current branch with a specification input to adversarially verify whether the specification was implemented and whether the behavior actually works, then propose evidence-backed follow-up work through `sdw-spec`.\n\nTest Plan:\nInvoking `sdw-verify` without a readable specification input fails with a clear message and executes no probes."
+    },
+    {
+      "id": "task-5-impl",
+      "role": "implementation",
+      "title": "00378-us-378-feat-sdw-verify-ad-hoc-skill-to — Exact Files Overflow",
+      "description": "Execute the declared Exact files assigned to this overflow task unit.",
+      "coveredAcs": [],
+      "overflowUnit": true,
+      "level": 7,
+      "parallelizable": false,
+      "dependencies": [
+        "task-4-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "README.md",
+        "FEATURES.md",
+        "GLOSSARY.md",
+        "AGENTS.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: deliver an ad-hoc `sdw-verify` skill that a developer, tester, or product owner can run manually against the current branch with a specification input to adversarially verify whether the specification was implemented and whether the behavior actually works, then propose evidence-backed follow-up work through `sdw-spec`.",
+      "testPlan": "Invoking `sdw-verify` without a readable specification input fails with a clear message and executes no probes.",
+      "contextPrompt": "You are implementing the declared Exact files assigned to the overflow task for \"00378-us-378-feat-sdw-verify-ad-hoc-skill-to\": README.md, FEATURES.md, GLOSSARY.md, AGENTS.md\n\nArchitectural Approach:\nGoal: deliver an ad-hoc `sdw-verify` skill that a developer, tester, or product owner can run manually against the current branch with a specification input to adversarially verify whether the specification was implemented and whether the behavior actually works, then propose evidence-backed follow-up work through `sdw-spec`.\n\nTest Plan:\nInvoking `sdw-verify` without a readable specification input fails with a clear message and executes no probes."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00378-us-378-feat-sdw-verify-ad-hoc-skill-to/run-1798162140492-00378-us-378-feat-sdw-verify-a",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-25T01:29:02.286Z",
+      "completedAt": "2026-12-25T01:29:02.290Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-25T01:29:02.292Z",
+      "completedAt": "2026-12-25T01:29:12.383Z",
+      "output": {
+        "hasGaps": false,
+        "gaps": [],
+        "gapsResolved": [],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-code-review/SKILL.md",
+            "skills/sdw-spec/SKILL.md",
+            "skills/sdw-run/SKILL.md",
+            "skills/sdw-batch/SKILL.md",
+            "skills/sdw-router/SKILL.md",
+            "skills/sdw-router/scripts/sdw_router.cjs",
+            "skills/sdw-router/references/routing_table.md",
+            "skills/sdw-doctor/scripts/sdw_doctor.cjs",
+            "skills/sdw-doctor/references/checks.md",
+            "scripts/verify_skills.cjs",
+            "scripts/validate_evals.cjs",
+            "scripts/build-site.cjs",
+            "docs/llms.txt",
+            "docs/index.html",
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs",
+            "tests/sdw_yolo.test.cjs",
+            "skills/sdw-verify/SKILL.md",
+            "references/verify_protocol.md",
+            "skills/sdw-rules/scripts/sdw_rules.cjs",
+            "skills/sdw-verify/references/verify_protocol.md",
+            "skills/sdw-verify/evals/evals.json",
+            "tests/sdw_verify.test.cjs",
+            ".sdw/config.json",
+            "skills/sdw-spec/scripts/validate_spec.cjs"
+          ],
+          "architecturalApproach": "Goal: deliver an ad-hoc `sdw-verify` skill that a developer, tester, or product owner can run manually against the current branch with a specification input to adversarially verify whether the specification was implemented and whether the behavior actually works, then propose evidence-backed follow-up work through `sdw-spec`.",
+          "testPlan": "Invoking `sdw-verify` without a readable specification input fails with a clear message and executes no probes."
+        },
+        "advisory": {
+          "signals": [
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00027-llm-judge-conformance-scoring",
+              "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00027-llm-judge-conformance-scoring",
+              "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "scm",
+              "path": ".sdw/specs/constitution/area-scm.md",
+              "specSlug": "00011-github-actions-integration",
+              "snippet": "Current state scm is the explicit source-control surface: one configured provider drives GitHub or Azure DevOps operations, repository automation runs through GitHub Actions, and imported tracker items close through the delivering pull request. scmProvider in .sdw/config.json selects the active provider ( github or azu"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "scm",
+              "path": ".sdw/specs/constitution/area-scm.md",
+              "specSlug": "00011-github-actions-integration",
+              "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-spec",
+              "path": ".sdw/specs/constitution/area-sdw-spec.md",
+              "specSlug": "00002-sdw-spec-management",
+              "snippet": "Current state sdw-spec owns the specification lifecycle: authoring, validation, registry synchronization, status transitions, import, archival, and drift repair. init bootstraps {specsDir}/index.specs.md ; list shows registered specifications with statuses and validation health; sync reconciles the registry against on-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-spec",
+              "path": ".sdw/specs/constitution/area-sdw-spec.md",
+              "specSlug": "00002-sdw-spec-management",
+              "snippet": "Prefix Feature --- --- 00002 SDW Spec Management Skill 00038 SDW Spec Drift Repair 00077 Bugfix Specification Type and Router Intent Support 00082 sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes) 00131 sdw-spec import: synthesized acceptance criteria are"
+            }
+          ]
+        }
+      },
+      "artifact": ".sdw/state/00378-us-378-feat-sdw-verify-ad-hoc-skill-to/run-1798162140492-00378-us-378-feat-sdw-verify-a/00378-us-378-feat-sdw-verify-ad-hoc-skill-to-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-25T01:29:12.391Z",
+      "completedAt": "2026-12-25T01:29:12.962Z",
+      "output": {
+        "complexity": {
+          "acCount": 13,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "complex",
+          "isComplex": true
+        },
+        "execMode": "sequential",
+        "taskCount": 3,
+        "totalTasks": 8,
+        "levels": [
+          [
+            "task-1-test"
+          ],
+          [
+            "task-1-impl"
+          ],
+          [
+            "task-2-test"
+          ],
+          [
+            "task-2-impl"
+          ],
+          [
+            "task-3-test"
+          ],
+          [
+            "task-3-impl"
+          ],
+          [
+            "task-4-impl"
+          ],
+          [
+            "task-5-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ],
+            [
+              "task-1-test",
+              "task-2-test"
+            ],
+            [
+              "task-1-impl",
+              "task-2-test"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "taskFileDisjointness": {
+          "disjoint": false,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ],
+            [
+              "task-1-test",
+              "task-2-test"
+            ],
+            [
+              "task-1-test",
+              "task-2-impl"
+            ],
+            [
+              "task-1-test",
+              "task-3-test"
+            ],
+            [
+              "task-1-test",
+              "task-3-impl"
+            ],
+            [
+              "task-1-test",
+              "task-4-impl"
+            ],
+            [
+              "task-1-test",
+              "task-5-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-2-test"
+            ],
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-3-test"
+            ],
+            [
+              "task-1-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-4-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-5-impl"
+            ],
+            [
+              "task-2-test",
+              "task-2-impl"
+            ],
+            [
+              "task-2-test",
+              "task-3-test"
+            ],
+            [
+              "task-2-test",
+              "task-3-impl"
+            ],
+            [
+              "task-2-test",
+              "task-4-impl"
+            ],
+            [
+              "task-2-test",
+              "task-5-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-3-test"
+            ],
+            [
+              "task-2-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-5-impl"
+            ],
+            [
+              "task-3-test",
+              "task-3-impl"
+            ],
+            [
+              "task-3-test",
+              "task-4-impl"
+            ],
+            [
+              "task-3-test",
+              "task-5-impl"
+            ],
+            [
+              "task-3-impl",
+              "task-4-impl"
+            ],
+            [
+              "task-3-impl",
+              "task-5-impl"
+            ],
+            [
+              "task-4-impl",
+              "task-5-impl"
+            ]
+          ],
+          "overlappingPairs": [
+            [
+              "task-2-impl",
+              "task-4-impl"
+            ]
+          ]
+        },
+        "exactFileCoverage": {
+          "exactFiles": [
+            "skills/sdw-verify/SKILL.md",
+            "skills/sdw-verify/references/verify_protocol.md",
+            "skills/sdw-verify/evals/evals.json",
+            "tests/sdw_verify.test.cjs",
+            "skills/sdw-router/scripts/sdw_router.cjs",
+            "skills/sdw-router/SKILL.md",
+            "skills/sdw-router/references/routing_table.md",
+            "skills/sdw-doctor/scripts/sdw_doctor.cjs",
+            "skills/sdw-doctor/references/checks.md",
+            "scripts/build-site.cjs",
+            "README.md",
+            "FEATURES.md",
+            "GLOSSARY.md",
+            "AGENTS.md",
+            "docs/llms.txt",
+            "docs/index.html",
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs",
+            "tests/sdw_yolo.test.cjs",
+            ".sdw/config.json",
+            "package.json"
+          ],
+          "entries": [
+            {
+              "path": "skills/sdw-verify/SKILL.md",
+              "tasks": [
+                "task-4-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "skills/sdw-verify/references/verify_protocol.md",
+              "tasks": [
+                "task-3-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "skills/sdw-verify/evals/evals.json",
+              "tasks": [
+                "task-3-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_verify.test.cjs",
+              "tasks": [
+                "task-1-test"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "skills/sdw-router/scripts/sdw_router.cjs",
+              "tasks": [
+                "task-1-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "skills/sdw-router/SKILL.md",
+              "tasks": [
+                "task-1-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "skills/sdw-router/references/routing_table.md",
+              "tasks": [
+                "task-1-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "skills/sdw-doctor/scripts/sdw_doctor.cjs",
+              "tasks": [
+                "task-1-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "skills/sdw-doctor/references/checks.md",
+              "tasks": [
+                "task-1-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "scripts/build-site.cjs",
+              "tasks": [
+                "task-2-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "README.md",
+              "tasks": [
+                "task-5-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "FEATURES.md",
+              "tasks": [
+                "task-5-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "GLOSSARY.md",
+              "tasks": [
+                "task-5-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "AGENTS.md",
+              "tasks": [
+                "task-5-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "docs/llms.txt",
+              "tasks": [
+                "task-2-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "docs/index.html",
+              "tasks": [
+                "task-2-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_site.test.cjs",
+              "tasks": [
+                "task-1-test"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_site_interactions.test.cjs",
+              "tasks": [
+                "task-1-test"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_yolo.test.cjs",
+              "tasks": [
+                "task-1-test"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": ".sdw/config.json",
+              "tasks": [
+                "task-3-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "package.json",
+              "tasks": [
+                "task-4-impl"
+              ],
+              "status": "assigned"
+            }
+          ],
+          "uncovered": []
+        },
+        "orderedStepCoverage": [
+          {
+            "step": 1,
+            "taskId": "task-4-impl",
+            "targetFiles": [
+              "skills/sdw-verify/SKILL.md",
+              "package.json",
+              "references/verify_protocol.md"
+            ]
+          },
+          {
+            "step": 2,
+            "taskId": "task-3-impl",
+            "targetFiles": [
+              "skills/sdw-verify/references/verify_protocol.md"
+            ]
+          },
+          {
+            "step": 3,
+            "taskId": "task-3-impl",
+            "targetFiles": [
+              "skills/sdw-verify/evals/evals.json"
+            ]
+          },
+          {
+            "step": 4,
+            "taskId": "task-1-impl",
+            "targetFiles": [
+              "skills/sdw-router/scripts/sdw_router.cjs",
+              "skills/sdw-router/SKILL.md",
+              "skills/sdw-router/references/routing_table.md"
+            ]
+          },
+          {
+            "step": 5,
+            "taskId": "task-1-impl",
+            "targetFiles": [
+              "skills/sdw-doctor/scripts/sdw_doctor.cjs",
+              "skills/sdw-doctor/references/checks.md"
+            ]
+          },
+          {
+            "step": 6,
+            "taskId": "task-2-impl",
+            "targetFiles": [
+              "scripts/build-site.cjs",
+              "README.md",
+              "FEATURES.md",
+              "GLOSSARY.md",
+              "AGENTS.md",
+              "docs/llms.txt",
+              "docs/index.html"
+            ]
+          },
+          {
+            "step": 7,
+            "taskId": "task-1-test",
+            "targetFiles": [
+              "tests/sdw_site.test.cjs",
+              "tests/sdw_site_interactions.test.cjs",
+              "tests/sdw_yolo.test.cjs",
+              "tests/sdw_verify.test.cjs"
+            ]
+          },
+          {
+            "step": 8,
+            "taskId": "task-1-impl",
+            "targetFiles": []
+          }
+        ],
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00378-us-378-feat-sdw-verify-ad-hoc-skill-to — Test Authoring (Core Logic & Foundation)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_site.test.cjs",
+              "tests/sdw_site_interactions.test.cjs",
+              "tests/sdw_yolo.test.cjs",
+              "tests/sdw_verify.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: deliver an ad-hoc `sdw-verify` skill that a developer, tester, or product owner can run manually against the current branch with a specification input to adversarially verify whether the specification was implemented and whether the behavior actually works, then propose evidence-backed follow-up work through `sdw-spec`.",
+            "testPlan": "Invoking `sdw-verify` without a readable specification input fails with a clear message and executes no probes.",
+            "contextPrompt": "You are authoring tests for Task 1 of \"00378-us-378-feat-sdw-verify-ad-hoc-skill-to\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall provide an ad-hoc sdw-verify skill under skills/sdw-verify that a developer, tester, or product owner can invoke manually against the current branch without wiring it into sdw-run, sdw-batch, or any automated pipeline step.\n- AC2: When invoked with a specification input, the sdw-verify skill shall inspect the current branch and assess whether each acceptance criterion, invariant, and edge case is implemented and actually works, grounding every finding in concrete code, test, or command evidence.\n- AC3: While inspecting or executing verification, the sdw-verify skill shall read the specification, code, tests, and commands without modifying the specification, branch, registry, or git history.\n- AC4: The sdw-verify skill shall generate a fresh dynamic adversarial verification plan for each run from the specification and observed implementation, naming hypotheses, probe areas, proposed checks or experiments, and expected failure signals.\n- AC5: When the generated plan is ready, the sdw-verify skill shall present it to the user and wait for explicit approval before executing any adversarial probe, allowing the user to approve, adjust, trim, or decline the plan.\n\nArchitectural Approach:\nGoal: deliver an ad-hoc `sdw-verify` skill that a developer, tester, or product owner can run manually against the current branch with a specification input to adversarially verify whether the specification was implemented and whether the behavior actually works, then propose evidence-backed follow-up work through `sdw-spec`.\n\nTest Plan:\nInvoking `sdw-verify` without a readable specification input fails with a clear message and executes no probes."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00378-us-378-feat-sdw-verify-ad-hoc-skill-to — Core Logic & Foundation",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-router/SKILL.md",
+              "skills/sdw-router/scripts/sdw_router.cjs",
+              "skills/sdw-router/references/routing_table.md",
+              "skills/sdw-doctor/scripts/sdw_doctor.cjs",
+              "skills/sdw-doctor/references/checks.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: deliver an ad-hoc `sdw-verify` skill that a developer, tester, or product owner can run manually against the current branch with a specification input to adversarially verify whether the specification was implemented and whether the behavior actually works, then propose evidence-backed follow-up work through `sdw-spec`.",
+            "testPlan": "Invoking `sdw-verify` without a readable specification input fails with a clear message and executes no probes.",
+            "contextPrompt": "You are implementing Task 1 for \"00378-us-378-feat-sdw-verify-ad-hoc-skill-to\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The system shall provide an ad-hoc sdw-verify skill under skills/sdw-verify that a developer, tester, or product owner can invoke manually against the current branch without wiring it into sdw-run, sdw-batch, or any automated pipeline step.\n- AC2: When invoked with a specification input, the sdw-verify skill shall inspect the current branch and assess whether each acceptance criterion, invariant, and edge case is implemented and actually works, grounding every finding in concrete code, test, or command evidence.\n- AC3: While inspecting or executing verification, the sdw-verify skill shall read the specification, code, tests, and commands without modifying the specification, branch, registry, or git history.\n- AC4: The sdw-verify skill shall generate a fresh dynamic adversarial verification plan for each run from the specification and observed implementation, naming hypotheses, probe areas, proposed checks or experiments, and expected failure signals.\n- AC5: When the generated plan is ready, the sdw-verify skill shall present it to the user and wait for explicit approval before executing any adversarial probe, allowing the user to approve, adjust, trim, or decline the plan.\n\nArchitectural Approach:\nGoal: deliver an ad-hoc `sdw-verify` skill that a developer, tester, or product owner can run manually against the current branch with a specification input to adversarially verify whether the specification was implemented and whether the behavior actually works, then propose evidence-backed follow-up work through `sdw-spec`.\n\nTest Plan:\nInvoking `sdw-verify` without a readable specification input fails with a clear message and executes no probes."
+          },
+          {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00378-us-378-feat-sdw-verify-ad-hoc-skill-to — Test Authoring (Workflows & Integration)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9"
+            ],
+            "level": 2,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: deliver an ad-hoc `sdw-verify` skill that a developer, tester, or product owner can run manually against the current branch with a specification input to adversarially verify whether the specification was implemented and whether the behavior actually works, then propose evidence-backed follow-up work through `sdw-spec`.",
+            "testPlan": "Invoking `sdw-verify` without a readable specification input fails with a clear message and executes no probes.",
+            "contextPrompt": "You are authoring tests for Task 2 of \"00378-us-378-feat-sdw-verify-ad-hoc-skill-to\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC6: If the user declines the plan or does not explicitly approve it, then the sdw-verify skill shall execute no probes and report that verification did not run.\n- AC7: While executing approved probes, the sdw-verify skill shall keep the inspected branch, specification, registry, and git history unchanged, running any mutating probe only in an isolated temporary copy or worktree.\n- AC8: The sdw-verify skill shall produce a report containing confirmed findings, unverified items, quality or adversarial observations, and suggested follow-up fixes or specifications, clearly separating evidence-backed findings from uncertainty.\n- AC9: When reporting completes, the sdw-verify skill shall interactively ask the user which findings to convert and require an explicit per-finding choice between an SCM issue and a local specification authored through sdw-spec.\n\nArchitectural Approach:\nGoal: deliver an ad-hoc `sdw-verify` skill that a developer, tester, or product owner can run manually against the current branch with a specification input to adversarially verify whether the specification was implemented and whether the behavior actually works, then propose evidence-backed follow-up work through `sdw-spec`.\n\nTest Plan:\nInvoking `sdw-verify` without a readable specification input fails with a clear message and executes no probes."
+          },
+          {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00378-us-378-feat-sdw-verify-ad-hoc-skill-to — Workflows & Integration",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9"
+            ],
+            "level": 3,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "scripts/build-site.cjs",
+              "docs/llms.txt",
+              "docs/index.html",
+              "references/verify_protocol.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: deliver an ad-hoc `sdw-verify` skill that a developer, tester, or product owner can run manually against the current branch with a specification input to adversarially verify whether the specification was implemented and whether the behavior actually works, then propose evidence-backed follow-up work through `sdw-spec`.",
+            "testPlan": "Invoking `sdw-verify` without a readable specification input fails with a clear message and executes no probes.",
+            "contextPrompt": "You are implementing Task 2 for \"00378-us-378-feat-sdw-verify-ad-hoc-skill-to\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC6: If the user declines the plan or does not explicitly approve it, then the sdw-verify skill shall execute no probes and report that verification did not run.\n- AC7: While executing approved probes, the sdw-verify skill shall keep the inspected branch, specification, registry, and git history unchanged, running any mutating probe only in an isolated temporary copy or worktree.\n- AC8: The sdw-verify skill shall produce a report containing confirmed findings, unverified items, quality or adversarial observations, and suggested follow-up fixes or specifications, clearly separating evidence-backed findings from uncertainty.\n- AC9: When reporting completes, the sdw-verify skill shall interactively ask the user which findings to convert and require an explicit per-finding choice between an SCM issue and a local specification authored through sdw-spec.\n\nArchitectural Approach:\nGoal: deliver an ad-hoc `sdw-verify` skill that a developer, tester, or product owner can run manually against the current branch with a specification input to adversarially verify whether the specification was implemented and whether the behavior actually works, then propose evidence-backed follow-up work through `sdw-spec`.\n\nTest Plan:\nInvoking `sdw-verify` without a readable specification input fails with a clear message and executes no probes."
+          },
+          {
+            "id": "task-3-test",
+            "role": "test_author",
+            "title": "00378-us-378-feat-sdw-verify-ad-hoc-skill-to — Test Authoring (Task 3)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC10",
+              "AC11",
+              "AC12",
+              "AC13"
+            ],
+            "level": 4,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: deliver an ad-hoc `sdw-verify` skill that a developer, tester, or product owner can run manually against the current branch with a specification input to adversarially verify whether the specification was implemented and whether the behavior actually works, then propose evidence-backed follow-up work through `sdw-spec`.",
+            "testPlan": "Invoking `sdw-verify` without a readable specification input fails with a clear message and executes no probes.",
+            "contextPrompt": "You are authoring tests for Task 3 of \"00378-us-378-feat-sdw-verify-ad-hoc-skill-to\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC10: If the user selects no findings or chooses to create nothing, then the sdw-verify skill shall create no SCM issue, local specification, commit, push, or pull request.\n- AC11: The sdw-verify skill shall rely on LLM reasoning and context management in a normal agent session, with no mandatory deterministic probe scripts, rigid report schema, CLI exit-code contract, or network credential dependency.\n- AC12: The sdw-verify skill shall follow the repository three-tier skill standard, with a Tier 1 SKILL.md of at most 120 lines that announces its load, reads its version from package.json, references sdw-rules, links references/verify_protocol.md, and ships valid evals/evals.json.\n- AC13: When sdw-verify is added, the repository shall register it in sdw-router and sdw-doctor and document it in README.md, FEATURES.md, GLOSSARY.md, AGENTS.md, docs/llms.txt, and docs/index.html, regenerating the skills-data island with node scripts/build-site.cjs.\n\nArchitectural Approach:\nGoal: deliver an ad-hoc `sdw-verify` skill that a developer, tester, or product owner can run manually against the current branch with a specification input to adversarially verify whether the specification was implemented and whether the behavior actually works, then propose evidence-backed follow-up work through `sdw-spec`.\n\nTest Plan:\nInvoking `sdw-verify` without a readable specification input fails with a clear message and executes no probes."
+          },
+          {
+            "id": "task-3-impl",
+            "role": "implementation",
+            "title": "00378-us-378-feat-sdw-verify-ad-hoc-skill-to — Task 3",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC10",
+              "AC11",
+              "AC12",
+              "AC13"
+            ],
+            "level": 5,
+            "parallelizable": false,
+            "dependencies": [
+              "task-3-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-verify/references/verify_protocol.md",
+              "skills/sdw-verify/evals/evals.json",
+              ".sdw/config.json"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: deliver an ad-hoc `sdw-verify` skill that a developer, tester, or product owner can run manually against the current branch with a specification input to adversarially verify whether the specification was implemented and whether the behavior actually works, then propose evidence-backed follow-up work through `sdw-spec`.",
+            "testPlan": "Invoking `sdw-verify` without a readable specification input fails with a clear message and executes no probes.",
+            "contextPrompt": "You are implementing Task 3 for \"00378-us-378-feat-sdw-verify-ad-hoc-skill-to\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC10: If the user selects no findings or chooses to create nothing, then the sdw-verify skill shall create no SCM issue, local specification, commit, push, or pull request.\n- AC11: The sdw-verify skill shall rely on LLM reasoning and context management in a normal agent session, with no mandatory deterministic probe scripts, rigid report schema, CLI exit-code contract, or network credential dependency.\n- AC12: The sdw-verify skill shall follow the repository three-tier skill standard, with a Tier 1 SKILL.md of at most 120 lines that announces its load, reads its version from package.json, references sdw-rules, links references/verify_protocol.md, and ships valid evals/evals.json.\n- AC13: When sdw-verify is added, the repository shall register it in sdw-router and sdw-doctor and document it in README.md, FEATURES.md, GLOSSARY.md, AGENTS.md, docs/llms.txt, and docs/index.html, regenerating the skills-data island with node scripts/build-site.cjs.\n\nArchitectural Approach:\nGoal: deliver an ad-hoc `sdw-verify` skill that a developer, tester, or product owner can run manually against the current branch with a specification input to adversarially verify whether the specification was implemented and whether the behavior actually works, then propose evidence-backed follow-up work through `sdw-spec`.\n\nTest Plan:\nInvoking `sdw-verify` without a readable specification input fails with a clear message and executes no probes."
+          },
+          {
+            "id": "task-4-impl",
+            "role": "implementation",
+            "title": "00378-us-378-feat-sdw-verify-ad-hoc-skill-to — Ordered Step 1",
+            "description": "Execute the ordered-step deliverable assigned to this task unit.",
+            "coveredAcs": [],
+            "orderedStepNumber": 1,
+            "level": 6,
+            "parallelizable": false,
+            "dependencies": [
+              "task-3-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-verify/SKILL.md",
+              "package.json",
+              "references/verify_protocol.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: deliver an ad-hoc `sdw-verify` skill that a developer, tester, or product owner can run manually against the current branch with a specification input to adversarially verify whether the specification was implemented and whether the behavior actually works, then propose evidence-backed follow-up work through `sdw-spec`.",
+            "testPlan": "Invoking `sdw-verify` without a readable specification input fails with a clear message and executes no probes.",
+            "contextPrompt": "You are implementing ordered step 1 for \"00378-us-378-feat-sdw-verify-ad-hoc-skill-to\". Satisfy the ordered-step deliverable without modifying test files:\n\nOrdered-step deliverable (step 1): **Create the Tier 1 skill entrypoint.** Author `skills/sdw-verify/SKILL.md` with frontmatter `name: sdw-verify`, a one-line `description` describing manual ad-hoc adversarial verification, and `invocation_names` containing `sdw-verify`; add the H1, the load announcement `> When this skill is loaded, output \"sdw-verify loaded.\"`, the version directive reading `version` from `package.json` as `v<version>`, a `sdw-rules` reference (`../sdw-rules/SKILL.md`), and a link to `references/verify_protocol.md`. Keep the file at or below 120 lines and free of repository-root harness document tokens. Done when: `node scripts/verify_skills.cjs verify` recognizes `sdw-verify` with a valid Tier 1 entrypoint and `node skills/sdw-rules/scripts/sdw_rules.cjs doctor` reports zero violations.\n\nArchitectural Approach:\nGoal: deliver an ad-hoc `sdw-verify` skill that a developer, tester, or product owner can run manually against the current branch with a specification input to adversarially verify whether the specification was implemented and whether the behavior actually works, then propose evidence-backed follow-up work through `sdw-spec`.\n\nTest Plan:\nInvoking `sdw-verify` without a readable specification input fails with a clear message and executes no probes."
+          },
+          {
+            "id": "task-5-impl",
+            "role": "implementation",
+            "title": "00378-us-378-feat-sdw-verify-ad-hoc-skill-to — Exact Files Overflow",
+            "description": "Execute the declared Exact files assigned to this overflow task unit.",
+            "coveredAcs": [],
+            "overflowUnit": true,
+            "level": 7,
+            "parallelizable": false,
+            "dependencies": [
+              "task-4-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "README.md",
+              "FEATURES.md",
+              "GLOSSARY.md",
+              "AGENTS.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: deliver an ad-hoc `sdw-verify` skill that a developer, tester, or product owner can run manually against the current branch with a specification input to adversarially verify whether the specification was implemented and whether the behavior actually works, then propose evidence-backed follow-up work through `sdw-spec`.",
+            "testPlan": "Invoking `sdw-verify` without a readable specification input fails with a clear message and executes no probes.",
+            "contextPrompt": "You are implementing the declared Exact files assigned to the overflow task for \"00378-us-378-feat-sdw-verify-ad-hoc-skill-to\": README.md, FEATURES.md, GLOSSARY.md, AGENTS.md\n\nArchitectural Approach:\nGoal: deliver an ad-hoc `sdw-verify` skill that a developer, tester, or product owner can run manually against the current branch with a specification input to adversarially verify whether the specification was implemented and whether the behavior actually works, then propose evidence-backed follow-up work through `sdw-spec`.\n\nTest Plan:\nInvoking `sdw-verify` without a readable specification input fails with a clear message and executes no probes."
+          }
+        ],
+        "worktreePolicy": {
+          "effective": true,
+          "source": "parallel-dag",
+          "skipReason": null,
+          "root": ".sdw/worktrees"
+        }
+      },
+      "artifact": ".sdw/state/00378-us-378-feat-sdw-verify-ad-hoc-skill-to/run-1798162140492-00378-us-378-feat-sdw-verify-a/00378-us-378-feat-sdw-verify-ad-hoc-skill-to-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00378-us-378-feat-sdw-verify-ad-hoc-skill-to — Test Authoring (Core Logic & Foundation)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs",
+            "tests/sdw_yolo.test.cjs",
+            "tests/sdw_verify.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: deliver an ad-hoc `sdw-verify` skill that a developer, tester, or product owner can run manually against the current branch with a specification input to adversarially verify whether the specification was implemented and whether the behavior actually works, then propose evidence-backed follow-up work through `sdw-spec`.",
+          "testPlan": "Invoking `sdw-verify` without a readable specification input fails with a clear message and executes no probes.",
+          "contextPrompt": "You are authoring tests for Task 1 of \"00378-us-378-feat-sdw-verify-ad-hoc-skill-to\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall provide an ad-hoc sdw-verify skill under skills/sdw-verify that a developer, tester, or product owner can invoke manually against the current branch without wiring it into sdw-run, sdw-batch, or any automated pipeline step.\n- AC2: When invoked with a specification input, the sdw-verify skill shall inspect the current branch and assess whether each acceptance criterion, invariant, and edge case is implemented and actually works, grounding every finding in concrete code, test, or command evidence.\n- AC3: While inspecting or executing verification, the sdw-verify skill shall read the specification, code, tests, and commands without modifying the specification, branch, registry, or git history.\n- AC4: The sdw-verify skill shall generate a fresh dynamic adversarial verification plan for each run from the specification and observed implementation, naming hypotheses, probe areas, proposed checks or experiments, and expected failure signals.\n- AC5: When the generated plan is ready, the sdw-verify skill shall present it to the user and wait for explicit approval before executing any adversarial probe, allowing the user to approve, adjust, trim, or decline the plan.\n\nArchitectural Approach:\nGoal: deliver an ad-hoc `sdw-verify` skill that a developer, tester, or product owner can run manually against the current branch with a specification input to adversarially verify whether the specification was implemented and whether the behavior actually works, then propose evidence-backed follow-up work through `sdw-spec`.\n\nTest Plan:\nInvoking `sdw-verify` without a readable specification input fails with a clear message and executes no probes."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00378-us-378-feat-sdw-verify-ad-hoc-skill-to — Core Logic & Foundation",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-router/SKILL.md",
+            "skills/sdw-router/scripts/sdw_router.cjs",
+            "skills/sdw-router/references/routing_table.md",
+            "skills/sdw-doctor/scripts/sdw_doctor.cjs",
+            "skills/sdw-doctor/references/checks.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: deliver an ad-hoc `sdw-verify` skill that a developer, tester, or product owner can run manually against the current branch with a specification input to adversarially verify whether the specification was implemented and whether the behavior actually works, then propose evidence-backed follow-up work through `sdw-spec`.",
+          "testPlan": "Invoking `sdw-verify` without a readable specification input fails with a clear message and executes no probes.",
+          "contextPrompt": "You are implementing Task 1 for \"00378-us-378-feat-sdw-verify-ad-hoc-skill-to\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The system shall provide an ad-hoc sdw-verify skill under skills/sdw-verify that a developer, tester, or product owner can invoke manually against the current branch without wiring it into sdw-run, sdw-batch, or any automated pipeline step.\n- AC2: When invoked with a specification input, the sdw-verify skill shall inspect the current branch and assess whether each acceptance criterion, invariant, and edge case is implemented and actually works, grounding every finding in concrete code, test, or command evidence.\n- AC3: While inspecting or executing verification, the sdw-verify skill shall read the specification, code, tests, and commands without modifying the specification, branch, registry, or git history.\n- AC4: The sdw-verify skill shall generate a fresh dynamic adversarial verification plan for each run from the specification and observed implementation, naming hypotheses, probe areas, proposed checks or experiments, and expected failure signals.\n- AC5: When the generated plan is ready, the sdw-verify skill shall present it to the user and wait for explicit approval before executing any adversarial probe, allowing the user to approve, adjust, trim, or decline the plan.\n\nArchitectural Approach:\nGoal: deliver an ad-hoc `sdw-verify` skill that a developer, tester, or product owner can run manually against the current branch with a specification input to adversarially verify whether the specification was implemented and whether the behavior actually works, then propose evidence-backed follow-up work through `sdw-spec`.\n\nTest Plan:\nInvoking `sdw-verify` without a readable specification input fails with a clear message and executes no probes."
+        },
+        {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00378-us-378-feat-sdw-verify-ad-hoc-skill-to — Test Authoring (Workflows & Integration)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9"
+          ],
+          "level": 2,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: deliver an ad-hoc `sdw-verify` skill that a developer, tester, or product owner can run manually against the current branch with a specification input to adversarially verify whether the specification was implemented and whether the behavior actually works, then propose evidence-backed follow-up work through `sdw-spec`.",
+          "testPlan": "Invoking `sdw-verify` without a readable specification input fails with a clear message and executes no probes.",
+          "contextPrompt": "You are authoring tests for Task 2 of \"00378-us-378-feat-sdw-verify-ad-hoc-skill-to\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC6: If the user declines the plan or does not explicitly approve it, then the sdw-verify skill shall execute no probes and report that verification did not run.\n- AC7: While executing approved probes, the sdw-verify skill shall keep the inspected branch, specification, registry, and git history unchanged, running any mutating probe only in an isolated temporary copy or worktree.\n- AC8: The sdw-verify skill shall produce a report containing confirmed findings, unverified items, quality or adversarial observations, and suggested follow-up fixes or specifications, clearly separating evidence-backed findings from uncertainty.\n- AC9: When reporting completes, the sdw-verify skill shall interactively ask the user which findings to convert and require an explicit per-finding choice between an SCM issue and a local specification authored through sdw-spec.\n\nArchitectural Approach:\nGoal: deliver an ad-hoc `sdw-verify` skill that a developer, tester, or product owner can run manually against the current branch with a specification input to adversarially verify whether the specification was implemented and whether the behavior actually works, then propose evidence-backed follow-up work through `sdw-spec`.\n\nTest Plan:\nInvoking `sdw-verify` without a readable specification input fails with a clear message and executes no probes."
+        },
+        {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00378-us-378-feat-sdw-verify-ad-hoc-skill-to — Workflows & Integration",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9"
+          ],
+          "level": 3,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "scripts/build-site.cjs",
+            "docs/llms.txt",
+            "docs/index.html",
+            "references/verify_protocol.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: deliver an ad-hoc `sdw-verify` skill that a developer, tester, or product owner can run manually against the current branch with a specification input to adversarially verify whether the specification was implemented and whether the behavior actually works, then propose evidence-backed follow-up work through `sdw-spec`.",
+          "testPlan": "Invoking `sdw-verify` without a readable specification input fails with a clear message and executes no probes.",
+          "contextPrompt": "You are implementing Task 2 for \"00378-us-378-feat-sdw-verify-ad-hoc-skill-to\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC6: If the user declines the plan or does not explicitly approve it, then the sdw-verify skill shall execute no probes and report that verification did not run.\n- AC7: While executing approved probes, the sdw-verify skill shall keep the inspected branch, specification, registry, and git history unchanged, running any mutating probe only in an isolated temporary copy or worktree.\n- AC8: The sdw-verify skill shall produce a report containing confirmed findings, unverified items, quality or adversarial observations, and suggested follow-up fixes or specifications, clearly separating evidence-backed findings from uncertainty.\n- AC9: When reporting completes, the sdw-verify skill shall interactively ask the user which findings to convert and require an explicit per-finding choice between an SCM issue and a local specification authored through sdw-spec.\n\nArchitectural Approach:\nGoal: deliver an ad-hoc `sdw-verify` skill that a developer, tester, or product owner can run manually against the current branch with a specification input to adversarially verify whether the specification was implemented and whether the behavior actually works, then propose evidence-backed follow-up work through `sdw-spec`.\n\nTest Plan:\nInvoking `sdw-verify` without a readable specification input fails with a clear message and executes no probes."
+        },
+        {
+          "id": "task-3-test",
+          "role": "test_author",
+          "title": "00378-us-378-feat-sdw-verify-ad-hoc-skill-to — Test Authoring (Task 3)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC10",
+            "AC11",
+            "AC12",
+            "AC13"
+          ],
+          "level": 4,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: deliver an ad-hoc `sdw-verify` skill that a developer, tester, or product owner can run manually against the current branch with a specification input to adversarially verify whether the specification was implemented and whether the behavior actually works, then propose evidence-backed follow-up work through `sdw-spec`.",
+          "testPlan": "Invoking `sdw-verify` without a readable specification input fails with a clear message and executes no probes.",
+          "contextPrompt": "You are authoring tests for Task 3 of \"00378-us-378-feat-sdw-verify-ad-hoc-skill-to\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC10: If the user selects no findings or chooses to create nothing, then the sdw-verify skill shall create no SCM issue, local specification, commit, push, or pull request.\n- AC11: The sdw-verify skill shall rely on LLM reasoning and context management in a normal agent session, with no mandatory deterministic probe scripts, rigid report schema, CLI exit-code contract, or network credential dependency.\n- AC12: The sdw-verify skill shall follow the repository three-tier skill standard, with a Tier 1 SKILL.md of at most 120 lines that announces its load, reads its version from package.json, references sdw-rules, links references/verify_protocol.md, and ships valid evals/evals.json.\n- AC13: When sdw-verify is added, the repository shall register it in sdw-router and sdw-doctor and document it in README.md, FEATURES.md, GLOSSARY.md, AGENTS.md, docs/llms.txt, and docs/index.html, regenerating the skills-data island with node scripts/build-site.cjs.\n\nArchitectural Approach:\nGoal: deliver an ad-hoc `sdw-verify` skill that a developer, tester, or product owner can run manually against the current branch with a specification input to adversarially verify whether the specification was implemented and whether the behavior actually works, then propose evidence-backed follow-up work through `sdw-spec`.\n\nTest Plan:\nInvoking `sdw-verify` without a readable specification input fails with a clear message and executes no probes."
+        },
+        {
+          "id": "task-3-impl",
+          "role": "implementation",
+          "title": "00378-us-378-feat-sdw-verify-ad-hoc-skill-to — Task 3",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC10",
+            "AC11",
+            "AC12",
+            "AC13"
+          ],
+          "level": 5,
+          "parallelizable": false,
+          "dependencies": [
+            "task-3-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-verify/references/verify_protocol.md",
+            "skills/sdw-verify/evals/evals.json",
+            ".sdw/config.json"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: deliver an ad-hoc `sdw-verify` skill that a developer, tester, or product owner can run manually against the current branch with a specification input to adversarially verify whether the specification was implemented and whether the behavior actually works, then propose evidence-backed follow-up work through `sdw-spec`.",
+          "testPlan": "Invoking `sdw-verify` without a readable specification input fails with a clear message and executes no probes.",
+          "contextPrompt": "You are implementing Task 3 for \"00378-us-378-feat-sdw-verify-ad-hoc-skill-to\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC10: If the user selects no findings or chooses to create nothing, then the sdw-verify skill shall create no SCM issue, local specification, commit, push, or pull request.\n- AC11: The sdw-verify skill shall rely on LLM reasoning and context management in a normal agent session, with no mandatory deterministic probe scripts, rigid report schema, CLI exit-code contract, or network credential dependency.\n- AC12: The sdw-verify skill shall follow the repository three-tier skill standard, with a Tier 1 SKILL.md of at most 120 lines that announces its load, reads its version from package.json, references sdw-rules, links references/verify_protocol.md, and ships valid evals/evals.json.\n- AC13: When sdw-verify is added, the repository shall register it in sdw-router and sdw-doctor and document it in README.md, FEATURES.md, GLOSSARY.md, AGENTS.md, docs/llms.txt, and docs/index.html, regenerating the skills-data island with node scripts/build-site.cjs.\n\nArchitectural Approach:\nGoal: deliver an ad-hoc `sdw-verify` skill that a developer, tester, or product owner can run manually against the current branch with a specification input to adversarially verify whether the specification was implemented and whether the behavior actually works, then propose evidence-backed follow-up work through `sdw-spec`.\n\nTest Plan:\nInvoking `sdw-verify` without a readable specification input fails with a clear message and executes no probes."
+        },
+        {
+          "id": "task-4-impl",
+          "role": "implementation",
+          "title": "00378-us-378-feat-sdw-verify-ad-hoc-skill-to — Ordered Step 1",
+          "description": "Execute the ordered-step deliverable assigned to this task unit.",
+          "coveredAcs": [],
+          "orderedStepNumber": 1,
+          "level": 6,
+          "parallelizable": false,
+          "dependencies": [
+            "task-3-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-verify/SKILL.md",
+            "package.json",
+            "references/verify_protocol.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: deliver an ad-hoc `sdw-verify` skill that a developer, tester, or product owner can run manually against the current branch with a specification input to adversarially verify whether the specification was implemented and whether the behavior actually works, then propose evidence-backed follow-up work through `sdw-spec`.",
+          "testPlan": "Invoking `sdw-verify` without a readable specification input fails with a clear message and executes no probes.",
+          "contextPrompt": "You are implementing ordered step 1 for \"00378-us-378-feat-sdw-verify-ad-hoc-skill-to\". Satisfy the ordered-step deliverable without modifying test files:\n\nOrdered-step deliverable (step 1): **Create the Tier 1 skill entrypoint.** Author `skills/sdw-verify/SKILL.md` with frontmatter `name: sdw-verify`, a one-line `description` describing manual ad-hoc adversarial verification, and `invocation_names` containing `sdw-verify`; add the H1, the load announcement `> When this skill is loaded, output \"sdw-verify loaded.\"`, the version directive reading `version` from `package.json` as `v<version>`, a `sdw-rules` reference (`../sdw-rules/SKILL.md`), and a link to `references/verify_protocol.md`. Keep the file at or below 120 lines and free of repository-root harness document tokens. Done when: `node scripts/verify_skills.cjs verify` recognizes `sdw-verify` with a valid Tier 1 entrypoint and `node skills/sdw-rules/scripts/sdw_rules.cjs doctor` reports zero violations.\n\nArchitectural Approach:\nGoal: deliver an ad-hoc `sdw-verify` skill that a developer, tester, or product owner can run manually against the current branch with a specification input to adversarially verify whether the specification was implemented and whether the behavior actually works, then propose evidence-backed follow-up work through `sdw-spec`.\n\nTest Plan:\nInvoking `sdw-verify` without a readable specification input fails with a clear message and executes no probes."
+        },
+        {
+          "id": "task-5-impl",
+          "role": "implementation",
+          "title": "00378-us-378-feat-sdw-verify-ad-hoc-skill-to — Exact Files Overflow",
+          "description": "Execute the declared Exact files assigned to this overflow task unit.",
+          "coveredAcs": [],
+          "overflowUnit": true,
+          "level": 7,
+          "parallelizable": false,
+          "dependencies": [
+            "task-4-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "README.md",
+            "FEATURES.md",
+            "GLOSSARY.md",
+            "AGENTS.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: deliver an ad-hoc `sdw-verify` skill that a developer, tester, or product owner can run manually against the current branch with a specification input to adversarially verify whether the specification was implemented and whether the behavior actually works, then propose evidence-backed follow-up work through `sdw-spec`.",
+          "testPlan": "Invoking `sdw-verify` without a readable specification input fails with a clear message and executes no probes.",
+          "contextPrompt": "You are implementing the declared Exact files assigned to the overflow task for \"00378-us-378-feat-sdw-verify-ad-hoc-skill-to\": README.md, FEATURES.md, GLOSSARY.md, AGENTS.md\n\nArchitectural Approach:\nGoal: deliver an ad-hoc `sdw-verify` skill that a developer, tester, or product owner can run manually against the current branch with a specification input to adversarially verify whether the specification was implemented and whether the behavior actually works, then propose evidence-backed follow-up work through `sdw-spec`.\n\nTest Plan:\nInvoking `sdw-verify` without a readable specification input fails with a clear message and executes no probes."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-25T02:11:37.836Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00378-us-378-feat-sdw-verify-ad-hoc-skill-to — Test Authoring (Core Logic & Foundation)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00378-us-378-feat-sdw-verify-ad-hoc-skill-to/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00378-us-378-feat-sdw-verify-ad-hoc-skill-to/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-task-1-test.evidence.json",
+            "workingDir": ".sdw/worktrees/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-1-test",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-25T01:29:13.893Z",
+            "worktree": ".sdw/worktrees/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-1-test",
+            "worktreeBranch": "task/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-1-test",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "6c1d0ce8ebbc843892a5e24c8384c798f055bac2",
+            "checkpointTag": "sdw-checkpoint-run-1798162140492-00378-us-378-feat-sdw-verify-a-task-1-test",
+            "filesChanged": [
+              "tests/sdw_verify.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "summary": "Authored failing-first tests in tests/sdw_verify.test.cjs pinning AC1-AC5 for the ad-hoc sdw-verify skill: manual skill layout and absence from sdw-run/sdw-batch wiring, specification/current-branch assessment grounded in code/test/command evidence, missing-spec refusal with no probes, read-only specification/branch/registry/git history, fresh dynamic adversarial plan fields, and explicit plan approval gate with approve/adjust/trim/decline choices. The red run fails because skills/sdw-verify/SKILL.md and references/verify_protocol.md do not exist yet; existing declared site and yolo suites pass unchanged.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-25T01:32:23.832Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00378-us-378-feat-sdw-verify-ad-hoc-skill-to — Core Logic & Foundation",
+            "status": "completed",
+            "promptPath": ".sdw/state/00378-us-378-feat-sdw-verify-ad-hoc-skill-to/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00378-us-378-feat-sdw-verify-ad-hoc-skill-to/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-task-1-impl.evidence.json",
+            "workingDir": ".sdw/worktrees/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-1-impl",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-25T01:32:24.912Z",
+            "worktree": ".sdw/worktrees/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-1-impl",
+            "worktreeBranch": "task/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-1-impl",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "cefb8ab865faa9794d0f07b45c3b3acd5ab0235c",
+            "checkpointTag": "sdw-checkpoint-run-1798162140492-00378-us-378-feat-sdw-verify-a-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-router/SKILL.md",
+              "skills/sdw-router/scripts/sdw_router.cjs",
+              "skills/sdw-router/references/routing_table.md",
+              "skills/sdw-doctor/scripts/sdw_doctor.cjs",
+              "skills/sdw-doctor/references/checks.md"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "summary": "Implemented the in-scope router and doctor registration for sdw-verify: INTENT_RULES, dedicated manual-verification intent check, knownExplicitSkills, SKILL.md matrix row, routing_table entry, EXPECTED_SKILLS, and checks.md; the skills/sdw-verify skill content files (SKILL.md, references/verify_protocol.md, scripts/.gitkeep, evals/evals.json) belong to later tasks and were reverted out of this task. Invariants considered: read-only verification ownership by later skill files, absence from sdw-run/sdw-batch wiring, skill packaging discovery, router explicit-invocation precedence and missing-skill fail-closed behavior, doctor expected-skill discovery, and no persisted format change; sibling writers/consumers checked: sdw-router INTENT_RULES/routePrompt, sdw-doctor EXPECTED_SKILLS, scripts/verify_skills.cjs, scripts/validate_evals.cjs, scripts/build-site.cjs, sdw-rules doctor, and site/yolo/evals test consumers; router differential corpus check: 49 prompts, diff count 3, all intended sdw-verify routes (currently missing-skill until later task), 46 unchanged.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-25T01:39:03.762Z"
+          },
+          "task-2-test": {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00378-us-378-feat-sdw-verify-ad-hoc-skill-to — Test Authoring (Workflows & Integration)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00378-us-378-feat-sdw-verify-ad-hoc-skill-to/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-task-2-test.prompt.md",
+            "evidencePath": ".sdw/state/00378-us-378-feat-sdw-verify-ad-hoc-skill-to/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-task-2-test.evidence.json",
+            "workingDir": ".sdw/worktrees/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-2-test",
+            "coveredAcs": [
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "sequence": 3,
+            "dispatchedAt": "2026-12-25T01:39:04.842Z",
+            "worktree": ".sdw/worktrees/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-2-test",
+            "worktreeBranch": "task/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-2-test",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "640810643844a7d2cd0ddc58b816c87dd07ef71b",
+            "checkpointTag": "sdw-checkpoint-run-1798162140492-00378-us-378-feat-sdw-verify-a-task-2-test",
+            "filesChanged": [
+              "tests/sdw_verify.test.cjs"
+            ],
+            "acIds": [
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9"
+            ],
+            "summary": "Authored 7 failing-first tests in tests/sdw_verify.test.cjs pinning AC6-AC9: declined or non-approved plans execute no probes and report \"verification did not run\"; approved probes keep the inspected branch, specification, registry, and git history unchanged while mutating probes run only in an isolated temporary copy or worktree (and are refused or isolated before execution when isolation is unavailable); the report separates evidence-backed confirmed findings, unverified items, quality/adversarial observations, and suggested follow-up fixes or specifications, with errored/timed-out/inconclusive probes never silently converted to a pass; and after reporting completes the skill interactively asks which findings to convert with an explicit per-finding choice between an SCM issue and a local specification through sdw-spec, converting nothing automatically without that choice. New tests are intentionally red because the sdw-verify skill content belongs to later tasks; the existing site/yolo suites were run unchanged and show two baseline failures owned by pending AC13/site and skill-content tasks.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-25T01:46:12.066Z"
+          },
+          "task-2-impl": {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00378-us-378-feat-sdw-verify-ad-hoc-skill-to — Workflows & Integration",
+            "status": "completed",
+            "promptPath": ".sdw/state/00378-us-378-feat-sdw-verify-ad-hoc-skill-to/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-task-2-impl.prompt.md",
+            "evidencePath": ".sdw/state/00378-us-378-feat-sdw-verify-ad-hoc-skill-to/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-task-2-impl.evidence.json",
+            "workingDir": ".sdw/worktrees/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-2-impl",
+            "coveredAcs": [
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "sequence": 4,
+            "dispatchedAt": "2026-12-25T01:46:13.184Z",
+            "worktree": ".sdw/worktrees/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-2-impl",
+            "worktreeBranch": "task/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-2-impl",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "targetFiles": [
+              "scripts/build-site.cjs",
+              "docs/llms.txt",
+              "docs/index.html",
+              "references/verify_protocol.md",
+              "skills/sdw-verify/references/verify_protocol.md"
+            ],
+            "commitSha": "819f3b9065d74e89d033c0a1adc73d8c130b1827",
+            "checkpointTag": "sdw-checkpoint-run-1798162140492-00378-us-378-feat-sdw-verify-a-task-2-impl",
+            "filesChanged": [
+              "scripts/build-site.cjs",
+              "docs/llms.txt",
+              "docs/index.html",
+              "skills/sdw-verify/references/verify_protocol.md"
+            ],
+            "acIds": [
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9"
+            ],
+            "summary": "Authored skills/sdw-verify/references/verify_protocol.md to satisfy AC6-AC9 (declined/non-approved plan executes no probes and reports verification did not run; approved probes keep branch, specification, registry, and git history unchanged with mutating probes isolated in a temporary copy or worktree and refused when isolation is unavailable; report separates evidence-backed confirmed findings from unverified items, adds quality/adversarial observations and suggested follow-up fixes/specs with failed probes never converted to a pass; interactive post-report per-finding SCM issue vs sdw-spec choice with no automatic conversion), registered sdw-verify in scripts/build-site.cjs GROUPS under Quality, documented it in docs/llms.txt and docs/index.html, and regenerated docs/index.html generated regions from the current 17 skill entrypoints. Invariants considered: read-only inspection surfaces, approval-gate stop behavior, mutating-probe isolation, error/inconclusive reporting honesty, no automatic follow-up creation, Tier-2 asset boundaries, and catalog group mapping; sibling writers/consumers checked: tests/sdw_verify.test.cjs, scripts/build-site.cjs GROUPS, docs/llms.txt, docs/index.html generated regions, scripts/verify_skills.cjs, and sdw-rules doctor discovery. Differential/corpus check: not applicable (no parsing or classification logic changed).",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-25T01:53:16.258Z"
+          },
+          "task-3-test": {
+            "id": "task-3-test",
+            "role": "test_author",
+            "title": "00378-us-378-feat-sdw-verify-ad-hoc-skill-to — Test Authoring (Task 3)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00378-us-378-feat-sdw-verify-ad-hoc-skill-to/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-task-3-test.prompt.md",
+            "evidencePath": ".sdw/state/00378-us-378-feat-sdw-verify-ad-hoc-skill-to/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-task-3-test.evidence.json",
+            "workingDir": ".sdw/worktrees/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-3-test",
+            "coveredAcs": [
+              "AC10",
+              "AC11",
+              "AC12",
+              "AC13"
+            ],
+            "dependencies": [
+              "task-2-impl"
+            ],
+            "sequence": 5,
+            "dispatchedAt": "2026-12-25T01:53:17.304Z",
+            "worktree": ".sdw/worktrees/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-3-test",
+            "worktreeBranch": "task/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-3-test",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "1dc014aa9b7a3be456286277c33524c8528c986d",
+            "checkpointTag": "sdw-checkpoint-run-1798162140492-00378-us-378-feat-sdw-verify-a-task-3-test",
+            "filesChanged": [
+              "tests/sdw_verify.test.cjs",
+              "tests/sdw_site.test.cjs",
+              "tests/sdw_site_interactions.test.cjs",
+              "tests/sdw_yolo.test.cjs"
+            ],
+            "acIds": [
+              "AC10",
+              "AC11",
+              "AC12",
+              "AC13"
+            ],
+            "summary": "Added failing-first tests for AC10-AC13 in tests/sdw_verify.test.cjs covering no-finding/no-creation side-effect exclusions, LLM-only reasoning with no deterministic script/CLI/network contract, the <=120-line Tier 1 entrypoint plus valid evals and Tier 3 placeholder validated by repository consumers, and sdw-router/sdw-doctor registration plus documentation and regenerated skills-data island coverage. Updated tests/sdw_site.test.cjs, tests/sdw_site_interactions.test.cjs, and tests/sdw_yolo.test.cjs for 18 sdw-* / 19 discoverable skill counts, the Quality group entry, and the sdw-verify exemption from the per-skill .cjs CLI anchor requirement.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-25T01:58:35.528Z"
+          },
+          "task-3-impl": {
+            "id": "task-3-impl",
+            "role": "implementation",
+            "title": "00378-us-378-feat-sdw-verify-ad-hoc-skill-to — Task 3",
+            "status": "completed",
+            "promptPath": ".sdw/state/00378-us-378-feat-sdw-verify-ad-hoc-skill-to/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-task-3-impl.prompt.md",
+            "evidencePath": ".sdw/state/00378-us-378-feat-sdw-verify-ad-hoc-skill-to/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-task-3-impl.evidence.json",
+            "workingDir": ".sdw/worktrees/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-3-impl",
+            "coveredAcs": [
+              "AC10",
+              "AC11",
+              "AC12",
+              "AC13"
+            ],
+            "dependencies": [
+              "task-3-test"
+            ],
+            "sequence": 6,
+            "dispatchedAt": "2026-12-25T01:58:36.605Z",
+            "worktree": ".sdw/worktrees/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-3-impl",
+            "worktreeBranch": "task/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-3-impl",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "targetFiles": [
+              "skills/sdw-verify/references/verify_protocol.md",
+              "skills/sdw-verify/evals/evals.json",
+              ".sdw/config.json",
+              "skills/sdw-verify/SKILL.md",
+              "skills/sdw-verify/scripts/.gitkeep",
+              "README.md",
+              "FEATURES.md",
+              "GLOSSARY.md",
+              "AGENTS.md",
+              "docs/index.html"
+            ],
+            "commitSha": "5853069502df5147b1f6db79179b3529e119733e",
+            "checkpointTag": "sdw-checkpoint-run-1798162140492-00378-us-378-feat-sdw-verify-a-task-3-impl",
+            "filesChanged": [
+              "skills/sdw-verify/SKILL.md",
+              "skills/sdw-verify/scripts/.gitkeep",
+              "skills/sdw-verify/evals/evals.json",
+              "README.md",
+              "FEATURES.md",
+              "GLOSSARY.md",
+              "AGENTS.md",
+              "docs/index.html"
+            ],
+            "acIds": [
+              "AC10",
+              "AC11",
+              "AC12",
+              "AC13"
+            ],
+            "summary": "Created the Tier 1 skills/sdw-verify/SKILL.md entrypoint (49 lines, load banner, package.json version directive, sdw-rules reference, protocol link), added the Tier 3 scripts/.gitkeep placeholder and valid three-case evals/evals.json covering manual invocation, approval/decline gates, isolation, evidence-backed reporting, sdw-spec routing, and choosing to create nothing, updated README/FEATURES/GLOSSARY/AGENTS documentation and docs/index.html static 18-skill/19-discoverable copy, and regenerated docs/index.html with scripts/build-site.cjs. Invariants considered: SKILL.md frontmatter and line budget consumed by verify_skills.cjs, sdw_doctor.cjs, validate_evals.cjs, and build-site.cjs; generated docs/index.html regions single-written by build-site.cjs and verified byte-equal by freshness tests; 18 sdw-* / 19 discoverable counts consistent across README and docs; no persisted state, ordering metadata, or classification logic changed. Sibling writers/consumers checked: scripts/verify_skills.cjs, scripts/validate_evals.cjs, scripts/build-site.cjs, skills/sdw-doctor/scripts/sdw_doctor.cjs, skills/sdw-router/scripts/sdw_router.cjs, skills/sdw-rules/scripts/sdw_rules.cjs, and site/verify/yolo tests; differential/corpus diff count not applicable (no inference, mapping, parsing, or classification logic changed).",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-25T02:04:41.252Z"
+          },
+          "task-4-impl": {
+            "id": "task-4-impl",
+            "role": "implementation",
+            "title": "00378-us-378-feat-sdw-verify-ad-hoc-skill-to — Ordered Step 1",
+            "status": "completed",
+            "promptPath": ".sdw/state/00378-us-378-feat-sdw-verify-ad-hoc-skill-to/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-task-4-impl.prompt.md",
+            "evidencePath": ".sdw/state/00378-us-378-feat-sdw-verify-ad-hoc-skill-to/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-task-4-impl.evidence.json",
+            "workingDir": ".sdw/worktrees/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-4-impl",
+            "coveredAcs": [],
+            "dependencies": [
+              "task-3-impl"
+            ],
+            "sequence": 7,
+            "dispatchedAt": "2026-12-25T02:04:48.080Z",
+            "worktree": ".sdw/worktrees/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-4-impl",
+            "worktreeBranch": "task/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-4-impl",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "5853069502df5147b1f6db79179b3529e119733e",
+            "checkpointTag": null,
+            "filesChanged": [],
+            "acIds": [],
+            "orderedStepNumber": 1,
+            "summary": "No production change was needed because the task-4 baseline worktree (HEAD 58530695, task-3-impl) already contains the complete ordered step 1 skills/sdw-verify/SKILL.md entrypoint (49 lines: sdw-verify frontmatter, one-line description, invocation_names, H1, load announcement, package.json version directive, sdw-rules reference, references/verify_protocol.md link, no repository-root harness tokens) and both done-when checks pass unchanged. Invariants considered: Tier 1 <=120-line budget and frontmatter/load-banner/version-directive shape consumed by scripts/verify_skills.cjs, scripts/validate_evals.cjs, scripts/build-site.cjs, and skills/sdw-rules/scripts/sdw_rules.cjs; sibling writers/consumers checked: scripts/verify_skills.cjs, scripts/validate_evals.cjs, scripts/build-site.cjs, skills/sdw-rules/scripts/sdw_rules.cjs, skills/sdw-doctor/scripts/sdw_doctor.cjs, and skills/sdw-router/scripts/sdw_router.cjs; package.json and skills/sdw-verify/references/verify_protocol.md left unchanged as they already supply the version source and linked protocol; differential/corpus diff count not applicable because no inference, mapping, parsing, or classification logic changed.",
+            "evidenceStatus": "success",
+            "noChange": true,
+            "noChangeReason": "The ordered step 1 deliverable (Tier 1 skills/sdw-verify/SKILL.md entrypoint) was already completed in the baseline worktree by task-3-impl at HEAD 58530695. The existing 49-line SKILL.md satisfies every metadata, load-banner, version-directive, sdw-rules reference, protocol link, line-budget, and purity requirement, and both done-when commands (node scripts/verify_skills.cjs verify and node skills/sdw-rules/scripts/sdw_rules.cjs doctor) already exit 0 with sdw-verify recognized and zero violations, so no edit was necessary.",
+            "completedAt": "2026-12-25T02:06:18.741Z"
+          },
+          "task-5-impl": {
+            "id": "task-5-impl",
+            "role": "implementation",
+            "title": "00378-us-378-feat-sdw-verify-ad-hoc-skill-to — Exact Files Overflow",
+            "status": "completed",
+            "promptPath": ".sdw/state/00378-us-378-feat-sdw-verify-ad-hoc-skill-to/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-task-5-impl.prompt.md",
+            "evidencePath": ".sdw/state/00378-us-378-feat-sdw-verify-ad-hoc-skill-to/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-task-5-impl.evidence.json",
+            "workingDir": ".sdw/worktrees/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-5-impl",
+            "coveredAcs": [],
+            "dependencies": [
+              "task-4-impl"
+            ],
+            "sequence": 8,
+            "dispatchedAt": "2026-12-25T02:06:19.795Z",
+            "worktree": ".sdw/worktrees/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-5-impl",
+            "worktreeBranch": "task/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-5-impl",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "5853069502df5147b1f6db79179b3529e119733e",
+            "checkpointTag": null,
+            "filesChanged": [],
+            "acIds": [],
+            "summary": "No production change was needed because all four declared exact files (README.md, FEATURES.md, GLOSSARY.md, AGENTS.md) were already documented for sdw-verify in the baseline worktree by task-3-impl (HEAD 58530695) and all focused validators and site tests pass unchanged. Invariants considered: documentation skill counts (18 sdw-* / 19 discoverable), no stale 17-skill copy, sdw-verify not wired into sdw-run/sdw-batch, and generated docs/index.html parity; sibling writers/consumers checked: scripts/build-site.cjs, scripts/verify_skills.cjs, scripts/validate_evals.cjs, skills/sdw-rules/scripts/sdw_rules.cjs, skills/sdw-router/scripts/sdw_router.cjs, and skills/sdw-doctor/scripts/sdw_doctor.cjs; differential/corpus diff count not applicable because no inference, mapping, parsing, or classification logic changed.",
+            "evidenceStatus": "success",
+            "noChange": true,
+            "noChangeReason": "All four declared exact files for this overflow unit (README.md, FEATURES.md, GLOSSARY.md, AGENTS.md) were already completed in the baseline worktree by task-3-impl at HEAD 58530695 with the documentation coverage required by ordered step 6 and AC13, and the focused package/skill/site suites including the AC13 documentation test already pass without any additional edit, so no work is needed.",
+            "completedAt": "2026-12-25T02:07:44.887Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 231990,
+            "scope": "affected",
+            "fallbackReason": "shared-delta",
+            "selected": [],
+            "total": 205,
+            "selectorMs": 315,
+            "treeFingerprint": "e6665c45304c6d82f99192a1ef39538d7d38d2d2780db5002a99a8eb2e6f25e7",
+            "treeHash": "f47ee914e17851250bcc075834bbda5a3ca3d41d24764d72e98556bcc32eaa82",
+            "head": "5853069502df5147b1f6db79179b3529e119733e",
+            "recordedAt": "2026-12-25T02:11:37.827Z",
+            "gateRecordFile": ".sdw/state/00378-us-378-feat-sdw-verify-ad-hoc-skill-to.gate-record.json"
+          },
+          "faultInjection": {
+            "status": "skipped",
+            "reason": "disabled"
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00378-us-378-feat-sdw-verify-ad-hoc-skill-to — Test Authoring (Core Logic & Foundation)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00378-us-378-feat-sdw-verify-ad-hoc-skill-to/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00378-us-378-feat-sdw-verify-ad-hoc-skill-to/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-task-1-test.evidence.json",
+          "workingDir": ".sdw/worktrees/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-1-test",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-25T01:29:13.893Z",
+          "worktree": ".sdw/worktrees/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-1-test",
+          "worktreeBranch": "task/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-1-test",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "6c1d0ce8ebbc843892a5e24c8384c798f055bac2",
+          "checkpointTag": "sdw-checkpoint-run-1798162140492-00378-us-378-feat-sdw-verify-a-task-1-test",
+          "filesChanged": [
+            "tests/sdw_verify.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "summary": "Authored failing-first tests in tests/sdw_verify.test.cjs pinning AC1-AC5 for the ad-hoc sdw-verify skill: manual skill layout and absence from sdw-run/sdw-batch wiring, specification/current-branch assessment grounded in code/test/command evidence, missing-spec refusal with no probes, read-only specification/branch/registry/git history, fresh dynamic adversarial plan fields, and explicit plan approval gate with approve/adjust/trim/decline choices. The red run fails because skills/sdw-verify/SKILL.md and references/verify_protocol.md do not exist yet; existing declared site and yolo suites pass unchanged.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-25T01:32:23.832Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00378-us-378-feat-sdw-verify-ad-hoc-skill-to — Core Logic & Foundation",
+          "status": "completed",
+          "promptPath": ".sdw/state/00378-us-378-feat-sdw-verify-ad-hoc-skill-to/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00378-us-378-feat-sdw-verify-ad-hoc-skill-to/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-task-1-impl.evidence.json",
+          "workingDir": ".sdw/worktrees/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-1-impl",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-25T01:32:24.912Z",
+          "worktree": ".sdw/worktrees/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-1-impl",
+          "worktreeBranch": "task/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-1-impl",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "cefb8ab865faa9794d0f07b45c3b3acd5ab0235c",
+          "checkpointTag": "sdw-checkpoint-run-1798162140492-00378-us-378-feat-sdw-verify-a-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-router/SKILL.md",
+            "skills/sdw-router/scripts/sdw_router.cjs",
+            "skills/sdw-router/references/routing_table.md",
+            "skills/sdw-doctor/scripts/sdw_doctor.cjs",
+            "skills/sdw-doctor/references/checks.md"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "summary": "Implemented the in-scope router and doctor registration for sdw-verify: INTENT_RULES, dedicated manual-verification intent check, knownExplicitSkills, SKILL.md matrix row, routing_table entry, EXPECTED_SKILLS, and checks.md; the skills/sdw-verify skill content files (SKILL.md, references/verify_protocol.md, scripts/.gitkeep, evals/evals.json) belong to later tasks and were reverted out of this task. Invariants considered: read-only verification ownership by later skill files, absence from sdw-run/sdw-batch wiring, skill packaging discovery, router explicit-invocation precedence and missing-skill fail-closed behavior, doctor expected-skill discovery, and no persisted format change; sibling writers/consumers checked: sdw-router INTENT_RULES/routePrompt, sdw-doctor EXPECTED_SKILLS, scripts/verify_skills.cjs, scripts/validate_evals.cjs, scripts/build-site.cjs, sdw-rules doctor, and site/yolo/evals test consumers; router differential corpus check: 49 prompts, diff count 3, all intended sdw-verify routes (currently missing-skill until later task), 46 unchanged.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-25T01:39:03.762Z"
+        },
+        "task-2-test": {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00378-us-378-feat-sdw-verify-ad-hoc-skill-to — Test Authoring (Workflows & Integration)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00378-us-378-feat-sdw-verify-ad-hoc-skill-to/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-task-2-test.prompt.md",
+          "evidencePath": ".sdw/state/00378-us-378-feat-sdw-verify-ad-hoc-skill-to/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-task-2-test.evidence.json",
+          "workingDir": ".sdw/worktrees/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-2-test",
+          "coveredAcs": [
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "sequence": 3,
+          "dispatchedAt": "2026-12-25T01:39:04.842Z",
+          "worktree": ".sdw/worktrees/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-2-test",
+          "worktreeBranch": "task/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-2-test",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "640810643844a7d2cd0ddc58b816c87dd07ef71b",
+          "checkpointTag": "sdw-checkpoint-run-1798162140492-00378-us-378-feat-sdw-verify-a-task-2-test",
+          "filesChanged": [
+            "tests/sdw_verify.test.cjs"
+          ],
+          "acIds": [
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9"
+          ],
+          "summary": "Authored 7 failing-first tests in tests/sdw_verify.test.cjs pinning AC6-AC9: declined or non-approved plans execute no probes and report \"verification did not run\"; approved probes keep the inspected branch, specification, registry, and git history unchanged while mutating probes run only in an isolated temporary copy or worktree (and are refused or isolated before execution when isolation is unavailable); the report separates evidence-backed confirmed findings, unverified items, quality/adversarial observations, and suggested follow-up fixes or specifications, with errored/timed-out/inconclusive probes never silently converted to a pass; and after reporting completes the skill interactively asks which findings to convert with an explicit per-finding choice between an SCM issue and a local specification through sdw-spec, converting nothing automatically without that choice. New tests are intentionally red because the sdw-verify skill content belongs to later tasks; the existing site/yolo suites were run unchanged and show two baseline failures owned by pending AC13/site and skill-content tasks.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-25T01:46:12.066Z"
+        },
+        "task-2-impl": {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00378-us-378-feat-sdw-verify-ad-hoc-skill-to — Workflows & Integration",
+          "status": "completed",
+          "promptPath": ".sdw/state/00378-us-378-feat-sdw-verify-ad-hoc-skill-to/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-task-2-impl.prompt.md",
+          "evidencePath": ".sdw/state/00378-us-378-feat-sdw-verify-ad-hoc-skill-to/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-task-2-impl.evidence.json",
+          "workingDir": ".sdw/worktrees/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-2-impl",
+          "coveredAcs": [
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "sequence": 4,
+          "dispatchedAt": "2026-12-25T01:46:13.184Z",
+          "worktree": ".sdw/worktrees/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-2-impl",
+          "worktreeBranch": "task/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-2-impl",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "targetFiles": [
+            "scripts/build-site.cjs",
+            "docs/llms.txt",
+            "docs/index.html",
+            "references/verify_protocol.md",
+            "skills/sdw-verify/references/verify_protocol.md"
+          ],
+          "commitSha": "819f3b9065d74e89d033c0a1adc73d8c130b1827",
+          "checkpointTag": "sdw-checkpoint-run-1798162140492-00378-us-378-feat-sdw-verify-a-task-2-impl",
+          "filesChanged": [
+            "scripts/build-site.cjs",
+            "docs/llms.txt",
+            "docs/index.html",
+            "skills/sdw-verify/references/verify_protocol.md"
+          ],
+          "acIds": [
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9"
+          ],
+          "summary": "Authored skills/sdw-verify/references/verify_protocol.md to satisfy AC6-AC9 (declined/non-approved plan executes no probes and reports verification did not run; approved probes keep branch, specification, registry, and git history unchanged with mutating probes isolated in a temporary copy or worktree and refused when isolation is unavailable; report separates evidence-backed confirmed findings from unverified items, adds quality/adversarial observations and suggested follow-up fixes/specs with failed probes never converted to a pass; interactive post-report per-finding SCM issue vs sdw-spec choice with no automatic conversion), registered sdw-verify in scripts/build-site.cjs GROUPS under Quality, documented it in docs/llms.txt and docs/index.html, and regenerated docs/index.html generated regions from the current 17 skill entrypoints. Invariants considered: read-only inspection surfaces, approval-gate stop behavior, mutating-probe isolation, error/inconclusive reporting honesty, no automatic follow-up creation, Tier-2 asset boundaries, and catalog group mapping; sibling writers/consumers checked: tests/sdw_verify.test.cjs, scripts/build-site.cjs GROUPS, docs/llms.txt, docs/index.html generated regions, scripts/verify_skills.cjs, and sdw-rules doctor discovery. Differential/corpus check: not applicable (no parsing or classification logic changed).",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-25T01:53:16.258Z"
+        },
+        "task-3-test": {
+          "id": "task-3-test",
+          "role": "test_author",
+          "title": "00378-us-378-feat-sdw-verify-ad-hoc-skill-to — Test Authoring (Task 3)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00378-us-378-feat-sdw-verify-ad-hoc-skill-to/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-task-3-test.prompt.md",
+          "evidencePath": ".sdw/state/00378-us-378-feat-sdw-verify-ad-hoc-skill-to/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-task-3-test.evidence.json",
+          "workingDir": ".sdw/worktrees/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-3-test",
+          "coveredAcs": [
+            "AC10",
+            "AC11",
+            "AC12",
+            "AC13"
+          ],
+          "dependencies": [
+            "task-2-impl"
+          ],
+          "sequence": 5,
+          "dispatchedAt": "2026-12-25T01:53:17.304Z",
+          "worktree": ".sdw/worktrees/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-3-test",
+          "worktreeBranch": "task/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-3-test",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "1dc014aa9b7a3be456286277c33524c8528c986d",
+          "checkpointTag": "sdw-checkpoint-run-1798162140492-00378-us-378-feat-sdw-verify-a-task-3-test",
+          "filesChanged": [
+            "tests/sdw_verify.test.cjs",
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs",
+            "tests/sdw_yolo.test.cjs"
+          ],
+          "acIds": [
+            "AC10",
+            "AC11",
+            "AC12",
+            "AC13"
+          ],
+          "summary": "Added failing-first tests for AC10-AC13 in tests/sdw_verify.test.cjs covering no-finding/no-creation side-effect exclusions, LLM-only reasoning with no deterministic script/CLI/network contract, the <=120-line Tier 1 entrypoint plus valid evals and Tier 3 placeholder validated by repository consumers, and sdw-router/sdw-doctor registration plus documentation and regenerated skills-data island coverage. Updated tests/sdw_site.test.cjs, tests/sdw_site_interactions.test.cjs, and tests/sdw_yolo.test.cjs for 18 sdw-* / 19 discoverable skill counts, the Quality group entry, and the sdw-verify exemption from the per-skill .cjs CLI anchor requirement.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-25T01:58:35.528Z"
+        },
+        "task-3-impl": {
+          "id": "task-3-impl",
+          "role": "implementation",
+          "title": "00378-us-378-feat-sdw-verify-ad-hoc-skill-to — Task 3",
+          "status": "completed",
+          "promptPath": ".sdw/state/00378-us-378-feat-sdw-verify-ad-hoc-skill-to/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-task-3-impl.prompt.md",
+          "evidencePath": ".sdw/state/00378-us-378-feat-sdw-verify-ad-hoc-skill-to/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-task-3-impl.evidence.json",
+          "workingDir": ".sdw/worktrees/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-3-impl",
+          "coveredAcs": [
+            "AC10",
+            "AC11",
+            "AC12",
+            "AC13"
+          ],
+          "dependencies": [
+            "task-3-test"
+          ],
+          "sequence": 6,
+          "dispatchedAt": "2026-12-25T01:58:36.605Z",
+          "worktree": ".sdw/worktrees/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-3-impl",
+          "worktreeBranch": "task/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-3-impl",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "targetFiles": [
+            "skills/sdw-verify/references/verify_protocol.md",
+            "skills/sdw-verify/evals/evals.json",
+            ".sdw/config.json",
+            "skills/sdw-verify/SKILL.md",
+            "skills/sdw-verify/scripts/.gitkeep",
+            "README.md",
+            "FEATURES.md",
+            "GLOSSARY.md",
+            "AGENTS.md",
+            "docs/index.html"
+          ],
+          "commitSha": "5853069502df5147b1f6db79179b3529e119733e",
+          "checkpointTag": "sdw-checkpoint-run-1798162140492-00378-us-378-feat-sdw-verify-a-task-3-impl",
+          "filesChanged": [
+            "skills/sdw-verify/SKILL.md",
+            "skills/sdw-verify/scripts/.gitkeep",
+            "skills/sdw-verify/evals/evals.json",
+            "README.md",
+            "FEATURES.md",
+            "GLOSSARY.md",
+            "AGENTS.md",
+            "docs/index.html"
+          ],
+          "acIds": [
+            "AC10",
+            "AC11",
+            "AC12",
+            "AC13"
+          ],
+          "summary": "Created the Tier 1 skills/sdw-verify/SKILL.md entrypoint (49 lines, load banner, package.json version directive, sdw-rules reference, protocol link), added the Tier 3 scripts/.gitkeep placeholder and valid three-case evals/evals.json covering manual invocation, approval/decline gates, isolation, evidence-backed reporting, sdw-spec routing, and choosing to create nothing, updated README/FEATURES/GLOSSARY/AGENTS documentation and docs/index.html static 18-skill/19-discoverable copy, and regenerated docs/index.html with scripts/build-site.cjs. Invariants considered: SKILL.md frontmatter and line budget consumed by verify_skills.cjs, sdw_doctor.cjs, validate_evals.cjs, and build-site.cjs; generated docs/index.html regions single-written by build-site.cjs and verified byte-equal by freshness tests; 18 sdw-* / 19 discoverable counts consistent across README and docs; no persisted state, ordering metadata, or classification logic changed. Sibling writers/consumers checked: scripts/verify_skills.cjs, scripts/validate_evals.cjs, scripts/build-site.cjs, skills/sdw-doctor/scripts/sdw_doctor.cjs, skills/sdw-router/scripts/sdw_router.cjs, skills/sdw-rules/scripts/sdw_rules.cjs, and site/verify/yolo tests; differential/corpus diff count not applicable (no inference, mapping, parsing, or classification logic changed).",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-25T02:04:41.252Z"
+        },
+        "task-4-impl": {
+          "id": "task-4-impl",
+          "role": "implementation",
+          "title": "00378-us-378-feat-sdw-verify-ad-hoc-skill-to — Ordered Step 1",
+          "status": "completed",
+          "promptPath": ".sdw/state/00378-us-378-feat-sdw-verify-ad-hoc-skill-to/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-task-4-impl.prompt.md",
+          "evidencePath": ".sdw/state/00378-us-378-feat-sdw-verify-ad-hoc-skill-to/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-task-4-impl.evidence.json",
+          "workingDir": ".sdw/worktrees/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-4-impl",
+          "coveredAcs": [],
+          "dependencies": [
+            "task-3-impl"
+          ],
+          "sequence": 7,
+          "dispatchedAt": "2026-12-25T02:04:48.080Z",
+          "worktree": ".sdw/worktrees/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-4-impl",
+          "worktreeBranch": "task/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-4-impl",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "5853069502df5147b1f6db79179b3529e119733e",
+          "checkpointTag": null,
+          "filesChanged": [],
+          "acIds": [],
+          "orderedStepNumber": 1,
+          "summary": "No production change was needed because the task-4 baseline worktree (HEAD 58530695, task-3-impl) already contains the complete ordered step 1 skills/sdw-verify/SKILL.md entrypoint (49 lines: sdw-verify frontmatter, one-line description, invocation_names, H1, load announcement, package.json version directive, sdw-rules reference, references/verify_protocol.md link, no repository-root harness tokens) and both done-when checks pass unchanged. Invariants considered: Tier 1 <=120-line budget and frontmatter/load-banner/version-directive shape consumed by scripts/verify_skills.cjs, scripts/validate_evals.cjs, scripts/build-site.cjs, and skills/sdw-rules/scripts/sdw_rules.cjs; sibling writers/consumers checked: scripts/verify_skills.cjs, scripts/validate_evals.cjs, scripts/build-site.cjs, skills/sdw-rules/scripts/sdw_rules.cjs, skills/sdw-doctor/scripts/sdw_doctor.cjs, and skills/sdw-router/scripts/sdw_router.cjs; package.json and skills/sdw-verify/references/verify_protocol.md left unchanged as they already supply the version source and linked protocol; differential/corpus diff count not applicable because no inference, mapping, parsing, or classification logic changed.",
+          "evidenceStatus": "success",
+          "noChange": true,
+          "noChangeReason": "The ordered step 1 deliverable (Tier 1 skills/sdw-verify/SKILL.md entrypoint) was already completed in the baseline worktree by task-3-impl at HEAD 58530695. The existing 49-line SKILL.md satisfies every metadata, load-banner, version-directive, sdw-rules reference, protocol link, line-budget, and purity requirement, and both done-when commands (node scripts/verify_skills.cjs verify and node skills/sdw-rules/scripts/sdw_rules.cjs doctor) already exit 0 with sdw-verify recognized and zero violations, so no edit was necessary.",
+          "completedAt": "2026-12-25T02:06:18.741Z"
+        },
+        "task-5-impl": {
+          "id": "task-5-impl",
+          "role": "implementation",
+          "title": "00378-us-378-feat-sdw-verify-ad-hoc-skill-to — Exact Files Overflow",
+          "status": "completed",
+          "promptPath": ".sdw/state/00378-us-378-feat-sdw-verify-ad-hoc-skill-to/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-task-5-impl.prompt.md",
+          "evidencePath": ".sdw/state/00378-us-378-feat-sdw-verify-ad-hoc-skill-to/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-task-5-impl.evidence.json",
+          "workingDir": ".sdw/worktrees/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-5-impl",
+          "coveredAcs": [],
+          "dependencies": [
+            "task-4-impl"
+          ],
+          "sequence": 8,
+          "dispatchedAt": "2026-12-25T02:06:19.795Z",
+          "worktree": ".sdw/worktrees/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-5-impl",
+          "worktreeBranch": "task/run-1798162140492-00378-us-378-feat-sdw-verify-a/task-5-impl",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "5853069502df5147b1f6db79179b3529e119733e",
+          "checkpointTag": null,
+          "filesChanged": [],
+          "acIds": [],
+          "summary": "No production change was needed because all four declared exact files (README.md, FEATURES.md, GLOSSARY.md, AGENTS.md) were already documented for sdw-verify in the baseline worktree by task-3-impl (HEAD 58530695) and all focused validators and site tests pass unchanged. Invariants considered: documentation skill counts (18 sdw-* / 19 discoverable), no stale 17-skill copy, sdw-verify not wired into sdw-run/sdw-batch, and generated docs/index.html parity; sibling writers/consumers checked: scripts/build-site.cjs, scripts/verify_skills.cjs, scripts/validate_evals.cjs, skills/sdw-rules/scripts/sdw_rules.cjs, skills/sdw-router/scripts/sdw_router.cjs, and skills/sdw-doctor/scripts/sdw_doctor.cjs; differential/corpus diff count not applicable because no inference, mapping, parsing, or classification logic changed.",
+          "evidenceStatus": "success",
+          "noChange": true,
+          "noChangeReason": "All four declared exact files for this overflow unit (README.md, FEATURES.md, GLOSSARY.md, AGENTS.md) were already completed in the baseline worktree by task-3-impl at HEAD 58530695 with the documentation coverage required by ordered step 6 and AC13, and the focused package/skill/site suites including the AC13 documentation test already pass without any additional edit, so no work is needed.",
+          "completedAt": "2026-12-25T02:07:44.887Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 231990,
+          "scope": "affected",
+          "fallbackReason": "shared-delta",
+          "selected": [],
+          "total": 205,
+          "selectorMs": 315,
+          "treeFingerprint": "e6665c45304c6d82f99192a1ef39538d7d38d2d2780db5002a99a8eb2e6f25e7",
+          "treeHash": "f47ee914e17851250bcc075834bbda5a3ca3d41d24764d72e98556bcc32eaa82",
+          "head": "5853069502df5147b1f6db79179b3529e119733e",
+          "recordedAt": "2026-12-25T02:11:37.827Z",
+          "gateRecordFile": ".sdw/state/00378-us-378-feat-sdw-verify-ad-hoc-skill-to.gate-record.json"
+        },
+        "faultInjection": {
+          "status": "skipped",
+          "reason": "disabled"
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "activeTaskIds": [],
+        "sequence": 8,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [
+            ".sdw/specs/00378-us-378-feat-sdw-verify-ad-hoc-skill-to.md"
+          ],
+          "hashes": {
+            ".sdw/specs/00378-us-378-feat-sdw-verify-ad-hoc-skill-to.md": "46e44ba1d30b6b4de5022ab0b2f06e67c462cb115759a7e316320d60f6fcd0ca"
+          },
+          "head": "5853069502df5147b1f6db79179b3529e119733e"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-25T02:11:42.112Z",
+      "completedAt": "2026-12-25T02:22:01.218Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 10,
+        "totalAcs": 13,
+        "verifiedCount": 13,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "The system shall provide an ad-hoc sdw-verify skill under skills/sdw-verify that a developer, tester, or product owner can invoke manually against the current branch without wiring it into sdw-run, sdw-batch, or any automated pipeline step.",
+            "evidence": "skills/sdw-verify/SKILL.md:5 provides the manually invoked sdw-verify skill; router registration is added and no sdw-run or sdw-batch files are touched in the subset diff."
+          },
+          {
+            "id": "AC2",
+            "text": "When invoked with a specification input, the sdw-verify skill shall inspect the current branch and assess whether each acceptance criterion, invariant, and edge case is implemented and actually works, grounding every finding in concrete code, test, or command evidence.",
+            "evidence": "skills/sdw-verify/SKILL.md:23 maps every acceptance criterion, invariant, and edge case to implementation and working behavior, grounding findings in concrete evidence."
+          },
+          {
+            "id": "AC3",
+            "text": "While inspecting or executing verification, the sdw-verify skill shall read the specification, code, tests, and commands without modifying the specification, branch, registry, or git history.",
+            "evidence": "skills/sdw-verify/SKILL.md:24 requires read-only inspection without modifying the specification, branch, registry, or git history."
+          },
+          {
+            "id": "AC4",
+            "text": "The sdw-verify skill shall generate a fresh dynamic adversarial verification plan for each run from the specification and observed implementation, naming hypotheses, probe areas, proposed checks or experiments, and expected failure signals.",
+            "evidence": "skills/sdw-verify/SKILL.md:27 requires a fresh dynamic adversarial plan per run naming hypotheses, probe areas, proposed checks, and expected failure signals."
+          },
+          {
+            "id": "AC5",
+            "text": "When the generated plan is ready, the sdw-verify skill shall present it to the user and wait for explicit approval before executing any adversarial probe, allowing the user to approve, adjust, trim, or decline the plan.",
+            "evidence": "skills/sdw-verify/SKILL.md:31 requires presenting the plan and waiting for explicit approval, allowing approve, adjust, trim, or decline."
+          },
+          {
+            "id": "AC6",
+            "text": "If the user declines the plan or does not explicitly approve it, then the sdw-verify skill shall execute no probes and report that verification did not run.",
+            "evidence": "skills/sdw-verify/references/verify_protocol.md:65 states that a declined or non-approved plan executes no probes and reports that verification did not run."
+          },
+          {
+            "id": "AC7",
+            "text": "While executing approved probes, the sdw-verify skill shall keep the inspected branch, specification, registry, and git history unchanged, running any mutating probe only in an isolated temporary copy or worktree.",
+            "evidence": "skills/sdw-verify/references/verify_protocol.md:69 requires approved probes to keep the inspected branch, specification, registry, and git history unchanged and isolate mutating probes in a temporary copy or worktree."
+          },
+          {
+            "id": "AC8",
+            "text": "The sdw-verify skill shall produce a report containing confirmed findings, unverified items, quality or adversarial observations, and suggested follow-up fixes or specifications, clearly separating evidence-backed findings from uncertainty.",
+            "evidence": "skills/sdw-verify/references/verify_protocol.md:83 specifies a report with confirmed findings, unverified items, quality or adversarial observations, and suggested follow-up fixes or specifications separating evidence from uncertainty."
+          },
+          {
+            "id": "AC9",
+            "text": "When reporting completes, the sdw-verify skill shall interactively ask the user which findings to convert and require an explicit per-finding choice between an SCM issue and a local specification authored through sdw-spec.",
+            "evidence": "skills/sdw-verify/references/verify_protocol.md:110 requires an interactive ask of which findings to convert and an explicit per-finding choice between an SCM issue and a local specification through sdw-spec."
+          },
+          {
+            "id": "AC10",
+            "text": "If the user selects no findings or chooses to create nothing, then the sdw-verify skill shall create no SCM issue, local specification, commit, push, or pull request.",
+            "evidence": "skills/sdw-verify/references/verify_protocol.md:125 states that selecting no findings or choosing to create nothing creates no SCM issue, local specification, commit, push, or pull request."
+          },
+          {
+            "id": "AC11",
+            "text": "The sdw-verify skill shall rely on LLM reasoning and context management in a normal agent session, with no mandatory deterministic probe scripts, rigid report schema, CLI exit-code contract, or network credential dependency.",
+            "evidence": "skills/sdw-verify/SKILL.md:12 states LLM-driven reasoning and context management with no mandatory deterministic probe scripts, rigid report schema, CLI exit-code contract, or network credential dependency."
+          },
+          {
+            "id": "AC12",
+            "text": "The sdw-verify skill shall follow the repository three-tier skill standard, with a Tier 1 SKILL.md of at most 120 lines that announces its load, reads its version from package.json, references sdw-rules, links references/verify_protocol.md, and ships valid evals/evals.json.",
+            "evidence": "skills/sdw-verify/SKILL.md is a 49-line Tier 1 entrypoint that announces its load, reads its version from the package version field, references sdw-rules, and links the protocol; evals metadata is valid JSON and the Tier 3 placeholder exists."
+          },
+          {
+            "id": "AC13",
+            "text": "When sdw-verify is added, the repository shall register it in sdw-router and sdw-doctor and document it in README.md, FEATURES.md, GLOSSARY.md, AGENTS.md, docs/llms.txt, and docs/index.html, regenerating the skills-data island with node scripts/build-site.cjs.",
+            "evidence": "Registration: skills/sdw-router/SKILL.md:42; skills/sdw-router/references/routing_table.md:166; skills/sdw-router/scripts/sdw_router.cjs:238; skills/sdw-router/scripts/sdw_router.cjs:1773; skills/sdw-doctor/scripts/sdw_doctor.cjs:29; skills/sdw-doctor/references/checks.md:21. Docs: README.md:278; README.md:589; FEATURES.md:333; GLOSSARY.md:52; AGENTS.md:129; docs/llms.txt:12; docs/index.html:591; docs/index.html:799; scripts/build-site.cjs:16; tests/sdw_site.test.cjs; tests/sdw_site_interactions.test.cjs. All required surfaces document sdw-verify, update counts to 18 sdw-* skills and 19 discoverable, place sdw-verify under Quality in the build script, and embed the regenerated skills-data island with the updated sdw-router entry and verbatim sdw-verify entry."
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          ".sdw/specs/00378-us-378-feat-sdw-verify-ad-hoc-skill-to.md",
+          "AGENTS.md",
+          "FEATURES.md",
+          "GLOSSARY.md",
+          "README.md",
+          "docs/index.html",
+          "docs/llms.txt",
+          "scripts/build-site.cjs",
+          "skills/sdw-doctor/references/checks.md",
+          "skills/sdw-doctor/scripts/sdw_doctor.cjs",
+          "skills/sdw-router/SKILL.md",
+          "skills/sdw-router/references/routing_table.md",
+          "skills/sdw-router/scripts/sdw_router.cjs",
+          "skills/sdw-verify/SKILL.md",
+          "skills/sdw-verify/evals/evals.json",
+          "skills/sdw-verify/references/verify_protocol.md",
+          "skills/sdw-verify/scripts/.gitkeep",
+          "tests/sdw_site.test.cjs",
+          "tests/sdw_site_interactions.test.cjs",
+          "tests/sdw_verify.test.cjs",
+          "tests/sdw_yolo.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/subq-savant-1.4",
+          "requestedModel": "opencode-go/subq-savant-1.4",
+          "fallback": false,
+          "provider": null,
+          "effort": "high",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "split-judge merge: disjoint subset verdicts merged mechanically, each criterion judged exactly once by a fresh judge | Split-judge subset primary: judged only AC1-AC12 supplied, each exactly once, solely from the supplied subset diff of 10 touched files. All 12 criteria are satisfied in the visible diff; score = round(12/12 * 10) = 10. No criteria outside this subset were judged. | split-judge subset docs2: judged AC13 exactly once from the supplied subset diff (16 files, 101579 bytes). All required AC13 surfaces are visible in this subset diff, including the previously truncated docs/llms.txt, sdw-router/sdw-doctor registrations, scripts/build-site.cjs, and the regenerated docs/index.html skills-data island with the sdw-verify entry; AC13 is verified.",
+          "diffBytes": 213800,
+          "diffTruncated": true
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 10/10). 13/13 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-verify/SKILL.md:5 provides the manually invoked sdw-verify skill; router registration is added and no sdw-run or sdw-batch files are touched in the subset diff."
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "skills/sdw-verify/SKILL.md:23 maps every acceptance criterion, invariant, and edge case to implementation and working behavior, grounding findings in concrete evidence."
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "skills/sdw-verify/SKILL.md:24 requires read-only inspection without modifying the specification, branch, registry, or git history."
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": "skills/sdw-verify/SKILL.md:27 requires a fresh dynamic adversarial plan per run naming hypotheses, probe areas, proposed checks, and expected failure signals."
+            },
+            {
+              "id": "AC5",
+              "verdict": "verified",
+              "evidence": "skills/sdw-verify/SKILL.md:31 requires presenting the plan and waiting for explicit approval, allowing approve, adjust, trim, or decline."
+            },
+            {
+              "id": "AC6",
+              "verdict": "verified",
+              "evidence": "skills/sdw-verify/references/verify_protocol.md:65 states that a declined or non-approved plan executes no probes and reports that verification did not run."
+            },
+            {
+              "id": "AC7",
+              "verdict": "verified",
+              "evidence": "skills/sdw-verify/references/verify_protocol.md:69 requires approved probes to keep the inspected branch, specification, registry, and git history unchanged and isolate mutating probes in a temporary copy or worktree."
+            },
+            {
+              "id": "AC8",
+              "verdict": "verified",
+              "evidence": "skills/sdw-verify/references/verify_protocol.md:83 specifies a report with confirmed findings, unverified items, quality or adversarial observations, and suggested follow-up fixes or specifications separating evidence from uncertainty."
+            },
+            {
+              "id": "AC9",
+              "verdict": "verified",
+              "evidence": "skills/sdw-verify/references/verify_protocol.md:110 requires an interactive ask of which findings to convert and an explicit per-finding choice between an SCM issue and a local specification through sdw-spec."
+            },
+            {
+              "id": "AC10",
+              "verdict": "verified",
+              "evidence": "skills/sdw-verify/references/verify_protocol.md:125 states that selecting no findings or choosing to create nothing creates no SCM issue, local specification, commit, push, or pull request."
+            },
+            {
+              "id": "AC11",
+              "verdict": "verified",
+              "evidence": "skills/sdw-verify/SKILL.md:12 states LLM-driven reasoning and context management with no mandatory deterministic probe scripts, rigid report schema, CLI exit-code contract, or network credential dependency."
+            },
+            {
+              "id": "AC12",
+              "verdict": "verified",
+              "evidence": "skills/sdw-verify/SKILL.md is a 49-line Tier 1 entrypoint that announces its load, reads its version from the package version field, references sdw-rules, and links the protocol; evals metadata is valid JSON and the Tier 3 placeholder exists."
+            },
+            {
+              "id": "AC13",
+              "verdict": "verified",
+              "evidence": "Registration: skills/sdw-router/SKILL.md:42; skills/sdw-router/references/routing_table.md:166; skills/sdw-router/scripts/sdw_router.cjs:238; skills/sdw-router/scripts/sdw_router.cjs:1773; skills/sdw-doctor/scripts/sdw_doctor.cjs:29; skills/sdw-doctor/references/checks.md:21. Docs: README.md:278; README.md:589; FEATURES.md:333; GLOSSARY.md:52; AGENTS.md:129; docs/llms.txt:12; docs/index.html:591; docs/index.html:799; scripts/build-site.cjs:16; tests/sdw_site.test.cjs; tests/sdw_site_interactions.test.cjs. All required surfaces document sdw-verify, update counts to 18 sdw-* skills and 19 discoverable, place sdw-verify under Quality in the build script, and embed the regenerated skills-data island with the updated sdw-router entry and verbatim sdw-verify entry."
+            }
+          ],
+          "qualitativeFindings": {
+            "quality": "The subset diff is coherent and well-specified: SKILL.md gives a compact 7-step state machine with clear Done-when gates, verify_protocol.md expands each step with explicit failure paths (missing/unreadable spec, declined or ambiguous approval, unisolated mutating probes, probe errors/timeouts, no-follow-up choice), and the router/doctor registrations in skills/sdw-router and skills/sdw-doctor are minimal and consistent with existing patterns. Tests in tests/sdw_verify.test.cjs provide direct behavioral assertions for the protocol text and skill metadata. | Registration and documentation are complete and internally consistent across all required surfaces: router (SKILL.md, routing_table.md, sdw_router.cjs), doctor (EXPECTED_SKILLS and checks.md), README.md, FEATURES.md, GLOSSARY.md, AGENTS.md, docs/llms.txt, docs/index.html, and scripts/build-site.cjs. Skill counts align everywhere at 18 sdw-* skills / 19 discoverable including ws-memo. docs/index.html shows the regenerated skills-data island containing the updated sdw-router entry and a verbatim sdw-verify entry, matching the generator's Quality group placement; tests were updated consistently to 18 skills.",
+            "simplicity": "No overengineering visible: sdw-verify ships no deterministic probe scripts (only an empty scripts/.gitkeep placeholder), keeps all behavioral guidance in prose protocol references, and limits repository integration to one router entry and one doctor skill entry. The router helper isManualVerificationPrompt is a small focused function reusing existing INTENT_RULES data. | Changes are additive and follow existing repository patterns: one router matrix row, one routing-table section, one INTENT_RULES entry, one EXPECTED_SKILLS entry, one build-site group item, and focused documentation updates. The isManualVerificationPrompt helper adds a small early-return branch ahead of the generic keyword scorer and partially duplicates INTENT_RULES primary keywords, but it is a single short function and stays within scope.",
+            "performance": "No runtime performance concerns in this subset: changes are documentation, skill metadata, a small router keyword check, and a doctor list entry; no heavy computation or network operations are introduced. | Negligible runtime impact: the new router check is a short keyword scan before existing scoring, and the doctor/build-site/documentation edits add only static entries. No unnecessary computational overhead in the supplied subset diff."
+          },
+          "notes": "split-judge merge: disjoint subset verdicts merged mechanically, each criterion judged exactly once by a fresh judge | Split-judge subset primary: judged only AC1-AC12 supplied, each exactly once, solely from the supplied subset diff of 10 touched files. All 12 criteria are satisfied in the visible diff; score = round(12/12 * 10) = 10. No criteria outside this subset were judged. | split-judge subset docs2: judged AC13 exactly once from the supplied subset diff (16 files, 101579 bytes). All required AC13 surfaces are visible in this subset diff, including the previously truncated docs/llms.txt, sdw-router/sdw-doctor registrations, scripts/build-site.cjs, and the regenerated docs/index.html skills-data island with the sdw-verify entry; AC13 is verified."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00378-us-378-feat-sdw-verify-ad-hoc-skill-to/run-1798162140492-00378-us-378-feat-sdw-verify-a/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00378-us-378-feat-sdw-verify-ad-hoc-skill-to/run-1798162140492-00378-us-378-feat-sdw-verify-a/step-5-judge.verdict.json",
+        "judgeUncappedDiffPath": ".sdw/state/00378-us-378-feat-sdw-verify-ad-hoc-skill-to/run-1798162140492-00378-us-378-feat-sdw-verify-a/step-5-judge-uncapped.diff.txt",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4",
+          "AC5",
+          "AC6",
+          "AC7",
+          "AC8",
+          "AC9",
+          "AC10",
+          "AC11",
+          "AC12",
+          "AC13"
+        ],
+        "judgedAt": "2026-12-25T02:22:01.215Z"
+      },
+      "artifact": ".sdw/state/00378-us-378-feat-sdw-verify-ad-hoc-skill-to/run-1798162140492-00378-us-378-feat-sdw-verify-a/00378-us-378-feat-sdw-verify-ad-hoc-skill-to-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-25T02:22:04.267Z",
+      "completedAt": "2026-12-25T02:22:04.532Z",
+      "output": {
+        "deliveryCommit": "ee2d3353d419afc6b2a6fd0f8a7f467bc33fc7c7",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [],
+        "summary": "Review round 3: 0 blocking findings and 0 advisory findings. Round 2 CR-001 and CR-002 are addressed: hasCompetingRoutingIntent no longer treats descriptive 'implemented' wording or 'run spec tests' as competing implementation intent while preserving documented sdw-verify triggers and existing sdw-run/sdw-code-review/sdw-spec routes, and the GLOSSARY Product row now matches the Tier 3 placeholder wording. Verified under Node 22.23.5: spec authoring validation PASS (13 ACs), verify_skills.cjs verify PASS (18 skills, 18 eval files), validate_evals.cjs PASS, sdw-rules doctor PASS (18 skills, 0 violations), sdw-doctor check 18/18 present with 0 skill errors, full npm test 3040 passed / 0 failed / 1 pre-existing skipped, and git diff --check clean. The sdw-verify SKILL.md stays within the 120-line budget, references sdw-rules and verify_protocol.md, ships evals/evals.json with no executable script under scripts/, is absent from sdw-run and sdw-batch, and is reflected in README, FEATURES, GLOSSARY, AGENTS, docs/llms.txt, and the regenerated docs/index.html catalog and skills-data island.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 3,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "attempt": 1,
+              "report": {
+                "passed": false,
+                "blockingCount": 2,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "routing-precedence-regression",
+                    "file": "skills/sdw-router/scripts/sdw_router.cjs",
+                    "line": 1618,
+                    "evidence": "isManualVerificationPrompt() matches INTENT_RULES['sdw-verify'].primaryKeywords with raw lower.includes(), including the bare skill name 'sdw-verify' and unscoped 'verify implementation', and routePrompt() returns sdw-verify at line 1829 before keyword scoring. Repro (Node 22.23.5): `node skills/sdw-router/scripts/sdw_router.cjs route \"implement spec 123 and verify implementation\" --json` returns targetSkill sdw-verify (develop baseline returned sdw-run); `route \"review code changes and verify implementation\" --json` returns sdw-verify (develop baseline returned sdw-code-review); `route \"implement .sdw/specs/00378-us-378-feat-sdw-verify-ad-hoc-skill-to.md\" --json` returns sdw-verify because 'sdw-verify' matches inside the filename even though no sdw-verify invocation was made. This violates spec 00378 step 4's requirement to avoid stealing sdw-code-review or sdw-spec routes and regresses existing sdw-run/sdw-code-review routing.",
+                    "suggestedFix": "Remove the unconditional early return built from raw primaryKeywords substring matching. Drop bare 'sdw-verify' from this check (explicit invocation is already handled at lines 1741-1790) and require dedicated manual/adversarial verification wording with word boundaries; do not let 'verify implementation' override prompts that contain implement/review intent (score first or gate the early check). Add regression cases to tests/sdw_verify.test.cjs:519 for 'implement spec 123 and verify implementation' -> sdw-run, 'review code changes and verify implementation' -> sdw-code-review, and spec paths containing 'sdw-verify' -> sdw-run/sdw-spec.",
+                    "otherLocations": [
+                      "skills/sdw-router/scripts/sdw_router.cjs:239",
+                      "skills/sdw-router/scripts/sdw_router.cjs:1829",
+                      "tests/sdw_verify.test.cjs:519"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "routing-intent-coverage-gap",
+                    "file": "skills/sdw-router/scripts/sdw_router.cjs",
+                    "line": 240,
+                    "evidence": "skills/sdw-router/references/routing_table.md:169-171 documents 'manual verification', 'verification plan', and 'verify current branch' as sdw-verify trigger keywords (also listed in skills/sdw-router/SKILL.md:42), but these phrases are only secondaryKeywords and isManualVerificationPrompt() checks only primaryKeywords. Because sdw-spec scores +3 for the generic 'spec' primary keyword (lines 188-190) while each sdw-verify secondary keyword scores +1, real spec verification prompts route to sdw-spec: `route \"manual verification of spec 00378\" --json`, `route \"run a verification plan for spec 00378\" --json`, and `route \"verify current branch against spec 00378\" --json` all return targetSkill sdw-spec instead of sdw-verify. AC13 router registration is therefore incomplete for the advertised trigger keywords and the core spec-input workflow.",
+                    "suggestedFix": "Cover the documented manual-verification trigger phrases in the dedicated sdw-verify intent check (after CR-001's context guards) or promote them to primaryKeywords so generic 'spec' does not outrank an explicit verification request. Add routing tests for all documented trigger keywords combined with a spec path/id in tests/sdw_verify.test.cjs:519.",
+                    "otherLocations": [
+                      "skills/sdw-router/references/routing_table.md:169",
+                      "skills/sdw-router/references/routing_table.md:171",
+                      "skills/sdw-router/SKILL.md:42",
+                      "skills/sdw-router/scripts/sdw_router.cjs:1617",
+                      "tests/sdw_verify.test.cjs:536"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-003",
+                    "defectClass": "documentation-drift",
+                    "file": "skills/sdw-doctor/references/checks.md",
+                    "line": 21,
+                    "evidence": "The skill-missing row still claims to enumerate every expected skill folder but lists 15 names, omitting sdw-monitor, sdw-project, and sdw-yolo, while EXPECTED_SKILLS in skills/sdw-doctor/scripts/sdw_doctor.cjs:12-31 contains 18 entries. The touched line added sdw-verify but left the reference list incomplete relative to the doctor contract.",
+                    "suggestedFix": "Add `sdw-monitor`, `sdw-project`, and `sdw-yolo` to the parenthetical expected-skill list in the skill-missing row so it matches EXPECTED_SKILLS.",
+                    "otherLocations": [
+                      "skills/sdw-doctor/scripts/sdw_doctor.cjs:12"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Review round 1: 2 blocking warnings and 1 info. The sdw-verify skill content, eval metadata, generated site catalog/island, documentation counts, and the focused test suites pass, but sdw-router registration has two routing defects: the new early sdw-verify intent check hijacks existing sdw-run/sdw-code-review prompts containing 'verify implementation' or filename substrings 'sdw-verify', and the documented manual-verification trigger keywords still route to sdw-spec when the prompt names a spec. Memo step skipped: memo CLI is not on PATH."
+              },
+              "reportFile": ".sdw/state/00378-us-378-feat-sdw-verify-ad-hoc-skill-to/run-1798162140492-00378-us-378-feat-sdw-verify-a/step-7-review-round-1.report.json"
+            },
+            {
+              "round": 2,
+              "attempt": 1,
+              "report": {
+                "passed": false,
+                "blockingCount": 1,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "routing-intent-over-suppression",
+                    "file": "skills/sdw-router/scripts/sdw_router.cjs",
+                    "line": 1628,
+                    "evidence": "hasCompetingRoutingIntent() treats any occurrence of implement/implemented/implements/implementing (or phrases like 'run spec' and 'review ... spec') as competing intent, and routePrompt() then skips both the early manual-verification route at line 1859 and the sdw-verify scoring entry at line 1889. As a result, documented sdw-verify trigger prompts that naturally describe the verification target contain descriptive words like 'implemented' or a spec slug containing 'implement' route to sdw-spec instead. Repro (Node 22.23.5): `node skills/sdw-router/scripts/sdw_router.cjs route \"verify implementation of spec 00378: check whether each criterion is implemented and actually works\" --json` returns targetSkill sdw-spec; `route \"verify current branch against spec implement-auth\" --json` returns sdw-spec; `route \"verify implementation of spec 00378 and run spec tests for each criterion\" --json` returns sdw-run. The plain prompt `verify implementation of spec 00378` returns sdw-verify, so adding the natural AC2 wording 'implemented' silently drops the advertised 'verify implementation' trigger. This is the same documented-trigger coverage surface as AC13 and routing_table.md:170-171.",
+                    "suggestedFix": "Narrow the competing-intent guard so it matches directive actions on a target instead of descriptive words or filename substrings, for example replace line 1628 `if (/\\bimplement(?:s|ed|ing)?\\b/.test(lower)) return true;` with patterns such as `/\\bimplement\\s+(?:the\\s+|this\\s+|a\\s+|an\\s+)?(?:spec|specification|feature|change|task|workflow)\\b/` plus `/^\\s*(?:please\\s+)?implement\\b/`, and tighten line 1630 so 'run spec tests' is not treated as a competing workflow order. Do not remove sdw-verify from scoring wholesale; keep explicit manual/adversarial verification wording winning over non-directive mentions. Add regression cases to tests/sdw_verify.test.cjs:567 for 'verify implementation of spec 00378: check whether each criterion is implemented and actually works' and a spec path/slug containing 'implement' or 'review', expecting sdw-verify.",
+                    "otherLocations": [
+                      "skills/sdw-router/scripts/sdw_router.cjs:1630",
+                      "skills/sdw-router/scripts/sdw_router.cjs:1632",
+                      "skills/sdw-router/scripts/sdw_router.cjs:1859",
+                      "skills/sdw-router/scripts/sdw_router.cjs:1889",
+                      "skills/sdw-router/references/routing_table.md:170",
+                      "tests/sdw_verify.test.cjs:567"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "documentation-inconsistency",
+                    "file": "GLOSSARY.md",
+                    "line": 99,
+                    "evidence": "The GLOSSARY Skill row at line 106 now states that an LLM-only skill such as sdw-verify has a Tier 3 placeholder and no deterministic script contract, but the Product row at line 99 still defines everything shipped under skills/ as 'the skills, their references/, and their deterministic scripts/', which contradicts sdw-verify shipping only scripts/.gitkeep.",
+                    "suggestedFix": "Qualify the Product row at GLOSSARY.md:99 so Tier 3 scripts/ is described as deterministic scripts or placeholders for LLM-only skills, matching the Skill row at line 106.",
+                    "otherLocations": [
+                      "GLOSSARY.md:106",
+                      "skills/sdw-verify/scripts/.gitkeep"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Review round 2: 1 blocking warning and 1 info. Round 1 findings are otherwise addressed: the router no longer early-matches bare 'sdw-verify' filename substrings or bare 'verify implementation', the documented manual-verification phrases route to sdw-verify, and checks.md again lists every EXPECTED_SKILLS entry. The sdw-verify skill, evals, site/docs regeneration, and focused tests (sdw_verify, router, doctor, site, evals, yolo) pass under Node 22.23.5; sdw-rules doctor and verify_skills.cjs report 18 skills with 0 violations. Remaining warning: the new hasCompetingRoutingIntent guard over-matches descriptive 'implemented'/'run spec' wording and suppresses sdw-verify for natural documented-trigger prompts that include AC2 phrasing or spec slugs containing 'implement'."
+              },
+              "reportFile": ".sdw/state/00378-us-378-feat-sdw-verify-ad-hoc-skill-to/run-1798162140492-00378-us-378-feat-sdw-verify-a/step-7-review-round-2.report.json"
+            },
+            {
+              "round": 3,
+              "attempt": 1,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [],
+                "summary": "Review round 3: 0 blocking findings and 0 advisory findings. Round 2 CR-001 and CR-002 are addressed: hasCompetingRoutingIntent no longer treats descriptive 'implemented' wording or 'run spec tests' as competing implementation intent while preserving documented sdw-verify triggers and existing sdw-run/sdw-code-review/sdw-spec routes, and the GLOSSARY Product row now matches the Tier 3 placeholder wording. Verified under Node 22.23.5: spec authoring validation PASS (13 ACs), verify_skills.cjs verify PASS (18 skills, 18 eval files), validate_evals.cjs PASS, sdw-rules doctor PASS (18 skills, 0 violations), sdw-doctor check 18/18 present with 0 skill errors, full npm test 3040 passed / 0 failed / 1 pre-existing skipped, and git diff --check clean. The sdw-verify SKILL.md stays within the 120-line budget, references sdw-rules and verify_protocol.md, ships evals/evals.json with no executable script under scripts/, is absent from sdw-run and sdw-batch, and is reflected in README, FEATURES, GLOSSARY, AGENTS, docs/llms.txt, and the regenerated docs/index.html catalog and skills-data island."
+              },
+              "reportFile": ".sdw/state/00378-us-378-feat-sdw-verify-ad-hoc-skill-to/run-1798162140492-00378-us-378-feat-sdw-verify-a/step-7-review-round-3.report.json"
+            }
+          ],
+          "attempt": 1,
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "name": "pr_preparation",
+      "status": "in_progress",
+      "startedAt": "2026-12-25T03:01:07.471Z",
+      "completedAt": null,
+      "output": null,
+      "artifact": null
+    }
+  },
+  "errors": [],
+  "enableParallelDAG": true,
+  "parallelDag": {
+    "enabled": true
+  },
+  "worktreeDecision": {
+    "effective": true,
+    "source": "parallel-dag"
+  },
+  "harnessReload": {
+    "previousSlug": "00377-us-377-sdw-run-wire-fault-injection-ver",
+    "changedFiles": [
+      "skills/sdw-config/references/config.schema.json",
+      "skills/sdw-config/references/config_spec.md",
+      "skills/sdw-config/scripts/sdw_config.cjs",
+      "skills/sdw-run/SKILL.md",
+      "skills/sdw-run/references/orchestrator_protocol.md",
+      "skills/sdw-run/scripts/fault_injection.cjs",
+      "skills/sdw-run/scripts/sdw_run.cjs",
+      "skills/sdw-ship-pr/references/ship_protocol.md"
+    ],
+    "atHead": "4882c78e77200d6c2b42919cd6fa349329253e9e"
+  },
+  "step2": {
+    "advisory": {
+      "signals": [
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00027-llm-judge-conformance-scoring",
+          "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00027-llm-judge-conformance-scoring",
+          "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "scm",
+          "path": ".sdw/specs/constitution/area-scm.md",
+          "specSlug": "00011-github-actions-integration",
+          "snippet": "Current state scm is the explicit source-control surface: one configured provider drives GitHub or Azure DevOps operations, repository automation runs through GitHub Actions, and imported tracker items close through the delivering pull request. scmProvider in .sdw/config.json selects the active provider ( github or azu"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "scm",
+          "path": ".sdw/specs/constitution/area-scm.md",
+          "specSlug": "00011-github-actions-integration",
+          "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-spec",
+          "path": ".sdw/specs/constitution/area-sdw-spec.md",
+          "specSlug": "00002-sdw-spec-management",
+          "snippet": "Current state sdw-spec owns the specification lifecycle: authoring, validation, registry synchronization, status transitions, import, archival, and drift repair. init bootstraps {specsDir}/index.specs.md ; list shows registered specifications with statuses and validation health; sync reconciles the registry against on-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-spec",
+          "path": ".sdw/specs/constitution/area-sdw-spec.md",
+          "specSlug": "00002-sdw-spec-management",
+          "snippet": "Prefix Feature --- --- 00002 SDW Spec Management Skill 00038 SDW Spec Drift Repair 00077 Bugfix Specification Type and Router Intent Support 00082 sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes) 00131 sdw-spec import: synthesized acceptance criteria are"
+        }
+      ]
+    }
+  },
+  "exactFileCoverage": {
+    "exactFiles": [
+      "skills/sdw-verify/SKILL.md",
+      "skills/sdw-verify/references/verify_protocol.md",
+      "skills/sdw-verify/evals/evals.json",
+      "tests/sdw_verify.test.cjs",
+      "skills/sdw-router/scripts/sdw_router.cjs",
+      "skills/sdw-router/SKILL.md",
+      "skills/sdw-router/references/routing_table.md",
+      "skills/sdw-doctor/scripts/sdw_doctor.cjs",
+      "skills/sdw-doctor/references/checks.md",
+      "scripts/build-site.cjs",
+      "README.md",
+      "FEATURES.md",
+      "GLOSSARY.md",
+      "AGENTS.md",
+      "docs/llms.txt",
+      "docs/index.html",
+      "tests/sdw_site.test.cjs",
+      "tests/sdw_site_interactions.test.cjs",
+      "tests/sdw_yolo.test.cjs",
+      ".sdw/config.json",
+      "package.json"
+    ],
+    "entries": [
+      {
+        "path": "skills/sdw-verify/SKILL.md",
+        "tasks": [
+          "task-4-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "skills/sdw-verify/references/verify_protocol.md",
+        "tasks": [
+          "task-3-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "skills/sdw-verify/evals/evals.json",
+        "tasks": [
+          "task-3-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_verify.test.cjs",
+        "tasks": [
+          "task-1-test"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "skills/sdw-router/scripts/sdw_router.cjs",
+        "tasks": [
+          "task-1-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "skills/sdw-router/SKILL.md",
+        "tasks": [
+          "task-1-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "skills/sdw-router/references/routing_table.md",
+        "tasks": [
+          "task-1-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "skills/sdw-doctor/scripts/sdw_doctor.cjs",
+        "tasks": [
+          "task-1-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "skills/sdw-doctor/references/checks.md",
+        "tasks": [
+          "task-1-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "scripts/build-site.cjs",
+        "tasks": [
+          "task-2-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "README.md",
+        "tasks": [
+          "task-5-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "FEATURES.md",
+        "tasks": [
+          "task-5-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "GLOSSARY.md",
+        "tasks": [
+          "task-5-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "AGENTS.md",
+        "tasks": [
+          "task-5-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "docs/llms.txt",
+        "tasks": [
+          "task-2-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "docs/index.html",
+        "tasks": [
+          "task-2-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_site.test.cjs",
+        "tasks": [
+          "task-1-test"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_site_interactions.test.cjs",
+        "tasks": [
+          "task-1-test"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_yolo.test.cjs",
+        "tasks": [
+          "task-1-test"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": ".sdw/config.json",
+        "tasks": [
+          "task-3-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "package.json",
+        "tasks": [
+          "task-4-impl"
+        ],
+        "status": "assigned"
+      }
+    ],
+    "uncovered": []
+  },
+  "orderedStepCoverage": [
+    {
+      "step": 1,
+      "taskId": "task-4-impl",
+      "targetFiles": [
+        "skills/sdw-verify/SKILL.md",
+        "package.json",
+        "references/verify_protocol.md"
+      ]
+    },
+    {
+      "step": 2,
+      "taskId": "task-3-impl",
+      "targetFiles": [
+        "skills/sdw-verify/references/verify_protocol.md"
+      ]
+    },
+    {
+      "step": 3,
+      "taskId": "task-3-impl",
+      "targetFiles": [
+        "skills/sdw-verify/evals/evals.json"
+      ]
+    },
+    {
+      "step": 4,
+      "taskId": "task-1-impl",
+      "targetFiles": [
+        "skills/sdw-router/scripts/sdw_router.cjs",
+        "skills/sdw-router/SKILL.md",
+        "skills/sdw-router/references/routing_table.md"
+      ]
+    },
+    {
+      "step": 5,
+      "taskId": "task-1-impl",
+      "targetFiles": [
+        "skills/sdw-doctor/scripts/sdw_doctor.cjs",
+        "skills/sdw-doctor/references/checks.md"
+      ]
+    },
+    {
+      "step": 6,
+      "taskId": "task-2-impl",
+      "targetFiles": [
+        "scripts/build-site.cjs",
+        "README.md",
+        "FEATURES.md",
+        "GLOSSARY.md",
+        "AGENTS.md",
+        "docs/llms.txt",
+        "docs/index.html"
+      ]
+    },
+    {
+      "step": 7,
+      "taskId": "task-1-test",
+      "targetFiles": [
+        "tests/sdw_site.test.cjs",
+        "tests/sdw_site_interactions.test.cjs",
+        "tests/sdw_yolo.test.cjs",
+        "tests/sdw_verify.test.cjs"
+      ]
+    },
+    {
+      "step": 8,
+      "taskId": "task-1-impl",
+      "targetFiles": []
+    }
+  ],
+  "codeReviewSkillsRoot": "skills"
+}

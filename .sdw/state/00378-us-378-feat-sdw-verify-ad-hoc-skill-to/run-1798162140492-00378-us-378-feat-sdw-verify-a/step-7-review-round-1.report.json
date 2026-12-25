@@ -1,0 +1,49 @@
+{
+  "passed": false,
+  "blockingCount": 2,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "routing-precedence-regression",
+      "file": "skills/sdw-router/scripts/sdw_router.cjs",
+      "line": 1618,
+      "evidence": "isManualVerificationPrompt() matches INTENT_RULES['sdw-verify'].primaryKeywords with raw lower.includes(), including the bare skill name 'sdw-verify' and unscoped 'verify implementation', and routePrompt() returns sdw-verify at line 1829 before keyword scoring. Repro (Node 22.23.5): `node skills/sdw-router/scripts/sdw_router.cjs route \"implement spec 123 and verify implementation\" --json` returns targetSkill sdw-verify (develop baseline returned sdw-run); `route \"review code changes and verify implementation\" --json` returns sdw-verify (develop baseline returned sdw-code-review); `route \"implement .sdw/specs/00378-us-378-feat-sdw-verify-ad-hoc-skill-to.md\" --json` returns sdw-verify because 'sdw-verify' matches inside the filename even though no sdw-verify invocation was made. This violates spec 00378 step 4's requirement to avoid stealing sdw-code-review or sdw-spec routes and regresses existing sdw-run/sdw-code-review routing.",
+      "suggestedFix": "Remove the unconditional early return built from raw primaryKeywords substring matching. Drop bare 'sdw-verify' from this check (explicit invocation is already handled at lines 1741-1790) and require dedicated manual/adversarial verification wording with word boundaries; do not let 'verify implementation' override prompts that contain implement/review intent (score first or gate the early check). Add regression cases to tests/sdw_verify.test.cjs:519 for 'implement spec 123 and verify implementation' -> sdw-run, 'review code changes and verify implementation' -> sdw-code-review, and spec paths containing 'sdw-verify' -> sdw-run/sdw-spec.",
+      "otherLocations": [
+        "skills/sdw-router/scripts/sdw_router.cjs:239",
+        "skills/sdw-router/scripts/sdw_router.cjs:1829",
+        "tests/sdw_verify.test.cjs:519"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "routing-intent-coverage-gap",
+      "file": "skills/sdw-router/scripts/sdw_router.cjs",
+      "line": 240,
+      "evidence": "skills/sdw-router/references/routing_table.md:169-171 documents 'manual verification', 'verification plan', and 'verify current branch' as sdw-verify trigger keywords (also listed in skills/sdw-router/SKILL.md:42), but these phrases are only secondaryKeywords and isManualVerificationPrompt() checks only primaryKeywords. Because sdw-spec scores +3 for the generic 'spec' primary keyword (lines 188-190) while each sdw-verify secondary keyword scores +1, real spec verification prompts route to sdw-spec: `route \"manual verification of spec 00378\" --json`, `route \"run a verification plan for spec 00378\" --json`, and `route \"verify current branch against spec 00378\" --json` all return targetSkill sdw-spec instead of sdw-verify. AC13 router registration is therefore incomplete for the advertised trigger keywords and the core spec-input workflow.",
+      "suggestedFix": "Cover the documented manual-verification trigger phrases in the dedicated sdw-verify intent check (after CR-001's context guards) or promote them to primaryKeywords so generic 'spec' does not outrank an explicit verification request. Add routing tests for all documented trigger keywords combined with a spec path/id in tests/sdw_verify.test.cjs:519.",
+      "otherLocations": [
+        "skills/sdw-router/references/routing_table.md:169",
+        "skills/sdw-router/references/routing_table.md:171",
+        "skills/sdw-router/SKILL.md:42",
+        "skills/sdw-router/scripts/sdw_router.cjs:1617",
+        "tests/sdw_verify.test.cjs:536"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "documentation-drift",
+      "file": "skills/sdw-doctor/references/checks.md",
+      "line": 21,
+      "evidence": "The skill-missing row still claims to enumerate every expected skill folder but lists 15 names, omitting sdw-monitor, sdw-project, and sdw-yolo, while EXPECTED_SKILLS in skills/sdw-doctor/scripts/sdw_doctor.cjs:12-31 contains 18 entries. The touched line added sdw-verify but left the reference list incomplete relative to the doctor contract.",
+      "suggestedFix": "Add `sdw-monitor`, `sdw-project`, and `sdw-yolo` to the parenthetical expected-skill list in the skill-missing row so it matches EXPECTED_SKILLS.",
+      "otherLocations": [
+        "skills/sdw-doctor/scripts/sdw_doctor.cjs:12"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Review round 1: 2 blocking warnings and 1 info. The sdw-verify skill content, eval metadata, generated site catalog/island, documentation counts, and the focused test suites pass, but sdw-router registration has two routing defects: the new early sdw-verify intent check hijacks existing sdw-run/sdw-code-review prompts containing 'verify implementation' or filename substrings 'sdw-verify', and the documented manual-verification trigger keywords still route to sdw-spec when the prompt names a spec. Memo step skipped: memo CLI is not on PATH."
+}

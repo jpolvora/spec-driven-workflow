@@ -1,0 +1,37 @@
+{
+  "passed": false,
+  "blockingCount": 1,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "routing-intent-over-suppression",
+      "file": "skills/sdw-router/scripts/sdw_router.cjs",
+      "line": 1628,
+      "evidence": "hasCompetingRoutingIntent() treats any occurrence of implement/implemented/implements/implementing (or phrases like 'run spec' and 'review ... spec') as competing intent, and routePrompt() then skips both the early manual-verification route at line 1859 and the sdw-verify scoring entry at line 1889. As a result, documented sdw-verify trigger prompts that naturally describe the verification target contain descriptive words like 'implemented' or a spec slug containing 'implement' route to sdw-spec instead. Repro (Node 22.23.5): `node skills/sdw-router/scripts/sdw_router.cjs route \"verify implementation of spec 00378: check whether each criterion is implemented and actually works\" --json` returns targetSkill sdw-spec; `route \"verify current branch against spec implement-auth\" --json` returns sdw-spec; `route \"verify implementation of spec 00378 and run spec tests for each criterion\" --json` returns sdw-run. The plain prompt `verify implementation of spec 00378` returns sdw-verify, so adding the natural AC2 wording 'implemented' silently drops the advertised 'verify implementation' trigger. This is the same documented-trigger coverage surface as AC13 and routing_table.md:170-171.",
+      "suggestedFix": "Narrow the competing-intent guard so it matches directive actions on a target instead of descriptive words or filename substrings, for example replace line 1628 `if (/\\bimplement(?:s|ed|ing)?\\b/.test(lower)) return true;` with patterns such as `/\\bimplement\\s+(?:the\\s+|this\\s+|a\\s+|an\\s+)?(?:spec|specification|feature|change|task|workflow)\\b/` plus `/^\\s*(?:please\\s+)?implement\\b/`, and tighten line 1630 so 'run spec tests' is not treated as a competing workflow order. Do not remove sdw-verify from scoring wholesale; keep explicit manual/adversarial verification wording winning over non-directive mentions. Add regression cases to tests/sdw_verify.test.cjs:567 for 'verify implementation of spec 00378: check whether each criterion is implemented and actually works' and a spec path/slug containing 'implement' or 'review', expecting sdw-verify.",
+      "otherLocations": [
+        "skills/sdw-router/scripts/sdw_router.cjs:1630",
+        "skills/sdw-router/scripts/sdw_router.cjs:1632",
+        "skills/sdw-router/scripts/sdw_router.cjs:1859",
+        "skills/sdw-router/scripts/sdw_router.cjs:1889",
+        "skills/sdw-router/references/routing_table.md:170",
+        "tests/sdw_verify.test.cjs:567"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "documentation-inconsistency",
+      "file": "GLOSSARY.md",
+      "line": 99,
+      "evidence": "The GLOSSARY Skill row at line 106 now states that an LLM-only skill such as sdw-verify has a Tier 3 placeholder and no deterministic script contract, but the Product row at line 99 still defines everything shipped under skills/ as 'the skills, their references/, and their deterministic scripts/', which contradicts sdw-verify shipping only scripts/.gitkeep.",
+      "suggestedFix": "Qualify the Product row at GLOSSARY.md:99 so Tier 3 scripts/ is described as deterministic scripts or placeholders for LLM-only skills, matching the Skill row at line 106.",
+      "otherLocations": [
+        "GLOSSARY.md:106",
+        "skills/sdw-verify/scripts/.gitkeep"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Review round 2: 1 blocking warning and 1 info. Round 1 findings are otherwise addressed: the router no longer early-matches bare 'sdw-verify' filename substrings or bare 'verify implementation', the documented manual-verification phrases route to sdw-verify, and checks.md again lists every EXPECTED_SKILLS entry. The sdw-verify skill, evals, site/docs regeneration, and focused tests (sdw_verify, router, doctor, site, evals, yolo) pass under Node 22.23.5; sdw-rules doctor and verify_skills.cjs report 18 skills with 0 violations. Remaining warning: the new hasCompetingRoutingIntent guard over-matches descriptive 'implemented'/'run spec' wording and suppresses sdw-verify for natural documented-trigger prompts that include AC2 phrasing or spec slugs containing 'implement'."
+}

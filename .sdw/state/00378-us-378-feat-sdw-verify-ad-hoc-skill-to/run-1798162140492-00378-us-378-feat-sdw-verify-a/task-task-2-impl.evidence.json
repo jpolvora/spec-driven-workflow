@@ -1,0 +1,58 @@
+{
+  "taskId": "task-2-impl",
+  "status": "success",
+  "acIds": [
+    "AC6",
+    "AC7",
+    "AC8",
+    "AC9"
+  ],
+  "filesChanged": [
+    "scripts/build-site.cjs",
+    "docs/llms.txt",
+    "docs/index.html",
+    "skills/sdw-verify/references/verify_protocol.md"
+  ],
+  "exactFileWaivers": [
+    {
+      "path": "references/verify_protocol.md",
+      "reason": "The specification's canonical exact file is skills/sdw-verify/references/verify_protocol.md, which is changed and satisfies the tests; no repository-root references/ path exists."
+    }
+  ],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "noChangeReason": "",
+  "tests": [
+    {
+      "name": "sdw-verify AC6-AC9 focused tests (tests/sdw_verify.test.cjs, name pattern AC[6-9])",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT && source \"$NVM_DIR/nvm.sh\" && nvm use >/dev/null && node --test --test-name-pattern='AC[6-9]' tests/sdw_verify.test.cjs",
+      "result": "exit 0; 7 tests, 7 passed, 0 failed (all AC6-AC9 and negative-path assertions)"
+    },
+    {
+      "name": "Full sdw-verify suite (tests/sdw_verify.test.cjs)",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT && source \"$NVM_DIR/nvm.sh\" && nvm use >/dev/null && node --test tests/sdw_verify.test.cjs",
+      "result": "exit 1; 14 tests, 12 passed, 2 failed; expected failures are AC1 tests requiring skills/sdw-verify/SKILL.md, which is owned by task-4-impl and not present yet"
+    },
+    {
+      "name": "Site and site-interaction regression suites (tests/sdw_site.test.cjs, tests/sdw_site_interactions.test.cjs)",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT && source \"$NVM_DIR/nvm.sh\" && nvm use >/dev/null && node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "exit 0; 109 tests, 108 passed, 0 failed, 1 skipped; stale docs/index.html freshness failure fixed"
+    },
+    {
+      "name": "YOLO focused suite (tests/sdw_yolo.test.cjs)",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT && source \"$NVM_DIR/nvm.sh\" && nvm use >/dev/null && node --test tests/sdw_yolo.test.cjs",
+      "result": "exit 1; 25 tests, 23 passed, 2 failed; both remain pending-AC13/skill-content failures (tests still expect 17 doctor skills while task-1-impl added sdw-verify as 18; verify_skills needs skills/sdw-verify/SKILL.md owned by task-4-impl)"
+    },
+    {
+      "name": "build-site syntax check (scripts/build-site.cjs)",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT && source \"$NVM_DIR/nvm.sh\" && nvm use >/dev/null && node --check scripts/build-site.cjs",
+      "result": "exit 0; SYNTAX OK"
+    }
+  ],
+  "summary": "Authored skills/sdw-verify/references/verify_protocol.md to satisfy AC6-AC9 (declined/non-approved plan executes no probes and reports verification did not run; approved probes keep branch, specification, registry, and git history unchanged with mutating probes isolated in a temporary copy or worktree and refused when isolation is unavailable; report separates evidence-backed confirmed findings from unverified items, adds quality/adversarial observations and suggested follow-up fixes/specs with failed probes never converted to a pass; interactive post-report per-finding SCM issue vs sdw-spec choice with no automatic conversion), registered sdw-verify in scripts/build-site.cjs GROUPS under Quality, documented it in docs/llms.txt and docs/index.html, and regenerated docs/index.html generated regions from the current 17 skill entrypoints. Invariants considered: read-only inspection surfaces, approval-gate stop behavior, mutating-probe isolation, error/inconclusive reporting honesty, no automatic follow-up creation, Tier-2 asset boundaries, and catalog group mapping; sibling writers/consumers checked: tests/sdw_verify.test.cjs, scripts/build-site.cjs GROUPS, docs/llms.txt, docs/index.html generated regions, scripts/verify_skills.cjs, and sdw-rules doctor discovery. Differential/corpus check: not applicable (no parsing or classification logic changed)."
+}

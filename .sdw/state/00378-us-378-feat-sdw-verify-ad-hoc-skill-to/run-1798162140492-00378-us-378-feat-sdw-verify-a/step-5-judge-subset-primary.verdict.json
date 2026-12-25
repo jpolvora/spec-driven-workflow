@@ -1,0 +1,71 @@
+{
+  "score": 10,
+  "verdicts": [
+    {
+      "id": "AC1",
+      "verdict": "verified",
+      "evidence": "skills/sdw-verify/SKILL.md:5 provides the manually invoked sdw-verify skill; router registration is added and no sdw-run or sdw-batch files are touched in the subset diff."
+    },
+    {
+      "id": "AC2",
+      "verdict": "verified",
+      "evidence": "skills/sdw-verify/SKILL.md:23 maps every acceptance criterion, invariant, and edge case to implementation and working behavior, grounding findings in concrete evidence."
+    },
+    {
+      "id": "AC3",
+      "verdict": "verified",
+      "evidence": "skills/sdw-verify/SKILL.md:24 requires read-only inspection without modifying the specification, branch, registry, or git history."
+    },
+    {
+      "id": "AC4",
+      "verdict": "verified",
+      "evidence": "skills/sdw-verify/SKILL.md:27 requires a fresh dynamic adversarial plan per run naming hypotheses, probe areas, proposed checks, and expected failure signals."
+    },
+    {
+      "id": "AC5",
+      "verdict": "verified",
+      "evidence": "skills/sdw-verify/SKILL.md:31 requires presenting the plan and waiting for explicit approval, allowing approve, adjust, trim, or decline."
+    },
+    {
+      "id": "AC6",
+      "verdict": "verified",
+      "evidence": "skills/sdw-verify/references/verify_protocol.md:65 states that a declined or non-approved plan executes no probes and reports that verification did not run."
+    },
+    {
+      "id": "AC7",
+      "verdict": "verified",
+      "evidence": "skills/sdw-verify/references/verify_protocol.md:69 requires approved probes to keep the inspected branch, specification, registry, and git history unchanged and isolate mutating probes in a temporary copy or worktree."
+    },
+    {
+      "id": "AC8",
+      "verdict": "verified",
+      "evidence": "skills/sdw-verify/references/verify_protocol.md:83 specifies a report with confirmed findings, unverified items, quality or adversarial observations, and suggested follow-up fixes or specifications separating evidence from uncertainty."
+    },
+    {
+      "id": "AC9",
+      "verdict": "verified",
+      "evidence": "skills/sdw-verify/references/verify_protocol.md:110 requires an interactive ask of which findings to convert and an explicit per-finding choice between an SCM issue and a local specification through sdw-spec."
+    },
+    {
+      "id": "AC10",
+      "verdict": "verified",
+      "evidence": "skills/sdw-verify/references/verify_protocol.md:125 states that selecting no findings or choosing to create nothing creates no SCM issue, local specification, commit, push, or pull request."
+    },
+    {
+      "id": "AC11",
+      "verdict": "verified",
+      "evidence": "skills/sdw-verify/SKILL.md:12 states LLM-driven reasoning and context management with no mandatory deterministic probe scripts, rigid report schema, CLI exit-code contract, or network credential dependency."
+    },
+    {
+      "id": "AC12",
+      "verdict": "verified",
+      "evidence": "skills/sdw-verify/SKILL.md is a 49-line Tier 1 entrypoint that announces its load, reads its version from the package version field, references sdw-rules, and links the protocol; evals metadata is valid JSON and the Tier 3 placeholder exists."
+    }
+  ],
+  "qualitativeFindings": {
+    "quality": "The subset diff is coherent and well-specified: SKILL.md gives a compact 7-step state machine with clear Done-when gates, verify_protocol.md expands each step with explicit failure paths (missing/unreadable spec, declined or ambiguous approval, unisolated mutating probes, probe errors/timeouts, no-follow-up choice), and the router/doctor registrations in skills/sdw-router and skills/sdw-doctor are minimal and consistent with existing patterns. Tests in tests/sdw_verify.test.cjs provide direct behavioral assertions for the protocol text and skill metadata.",
+    "simplicity": "No overengineering visible: sdw-verify ships no deterministic probe scripts (only an empty scripts/.gitkeep placeholder), keeps all behavioral guidance in prose protocol references, and limits repository integration to one router entry and one doctor skill entry. The router helper isManualVerificationPrompt is a small focused function reusing existing INTENT_RULES data.",
+    "performance": "No runtime performance concerns in this subset: changes are documentation, skill metadata, a small router keyword check, and a doctor list entry; no heavy computation or network operations are introduced."
+  },
+  "notes": "Split-judge subset primary: judged only AC1-AC12 supplied, each exactly once, solely from the supplied subset diff of 10 touched files. All 12 criteria are satisfied in the visible diff; score = round(12/12 * 10) = 10. No criteria outside this subset were judged."
+}

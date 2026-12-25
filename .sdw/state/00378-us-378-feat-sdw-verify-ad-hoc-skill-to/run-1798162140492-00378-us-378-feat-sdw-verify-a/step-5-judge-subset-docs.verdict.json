@@ -1,0 +1,16 @@
+{
+  "score": 0,
+  "verdicts": [
+    {
+      "id": "AC13",
+      "verdict": "failed",
+      "evidence": "The supplied subset diff has no hunk for docs/index.html. It shows sdw-verify registered in sdw-router (skills/sdw-router/SKILL.md, skills/sdw-router/references/routing_table.md, skills/sdw-router/scripts/sdw_router.cjs) and sdw-doctor (skills/sdw-doctor/scripts/sdw_doctor.cjs, skills/sdw-doctor/references/checks.md), documented in AGENTS.md, FEATURES.md, GLOSSARY.md, README.md, and docs/llms.txt, and it updates scripts/build-site.cjs to place sdw-verify under Quality plus site tests asserting an 18-skill island. Missing behavior: no docs/index.html change is visible in the supplied subset diff, so the sdw-verify catalog entry and regenerated skills-data island produced by node scripts/build-site.cjs are not evidenced and cannot be assumed."
+    }
+  ],
+  "qualitativeFindings": {
+    "quality": "Visible registration and documentation edits are consistent with existing structure: sdw-verify is added to router intent rules/explicit skills/routing table and doctor EXPECTED_SKILLS/checks.md, and README/FEATURES/GLOSSARY/AGENTS/docs/llms.txt copy updates skill counts to 18 sdw-* skills and 19 discoverable skills. However, AC13 is failed because docs/index.html and its regenerated skills-data island are absent from the supplied subset diff.",
+    "simplicity": "The visible changes are additive and minimal, matching existing patterns (one routing table row, one INTENT_RULES entry, one EXPECTED_SKILLS entry, one build-site group item). The dedicated isManualVerificationPrompt helper and early route branch duplicate some routing logic, but scope stays small.",
+    "performance": "Negligible runtime impact: the new router path is a short keyword scan before existing scoring, and the doctor/layout changes add one static entry. No computational overhead concerns in the supplied diff."
+  },
+  "notes": "split-judge subset docs: judged AC13 exactly once from the supplied subset diff (15 files). Router, doctor, AGENTS.md, FEATURES.md, GLOSSARY.md, README.md, and docs/llms.txt changes are visible, and scripts/build-site.cjs places sdw-verify under Quality, but docs/index.html and regenerated skills-data island changes are not present in the supplied subset diff, so AC13 is marked failed per the no-assumption rule."
+}
