@@ -234,6 +234,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00389 | 00389-us-389-fix-sdw-run-make-subagent-worktr | fix(sdw-run): make subagent worktree prompts anchor evidence paths to primary state | completed | medium | github | 2026-12-25 | PASS | - |
 | 00390 | 00390-us-390-fix-sdw-run-reject-nested-non-gi | fix(sdw-run): reject nested non-git workspaces during worktree preflight | completed | medium | github | 2026-12-25 | PASS | - |
 | 00391 | 00391-us-391-fix-sdw-run-preserve-the-shared | fix(sdw-run): preserve the shared wave base commit for parallel rejoin dispatch | completed | medium | github | 2026-12-25 | PASS | - |
+| 00398 | 00398-us-398-enforce-configured-effort-varian | Enforce configured effort variants in sdw-run dispatch prompts and harness commands | pending | medium | github | 2026-12-25 | PASS | - |
 ## Lean-Core Cut (2026-10-25)
 
 The `develop` line was reset to `c7b56fa` (2026-10-22, PR #38). The specifications below are archived because their implementation is not part of the lean baseline; each document stays in the tree as a design record.
