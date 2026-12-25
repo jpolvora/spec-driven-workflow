@@ -7,10 +7,9 @@ sourceIssue: 378
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/378
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-24
 ---
-
 # feat(sdw-verify): ad-hoc skill to adversarially verify a spec against the current branch and propose follow-up work
 
 Goal: deliver an ad-hoc `sdw-verify` skill that a developer, tester, or product owner can run manually against the current branch with a specification input to adversarially verify whether the specification was implemented and whether the behavior actually works, then propose evidence-backed follow-up work through `sdw-spec`.
