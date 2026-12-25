@@ -229,7 +229,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00385 | 00385-us-385-feat-sdw-security-checks-sdw-shi | feat(sdw-security-checks,sdw-ship-pr,sdw-run): add privacy redaction and commit/push/PR leak gates | pending | medium | github | 2026-12-25 | PASS | - |
 | 00386 | 00386-us-386-fix-sdw-run-fail-closed-on-missi | fix(sdw-run): fail closed on missing or invalid task worktree in task finish | completed | medium | github | 2026-12-25 | PASS | - |
 | 00387 | 00387-us-387-fix-sdw-run-preflight-every-comm | fix(sdw-run): preflight every command-mode worktree before executing any task | completed | medium | github | 2026-12-25 | PASS | - |
-| 00388 | 00388-us-388-fix-sdw-run-accept-clean-no-chan | fix(sdw-run): accept clean no-change worktrees after parallel integration advances primary HEAD | pending | medium | github | 2026-12-25 | PASS | - |
+| 00388 | 00388-us-388-fix-sdw-run-accept-clean-no-chan | fix(sdw-run): accept clean no-change worktrees after parallel integration advances primary HEAD | completed | medium | github | 2026-12-25 | PASS | - |
 | 00389 | 00389-us-389-fix-sdw-run-make-subagent-worktr | fix(sdw-run): make subagent worktree prompts anchor evidence paths to primary state | pending | medium | github | 2026-12-25 | PASS | - |
 | 00390 | 00390-us-390-fix-sdw-run-reject-nested-non-gi | fix(sdw-run): reject nested non-git workspaces during worktree preflight | pending | medium | github | 2026-12-25 | PASS | - |
 | 00391 | 00391-us-391-fix-sdw-run-preserve-the-shared | fix(sdw-run): preserve the shared wave base commit for parallel rejoin dispatch | pending | medium | github | 2026-12-25 | PASS | - |

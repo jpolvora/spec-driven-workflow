@@ -7,10 +7,9 @@ sourceIssue: 388
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/388
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-25
 ---
-
 # fix(sdw-run): accept clean no-change worktrees after parallel integration advances primary HEAD
 
 Goal: Evaluate worktree no-change claims against the task lease recorded base commit and clean worktree state rather than current primary HEAD, so valid no-change tasks succeed after another parallel task integrates.
