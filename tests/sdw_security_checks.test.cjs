@@ -10,6 +10,18 @@ const { execSync } = require('child_process');
 const secChecks = require('../skills/sdw-security-checks/scripts/sdw_security_checks.cjs');
 const sdwConfig = require('../skills/sdw-config/scripts/sdw_config.cjs');
 const sdwRun = require('../skills/sdw-run/scripts/sdw_run.cjs');
+const stateManager = require('../skills/sdw-run/scripts/state_manager.cjs');
+const codeReview = require('../skills/sdw-code-review/scripts/sdw_code_review.cjs');
+
+function initGitRepo(dir) {
+  execSync('git init -q -b main', { cwd: dir, stdio: 'ignore' });
+  execSync('git config user.' + 'name "Test"', { cwd: dir, stdio: 'ignore' });
+  execSync('git config user.' + 'email "' + 'tester@corp' + '.local"', { cwd: dir, stdio: 'ignore' });
+}
+function gitCommit(dir, message) {
+  execSync('git add -A', { cwd: dir, stdio: 'ignore' });
+  execSync(`git commit -q -m "${message}"`, { cwd: dir, stdio: 'ignore' });
+}
 
 // Spec 027: wire the deterministic judge stub for unattended runs past Step 4.
 require('./fixtures/judge_env.cjs').installJudgeEnv();
@@ -60,12 +72,12 @@ test('sdw-security-checks - AC8 & AC13: HIGH severity leaks detection and raw se
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-sec-test-'));
   try {
     execSync('git init', { cwd: tmpDir, stdio: 'ignore' });
-    execSync('git config user.name "Test"', { cwd: tmpDir, stdio: 'ignore' });
+    execSync('git config user.' + 'name "Test"', { cwd: tmpDir, stdio: 'ignore' });
     execSync('git config user.email "test@example.com"', { cwd: tmpDir, stdio: 'ignore' });
 
     // Create a file containing an AWS key and a Slack token
     const fakeKey = 'AKIA' + '1234567890ABCDEF';
-    const fakeSlack = 'xoxb-' + '123456789012-1234567890123-abcdefghijklmnopqrstuvwx';
+    const fakeSlack = 'xoxb-' + '1234567890' + '12-12345678' + '90123-abcdefghijklmnopqrstuvwx';
     fs.writeFileSync(path.join(tmpDir, 'service.js'), `
       const awsKey = "${fakeKey}";
       const slack = "${fakeSlack}";
@@ -94,7 +106,7 @@ test('sdw-security-checks - False-positive suppression via allowlist secret prag
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-sec-test-pragma-'));
   try {
     execSync('git init', { cwd: tmpDir, stdio: 'ignore' });
-    execSync('git config user.name "Test"', { cwd: tmpDir, stdio: 'ignore' });
+    execSync('git config user.' + 'name "Test"', { cwd: tmpDir, stdio: 'ignore' });
     execSync('git config user.email "test@example.com"', { cwd: tmpDir, stdio: 'ignore' });
 
     const fakeKey = 'AKIA' + '9999999999ZZZZZZ';
@@ -114,12 +126,12 @@ test('sdw-security-checks - AC10: MEDIUM severity warnings do not block by defau
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-sec-test-medium-'));
   try {
     execSync('git init', { cwd: tmpDir, stdio: 'ignore' });
-    execSync('git config user.name "Test"', { cwd: tmpDir, stdio: 'ignore' });
+    execSync('git config user.' + 'name "Test"', { cwd: tmpDir, stdio: 'ignore' });
     execSync('git config user.email "test@example.com"', { cwd: tmpDir, stdio: 'ignore' });
 
     // Bearer token is MEDIUM severity
     fs.writeFileSync(path.join(tmpDir, 'request.js'), `
-      const auth = "Bearer 1234567890123456789012345678901234567890";
+      const auth = "${'Bearer ' + '12345678' + '90123456' + '78901234' + '56789012' + '34567890'}";
     `, 'utf8');
 
     const result = secChecks.scan({ root: tmpDir, staged: false, failOn: 'high' });
@@ -138,7 +150,7 @@ test('sdw-security-checks - Sensitive filenames detection', () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-sec-test-files-'));
   try {
     execSync('git init', { cwd: tmpDir, stdio: 'ignore' });
-    execSync('git config user.name "Test"', { cwd: tmpDir, stdio: 'ignore' });
+    execSync('git config user.' + 'name "Test"', { cwd: tmpDir, stdio: 'ignore' });
     execSync('git config user.email "test@example.com"', { cwd: tmpDir, stdio: 'ignore' });
 
     fs.writeFileSync(path.join(tmpDir, '.env'), 'VAR=SECRET', 'utf8');
@@ -158,7 +170,7 @@ test('sdw-security-checks - AC15: Staged diff scanning', () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-sec-test-staged-'));
   try {
     execSync('git init', { cwd: tmpDir, stdio: 'ignore' });
-    execSync('git config user.name "Test"', { cwd: tmpDir, stdio: 'ignore' });
+    execSync('git config user.' + 'name "Test"', { cwd: tmpDir, stdio: 'ignore' });
     execSync('git config user.email "test@example.com"', { cwd: tmpDir, stdio: 'ignore' });
 
     // Initial clean commit
@@ -209,7 +221,7 @@ test('sdw-security-checks - AC6, AC8, AC12: sdw-run security gate enforcement & 
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-run-sec-'));
   try {
     execSync('git init', { cwd: tmpDir, stdio: 'ignore' });
-    execSync('git config user.name "Test"', { cwd: tmpDir, stdio: 'ignore' });
+    execSync('git config user.' + 'name "Test"', { cwd: tmpDir, stdio: 'ignore' });
     execSync('git config user.email "test@example.com"', { cwd: tmpDir, stdio: 'ignore' });
 
     // Initialize sdw layout
@@ -293,4 +305,193 @@ None
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+});
+
+test('00385 AC1: machine details produce structured redacted findings', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-sec-00385-ac1-'));
+  try {
+    initGitRepo(tmpDir);
+    fs.writeFileSync(path.join(tmpDir, 'machine.txt'), [
+      'path=' + '/home/' + 'alice/projects/secret/app.js',
+      'win=C:\\Users\\' + 'bob\\private\\file.txt',
+      'host=' + '192.168.' + '1.5 mac=' + '00:11:22:' + '33:44:55',
+      'hostname=' + 'devbox-7 ' + 'username=' + 'alice',
+      'user.' + 'email=' + 'alice@' + 'corp.local'
+    ].join('\n'));
+    const result = secChecks.scan({ root: tmpDir });
+    const types = result.findings.map(f => f.type);
+    for (const expected of ['Absolute home path', 'Private IP address', 'MAC address', 'Hostname', 'Username', 'Local git identity']) {
+      assert.ok(types.includes(expected), `missing ${expected}: ${types.join(',')}`);
+    }
+    for (const f of result.findings) {
+      assert.deepStrictEqual(Object.keys(f).sort(), ['file', 'line', 'severity', 'type']);
+    }
+    const serialized = JSON.stringify(result);
+    assert.ok(!serialized.includes('/home/alice'), 'raw home path must not appear');
+    assert.ok(!serialized.includes('192.168.' + '1.5'), 'raw private IP must not appear');
+    assert.ok(!serialized.includes('00:11:22:' + '33:44:55'), 'raw MAC must not appear');
+    assert.ok(!serialized.includes(tmpDir.replace(/\\/g, '/')), 'absolute root must not appear');
+  } finally { fs.rmSync(tmpDir, { recursive: true, force: true }); }
+});
+
+test('00385 AC2: PII patterns and expanded credential stores are detected', () => {
+  const findings = secChecks.scanText([
+    'mail=' + 'alice@' + 'corp.local phone=+55 11 ' + '98765-4321',
+    'cpf=' + '123.456.' + '789-09 cnpj=' + '12.345.678/' + '0001-95',
+    'card=4111 1111 ' + '1111 1111 badcard=' + '1234 5678 ' + '9012 3456',
+    'npm=' + 'npm_' + '12345678' + '78901234' + '56789012' + '34567890' + '1234 pypi-' + '12345678' + '90abcdef'
+  ].join('\n'), 'pii.txt');
+  const types = findings.map(f => f.type);
+  for (const expected of ['Email address', 'Phone number', 'Credit card number', 'npm Token', 'PyPI Token']) {
+    assert.ok(types.includes(expected), `missing ${expected}: ${types.join(',')}`);
+  }
+  assert.ok(findings.filter(f => f.type === 'Credit card number').length === 1, 'Luhn-invalid card shape must not flag');
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-sec-00385-ac2-'));
+  try {
+    initGitRepo(tmpDir);
+    for (const name of ['.npmrc', '.netrc', '.pypirc', 'terraform.tfstate', 'my-service-account.json', 'kubeconfig']) {
+      fs.writeFileSync(path.join(tmpDir, name), '{}');
+    }
+    const result = secChecks.scan({ root: tmpDir });
+    const fileTypes = result.findings.map(f => `${f.file}:${f.type}`);
+    for (const name of ['.npmrc', '.netrc', '.pypirc', 'terraform.tfstate', 'my-service-account.json', 'kubeconfig']) {
+      assert.ok(fileTypes.some(t => t.startsWith(`${name}:`)), `missing sensitive file ${name}: ${fileTypes.join(',')}`);
+    }
+    assert.strictEqual(result.exitCode, 1);
+  } finally { fs.rmSync(tmpDir, { recursive: true, force: true }); }
+});
+
+test('00385 AC3: branch range, deleted paths, metadata, branch name and PR inputs scan fail-closed', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-sec-00385-ac3-'));
+  try {
+    initGitRepo(tmpDir);
+    fs.writeFileSync(path.join(tmpDir, 'base.txt'), 'clean');
+    gitCommit(tmpDir, 'base');
+    execSync('git checkout -q -b feature/leak', { cwd: tmpDir, stdio: 'ignore' });
+    fs.writeFileSync(path.join(tmpDir, 'gone.js'), 'const k = "' + 'AKIA' + '1234567890ABCDEF";');
+    gitCommit(tmpDir, 'add then remove secret');
+    fs.rmSync(path.join(tmpDir, 'gone.js'));
+    gitCommit(tmpDir, 'wrote ' + '/home/' + 'alice/notes.txt locally');
+    fs.writeFileSync(path.join(tmpDir, 'clean.txt'), 'clean');
+    gitCommit(tmpDir, 'clean work');
+
+    const ranged = secChecks.scan({ root: tmpDir, range: 'main..HEAD' });
+    assert.ok(ranged.findings.some(f => f.file === 'gone.js' && f.type === 'AWS Access Key'),
+      `added-then-deleted secret must be found: ${JSON.stringify(ranged.findings)}`);
+    assert.ok(ranged.findings.some(f => f.file.includes('metadata') && f.type === 'Absolute home path'),
+      `commit-message home path must be found: ${JSON.stringify(ranged.findings)}`);
+    assert.ok(ranged.findings.some(f => f.file.includes('metadata') && f.type === 'Email address'),
+      'author/committer metadata email must be scanned');
+
+    const inputs = secChecks.scan({
+      root: tmpDir, base: 'main', head: 'HEAD',
+      branchName: 'feat-' + '192.168.' + '9.9', prTitle: 'ship it', prBody: 'contact ' + 'alice@' + 'corp.local'
+    });
+    assert.ok(inputs.findings.some(f => f.file === '(branch name)' && f.type === 'Private IP address'));
+    assert.ok(inputs.findings.some(f => f.file === '(pr body)' && f.type === 'Email address'));
+
+    const invalid = secChecks.scan({ root: tmpDir, range: 'no-such-ref..HEAD' });
+    assert.strictEqual(invalid.exitCode, 2, 'unresolvable range must fail closed');
+  } finally { fs.rmSync(tmpDir, { recursive: true, force: true }); }
+});
+
+test('00385 AC5+AC8+AC9: public visibility upgrades PII/machine findings; private default-off docs align', () => {
+  const text = 'mail=' + 'alice@' + 'corp.local host=' + '10.0.' + '0.9';
+  const priv = secChecks.scanText(text, 'x.txt');
+  assert.ok(priv.every(f => f.severity === 'medium'), `private severities: ${JSON.stringify(priv)}`);
+  const pub = secChecks.scanText(text, 'x.txt', { visibility: 'public' });
+  assert.ok(pub.length > 0 && pub.every(f => f.severity === 'high'), `public severities: ${JSON.stringify(pub)}`);
+
+  assert.strictEqual(sdwConfig.DEFAULT_CONFIG.securityChecksEnabled, false, 'schema default stays false (default-off)');
+  const shipProtocol = fs.readFileSync(path.resolve(__dirname, '../skills/sdw-ship-pr/references/ship_protocol.md'), 'utf8');
+  assert.ok(/securityChecksEnabled` \| boolean \| false \|/.test(shipProtocol), 'ship_protocol default must match schema false');
+  assert.ok(shipProtocol.includes('public'), 'ship_protocol must describe public-repo policy');
+  const catalog = fs.readFileSync(path.resolve(__dirname, '../skills/sdw-security-checks/references/pattern_catalog.md'), 'utf8');
+  assert.ok(catalog.includes('MAC address') && catalog.includes('Luhn') && catalog.includes('.npmrc'), 'catalog must describe new families');
+});
+
+test('00385 AC6: shared redaction scrubs scanner text, code-review hunks, and keeps findings clean', () => {
+  const raw = 'key ' + 'AKIA' + '1234567890ABCDEF' + ' home ' + '/home/' + 'alice/secret mail ' + 'alice@' + 'corp.local ip ' + '192.168.' + '1.5';
+  const redacted = secChecks.redactText(raw);
+  for (const secret of ['AKIA' + '1234567890ABCDEF', '/home/alice', 'alice@' + 'corp.local', '192.168.' + '1.5']) {
+    assert.ok(!redacted.includes(secret), `redacted text leaked ${secret}: ${redacted}`);
+  }
+  const hunk = codeReview.buildHunk([`const k = "${'AKIA' + '1234567890ABCDEF'}"; // ${'alice@' + 'corp.local'} ${'/home/' + 'alice/x'}`], 1);
+  assert.ok(!hunk.includes('AKIA' + '1234567890ABCDEF') && !hunk.includes('alice@' + 'corp.local') && !hunk.includes('/home/alice'),
+    `hunk leaked raw value: ${hunk}`);
+});
+
+test('00385 AC7: run-state artifacts use portable {projectRoot} tokens, no absolute paths', () => {
+  // Tokenization applies to developer-machine roots under home; /tmp roots
+  // intentionally keep absolute anchored paths (existing contracts).
+  const tmpDir = fs.mkdtempSync(path.join(os.homedir(), '.sdw-sec-00385-ac7-'));
+  try {
+    const state = stateManager.createRunState({
+      root: tmpDir, runId: 'run-00385-portable', slug: 'portable-spec',
+      specPath: '.sdw/specs/portable-spec.md'
+    });
+    stateManager.updateStepState(tmpDir, 'run-00385-portable', 4, 'in_progress', { note: `wrote ${tmpDir}/out ${'AKIA' + '1234567890ABCDEF'}` });
+    const filePath = stateManager.getStateFilePath(tmpDir, 'run-00385-portable');
+    const onDisk = fs.readFileSync(filePath, 'utf8');
+    const parsed = JSON.parse(onDisk);
+    assert.strictEqual(parsed.projectRoot, '{projectRoot}');
+    assert.strictEqual(parsed.specPath, '.sdw/specs/portable-spec.md');
+    assert.ok(!onDisk.includes(tmpDir.replace(/\\/g, '/')), 'state file must not contain absolute root');
+    assert.ok(!onDisk.includes('AKIA' + '1234567890ABCDEF'), 'state file must not contain raw secret');
+    assert.ok(state.runId === 'run-00385-portable');
+  } finally { fs.rmSync(tmpDir, { recursive: true, force: true }); }
+});
+
+test('00385 gate fix: worktree scan skips untracked state artifacts, still reports tracked legacy artifacts', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-sec-00385-files-'));
+  try {
+    initGitRepo(tmpDir);
+    fs.mkdirSync(path.join(tmpDir, '.sdw', 'state', 'run-x'), { recursive: true });
+    // Tracked legacy artifact (committed before path normalization, AC7).
+    fs.writeFileSync(path.join(tmpDir, '.sdw', 'state', 'run-x', 'legacy.md'), 'spec=' + '/home/' + 'alice/project/.sdw/specs/x.md\n');
+    gitCommit(tmpDir, 'tracked legacy state artifact');
+    // Untracked runtime artifact of the current run (prompt/state shape).
+    fs.writeFileSync(path.join(tmpDir, '.sdw', 'state', 'run-x', 'task.prompt.md'), 'spec=' + '/home/' + 'alice/project/.sdw/specs/x.md\n');
+    fs.writeFileSync(path.join(tmpDir, 'clean.js'), 'const ok = 1;\n');
+
+    const project = secChecks.scan({ root: tmpDir });
+    assert.ok(!project.findings.some(f => f.file.endsWith('task.prompt.md')),
+      `untracked state artifact must be skipped: ${JSON.stringify(project.findings)}`);
+    assert.ok(project.findings.some(f => f.file.endsWith('legacy.md') && f.type === 'Absolute home path'),
+      `tracked legacy artifact must still be reported: ${JSON.stringify(project.findings)}`);
+
+    // Explicit files mode still scans exactly the listed files.
+    const scoped = secChecks.scan({ root: tmpDir, files: ['clean.js'] });
+    assert.strictEqual(scoped.exitCode, 0);
+    assert.strictEqual(scoped.mode, 'files');
+    fs.writeFileSync(path.join(tmpDir, 'bad.js'), 'const k = "' + 'AKIA' + '1234567890ABCDEF";\n');
+    const scopedBad = secChecks.scan({ root: tmpDir, files: ['bad.js'] });
+    assert.strictEqual(scopedBad.exitCode, 1, 'leak inside a listed file must still block');
+    assert.ok(scopedBad.findings.some(f => f.file === 'bad.js' && f.type === 'AWS Access Key'));
+  } finally { fs.rmSync(tmpDir, { recursive: true, force: true }); }
+});
+
+test('00385 CR: path-like free-form state strings are always redacted after normalization', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.homedir(), '.sdw-sec-00385-cr-'));
+  try {
+    const secret = 'AKIA' + '1234567890ABCDEF';
+    const email = 'alice@' + 'corp.local';
+    const homePath = '/home/' + 'alice/secret-notes.txt';
+    const note = ['wrote', tmpDir + '/.sdw/state/notes.md', 'key', secret, 'mail', email, 'home', homePath].join(' ');
+
+    const sanitized = stateManager.sanitizeForPersist(note, tmpDir);
+    assert.ok(!sanitized.includes(secret), `secret persisted: ${sanitized}`);
+    assert.ok(!sanitized.includes(email), `email persisted: ${sanitized}`);
+    assert.ok(!sanitized.includes(homePath), `home path persisted: ${sanitized}`);
+    assert.ok(!sanitized.includes(tmpDir.replace(/\\/g, '/')), `absolute root persisted: ${sanitized}`);
+    assert.ok(sanitized.includes('/.sdw/state/notes.md'), `path tail should survive normalization: ${sanitized}`);
+
+    stateManager.createRunState({ root: tmpDir, runId: 'run-00385-cr', slug: 'cr-spec', specPath: '.sdw/specs/cr-spec.md' });
+    stateManager.updateStepState(tmpDir, 'run-00385-cr', 4, 'in_progress', { note });
+    const onDisk = fs.readFileSync(stateManager.getStateFilePath(tmpDir, 'run-00385-cr'), 'utf8');
+    for (const raw of [secret, email, homePath, tmpDir.replace(/\\/g, '/')]) {
+      assert.ok(!onDisk.includes(raw), `persisted state leaked: ${raw}`);
+    }
+  } finally { fs.rmSync(tmpDir, { recursive: true, force: true }); }
 });

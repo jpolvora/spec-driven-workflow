@@ -94,4 +94,5 @@ Scanning never transmits repository contents off the machine.
 | Prefix | Feature |
 |---|---|
 | 00009 | SDW Security Checks Skill — Configurable Pre-Commit Secrets & Leak Gate |
+| 00385 | feat(sdw-security-checks,sdw-ship-pr,sdw-run): add privacy redaction and commit/push/PR leak gates |
 <!-- /sdw-constitution:managed -->

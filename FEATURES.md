@@ -149,7 +149,7 @@
 *Deterministic, zero-dependency secret detection and leak prevention guarding against credential leaks before git commits.*
 
 - **Zero External Runtime Dependencies:** Pure Node.js 22.20+ standard library regex scanner over git inventories; no `ripgrep` or external binary required.
-- **Configurable Workflow Gate (`securityChecksEnabled`):** Opt-in via `.sdw/config.json`. When enabled, enforces pre-commit inspections at delivery commit (Step 6) and review-fix commit (Step 7).
+- **Configurable Workflow Gate (`securityChecksEnabled`, default `false`):** Opt-in via `.sdw/config.json`. When enabled, enforces pre-commit inspections at delivery commit (Step 6) and review-fix commit (Step 7), and `sdw-ship-pr` runs the privacy/secret gate over the branch range, commit metadata, branch name, and PR title/body before push and PR creation/update; public repositories apply stricter blocking for personal identifiers, absolute local paths, and PII without separate configuration.
 - **Confidence Model & Fail-Closed Semantics:** HIGH findings (API keys, AWS credentials, Slack tokens, private keys, database passwords, `.env` files) block commits; MEDIUM findings warn; scanner failures fail closed.
 - **Redacted Audit Reporting:** Findings report file path, line number, pattern type, and severity without exposing raw secret values in output or logs.
 - **Suppression & Bypass Pragma:** False-positive suppression via `# pragma: allowlist secret` and auditable operator bypass via `--skip-security` recorded in run state.

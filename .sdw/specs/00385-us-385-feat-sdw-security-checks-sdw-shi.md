@@ -7,10 +7,9 @@ sourceIssue: 385
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/385
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-25
 ---
-
 # feat(sdw-security-checks,sdw-ship-pr,sdw-run): add privacy redaction and commit/push/PR leak gates
 
 Goal: Extend sdw-security-checks from a pre-commit credential regex scanner into a layered secrets and privacy gate that covers commits, push, branch diffs, PR metadata, and public-repo policy, with shared redaction across all outputs.
