@@ -169,8 +169,14 @@ function renderTaskPrompt(options) {
   const evidenceFileRel = normalizePath(path.relative(root, evidenceFileAbs));
 
   const workingDirRel = (useWorktrees && taskWorktreeRel) ? normalizePath(taskWorktreeRel) : '.';
+  // Spec 00389: in worktree mode the worker's working directory is the task
+  // worktree, so a relative evidence destination would resolve inside the
+  // worktree state tree. Anchor the evidence destination (and, via the
+  // dispatch envelope, the prompt destination) to the absolute primary
+  // project state path. Non-worktree rendering stays relative (AC5).
+  const worktreeAnchoredPaths = Boolean(useWorktrees && taskWorktreeRel);
   const workingDirDisplay = absolutePaths ? normalizePath(root) : workingDirRel;
-  const evidenceDisplay = absolutePaths ? normalizePath(evidenceFileAbs) : evidenceFileRel;
+  const evidenceDisplay = (absolutePaths || worktreeAnchoredPaths) ? normalizePath(evidenceFileAbs) : evidenceFileRel;
 
   const coveredAcs = Array.isArray(task.coveredAcs) ? task.coveredAcs : [];
   const normalizedAcs = Array.isArray(specAcs)
@@ -420,7 +426,7 @@ function renderTaskPrompt(options) {
   } else {
     prompt += `Run this once the evidence file exists:\n`;
     prompt += `\`\`\`bash\n`;
-    prompt += `node "${normalizePath(path.join(__dirname, 'sdw_run.cjs'))}" task finish --run-id ${runId} --task ${task.id} --evidence ${absolutePaths ? `"${evidenceDisplay}"` : evidenceFileRel}${absolutePaths ? ` --root "${normalizePath(root)}"` : ''}\n`;
+    prompt += `node "${normalizePath(path.join(__dirname, 'sdw_run.cjs'))}" task finish --run-id ${runId} --task ${task.id} --evidence ${(absolutePaths || worktreeAnchoredPaths) ? `"${evidenceDisplay}"` : evidenceFileRel}${(absolutePaths || worktreeAnchoredPaths) ? ` --root "${normalizePath(root)}"` : ''}\n`;
     prompt += `\`\`\`\n`;
   }
 
