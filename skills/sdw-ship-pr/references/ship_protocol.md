@@ -56,7 +56,9 @@ Every evaluated pre-PR check contributes one `prePrBoard` row, in evaluation ord
 |---|---|
 | `prePrCommand` | `prePrCommand` |
 | `build` | `requiredBuild` |
-| `tests` | `runAllTests` |
+| `tests` | `runAllTests` (the top-level product validation suite only; `tests/conformance/**` is excluded from product execution and product affected-test selection) |
+| `conformance` | the active spec's conformance tests under `tests/conformance/{specSlug}/`, executed via `verification.conformanceTestCommand` (default `node --test {files}`) through the shared `conformance_tests.cjs` module; only evaluated for a spec-scoped ship (`--spec` or `--run-id` resolved slug) |
+| `conformance-disposition` | disposition of every conformance file: promoted into top-level `tests/` (product suite) or retired (removed), recorded in `{stateDir}/{specSlug}.conformance-disposition.json`; only evaluated for a spec-scoped ship |
 | `security` | `securityChecksEnabled` gate over the branch range (`base..head` added lines across commits, including added-then-deleted paths), commit messages and author/committer metadata, the head branch name, and the PR title/body, run before push and before PR creation or update; repository visibility is resolved through the SCM provider (`gh repo view --json visibility,isPrivate`) and a public repository upgrades personal-identifier, absolute-path, and PII findings to blocking HIGH without separate consumer configuration. Findings expose only file, line, type, and severity, and generated PR bodies pass through the shared scanner redaction. When the base/head refs are not both resolvable locally the gate falls back to a worktree scan plus the same metadata/branch/PR inputs |
 | `runState` | the `--run-id` evidence gate |
 | `discovery` | the prepare-obligation scan and acknowledgement |
@@ -64,7 +66,7 @@ Every evaluated pre-PR check contributes one `prePrBoard` row, in evaluation ord
 
 Each row carries `check`, `status` (`pass`, `warn`, `fail`, or `skipped`), and `evidence`. Checks disabled by configuration and paths not evaluated record `skipped` with the reason as evidence. All rows are evaluated before the refusal, so one run shows every unmet obligation; the JSON report carries the complete board, including on failure.
 
-Without `--json`, each row is logged and the board prints as a Markdown table before the push; with `--json`, the table is suppressed and stdout stays parseable JSON. `--dry-run` evaluates the read-only gates (`runState`, `discovery`, `closing-reference`), records the configured command gates as `skipped` for `dry-run`, and performs no push, no pull request creation, and no run-state write.
+Without `--json`, each row is logged and the board prints as a Markdown table before the push; with `--json`, the table is suppressed and stdout stays parseable JSON. `--dry-run` evaluates the read-only gates (`runState`, `discovery`, `closing-reference`), records the configured command gates (`tests`, `conformance`, `conformance-disposition`) as `skipped` for `dry-run`, and performs no push, no pull request creation, and no run-state write.
 
 ### 1.4 Closing-Reference Gate (`closing-reference`)
 
@@ -74,6 +76,16 @@ When the specification selected by `--spec` declares a supported tracker `source
 - The row records `fail` and refuses the push and pull request creation with exit code `1` when the tracker source resolves no closing reference; the report carries `issueLink.present: false` and `closingReference: { resolved: false, allowMissing: false, warning }`.
 - `--allow-missing-closing-reference` downgrades the row to `warn`, records `closingReference: { resolved: false, allowMissing: true, warning }`, and continues shipping. The unresolved reference stays visible in the JSON report and console warning.
 - A specification without a tracker source (or with an unsupported one), a missing specification, or an unreadable specification emits no row and never fails the ship.
+
+### 1.5 Conformance and Disposition Gates (`conformance`, `conformance-disposition`; spec 00407)
+
+Evaluated beside the product `tests` gate, in this order, before any push or pull request creation. Both rows are emitted only when the ship carries a spec slug (standalone `--spec` and delegated `--run-id` share the same evaluation); a ship without a slug emits no conformance rows.
+
+Suite classification (spec 00407): if a test would still be valid after rewriting the implementation without changing the external contract, it belongs in the top-level product validation suite (`tests/`); otherwise it is a change-scoped spec conformance test under `tests/conformance/{specSlug}/`. Specs declare durable regression tests in top-level `tests/` and conformance-only validation tests under `tests/conformance/{specSlug}/`; delivery dispositions every conformance file (promoted into top-level `tests/` or retired) before the Step 8 pre-PR gates pass, and the `conformance-disposition` row blocks the ship while any undisposed file remains.
+
+- `conformance` discovers `tests/conformance/{specSlug}/` through the shared `conformance_tests.cjs` module and runs the resolved conformance command (`verification.conformanceTestCommand`, default `node --test {files}`) as a real subprocess with `NODE_TEST_CONTEXT` removed. No files records `skipped`; a non-zero exit records `fail` and refuses. `enableTestingFeatures: false` records `skipped`.
+- `conformance-disposition` fails closed while any test file remains under `tests/conformance/{specSlug}/`, listing every undisposed project-relative path in the row evidence and in the refusal message; the files stay in place for retry. The disposition record `{stateDir}/{specSlug}.conformance-disposition.json` (resolved through the configured `stateDir`, versioned plain JSON `{ version, specSlug, promoted, retired }`) names promoted files (moved into top-level `tests/`, so the product test command executes them) and retired files (removed from the tree). A claimed promotion that is still in the conformance suite, is not a product test file, or is missing from the tree fails closed naming the file; a retired file that still exists also fails. On pass, the record is rewritten atomically (temp file plus rename) preserving the promoted/retired lists, so repeated ships are idempotent, and the report carries `conformanceDisposition: { specSlug, promoted, retired, undisposed, recordPath }` as delivery evidence. A legacy spec with no conformance directory and no record records non-failing rows and ships cleanly.
+- `--dry-run` reports both rows as `skipped` (`dry-run: ...`) without executing conformance tests, evaluating disposition, or writing the record.
 
 ---
 
@@ -243,11 +255,20 @@ When invoked with `--json`, `sdw-ship-pr` emits JSON with the following structur
     "sourceIssue": "51"
   },
   "closingReference": { "resolved": true, "allowMissing": false, "keyword": "Closes owner/repo#51" },
+  "conformanceDisposition": {
+    "specSlug": "00051-example",
+    "promoted": ["tests/00051_example.test.cjs"],
+    "retired": ["tests/conformance/00051-example/legacy.test.cjs"],
+    "undisposed": [],
+    "recordPath": ".sdw/state/00051-example.conformance-disposition.json"
+  },
   "pushed": true,
   "prePrBoard": [
     { "check": "prePrCommand", "status": "skipped", "evidence": "prePrCommand is not configured" },
     { "check": "build", "status": "skipped", "evidence": "requiredBuild is false" },
     { "check": "tests", "status": "pass", "evidence": "npm test exited 0" },
+    { "check": "conformance", "status": "pass", "evidence": "conformance tests passed (tests/conformance/00051-example/conf.test.cjs)" },
+    { "check": "conformance-disposition", "status": "pass", "evidence": "all conformance tests dispositioned (promoted: tests/00051_example.test.cjs; retired: tests/conformance/00051-example/legacy.test.cjs)" },
     { "check": "security", "status": "pass", "evidence": "sdw-security-checks found no blocking leak" },
     { "check": "runState", "status": "pass", "evidence": "step 4, step 6 and step 7 completed; score 9 >= scoreMin 9" },
     { "check": "discovery", "status": "pass", "evidence": "acknowledged via --ack-prepare: Ran the release checklist" },

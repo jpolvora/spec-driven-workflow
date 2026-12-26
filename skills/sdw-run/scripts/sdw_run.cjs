@@ -16,6 +16,7 @@ const implementationRunner = require('./implementation_runner.cjs');
 const evidenceValidator = require('./evidence_validator.cjs');
 const sandbox = require('./sandbox.cjs');
 const testSelection = require('./test_selection.cjs');
+const conformanceTests = require('./conformance_tests.cjs');
 const gateRecord = require('./gate_record.cjs');
 const reviewEvaluator = require('./review_evaluator.cjs');
 const harnessAdapters = require('./harness_adapters.cjs');
@@ -1575,6 +1576,117 @@ function runVerificationGates(targetRoot, config, options = {}) {
             }
           }
           stageAndCommitOnly(targetRoot, testFixDelta, `fix(${specSlug}): resolve test failure (attempt ${testAttempts})`);
+        }
+      }
+    }
+  }
+
+  // Spec 00407 AC3: run the active spec's conformance tests beside the
+  // product gate (after any test-fix attempts) and record gates.conformance.
+  {
+    const confStart = Date.now();
+    if (!enableTestingFeatures) {
+      gates.conformance = { status: 'skipped', reason: 'enableTestingFeatures is false' };
+      console.log('[Step 4: Verification Gate] Conformance execution skipped (enableTestingFeatures: false).');
+    } else {
+      let confFiles = null;
+      let confError = null;
+      try {
+        confFiles = conformanceTests.discoverConformanceTests(
+          targetRoot,
+          specSlug,
+          config.implementation && config.implementation.testPatterns
+        );
+      } catch (e) {
+        confError = e && e.message ? e.message : String(e);
+      }
+      if (confError) {
+        gates.conformance = {
+          status: 'failed',
+          exitCode: 2,
+          command: '',
+          files: [],
+          durationMs: Date.now() - confStart,
+          error: confError,
+          treeFingerprint: computeTreeFingerprint(targetRoot)
+        };
+        console.error(`[Step 4: Verification Gate] Conformance gate failed: ${confError}`);
+        if (runId) {
+          stateManager.recordError(targetRoot, runId, 4, `Conformance verification failed: ${confError}`);
+        }
+        passed = false;
+      } else if (!confFiles || confFiles.length === 0) {
+        gates.conformance = { status: 'skipped', reason: 'no-conformance-tests' };
+        console.log('[Step 4: Verification Gate] Conformance execution skipped (no-conformance-tests).');
+      } else {
+        let confCommand = '';
+        try {
+          confCommand = conformanceTests.resolveConformanceCommand(verificationConfig, confFiles);
+        } catch (e) {
+          confError = e && e.message ? e.message : String(e);
+        }
+        if (confError) {
+          gates.conformance = {
+            status: 'failed',
+            exitCode: 2,
+            command: confCommand,
+            files: confFiles,
+            durationMs: Date.now() - confStart,
+            error: confError,
+            selected: confFiles.map((file) => ({ file })),
+            total: confFiles.length,
+            treeFingerprint: computeTreeFingerprint(targetRoot)
+          };
+          console.error(`[Step 4: Verification Gate] Conformance gate failed: ${confError}`);
+          if (runId) {
+            stateManager.recordError(targetRoot, runId, 4, `Conformance verification failed: ${confError}`);
+          }
+          passed = false;
+        } else {
+          console.log(`[Step 4: Verification Gate] Executing conformance command: "${confCommand}"...`);
+          const confEnv = { ...process.env };
+          delete confEnv.NODE_TEST_CONTEXT;
+          try {
+            execSync(confCommand, {
+              cwd: targetRoot,
+              stdio: ['ignore', 'pipe', 'pipe'],
+              encoding: 'utf8',
+              timeout: gateTimeoutMs,
+              maxBuffer: 64 * 1024 * 1024,
+              env: confEnv
+            });
+            const durationMs = Date.now() - confStart;
+            gates.conformance = {
+              status: 'passed',
+              exitCode: 0,
+              command: confCommand,
+              files: confFiles,
+              durationMs,
+              selected: confFiles.map((file) => ({ file })),
+              total: confFiles.length,
+              treeFingerprint: computeTreeFingerprint(targetRoot)
+            };
+            console.log(`[Step 4: Verification Gate] Conformance tests passed (${durationMs}ms).`);
+          } catch (err) {
+            const durationMs = Date.now() - confStart;
+            const errMsg = `Conformance verification failed: ${err.message}`;
+            gates.conformance = {
+              status: 'failed',
+              exitCode: err.status || 1,
+              command: confCommand,
+              files: confFiles,
+              durationMs,
+              error: errMsg,
+              selected: confFiles.map((file) => ({ file })),
+              total: confFiles.length,
+              treeFingerprint: computeTreeFingerprint(targetRoot)
+            };
+            console.error(`[Step 4: Verification Gate] ${errMsg}`);
+            if (runId) {
+              stateManager.recordError(targetRoot, runId, 4, errMsg);
+            }
+            passed = false;
+          }
         }
       }
     }

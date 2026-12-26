@@ -534,6 +534,14 @@
           "default": null,
           "description": "Command executed for affected-scope during-run test gates; {files} is replaced with the quotePath-quoted selected test files. Required when runAllTests is true, testing features are on, and testScope resolves to affected."
         },
+        "conformanceTestCommand": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": "node --test {files}",
+          "description": "Command executed for the active spec conformance gate; {files} is replaced with the quotePath-quoted conformance test files. Absent or null resolves to the default template."
+        },
         "timeoutMs": {
           "type": "integer",
           "default": 600000,
