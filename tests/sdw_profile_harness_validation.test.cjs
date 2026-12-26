@@ -408,3 +408,88 @@ test('00406 AC1/AC2: pinned opencode config passes under hostile ambient antigra
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+// ------------------------------------------------------------- 00410 ---
+// enableMultiAgent: per-role agent validation in sdw-config check.
+
+function mixedAgentConfig() {
+  return configWith('default', {
+    enableMultiAgent: true,
+    llmConfig: {
+      implement: { agent: 'opencode', model: 'opencode-go/beam-contributor', effort: 'high' },
+      test: { agent: 'antigravity', model: 'gemini-helium-low', effort: 'low' }
+    }
+  });
+}
+
+test('00410 AC3: mixed-harness config passes check under either host harness', () => {
+  const tmpDir = makeCheckableProject();
+  try {
+    writeConfig(tmpDir, mixedAgentConfig());
+    for (const markers of [
+      { ANTIGRAVITY_CONVERSATION_ID: 'ses-agy' },
+      { OPENCODE_SESSION_ID: 'ses-oc' }
+    ]) {
+      const { res, data } = runConfigCheck(tmpDir, cleanEnv(tmpDir, markers));
+      assert.ok(data, `check --json must emit JSON, got: ${res.stdout}${res.stderr}`);
+      assert.equal(res.status, 0, `mixed config must pass: ${(data.errors || []).join('; ')}`);
+      const harnessCheck = (data.checks || []).find((c) => c.name === 'llm_profile_harness');
+      assert.equal(harnessCheck.passed, true, JSON.stringify(harnessCheck));
+      assert.ok(Array.isArray(harnessCheck.resolvedRoles), 'check must print resolved roles');
+      const implement = harnessCheck.resolvedRoles.find((r) => r.role === 'implement');
+      const testRole = harnessCheck.resolvedRoles.find((r) => r.role === 'test');
+      assert.equal(implement.agent, 'opencode');
+      assert.equal(implement.model, 'opencode-go/beam-contributor');
+      assert.equal(testRole.agent, 'antigravity');
+      assert.equal(testRole.model, 'gemini-helium-low');
+    }
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00410 AC4: incompatible model for own agent and unknown agent fail check exit 1 naming role and field', () => {
+  const tmpDir = makeCheckableProject();
+  try {
+    writeConfig(tmpDir, configWith('default', {
+      enableMultiAgent: true,
+      llmConfig: { implement: { agent: 'opencode', model: 'gemini-helium-medium', effort: 'medium' } }
+    }));
+    const incompatible = runConfigCheck(tmpDir, cleanEnv(tmpDir, { OPENCODE_SESSION_ID: 'ses-oc' }));
+    assert.ok(incompatible.data, `check --json must emit JSON, got: ${incompatible.res.stdout}${incompatible.res.stderr}`);
+    assert.equal(incompatible.res.status, 1, 'incompatible model/agent must fail check');
+    const joinedIncompatible = (incompatible.data.errors || []).join('\n');
+    assert.ok(joinedIncompatible.includes('implement'), joinedIncompatible);
+    assert.ok(joinedIncompatible.includes('implement.model') || joinedIncompatible.includes('implement.agent'), joinedIncompatible);
+    assert.ok(joinedIncompatible.includes('gemini-helium-medium'), joinedIncompatible);
+
+    writeConfig(tmpDir, configWith('default', {
+      enableMultiAgent: true,
+      llmConfig: { implement: { agent: 'unknown-cli', model: 'opencode-go/beam-contributor', effort: 'high' } }
+    }));
+    const unknown = runConfigCheck(tmpDir, cleanEnv(tmpDir, { OPENCODE_SESSION_ID: 'ses-oc' }));
+    assert.ok(unknown.data, `check --json must emit JSON, got: ${unknown.res.stdout}${unknown.res.stderr}`);
+    assert.equal(unknown.res.status, 1, 'unknown agent must fail check');
+    const joinedUnknown = (unknown.data.errors || []).join('\n');
+    assert.ok(joinedUnknown.includes('implement.agent'), joinedUnknown);
+    assert.ok(joinedUnknown.includes('unknown-cli'), joinedUnknown);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00410 AC4/AC5: omitted agent defaults to host harness in multi mode; single mode preserves host validation', () => {
+  const omitted = {
+    enableMultiAgent: true,
+    llmConfig: { implement: { model: 'opencode-go/beam-contributor', effort: 'high' } }
+  };
+  assert.deepEqual(
+    llmConfig.validateProfileHarnessCompatibility(omitted, 'opencode'), [],
+    'omitted agent with opencode model must pass on opencode host');
+  const mismatches = llmConfig.validateProfileHarnessCompatibility(omitted, 'antigravity');
+  assert.ok(mismatches.some((m) => m.role === 'implement' && m.agent === 'antigravity'),
+    'omitted agent must resolve to the antigravity host and fail there');
+  // AC5: enableMultiAgent false keeps single-harness profile validation.
+  const single = llmConfig.validateProfileHarnessCompatibility(configWith('opencode-cheaper'), 'antigravity');
+  assert.ok(single.length > 0, 'single mode must still mismatch opencode profile under antigravity');
+});

@@ -2,6 +2,7 @@
   "$schema": "./config.schema.json",
   "specsDir": "{projectRoot}/.sdw/specs",
   "enableTestingFeatures": true,
+  "enableMultiAgent": false,
   "scoreMin": 10,
   "scoring": {
     "judgeMode": "subagent",
@@ -108,7 +109,6 @@
   "activeProfile": "opencode",
   "profiles": {
     "default": {
-      "orch": "current",
       "implement": "current",
       "test": "current",
       "judge": "current",
@@ -119,10 +119,6 @@
       "refine": "current"
     },
     "opencode": {
-      "orch": {
-        "model": "opencode-go/deepseek-v4.1-flash",
-        "effort": "max"
-      },
       "implement": {
         "model": "opencode-go/muse-ember-1.1",
         "effort": "high"
@@ -157,9 +153,6 @@
       }
     },
     "opencode-cheaper": {
-      "orch": {
-        "model": "current"
-      },
       "implement": {
         "model": "opencode-go/beam-contributor",
         "effort": "high"
@@ -194,9 +187,6 @@
       }
     },
     "opencode-max": {
-      "orch": {
-        "model": "current"
-      },
       "implement": {
         "model": "opencode-go/muse-ember-1.1",
         "effort": "max"
@@ -231,9 +221,6 @@
       }
     },
     "antigravity": {
-      "orch": {
-        "model": "current"
-      },
       "implement": {
         "model": "gemini-helium-medium",
         "effort": "medium"
@@ -269,7 +256,6 @@
     }
   },
   "llmConfig": {
-    "orch": "current",
     "implement": "current",
     "test": "current",
     "judge": "current",

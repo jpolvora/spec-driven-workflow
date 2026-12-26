@@ -2586,3 +2586,60 @@ test('00225 AC2: cmdCheck rejects non-boolean strictMode naming the key and acce
 
 
 
+
+// ---------------------------------------------------------- Spec 00410 ---
+test('00410 AC1/AC2: enableMultiAgent schema/default/validator and retired orch role', () => {
+  const repoRoot = path.resolve(__dirname, '..');
+  const schemaCopies = [
+    sdwConfig.DEFAULT_SCHEMA,
+    JSON.parse(fs.readFileSync(path.join(repoRoot, '.sdw', 'config.schema.json'), 'utf8')),
+    JSON.parse(fs.readFileSync(path.join(repoRoot, 'skills', 'sdw-config', 'references', 'config.schema.json'), 'utf8'))
+  ];
+  for (const schema of schemaCopies) {
+    assert.strictEqual(schema.properties.enableMultiAgent.type, 'boolean');
+    assert.strictEqual(schema.properties.enableMultiAgent.default, false);
+    assert.ok(!('orch' in schema.properties.llmConfig.properties), 'llmConfig schema must not declare orch');
+    const roles = Object.keys(schema.properties.llmConfig.properties);
+    assert.deepEqual(roles, ['implement', 'test', 'judge', 'reviewer', 'fixer', 'ship', 'retro', 'refine']);
+    const implement = schema.properties.llmConfig.properties.implement.anyOf.find((s) => s.type === 'object');
+    assert.ok(implement.properties.agent.enum.includes('antigravity'));
+  }
+  assert.strictEqual(sdwConfig.DEFAULT_CONFIG.enableMultiAgent, false);
+  const ok = sdwConfig.validateConfigSchema({
+    specsDir: '.sdw/specs', enableMultiAgent: true,
+    llmConfig: { implement: { agent: 'antigravity', model: 'gemini-helium-low' } }
+  });
+  assert.equal(ok.valid, true, ok.errors.join('; '));
+  const badBool = sdwConfig.validateConfigSchema({ specsDir: '.sdw/specs', enableMultiAgent: 'yes' });
+  assert.equal(badBool.valid, false);
+  assert.ok(badBool.errors.join('\n').includes('enableMultiAgent'));
+  const badAgent = sdwConfig.validateConfigSchema({
+    specsDir: '.sdw/specs',
+    llmConfig: { implement: { agent: 'unknown-cli', model: 'x' } }
+  });
+  assert.equal(badAgent.valid, false);
+  assert.ok(badAgent.errors.join('\n').includes('llmConfig.implement.agent'));
+  const badOrch = sdwConfig.validateConfigSchema({
+    specsDir: '.sdw/specs', llmConfig: { orch: 'current' }
+  });
+  assert.equal(badOrch.valid, false);
+  assert.ok(badOrch.errors.join('\n').includes('llmConfig.orch'));
+});
+
+test('00410 AC2: cmdInit materializes enableMultiAgent false and cmdSync adds it when absent', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-410-init-'));
+  try {
+    assert.equal(sdwConfig.cmdInit({ root: tmpDir, json: true }), 0);
+    const configPath = path.join(tmpDir, '.sdw', 'config.json');
+    const scaffold = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+    assert.strictEqual(scaffold.enableMultiAgent, false, 'init must materialize enableMultiAgent: false');
+    assert.ok(!('orch' in (scaffold.llmConfig || {})));
+    delete scaffold.enableMultiAgent;
+    fs.writeFileSync(configPath, JSON.stringify(scaffold, null, 2) + '\n', 'utf8');
+    assert.equal(sdwConfig.cmdSync({ root: tmpDir, json: true }), 0);
+    const synced = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+    assert.strictEqual(synced.enableMultiAgent, false, 'sync must materialize enableMultiAgent: false when absent');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
