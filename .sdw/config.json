@@ -105,7 +105,7 @@
   "prePrDiscovery": "block",
   "reviewFixCommand": "",
   "maxPreemptions": 10,
-  "activeProfile": "antigravity",
+  "activeProfile": "opencode",
   "profiles": {
     "default": {
       "orch": "current",
