@@ -3911,4 +3911,377 @@ test('00407 AC1: ship review-fix selection excludes tests/conformance/** and fal
   }
 });
 
+// ---------------------------------------------------------------------------
+// Spec 00407 AC6/AC7 (ship surface): sdw-ship-pr evaluates two pre-PR rows
+// beside the product test gate. `conformance` runs the active spec's
+// conformance tests via conformance_tests.cjs; `conformance-disposition` fails
+// closed and lists every file still undisposed under
+// tests/conformance/{specSlug}/. Both run before push or PR creation, and
+// dry-run reports them as skipped. Delivery evidence names promoted (moved
+// into top-level tests/, so the product test command executes it) and retired
+// (removed from the tree) files in the report and in the versioned
+// .sdw/state/{specSlug}.conformance-disposition.json record.
+// TDD RED against baseline: sdw_ship_pr.cjs emits no conformance rows and no
+// disposition enforcement yet.
+// ---------------------------------------------------------------------------
+
+const confAcTestSelection = require('../skills/sdw-run/scripts/test_selection.cjs');
+const confAcConformance = require('../skills/sdw-run/scripts/conformance_tests.cjs');
+
+function confAcSetup() {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00407-ac-'));
+  fs.mkdirSync(path.join(tmpDir, '.sdw', 'state'), { recursive: true });
+  fs.mkdirSync(path.join(tmpDir, 'tests'), { recursive: true });
+  return tmpDir;
+}
+
+function confAcConfig(overrides = {}) {
+  return {
+    scmProvider: 'github',
+    baseBranch: 'master',
+    pushDelivery: false,
+    scmCodeReviewEnabled: false,
+    requiredBuild: false,
+    runAllTests: false,
+    enableTestingFeatures: true,
+    securityChecksEnabled: false,
+    prePrDiscovery: 'off',
+    ...overrides
+  };
+}
+
+function confAcWriteConformanceTest(tmpDir, slug, name, source) {
+  const dir = path.join(tmpDir, 'tests', 'conformance', slug);
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, name), source, 'utf8');
+  return `tests/conformance/${slug}/${name}`;
+}
+
+function confAcWriteDispositionRecord(tmpDir, slug, record) {
+  const recordPath = path.join(tmpDir, '.sdw', 'state', `${slug}.conformance-disposition.json`);
+  fs.writeFileSync(recordPath, `${JSON.stringify(record, null, 2)}\n`, 'utf8');
+  return recordPath;
+}
+
+async function confAcRunShip(options, executor) {
+  try {
+    return { report: await sdwShipPr.runShipPr(options, executor), error: null };
+  } catch (e) {
+    return { report: (e && e.report) || null, error: e };
+  }
+}
+
+function confAcRow(report, check) {
+  return report && Array.isArray(report.prePrBoard) ? report.prePrBoard.find((row) => row.check === check) : null;
+}
+
+function confAcRowIndex(report, check) {
+  return report && Array.isArray(report.prePrBoard) ? report.prePrBoard.findIndex((row) => row.check === check) : -1;
+}
+
+function confAcRecorder(calls) {
+  return (cmd) => { calls.push(String(cmd)); return ''; };
+}
+
+function confAcGithubDryRunExecutor() {
+  return (cmd) => {
+    const command = String(cmd);
+    if (command.includes('where gh') || command.includes('command -v gh')) return '/usr/bin/gh';
+    if (command.includes('gh auth status')) return 'Logged in';
+    if (command.includes('gh pr list')) return '[]';
+    if (command.includes('gh repo view')) return JSON.stringify({ owner: { login: 'fake' }, name: 'repo' });
+    if (command.includes('pr checks')) return '[]';
+    if (command.startsWith('git remote')) return 'origin';
+    return '';
+  };
+}
+
+test('00407 AC6: an undisposed conformance file fails the conformance-disposition row before push or PR and names the file', async () => {
+  const tmpDir = confAcSetup();
+  const calls = [];
+  const executor = confAcRecorder(calls);
+  const leftover = confAcWriteConformanceTest(tmpDir, 'ac6-leftover', 'leftover.test.cjs', [
+    "require('node:fs').writeFileSync(require('node:path').join(__dirname, '..', '..', '..', 'ac6-conf-ran.marker'), 'ran');",
+    "const test = require('node:test');",
+    "const assert = require('node:assert');",
+    "test('ac6 leftover conformance passes', () => { assert.strictEqual(1, 1); });",
+    ''
+  ].join('\n'));
+  try {
+    const { report, error } = await confAcRunShip({
+      projectRoot: tmpDir, config: confAcConfig(), head: 'develop', base: 'master',
+      specSlug: 'ac6-leftover', push: true
+    }, executor);
+
+    assert.ok(error, 'the pre-PR gate must refuse while an undisposed conformance file remains');
+    assert.ok(report, 'the refusal must carry the pre-PR board report');
+
+    const confRow = confAcRow(report, 'conformance');
+    assert.ok(confRow, `the conformance row must be evaluated, board: ${JSON.stringify(report.prePrBoard)}`);
+    assert.strictEqual(confRow.status, 'pass', 'the active spec conformance test must run and pass');
+
+    const dispRow = confAcRow(report, 'conformance-disposition');
+    assert.ok(dispRow, `the conformance-disposition row must be evaluated, board: ${JSON.stringify(report.prePrBoard)}`);
+    assert.strictEqual(dispRow.status, 'fail', 'a leftover undisposed conformance file must fail the disposition row');
+    assert.ok(
+      dispRow.evidence.includes(leftover),
+      `the disposition evidence must list the offending file ${leftover}, got: ${dispRow.evidence}`
+    );
+
+    assert.match(error.message, /Pre-PR enforcement refused/, `unexpected refusal: ${error.message}`);
+    assert.ok(
+      error.message.includes(leftover),
+      `the refusal message must list the offending file ${leftover}, got: ${error.message}`
+    );
+
+    assert.ok(
+      confAcRowIndex(report, 'conformance') >= 0
+        && confAcRowIndex(report, 'conformance-disposition') > confAcRowIndex(report, 'conformance'),
+      'the conformance gate must run before the disposition check'
+    );
+
+    assert.ok(
+      fs.existsSync(path.join(tmpDir, 'ac6-conf-ran.marker')),
+      'the active spec conformance test must actually execute at the pre-PR gate'
+    );
+    assert.strictEqual(calls.some(c => c.startsWith('git push')), false, 'no push before the disposition gate passes');
+    assert.strictEqual(calls.some(c => c.includes('gh pr create')), false, 'no PR before the disposition gate passes');
+    assert.ok(
+      fs.existsSync(path.join(tmpDir, ...leftover.split('/'))),
+      'a failed disposition gate leaves the conformance files in place for retry'
+    );
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00407 AC6: a failing conformance test fails the conformance row before the disposition check', async () => {
+  const tmpDir = confAcSetup();
+  const calls = [];
+  const executor = confAcRecorder(calls);
+  const failing = confAcWriteConformanceTest(tmpDir, 'ac6-failing', 'conf.test.cjs',
+    "const test = require('node:test');\ntest('ac6 failing conformance', () => { throw new Error('conf-explosion'); });\n");
+  try {
+    const { report, error } = await confAcRunShip({
+      projectRoot: tmpDir, config: confAcConfig(), head: 'develop', base: 'master',
+      specSlug: 'ac6-failing', push: true
+    }, executor);
+
+    assert.ok(error, 'a failing conformance test must refuse the ship');
+    assert.ok(report, 'the refusal must carry the pre-PR board report');
+
+    const confRow = confAcRow(report, 'conformance');
+    assert.ok(confRow, `the conformance row must be evaluated, board: ${JSON.stringify(report.prePrBoard)}`);
+    assert.strictEqual(confRow.status, 'fail', 'a failing conformance test must fail the conformance row');
+
+    const dispRow = confAcRow(report, 'conformance-disposition');
+    assert.ok(dispRow, `the conformance-disposition row must be evaluated, board: ${JSON.stringify(report.prePrBoard)}`);
+    assert.strictEqual(dispRow.status, 'fail', 'the failing file also remains undisposed');
+    assert.ok(
+      dispRow.evidence.includes(failing),
+      `the disposition evidence must list ${failing}, got: ${dispRow.evidence}`
+    );
+
+    assert.match(error.message, /Pre-PR enforcement refused/, `unexpected refusal: ${error.message}`);
+    assert.ok(
+      confAcRowIndex(report, 'conformance') >= 0
+        && confAcRowIndex(report, 'conformance-disposition') > confAcRowIndex(report, 'conformance'),
+      'the conformance gate must run before the disposition check'
+    );
+    assert.strictEqual(calls.some(c => c.startsWith('git push')), false, 'no push before the gates pass');
+    assert.strictEqual(calls.some(c => c.includes('gh pr create')), false, 'no PR before the gates pass');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00407 AC6: dry-run reports both conformance rows as skipped without evaluating them', async () => {
+  const tmpDir = confAcSetup();
+  confAcWriteConformanceTest(tmpDir, 'ac6-dry', 'leftover.test.cjs',
+    "const test = require('node:test');\ntest('ac6 dry conformance', () => {});\n");
+  try {
+    const { report, error } = await confAcRunShip({
+      projectRoot: tmpDir, config: confAcConfig(), head: 'develop', base: 'master',
+      specSlug: 'ac6-dry', push: true, dryRun: true
+    }, confAcGithubDryRunExecutor());
+
+    assert.strictEqual(error, null, `dry-run must not refuse on an undisposed file: ${error && error.message}`);
+    assert.strictEqual(report.success, true, 'dry-run must complete and report the board');
+
+    for (const check of ['conformance', 'conformance-disposition']) {
+      const row = confAcRow(report, check);
+      assert.ok(row, `the ${check} row must be reported in dry-run, board: ${JSON.stringify(report.prePrBoard)}`);
+      assert.strictEqual(row.status, 'skipped', `${check} must be skipped in dry-run`);
+      assert.match(row.evidence, /dry-run/, `${check} evidence must name dry-run, got: ${row.evidence}`);
+    }
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00407 AC6: a disposition record claiming a promotion the product suite cannot execute fails closed naming the file', async () => {
+  const tmpDir = confAcSetup();
+  const calls = [];
+  const executor = confAcRecorder(calls);
+  const slug = 'ac6-ghost';
+  confAcWriteDispositionRecord(tmpDir, slug, {
+    version: 1,
+    specSlug: slug,
+    promoted: ['tests/ghost_promoted.test.cjs'],
+    retired: []
+  });
+  try {
+    const { report, error } = await confAcRunShip({
+      projectRoot: tmpDir, config: confAcConfig(), head: 'develop', base: 'master',
+      specSlug: slug, push: true
+    }, executor);
+
+    assert.ok(error, 'a claimed promotion the product suite cannot execute must fail closed');
+    assert.ok(report, 'the refusal must carry the pre-PR board report');
+
+    const dispRow = confAcRow(report, 'conformance-disposition');
+    assert.ok(dispRow, `the conformance-disposition row must be evaluated, board: ${JSON.stringify(report.prePrBoard)}`);
+    assert.strictEqual(dispRow.status, 'fail', 'the ghost promotion must fail the disposition row');
+    assert.ok(
+      dispRow.evidence.includes('tests/ghost_promoted.test.cjs'),
+      `the disposition evidence must name the claimed file exactly, got: ${dispRow.evidence}`
+    );
+
+    const confRow = confAcRow(report, 'conformance');
+    assert.ok(confRow, `the conformance row must be evaluated, board: ${JSON.stringify(report.prePrBoard)}`);
+    assert.notStrictEqual(confRow.status, 'fail', 'no conformance files remain, so the conformance run must not fail');
+
+    assert.match(error.message, /Pre-PR enforcement refused/, `unexpected refusal: ${error.message}`);
+    assert.strictEqual(calls.some(c => c.startsWith('git push')), false, 'no push before the gates pass');
+    assert.strictEqual(calls.some(c => c.includes('gh pr create')), false, 'no PR before the gates pass');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00407 AC7: a promoted conformance test executes in the product suite and delivery evidence names promoted and retired files', async () => {
+  const tmpDir = confAcSetup();
+  const slug = 'ac7-happy';
+  confAcWriteConformanceTest(tmpDir, slug, 'durable.test.cjs',
+    "const test = require('node:test');\nconst assert = require('node:assert');\ntest('ac7 durable promotion', () => { assert.strictEqual(1, 1); });\n");
+  const retiredRel = confAcWriteConformanceTest(tmpDir, slug, 'legacy.test.cjs',
+    "const test = require('node:test');\ntest('ac7 legacy retirement', () => {});\n");
+  const promotedRel = 'tests/ac7_durable.test.cjs';
+
+  // The agent dispositions the conformance files before shipping: promote by
+  // moving into the top-level product suite, retire by removing from the tree.
+  fs.renameSync(
+    path.join(tmpDir, 'tests', 'conformance', slug, 'durable.test.cjs'),
+    path.join(tmpDir, 'tests', 'ac7_durable.test.cjs')
+  );
+  fs.rmSync(path.join(tmpDir, 'tests', 'conformance', slug, 'legacy.test.cjs'));
+  const recordPath = confAcWriteDispositionRecord(tmpDir, slug, {
+    version: 1,
+    specSlug: slug,
+    promoted: [promotedRel],
+    retired: [retiredRel]
+  });
+
+  const env = { ...process.env };
+  delete env.NODE_TEST_CONTEXT;
+
+  try {
+    // AC7 promotion: the promoted file is a product test the product command executes.
+    const productFiles = confAcTestSelection.discoverTestFiles(tmpDir, ['tests/**']);
+    assert.deepStrictEqual(
+      productFiles.filter(f => String(f).includes('tests/conformance/')),
+      [],
+      'product discovery must stay free of conformance paths'
+    );
+    assert.ok(
+      productFiles.includes(promotedRel),
+      `the promoted file must join the product suite, got: ${JSON.stringify(productFiles)}`
+    );
+    assert.deepStrictEqual(
+      confAcConformance.discoverConformanceTests(tmpDir, slug),
+      [],
+      'the promoted file must leave the conformance suite'
+    );
+
+    const productRun = spawnSync(process.execPath, ['--test', ...productFiles], {
+      cwd: tmpDir, encoding: 'utf8', timeout: 60000, env
+    });
+    assert.strictEqual(
+      productRun.status, 0,
+      `the product test command must execute the promoted test, output: ${productRun.stdout} ${productRun.stderr}`
+    );
+    assert.ok(
+      String(productRun.stdout).includes('ac7 durable promotion'),
+      'the promoted test must actually run under the product command'
+    );
+
+    // AC7 retirement + evidence: ship passes and both dispositions are named.
+    const shipOptions = {
+      projectRoot: tmpDir, config: confAcConfig({ scmProvider: 'none' }),
+      head: 'develop', base: 'master', specSlug: slug
+    };
+    const first = await confAcRunShip(shipOptions, () => '');
+    assert.strictEqual(first.error, null, `a fully dispositioned spec must ship: ${first.error && first.error.message}`);
+    assert.strictEqual(first.report.success, true, 'the ship must succeed');
+
+    const dispRow = confAcRow(first.report, 'conformance-disposition');
+    assert.ok(dispRow, `the conformance-disposition row must be evaluated, board: ${JSON.stringify(first.report.prePrBoard)}`);
+    assert.strictEqual(dispRow.status, 'pass', 'a fully promoted or retired spec must pass the disposition row');
+
+    const confRow = confAcRow(first.report, 'conformance');
+    assert.ok(confRow, `the conformance row must be evaluated, board: ${JSON.stringify(first.report.prePrBoard)}`);
+    assert.notStrictEqual(confRow.status, 'fail', 'no conformance files remain, so the conformance run must not fail');
+    assert.ok(
+      confAcRowIndex(first.report, 'conformance') >= 0
+        && confAcRowIndex(first.report, 'conformance-disposition') > confAcRowIndex(first.report, 'conformance'),
+      'the conformance gate must run before the disposition check'
+    );
+
+    const reportDump = JSON.stringify(first.report);
+    assert.ok(reportDump.includes(promotedRel), 'the delivery report must name the promoted file');
+    assert.ok(reportDump.includes(retiredRel), 'the delivery report must name the retired file');
+
+    assert.ok(fs.existsSync(recordPath), `the versioned disposition record must exist at ${recordPath}`);
+    const record = JSON.parse(fs.readFileSync(recordPath, 'utf8'));
+    assert.strictEqual(typeof record.version, 'number', 'the disposition record must be versioned plain JSON');
+    assert.strictEqual(record.specSlug, slug, 'the disposition record must be keyed by spec slug');
+    assert.deepStrictEqual(record.promoted, [promotedRel], 'the record must name the promoted file');
+    assert.deepStrictEqual(record.retired, [retiredRel], 'the record must name the retirement');
+
+    // Repeated ships with an already-complete disposition stay idempotent.
+    const second = await confAcRunShip(shipOptions, () => '');
+    assert.strictEqual(second.error, null, `a repeated ship must stay idempotent: ${second.error && second.error.message}`);
+    assert.strictEqual(second.report.success, true, 'the repeated ship must succeed');
+    const secondDisp = confAcRow(second.report, 'conformance-disposition');
+    assert.ok(secondDisp && secondDisp.status === 'pass', 'the repeated disposition row must still pass');
+    const secondRecord = JSON.parse(fs.readFileSync(recordPath, 'utf8'));
+    assert.deepStrictEqual(secondRecord.retired, [retiredRel], 'the repeated ship must keep naming the retirement');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00407 AC6: a legacy spec without a conformance directory or disposition record ships with non-failing conformance rows', async () => {
+  const tmpDir = confAcSetup();
+  try {
+    const { report, error } = await confAcRunShip({
+      projectRoot: tmpDir, config: confAcConfig({ scmProvider: 'none' }),
+      head: 'develop', base: 'master', specSlug: 'ac6-legacy'
+    }, () => '');
+
+    assert.strictEqual(error, null, `a legacy spec must ship cleanly: ${error && error.message}`);
+    assert.strictEqual(report.success, true, 'the ship must succeed');
+
+    const confRow = confAcRow(report, 'conformance');
+    assert.ok(confRow, `the conformance row must be reported, board: ${JSON.stringify(report.prePrBoard)}`);
+    assert.notStrictEqual(confRow.status, 'fail', 'specs without a conformance directory must skip cleanly');
+
+    const dispRow = confAcRow(report, 'conformance-disposition');
+    assert.ok(dispRow, `the conformance-disposition row must be reported, board: ${JSON.stringify(report.prePrBoard)}`);
+    assert.notStrictEqual(dispRow.status, 'fail', 'specs without a disposition record must skip cleanly');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
 
