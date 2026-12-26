@@ -13,6 +13,10 @@ const { spawnSync } = require('node:child_process');
 
 const sdwConfig = require('../skills/sdw-config/scripts/sdw_config.cjs');
 const llmConfig = require('../skills/sdw-config/scripts/llm_config.cjs');
+// Spec 00406: Tier 1 fixtures pin their harness via the shared helper so
+// ambient host markers never leak into sdw-config spawns; the Tier 2 live
+// catalog test below is gated by skipUnlessLiveHarness.
+const { pinHarness, cleanHarnessEnv, skipUnlessLiveHarness } = require('./helpers/harness.cjs');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
 const SDW_CONFIG_SCRIPT = path.join(REPO_ROOT, 'skills', 'sdw-config', 'scripts', 'sdw_config.cjs');
@@ -64,7 +68,8 @@ function runSdwConfig(cwd, args) {
   return spawnSync(process.execPath, [SDW_CONFIG_SCRIPT, ...args], {
     cwd,
     encoding: 'utf8',
-    env: { ...process.env }
+    // Tier 1 isolation (00406): neutral HOME + no host harness markers.
+    env: cleanHarnessEnv(process.env, { home: cwd })
   });
 }
 
@@ -927,8 +932,10 @@ function configWithActiveBuiltin(name, overrides = {}) {
 }
 
 function runCheckJson(tmpDir, extraArgs = []) {
-  const env = { ...process.env };
-  delete env.NODE_TEST_CONTEXT;
+  // Tier 1 isolation (00406): strip host harness markers and the outer
+  // test-runner context, and point HOME at the fixture project (which
+  // carries no ~/.gemini, ~/.dsh, or ~/.config/muse markers).
+  const env = cleanHarnessEnv(process.env, { home: tmpDir });
   const res = spawnSync(
     process.execPath,
     [SDW_CONFIG_SCRIPT, 'check', '--json', '--skills-root', path.join(REPO_ROOT, 'skills'), ...extraArgs],
@@ -1035,7 +1042,7 @@ test('00201 AC6: active opencode-cheaper and opencode-max pass canonical validat
   const tmpDir = makeCheckableProject();
   try {
     for (const name of EXPECTED_OPENCODE_PROFILE_NAMES) {
-      writeCheckConfig(tmpDir, configWithActiveBuiltin(name, { availableModels, harness: { adapter: 'opencode' } }));
+      writeCheckConfig(tmpDir, pinHarness(configWithActiveBuiltin(name, { availableModels }), 'opencode'));
       const { res, data } = runCheckJson(tmpDir);
       assert.ok(data, `${name}: check --json must emit JSON, got: ${res.stdout}${res.stderr}`);
       const llmCheck = (data.checks || []).find((c) => c.name === 'llm_models_canonical');
@@ -1081,6 +1088,9 @@ function getLiveOpencodeModelsCatalog() {
 }
 
 test('00201 AC6: active opencode-cheaper and opencode-max pass canonical validation against the live opencode models catalog', (t) => {
+  // Tier 2 (00406 AC3): live CLI test, opt-in only. Skips cleanly via
+  // t.skip(...) unless SDW_HARNESS_LIVE=opencode and the CLI resolves.
+  if (!skipUnlessLiveHarness(t, 'opencode')) return;
   const liveCatalog = getLiveOpencodeModelsCatalog();
   if (!liveCatalog) {
     t.skip('live opencode models catalog unavailable: no opencode binary produced "opencode models" output');
@@ -1113,7 +1123,7 @@ test('00201 AC6: active opencode-cheaper and opencode-max pass canonical validat
           );
         }
       }
-      writeCheckConfig(tmpDir, configWithActiveBuiltin(name, { harness: { adapter: 'opencode' } }));
+      writeCheckConfig(tmpDir, pinHarness(configWithActiveBuiltin(name), 'opencode'));
       const { res, data } = runCheckJson(tmpDir, ['--models', liveCatalogPath]);
       assert.ok(data, `${name}: check --json must emit JSON, got: ${res.stdout}${res.stderr}`);
       const llmCheck = (data.checks || []).find((c) => c.name === 'llm_models_canonical');
@@ -1470,19 +1480,30 @@ test('00201 AC8: repository availableModels opencode-go subset matches the live 
     EXPECTED_REPO_GEMINI_MODELS,
     'non-opencode-go (Gemini) availableModels entries must stay unchanged'
   );
+  // Tier 1 (00406): the pinned-catalog assertions above are deterministic.
+  // The live cross-check against `opencode models` is Tier 2 and lives in
+  // the dedicated test below, gated by skipUnlessLiveHarness.
+});
+
+test('00201 AC8 (Tier 2): repository availableModels opencode-go subset matches the live catalog when opted in', (t) => {
+  if (!skipUnlessLiveHarness(t, 'opencode')) return;
+  const config = readRepoConfig();
+  const opencodeGo = config.availableModels.filter((m) => typeof m === 'string' && m.startsWith('opencode-go/'));
   const liveCatalog = getLiveOpencodeModelsCatalog();
-  if (liveCatalog) {
-    const liveGo = liveCatalog
-      .split(/\r?\n/)
-      .map((line) => line.trim())
-      .filter((line) => line.startsWith('opencode-go/') && !/kimi-k3/i.test(line))
-      .sort();
-    assert.deepEqual(
-      [...opencodeGo].sort(),
-      liveGo,
-      'opencode-go/* subset of availableModels must equal the kimi-free live "opencode models" catalog'
-    );
+  if (!liveCatalog) {
+    t.skip('live opencode models catalog unavailable: no opencode binary produced "opencode models" output');
+    return;
   }
+  const liveGo = liveCatalog
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.startsWith('opencode-go/') && !/kimi-k3/i.test(line))
+    .sort();
+  assert.deepEqual(
+    [...opencodeGo].sort(),
+    liveGo,
+    'opencode-go/* subset of availableModels must equal the kimi-free live "opencode models" catalog'
+  );
 });
 
 // --------------------------------------------------------------- AC9 ---
@@ -1621,7 +1642,7 @@ test('00201 AC10: catalog membership checks only active profile plus explicit ll
     );
 
     // Attempt 1 (success): inactive opencode-max has models absent from the catalog but is skipped.
-    const cheapCfg = configWithActiveBuiltin('opencode-cheaper', { harness: { adapter: 'opencode' } });
+    const cheapCfg = pinHarness(configWithActiveBuiltin('opencode-cheaper'), 'opencode');
     writeCheckConfig(tmpDir, cheapCfg);
     const first = runCheckJson(tmpDir, ['--models', catalogPath]);
     assert.ok(first.data, `check --json must emit JSON, got: ${first.res.stdout}${first.res.stderr}`);
@@ -1632,7 +1653,7 @@ test('00201 AC10: catalog membership checks only active profile plus explicit ll
     assert.deepEqual(firstLlm.errors, [], 'inactive profiles must contribute no catalog errors');
 
     // Attempt 2 (failure-after-success): activating opencode-max checks its catalog membership and fails naming the role/model.
-    const maxCfg = configWithActiveBuiltin('opencode-max', { harness: { adapter: 'opencode' } });
+    const maxCfg = pinHarness(configWithActiveBuiltin('opencode-max'), 'opencode');
     writeCheckConfig(tmpDir, maxCfg);
     const second = runCheckJson(tmpDir, ['--models', catalogPath]);
     assert.ok(second.data, `check --json must emit JSON, got: ${second.res.stdout}${second.res.stderr}`);
@@ -1855,4 +1876,41 @@ test('00221 AC1/AC3/AC5: validateProfileHarnessCompatibility reports mismatches,
   assert.equal(noFallback.model, 'present-model');
   assert.equal(noFallback.requestedModel, 'present-model');
   assert.equal(noFallback.fallback, false);
+});
+
+// ------------------------------------------------------------- 00406 ---
+// Tier 1 isolation: pinHarness sets an explicit adapter without mutating
+// the fixture, rejects unknown adapters instead of falling back to host
+// detection, and the pinned/cleaned env strips ambient host markers.
+
+test('00406 AC1/AC4: pinHarness pins adapter without mutating input and rejects unknown adapters', () => {
+  const { pinHarnessEnv } = require('./helpers/harness.cjs');
+  const cfg = configWithActiveBuiltin('opencode-cheaper');
+  const pinned = pinHarness(cfg, 'opencode');
+  assert.equal(pinned.harness.adapter, 'opencode');
+  assert.equal(cfg.harness, undefined, 'pinHarness must not mutate its input config');
+  assert.throws(() => pinHarness(cfg, 'not-a-harness'), /unknown harness adapter/);
+  assert.throws(() => pinHarnessEnv('not-a-harness', {}), /unknown harness adapter/);
+
+  const tmpDir = makeTempProject();
+  try {
+    const hostile = {
+      ...process.env,
+      ANTIGRAVITY_CONVERSATION_ID: 'ambient-agy',
+      OPENCODE_SESSION_ID: 'ambient-oc',
+      DSH_USER_AGENT_SUFFIX: 'dsh-profile/headless'
+    };
+    const pinnedEnv = pinHarnessEnv('opencode', hostile, { home: tmpDir });
+    assert.equal(pinnedEnv.OPENCODE_SESSION_ID, 'pinned-opencode');
+    assert.ok(!('ANTIGRAVITY_CONVERSATION_ID' in pinnedEnv), 'ambient antigravity marker must be stripped');
+    assert.ok(!('DSH_USER_AGENT_SUFFIX' in pinnedEnv), 'ambient dsh marker must be stripped');
+    assert.ok(!('NODE_TEST_CONTEXT' in pinnedEnv), 'outer test-runner marker must be stripped');
+    assert.equal(pinnedEnv.HOME, tmpDir, 'HOME must point at the isolated fixture home');
+
+    const genericEnv = cleanHarnessEnv(hostile, { home: tmpDir });
+    assert.ok(!('OPENCODE_SESSION_ID' in genericEnv), 'clean env must carry no opencode marker');
+    assert.ok(!('ANTIGRAVITY_CONVERSATION_ID' in genericEnv), 'clean env must carry no antigravity marker');
+  } finally {
+    cleanupDir(tmpDir);
+  }
 });

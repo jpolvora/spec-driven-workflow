@@ -16,6 +16,9 @@ const sdwConfig = require('../skills/sdw-config/scripts/sdw_config.cjs');
 const harnessAdapters = require('../skills/sdw-run/scripts/harness_adapters.cjs');
 const scoreEvaluator = require('../skills/sdw-run/scripts/score_evaluator.cjs');
 const reviewEvaluator = require('../skills/sdw-run/scripts/review_evaluator.cjs');
+// Spec 00406: Tier 1 workflow fixtures pin "generic" explicitly so envelope
+// and dispatch resolution never depends on the ambient host harness.
+const { pinHarness } = require('./helpers/harness.cjs');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
 const LLM_ROLES = ['orch', 'implement', 'test', 'judge', 'reviewer', 'fixer', 'ship', 'retro', 'refine'];
@@ -158,11 +161,11 @@ test('AC7: while llmConfig is absent, every role preserves existing resolution b
 });
 
 test('AC7: envelopes and adapter dispatches record the legacy/current model when llmConfig is absent', () => {
-  const config = {
+  const config = pinHarness({
     scoring: { judgeModel: 'legacy-judge' },
     codeReview: { model: 'legacy-reviewer' },
     harness: { subagent: { defaultModel: 'legacy-default' } }
-  };
+  }, 'generic');
 
   const judgeEnvelope = scoreEvaluator.buildJudgeEnvelope({
     slug: 'spec', runId: 'run-1', targetRoot: process.cwd(),
@@ -191,7 +194,7 @@ test('AC7: envelopes and adapter dispatches record the legacy/current model when
 
 test('AC8: a configured model unavailable in the active harness falls back to current with a role log', () => {
   const requested = 'unavailable-model-xyz';
-  const config = { llmConfig: { implement: requested } };
+  const config = pinHarness({ llmConfig: { implement: requested } }, 'generic');
   const task = { taskId: 'task-x', title: 'x', role: 'implementation', promptFile: '.sdw/state/x/task-x.prompt.md' };
 
   let dispatch;
@@ -210,7 +213,7 @@ test('AC8: a configured model unavailable in the active harness falls back to cu
 
 test('AC8: judge path falls back to current and logs role, requested model, and source without failing', () => {
   const requested = 'unavailable-judge-model-xyz';
-  const config = { llmConfig: { judge: requested } };
+  const config = pinHarness({ llmConfig: { judge: requested } }, 'generic');
 
   const { result, output } = captureConsole(() => scoreEvaluator.resolveJudgeConfig({
     ...config, scoring: {},
@@ -234,7 +237,7 @@ test('AC8: judge path falls back to current and logs role, requested model, and 
 
 test('00221 AC4: judge fallback provenance is recorded on resolveJudgeConfig and buildJudgeEnvelope', () => {
   const requested = 'unavailable-judge-model-xyz';
-  const config = { llmConfig: { judge: requested } };
+  const config = pinHarness({ llmConfig: { judge: requested } }, 'generic');
 
   const { result: fbConfig } = captureConsole(() => scoreEvaluator.resolveJudgeConfig({
     ...config, scoring: {}, availableModels: ['some-other-model']
@@ -263,7 +266,7 @@ test('00221 AC4: judge fallback provenance is recorded on resolveJudgeConfig and
 
 test('AC8: reviewer path falls back to current and logs role, requested model, and source without failing', () => {
   const requested = 'unavailable-reviewer-model-xyz';
-  const config = { llmConfig: { reviewer: requested } };
+  const config = pinHarness({ llmConfig: { reviewer: requested } }, 'generic');
 
   const { result, output } = captureConsole(() => reviewEvaluator.buildReviewerEnvelope({
     slug: 'spec', runId: 'run-1', targetRoot: process.cwd(),
@@ -324,4 +327,28 @@ test('AC9: the refine dispatch prompt honors the resolved model or defaults to c
     window && /envelope/i.test(window) && /current/.test(window) && /model/i.test(window),
     'The refine (second-pass) prompt must instruct honoring the resolved envelope model or defaulting to current'
   );
+});
+
+// ------------------------------------------------------------- 00406 ---
+// Tier 1 isolation: a pinned-generic config resolves the same legacy model
+// on every host, regardless of ambient ANTIGRAVITY_*/OPENCODE_* markers.
+
+test('00406 AC2: pinned generic llmConfig dispatch stays deterministic under ambient host harness env', () => {
+  const config = pinHarness({
+    llmConfig: { implement: 'legacy-model-xyz' },
+    harness: { subagent: { defaultModel: 'legacy-default' } }
+  }, 'generic');
+  assert.equal(config.harness.adapter, 'generic');
+  const dispatch = harnessAdapters.formatDispatch(
+    config.harness.adapter,
+    { taskId: 'task-00406', title: 't', role: 'implementation', promptFile: '.sdw/state/x/task-00406.prompt.md' },
+    { config }
+  );
+  assert.equal(dispatch.harness, 'generic', 'pinned generic config must dispatch as generic on any host');
+  assert.ok(
+    JSON.stringify(dispatch).includes('legacy-model-xyz'),
+    `pinned llmConfig model must reach the dispatch: ${JSON.stringify(dispatch)}`
+  );
+  assert.throws(() => pinHarness(config, 'bogus-harness'), /unknown harness adapter/,
+    'unknown adapter names must fail rather than fall back to host detection');
 });
