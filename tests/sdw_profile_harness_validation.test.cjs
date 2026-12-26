@@ -13,6 +13,9 @@ const { spawnSync } = require('child_process');
 const llmConfig = require('../skills/sdw-config/scripts/llm_config.cjs');
 const scoreEvaluator = require('../skills/sdw-run/scripts/score_evaluator.cjs');
 const sdwRun = require('../skills/sdw-run/scripts/sdw_run.cjs');
+// Spec 00406: Tier 1 fixtures pin their harness through the shared helper
+// so ambient host markers cannot leak into check/run detection.
+const { pinHarness, cleanHarnessEnv } = require('./helpers/harness.cjs');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
 const SDW_CONFIG_SCRIPT = path.join(REPO_ROOT, 'skills', 'sdw-config', 'scripts', 'sdw_config.cjs');
@@ -161,12 +164,12 @@ function writeConfig(tmpDir, config) {
 }
 
 function cleanEnv(tmpDir, markers = {}) {
-  return {
-    PATH: process.env.PATH || '',
-    HOME: tmpDir,
-    USERPROFILE: tmpDir,
-    ...markers
-  };
+  // Tier 1 isolation (00406): PATH only from the host, HOME at the fixture
+  // project (no installed-CLI markers), then the fixture's own markers.
+  return cleanHarnessEnv(
+    { PATH: process.env.PATH || '' },
+    { home: tmpDir, markers }
+  );
 }
 
 function runConfigCheck(tmpDir, env) {
@@ -288,7 +291,7 @@ test('AC2/AC3: sdw-run profileHarnessMismatches honors configured harness.adapte
     configWith('opencode-cheaper'), { env });
   assert.ok(mismatched.length > 0, 'env-detected antigravity must mismatch opencode profile');
 
-  const configured = configWith('opencode-cheaper', { harness: { adapter: 'antigravity' } });
+  const configured = pinHarness(configWith('opencode-cheaper'), 'antigravity');
   assert.ok(
     sdwRun.profileHarnessMismatches(configured, { env: {} }).length > 0,
     'configured harness.adapter antigravity must mismatch even with empty env');
@@ -363,4 +366,45 @@ test('AC4: available judge model records fallback false', () => {
   assert.equal(envelope.requestedModel, 'avail-model');
   assert.equal(envelope.model, 'avail-model');
   assert.equal(envelope.fallback, false);
+});
+
+// ------------------------------------------------------------- 00406 ---
+// Tier 1 isolation (AC1/AC2): a pinned config decides the harness check
+// regardless of ambient host markers, and genuinely incompatible pinned
+// configs still fail llm_profile_harness (no false greens).
+
+test('00406 AC1/AC2: pinned opencode config passes under hostile ambient antigravity env; pinned antigravity config still fails genuinely', () => {
+  assert.throws(() => pinHarness(configWith('default'), 'not-a-harness'), /unknown harness adapter/);
+  const tmpDir = makeCheckableProject();
+  try {
+    // Pinned opencode + ambient antigravity/opencode session markers in the
+    // spawn env: the explicit adapter wins, so no host false failure.
+    writeConfig(tmpDir, pinHarness(configWith('opencode-cheaper'), 'opencode'));
+    const hostile = runConfigCheck(tmpDir, cleanEnv(tmpDir, {
+      ANTIGRAVITY_CONVERSATION_ID: 'ses-agy',
+      OPENCODE_SESSION_ID: 'ses-oc'
+    }));
+    assert.ok(hostile.data, `check --json must emit JSON, got: ${hostile.res.stdout}${hostile.res.stderr}`);
+    const hostileCheck = (hostile.data.checks || []).find((c) => c.name === 'llm_profile_harness');
+    assert.ok(hostileCheck, 'check output must include llm_profile_harness');
+    assert.equal(hostileCheck.passed, true,
+      `pinned opencode profile must pass under ambient antigravity markers: ${JSON.stringify(hostileCheck)}`);
+    assert.equal(hostile.res.status, 0,
+      `pinned config must pass check: ${(hostile.data.errors || []).join('; ')}`);
+
+    // Negative scenario: the same profile pinned to antigravity under a
+    // clean env must still fail, naming profile, role, model, and harness.
+    writeConfig(tmpDir, pinHarness(configWith('opencode-cheaper'), 'antigravity'));
+    const genuine = runConfigCheck(tmpDir, cleanEnv(tmpDir));
+    assert.ok(genuine.data, `check --json must emit JSON, got: ${genuine.res.stdout}${genuine.res.stderr}`);
+    assert.equal(genuine.res.status, 1, 'incompatible pinned harness must fail check');
+    const genuineCheck = (genuine.data.checks || []).find((c) => c.name === 'llm_profile_harness');
+    assert.equal(genuineCheck.passed, false, 'llm_profile_harness must fail for the pinned mismatch');
+    const joined = (genuine.data.errors || []).join('\n');
+    for (const token of ['opencode-cheaper', 'judge', 'opencode-go/subq-savant-1.5', 'antigravity']) {
+      assert.ok(joined.includes(token), `error output must name "${token}": ${joined}`);
+    }
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 });

@@ -6,6 +6,12 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const { execFileSync } = require('child_process');
+// Spec 00406: Tier 1 fixtures isolate host markers through the shared
+// helper (neutralEnv, doctor spawn env, and the 00406 tests at the end).
+const harnessHelper = require('./helpers/harness.cjs');
+const {
+  pinHarness, pinHarnessEnv, cleanHarnessEnv, hasLiveHarnessCli, skipUnlessLiveHarness
+} = harnessHelper;
 
 function setupWorkspace(configOverride = {}) {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-harness-test-'));
@@ -899,11 +905,12 @@ function isolatedHome(prefix) {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
 }
 
-// Neutral environment: an empty HOME plus a matching XDG_CONFIG_HOME, so no
-// ambient filesystem marker (~/.gemini/antigravity, ~/.dsh/profiles,
-// ~/.config/muse) can leak into a detection case.
+// Neutral environment (00406): shared-helper clean env with an empty HOME
+// plus a matching XDG_CONFIG_HOME, so no ambient filesystem marker
+// (~/.gemini/antigravity, ~/.dsh/profiles, ~/.config/muse) can leak into
+// a detection case.
 function neutralEnv(home) {
-  return { HOME: home, XDG_CONFIG_HOME: path.join(home, '.config') };
+  return cleanHarnessEnv({}, { home });
 }
 
 function dispatchWith(adapterName, env) {
@@ -1487,10 +1494,10 @@ function runDoctorGate00133() {
   const scriptPath = path.join(REPO_ROOT_00133, 'skills', 'sdw-rules', 'scripts', 'sdw_rules.cjs');
   assert.ok(fs.existsSync(scriptPath), 'skills/sdw-rules/scripts/sdw_rules.cjs must exist');
 
-  // Strip the outer test-runner marker so the child cannot inherit a nested
-  // `node --test` context; doctor is a plain CLI process.
-  const env = { ...process.env };
-  delete env.NODE_TEST_CONTEXT;
+  // Tier 1 isolation (00406): strip the outer test-runner marker and host
+  // harness markers so the child cannot inherit a nested `node --test`
+  // context or host detection; doctor is a plain CLI process.
+  const env = cleanHarnessEnv(process.env, { home: REPO_ROOT_00133 });
 
   try {
     const stdout = execFileSync(process.execPath, [scriptPath, 'doctor', '--json'], {
@@ -2038,4 +2045,72 @@ test('00221 AC1/AC3: detected harness drives profile compatibility (generic env 
   // adapter ids the registry owns (agy alias normalizes to antigravity).
   assert.equal(harnessAdapters.resolveCanonicalAdapter('agy'), 'antigravity');
   assert.ok(llmConfig.validateProfileHarnessCompatibility(cfg, 'agy').length > 0);
+});
+
+// Spec 00406: the shared Tier 1 helper isolates detection from ambient env
+// markers and installed-CLI filesystem markers, and the Tier 2 live gate
+// skips cleanly (recorded via a fake context) without opt-in or CLI.
+test('00406 AC1: pinHarnessEnv isolates detection from ambient env and installed CLI markers', () => {
+  assert.ok(harnessAdapters, 'harness_adapters module must be available');
+  const emptyHome = isolatedHome('sdw-00406-empty-home-');
+  const agyHome = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00406-agy-home-'));
+  fs.mkdirSync(path.join(agyHome, '.gemini', 'antigravity'), { recursive: true });
+  const hostileBase = {
+    PATH: process.env.PATH || '',
+    HOME: agyHome,
+    ANTIGRAVITY_CONVERSATION_ID: 'conv-hostile',
+    OPENCODE_SESSION_ID: 'ses-hostile',
+    DSH_USER_AGENT_SUFFIX: 'dsh-profile/headless',
+    CLAUDE_CODE: '1'
+  };
+  // Sanity: the unpinned hostile fixture really does leak a host harness.
+  assert.equal(harnessAdapters.detectHarness(hostileBase), 'antigravity',
+    'unpinned hostile env + installed marker must detect the host harness');
+
+  assert.equal(harnessAdapters.detectHarness(pinHarnessEnv('generic', hostileBase, { home: emptyHome })),
+    'generic', 'generic pin must strip every ambient marker incl. installed-CLI home markers');
+  assert.equal(harnessAdapters.detectHarness(pinHarnessEnv('opencode', hostileBase, { home: emptyHome })),
+    'opencode', 'opencode pin must win over ambient antigravity markers');
+  assert.equal(harnessAdapters.detectHarness(pinHarnessEnv('agy', hostileBase, { home: emptyHome })),
+    'antigravity', 'agy alias must pin to antigravity');
+  assert.equal(harnessAdapters.detectHarness(pinHarness(hostileBase, 'dsh')),
+    'dsh', 'pinHarness env form must pin detection to dsh');
+  assert.equal(harnessAdapters.detectHarness(cleanHarnessEnv({ ...hostileBase, NODE_TEST_CONTEXT: 'outer' }, { home: emptyHome })),
+    'generic', 'clean env must drop the outer test-runner marker and all harness markers');
+
+  const cfg = pinHarness({ harness: { subagent: { defaultModel: 'x-model' } } }, 'dsh');
+  assert.equal(cfg.harness.adapter, 'dsh');
+  assert.equal(cfg.harness.subagent.defaultModel, 'x-model', 'pinHarness must preserve other harness keys');
+  assert.throws(() => pinHarness({}, 'not-a-harness'), /unknown harness adapter/,
+    'unknown adapter names must fail, not fall back to host detection');
+  assert.throws(() => pinHarnessEnv('not-a-harness', {}), /unknown harness adapter/);
+  assert.deepEqual([...harnessHelper.CANONICAL_ADAPTERS].sort(),
+    [...harnessAdapters.CANONICAL_ADAPTERS].sort(),
+    'helper canonical adapters must match the production registry exactly');
+});
+
+test('00406 AC3: live harness gate skips cleanly without opt-in or CLI, and CLI lookup is boolean', () => {
+  const skips = [];
+  const recorder = { skip: (message) => skips.push(message) };
+  const ranWithoutOptIn = skipUnlessLiveHarness(recorder, 'opencode', {
+    env: { PATH: process.env.PATH || '' }
+  });
+  assert.equal(ranWithoutOptIn, false, 'live test must not run without SDW_HARNESS_LIVE opt-in');
+  assert.equal(skips.length, 1, 'the gate must record exactly one skip');
+  assert.match(skips[0], /SDW_HARNESS_LIVE=opencode/, `skip reason must name the opt-in: ${skips[0]}`);
+
+  const skips2 = [];
+  const ranWithoutCli = skipUnlessLiveHarness({ skip: (message) => skips2.push(message) }, 'opencode', {
+    env: { PATH: '', SDW_HARNESS_LIVE: 'opencode' },
+    candidates: []
+  });
+  assert.equal(ranWithoutCli, false, 'live test must not run when the CLI is absent');
+  assert.equal(skips2.length, 1, 'the gate must record exactly one skip');
+  assert.match(skips2[0], /opencode/, `skip reason must name the missing CLI: ${skips2[0]}`);
+
+  assert.equal(typeof hasLiveHarnessCli('opencode'), 'boolean');
+  assert.equal(hasLiveHarnessCli('not-a-harness'), false);
+  assert.equal(hasLiveHarnessCli('generic'), false, 'generic has no live CLI');
+  assert.equal(hasLiveHarnessCli('opencode', { env: { PATH: '' }, candidates: [] }), false,
+    'empty PATH with no candidates must report the CLI absent');
 });
