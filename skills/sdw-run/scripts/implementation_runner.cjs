@@ -203,6 +203,31 @@ function renderTaskPrompt(options) {
   prompt += `- **Working Directory:** \`${workingDirDisplay}\`\n`;
   prompt += `- **Evidence File Destination:** \`${evidenceDisplay}\`\n\n`;
 
+  // Spec 00411 AC4: with enableMultiAgent, name the exact sdw_runner.cjs
+  // dispatch command for this task role inside the rendered envelope.
+  if (options.config && options.config.enableMultiAgent === true) {
+    try {
+      const runner = require('./sdw_runner.cjs');
+      const llmMod = require('../../sdw-config/scripts/llm_config.cjs');
+      const briefRole = resolveTaskBriefRole(task, refineMode);
+      const llmRoleMap = { implementation: 'implement', test_author: 'test', refiner: 'refine' };
+      const llmRole = llmRoleMap[briefRole] || llmRoleMap[task && task.role] || 'implement';
+      const resolvedRole = llmMod && typeof llmMod.resolveRoleConfig === 'function'
+        ? llmMod.resolveRoleConfig(options.config, llmRole, { env: options.env || process.env }) : null;
+      const taskCwd = useWorktrees && taskWorktreeRel ? path.resolve(root, taskWorktreeRel) : root;
+      const command = runner.buildDispatchCommand({
+        role: llmRole,
+        agent: runner.normalizeAgent((resolvedRole && resolvedRole.agent) || options.harness || null),
+        model: options.model || (resolvedRole && resolvedRole.model),
+        effort: options.effort || options.effectiveEffort || (resolvedRole && resolvedRole.effort),
+        promptFile: promptFileAbs, cwd: taskCwd,
+        timeoutMs: options.config.implementation && options.config.implementation.timeoutMs
+      });
+      prompt += `## Multi-Agent Dispatch\n`;
+      prompt += `- **Runner command:** ${command}\n\n`;
+    } catch (e) {}
+  }
+
   if (absolutePaths) {
     try {
       const sandboxMod = require('./sandbox.cjs');

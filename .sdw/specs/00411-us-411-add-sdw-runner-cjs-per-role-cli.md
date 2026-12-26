@@ -7,10 +7,9 @@ sourceIssue: 411
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/411
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-26
 ---
-
 # Add sdw_runner.cjs per-role CLI dispatcher for sdw-run, sdw-batch, and sdw-yolo
 
 **Goal:** Introduce `skills/sdw-run/scripts/sdw_runner.cjs`, a per-role CLI subprocess dispatcher that enables multi-agent execution when `"enableMultiAgent": true` (building on #410), so the current host orchestrator delegates each dispatched role envelope to its configured external CLI (`opencode`, `agy`, `dsh`, `claude`, `agent`, `muse`) with worktree-safe `cwd` and state-anchored prompt/evidence contracts.

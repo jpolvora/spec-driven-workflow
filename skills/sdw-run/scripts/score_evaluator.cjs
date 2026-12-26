@@ -364,6 +364,29 @@ function buildJudgeEnvelope(options) {
     envelope.workingDir = fenceOpts.fenceRoot;
     envelope.sandboxFence = fenceOpts.fenceText;
   }
+  // Spec 00411 AC4: with enableMultiAgent, the judge envelope carries the
+  // resolved agent and the exact sdw_runner.cjs dispatch command.
+  if (merged.enableMultiAgent === true) {
+    try {
+      const runner = require('./sdw_runner.cjs');
+      const llmMod = require('../../sdw-config/scripts/llm_config.cjs');
+      const resolvedRole = llmMod && typeof llmMod.resolveRoleConfig === 'function'
+        ? llmMod.resolveRoleConfig(merged, 'judge', { env: (options && options.env) || process.env }) : null;
+      const agent = runner.normalizeAgent((resolvedRole && resolvedRole.agent) || (judge && judge.agent) || null);
+      const cwd = (fenceOpts && fenceOpts.fenceRoot) || targetRoot || process.cwd();
+      const command = runner.buildDispatchCommand({
+        scriptPath: `${resolvedSkillsRoot}/sdw-run/scripts/sdw_runner.cjs`,
+        role: 'judge', agent,
+        model: resolvedModel && resolvedModel !== 'current' ? resolvedModel : null,
+        effort: effectiveEffort,
+        promptFile: paths.promptFileAbs, cwd,
+        timeoutMs: (judge && judge.timeoutMs) || (merged.implementation && merged.implementation.timeoutMs)
+      });
+      envelope.agent = agent;
+      envelope.multiAgent = { agent, model: resolvedModel, effort: effectiveEffort, role: 'judge', cwd, promptFile: paths.promptFileAbs };
+      envelope.runnerCommand = command;
+    } catch (_) {}
+  }
   // Forward the Step 4 gate-reuse descriptor to the fresh-context judge so it
   // receives the same gate summary (or fail-closed reason) as the prompt.
   if (options && options.gateReuse && typeof options.gateReuse === 'object') {

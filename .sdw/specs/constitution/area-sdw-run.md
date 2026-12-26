@@ -697,4 +697,5 @@ review, and pull-request shipping.
 | 00390 | fix(sdw-run): reject nested non-git workspaces during worktree preflight |
 | 00391 | fix(sdw-run): preserve the shared wave base commit for parallel rejoin dispatch |
 | 00398 | Enforce configured effort variants in sdw-run dispatch prompts and harness commands |
+| 00411 | Add sdw_runner.cjs per-role CLI dispatcher for sdw-run, sdw-batch, and sdw-yolo |
 <!-- /sdw-constitution:managed -->

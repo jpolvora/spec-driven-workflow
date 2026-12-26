@@ -25,14 +25,36 @@ function summarizePrompt(rawPrompt) {
   return `${chars.slice(0, MAX_SUMMARY_LENGTH - 3).join('').trimEnd()}...`;
 }
 
-function buildPlan({ prompt, steps = [], recommendations = [] }) {
+function quoteValue(value) {
+  return `"${String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+}
+
+// Spec 00411: pure disclosure for multi-agent execution. The host resolves
+// the implement role's agent/model/effort from config and passes them in;
+// this module stays require-free and performs zero writes or spawns.
+function buildMultiAgentDisclosure(multiAgent) {
+  if (!multiAgent || typeof multiAgent !== 'object') return null;
+  const agent = String(multiAgent.agent || '').trim();
+  if (!agent) return null;
+  const model = multiAgent.model ? String(multiAgent.model).trim() : null;
+  const effort = multiAgent.effort ? String(multiAgent.effort).trim() : null;
+  const parts = ['node "skills/sdw-run/scripts/sdw_runner.cjs" dispatch', '--role "implement"', `--agent ${quoteValue(agent)}`];
+  if (model) parts.push(`--model ${quoteValue(model)}`);
+  if (effort) parts.push(`--effort ${quoteValue(effort)}`);
+  if (multiAgent.promptFile) parts.push(`--prompt ${quoteValue(multiAgent.promptFile)}`);
+  if (multiAgent.cwd) parts.push(`--cwd ${quoteValue(multiAgent.cwd)}`);
+  parts.push('--json');
+  return { role: 'implement', agent, model, effort, runnerCommand: parts.join(' ') };
+}
+
+function buildPlan({ prompt, steps = [], recommendations = [], multiAgent = null }) {
   const requestSummary = summarizePrompt(prompt);
   if (!requestSummary) {
     throw new Error('plan requires a non-empty prompt after stripping any leading sdw-yolo invocation prefix.');
   }
   const normalizedSteps = steps.map((s) => String(s).replace(/\s+/g, ' ').trim()).filter(Boolean);
   const normalizedRecommendations = recommendations.map((r) => String(r).replace(/\s+/g, ' ').trim()).filter(Boolean);
-  return {
+  const plan = {
     skill: 'sdw-yolo',
     requestSummary,
     steps: normalizedSteps.length > 0 ? normalizedSteps : ['Execute the confirmed request directly.'],
@@ -41,6 +63,12 @@ function buildPlan({ prompt, steps = [], recommendations = [] }) {
     responsibilityNotice: 'By confirming, you assume responsibility for testing, review, commits, security checks, and shipping. Unowned working-tree edits remain protected and secrets must not be exposed.',
     confirmationQuestion: 'Confirm: Do you want to proceed and execute this plan? (yes/no)'
   };
+  const disclosure = buildMultiAgentDisclosure(multiAgent);
+  if (disclosure) {
+    plan.multiAgent = disclosure;
+    plan.runnerCommand = disclosure.runnerCommand;
+  }
+  return plan;
 }
 
 function renderPlanMarkdown(plan) {
@@ -50,6 +78,15 @@ function renderPlanMarkdown(plan) {
     'Plan steps:',
     ...plan.steps.map((step) => `- ${step}`)
   ];
+
+  if (plan.multiAgent) {
+    lines.push(
+      '',
+      'Multi-agent execution (after confirmation):',
+      `- implement role: agent=${plan.multiAgent.agent}${plan.multiAgent.model ? ` model=${plan.multiAgent.model}` : ''}${plan.multiAgent.effort ? ` effort=${plan.multiAgent.effort}` : ''}`,
+      `- Runner command: ${plan.runnerCommand}`
+    );
+  }
 
   if (plan.recommendations.length > 0) {
     lines.push(
@@ -80,6 +117,10 @@ function printUsage() {
     'Options:',
     '  --step <text>        Add a bulleted execution plan step (repeatable)',
     '  --recommend <text>   Add an optional non-enforced recommendation (repeatable)',
+    '  --multi-agent        Disclose implement-role multi-agent execution (requires --agent)',
+    '  --agent <name>       Resolved implement agent CLI for --multi-agent',
+    '  --model <model>      Resolved implement model for --multi-agent',
+    '  --effort <effort>    Resolved implement effort for --multi-agent',
     '  --json               Emit plan output as JSON',
     '  --help, -h           Show this help message'
   ].join('\n'));
@@ -90,18 +131,23 @@ function parsePlanArgs(argv) {
   const recommendations = [];
   const positionals = [];
   let json = false;
+  let multiAgent = null;
 
+  const valueFlags = { '--agent': 'agent', '--model': 'model', '--effort': 'effort', '--prompt-file': 'promptFile', '--cwd': 'cwd' };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--json') {
       json = true;
-    } else if (arg === '--step' || arg === '--recommend') {
+    } else if (arg === '--multi-agent') {
+      multiAgent = multiAgent || {};
+    } else if (arg === '--step' || arg === '--recommend' || Object.prototype.hasOwnProperty.call(valueFlags, arg)) {
       const next = argv[i + 1];
       if (next === undefined || next.startsWith('--') || !String(next).trim()) {
         throw new Error(`flag ${arg} requires a non-empty value.`);
       }
       if (arg === '--step') steps.push(next);
-      else recommendations.push(next);
+      else if (arg === '--recommend') recommendations.push(next);
+      else { multiAgent = multiAgent || {}; multiAgent[valueFlags[arg]] = next; }
       i += 1;
     } else if (arg.startsWith('--step=')) {
       const val = arg.slice('--step='.length);
@@ -111,18 +157,30 @@ function parsePlanArgs(argv) {
       const val = arg.slice('--recommend='.length);
       if (!val.trim()) throw new Error('flag --recommend requires a non-empty value.');
       recommendations.push(val);
+    } else if (arg.startsWith('--') && arg.includes('=')) {
+      const [flag, val] = [arg.slice(0, arg.indexOf('=')), arg.slice(arg.indexOf('=') + 1)];
+      if (!Object.prototype.hasOwnProperty.call(valueFlags, flag)) {
+        throw new Error(`unknown flag "${arg}". Supported flags: --step, --recommend, --json, --multi-agent, --agent, --model, --effort, --prompt-file, --cwd.`);
+      }
+      if (!val.trim()) throw new Error(`flag ${flag} requires a non-empty value.`);
+      multiAgent = multiAgent || {};
+      multiAgent[valueFlags[flag]] = val;
     } else if (arg.startsWith('-')) {
-      throw new Error(`unknown flag "${arg}". Supported flags: --step, --recommend, --json.`);
+      throw new Error(`unknown flag "${arg}". Supported flags: --step, --recommend, --json, --multi-agent, --agent, --model, --effort, --prompt-file, --cwd.`);
     } else {
       positionals.push(arg);
     }
+  }
+  if (multiAgent && !multiAgent.agent) {
+    throw new Error('flag --agent requires a non-empty value when multi-agent disclosure is requested.');
   }
 
   return {
     prompt: positionals.join(' '),
     steps,
     recommendations,
-    json
+    json,
+    multiAgent
   };
 }
 
@@ -158,6 +216,10 @@ function main() {
         confirmed: false,
         writesPerformed: false
       };
+      if (plan.multiAgent) {
+        payload.multiAgent = plan.multiAgent;
+        payload.runnerCommand = plan.runnerCommand;
+      }
       process.stdout.write(`${JSON.stringify(payload, null, 2)}\n`);
     } else {
       process.stdout.write(markdown);
@@ -177,5 +239,6 @@ module.exports = {
   stripInvocationPrefix,
   summarizePrompt,
   buildPlan,
+  buildMultiAgentDisclosure,
   renderPlanMarkdown
 };

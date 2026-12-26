@@ -20,6 +20,7 @@ const gateRecord = require('./gate_record.cjs');
 const reviewEvaluator = require('./review_evaluator.cjs');
 const harnessAdapters = require('./harness_adapters.cjs');
 const contextCompaction = require('./context_compaction.cjs');
+const sdwRunner = require('./sdw_runner.cjs');
 const { assertNodeVersion } = require('./node_version_check.cjs');
 
 function resolveSkillScript(targetRoot, skillName, scriptRelPath, options = {}) {
@@ -1758,6 +1759,70 @@ function resolveHarnessForCompatibility(config, options = {}) {
   return typeof harnessAdapters.detectHarness === 'function' ? harnessAdapters.detectHarness(env) : null;
 }
 
+// Spec 00411: multi-agent pre-flight and dispatch-command helpers. When
+// enableMultiAgent is false (default) both are inert: no runner is invoked
+// and host-native subagent dispatch stays byte-compatible (AC2).
+function multiAgentPreflight(config, targetRoot, options = {}) {
+  if (!config || config.enableMultiAgent !== true) return { ok: true, skipped: true, failures: [], checked: [] };
+  try {
+    return sdwRunner.runPreflight({
+      config,
+      root: targetRoot,
+      env: (options && options.env && typeof options.env === 'object') ? options.env : process.env,
+      roles: options && Array.isArray(options.roles) ? options.roles : undefined
+    });
+  } catch (e) {
+    return { ok: false, skipped: false, failures: [{ role: 'unknown', agent: null, binary: null, reason: e.message }], checked: [] };
+  }
+}
+
+function formatMultiAgentPreflightFailures(result) {
+  return (result.failures || []).map((f) => sdwRunner.formatPreflightFailure(f)).join('\n');
+}
+
+function runnerScriptPathFor(targetRoot, options = {}) {
+  const resolved = resolveSkillScript(targetRoot, 'sdw-run', path.join('scripts', 'sdw_runner.cjs'), options);
+  return resolved || path.join(__dirname, 'sdw_runner.cjs');
+}
+
+function multiAgentDispatchForRole(opts = {}) {
+  const config = opts.config || {};
+  if (config.enableMultiAgent !== true) return null;
+  const llmRole = opts.llmRole
+    || (typeof sdwRunner.taskRoleToLlmRole === 'function' ? sdwRunner.taskRoleToLlmRole(opts.role) : null)
+    || opts.role || null;
+  let agent = opts.agent ? sdwRunner.normalizeAgent(opts.agent) : null;
+  let model = opts.model || null;
+  let effort = opts.effort || null;
+  try {
+    const llmMod = require('../../sdw-config/scripts/llm_config.cjs');
+    if (llmRole && llmMod && typeof llmMod.resolveRoleConfig === 'function') {
+      const resolved = llmMod.resolveRoleConfig(config, llmRole, { env: opts.env || process.env });
+      if (resolved) {
+        if (!agent) agent = sdwRunner.normalizeAgent(resolved.agent) || resolved.agent;
+        if (!model) model = resolved.model;
+        if (!effort) effort = resolved.effort;
+      }
+    }
+  } catch (e) {}
+  if (!agent && opts.harness) agent = sdwRunner.normalizeAgent(opts.harness);
+  const root = opts.targetRoot ? path.resolve(opts.targetRoot) : process.cwd();
+  const promptFile = opts.promptFile
+    ? (path.isAbsolute(String(opts.promptFile)) ? String(opts.promptFile) : path.resolve(root, String(opts.promptFile)))
+    : null;
+  const cwd = opts.cwd
+    ? (path.isAbsolute(String(opts.cwd)) ? String(opts.cwd) : path.resolve(root, String(opts.cwd)))
+    : root;
+  const timeoutMs = Number(opts.timeoutMs) > 0 ? Number(opts.timeoutMs)
+    : (config.implementation && Number(config.implementation.timeoutMs) > 0 ? Number(config.implementation.timeoutMs) : sdwRunner.DEFAULT_TIMEOUT_MS);
+  const command = sdwRunner.buildDispatchCommand({
+    scriptPath: runnerScriptPathFor(root, opts.options || {}),
+    role: llmRole || opts.role,
+    agent, model, effort, promptFile, cwd, timeoutMs
+  });
+  return { agent, model, effort, role: llmRole || opts.role, cwd: normalizePath(cwd), promptFile: promptFile ? normalizePath(promptFile) : null, timeoutMs, command };
+}
+
 function profileHarnessMismatches(config, options = {}) {
   try {
     const llmMod = require('../../sdw-config/scripts/llm_config.cjs');
@@ -2270,6 +2335,18 @@ function cmdRun(options) {
     console.error(`[sdw-run] Error: activeProfile model/harness mismatch:\n${message}`);
     options._runResult = { error: message };
     return 1;
+  }
+
+  // Spec 00411 AC3: with enableMultiAgent true, verify every required role
+  // CLI before any sandbox clone, branch, worktree, or run-state write.
+  {
+    const preflight = multiAgentPreflight(config, targetRoot, options);
+    if (!preflight.ok) {
+      const message = formatMultiAgentPreflightFailures(preflight);
+      console.error(`[sdw-run] Error: multi-agent pre-flight failed:\n${message}`);
+      options._runResult = { error: message };
+      return 1;
+    }
   }
 
   // Spec 00045 AC4: refuse to start a second run while another run for the same
@@ -3971,6 +4048,7 @@ function cmdRun(options) {
           console.log(`\n[Step 5: Conformance Scoring] Dispatched fresh-context judge subagent [mode: subagent, criticity: ${judgeBundle.criticity}].`);
           console.log(`Judge envelope: ${JSON.stringify(envelope, null, 2)}`);
           const judgeModelEffort = formatModelEffortInstruction((envelope && envelope.model) || judgeMeta.model, (envelope && envelope.effort) || judgeMeta.effort, envelope && envelope.modelRef);
+          if (envelope && envelope.runnerCommand) console.log(`Multi-agent dispatch: ${envelope.runnerCommand}`);
           console.log(`Spawn one fresh-context subagent to evaluate conformance against ${judgePaths.promptFileRel}${judgeModelEffort ? ` ${judgeModelEffort}` : ''}`);
           console.log(`When the judge subagent completes, submit the verdict JSON with:`);
           console.log(`  node "${runCommandPath()}" score submit --run-id ${state.runId} --verdict ${judgePaths.verdictFileRel}${followUpRootFlag(targetRoot)}`);
@@ -4459,6 +4537,15 @@ function cmdRun(options) {
         availableModels: options.availableModels || reviewDispatchConfig.availableModels,
         ...sandboxFenceOptionsFor(targetRoot, options)
       });
+      {
+        const multi = multiAgentDispatchForRole({
+          config: reviewDispatchConfig, targetRoot, options, llmRole: 'reviewer',
+          agent: null, model: envelope.model, effort: envelope.effort,
+          promptFile: reviewPaths.promptFileAbs, cwd: targetRoot,
+          timeoutMs: reviewDispatchConfig.implementation && reviewDispatchConfig.implementation.timeoutMs
+        });
+        if (multi) { envelope.agent = multi.agent; envelope.multiAgent = multi; envelope.runnerCommand = multi.command; }
+      }
 
       const promptText = reviewEvaluator.buildReviewerPrompt({
         slug: specSlug,
@@ -4499,6 +4586,7 @@ function cmdRun(options) {
       console.log(`\n[Step 7: Delegated Review] Dispatched fresh-context reviewer subagent [round: ${currentRound}/${reviewConfig.maxIterations}, mode: subagent]`);
       console.log(`Reviewer envelope: ${JSON.stringify(envelope, null, 2)}`);
       const reviewerModelEffort = formatModelEffortInstruction(envelope && envelope.model, envelope && envelope.effort, envelope && envelope.modelRef);
+      if (envelope && envelope.runnerCommand) console.log(`Multi-agent dispatch: ${envelope.runnerCommand}`);
       console.log(`Spawn one fresh-context reviewer subagent to evaluate code changes against ${reviewPaths.promptFileRel}${reviewerModelEffort ? ` ${reviewerModelEffort}` : ''}`);
       console.log(`When review completes, submit report JSON with:`);
       console.log(`  node "${runCommandPath()}" review submit --run-id ${state.runId} --report ${reviewPaths.reportFileRel}${followUpRootFlag(targetRoot)}`);
@@ -6327,6 +6415,24 @@ function dispatchNextTask(context) {
     envelope.worktreePolicy = (taskWorktreePolicy.effective === true && !wtInfo)
       ? { ...taskWorktreePolicy, effective: false, skipReason: 'no-worktree-lease' }
       : taskWorktreePolicy;
+    // Spec 00411 AC4: when multi-agent is enabled, emit the exact
+    // sdw_runner.cjs dispatch command for this role with its resolved
+    // (agent, model, effort) and target cwd (worktree or project root).
+    {
+      const multi = multiAgentDispatchForRole({
+        config, targetRoot, options,
+        role: taskRole || 'implementation', agent: null,
+        model: dispatchPayload.model, effort: dispatchPayload.effort,
+        promptFile: displayPrompt, cwd: displayWorkingDir,
+        timeoutMs: config.implementation && config.implementation.timeoutMs
+      });
+      if (multi) {
+        envelope.agent = multi.agent;
+        envelope.multiAgent = multi;
+        envelope.runnerCommand = multi.command;
+        envelope.subagentBrief += ` Multi-agent dispatch: run ${multi.command}`;
+      }
+    }
     if (parallelFallbackReason) {
       envelope.fallbackReason = parallelFallbackReason;
     }
@@ -6379,6 +6485,9 @@ function printDispatchEnvelope(envelope, state, options) {
     if (harnessCommand) {
       console.log(`  Harness command: ${harnessCommand}`);
     }
+  }
+  if (envelope.runnerCommand) {
+    console.log(`  Multi-agent dispatch: ${envelope.runnerCommand}`);
   }
   console.log(`\nSpawn one subagent for this task only:`);
   console.log(`  ${envelope.subagentBrief}`);
@@ -7504,6 +7613,22 @@ function cmdResume(options) {
             envelope.worktreePolicy = (resumeWorktreePolicy.effective === true && !recordedWorktreeRel)
               ? { ...resumeWorktreePolicy, effective: false, skipReason: 'no-worktree-lease' }
               : resumeWorktreePolicy;
+            {
+              const multi = multiAgentDispatchForRole({
+                config: resumeConfig, targetRoot, options,
+                role: activeRecord.role || activeTask.role || inferTaskRoleFromId(activeTaskId) || 'implementation',
+                agent: null,
+                model: resumeDispatch.model, effort: resumeDispatch.effort,
+                promptFile: resumePromptFile, cwd: resumeWorkingDir,
+                timeoutMs: resumeConfig.implementation && resumeConfig.implementation.timeoutMs
+              });
+              if (multi) {
+                envelope.agent = multi.agent;
+                envelope.multiAgent = multi;
+                envelope.runnerCommand = multi.command;
+                envelope.subagentBrief += ` Multi-agent dispatch: run ${multi.command}`;
+              }
+            }
             if (resumeSandboxed) {
               const fenceOpts = sandboxFenceOptionsFor(targetRoot, options);
               const fenceRootValue = fenceOpts.fenceRoot || resumeWorkingDir;
@@ -8192,6 +8317,15 @@ function cmdReviewSubmit(options) {
     availableModels: options.availableModels || config.availableModels,
     ...sandboxFenceOptionsFor(targetRoot, options)
   });
+  {
+    const multi = multiAgentDispatchForRole({
+      config, targetRoot, options, llmRole: 'fixer',
+      agent: null, model: fixerEnvelope.model, effort: fixerEnvelope.effort,
+      promptFile: paths.fixPromptFileAbs, cwd: targetRoot,
+      timeoutMs: config.implementation && config.implementation.timeoutMs
+    });
+    if (multi) { fixerEnvelope.agent = multi.agent; fixerEnvelope.multiAgent = multi; fixerEnvelope.runnerCommand = multi.command; }
+  }
 
   let instructions = '';
   try {
@@ -8258,6 +8392,7 @@ function cmdReviewSubmit(options) {
   console.log(`Initiating remediation round ${currentRound}/${maxIterations}.`);
   console.log(`Fixer envelope: ${JSON.stringify(fixerEnvelope, null, 2)}`);
   const fixerModelEffort = formatModelEffortInstruction(fixerEnvelope.model, fixerEnvelope.effort, fixerEnvelope.modelRef);
+  if (fixerEnvelope.runnerCommand) console.log(`Multi-agent dispatch: ${fixerEnvelope.runnerCommand}`);
   console.log(`Spawn fresh fixer subagent scoped to: ${fixerEnvelope.targetFiles.join(', ')}${fixerModelEffort ? ` ${fixerModelEffort}` : ''}`);
   console.log(`When fix is applied, submit fix evidence with:`);
   console.log(`  node "${runCommandPath()}" review fix-finish --run-id ${state.runId} --evidence ${paths.fixEvidenceFileRel}${followUpRootFlag(targetRoot)}`);
@@ -8988,6 +9123,9 @@ module.exports = {
   parseArgs,
   showHelp,
   loadProjectConfig,
+  multiAgentPreflight,
+  formatMultiAgentPreflightFailures,
+  multiAgentDispatchForRole,
   resolveDispatchConfig,
   profileHarnessMismatches,
   resolveHarnessForCompatibility,
