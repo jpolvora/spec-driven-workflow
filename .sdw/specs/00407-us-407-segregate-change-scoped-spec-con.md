@@ -7,10 +7,9 @@ sourceIssue: 407
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/407
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-26
 ---
-
 # Segregate change-scoped spec conformance tests from the product validation suite
 
 Goal: Introduce a first-class two-suite test model: change-scoped spec conformance tests that validate one spec and the agent's work during its run, versus durable product validation tests that stay in the regression suite forever. Keep product pre-PR and CI time proportional to durable product contracts, not to the number of delivered specs.
