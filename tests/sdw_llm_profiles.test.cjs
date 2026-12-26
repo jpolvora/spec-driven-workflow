@@ -23,11 +23,10 @@ const SDW_CONFIG_SCRIPT = path.join(REPO_ROOT, 'skills', 'sdw-config', 'scripts'
 const WORKSPACE_SCHEMA_PATH = path.join(REPO_ROOT, '.sdw', 'config.schema.json');
 const SKILL_SCHEMA_PATH = path.join(REPO_ROOT, 'skills', 'sdw-config', 'references', 'config.schema.json');
 
-const LLM_ROLES = ['orch', 'implement', 'test', 'judge', 'reviewer', 'fixer', 'ship', 'retro', 'refine'];
+const LLM_ROLES = ['implement', 'test', 'judge', 'reviewer', 'fixer', 'ship', 'retro', 'refine'];
 const BUILTIN_PROFILE_NAMES = ['default', 'opencode-cheaper', 'opencode-max', 'antigravity'];
 
 const EXPECTED_OPENCODE = {
-  orch: { model: 'current', effort: null },
   implement: { model: 'opencode-go/beam-contributor', effort: 'high' },
   test: { model: 'opencode-go/beam-contributor', effort: 'high' },
   judge: { model: 'opencode-go/subq-savant-1.5', effort: 'high' },
@@ -39,7 +38,6 @@ const EXPECTED_OPENCODE = {
 };
 
 const EXPECTED_ANTIGRAVITY = {
-  orch: { model: 'current', effort: null },
   implement: { model: 'gemini-helium-medium', effort: 'medium' },
   test: { model: 'gemini-helium-low', effort: 'low' },
   judge: { model: 'gemini-helium-high', effort: 'high' },
@@ -170,7 +168,7 @@ test('AC4: opencode-cheaper profile preset resolves expected models and efforts 
 
 // ---------------------------------------------------------------- AC5 ---
 
-test('AC5: antigravity profile preset resolves orch to current and verified gemini-helium/gemini-4-hydrogen models', () => {
+test('AC5: antigravity profile preset resolves verified gemini-helium/gemini-4-hydrogen models', () => {
   const workspaceSchema = JSON.parse(fs.readFileSync(WORKSPACE_SCHEMA_PATH, 'utf8'));
   const antigravityPreset = defaultProfileOf(workspaceSchema, 'antigravity');
   const config = {
@@ -182,7 +180,7 @@ test('AC5: antigravity profile preset resolves orch to current and verified gemi
     const resolved = llmConfig.resolveLlmConfig(config, role);
     assert.equal(resolved.model, expected.model, `antigravity/${role} model mismatch`);
     assert.equal(resolved.effort, expected.effort, `antigravity/${role} effort mismatch`);
-    if (role !== 'orch') {
+    {
       assert.match(
         resolved.model,
         /^gemini-(helium|4-hydrogen)-(low|medium|high)$/,
@@ -233,7 +231,6 @@ test('AC6: sdw-config sync adds missing activeProfile/profiles without overwriti
       activeProfile: 'opencode',
       profiles: {
         custom: {
-          orch: 'current',
           implement: { model: 'custom/model', effort: 'high' },
           test: 'current',
           judge: 'current',
@@ -267,7 +264,6 @@ test('AC6: sdw-config sync adds missing activeProfile/profiles without overwriti
 
 test('AC7: resolveLlmConfig uses profiles[activeProfile][role] when llmConfig.<role> is absent, null, or "current"', () => {
   const profileEntry = {
-    orch: 'current',
     implement: { model: 'gemini-helium-medium', effort: 'medium' },
     test: { model: 'gemini-helium-low', effort: 'low' },
     judge: { model: 'gemini-helium-high', effort: 'high' },
@@ -319,7 +315,6 @@ test('AC8: resolveLlmConfig prefers explicit non-"current" llmConfig.<role> over
     activeProfile: 'antigravity',
     profiles: {
       antigravity: {
-        orch: 'current',
         implement: { model: 'gemini-helium-medium', effort: 'medium' },
         test: { model: 'gemini-helium-low', effort: 'low' },
         judge: { model: 'gemini-helium-high', effort: 'high' },
@@ -356,7 +351,6 @@ test('AC8: resolveLlmConfig prefers explicit non-"current" llmConfig.<role> over
 
 test('AC9: validateConfigSchema fails naming activeProfile when empty, non-string, or absent from profiles', () => {
   const baseProfile = {
-    orch: 'current',
     implement: 'current',
     test: 'current',
     judge: 'current',
@@ -446,7 +440,6 @@ test('AC9: validateConfigSchema fails naming activeProfile when empty, non-strin
 
 test('AC10: validateConfigSchema fails naming profiles.<profileName>.<role> for unknown role, empty model, or invalid effort even in inactive profile', () => {
   const validProfile = {
-    orch: 'current',
     implement: 'current',
     test: 'current',
     judge: 'current',
@@ -528,11 +521,10 @@ test('AC11: sdw-config check validates catalog membership for active profile, ex
       activeProfile: 'antigravity',
       profiles: {
         default: {
-          orch: 'current', implement: 'current', test: 'current', judge: 'current',
+          implement: 'current', test: 'current', judge: 'current',
           reviewer: 'current', fixer: 'current', ship: 'current', retro: 'current', refine: 'current'
         },
         opencode: {
-          orch: 'current',
           implement: { model: 'opencode-go/beam-contributor', effort: 'high' },
           test: { model: 'opencode-go/beam-contributor', effort: 'high' },
           judge: { model: 'opencode-go/subq-savant-1.5', effort: 'high' },
@@ -543,7 +535,6 @@ test('AC11: sdw-config check validates catalog membership for active profile, ex
           refine: { model: 'opencode-go/subq-savant-1.5', effort: 'default' }
         },
         antigravity: {
-          orch: 'current',
           implement: { model: 'gemini-helium-medium', effort: 'medium' },
           test: { model: 'gemini-helium-low', effort: 'low' },
           judge: { model: 'gemini-helium-high', effort: 'high' },
@@ -555,7 +546,7 @@ test('AC11: sdw-config check validates catalog membership for active profile, ex
         }
       },
       llmConfig: {
-        orch: 'current', implement: 'current', test: 'current', judge: 'current',
+        implement: 'current', test: 'current', judge: 'current',
         reviewer: 'current', fixer: 'current', ship: 'current', retro: 'current', refine: 'current'
       }
     }, null, 2) + '\n', 'utf8');
@@ -641,11 +632,10 @@ test('AC12: resolveDispatchConfig refreshes activeProfile and profiles mid-sessi
       activeProfile: 'default',
       profiles: {
         default: {
-          orch: 'current', implement: 'current', test: 'current', judge: 'current',
+          implement: 'current', test: 'current', judge: 'current',
           reviewer: 'current', fixer: 'current', ship: 'current', retro: 'current', refine: 'current'
         },
         antigravity: {
-          orch: 'current',
           implement: { model: 'gemini-helium-medium', effort: 'medium' },
           test: { model: 'gemini-helium-low', effort: 'low' },
           judge: { model: 'gemini-helium-high', effort: 'high' },
@@ -657,7 +647,7 @@ test('AC12: resolveDispatchConfig refreshes activeProfile and profiles mid-sessi
         }
       },
       llmConfig: {
-        orch: 'current', implement: 'current', test: 'current', judge: 'current',
+        implement: 'current', test: 'current', judge: 'current',
         reviewer: 'current', fixer: 'current', ship: 'current', retro: 'current', refine: 'current'
       }
     };
@@ -685,7 +675,6 @@ test('AC12: resolveDispatchConfig refreshes activeProfile and profiles mid-sessi
 // ============================================================ Spec 00201 ===
 
 const EXPECTED_OPENCODE_CHEAPER = {
-  orch: { model: 'current', effort: null },
   implement: { model: 'opencode-go/beam-contributor', effort: 'high' },
   test: { model: 'opencode-go/beam-contributor', effort: 'high' },
   judge: { model: 'opencode-go/subq-savant-1.5', effort: 'high' },
@@ -697,7 +686,6 @@ const EXPECTED_OPENCODE_CHEAPER = {
 };
 
 const EXPECTED_OPENCODE_MAX = {
-  orch: { model: 'current', effort: null },
   implement: { model: 'opencode-go/muse-ember-1.1', effort: 'max' },
   test: { model: 'opencode-go/deepseek-v4.1-flash', effort: 'max' },
   judge: { model: 'opencode-go/deepseek-v4.1-flash', effort: 'high' },
@@ -755,7 +743,6 @@ function assertBuiltinSeedConsistency(name, expected) {
 
 test('00201 AC1: novel custom profile key resolves through activeProfile and omitted roles fall back to current', () => {
   const customProfile = {
-    orch: 'current',
     implement: { model: 'opencode-go/muse-ember-1.1', effort: 'max' },
     judge: { model: 'opencode-go/deepseek-v4.1-flash', effort: 'high' }
   };
@@ -775,9 +762,10 @@ test('00201 AC1: novel custom profile key resolves through activeProfile and omi
     true,
     `novel custom profile must validate without code change, got: ${validation.errors.join('; ')}`
   );
+  assert.equal(llmConfig.LLM_ROLES.includes('orch'), false, 'orch role must be removed (spec 00410 AC1)');
   assert.deepEqual(
-    llmConfig.resolveLlmConfig(config, 'orch'),
-    { model: 'current', effort: null, source: 'llmConfig' }
+    llmConfig.resolveLlmConfig(config, 'test'),
+    { model: 'current', effort: null, source: 'current' }
   );
   assert.deepEqual(
     llmConfig.resolveLlmConfig(config, 'implement'),
@@ -843,7 +831,6 @@ test('00201 AC4: sdw-config sync adds a missing builtin from schema default with
     fs.copyFileSync(WORKSPACE_SCHEMA_PATH, path.join(sdwDir, 'config.schema.json'));
     const configPath = path.join(sdwDir, 'config.json');
     const customizedMax = {
-      orch: { model: 'current' },
       implement: { model: 'custom/overridden-implement', effort: 'max' },
       test: { model: 'custom/overridden-test', effort: 'max' },
       judge: { model: 'custom/overridden-judge', effort: 'high' },
@@ -971,7 +958,6 @@ test('00201 AC5: activeProfile "opencode" without profiles.opencode fails check 
     // A consumer-defined profiles.opencode key remains user data and validates.
     const withCustomOpenCode = configWithActiveBuiltin('opencode');
     withCustomOpenCode.profiles.opencode = {
-      orch: 'current',
       implement: 'current',
       test: 'current',
       judge: 'current',
@@ -1164,7 +1150,6 @@ test('00201 AC7: rejects any profile effort outside the closed enum in validatio
   );
 
   const baseProfile = {
-    orch: 'current',
     implement: 'current',
     test: 'current',
     judge: 'current',
@@ -1360,7 +1345,6 @@ test('00201 AC7: builtin efforts for harness.effortVariants models are members o
 // ============================================================ Spec 00201 (AC8-AC10)
 
 const EXPECTED_REPO_CUSTOM_OPENCODE = {
-  orch: { model: 'opencode-go/deepseek-v4.1-flash', effort: 'max' },
   implement: { model: 'opencode-go/deepseek-v4.1-flash', effort: 'high' },
   test: { model: 'opencode-go/muse-ember-1.1', effort: 'high' },
   judge: { model: 'opencode-go/deepseek-v4.1-flash', effort: 'default' },
@@ -1721,7 +1705,7 @@ test('00201 AC10: mid-session activeProfile edits between opencode-cheaper and o
       activeProfile: 'opencode-cheaper',
       profiles,
       llmConfig: {
-        orch: 'current', implement: 'current', test: 'current', judge: 'current',
+        implement: 'current', test: 'current', judge: 'current',
         reviewer: 'current', fixer: 'current', ship: 'current', retro: 'current', refine: 'current'
       }
     };
@@ -1803,7 +1787,7 @@ test('00201 AC10: legacy 00200 consumer config with a custom profiles.opencode a
         opencode: JSON.parse(JSON.stringify(EXPECTED_REPO_CUSTOM_OPENCODE))
       },
       llmConfig: {
-        orch: 'current', implement: 'current', test: 'current', judge: 'current',
+        implement: 'current', test: 'current', judge: 'current',
         reviewer: 'current', fixer: 'current', ship: 'current', retro: 'current', refine: 'current'
       }
     };
@@ -1913,4 +1897,108 @@ test('00406 AC1/AC4: pinHarness pins adapter without mutating input and rejects 
   } finally {
     cleanupDir(tmpDir);
   }
+});
+
+// ---------------------------------------------------------- Spec 00410 ---
+// Remove orch role; enableMultiAgent + per-role agent config.
+
+test('00410 AC1: only the 8 worker roles remain in LLM_ROLES, builtin profiles, schemas, and repo config', () => {
+  const expected = ['implement', 'test', 'judge', 'reviewer', 'fixer', 'ship', 'retro', 'refine'];
+  assert.deepEqual(llmConfig.LLM_ROLES, expected);
+  for (const profile of Object.values(llmConfig.BUILTIN_PROFILES)) {
+    assert.deepEqual(Object.keys(profile).sort(), [...expected].sort());
+    assert.ok(!('orch' in profile));
+  }
+  for (const schemaPath of [WORKSPACE_SCHEMA_PATH, SKILL_SCHEMA_PATH]) {
+    const schema = JSON.parse(fs.readFileSync(schemaPath, 'utf8'));
+    assert.deepEqual(Object.keys(schema.properties.llmConfig.properties), expected);
+    assert.ok(!('orch' in schema.properties.llmConfig.properties));
+    assert.ok(!('orch' in schema.properties.profiles.properties.default.properties));
+    assert.ok(!('orch' in schema.properties.profiles.properties.default.default));
+  }
+  const repoConfig = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, '.sdw', 'config.json'), 'utf8'));
+  assert.ok(!('orch' in (repoConfig.llmConfig || {})), 'repo .sdw/config.json llmConfig must not contain orch');
+  for (const profile of Object.values(repoConfig.profiles || {})) {
+    assert.ok(!('orch' in profile), 'repo .sdw/config.json profiles must not contain orch');
+  }
+  // Unknown role keys (including retired orch) fail schema validation.
+  const bad = sdwConfig.validateConfigSchema({
+    specsDir: '{projectRoot}/.sdw/specs',
+    llmConfig: { orch: 'current' }
+  });
+  assert.equal(bad.valid, false);
+  assert.ok(bad.errors.join('\n').includes('llmConfig.orch'));
+});
+
+test('00410 AC2: schemas declare enableMultiAgent (default false) and per-role agent enum; init materializes enableMultiAgent false', () => {
+  for (const schemaPath of [WORKSPACE_SCHEMA_PATH, SKILL_SCHEMA_PATH]) {
+    const schema = JSON.parse(fs.readFileSync(schemaPath, 'utf8'));
+    assert.equal(schema.properties.enableMultiAgent.type, 'boolean');
+    assert.equal(schema.properties.enableMultiAgent.default, false);
+    const implement = schema.properties.llmConfig.properties.implement.anyOf.find((s) => s.type === 'object');
+    assert.ok(implement.properties.agent.enum.includes('opencode'));
+    assert.ok(implement.properties.agent.enum.includes('antigravity'));
+    const customImplement = schema.properties.profiles.additionalProperties.properties.implement.anyOf.find((s) => s.type === 'object');
+    assert.ok(customImplement.properties.agent.enum.includes('opencode'));
+  }
+  assert.equal(sdwConfig.DEFAULT_SCHEMA.properties.enableMultiAgent.default, false);
+  const tmpDir = makeTempProject();
+  try {
+    const res = runSdwConfig(tmpDir, ['init']);
+    assert.equal(res.status, 0, `sdw-config init failed: ${res.stderr || res.stdout}`);
+    const scaffold = JSON.parse(fs.readFileSync(path.join(tmpDir, '.sdw', 'config.json'), 'utf8'));
+    assert.equal(scaffold.enableMultiAgent, false, 'init must materialize enableMultiAgent: false');
+    assert.ok(!('orch' in (scaffold.llmConfig || {})), 'init llmConfig must not contain orch');
+    // sync preserves an explicit enableMultiAgent: true and adds it when absent
+    scaffold.enableMultiAgent = true;
+    delete scaffold.scoreMin;
+    fs.writeFileSync(path.join(tmpDir, '.sdw', 'config.json'), JSON.stringify(scaffold, null, 2) + '\n', 'utf8');
+    const syncRes = runSdwConfig(tmpDir, ['sync']);
+    assert.equal(syncRes.status, 0, `sdw-config sync failed: ${syncRes.stderr || syncRes.stdout}`);
+    const synced = JSON.parse(fs.readFileSync(path.join(tmpDir, '.sdw', 'config.json'), 'utf8'));
+    assert.equal(synced.enableMultiAgent, true, 'sync must preserve enableMultiAgent: true');
+    assert.equal(synced.scoreMin, 9, 'sync must materialize absent schema defaults');
+  } finally {
+    cleanupDir(tmpDir);
+  }
+});
+
+test('00410 AC3/AC4: resolveRoleConfig returns agent; omitted agent defaults to host harness; unknown agent rejected', () => {
+  const mixed = {
+    enableMultiAgent: true,
+    llmConfig: {
+      implement: { agent: 'opencode', model: 'opencode-go/beam-contributor', effort: 'high' },
+      test: { agent: 'antigravity', model: 'gemini-helium-low', effort: 'low' }
+    }
+  };
+  assert.deepEqual(llmConfig.resolveRoleConfig(mixed, 'implement', 'antigravity'), {
+    agent: 'opencode', model: 'opencode-go/beam-contributor', effort: 'high', source: 'llmConfig'
+  });
+  assert.equal(llmConfig.resolveRoleConfig(mixed, 'test', 'opencode').agent, 'antigravity');
+  const omitted = llmConfig.resolveRoleConfig(
+    { enableMultiAgent: true, llmConfig: { implement: { model: 'opencode-go/beam-contributor' } } },
+    'implement', 'opencode');
+  assert.equal(omitted.agent, 'opencode', 'omitted agent must default to the current host harness');
+  const unknown = sdwConfig.validateConfigSchema({
+    specsDir: '{projectRoot}/.sdw/specs',
+    enableMultiAgent: true,
+    llmConfig: { implement: { agent: 'unknown-cli', model: 'opencode-go/beam-contributor' } }
+  });
+  assert.equal(unknown.valid, false);
+  assert.ok(unknown.errors.join('\n').includes('llmConfig.implement.agent'),
+    `unknown agent must name implement.agent: ${unknown.errors.join('; ')}`);
+  const mismatches = llmConfig.validateProfileHarnessCompatibility(
+    { enableMultiAgent: true, llmConfig: { implement: { agent: 'unknown-cli', model: 'x' } } }, 'opencode');
+  assert.ok(mismatches.some((m) => m.role === 'implement' && m.message.includes('implement.agent')));
+});
+
+test('00410 AC5: with enableMultiAgent false, resolveLlmConfig keeps legacy shape and no agent is required', () => {
+  const resolved = llmConfig.resolveLlmConfig(
+    { llmConfig: { implement: { model: 'opencode-go/beam-contributor', effort: 'high' } } }, 'implement');
+  assert.deepEqual(resolved, { model: 'opencode-go/beam-contributor', effort: 'high', source: 'llmConfig' });
+  const validation = sdwConfig.validateConfigSchema({
+    specsDir: '{projectRoot}/.sdw/specs',
+    llmConfig: { implement: { model: 'opencode-go/beam-contributor', effort: 'high' } }
+  });
+  assert.equal(validation.valid, true, 'agent must not be required in single-harness mode');
 });

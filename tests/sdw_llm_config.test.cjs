@@ -17,7 +17,7 @@ const scoreEvaluator = require('../skills/sdw-run/scripts/score_evaluator.cjs');
 const reviewEvaluator = require('../skills/sdw-run/scripts/review_evaluator.cjs');
 const { runDoctor, EXPECTED_SKILLS } = require('../skills/sdw-doctor/scripts/sdw_doctor.cjs');
 
-const LLM_ROLES = ['orch', 'implement', 'test', 'judge', 'reviewer', 'fixer', 'ship', 'retro', 'refine'];
+const LLM_ROLES = ['implement', 'test', 'judge', 'reviewer', 'fixer', 'ship', 'retro', 'refine'];
 const VALID_EFFORTS = ['low', 'medium', 'high'];
 
 // The central resolver is new. Accept either home so the implementer can pick:
@@ -58,7 +58,7 @@ function minimalConfig(overrides = {}) {
 
 // ---------------------------------------------------------------- AC1 ---
 
-test('AC1: llmConfig schema registered with the 9 role keys and current default', () => {
+test('AC1: llmConfig schema registered with the 8 role keys and current default', () => {
   const schemaProps = sdwConfig.DEFAULT_SCHEMA && sdwConfig.DEFAULT_SCHEMA.properties;
   assert.ok(schemaProps && schemaProps.llmConfig, 'DEFAULT_SCHEMA must define an llmConfig section');
   const roleProps = (schemaProps.llmConfig && schemaProps.llmConfig.properties) || {};
@@ -75,7 +75,7 @@ test('AC1: llmConfig schema registered with the 9 role keys and current default'
 
   const valid = sdwConfig.validateConfigSchema(minimalConfig({
     llmConfig: {
-      orch: 'current', implement: 'current', test: 'current', judge: 'current',
+      implement: 'current', test: 'current', judge: 'current',
       reviewer: 'current', fixer: 'current', ship: 'current', retro: 'current', refine: 'current'
     }
   }));
@@ -88,7 +88,7 @@ test('AC1: unknown llmConfig key fails validation', () => {
   assert.ok(typo.errors.some(e => e.includes('llmConfig') && e.includes('reviewr')), `Error must name the unknown key: ${JSON.stringify(typo.errors)}`);
 
   const batch = sdwConfig.validateConfigSchema(minimalConfig({ llmConfig: { batch: 'some-model' } }));
-  assert.equal(batch.valid, false, '"batch" is an orch alias, not an llmConfig key, and must fail validation');
+  assert.equal(batch.valid, false, '"batch" is not an llmConfig key and must fail validation');
 });
 
 test('AC1: empty model string and non-string values fail validation', () => {

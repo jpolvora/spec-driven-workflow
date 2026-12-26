@@ -21,7 +21,7 @@ const reviewEvaluator = require('../skills/sdw-run/scripts/review_evaluator.cjs'
 const { pinHarness } = require('./helpers/harness.cjs');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
-const LLM_ROLES = ['orch', 'implement', 'test', 'judge', 'reviewer', 'fixer', 'ship', 'retro', 'refine'];
+const LLM_ROLES = ['implement', 'test', 'judge', 'reviewer', 'fixer', 'ship', 'retro', 'refine'];
 
 // The central resolver is new. Accept either home so the implementer can pick:
 // skills/sdw-config/scripts/llm_config.cjs (dedicated) or sdw_config.cjs export.
@@ -150,7 +150,7 @@ test('AC7: while llmConfig is absent, every role preserves existing resolution b
   assert.equal(resolveFor(legacy, 'reviewer').model, 'legacy-reviewer', 'reviewer must keep codeReview.model');
   assert.equal(resolveFor(legacy, 'implement').model, 'legacy-default', 'implement must keep harness.subagent.defaultModel');
   assert.equal(resolveFor(legacy, 'test').model, 'legacy-default', 'test must share the implement default surface');
-  for (const role of ['orch', 'fixer', 'ship', 'retro', 'refine']) {
+  for (const role of ['fixer', 'ship', 'retro', 'refine']) {
     assert.equal(resolveFor(legacy, role).model, 'current', `Role "${role}" has no legacy knob and must inherit ("current")`);
   }
 

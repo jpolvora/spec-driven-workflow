@@ -22,6 +22,11 @@
       "description": "Global master toggle for testing features. When false, test generation, test execution, test runner gates, and test segregation agents are disabled.",
       "default": false
     },
+    "enableMultiAgent": {
+      "type": "boolean",
+      "description": "Enable multi-agent dispatch: each role may specify its own agent harness via per-role agent. When false or absent (default), single-harness validation against the host harness applies and no role requires agent.",
+      "default": false
+    },
     "automation": {
       "type": "object",
       "description": "Opt-in autonomous delivery. When both flags are true, Step 8 ships, converges, and merges in the same invocation; any failing gate still blocks delivery.",
@@ -746,13 +751,12 @@
     },
     "profiles": {
       "type": "object",
-      "description": "Named per-role LLM configuration profiles. Built-in presets are \"default\", \"opencode-cheaper\", \"opencode-max\", and \"antigravity\"; custom keys accept any valid 9-role profile object.",
+      "description": "Named per-role LLM configuration profiles. Built-in presets are \"default\", \"opencode-cheaper\", \"opencode-max\", and \"antigravity\"; custom keys accept any valid 8-role profile object.",
       "properties": {
         "default": {
           "type": "object",
-          "description": "All 9 roles inherit the host model via \"current\".",
+          "description": "All 8 roles inherit the host model via \"current\".",
           "default": {
-            "orch": "current",
             "implement": "current",
             "test": "current",
             "judge": "current",
@@ -763,15 +767,14 @@
             "refine": "current"
           },
           "properties": {
-            "orch": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
-            "implement": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
-            "test": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
-            "judge": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
-            "reviewer": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
-            "fixer": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
-            "ship": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
-            "retro": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
-            "refine": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] }
+            "implement": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] }, "agent": { "type": "string", "enum": ["opencode", "antigravity", "dsh", "claude", "claude-code", "cursor", "cursor-sdk", "muse", "generic"] } }, "required": ["model"], "additionalProperties": false }] },
+            "test": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] }, "agent": { "type": "string", "enum": ["opencode", "antigravity", "dsh", "claude", "claude-code", "cursor", "cursor-sdk", "muse", "generic"] } }, "required": ["model"], "additionalProperties": false }] },
+            "judge": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] }, "agent": { "type": "string", "enum": ["opencode", "antigravity", "dsh", "claude", "claude-code", "cursor", "cursor-sdk", "muse", "generic"] } }, "required": ["model"], "additionalProperties": false }] },
+            "reviewer": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] }, "agent": { "type": "string", "enum": ["opencode", "antigravity", "dsh", "claude", "claude-code", "cursor", "cursor-sdk", "muse", "generic"] } }, "required": ["model"], "additionalProperties": false }] },
+            "fixer": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] }, "agent": { "type": "string", "enum": ["opencode", "antigravity", "dsh", "claude", "claude-code", "cursor", "cursor-sdk", "muse", "generic"] } }, "required": ["model"], "additionalProperties": false }] },
+            "ship": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] }, "agent": { "type": "string", "enum": ["opencode", "antigravity", "dsh", "claude", "claude-code", "cursor", "cursor-sdk", "muse", "generic"] } }, "required": ["model"], "additionalProperties": false }] },
+            "retro": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] }, "agent": { "type": "string", "enum": ["opencode", "antigravity", "dsh", "claude", "claude-code", "cursor", "cursor-sdk", "muse", "generic"] } }, "required": ["model"], "additionalProperties": false }] },
+            "refine": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] }, "agent": { "type": "string", "enum": ["opencode", "antigravity", "dsh", "claude", "claude-code", "cursor", "cursor-sdk", "muse", "generic"] } }, "required": ["model"], "additionalProperties": false }] }
           },
           "additionalProperties": false
         },
@@ -779,7 +782,6 @@
           "type": "object",
           "description": "OpenCode preset using opencode-go/* canonical models.",
           "default": {
-            "orch": { "model": "current" },
             "implement": { "model": "opencode-go/beam-contributor", "effort": "high" },
             "test": { "model": "opencode-go/beam-contributor", "effort": "high" },
             "judge": { "model": "opencode-go/subq-savant-1.5", "effort": "high" },
@@ -790,15 +792,14 @@
             "refine": { "model": "opencode-go/subq-savant-1.5", "effort": "default" }
           },
           "properties": {
-            "orch": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
-            "implement": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
-            "test": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
-            "judge": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
-            "reviewer": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
-            "fixer": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
-            "ship": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
-            "retro": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
-            "refine": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] }
+            "implement": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] }, "agent": { "type": "string", "enum": ["opencode", "antigravity", "dsh", "claude", "claude-code", "cursor", "cursor-sdk", "muse", "generic"] } }, "required": ["model"], "additionalProperties": false }] },
+            "test": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] }, "agent": { "type": "string", "enum": ["opencode", "antigravity", "dsh", "claude", "claude-code", "cursor", "cursor-sdk", "muse", "generic"] } }, "required": ["model"], "additionalProperties": false }] },
+            "judge": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] }, "agent": { "type": "string", "enum": ["opencode", "antigravity", "dsh", "claude", "claude-code", "cursor", "cursor-sdk", "muse", "generic"] } }, "required": ["model"], "additionalProperties": false }] },
+            "reviewer": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] }, "agent": { "type": "string", "enum": ["opencode", "antigravity", "dsh", "claude", "claude-code", "cursor", "cursor-sdk", "muse", "generic"] } }, "required": ["model"], "additionalProperties": false }] },
+            "fixer": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] }, "agent": { "type": "string", "enum": ["opencode", "antigravity", "dsh", "claude", "claude-code", "cursor", "cursor-sdk", "muse", "generic"] } }, "required": ["model"], "additionalProperties": false }] },
+            "ship": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] }, "agent": { "type": "string", "enum": ["opencode", "antigravity", "dsh", "claude", "claude-code", "cursor", "cursor-sdk", "muse", "generic"] } }, "required": ["model"], "additionalProperties": false }] },
+            "retro": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] }, "agent": { "type": "string", "enum": ["opencode", "antigravity", "dsh", "claude", "claude-code", "cursor", "cursor-sdk", "muse", "generic"] } }, "required": ["model"], "additionalProperties": false }] },
+            "refine": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] }, "agent": { "type": "string", "enum": ["opencode", "antigravity", "dsh", "claude", "claude-code", "cursor", "cursor-sdk", "muse", "generic"] } }, "required": ["model"], "additionalProperties": false }] }
           },
           "additionalProperties": false
         },
@@ -806,7 +807,6 @@
           "type": "object",
           "description": "OpenCode preset using opencode-go/* canonical models.",
           "default": {
-            "orch": { "model": "current" },
             "implement": { "model": "opencode-go/muse-ember-1.1", "effort": "max" },
             "test": { "model": "opencode-go/deepseek-v4.1-flash", "effort": "max" },
             "judge": { "model": "opencode-go/deepseek-v4.1-flash", "effort": "high" },
@@ -817,15 +817,14 @@
             "refine": { "model": "opencode-go/muse-ember-1.1", "effort": "high" }
           },
           "properties": {
-            "orch": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
-            "implement": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
-            "test": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
-            "judge": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
-            "reviewer": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
-            "fixer": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
-            "ship": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
-            "retro": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
-            "refine": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] }
+            "implement": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] }, "agent": { "type": "string", "enum": ["opencode", "antigravity", "dsh", "claude", "claude-code", "cursor", "cursor-sdk", "muse", "generic"] } }, "required": ["model"], "additionalProperties": false }] },
+            "test": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] }, "agent": { "type": "string", "enum": ["opencode", "antigravity", "dsh", "claude", "claude-code", "cursor", "cursor-sdk", "muse", "generic"] } }, "required": ["model"], "additionalProperties": false }] },
+            "judge": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] }, "agent": { "type": "string", "enum": ["opencode", "antigravity", "dsh", "claude", "claude-code", "cursor", "cursor-sdk", "muse", "generic"] } }, "required": ["model"], "additionalProperties": false }] },
+            "reviewer": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] }, "agent": { "type": "string", "enum": ["opencode", "antigravity", "dsh", "claude", "claude-code", "cursor", "cursor-sdk", "muse", "generic"] } }, "required": ["model"], "additionalProperties": false }] },
+            "fixer": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] }, "agent": { "type": "string", "enum": ["opencode", "antigravity", "dsh", "claude", "claude-code", "cursor", "cursor-sdk", "muse", "generic"] } }, "required": ["model"], "additionalProperties": false }] },
+            "ship": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] }, "agent": { "type": "string", "enum": ["opencode", "antigravity", "dsh", "claude", "claude-code", "cursor", "cursor-sdk", "muse", "generic"] } }, "required": ["model"], "additionalProperties": false }] },
+            "retro": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] }, "agent": { "type": "string", "enum": ["opencode", "antigravity", "dsh", "claude", "claude-code", "cursor", "cursor-sdk", "muse", "generic"] } }, "required": ["model"], "additionalProperties": false }] },
+            "refine": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] }, "agent": { "type": "string", "enum": ["opencode", "antigravity", "dsh", "claude", "claude-code", "cursor", "cursor-sdk", "muse", "generic"] } }, "required": ["model"], "additionalProperties": false }] }
           },
           "additionalProperties": false
         },
@@ -833,7 +832,6 @@
           "type": "object",
           "description": "Antigravity preset using verified gemini-helium-* and gemini-4-hydrogen-* canonical models.",
           "default": {
-            "orch": { "model": "current" },
             "implement": { "model": "gemini-helium-medium", "effort": "medium" },
             "test": { "model": "gemini-helium-low", "effort": "low" },
             "judge": { "model": "gemini-helium-high", "effort": "high" },
@@ -844,15 +842,14 @@
             "refine": { "model": "gemini-helium-medium", "effort": "medium" }
           },
           "properties": {
-            "orch": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
-            "implement": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
-            "test": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
-            "judge": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
-            "reviewer": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
-            "fixer": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
-            "ship": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
-            "retro": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
-            "refine": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] }
+            "implement": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] }, "agent": { "type": "string", "enum": ["opencode", "antigravity", "dsh", "claude", "claude-code", "cursor", "cursor-sdk", "muse", "generic"] } }, "required": ["model"], "additionalProperties": false }] },
+            "test": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] }, "agent": { "type": "string", "enum": ["opencode", "antigravity", "dsh", "claude", "claude-code", "cursor", "cursor-sdk", "muse", "generic"] } }, "required": ["model"], "additionalProperties": false }] },
+            "judge": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] }, "agent": { "type": "string", "enum": ["opencode", "antigravity", "dsh", "claude", "claude-code", "cursor", "cursor-sdk", "muse", "generic"] } }, "required": ["model"], "additionalProperties": false }] },
+            "reviewer": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] }, "agent": { "type": "string", "enum": ["opencode", "antigravity", "dsh", "claude", "claude-code", "cursor", "cursor-sdk", "muse", "generic"] } }, "required": ["model"], "additionalProperties": false }] },
+            "fixer": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] }, "agent": { "type": "string", "enum": ["opencode", "antigravity", "dsh", "claude", "claude-code", "cursor", "cursor-sdk", "muse", "generic"] } }, "required": ["model"], "additionalProperties": false }] },
+            "ship": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] }, "agent": { "type": "string", "enum": ["opencode", "antigravity", "dsh", "claude", "claude-code", "cursor", "cursor-sdk", "muse", "generic"] } }, "required": ["model"], "additionalProperties": false }] },
+            "retro": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] }, "agent": { "type": "string", "enum": ["opencode", "antigravity", "dsh", "claude", "claude-code", "cursor", "cursor-sdk", "muse", "generic"] } }, "required": ["model"], "additionalProperties": false }] },
+            "refine": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] }, "agent": { "type": "string", "enum": ["opencode", "antigravity", "dsh", "claude", "claude-code", "cursor", "cursor-sdk", "muse", "generic"] } }, "required": ["model"], "additionalProperties": false }] }
           },
           "additionalProperties": false
         }
@@ -860,67 +857,60 @@
       "additionalProperties": {
         "type": "object",
         "properties": {
-          "orch": {
-            "anyOf": [
-              { "type": "string", "minLength": 1 },
-              { "type": "null" },
-              { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }
-            ]
-          },
           "implement": {
             "anyOf": [
               { "type": "string", "minLength": 1 },
               { "type": "null" },
-              { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }
+              { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] }, "agent": { "type": "string", "enum": ["opencode", "antigravity", "dsh", "claude", "claude-code", "cursor", "cursor-sdk", "muse", "generic"] } }, "required": ["model"], "additionalProperties": false }
             ]
           },
           "test": {
             "anyOf": [
               { "type": "string", "minLength": 1 },
               { "type": "null" },
-              { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }
+              { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] }, "agent": { "type": "string", "enum": ["opencode", "antigravity", "dsh", "claude", "claude-code", "cursor", "cursor-sdk", "muse", "generic"] } }, "required": ["model"], "additionalProperties": false }
             ]
           },
           "judge": {
             "anyOf": [
               { "type": "string", "minLength": 1 },
               { "type": "null" },
-              { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }
+              { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] }, "agent": { "type": "string", "enum": ["opencode", "antigravity", "dsh", "claude", "claude-code", "cursor", "cursor-sdk", "muse", "generic"] } }, "required": ["model"], "additionalProperties": false }
             ]
           },
           "reviewer": {
             "anyOf": [
               { "type": "string", "minLength": 1 },
               { "type": "null" },
-              { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }
+              { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] }, "agent": { "type": "string", "enum": ["opencode", "antigravity", "dsh", "claude", "claude-code", "cursor", "cursor-sdk", "muse", "generic"] } }, "required": ["model"], "additionalProperties": false }
             ]
           },
           "fixer": {
             "anyOf": [
               { "type": "string", "minLength": 1 },
               { "type": "null" },
-              { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }
+              { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] }, "agent": { "type": "string", "enum": ["opencode", "antigravity", "dsh", "claude", "claude-code", "cursor", "cursor-sdk", "muse", "generic"] } }, "required": ["model"], "additionalProperties": false }
             ]
           },
           "ship": {
             "anyOf": [
               { "type": "string", "minLength": 1 },
               { "type": "null" },
-              { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }
+              { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] }, "agent": { "type": "string", "enum": ["opencode", "antigravity", "dsh", "claude", "claude-code", "cursor", "cursor-sdk", "muse", "generic"] } }, "required": ["model"], "additionalProperties": false }
             ]
           },
           "retro": {
             "anyOf": [
               { "type": "string", "minLength": 1 },
               { "type": "null" },
-              { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }
+              { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] }, "agent": { "type": "string", "enum": ["opencode", "antigravity", "dsh", "claude", "claude-code", "cursor", "cursor-sdk", "muse", "generic"] } }, "required": ["model"], "additionalProperties": false }
             ]
           },
           "refine": {
             "anyOf": [
               { "type": "string", "minLength": 1 },
               { "type": "null" },
-              { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }
+              { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] }, "agent": { "type": "string", "enum": ["opencode", "antigravity", "dsh", "claude", "claude-code", "cursor", "cursor-sdk", "muse", "generic"] } }, "required": ["model"], "additionalProperties": false }
             ]
           }
         },
@@ -931,43 +921,6 @@
       "type": "object",
       "description": "Per-role LLM model configuration. Each role inherits the harness model with \"current\" (or null/absent). Legacy knobs (scoring.judgeModel, codeReview.model, harness.subagent.defaultModel) remain supported overrides below an explicit llmConfig value.",
       "properties": {
-        "orch": {
-          "description": "Host orchestrator agent model.",
-          "default": "current",
-          "anyOf": [
-            {
-              "type": "string",
-              "minLength": 1
-            },
-            {
-              "type": "null"
-            },
-            {
-              "type": "object",
-              "properties": {
-                "model": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "effort": {
-                  "type": "string",
-                  "enum": [
-                    "low",
-                    "medium",
-                    "high",
-                    "xhigh",
-                    "max",
-                    "default"
-                  ]
-                }
-              },
-              "required": [
-                "model"
-              ],
-              "additionalProperties": false
-            }
-          ]
-        },
         "implement": {
           "description": "Step-4 task implementation subagent model.",
           "default": "current",
@@ -995,6 +948,20 @@
                     "xhigh",
                     "max",
                     "default"
+                  ]
+                },
+                "agent": {
+                  "type": "string",
+                  "enum": [
+                    "opencode",
+                    "antigravity",
+                    "dsh",
+                    "claude",
+                    "claude-code",
+                    "cursor",
+                    "cursor-sdk",
+                    "muse",
+                    "generic"
                   ]
                 }
               },
@@ -1033,6 +1000,20 @@
                     "max",
                     "default"
                   ]
+                },
+                "agent": {
+                  "type": "string",
+                  "enum": [
+                    "opencode",
+                    "antigravity",
+                    "dsh",
+                    "claude",
+                    "claude-code",
+                    "cursor",
+                    "cursor-sdk",
+                    "muse",
+                    "generic"
+                  ]
                 }
               },
               "required": [
@@ -1069,6 +1050,20 @@
                     "xhigh",
                     "max",
                     "default"
+                  ]
+                },
+                "agent": {
+                  "type": "string",
+                  "enum": [
+                    "opencode",
+                    "antigravity",
+                    "dsh",
+                    "claude",
+                    "claude-code",
+                    "cursor",
+                    "cursor-sdk",
+                    "muse",
+                    "generic"
                   ]
                 }
               },
@@ -1107,6 +1102,20 @@
                     "max",
                     "default"
                   ]
+                },
+                "agent": {
+                  "type": "string",
+                  "enum": [
+                    "opencode",
+                    "antigravity",
+                    "dsh",
+                    "claude",
+                    "claude-code",
+                    "cursor",
+                    "cursor-sdk",
+                    "muse",
+                    "generic"
+                  ]
                 }
               },
               "required": [
@@ -1143,6 +1152,20 @@
                     "xhigh",
                     "max",
                     "default"
+                  ]
+                },
+                "agent": {
+                  "type": "string",
+                  "enum": [
+                    "opencode",
+                    "antigravity",
+                    "dsh",
+                    "claude",
+                    "claude-code",
+                    "cursor",
+                    "cursor-sdk",
+                    "muse",
+                    "generic"
                   ]
                 }
               },
@@ -1181,6 +1204,20 @@
                     "max",
                     "default"
                   ]
+                },
+                "agent": {
+                  "type": "string",
+                  "enum": [
+                    "opencode",
+                    "antigravity",
+                    "dsh",
+                    "claude",
+                    "claude-code",
+                    "cursor",
+                    "cursor-sdk",
+                    "muse",
+                    "generic"
+                  ]
                 }
               },
               "required": [
@@ -1218,6 +1255,20 @@
                     "max",
                     "default"
                   ]
+                },
+                "agent": {
+                  "type": "string",
+                  "enum": [
+                    "opencode",
+                    "antigravity",
+                    "dsh",
+                    "claude",
+                    "claude-code",
+                    "cursor",
+                    "cursor-sdk",
+                    "muse",
+                    "generic"
+                  ]
                 }
               },
               "required": [
@@ -1254,6 +1305,20 @@
                     "xhigh",
                     "max",
                     "default"
+                  ]
+                },
+                "agent": {
+                  "type": "string",
+                  "enum": [
+                    "opencode",
+                    "antigravity",
+                    "dsh",
+                    "claude",
+                    "claude-code",
+                    "cursor",
+                    "cursor-sdk",
+                    "muse",
+                    "generic"
                   ]
                 }
               },

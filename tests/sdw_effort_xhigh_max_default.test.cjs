@@ -21,7 +21,7 @@ const reviewEvaluator = require('../skills/sdw-run/scripts/review_evaluator.cjs'
 
 const EFFORT_SET = ['low', 'medium', 'high', 'xhigh', 'max', 'default'];
 const NEW_EFFORTS = ['xhigh', 'max', 'default'];
-const LLM_ROLES = ['orch', 'implement', 'test', 'judge', 'reviewer', 'fixer', 'ship', 'retro', 'refine'];
+const LLM_ROLES = ['implement', 'test', 'judge', 'reviewer', 'fixer', 'ship', 'retro', 'refine'];
 
 const SKILLS_FIXTURE = path.resolve(__dirname, '../skills');
 const SKILL_SCHEMA = path.resolve(__dirname, '../skills/sdw-config/references/config.schema.json');
