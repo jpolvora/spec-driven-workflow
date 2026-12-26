@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-26 · Specs folded: 203 · Areas: 16
+- Updated: 2026-12-26 · Specs folded: 204 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 203 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 204 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -15,7 +15,7 @@ The product is currently delivered by 203 implemented specification(s) across 16
 
 | Area | Summary | Specs | Details |
 |---|---|---|---|
-| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed | 61 | [area-sdw-run.md](constitution/area-sdw-run.md) |
+| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed | 62 | [area-sdw-run.md](constitution/area-sdw-run.md) |
 | sdw-spec | `sdw-spec` owns the specification lifecycle: authoring, validation, registry | 13 | [area-sdw-spec.md](constitution/area-sdw-spec.md) |
 | agent-entrypoints | `agent-entrypoints` is the always-loaded front door of SDW: `sdw-router` routes each | 6 | [area-agent-entrypoints.md](constitution/area-agent-entrypoints.md) |
 | packaging | `packaging` keeps SDW distributable as plain Markdown and Node.js files, installable | 2 | [area-packaging.md](constitution/area-packaging.md) |
@@ -239,6 +239,7 @@ The product is currently delivered by 203 implemented specification(s) across 16
 | 201 | 00404 | 00404-us-404-strengthen-sdw-rules-interaction | Strengthen sdw-rules interaction_modes.md to prevent unconsented file edits | agent-entrypoints |
 | 202 | 00406 | 00406-us-406-add-2-tier-harness-testing-split | Add 2-tier harness testing split with a central pinHarness helper | general |
 | 203 | 00410 | 00410-us-410-remove-orch-role-and-add-enablem | Remove orch role and add enableMultiAgent and per-role agent config | general |
+| 204 | 00411 | 00411-us-411-add-sdw-runner-cjs-per-role-cli | Add sdw_runner.cjs per-role CLI dispatcher for sdw-run, sdw-batch, and sdw-yolo | sdw-run |
 
 ## Delivered features
 
@@ -447,4 +448,5 @@ The product is currently delivered by 203 implemented specification(s) across 16
 | 00404-us-404-strengthen-sdw-rules-interaction | 00404 | Strengthen sdw-rules interaction_modes.md to prevent unconsented file edits |
 | 00406-us-406-add-2-tier-harness-testing-split | 00406 | Add 2-tier harness testing split with a central pinHarness helper |
 | 00410-us-410-remove-orch-role-and-add-enablem | 00410 | Remove orch role and add enableMultiAgent and per-role agent config |
+| 00411-us-411-add-sdw-runner-cjs-per-role-cli | 00411 | Add sdw_runner.cjs per-role CLI dispatcher for sdw-run, sdw-batch, and sdw-yolo |
 <!-- /sdw-constitution:managed -->
