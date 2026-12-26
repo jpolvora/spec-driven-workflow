@@ -188,6 +188,45 @@ test('canonical format: human prohibition contradicted by a plan step surfaces a
   );
 });
 
+test('area-conflict: descriptive User-visible change prose sharing config paths with a plan step is not a conflict', () => {
+  const body = canonicalWellFormed()
+    .replace(
+      'User-visible change: reviewers read plain prose; executors read the Implementation Plan.',
+      '**User-visible change:** The orchestrator is always the current host agent/model—never configured in `.sdw/config.json`. Developers can opt in with `"enableMultiAgent": true` and configure `"agent"` alongside `"model"` and `"effort"` on any role in `profiles.<name>.<role>` or `llmConfig.<role>`. When `enableMultiAgent` is `false` (default), existing single-harness behavior stays unchanged.'
+    )
+    .replace(
+      '2. Enforce per-area required content in validate_spec.cjs.',
+      '2. Remove `orch` from `LLM_ROLES` (leaving the 8 worker roles: `implement`, `test`, `judge`, `reviewer`, `fixer`, `ship`, `retro`, `refine`), `BUILTIN_PROFILES`, `.sdw/config.json`, `.sdw/config.schema.json`, `skills/sdw-config/references/config.schema.json`, and `DEFAULT_SCHEMA` in `skills/sdw-config/scripts/sdw_config.cjs`.'
+    );
+  const res = validate(body, { mode: 'authoring' });
+  assert.equal(res.ok, true, `descriptive User-visible change prose must not trip area-conflict: ${JSON.stringify(res.errors)}`);
+  assert.ok(!res.errors.some((e) => e.code === 'area-conflict'), 'no area-conflict for a descriptive labeled line');
+});
+
+test('area-conflict: config-path token overlap without a shared action verb is not a conflict', () => {
+  const body = canonicalWellFormed()
+    .replace(
+      'Out of scope: forced migration of existing specs.',
+      'Out of scope: the orchestrator is never configured in `.sdw/config.json` or `skills/sdw-config/scripts/sdw_config.cjs`.'
+    )
+    .replace(
+      '2. Enforce per-area required content in validate_spec.cjs.',
+      '2. Remove `orch` from `LLM_ROLES`, `BUILTIN_PROFILES`, `.sdw/config.json`, `.sdw/config.schema.json`, and `skills/sdw-config/scripts/sdw_config.cjs`.'
+    );
+  const res = validate(body, { mode: 'authoring' });
+  assert.equal(res.ok, true, `shared config path tokens without a shared action verb must not report area-conflict: ${JSON.stringify(res.errors)}`);
+  assert.ok(!res.errors.some((e) => e.code === 'area-conflict'), 'no area-conflict without shared action verb');
+});
+
+test('area-conflict: path-bearing prohibition with a shared action verb still reports a conflict', () => {
+  const body = canonicalWellFormed()
+    .replace('Out of scope: forced migration of existing specs.', 'Out of scope: do not modify `.sdw/config.json`.')
+    .replace('2. Enforce per-area required content in validate_spec.cjs.', '2. Modify `.sdw/config.json` to remove the orchestrator profile.');
+  const res = validate(body, { mode: 'authoring' });
+  assert.equal(res.ok, false, 'a genuine prohibition with a shared action verb must fail validation');
+  assert.ok(res.errors.some((e) => e.code === 'area-conflict'), `expected area-conflict, got: ${JSON.stringify(res.errors)}`);
+});
+
 // 00188 AC3: the detector must keep protecting hand-authored specs even while
 // generated output is taught to avoid the lexical collision. The control
 // proves the failure is caused by the conflict, not by a malformed fixture.

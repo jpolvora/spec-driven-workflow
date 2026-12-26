@@ -582,6 +582,41 @@ function closureFindings(text) {
 }
 
 const GENERIC_DOCUMENT_TOKENS = new Set(['file', 'spec', 'specification', 'name']);
+const DESCRIPTIVE_HUMAN_LABELS = new Set(['goal', 'why', 'user-visible change', 'scope']);
+const ACTION_VERB_BASES = [
+  'add', 'allow', 'apply', 'audit', 'build', 'bump', 'change', 'check',
+  'clean', 'commit', 'configure', 'create', 'delete', 'disable', 'discover',
+  'document', 'drop', 'edit', 'emit', 'enable', 'enforce', 'ensure', 'exclude',
+  'execute', 'expose', 'fail', 'fix', 'generate', 'include', 'install',
+  'integrate', 'inspect', 'keep', 'load', 'make', 'mark', 'merge', 'migrate',
+  'modify', 'move', 'parse', 'pass', 'persist', 'publish', 'push', 'record',
+  'refactor', 'reject', 'release', 'remove', 'rename', 'render', 'replace',
+  'report', 'require', 'reset', 'restore', 'resume', 'return', 'review', 'run',
+  'save', 'search', 'select', 'set', 'ship', 'skip', 'sort', 'store',
+  'support', 'tag', 'test', 'update', 'use', 'validate', 'verify', 'wire',
+  'write', 'rewrite'
+];
+
+function actionVerbRoot(token) {
+  let t = String(token || '').toLowerCase();
+  if (t.length > 4 && (t.endsWith('ies') || t.endsWith('ied'))) t = `${t.slice(0, -3)}y`;
+  else if (t.length > 5 && t.endsWith('ing')) t = t.slice(0, -3);
+  else if (t.length > 4 && t.endsWith('ed')) t = t.slice(0, -2);
+  if (t.length > 3 && t.endsWith('s') && !t.endsWith('ss')) t = t.slice(0, -1);
+  if (t.length >= 3 && t.endsWith('e')) t = t.slice(0, -1);
+  if (t.length > 3 && t.endsWith('y')) t = `${t.slice(0, -1)}i`;
+  return t;
+}
+
+const ACTION_VERB_ROOTS = new Set(ACTION_VERB_BASES.map(actionVerbRoot));
+
+function isDescriptiveHumanLine(line) {
+  const trimmed = String(line || '').trim().replace(/^(?:[-*+]\s+)/, '');
+  const match = trimmed.match(/^([^:]{1,60}):/);
+  if (!match) return false;
+  const label = match[1].replace(/[*_`]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+  return DESCRIPTIVE_HUMAN_LABELS.has(label);
+}
 
 function conflictTokens(text) {
   const stop = new Set(['the', 'a', 'an', 'of', 'to', 'in', 'is', 'are', 'be', 'all', 'every', 'each', 'and', 'or', 'for', 'on', 'with', 'as', 'at', 'by', 'it', 'its', 'this', 'that']);
@@ -599,9 +634,14 @@ function conflictTokens(text) {
 // defect; Area 2 is normative on conflict, but the divergence itself fails
 // authoring validation instead of passing silently. A negated Area 2 step
 // restating the prohibition is compliance, not a conflict.
+// Descriptive human-area labels (Goal, Why, User-visible change, Scope)
+// describe intent and state, not prohibitions, and overlap must include a
+// shared action verb so incidental file-path/config vocabulary alone never
+// looks like a contradiction.
 function areaConflictFindings(body1, body2) {
   const errors = [];
   const prohibitionLines = String(body1 || '').split('\n')
+    .filter((line) => !isDescriptiveHumanLine(line))
     .filter((line) => /\b(?:out of scope|forbidden|must not|shall not|never|do not)\b/i.test(line));
   if (!prohibitionLines.length) return errors;
   const stepLines = [...String(body2 || '').matchAll(/^\s*\d+\.\s+(.+)$/gm)].map((m) => m[1]);
@@ -611,7 +651,8 @@ function areaConflictFindings(body1, body2) {
       if (/\b(?:do not|must not|shall not|never|not)\b/i.test(step)) continue;
       const stepTokens = conflictTokens(step);
       const overlap = [...prohibited].filter((token) => stepTokens.has(token));
-      if (overlap.length >= 3) {
+      const sharedAction = overlap.some((token) => ACTION_VERB_ROOTS.has(actionVerbRoot(token)));
+      if (overlap.length >= 3 && sharedAction) {
         errors.push({
           code: 'area-conflict',
           message: `Area 1/Area 2 conflict: Area 2 step "${step.trim()}" contradicts the Area 1 prohibition "${line.trim()}" (conflict). Area 2 is normative on conflict, and the conflict is a specification defect.`,
