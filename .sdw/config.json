@@ -86,7 +86,7 @@
     ]
   },
   "dag": {
-    "maxUnits": 5,
+    "maxUnits": 7,
     "maxAcsPerUnit": 8,
     "maxFilesPerUnit": 5
   },
