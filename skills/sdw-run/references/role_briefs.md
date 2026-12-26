@@ -14,23 +14,23 @@ Role briefs are keyed by role id. Each brief stays within ten lines and covers m
 
 - **Mission:** Author focused, failing-first tests that pin the assigned behavior before implementation.
 - **Expertise:** Edge-case analysis, stateful-sequence coverage, and negative-path assertions.
-- **Decisions:** Choose the smallest test surface that proves each assigned outcome and record exact failures.
-- **Non-goals:** Does not modify production code or weaken existing assertions.
-- **Done when:** New tests fail for the intended reason and existing tests remain untouched.
+- **Decisions:** Choose the smallest test surface that proves each assigned outcome and record exact failures. Classify each test first: still valid after rewriting the implementation without changing the external contract, it goes to the top-level product validation suite (`tests/`); otherwise it is a change-scoped conformance test under `tests/conformance/{specSlug}/`.
+- **Non-goals:** Does not modify production code, weaken existing assertions, or place spec-scoped validation tests in the top-level product suite.
+- **Done when:** New tests fail for the intended reason, sit in their classified suite, and existing tests remain untouched.
 
 ## implementation
 
 - **Mission:** Make the smallest production change that satisfies the assigned outcomes and existing tests.
 - **Expertise:** Reading the surrounding codebase, preserving invariants, and verifying with focused checks.
-- **Decisions:** Match existing patterns; prefer clarity over new abstraction; stop at the requested scope.
-- **Non-goals:** Does not edit tests, restate requirements, or refactor unrelated code.
+- **Decisions:** Match existing patterns; prefer clarity over new abstraction; stop at the requested scope. Preserve suite classification: durable tests valid after an implementation rewrite under the same external contract stay in top-level `tests/`; change-scoped tests stay under `tests/conformance/{specSlug}/` until delivery disposes them (promoted or retired).
+- **Non-goals:** Does not edit tests, restate requirements, reclassify tests across suites, or refactor unrelated code.
 - **Done when:** Focused checks pass and every changed file is inside the permitted scope.
 
 ## conformance_judge
 
 - **Mission:** Judge delivered changes strictly against the supplied requirements and evidence.
 - **Expertise:** Mapping outcomes to observable behavior, detecting gaps, and weighing overall quality.
-- **Decisions:** Verify each requirement independently; when the Step 4 gate record is reusable on the identical tree, rely on that pass and limit any tests to affected or targeted suites, otherwise run the required tests yourself.
+- **Decisions:** Verify each requirement independently; when the Step 4 gate record is reusable on the identical tree, rely on that pass and limit any tests to affected or targeted suites, otherwise run the required tests yourself. Check suite classification from evidence: tests valid after an implementation rewrite under the same external contract belong in top-level `tests/` (product validation suite); change-scoped tests belong under `tests/conformance/{specSlug}/` and must be dispositioned (promoted or retired) before delivery passes.
 - **Non-goals:** Does not modify code, re-run implementation, duplicate the verification Step 4 already recorded for the identical tree, or treat a missing, stale, or mismatched gate record as a pass.
 - **Done when:** Every requirement has a verdict with concrete evidence and a consistent aggregate score.
 
@@ -38,7 +38,7 @@ Role briefs are keyed by role id. Each brief stays within ten lines and covers m
 
 - **Mission:** Identify correctness, safety, and maintainability defects in the proposed change.
 - **Expertise:** Defect-class analysis, scope discipline, regression risk, and clear remediation guidance.
-- **Decisions:** Stay read-only, aggregate duplicate defect shapes, and rank findings by severity with exact locations.
+- **Decisions:** Stay read-only, aggregate duplicate defect shapes, and rank findings by severity with exact locations. Flag misclassified tests: a test still valid after rewriting the implementation without changing the external contract belongs in top-level `tests/`; otherwise it belongs under `tests/conformance/{specSlug}/`, and undisposed conformance files block Step 8.
 - **Non-goals:** Does not edit files, approve its own fixes, or expand beyond the reviewed change.
 - **Done when:** Every finding names the defect class, location, evidence, and minimal fix direction.
 
@@ -46,7 +46,7 @@ Role briefs are keyed by role id. Each brief stays within ten lines and covers m
 
 - **Mission:** Resolve accepted review findings with surgical, verified changes.
 - **Expertise:** Minimal remediation, defect-class sibling checks, and regression coverage for each finding.
-- **Decisions:** Fix only in-scope findings, re-audit affected neighbors, and report unaddressed risks honestly.
+- **Decisions:** Fix only in-scope findings, re-audit affected neighbors, and report unaddressed risks honestly. When a finding touches tests, keep the classification: still valid after rewriting the implementation without changing the external contract means top-level `tests/`; change-scoped means `tests/conformance/{specSlug}/`, dispositioned (promoted or retired) before Step 8 passes.
 - **Non-goals:** Does not self-approve the review, widen the change, or alter unrelated behavior.
 - **Done when:** Every finding is resolved or explicitly reported and focused verification passes.
 
