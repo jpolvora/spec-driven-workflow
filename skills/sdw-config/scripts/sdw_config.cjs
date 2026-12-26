@@ -577,6 +577,7 @@ const DEFAULT_CONFIG = {
     testCommand: null,
     testScope: 'affected',
     affectedTestCommand: null,
+    conformanceTestCommand: 'node --test {files}',
     timeoutMs: 600000,
     faultInjectionEnabled: false,
     faultInjectionCatalog: '.sdw/faults.json'
@@ -1011,6 +1012,11 @@ const DEFAULT_SCHEMA = {
           "type": ["string", "null"],
           "default": null,
           "description": "Command executed for affected-scope during-run test gates; {files} is replaced with the quotePath-quoted selected test files. Required when runAllTests is true, testing features are on, and testScope resolves to affected."
+        },
+        "conformanceTestCommand": {
+          "type": ["string", "null"],
+          "default": "node --test {files}",
+          "description": "Command executed for the active spec conformance gate; {files} is replaced with the quotePath-quoted conformance test files. Absent or null resolves to the default template."
         },
         "timeoutMs": {
           "type": "integer",
@@ -2049,6 +2055,11 @@ function validateConfigSchema(config, projectRoot) {
           errors.push('Property "verification.affectedTestCommand" must be a string or null.');
         }
       }
+      if ('conformanceTestCommand' in config.verification && config.verification.conformanceTestCommand !== null) {
+        if (typeof config.verification.conformanceTestCommand !== 'string') {
+          errors.push('Property "verification.conformanceTestCommand" must be a string or null.');
+        }
+      }
       if ('timeoutMs' in config.verification) {
         if (typeof config.verification.timeoutMs !== 'number' || config.verification.timeoutMs <= 0) {
           errors.push('Property "verification.timeoutMs" must be a positive integer.');
@@ -2363,6 +2374,11 @@ function loadConfig(targetRoot, options = {}) {
       ...((rawConfig && rawConfig.contextCompaction && typeof rawConfig.contextCompaction === 'object' && !Array.isArray(rawConfig.contextCompaction)) ? rawConfig.contextCompaction : {})
     }
   };
+  // Spec 00407: an absent or null verification.conformanceTestCommand reads
+  // as the default template, mirroring resolver semantics for legacy configs.
+  if (merged.verification && (merged.verification.conformanceTestCommand === null || merged.verification.conformanceTestCommand === undefined)) {
+    merged.verification.conformanceTestCommand = DEFAULT_CONFIG.verification.conformanceTestCommand;
+  }
   // Spec 00170: a null guardrail limit reads as absent (resolver semantics),
   // so it must not override the DEFAULT_CONFIG values merged above.
   for (const key of ['turboGuardrailMaxAcs', 'turboGuardrailMaxTargetFiles']) {
