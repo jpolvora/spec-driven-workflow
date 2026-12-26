@@ -236,7 +236,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00391 | 00391-us-391-fix-sdw-run-preserve-the-shared | fix(sdw-run): preserve the shared wave base commit for parallel rejoin dispatch | completed | medium | github | 2026-12-25 | PASS | - |
 | 00398 | 00398-us-398-enforce-configured-effort-varian | Enforce configured effort variants in sdw-run dispatch prompts and harness commands | completed | medium | github | 2026-12-25 | PASS | - |
 | 00403 | 00403-us-403-audit-all-skills-and-sdw-router | Audit all skills and sdw-router routes to cover missing prompt intents | completed | medium | github | 2026-12-26 | PASS | - |
-| 00404 | 00404-us-404-strengthen-sdw-rules-interaction | Strengthen sdw-rules interaction_modes.md to prevent unconsented file edits | pending | medium | github | 2026-12-26 | PASS | - |
+| 00404 | 00404-us-404-strengthen-sdw-rules-interaction | Strengthen sdw-rules interaction_modes.md to prevent unconsented file edits | completed | medium | github | 2026-12-26 | PASS | - |
 ## Lean-Core Cut (2026-10-25)
 
 The `develop` line was reset to `c7b56fa` (2026-10-22, PR #38). The specifications below are archived because their implementation is not part of the lean baseline; each document stays in the tree as a design record.
