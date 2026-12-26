@@ -45,6 +45,31 @@ try {
   }
 }
 
+// Spec 00407 AC6/AC7: shared conformance-suite module and product test
+// discovery from sdw-run, so the pre-PR conformance rows evaluate exactly
+// the suites Step 4 and the product test command use.
+let conformanceTests;
+try {
+  conformanceTests = require('../../sdw-run/scripts/conformance_tests.cjs');
+} catch (e) {
+  try {
+    conformanceTests = require(path.join(__dirname, '../../sdw-run/scripts/conformance_tests.cjs'));
+  } catch (err) {
+    conformanceTests = null;
+  }
+}
+
+let testSelection;
+try {
+  testSelection = require('../../sdw-run/scripts/test_selection.cjs');
+} catch (e) {
+  try {
+    testSelection = require(path.join(__dirname, '../../sdw-run/scripts/test_selection.cjs'));
+  } catch (err) {
+    testSelection = null;
+  }
+}
+
 // Constitution path resolution from sdw-project (spec 00089): one shared
 // token-expansion implementation, so ship-pr resolves constitution.file /
 // constitution.areasDir exactly as the writer does. Null only when the
@@ -735,6 +760,128 @@ function resolveShipPrLogPath(projectRoot, config = {}, identity = null) {
   const stateDir = resolveStateDir(projectRoot, config);
   const id = identity == null ? '' : String(identity).trim();
   return path.join(stateDir, `ship-pr-${id}.log`);
+}
+
+// Spec 00407 AC6/AC7: conformance disposition record at
+// {stateDir}/{specSlug}.conformance-disposition.json, resolved through the
+// configured state directory like every other ship state artifact.
+function conformanceDispositionPath(projectRoot, config, specSlug) {
+  return path.join(resolveStateDir(projectRoot, config || {}), `${specSlug}.conformance-disposition.json`);
+}
+
+function normalizeDispositionRel(value) {
+  const raw = String(value || '').trim().replace(/\\/g, '/').replace(/^\.\//, '');
+  if (!raw || path.posix.isAbsolute(raw) || /^[A-Za-z]:\//.test(raw)) return null;
+  const normalized = path.posix.normalize(raw);
+  if (normalized === '..' || normalized.startsWith('../') || normalized === '.') return null;
+  return normalized;
+}
+
+function dedupeRelList(list) {
+  const seen = new Set();
+  const out = [];
+  for (const item of list) {
+    if (!seen.has(item)) {
+      seen.add(item);
+      out.push(item);
+    }
+  }
+  return out;
+}
+
+// Evaluate the AC6/AC7 disposition for one spec: remaining conformance
+// files are undisposed; the record names promoted (product-suite) and
+// retired (removed) files, and every claimed promotion must be a file the
+// product suite can actually execute.
+function evaluateConformanceDisposition(projectRoot, config, specSlug) {
+  if (!conformanceTests || typeof conformanceTests.discoverConformanceTests !== 'function') {
+    throw new Error('conformance_tests.cjs is unavailable; cannot evaluate conformance disposition');
+  }
+  const root = path.resolve(String(projectRoot || process.cwd()));
+  const patterns = config && config.implementation && Array.isArray(config.implementation.testPatterns)
+    ? config.implementation.testPatterns
+    : undefined;
+  const undisposed = conformanceTests.discoverConformanceTests(root, specSlug, patterns);
+  const recordPath = conformanceDispositionPath(root, config || {}, specSlug);
+  const recordRel = normalizeRelPath(path.relative(root, recordPath)) || `${specSlug}.conformance-disposition.json`;
+  const errors = [];
+  let promoted = [];
+  let retired = [];
+  let record = null;
+
+  if (fs.existsSync(recordPath)) {
+    try {
+      record = JSON.parse(fs.readFileSync(recordPath, 'utf8'));
+    } catch (e) {
+      errors.push(`unreadable disposition record ${recordRel}: ${e.message}`);
+      record = null;
+    }
+  }
+  if (record !== null) {
+    if (!record || typeof record !== 'object' || Array.isArray(record)) {
+      errors.push(`malformed disposition record ${recordRel}: expected a JSON object`);
+      record = null;
+    } else {
+      if (typeof record.version !== 'number') {
+        errors.push(`disposition record ${recordRel} is not versioned (numeric "version" required)`);
+      }
+      if (record.specSlug !== specSlug) {
+        errors.push(`disposition record ${recordRel} is keyed to "${String(record.specSlug || '')}", not "${specSlug}"`);
+      }
+      for (const key of ['promoted', 'retired']) {
+        if (record[key] !== undefined && (!Array.isArray(record[key]) || record[key].some((v) => typeof v !== 'string'))) {
+          errors.push(`disposition record ${recordRel} field "${key}" must be an array of project-relative paths`);
+        }
+      }
+      if (errors.length === 0) {
+        promoted = dedupeRelList((record.promoted || []).map(normalizeDispositionRel).filter(Boolean));
+        retired = dedupeRelList((record.retired || []).map(normalizeDispositionRel).filter(Boolean));
+        for (const raw of [...(record.promoted || []), ...(record.retired || [])]) {
+          if (!normalizeDispositionRel(raw)) {
+            errors.push(`disposition record ${recordRel} names an invalid project-relative path: ${String(raw)}`);
+          }
+        }
+      }
+    }
+  }
+
+  const isProductFile = (rel) => {
+    if (testSelection && typeof testSelection.isProductTestFile === 'function') {
+      return testSelection.isProductTestFile(rel, patterns);
+    }
+    if (conformanceTests.isConformancePath && conformanceTests.isConformancePath(rel)) return false;
+    return rel.startsWith('tests/') && /\.(test|spec)\./.test(rel);
+  };
+  const existsInRoot = (rel) => fs.existsSync(path.join(root, ...rel.split('/')));
+
+  for (const rel of promoted) {
+    if (conformanceTests.isConformancePath && conformanceTests.isConformancePath(rel)) {
+      errors.push(`promoted file remains in the conformance suite: ${rel}`);
+    } else if (!isProductFile(rel)) {
+      errors.push(`promoted file is not executable by the product test suite: ${rel}`);
+    } else if (!existsInRoot(rel)) {
+      errors.push(`promoted file is missing from the product test suite: ${rel}`);
+    }
+    if (retired.includes(rel)) {
+      errors.push(`file is both promoted and retired: ${rel}`);
+    }
+  }
+  for (const rel of retired) {
+    if (existsInRoot(rel)) {
+      errors.push(`retired file still exists in the tree: ${rel}`);
+    }
+  }
+
+  return { undisposed, promoted, retired, errors, record, recordPath, recordRel };
+}
+
+function writeConformanceDispositionRecord(recordPath, specSlug, promoted, retired) {
+  const payload = { version: 1, specSlug, promoted, retired };
+  fs.mkdirSync(path.dirname(recordPath), { recursive: true });
+  const tmpPath = `${recordPath}.tmp-${process.pid}`;
+  fs.writeFileSync(tmpPath, `${JSON.stringify(payload, null, 2)}\n`, 'utf8');
+  fs.renameSync(tmpPath, recordPath);
+  return payload;
 }
 
 function listChangedPaths(executor, options = {}) {
@@ -1998,6 +2145,7 @@ async function runShipPr(options = {}, customExecutor = null) {
     prepareAck: null,
     runStateGate: null,
     securityGate: null,
+    conformanceDisposition: null,
     closingReference: null,
     pullRequest: null,
     artifactCommit: null,
@@ -2437,6 +2585,102 @@ async function runShipPr(options = {}, customExecutor = null) {
           boardRow('tests', 'pass', `${testCmd} exited 0`);
         } catch (testErr) {
           failGate('tests', `runAllTests failed: ${testErr.message}`);
+        }
+      }
+    }
+
+    // Spec 00407 AC6/AC7: beside the product test gate, run the active
+    // spec's conformance tests, then fail closed while any conformance file
+    // remains undisposed under tests/conformance/{specSlug}/. Rows are
+    // emitted only for a spec-scoped ship; dry-run reports both skipped.
+    if (specSlug) {
+      let confFiles = [];
+      if (dryRun) {
+        log('[sdw-ship-pr] (dry-run) conformance tests not executed.');
+        boardRow('conformance', 'skipped', 'dry-run: conformance tests were not executed');
+      } else if (config.enableTestingFeatures === false) {
+        boardRow('conformance', 'skipped', 'enableTestingFeatures is false');
+      } else if (!conformanceTests || typeof conformanceTests.discoverConformanceTests !== 'function') {
+        failGate('conformance', 'conformance tests failed: conformance_tests.cjs is unavailable');
+      } else {
+        try {
+          const patterns = config.implementation && Array.isArray(config.implementation.testPatterns)
+            ? config.implementation.testPatterns
+            : undefined;
+          confFiles = conformanceTests.discoverConformanceTests(projectRoot, specSlug, patterns);
+        } catch (confErr) {
+          failGate('conformance', `conformance tests failed: ${confErr.message}`);
+        }
+        if (confFiles.length === 0 && !gateFailures.some((m) => m.startsWith('conformance tests failed'))) {
+          boardRow('conformance', 'skipped', `no conformance tests under tests/conformance/${specSlug}/`);
+        } else if (confFiles.length > 0) {
+          let confCommand = '';
+          try {
+            confCommand = conformanceTests.resolveConformanceCommand(config.verification, confFiles);
+          } catch (confErr) {
+            failGate('conformance', `conformance tests failed: ${confErr.message}`);
+          }
+          if (confCommand) {
+            log(`[sdw-ship-pr] Running conformance tests for "${specSlug}" (${confCommand})...`);
+            const confEnv = { ...process.env };
+            delete confEnv.NODE_TEST_CONTEXT;
+            const confResult = spawnSync(confCommand, {
+              cwd: projectRoot,
+              env: confEnv,
+              shell: true,
+              encoding: 'utf8',
+              timeout: verificationTimeoutMs,
+              maxBuffer: 64 * 1024 * 1024
+            });
+            if (confResult.error) {
+              failGate('conformance', `conformance tests failed (${confFiles.join(', ')}): ${confResult.error.message}`);
+            } else if (confResult.status !== 0) {
+              failGate('conformance', `conformance tests failed with exit code ${confResult.status === null ? 'null' : confResult.status} (${confFiles.join(', ')})`);
+            } else {
+              boardRow('conformance', 'pass', `conformance tests passed (${confFiles.join(', ')})`);
+            }
+          }
+        }
+      }
+
+      if (dryRun) {
+        log('[sdw-ship-pr] (dry-run) conformance disposition not evaluated.');
+        boardRow('conformance-disposition', 'skipped', 'dry-run: conformance disposition was not evaluated');
+      } else {
+        try {
+          const disposition = evaluateConformanceDisposition(projectRoot, config, specSlug);
+          const problems = [
+            ...disposition.errors,
+            ...disposition.undisposed.map((file) => `undisposed conformance test remains: ${file}`)
+          ];
+          report.conformanceDisposition = {
+            specSlug,
+            promoted: disposition.promoted,
+            retired: disposition.retired,
+            undisposed: disposition.undisposed,
+            recordPath: disposition.recordRel
+          };
+          if (problems.length > 0) {
+            failGate('conformance-disposition', `conformance disposition incomplete: ${problems.join('; ')}`);
+          } else {
+            if (disposition.record !== null || disposition.promoted.length > 0 || disposition.retired.length > 0) {
+              writeConformanceDispositionRecord(
+                disposition.recordPath, specSlug, disposition.promoted, disposition.retired
+              );
+            }
+            const parts = [];
+            if (disposition.promoted.length > 0) parts.push(`promoted: ${disposition.promoted.join(', ')}`);
+            if (disposition.retired.length > 0) parts.push(`retired: ${disposition.retired.join(', ')}`);
+            boardRow(
+              'conformance-disposition',
+              'pass',
+              parts.length > 0
+                ? `all conformance tests dispositioned (${parts.join('; ')})`
+                : `no conformance tests remain under tests/conformance/${specSlug}/`
+            );
+          }
+        } catch (dispErr) {
+          failGate('conformance-disposition', `conformance disposition failed: ${dispErr.message}`);
         }
       }
     }
