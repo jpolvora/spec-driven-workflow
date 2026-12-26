@@ -103,4 +103,6 @@ Zero runtime npm dependencies; routing and rules remain harness-agnostic and fil
 | 00008 | SDW Rules Shared Skill — Simplicity, Scope Enclosure, and Anti-Overengineering |
 | 00204 | feat(sdw-monitor): add read-only monitoring skill core and sdw-router integration |
 | 00218 | feat(sdw-yolo): add sdw-yolo workflow-skip skill and sdw-router integration |
+| 00403 | Audit all skills and sdw-router routes to cover missing prompt intents |
+| 00404 | Strengthen sdw-rules interaction_modes.md to prevent unconsented file edits |
 <!-- /sdw-constitution:managed -->

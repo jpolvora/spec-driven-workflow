@@ -221,3 +221,107 @@ test('AC13: Harness and agent agnosticism (pure Node.js 22 built-ins)', () => {
     assert.ok(allowedBuiltins.has(req), `Requires must only be Node builtins. Found: "${req}"`);
   }
 });
+
+test('00403 AC1: verify spec / verify specification routes to sdw-verify (not sdw-spec)', () => {
+  const prompts = [
+    'verify spec 00389',
+    'verify the spec 00389',
+    'verify specification 00389'
+  ];
+
+  for (const p of prompts) {
+    const res = sdwRouter.routePrompt(p);
+    assert.equal(res.matched, true, `Should match prompt: "${p}"`);
+    assert.equal(res.targetSkill, 'sdw-verify', `Expected sdw-verify for prompt: "${p}"`);
+    assert.equal(res.isAmbiguous, false);
+  }
+
+  const cliScript = path.resolve(__dirname, '../skills/sdw-router/scripts/sdw_router.cjs');
+  const routeOut = execSync(`node "${cliScript}" route "verify spec 00389" --json`, { encoding: 'utf8' });
+  const routeData = JSON.parse(routeOut);
+  assert.equal(routeData.matched, true);
+  assert.equal(routeData.targetSkill, 'sdw-verify');
+});
+
+test('00403 AC2: All 18 shippable skills are covered in SKILL.md, routing_table.md, and sdw_router.cjs', () => {
+  const skillsDir = path.resolve(__dirname, '../skills');
+  const shippableSkills = fs.readdirSync(skillsDir)
+    .filter(name => name !== '.gitkeep' && fs.statSync(path.join(skillsDir, name)).isDirectory())
+    .sort();
+  assert.equal(shippableSkills.length, 18, `Expected 18 shippable skills, found ${shippableSkills.length}`);
+
+  const skillMd = fs.readFileSync(path.resolve(__dirname, '../skills/sdw-router/SKILL.md'), 'utf8');
+  const routingTable = fs.readFileSync(path.resolve(__dirname, '../skills/sdw-router/references/routing_table.md'), 'utf8');
+
+  for (const skill of shippableSkills) {
+    assert.ok(skillMd.includes(`\`${skill}\``), `SKILL.md missing skill "${skill}"`);
+    assert.ok(routingTable.includes(`### Skill: \`${skill}\``), `routing_table.md missing section for "${skill}"`);
+    if (skill !== 'sdw-router') {
+      assert.ok(skillMd.includes(`../${skill}/SKILL.md`), `SKILL.md missing relative link for "${skill}"`);
+      assert.ok(routingTable.includes(`../../${skill}/SKILL.md`), `routing_table.md missing Skill Reference link for "${skill}"`);
+      assert.ok(Object.prototype.hasOwnProperty.call(sdwRouter.INTENT_RULES, skill), `INTENT_RULES missing "${skill}"`);
+    }
+  }
+
+  // sdw-router remains explicit-invocation-only: plain "router" inside a sentence does not route to sdw-router
+  const routerPhrase = sdwRouter.routePrompt('explain how the Express router works');
+  assert.equal(routerPhrase.passThrough, true, 'Plain "router" must pass through');
+  assert.notEqual(routerPhrase.targetSkill, 'sdw-router');
+
+  // Newly added knownExplicitSkills report missing directory error when absent
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-router-explicit-'));
+  try {
+    for (const s of ['sdw-batch', 'sdw-changelog', 'sdw-memory', 'sdw-project', 'sdw-retro']) {
+      const res = sdwRouter.routePrompt(s, { root: tmpDir, homeDir: null });
+      assert.equal(res.matched, true, `Expected explicit match for "${s}"`);
+      assert.equal(res.targetSkill, s);
+      assert.equal(res.hasError, true, `Expected missing-dir error for "${s}"`);
+    }
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00403 AC3 & AC4: Competing intents, negative cases, and new trigger phrases', () => {
+  // Competing directives beat sdw-verify
+  const impl = sdwRouter.routePrompt('implement spec 00389 and verify it afterwards');
+  assert.equal(impl.targetSkill, 'sdw-run', 'Implementation directive must stay on sdw-run');
+
+  const specAuthor = sdwRouter.routePrompt('create a spec for verifying login tokens');
+  assert.equal(specAuthor.targetSkill, 'sdw-spec', 'Spec authoring directive must stay on sdw-spec');
+
+  const review = sdwRouter.routePrompt('review code changes and verify implementation');
+  assert.equal(review.targetSkill, 'sdw-code-review', 'Code review directive must stay on sdw-code-review');
+
+  // Non-SDW verification and negated yolo prompts do not hijack
+  const tsVerify = sdwRouter.routePrompt('verify my TypeScript types');
+  assert.equal(tsVerify.matched, false);
+  assert.equal(tsVerify.passThrough, true);
+
+  const negYolo = sdwRouter.routePrompt('do not use yolo mode');
+  assert.notEqual(negYolo.targetSkill, 'sdw-yolo');
+
+  // Newly covered skills: sdw-changelog and sdw-retro
+  for (const p of ['record this delivery in the changelog', 'append changelog entry', '/sdw-changelog']) {
+    const res = sdwRouter.routePrompt(p);
+    assert.equal(res.matched, true, `Should match "${p}"`);
+    assert.equal(res.targetSkill, 'sdw-changelog', `Expected sdw-changelog for "${p}"`);
+  }
+
+  for (const p of ['run a retrospective on the completed run', 'retro run for last session', '/sdw-retro']) {
+    const res = sdwRouter.routePrompt(p);
+    assert.equal(res.matched, true, `Should match "${p}"`);
+    assert.equal(res.targetSkill, 'sdw-retro', `Expected sdw-retro for "${p}"`);
+  }
+
+  // Newly added trigger phrases: sdw-config autoload-plan/apply, sdw-project reverse-specs
+  for (const p of ['autoload-plan', 'autoload-apply']) {
+    const res = sdwRouter.routePrompt(p);
+    assert.equal(res.matched, true);
+    assert.equal(res.targetSkill, 'sdw-config', `Expected sdw-config for "${p}"`);
+  }
+
+  const rev = sdwRouter.routePrompt('generate reverse-specs from constitution');
+  assert.equal(rev.matched, true);
+  assert.equal(rev.targetSkill, 'sdw-project');
+});

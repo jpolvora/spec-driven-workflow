@@ -1,5 +1,10 @@
 # Changelog
 
+### [2026-12-26 11:13] Agent: deepseek-v4.1-flash
+- **Prompt**: File a new enhancement issue to segregate change-scoped spec conformance tests from durable product validation tests
+- **Done**: Created issue #407 using the sdw-spec remote issue create path after authoring validation passed (9 EARS ACs): two-suite model with tests/conformance/{specSlug}/ excluded from product discovery/affected selection, Step 4 gates.conformance, sdw-ship-pr pre-PR conformance and disposition gates, promote-or-retire delivery disposition, verification.conformanceTestCommand config, CI product-only product suite, and read-only inventory of existing spec-numbered tests. Included repo evidence: 201 test files, ~3,735 test calls, 87 added test files since 2026-12-15. No local spec or source files were modified.
+- **Result**: PASS: issue #407 filed at https://github.com/jpolvora/spec-driven-workflow/issues/407; answer includes the recommended real-world separation model
+
 ### [2026-12-25 15:51] Agent: deepseek-v4.1-flash
 - **Prompt**: Finish workspace maintenance, deliver security and effort-encoding specs via sdw-batch, and release
 - **Done**: Committed imported specs 00376/00398, cleaned runtime state artifacts, pruned merged branches, and filed issue #399 for later skill audit. Delivered batch-1798218131070 2/2: 00385 PR #400 (privacy/redaction and branch/push/PR security gates, public visibility policy, run-state path normalization) and 00398 PR #401 (effort-variant encoding in dispatch references, prompts, and ship attribution). Fixed verification and public-scan gate blockers and one review thread. Bumped package.json, package-lock.json, and README.md to 0.23.0 and regenerated docs/index.html.

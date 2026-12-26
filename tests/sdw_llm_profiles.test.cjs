@@ -1035,7 +1035,7 @@ test('00201 AC6: active opencode-cheaper and opencode-max pass canonical validat
   const tmpDir = makeCheckableProject();
   try {
     for (const name of EXPECTED_OPENCODE_PROFILE_NAMES) {
-      writeCheckConfig(tmpDir, configWithActiveBuiltin(name, { availableModels }));
+      writeCheckConfig(tmpDir, configWithActiveBuiltin(name, { availableModels, harness: { adapter: 'opencode' } }));
       const { res, data } = runCheckJson(tmpDir);
       assert.ok(data, `${name}: check --json must emit JSON, got: ${res.stdout}${res.stderr}`);
       const llmCheck = (data.checks || []).find((c) => c.name === 'llm_models_canonical');
@@ -1113,7 +1113,7 @@ test('00201 AC6: active opencode-cheaper and opencode-max pass canonical validat
           );
         }
       }
-      writeCheckConfig(tmpDir, configWithActiveBuiltin(name));
+      writeCheckConfig(tmpDir, configWithActiveBuiltin(name, { harness: { adapter: 'opencode' } }));
       const { res, data } = runCheckJson(tmpDir, ['--models', liveCatalogPath]);
       assert.ok(data, `${name}: check --json must emit JSON, got: ${res.stdout}${res.stderr}`);
       const llmCheck = (data.checks || []).find((c) => c.name === 'llm_models_canonical');
@@ -1621,7 +1621,7 @@ test('00201 AC10: catalog membership checks only active profile plus explicit ll
     );
 
     // Attempt 1 (success): inactive opencode-max has models absent from the catalog but is skipped.
-    const cheapCfg = configWithActiveBuiltin('opencode-cheaper');
+    const cheapCfg = configWithActiveBuiltin('opencode-cheaper', { harness: { adapter: 'opencode' } });
     writeCheckConfig(tmpDir, cheapCfg);
     const first = runCheckJson(tmpDir, ['--models', catalogPath]);
     assert.ok(first.data, `check --json must emit JSON, got: ${first.res.stdout}${first.res.stderr}`);
@@ -1632,7 +1632,7 @@ test('00201 AC10: catalog membership checks only active profile plus explicit ll
     assert.deepEqual(firstLlm.errors, [], 'inactive profiles must contribute no catalog errors');
 
     // Attempt 2 (failure-after-success): activating opencode-max checks its catalog membership and fails naming the role/model.
-    const maxCfg = configWithActiveBuiltin('opencode-max');
+    const maxCfg = configWithActiveBuiltin('opencode-max', { harness: { adapter: 'opencode' } });
     writeCheckConfig(tmpDir, maxCfg);
     const second = runCheckJson(tmpDir, ['--models', catalogPath]);
     assert.ok(second.data, `check --json must emit JSON, got: ${second.res.stdout}${second.res.stderr}`);
