@@ -238,7 +238,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00399 | 00399-us-399-chore-skills-audit-and-simplify | chore(skills): audit and simplify all skills for weaker-model adherence, source-of-truth reuse, and sdw-verify fidelity | pending | medium | github | 2026-12-26 | PASS | - |
 | 00403 | 00403-us-403-audit-all-skills-and-sdw-router | Audit all skills and sdw-router routes to cover missing prompt intents | completed | medium | github | 2026-12-26 | PASS | - |
 | 00404 | 00404-us-404-strengthen-sdw-rules-interaction | Strengthen sdw-rules interaction_modes.md to prevent unconsented file edits | completed | medium | github | 2026-12-26 | PASS | - |
-| 00406 | 00406-us-406-add-2-tier-harness-testing-split | Add 2-tier harness testing split with a central pinHarness helper | pending | medium | github | 2026-12-26 | PASS | - |
+| 00406 | 00406-us-406-add-2-tier-harness-testing-split | Add 2-tier harness testing split with a central pinHarness helper | completed | medium | github | 2026-12-26 | PASS | - |
 | 00407 | 00407-us-407-segregate-change-scoped-spec-con | Segregate change-scoped spec conformance tests from the product validation suite | pending | medium | github | 2026-12-26 | PASS | - |
 | 00410 | 00410-us-410-remove-orch-role-and-add-enablem | Remove orch role and add enableMultiAgent and per-role agent config | pending | medium | github | 2026-12-26 | PASS | - |
 | 00411 | 00411-us-411-add-sdw-runner-cjs-per-role-cli | Add sdw_runner.cjs per-role CLI dispatcher for sdw-run, sdw-batch, and sdw-yolo | pending | medium | github | 2026-12-26 | PASS | - |

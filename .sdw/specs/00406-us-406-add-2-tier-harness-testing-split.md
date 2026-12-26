@@ -7,10 +7,9 @@ sourceIssue: 406
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/406
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-26
 ---
-
 # Add 2-tier harness testing split with a central pinHarness helper
 
 **Goal:** Keep `npm test` 100% deterministic across every agent harness (Antigravity, OpenCode, Cursor, Claude Code, and GitHub Actions CI) by separating deterministic harness-contract tests from opt-in live harness-integration tests, backed by a central `pinHarness(env, adapter)` test helper.
