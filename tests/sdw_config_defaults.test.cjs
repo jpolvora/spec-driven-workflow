@@ -133,18 +133,18 @@ test('AC10: sync adds every absent defaulted property and preserves existing val
   config.scoreMin = 4;
   config.changelogFile = '{projectRoot}/docs/CUSTOM-CHANGELOG.md';
   config.llmConfig = config.llmConfig || {};
-  delete config.llmConfig.orch;
+  delete config.llmConfig.refine;
 
   // A second absent defaulted key, so "every absent property" is exercised beyond one.
   delete config.branching;
   writeJson(file, config);
 
   const before = absentDefaultedPaths(root);
-  assert.ok(before.includes('llmConfig.orch'), 'the fixture removes a defaulted key at depth');
+  assert.ok(before.includes('llmConfig.refine'), 'the fixture removes a defaulted key at depth');
 
   const proc = run(root, 'sync');
   assert.equal(proc.status, 0, `sync must succeed, got ${proc.status}: ${output(proc)}`);
-  assert.match(output(proc), /llmConfig\.orch/, 'sync reports the added key');
+  assert.match(output(proc), /llmConfig\.refine/, 'sync reports the added key');
 
   const synced = readJson(file);
   assert.equal(synced.scoreMin, 4, 'sync preserves an existing non-default value');
@@ -163,7 +163,7 @@ test('AC11: check warns about absent defaulted properties and never writes', (t)
   const file = configPath(root);
   const config = readJson(file);
   config.llmConfig = config.llmConfig || {};
-  delete config.llmConfig.orch;
+  delete config.llmConfig.refine;
   writeJson(file, config);
 
   const before = fs.readFileSync(file);

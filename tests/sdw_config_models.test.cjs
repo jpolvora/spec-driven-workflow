@@ -16,7 +16,7 @@ const sdwConfig = require('../skills/sdw-config/scripts/sdw_config.cjs');
 const CLI = path.resolve(__dirname, '../skills/sdw-config/scripts/sdw_config.cjs');
 const SKILLS_ROOT = path.resolve(__dirname, '../skills');
 const MODELS_FIXTURE = path.resolve(__dirname, 'fixtures', 'models.txt');
-const ALL_ROLES = ['orch', 'implement', 'test', 'judge', 'reviewer', 'fixer', 'ship', 'retro', 'refine'];
+const ALL_ROLES = ['implement', 'test', 'judge', 'reviewer', 'fixer', 'ship', 'retro', 'refine'];
 
 function makeProject(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-models-'));
@@ -126,13 +126,13 @@ test('AC4: --models reads the catalog file and never invokes the host command', 
   const root = makeProject(t);
 
   // Positive: an indented, blank-line-padded fixture entry is a valid catalog ID.
-  writeConfig(root, { llmConfig: { orch: 'opencode-go/gpt-5.2' } });
+  writeConfig(root, { llmConfig: { implement: 'opencode-go/gpt-5.2' } });
   const ok = runCheck(root, ['--models', MODELS_FIXTURE], { PATH: '' });
   assert.equal(ok.status, 0, `expected success from the file catalog, got ${ok.status}: ${output(ok)}`);
   assert.match(output(ok), /\[PASS\].*llm_models_canonical/, 'reports the canonical model check as passing');
 
   // Negative: an ID that appears only in a comment is still rejected.
-  writeConfig(root, { llmConfig: { orch: 'opencode-go/commented-out' } });
+  writeConfig(root, { llmConfig: { implement: 'opencode-go/commented-out' } });
   const bad = runCheck(root, ['--models', MODELS_FIXTURE], { PATH: '' });
   assert.equal(bad.status, 1, `expected failure from the file catalog, got ${bad.status}: ${output(bad)}`);
   assert.match(output(bad), /opencode-go\/commented-out/, 'names the offending model');
