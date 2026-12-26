@@ -376,3 +376,34 @@ test('AC4: sdw-run with fake CLIs pauses at dispatch and task-next emits runner 
   assert.match(output, /--agent "opencode"/);
   assert.match(output, /--cwd "/);
 });
+
+test('AC4: divergent per-role agent overrides the host harness in sdw-run dispatch', (t) => {
+  const root = setupGitRepo(t);
+  const bin = path.join(root, 'bin');
+  fs.mkdirSync(bin, { recursive: true });
+  writeFakeCli(bin, 'opencode');
+  writeFakeCli(bin, 'agy');
+  fs.writeFileSync(path.join(root, '.sdw', 'config.json'), JSON.stringify({
+    enableMultiAgent: true,
+    harness: { adapter: 'opencode' },
+    llmConfig: { implement: { agent: 'antigravity', model: 'gemini-helium-low', effort: 'low' } },
+    implementation: { segregateTests: false }
+  }, null, 2), 'utf8');
+  const env = fakeEnv([bin]);
+  const lines = [];
+  const originalLog = console.log;
+  console.log = (...args) => lines.push(args.join(' '));
+  let code;
+  try {
+    code = sdwRun.cmdRun({
+      root, specPath: '.sdw/specs/dispatch-demo.md', skipReview: true, skipPr: true, env
+    });
+  } finally {
+    console.log = originalLog;
+  }
+  assert.equal(code, 4, 'run should pause at Step 4 dispatch');
+  const output = lines.join('\n');
+  assert.match(output, /Multi-agent dispatch: node "[^"]*sdw_runner\.cjs" dispatch/);
+  assert.match(output, /--role "implement"/);
+  assert.match(output, /--agent "antigravity"/, 'configured per-role agent must win over the host opencode harness');
+});

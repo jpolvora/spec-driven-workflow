@@ -4540,7 +4540,7 @@ function cmdRun(options) {
       {
         const multi = multiAgentDispatchForRole({
           config: reviewDispatchConfig, targetRoot, options, llmRole: 'reviewer',
-          agent: envelope.harness || envelope.agent, model: envelope.model, effort: envelope.effort,
+          agent: null, model: envelope.model, effort: envelope.effort,
           promptFile: reviewPaths.promptFileAbs, cwd: targetRoot,
           timeoutMs: reviewDispatchConfig.implementation && reviewDispatchConfig.implementation.timeoutMs
         });
@@ -6421,7 +6421,7 @@ function dispatchNextTask(context) {
     {
       const multi = multiAgentDispatchForRole({
         config, targetRoot, options,
-        role: taskRole || 'implementation', agent: dispatchPayload.harness,
+        role: taskRole || 'implementation', agent: null,
         model: dispatchPayload.model, effort: dispatchPayload.effort,
         promptFile: displayPrompt, cwd: displayWorkingDir,
         timeoutMs: config.implementation && config.implementation.timeoutMs
@@ -7617,7 +7617,7 @@ function cmdResume(options) {
               const multi = multiAgentDispatchForRole({
                 config: resumeConfig, targetRoot, options,
                 role: activeRecord.role || activeTask.role || inferTaskRoleFromId(activeTaskId) || 'implementation',
-                agent: resumeDispatch.harness,
+                agent: null,
                 model: resumeDispatch.model, effort: resumeDispatch.effort,
                 promptFile: resumePromptFile, cwd: resumeWorkingDir,
                 timeoutMs: resumeConfig.implementation && resumeConfig.implementation.timeoutMs
@@ -8320,7 +8320,7 @@ function cmdReviewSubmit(options) {
   {
     const multi = multiAgentDispatchForRole({
       config, targetRoot, options, llmRole: 'fixer',
-      agent: fixerEnvelope.harness || fixerEnvelope.agent, model: fixerEnvelope.model, effort: fixerEnvelope.effort,
+      agent: null, model: fixerEnvelope.model, effort: fixerEnvelope.effort,
       promptFile: paths.fixPromptFileAbs, cwd: targetRoot,
       timeoutMs: config.implementation && config.implementation.timeoutMs
     });
