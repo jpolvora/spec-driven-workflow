@@ -7,10 +7,9 @@ sourceIssue: 410
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/410
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-26
 ---
-
 # Remove orch role and add enableMultiAgent and per-role agent config
 
 **Goal:** Decouple the interactive orchestrator from configured worker roles by removing `orch` from `llmConfig` and profiles, adding a top-level `enableMultiAgent` toggle (default `false`), and allowing each role entry to specify its target `agent` harness with per-role model/harness validation.
