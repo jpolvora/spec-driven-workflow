@@ -7,10 +7,9 @@ sourceIssue: 404
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/404
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-26
 ---
-
 # Strengthen sdw-rules interaction_modes.md to prevent unconsented file edits
 
 **Goal:** Tighten `skills/sdw-rules/references/interaction_modes.md` so agents require explicit authorization before modifying repository files: an explicit file-edit order, an approved spec execution (`sdw-run`), or confirmed `sdw-yolo` fast-path consent.
