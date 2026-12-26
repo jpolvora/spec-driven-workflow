@@ -502,3 +502,263 @@ test('00407 AC3: Step 4 records gates.conformance with status, command, files, a
     fs.rmSync(repoRoot, { recursive: true, force: true });
   }
 });
+
+// ---------------------------------------------------------------------------
+// Spec 00407 AC4: an active spec with no conformance directory records
+// gates.conformance as skipped with reason `no-conformance-tests` and must
+// not fail the Step 4 gate, invoke a conformance command, or block delivery.
+// ---------------------------------------------------------------------------
+
+test('00407 AC4: no conformance directory records skipped no-conformance-tests without failing the gate', () => {
+  const repoRoot = setupAffectedRepo();
+  try {
+    const marker = path.join(repoRoot, 'product-marker.txt');
+    const confMarker = path.join(repoRoot, 'conformance-ran.txt');
+    const config = {
+      enableTestingFeatures: true,
+      runAllTests: true,
+      requiredBuild: false,
+      verification: {
+        testCommand: `node -e "require('fs').writeFileSync('${marker}', 'ran')"`,
+        testScope: 'full',
+        // Evidence-producing conformance command: with no conformance
+        // directory the gate must invoke nothing at all.
+        conformanceTestCommand: `node -e "require('fs').writeFileSync('${confMarker}', 'ran')"`
+      }
+    };
+    const res = sdwRun.runVerificationGates(repoRoot, config, {
+      runAllTests: true,
+      slug: 'probe-spec'
+    });
+
+    // Exact fallback pin: the skip record is exactly status + reason.
+    assert.deepStrictEqual(
+      res.gates.conformance,
+      { status: 'skipped', reason: 'no-conformance-tests' },
+      'a spec without a conformance directory must record the exact skip record'
+    );
+    // The gate must not fail...
+    assert.strictEqual(res.passed, true, 'Step 4 must not fail when the spec has no conformance tests');
+    assert.strictEqual(res.gates.test.status, 'passed', 'existing Step 4 product gate behavior must be unchanged');
+    // ...and must not block delivery: Step 6 refuses only gates that are
+    // neither passed nor skipped, so a skipped conformance gate must never
+    // appear in the blocking list.
+    assert.deepStrictEqual(
+      sdwRun.failedDeliveryGates(res.gates),
+      [],
+      'a skipped conformance gate must not appear in the blocking gate list'
+    );
+    // No conformance command may have spawned.
+    assert.ok(!fs.existsSync(confMarker), 'no conformance command may run when the directory is absent');
+    assert.ok(fs.existsSync(marker), 'product test command must still run');
+  } finally {
+    fs.rmSync(repoRoot, { recursive: true, force: true });
+  }
+});
+
+test('00407 AC4: the skip is per active spec — another spec’s conformance directory does not count', () => {
+  const repoRoot = setupAffectedRepo();
+  try {
+    // Another spec HAS a conformance directory whose test would fail loudly
+    // and leave evidence if it ever executed for the active spec.
+    const otherDir = path.join(repoRoot, 'tests', 'conformance', 'other-spec');
+    fs.mkdirSync(otherDir, { recursive: true });
+    const otherMarker = path.join(repoRoot, 'other-spec-ran.txt');
+    fs.writeFileSync(
+      path.join(otherDir, 'conf.test.cjs'),
+      `'use strict';\nconst test = require('node:test');\nconst fs = require('fs');\ntest('other-spec conformance', () => {\n  fs.writeFileSync(${JSON.stringify(otherMarker)}, 'ran');\n  throw new Error('other-spec conformance executed');\n});\n`,
+      'utf8'
+    );
+
+    const config = {
+      enableTestingFeatures: true,
+      runAllTests: true,
+      requiredBuild: false,
+      verification: {
+        testCommand: 'node -e "process.exit(0)"',
+        testScope: 'full'
+      }
+    };
+    const res = sdwRun.runVerificationGates(repoRoot, config, {
+      runAllTests: true,
+      slug: 'probe-spec'
+    });
+
+    assert.deepStrictEqual(
+      res.gates.conformance,
+      { status: 'skipped', reason: 'no-conformance-tests' },
+      'the active spec without its own directory must record the exact skip record'
+    );
+    assert.strictEqual(res.passed, true, 'another spec’s conformance directory must not fail the active gate');
+    assert.ok(
+      !fs.existsSync(otherMarker),
+      'another spec’s conformance test must never execute for the active spec'
+    );
+  } finally {
+    fs.rmSync(repoRoot, { recursive: true, force: true });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Spec 00407 AC5: a failing active-spec conformance test fails the
+// conformance gate, fails Step 4, and blocks delivery through the existing
+// failed-gate path (blocking-gate predicate + run-state step-4 error).
+// ---------------------------------------------------------------------------
+
+test('00407 AC5: a failing conformance test fails the conformance gate and blocks delivery', () => {
+  const repoRoot = setupAffectedRepo();
+  try {
+    const confDir = path.join(repoRoot, 'tests', 'conformance', 'probe-spec');
+    fs.mkdirSync(confDir, { recursive: true });
+    const confFile = path.join(confDir, 'conf.test.cjs');
+    const confBody = "'use strict';\nconst test = require('node:test');\ntest('probe-spec conformance must fail', () => { throw new Error('probe-spec conformance failure'); });\n";
+    fs.writeFileSync(confFile, confBody, 'utf8');
+
+    stateManager.createRunState({ root: repoRoot, slug: 'probe-spec', runId: 'run-1-probe-spec' });
+
+    const marker = path.join(repoRoot, 'product-marker.txt');
+    const config = {
+      enableTestingFeatures: true,
+      runAllTests: true,
+      requiredBuild: false,
+      verification: {
+        testCommand: `node -e "require('fs').writeFileSync('${marker}', 'ran')"`,
+        testScope: 'full'
+      }
+    };
+    const res = sdwRun.runVerificationGates(repoRoot, config, {
+      runAllTests: true,
+      runId: 'run-1-probe-spec',
+      slug: 'probe-spec'
+    });
+
+    const gate = res.gates.conformance;
+    assert.ok(gate, 'Step 4 must record gates.conformance for a spec with conformance tests');
+    assert.strictEqual(gate.status, 'failed', 'a failing conformance test must fail the conformance gate');
+    assert.notStrictEqual(gate.exitCode, 0, 'the conformance gate must record a non-zero exit code');
+    assert.ok(
+      String(gate.error).includes('Conformance verification failed'),
+      `gate error must name the conformance failure, got: ${gate.error}`
+    );
+    assert.ok(
+      Array.isArray(gate.files) && gate.files.some(f => f.includes('tests/conformance/probe-spec/')),
+      `gate must record the offending active-spec files, got: ${JSON.stringify(gate.files)}`
+    );
+
+    // Step 4 fails as a whole while the product gate stays green: the
+    // conformance failure is what blocks, not the product suite.
+    assert.strictEqual(res.passed, false, 'a failing conformance test must fail the Step 4 gate');
+    assert.strictEqual(res.gates.test.status, 'passed', 'existing Step 4 product-gate behavior must be unchanged');
+    assert.ok(fs.existsSync(marker), 'product test command must still run');
+
+    // Delivery block: conformance must appear in the blocking gate list —
+    // the exact predicate Step 6 evaluates before creating the delivery
+    // commit (status must be 'passed' or 'skipped' to proceed).
+    assert.ok(
+      sdwRun.failedDeliveryGates(res.gates).includes('conformance'),
+      `failed conformance gate must block delivery, got: ${JSON.stringify(sdwRun.failedDeliveryGates(res.gates))}`
+    );
+
+    // Run-state consumer (state_manager.recordError): the failure is
+    // recorded as a step-4 error and the run is marked failed.
+    const state = stateManager.loadRunState(repoRoot, 'run-1-probe-spec');
+    assert.strictEqual(state.status, 'failed', 'the run state must be marked failed');
+    const step4Error = (state.errors || []).find(
+      e => e.step === 4 && String(e.error).includes('Conformance verification failed')
+    );
+    assert.ok(step4Error, `the conformance failure must be recorded as a step 4 run-state error, got: ${JSON.stringify(state.errors)}`);
+
+    // Read-only input: the gate must not rewrite the conformance test file.
+    assert.strictEqual(
+      fs.readFileSync(confFile, 'utf8'),
+      confBody,
+      'conformance test files are read-only inputs to the gate'
+    );
+  } finally {
+    fs.rmSync(repoRoot, { recursive: true, force: true });
+  }
+});
+
+test('00407 AC5 sequence: pass, distinct repeated failures, then recovery across Step 4 runs', () => {
+  const repoRoot = setupAffectedRepo();
+  try {
+    const confDir = path.join(repoRoot, 'tests', 'conformance', 'probe-spec');
+    fs.mkdirSync(confDir, { recursive: true });
+    const confFile = path.join(confDir, 'conf.test.cjs');
+    const passing = "'use strict';\nconst test = require('node:test');\ntest('probe-spec conformance passes', () => {});\n";
+    const failingA = "'use strict';\nconst test = require('node:test');\ntest('first conformance failure', () => { throw new Error('first-conformance-failure'); });\n";
+    const failingB = "'use strict';\nconst test = require('node:test');\ntest('second conformance failure', () => { throw new Error('second-conformance-failure'); });\n";
+
+    stateManager.createRunState({ root: repoRoot, slug: 'probe-spec', runId: 'run-1-probe-spec' });
+    const config = {
+      enableTestingFeatures: true,
+      runAllTests: true,
+      requiredBuild: false,
+      verification: {
+        testCommand: 'node -e "process.exit(0)"',
+        testScope: 'full'
+      }
+    };
+    const runGate = () => sdwRun.runVerificationGates(repoRoot, config, {
+      runAllTests: true,
+      runId: 'run-1-probe-spec',
+      slug: 'probe-spec'
+    });
+    const conformanceErrors = (state) => (state.errors || []).filter(
+      e => e.step === 4 && String(e.error).includes('Conformance verification failed')
+    );
+
+    // Attempt 1 (completion): passing conformance, gate green.
+    fs.writeFileSync(confFile, passing, 'utf8');
+    const first = runGate();
+    assert.strictEqual(first.gates.conformance.status, 'passed');
+    assert.strictEqual(first.passed, true);
+
+    // Attempt 2 (failure-after-success): break the conformance test.
+    fs.writeFileSync(confFile, failingA, 'utf8');
+    const second = runGate();
+    assert.strictEqual(second.gates.conformance.status, 'failed', 'a conformance edit after a passing gate must fail the re-run');
+    assert.strictEqual(second.passed, false);
+    assert.ok(sdwRun.failedDeliveryGates(second.gates).includes('conformance'), 'the failing gate must block delivery');
+    assert.strictEqual(conformanceErrors(stateManager.loadRunState(repoRoot, 'run-1-probe-spec')).length, 1,
+      'the first failure must be recorded as a step 4 error');
+
+    // Attempt 3: a distinct failure — the fix attempt replaced the failing
+    // conformance file with a different one, so the command (and therefore
+    // the recorded error) differs from attempt 2 while both stay red.
+    fs.rmSync(confFile, { force: true });
+    const confFileB = path.join(confDir, 'conf-b.test.cjs');
+    fs.writeFileSync(confFileB, failingB, 'utf8');
+    const third = runGate();
+    assert.strictEqual(third.gates.conformance.status, 'failed');
+    assert.notStrictEqual(
+      third.gates.conformance.error,
+      second.gates.conformance.error,
+      'repeated failing attempts over distinct files must record distinct errors'
+    );
+    assert.ok(
+      String(third.gates.conformance.error).includes('conf-b.test.cjs'),
+      `the second failure must name its own file, got: ${third.gates.conformance.error}`
+    );
+    const afterThird = stateManager.loadRunState(repoRoot, 'run-1-probe-spec');
+    const errors = conformanceErrors(afterThird);
+    assert.strictEqual(errors.length, 2, `each failing attempt must add its own step 4 error, got: ${JSON.stringify(errors)}`);
+    assert.notStrictEqual(errors[0].error, errors[1].error, 'recorded errors must be distinct across attempts');
+
+    // Recovery: fix the conformance suite (drop the failing file, restore
+    // the passing one); the gate passes again and no longer blocks.
+    fs.rmSync(confFileB, { force: true });
+    fs.writeFileSync(confFile, passing, 'utf8');
+    const fourth = runGate();
+    assert.strictEqual(fourth.gates.conformance.status, 'passed', 'a fixed conformance test must pass on re-run');
+    assert.strictEqual(fourth.passed, true);
+    assert.deepStrictEqual(sdwRun.failedDeliveryGates(fourth.gates), [], 'a recovered gate must not block delivery');
+    assert.strictEqual(
+      fs.readFileSync(confFile, 'utf8'),
+      passing,
+      'conformance test files are read-only inputs across repeated runs'
+    );
+  } finally {
+    fs.rmSync(repoRoot, { recursive: true, force: true });
+  }
+});
