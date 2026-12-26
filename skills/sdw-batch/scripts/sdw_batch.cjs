@@ -3,7 +3,24 @@
 
 // sdw-batch CLI: loop a specification list through sdw-run single runs.
 
+const fs = require('fs');
+const path = require('path');
 const queue = require('./batch_queue.cjs');
+const sdwRunner = require('../../sdw-run/scripts/sdw_runner.cjs');
+
+// Spec 00411 AC3/AC4: with enableMultiAgent true, run sdw_runner pre-flight
+// before any manifest mutation or delegation; skipped entirely otherwise.
+function multiAgentPreflightForBatch(root, options = {}) {
+  const targetRoot = root ? path.resolve(root) : process.cwd();
+  let config = {};
+  try {
+    config = JSON.parse(fs.readFileSync(path.join(targetRoot, '.sdw', 'config.json'), 'utf8')) || {};
+  } catch (_) {
+    config = {};
+  }
+  if (config.enableMultiAgent !== true) return { ok: true, skipped: true, failures: [] };
+  return sdwRunner.runPreflight({ config, root: targetRoot, env: (options && options.env) || process.env });
+}
 
 const USAGE = `Usage: node sdw_batch.cjs <subcommand> [specPath...] [options]
 
@@ -78,6 +95,15 @@ function main(argv) {
   }
 
   try {
+    if ((options.subcommand === 'run' || options.subcommand === 'resume') && !options.dryRun) {
+      const preflight = multiAgentPreflightForBatch(options.root, options);
+      if (!preflight.ok) {
+        for (const failure of preflight.failures || []) {
+          console.error(`Error: multi-agent pre-flight failed: ${sdwRunner.formatPreflightFailure(failure)}`);
+        }
+        return 1;
+      }
+    }
     switch (options.subcommand) {
       case 'run':
         return queue.runBatch(options.specPaths, options);
@@ -127,4 +153,4 @@ if (require.main === module) {
   process.exit(main(process.argv.slice(2)));
 }
 
-module.exports = { main, parseArgs, USAGE };
+module.exports = { main, parseArgs, USAGE, multiAgentPreflightForBatch };

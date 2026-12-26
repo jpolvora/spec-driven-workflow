@@ -28,6 +28,8 @@ Opt-in fast path for small, ad-hoc requests when a developer intentionally choos
    Apply only the confirmed steps directly, keeping unowned working-tree edits intact and never printing or committing secrets.
    - Done when: The approved plan is complete and the developer is informed of what changed.
 
+When `.sdw/config.json` sets `enableMultiAgent: true`, resolve the `implement` role's `agent`/`model`/`effort`, pass `--multi-agent --agent <agent> [--model <model>] [--effort <effort>]` to the plan step so the confirmation prompt discloses them, and execute only after confirmation via the disclosed `sdw_runner.cjs dispatch` command (role `implement`). When `enableMultiAgent` is false, no runner is invoked. The plan step itself stays zero-write and spawns no CLI.
+
 ## References
 
 - Confirmation template, skipped-workflow list, and confirmation rules: [`references/yolo_protocol.md`](references/yolo_protocol.md)
