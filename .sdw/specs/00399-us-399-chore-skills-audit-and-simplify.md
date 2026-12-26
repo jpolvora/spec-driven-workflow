@@ -7,10 +7,9 @@ sourceIssue: 399
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/399
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-26
 ---
-
 # chore(skills): audit and simplify all skills for weaker-model adherence, source-of-truth reuse, and sdw-verify fidelity
 
 **Goal.** Audit every shipped SDW skill, skill by skill, across prose, scripts, size, instruction verbosity, and semantic duplication; simplify and shrink where possible; establish a single source of truth or shareable instruction blocks where content is duplicated; and keep each skill explicit in intent and ordered steps so more limited LLM models can execute it efficiently with high adherence to specifications, including surviving `sdw-verify` verification of implemented code in consumer products.

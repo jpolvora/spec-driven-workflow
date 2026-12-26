@@ -692,4 +692,5 @@ dispatch, and model configuration.
 | 00406 | Add 2-tier harness testing split with a central pinHarness helper |
 | 00410 | Remove orch role and add enableMultiAgent and per-role agent config |
 | 00407 | Segregate change-scoped spec conformance tests from the product validation suite |
+| 00399 | chore(skills): audit and simplify all skills for weaker-model adherence, source-of-truth reuse, and sdw-verify fidelity |
 <!-- /sdw-constitution:managed -->

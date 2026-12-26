@@ -241,6 +241,7 @@ Rules:
 - Node is supported on `>=22.20.0` with no upper bound ([`package.json`](package.json)); `.nvmrc` keeps Node 22 as the recommended default: run `nvm use` before any script.
 - `npm test` runs `node --test tests/*.test.cjs`; a failure blocks delivery.
 - Run skill scripts and validators with `node`, never through an npm wrapper: `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <specFile>`, `node skills/sdw-rules/scripts/sdw_rules.cjs doctor`.
+- Skill size/verbosity/duplication and explicit-step adherence audit: `node skills/sdw-rules/scripts/sdw_rules.cjs audit-skills`; canonical owners, budgets, and the allowlist rationale live in [`skills/sdw-rules/references/skill_source_of_truth.md`](skills/sdw-rules/references/skill_source_of_truth.md). Run it before and after any skill refactor; a missing rubric item or an unallowlisted duplicate fails it.
 - Delivery, pre-PR gates, and review go through `node skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs ...` and `npm run review:dry` (§8, §9); do not reproduce their gates by hand.
 - A completed sandbox run lands with `node skills/sdw-run/scripts/sdw_run.cjs sandbox promote --run-id <runId>`, which merges its branch into the spec feature branch and re-runs gates, judge, and review there; it never pushes (shipping stays with `sdw-ship-pr`).
 - Use the `opencode2` binary from `node_modules` (latest `@opencode/cli`, matching CI version resolution), never a global install.
