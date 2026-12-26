@@ -235,8 +235,13 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00390 | 00390-us-390-fix-sdw-run-reject-nested-non-gi | fix(sdw-run): reject nested non-git workspaces during worktree preflight | completed | medium | github | 2026-12-25 | PASS | - |
 | 00391 | 00391-us-391-fix-sdw-run-preserve-the-shared | fix(sdw-run): preserve the shared wave base commit for parallel rejoin dispatch | completed | medium | github | 2026-12-25 | PASS | - |
 | 00398 | 00398-us-398-enforce-configured-effort-varian | Enforce configured effort variants in sdw-run dispatch prompts and harness commands | completed | medium | github | 2026-12-25 | PASS | - |
+| 00399 | 00399-us-399-chore-skills-audit-and-simplify | chore(skills): audit and simplify all skills for weaker-model adherence, source-of-truth reuse, and sdw-verify fidelity | pending | medium | github | 2026-12-26 | PASS | - |
 | 00403 | 00403-us-403-audit-all-skills-and-sdw-router | Audit all skills and sdw-router routes to cover missing prompt intents | completed | medium | github | 2026-12-26 | PASS | - |
 | 00404 | 00404-us-404-strengthen-sdw-rules-interaction | Strengthen sdw-rules interaction_modes.md to prevent unconsented file edits | completed | medium | github | 2026-12-26 | PASS | - |
+| 00406 | 00406-us-406-add-2-tier-harness-testing-split | Add 2-tier harness testing split with a central pinHarness helper | pending | medium | github | 2026-12-26 | PASS | - |
+| 00407 | 00407-us-407-segregate-change-scoped-spec-con | Segregate change-scoped spec conformance tests from the product validation suite | pending | medium | github | 2026-12-26 | PASS | - |
+| 00410 | 00410-us-410-remove-orch-role-and-add-enablem | Remove orch role and add enableMultiAgent and per-role agent config | pending | medium | github | 2026-12-26 | PASS | - |
+| 00411 | 00411-us-411-add-sdw-runner-cjs-per-role-cli | Add sdw_runner.cjs per-role CLI dispatcher for sdw-run, sdw-batch, and sdw-yolo | pending | medium | github | 2026-12-26 | PASS | - |
 ## Lean-Core Cut (2026-10-25)
 
 The `develop` line was reset to `c7b56fa` (2026-10-22, PR #38). The specifications below are archived because their implementation is not part of the lean baseline; each document stays in the tree as a design record.
