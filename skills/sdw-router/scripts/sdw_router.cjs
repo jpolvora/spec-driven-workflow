@@ -172,7 +172,7 @@ function scanSkills(options) {
 const INTENT_RULES = {
   'sdw-config': {
     primaryKeywords: ['config', 'configuration', 'config.json', 'directory-structure', 'environment verification'],
-    secondaryKeywords: ['init', 'check', 'parse', 'setup', 'settings', 'dry-run', 'scaffold'],
+    secondaryKeywords: ['init', 'check', 'parse', 'setup', 'settings', 'dry-run', 'scaffold', 'autoload-plan', 'autoload-apply'],
     recommendedOption: 'Initialize or verify workspace configuration using sdw-config'
   },
   'sdw-doctor': {
@@ -237,13 +237,23 @@ const INTENT_RULES = {
   },
   'sdw-verify': {
     primaryKeywords: ['sdw-verify', 'adversarial verification', 'verify implementation'],
-    secondaryKeywords: ['manual verification', 'verification plan', 'verify current branch', 'probe areas', 'expected failure signals'],
+    secondaryKeywords: ['manual verification', 'verification plan', 'verify current branch', 'verify spec', 'verify specification', 'probe areas', 'expected failure signals'],
     recommendedOption: 'Run manual ad-hoc adversarial verification of a specification against the current branch using sdw-verify'
   },
   'sdw-project': {
     primaryKeywords: ['constitution', 'product constitution', 'current-state', 'current state', 'project rollup', 'new project', 'new sdw project', 'project creation', 'sdw-project init'],
-    secondaryKeywords: ['update constitution', 'bootstrap constitution', 'constitution check', 'constitution update', 'sdw-project'],
+    secondaryKeywords: ['update constitution', 'bootstrap constitution', 'constitution check', 'constitution update', 'sdw-project', 'reverse-specs'],
     recommendedOption: 'Init a new project, or update, bootstrap, or check the product constitution using sdw-project'
+  },
+  'sdw-changelog': {
+    primaryKeywords: ['sdw-changelog', 'changelog', 'delivery history', 'delivery record'],
+    secondaryKeywords: ['append changelog', 'changelog entry', 'record delivery', 'changelog.md'],
+    recommendedOption: 'Record completed task delivery history in the changelog using sdw-changelog'
+  },
+  'sdw-retro': {
+    primaryKeywords: ['sdw-retro', 'retrospective', 'retro run'],
+    secondaryKeywords: ['retro', 'friction signals', 'transcript command slips', 'improvement candidates', 'leftover_run'],
+    recommendedOption: 'Run a retrospective over a completed sdw-run session using sdw-retro'
   }
 };
 
@@ -1619,7 +1629,8 @@ const MANUAL_VERIFICATION_PATTERNS = [
   /\bmanual\s+verification\b/,
   /\bverification\s+plan\b/,
   /\bverify\s+(?:the\s+|this\s+)?current\s+branch\b/,
-  /\bverify\s+(?:the\s+|this\s+)?implementation\b/
+  /\bverify\s+(?:the\s+|this\s+)?implementation\b/,
+  /\bverify\s+(?:the\s+|this\s+)?spec(?:ification)?\b/
 ];
 
 // Explicit implementation, code-review, or spec-authoring intent keeps its
@@ -1805,7 +1816,26 @@ function routePrompt(prompt, options) {
     }
   }
 
-  const knownExplicitSkills = ['sdw-config', 'sdw-doctor', 'sdw-monitor', 'sdw-spec', 'sdw-run', 'sdw-router', 'sdw-rules', 'sdw-security-checks', 'sdw-ship-pr', 'sdw-code-review', 'sdw-fixer', 'sdw-yolo', 'sdw-verify'];
+  const knownExplicitSkills = [
+    'sdw-batch',
+    'sdw-changelog',
+    'sdw-code-review',
+    'sdw-config',
+    'sdw-doctor',
+    'sdw-fixer',
+    'sdw-memory',
+    'sdw-monitor',
+    'sdw-project',
+    'sdw-retro',
+    'sdw-router',
+    'sdw-rules',
+    'sdw-run',
+    'sdw-security-checks',
+    'sdw-ship-pr',
+    'sdw-spec',
+    'sdw-verify',
+    'sdw-yolo'
+  ];
   for (const s of knownExplicitSkills) {
     if (new RegExp(`(?:^|\\s)[/@]?${s}\\b`, 'i').test(lower)) {
       // It was explicitly requested but might be missing on disk

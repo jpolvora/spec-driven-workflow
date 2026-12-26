@@ -7,10 +7,9 @@ sourceIssue: 403
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/403
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-26
 ---
-
 # Audit all skills and sdw-router routes to cover missing prompt intents
 
 **Goal:** Audit every shippable skill under `skills/` against `sdw-router` so natural user prompts route accurately to their intended existing skills using progressive disclosure (`SKILL.md` routing matrix pointing to `references/routing_table.md` and each target skill's `SKILL.md`).
