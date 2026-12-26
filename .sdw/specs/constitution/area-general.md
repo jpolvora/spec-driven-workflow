@@ -691,4 +691,5 @@ dispatch, and model configuration.
 | 00378 | feat(sdw-verify): ad-hoc skill to adversarially verify a spec against the current branch and propose follow-up work |
 | 00406 | Add 2-tier harness testing split with a central pinHarness helper |
 | 00410 | Remove orch role and add enableMultiAgent and per-role agent config |
+| 00407 | Segregate change-scoped spec conformance tests from the product validation suite |
 <!-- /sdw-constitution:managed -->
