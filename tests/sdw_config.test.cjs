@@ -2643,3 +2643,124 @@ test('00410 AC2: cmdInit materializes enableMultiAgent false and cmdSync adds it
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+// ---------------------------------------------------------------------------
+// Spec 00407 AC2: verification.conformanceTestCommand config key.
+// The deterministic conformance command is configured with this template
+// (default "node --test {files}"); absent/null legacy configs resolve to the
+// default and a non-string/non-null value must be rejected naming the key.
+// TDD RED against baseline: the key is absent from DEFAULT_CONFIG,
+// DEFAULT_SCHEMA, both published schema copies, and validation.
+// ---------------------------------------------------------------------------
+
+test('00407 AC2: verification.conformanceTestCommand defaults to exactly "node --test {files}"', () => {
+  assert.strictEqual(
+    sdwConfig.DEFAULT_CONFIG.verification.conformanceTestCommand,
+    'node --test {files}',
+    'DEFAULT_CONFIG must define the conformance command default'
+  );
+  const schemaKey = sdwConfig.DEFAULT_SCHEMA.properties.verification.properties.conformanceTestCommand;
+  assert.ok(schemaKey, 'DEFAULT_SCHEMA must declare verification.conformanceTestCommand');
+  assert.deepStrictEqual(schemaKey.type, ['string', 'null']);
+  assert.strictEqual(schemaKey.default, 'node --test {files}');
+
+  // Both published schema copies must mirror the key (spec 00407 step 2).
+  const repoRoot = path.resolve(__dirname, '..');
+  for (const rel of ['.sdw/config.schema.json', 'skills/sdw-config/references/config.schema.json']) {
+    const published = JSON.parse(fs.readFileSync(path.join(repoRoot, rel), 'utf8'));
+    const key = published.properties.verification.properties.conformanceTestCommand;
+    assert.ok(key, `${rel} must declare verification.conformanceTestCommand`);
+    assert.deepStrictEqual(key.type, ['string', 'null'], `${rel} type must be string or null`);
+    assert.strictEqual(key.default, 'node --test {files}', `${rel} default must match DEFAULT_SCHEMA`);
+  }
+});
+
+test('00407 AC2: loadConfig resolves an absent verification.conformanceTestCommand to the default', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00407-cfg-'));
+  try {
+    const sdwDir = path.join(tmpDir, '.sdw');
+    fs.mkdirSync(sdwDir, { recursive: true });
+    const cfgPath = path.join(sdwDir, 'config.json');
+    // Legacy config without any conformance key (spec 00407 invariant: legacy
+    // configs without conformance fields read as the default).
+    fs.writeFileSync(cfgPath, JSON.stringify({ specsDir: '{projectRoot}/.sdw/specs' }, null, 2), 'utf8');
+    assert.strictEqual(
+      sdwConfig.loadConfig(tmpDir).verification.conformanceTestCommand,
+      'node --test {files}',
+      'an absent key must resolve to the default template'
+    );
+    fs.writeFileSync(cfgPath, JSON.stringify({
+      specsDir: '{projectRoot}/.sdw/specs',
+      verification: { conformanceTestCommand: 'custom-runner {files}' }
+    }, null, 2), 'utf8');
+    assert.strictEqual(
+      sdwConfig.loadConfig(tmpDir).verification.conformanceTestCommand,
+      'custom-runner {files}',
+      'an explicit value must be preserved'
+    );
+    fs.writeFileSync(cfgPath, JSON.stringify({
+      specsDir: '{projectRoot}/.sdw/specs',
+      verification: { conformanceTestCommand: null }
+    }, null, 2), 'utf8');
+    assert.strictEqual(
+      sdwConfig.loadConfig(tmpDir).verification.conformanceTestCommand,
+      'node --test {files}',
+      'an explicit null must fall back to the default template'
+    );
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00407 AC2: validateConfigSchema rejects a non-string conformanceTestCommand naming the key', () => {
+  const invalid = sdwConfig.validateConfigSchema({
+    specsDir: 'x',
+    verification: { conformanceTestCommand: 42 }
+  });
+  assert.strictEqual(invalid.valid, false, 'a number conformanceTestCommand must be rejected');
+  assert.ok(
+    invalid.errors.join('\n').includes('verification.conformanceTestCommand'),
+    `the error must name verification.conformanceTestCommand, got: ${JSON.stringify(invalid.errors)}`
+  );
+
+  const validString = sdwConfig.validateConfigSchema({
+    specsDir: 'x',
+    verification: { conformanceTestCommand: 'node --test {files}' }
+  });
+  assert.strictEqual(validString.valid, true, validString.errors.join('; '));
+
+  const validNull = sdwConfig.validateConfigSchema({
+    specsDir: 'x',
+    verification: { conformanceTestCommand: null }
+  });
+  assert.strictEqual(validNull.valid, true, validNull.errors.join('; '));
+});
+
+test('00407 AC2: sdw-config check rejects a number conformanceTestCommand naming the key and accepts the template', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00407-check-'));
+  try {
+    assert.equal(sdwConfig.cmdInit({ root: tmpDir }), 0, 'cmdInit succeeds');
+    const configPath = path.join(tmpDir, '.sdw', 'config.json');
+    const base = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+
+    fs.writeFileSync(configPath, JSON.stringify({
+      ...base,
+      verification: { ...(base.verification || {}), conformanceTestCommand: 42 }
+    }, null, 2) + '\n', 'utf8');
+    const bad = checkJson00165(tmpDir);
+    assert.notEqual(bad.code, 0, 'check must exit non-zero for a number conformanceTestCommand');
+    assert.match(
+      `${bad.stdout}${bad.stderr}`,
+      /verification\.conformanceTestCommand/,
+      `check output must name the key, got: ${bad.stdout}${bad.stderr}`
+    );
+
+    fs.writeFileSync(configPath, JSON.stringify({
+      ...base,
+      verification: { ...(base.verification || {}), conformanceTestCommand: 'node --test {files}' }
+    }, null, 2) + '\n', 'utf8');
+    assert.equal(checkJson00165(tmpDir).code, 0, 'check must accept the template value');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

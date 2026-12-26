@@ -353,3 +353,152 @@ test('00178 AC1/AC6: a failed Step 4 gate records failed and never enables reuse
     fs.rmSync(repoRoot, { recursive: true, force: true });
   }
 });
+
+// ---------------------------------------------------------------------------
+// Spec 00407 AC1: product discovery and affected selection exclude
+// tests/conformance/** while isTestFile keeps recognizing conformance files
+// as tests for implementation.testPatterns consumers.
+// TDD RED against baseline: walkFiles + isTestFile match tests/**, so a
+// conformance file is discovered and selected as a product test today.
+// ---------------------------------------------------------------------------
+
+function addConformanceFixture(repoRoot, slug = 'probe-spec') {
+  const dir = path.join(repoRoot, 'tests', 'conformance', slug);
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'conf.test.cjs'), 'void 0;\n', 'utf8');
+  return `tests/conformance/${slug}/conf.test.cjs`;
+}
+
+test('00407 AC1: discoverTestFiles excludes tests/conformance/** from product discovery', () => {
+  const repoRoot = setupAffectedRepo();
+  try {
+    addConformanceFixture(repoRoot);
+    const patterns = ['tests/**', '**/*.test.*', '**/*.spec.*'];
+    const files = selector.discoverTestFiles(repoRoot, patterns);
+    assert.deepStrictEqual(
+      files.filter(f => f.includes('tests/conformance/')),
+      [],
+      `product discovery must return zero conformance paths, got: ${JSON.stringify(files)}`
+    );
+    assert.ok(files.some(f => f.includes('tests/alpha.test.cjs')), 'product tests must still be discovered');
+    // The exclusion must hold for the configured default patterns too.
+    const defaults = selector.discoverTestFiles(repoRoot, selector.DEFAULT_TEST_PATTERNS);
+    assert.deepStrictEqual(
+      defaults.filter(f => f.includes('tests/conformance/')),
+      [],
+      'default-pattern discovery must also exclude tests/conformance/**'
+    );
+    // isTestFile itself keeps recognizing conformance files as tests (spec 00407 step 3).
+    assert.strictEqual(
+      selector.isTestFile('tests/conformance/probe-spec/conf.test.cjs', patterns),
+      true,
+      'isTestFile must still recognize conformance files for implementation.testPatterns consumers'
+    );
+  } finally {
+    fs.rmSync(repoRoot, { recursive: true, force: true });
+  }
+});
+
+test('00407 AC1: selectAffectedTests never selects a changed conformance file as an affected product test', () => {
+  const repoRoot = setupAffectedRepo();
+  try {
+    const confFile = addConformanceFixture(repoRoot);
+    const patterns = ['tests/**', '**/*.test.*', '**/*.spec.*'];
+
+    const conformanceSelection = selector.selectAffectedTests({
+      root: repoRoot,
+      changed: [confFile],
+      testPatterns: patterns
+    });
+    assert.deepStrictEqual(
+      conformanceSelection.selected.filter(s => s.file.includes('tests/conformance/')),
+      [],
+      `a changed conformance file must not be selected as an affected product test, got: ${JSON.stringify(conformanceSelection.selected)}`
+    );
+
+    // Positive control: a real product change still selects its covering test.
+    const productSelection = selector.selectAffectedTests({
+      root: repoRoot,
+      changed: ['src/alpha.cjs'],
+      testPatterns: patterns
+    });
+    assert.ok(
+      productSelection.selected.some(s => s.file.includes('tests/alpha.test.cjs')),
+      `product selection must keep working, got: ${JSON.stringify(productSelection.selected)}`
+    );
+  } finally {
+    fs.rmSync(repoRoot, { recursive: true, force: true });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Spec 00407 AC3: Step 4 runs the active spec's conformance tests and records
+// gates.conformance with status, command, files, and duration.
+// TDD RED against baseline: runVerificationGates never sets gates.conformance.
+// ---------------------------------------------------------------------------
+
+test('00407 AC3: Step 4 records gates.conformance with status, command, files, and duration', () => {
+  const repoRoot = setupAffectedRepo();
+  try {
+    const activeFile = addConformanceFixture(repoRoot, 'probe-spec');
+    // A failing conformance suite for a different spec must never execute:
+    // only the active spec's files may be selected by the Step 4 gate.
+    const otherDir = path.join(repoRoot, 'tests', 'conformance', 'other-spec');
+    fs.mkdirSync(otherDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(otherDir, 'conf.test.cjs'),
+      "'use strict';\nconst test = require('node:test');\ntest('other-spec must not run', () => { throw new Error('other-spec conformance executed'); });\n",
+      'utf8'
+    );
+    // The active spec's conformance test must actually execute and pass.
+    fs.writeFileSync(
+      path.join(repoRoot, 'tests', 'conformance', 'probe-spec', 'conf.test.cjs'),
+      "'use strict';\nconst test = require('node:test');\ntest('probe-spec conformance passes', () => {});\n",
+      'utf8'
+    );
+
+    const marker = path.join(repoRoot, 'product-marker.txt');
+    const config = {
+      enableTestingFeatures: true,
+      runAllTests: true,
+      requiredBuild: false,
+      verification: {
+        testCommand: `node -e "require('fs').writeFileSync('${marker}', 'ran')"`,
+        testScope: 'full'
+      }
+    };
+    // No verification.conformanceTestCommand in this legacy config: the gate
+    // must fall back to the default template (spec 00407 step 2 default).
+    const res = sdwRun.runVerificationGates(repoRoot, config, {
+      runAllTests: true,
+      slug: 'probe-spec'
+    });
+
+    assert.strictEqual(res.gates.test.status, 'passed', 'existing Step 4 product gate behavior must be unchanged');
+    assert.ok(fs.existsSync(marker), 'product test command must still run');
+
+    const gate = res.gates.conformance;
+    assert.ok(gate, 'Step 4 must record gates.conformance for a spec with conformance tests');
+    assert.strictEqual(gate.status, 'passed');
+    assert.strictEqual(typeof gate.command, 'string');
+    assert.ok(gate.command.length > 0, 'gates.conformance.command must be non-empty');
+    assert.ok(gate.command.includes('node --test'), `command must use the default template, got: ${gate.command}`);
+    assert.ok(
+      gate.command.includes('tests/conformance/probe-spec') || gate.command.includes('{files}'),
+      `command must target the active spec's files (substituted path or documented template token), got: ${gate.command}`
+    );
+    assert.ok(Array.isArray(gate.files), 'gates.conformance.files must be an array');
+    assert.ok(
+      gate.files.some(f => f.endsWith(activeFile)),
+      `files must record the active spec conformance file, got: ${JSON.stringify(gate.files)}`
+    );
+    assert.ok(
+      gate.files.every(f => f.includes('tests/conformance/probe-spec/')),
+      `files must contain only the active spec's conformance files, got: ${JSON.stringify(gate.files)}`
+    );
+    assert.strictEqual(typeof gate.durationMs, 'number');
+    assert.ok(gate.durationMs >= 0, 'duration must be a non-negative number');
+  } finally {
+    fs.rmSync(repoRoot, { recursive: true, force: true });
+  }
+});

@@ -3793,4 +3793,122 @@ test('00385 AC6: buildPrBody redacts raw secrets, emails, and home paths from ge
   );
 });
 
+// ---------------------------------------------------------------------------
+// Spec 00407 AC1 (ship surface): the review-fix verification uses product
+// affected-test selection, which must exclude tests/conformance/**. When the
+// review fix only touches a conformance file, no product test is selected and
+// the verification falls back to the full product command with the exact
+// fallbackReason "empty-selection"; the affected command must never receive
+// a conformance path.
+// TDD RED against baseline: the conformance file matches tests/** and is
+// selected as a product test ("changed-test-file").
+// ---------------------------------------------------------------------------
+
+function conf00407SetupShipRepo() {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00407-ship-'));
+  const gitEnv = {
+    ...process.env,
+    GIT_AUTHOR_NAME: 'SDW Tester',
+    GIT_AUTHOR_EMAIL: 'test@example.com',
+    GIT_COMMITTER_NAME: 'SDW Tester',
+    GIT_COMMITTER_EMAIL: 'test@example.com'
+  };
+  execSync('git init', { cwd: tmpDir, stdio: 'ignore' });
+  fs.mkdirSync(path.join(tmpDir, 'src'), { recursive: true });
+  fs.mkdirSync(path.join(tmpDir, 'tests'), { recursive: true });
+  fs.mkdirSync(path.join(tmpDir, 'tests', 'conformance', 'probe-spec'), { recursive: true });
+  fs.mkdirSync(path.join(tmpDir, '.sdw'), { recursive: true });
+  fs.writeFileSync(path.join(tmpDir, 'src', 'alpha.cjs'), 'module.exports = { alpha: () => 1 };\n', 'utf8');
+  fs.writeFileSync(path.join(tmpDir, 'tests', 'alpha.test.cjs'), "require('../src/alpha.cjs');\n", 'utf8');
+  fs.writeFileSync(path.join(tmpDir, 'tests', 'beta.test.cjs'), 'void 0;\n', 'utf8');
+  fs.writeFileSync(path.join(tmpDir, 'tests', 'conformance', 'probe-spec', 'conf.test.cjs'), 'void 0;\n', 'utf8');
+  execSync('git add -A', { cwd: tmpDir, stdio: 'ignore' });
+  execSync('git commit -m "baseline"', { cwd: tmpDir, stdio: 'ignore', env: gitEnv });
+  return tmpDir;
+}
+
+function conf00407Config() {
+  return {
+    scmProvider: 'github',
+    baseBranch: 'master',
+    pushDelivery: false,
+    scmCodeReviewEnabled: true,
+    requiredBuild: false,
+    runAllTests: true,
+    enableTestingFeatures: true,
+    securityChecksEnabled: false,
+    verification: {
+      testCommand: 'npm test',
+      testScope: 'affected',
+      affectedTestCommand: 'node affected_check.cjs {files}'
+    }
+  };
+}
+
+function conf00407Executor(executed, fixMarker) {
+  return (cmd) => {
+    executed.push(cmd);
+    if (cmd.includes('where gh') || cmd.includes('command -v gh')) return '/usr/bin/gh';
+    if (cmd.includes('gh auth status')) return 'Logged in';
+    if (cmd.includes('gh repo view')) return JSON.stringify({ owner: { login: 'fake-owner' }, name: 'fake-repo' });
+    if (cmd.includes('gh pr list')) {
+      return JSON.stringify([{ number: 42, url: 'https://github.com/fake-owner/fake-repo/pull/42', headRefName: 'develop', baseRefName: 'master' }]);
+    }
+    if (cmd.includes('pr checks')) return JSON.stringify([{ name: 'ci/test', state: 'fail', bucket: 'fail' }]);
+    if (cmd.includes('node fix_script.cjs')) {
+      fixMarker.applied = true;
+      return '';
+    }
+    // After the fix, the only dirty path is the conformance file.
+    if (cmd.includes('git status --porcelain')) return fixMarker.applied ? ' M tests/conformance/probe-spec/conf.test.cjs\0' : '';
+    if (cmd.includes('git diff --name-only')) return '';
+    return '';
+  };
+}
+
+test('00407 AC1: ship review-fix selection excludes tests/conformance/** and falls back to the full product command', async () => {
+  const tmpDir = conf00407SetupShipRepo();
+  const executed = [];
+  const fixMarker = { applied: false };
+  try {
+    const report = await sdwShipPr.runShipPr({
+      projectRoot: tmpDir,
+      config: conf00407Config(),
+      head: 'develop',
+      base: 'master',
+      maxIterations: 1,
+      pollIntervalMs: 0,
+      reviewFixCommand: 'node fix_script.cjs'
+    }, conf00407Executor(executed, fixMarker));
+
+    assert.strictEqual(fixMarker.applied, true, 'the review fix must have run to create the conformance-only delta');
+    const manifest = report.reviewConvergence && report.reviewConvergence.testSelection;
+    assert.ok(manifest, 'review-fix verification must record a selection manifest');
+
+    assert.deepStrictEqual(
+      manifest.selected.filter(s => String(s.file).includes('tests/conformance/')),
+      [],
+      `a conformance file must never be selected as an affected product test, got: ${JSON.stringify(manifest.selected)}`
+    );
+    assert.strictEqual(
+      manifest.fallbackReason,
+      'empty-selection',
+      `with only a conformance delta the exact fallback must be "empty-selection", got: ${JSON.stringify(manifest)}`
+    );
+
+    const affectedRuns = executed.filter(c => c.includes('affected_check.cjs'));
+    assert.deepStrictEqual(
+      affectedRuns.filter(c => c.includes('tests/conformance')),
+      [],
+      `the affected product command must never receive a conformance path, got: ${JSON.stringify(affectedRuns)}`
+    );
+    assert.ok(
+      executed.includes('npm test'),
+      `the full product test command must run as the fallback, got: ${JSON.stringify(executed)}`
+    );
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
 
