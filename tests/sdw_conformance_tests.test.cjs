@@ -1,16 +1,22 @@
 'use strict';
 
-// Spec 00407 (AC1/AC2): the change-scoped spec conformance suite.
+// Spec 00407 (AC1/AC2/AC8/AC9): the change-scoped spec conformance suite.
 // - AC1: the configured product test command executes only top-level product
 //   tests and never runs anything under tests/conformance/**.
 // - AC2: conformance tests live under tests/conformance/{specSlug}/ and the
 //   deterministic conformance CLI runs only the named spec's files, exiting
 //   0 (pass), 1 (fail), or 2 (invalid/unreadable input).
+// - AC8: CI product test execution (ci.yml, release.yml -> npm test) stays
+//   free of tests/conformance/** and free of historical spec conformance
+//   suites.
+// - AC9: the inventory CLI emits existing spec-numbered test files as
+//   migration candidates strictly read-only (no delete, move, or add).
 // TDD RED against baseline: skills/sdw-run/scripts/conformance_tests.cjs does
 // not exist yet, so every module/CLI assertion below fails for that reason.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
@@ -215,5 +221,170 @@ test('00407 AC1: node --test tests/*.test.cjs does not execute a fixture under t
     assert.ok(!fs.existsSync(confMarker), 'the conformance fixture must not execute under the product test command');
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// AC8: CI product test execution stays free of tests/conformance/**
+// ---------------------------------------------------------------------------
+
+test('00407 AC8: CI and release workflows execute only the product npm test command', () => {
+  for (const rel of ['.github/workflows/ci.yml', '.github/workflows/release.yml']) {
+    const content = fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');
+    assert.match(
+      content,
+      /run:\s*npm test\b/,
+      `${rel} must run the product test command "npm test"`
+    );
+    assert.ok(
+      !/conformance/i.test(content),
+      `${rel} must not reference conformance execution (AC8): CI product test execution stays free of tests/conformance/**`
+    );
+    assert.ok(
+      !content.includes('tests/conformance'),
+      `${rel} must not invoke tests/conformance/**`
+    );
+  }
+});
+
+test('00407 AC8: the CI product command executes zero tests from historical spec conformance suites', () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8'));
+  // Pin the exact command CI runs through `npm test`.
+  assert.strictEqual(pkg.scripts.test, 'node --test tests/*.test.cjs');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-conf-ci-'));
+  try {
+    const productMarker = path.join(root, 'product-ran.marker');
+    const histMarker152 = path.join(root, 'hist-00152-ran.marker');
+    const histMarker161 = path.join(root, 'hist-00161-ran.marker');
+    writeFixtureFile(root, 'tests/product.test.cjs',
+      "'use strict';\nconst test = require('node:test');\nconst fs = require('fs');\n" +
+      `test('product marker', () => { fs.writeFileSync(${JSON.stringify(productMarker)}, 'ran'); });\n`);
+    // Historical spec conformance suites: spec-numbered files under nested
+    // tests/conformance/{slug}/ directories, as CI would see them if any
+    // delivered spec left suites behind.
+    writeFixtureFile(root, 'tests/conformance/00152-review-fix/sdw_00152_hist.test.cjs',
+      "'use strict';\nconst test = require('node:test');\nconst fs = require('fs');\n" +
+      `test('historical 00152 conformance', () => { fs.writeFileSync(${JSON.stringify(histMarker152)}, 'ran'); throw new Error('historical conformance suite must never run in CI product execution'); });\n`);
+    writeFixtureFile(root, 'tests/conformance/00161-parallel-dag/sdw_00161_hist.test.cjs',
+      "'use strict';\nconst test = require('node:test');\nconst fs = require('fs');\n" +
+      `test('historical 00161 conformance', () => { fs.writeFileSync(${JSON.stringify(histMarker161)}, 'ran'); throw new Error('historical conformance suite must never run in CI product execution'); });\n`);
+    // Execute exactly the script string CI reaches through `npm test`.
+    execSync(pkg.scripts.test, { cwd: root, stdio: 'pipe', env: cleanEnv() });
+    assert.strictEqual(fs.existsSync(productMarker), true, 'the product test must execute');
+    assert.strictEqual(fs.existsSync(histMarker152), false, 'the historical 00152 conformance suite must not execute');
+    assert.strictEqual(fs.existsSync(histMarker161), false, 'the historical 00161 conformance suite must not execute');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// AC9: read-only inventory of spec-numbered migration candidates
+// ---------------------------------------------------------------------------
+
+// Content-and-path snapshot: any delete, move, or edit changes the digest list.
+function snapshotTree(root) {
+  const out = [];
+  const walk = (dir) => {
+    const entries = fs.readdirSync(dir, { withFileTypes: true })
+      .sort((a, b) => String(a.name).localeCompare(String(b.name)));
+    for (const entry of entries) {
+      const abs = path.join(dir, entry.name);
+      const rel = path.relative(root, abs).split(path.sep).join('/');
+      if (entry.isDirectory()) {
+        out.push(`${rel}/`);
+        walk(abs);
+      } else if (entry.isFile()) {
+        const digest = crypto.createHash('sha256').update(fs.readFileSync(abs)).digest('hex');
+        out.push(`${rel}:${digest}`);
+      } else {
+        out.push(`${rel}:non-regular`);
+      }
+    }
+  };
+  walk(root);
+  return out;
+}
+
+test('00407 AC9: inventory emits spec-numbered migration candidates and deletes or moves nothing', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-conf-inventory-'));
+  try {
+    writeFixtureFile(root, 'tests/sdw_00161_widget.test.cjs',
+      "'use strict';\nconst test = require('node:test');\ntest('widget', () => {});\n");
+    writeFixtureFile(root, 'tests/mentions_ref.test.cjs',
+      "'use strict';\n// migration candidate: references spec 00042\nconst test = require('node:test');\ntest('ref', () => {});\n");
+    writeFixtureFile(root, 'tests/plain.test.cjs',
+      "'use strict';\nconst test = require('node:test');\ntest('plain', () => {});\n");
+    const before = snapshotTree(root);
+
+    const res = runCli(root, ['inventory']);
+    assertCliExists(res);
+    assert.strictEqual(res.status, 0, `inventory must exit 0, got ${res.status}; stderr: ${res.stderr}`);
+
+    const parsed = JSON.parse(res.stdout);
+    // Exact expected output: spec-numbered name wins, explicit reference is
+    // detected from content, and the plain test is never a candidate.
+    assert.deepStrictEqual(
+      parsed.candidates,
+      [
+        { file: 'tests/mentions_ref.test.cjs', reason: 'explicit-spec-reference' },
+        { file: 'tests/sdw_00161_widget.test.cjs', reason: 'spec-numbered-name' }
+      ],
+      'inventory must emit exactly the migration candidates with their exact reasons'
+    );
+    assert.strictEqual(
+      parsed.candidates.some((c) => c.file === 'tests/plain.test.cjs'),
+      false,
+      'a test without a spec number or spec reference must not be a candidate'
+    );
+    assert.deepStrictEqual(
+      snapshotTree(root),
+      before,
+      'inventory must be strictly read-only: no test deleted, moved, added, or edited'
+    );
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00407 AC9: inventory lists the repository\'s existing spec-numbered tests without changing tests/', () => {
+  const testsDir = path.join(REPO_ROOT, 'tests');
+  const before = snapshotTree(testsDir);
+  try {
+    const res = runCli(REPO_ROOT, ['inventory', '--root', REPO_ROOT]);
+    assertCliExists(res);
+    assert.strictEqual(res.status, 0, `inventory must exit 0, got ${res.status}; stderr: ${res.stderr}`);
+
+    const parsed = JSON.parse(res.stdout);
+    assert.ok(
+      Array.isArray(parsed.candidates) && parsed.candidates.length > 0,
+      'the repository inventory must name migration candidates'
+    );
+    // Exact fallback: a known spec-numbered file is inventoried with the
+    // exact reason spec-numbered-name.
+    const knownFile = 'tests/sdw_00161_parallel_dag_config.test.cjs';
+    const known = parsed.candidates.find((c) => c.file === knownFile);
+    assert.deepStrictEqual(
+      known,
+      { file: knownFile, reason: 'spec-numbered-name' },
+      `the known spec-numbered test must be inventoried with reason spec-numbered-name, got: ${JSON.stringify(known)}`
+    );
+    for (const candidate of parsed.candidates) {
+      assert.ok(
+        !candidate.file.startsWith('tests/conformance/'),
+        `the inventory lists existing product tests only, got: ${candidate.file}`
+      );
+      assert.ok(
+        fs.existsSync(path.join(REPO_ROOT, candidate.file)),
+        `a candidate must name an existing file (nothing moved or deleted): ${candidate.file}`
+      );
+    }
+    assert.deepStrictEqual(
+      snapshotTree(testsDir),
+      before,
+      'inventory must not delete or move any existing test in tests/'
+    );
+  } finally {
+    // read-only: nothing to clean up
   }
 });
