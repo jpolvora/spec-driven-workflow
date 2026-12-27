@@ -7,10 +7,9 @@ sourceIssue: 430
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/430
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-27
 ---
-
 # Enforce risk traceability validation on unlabelled tracker draft specs
 
 **Goal:** Remove the NS/INV-label precondition from `riskTraceabilityApplicable` in `skills/sdw-spec/scripts/validate_spec.cjs` so draft and awaiting-approval tracker specifications with unmapped negative scenarios or testable invariants fail authoring validation with `negative-unmapped`/`invariant-unmapped` even when no bullet carries an `NS<n>` or `INV<n>` prefix.
