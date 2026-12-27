@@ -1,7 +1,7 @@
 # Area — sdw-batch
 <!-- sdw-constitution:managed area:sdw-batch -->
 <!-- sdw-constitution:agent-state area:sdw-batch -->
-<!-- synthesized-through: 217 -->
+<!-- synthesized-through: 220 -->
 ## Current state
 
 `sdw-batch` coordinates a queue of specifications by delegating each item to `sdw-run`
