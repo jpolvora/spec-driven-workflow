@@ -707,4 +707,117 @@ test('00221 AC4: judge envelope and verdict report carry requestedModel/fallback
   assert.equal(okConfig.model, 'avail-model');
 });
 
+// ---------------------------------------------------------------------------
+// 00420 AC5 / NS4: the Step 5 judge prompt must carry the specification's
+// invariants and negative scenarios beside the acceptance criteria and require
+// a per-risk verdict with evidence, failing closed when a mapped risk lacks
+// one. Risks come from the named producer, dag_planner.parseRiskObligations.
+// Failing-first tests; no production code is modified here.
+// ---------------------------------------------------------------------------
+
+const RISK_JUDGE_SPEC = `---
+slug: risk-judge-spec
+---
+# Risk Judge Spec
+
+Fixture specification for risk-carrying judge prompts.
+
+## Implementation Plan
+
+## Acceptance Criteria
+- AC1: The system shall record run state.
+- AC2: The system shall provide fresh-context evaluation.
+
+## Invariants & Edge Cases
+- **Producers & consumers:** topic scaffolding, not a testable risk.
+- INV1 (AC1): Run state survives an interrupted retry unchanged.
+
+### Negative scenarios
+- NS1 (AC2): A missing run-state file must fail closed with exit code 1.
+`;
+
+const RISK_JUDGE_ACS = dagPlanner.parseAcceptanceCriteria(RISK_JUDGE_SPEC);
+const RISK_JUDGE_RISKS = dagPlanner.parseRiskObligations(RISK_JUDGE_SPEC);
+
+test('setup 00420: the fixture yields one mapped negative scenario and one mapped invariant', () => {
+  assert.deepEqual(
+    RISK_JUDGE_RISKS.map((risk) => risk.id),
+    ['NS1', 'INV1'],
+    'parseRiskObligations maps NS1 and INV1 for the judge fixture'
+  );
+});
+
+test('00420 AC5: judge prompt includes invariants and negative scenarios beside the acceptance criteria', () => {
+  const promptResult = scoreEvaluator.buildJudgePrompt({
+    slug: 'risk-judge-spec',
+    acs: RISK_JUDGE_ACS,
+    risks: RISK_JUDGE_RISKS,
+    diff: { text: '+ // implemented change', bytes: 23, truncated: false, files: ['index.cjs'] },
+    criticity: 'strict',
+    skillsRoot: 'skills',
+    judge: { judgeMode: 'subagent', model: 'flash', effort: 'medium' }
+  });
+  const prompt = promptResult.prompt;
+
+  assert.ok(prompt.includes('AC1: The system shall record run state.'), 'the acceptance criteria stay inlined');
+  assert.ok(prompt.includes('NS1'), 'the prompt names the mapped negative scenario id NS1');
+  assert.ok(prompt.includes('A missing run-state file must fail closed with exit code 1.'), 'the prompt inlines the NS1 scenario text');
+  assert.ok(prompt.includes('INV1'), 'the prompt names the mapped invariant id INV1');
+  assert.ok(prompt.includes('Run state survives an interrupted retry unchanged.'), 'the prompt inlines the INV1 invariant text');
+  assert.ok(
+    /(?:every|each|all|per)[- ]risk[\s\S]{0,200}verdict|verdict[\s\S]{0,200}(?:every|each|all|per)[- ]risk/i.test(prompt),
+    'the prompt requires a per-risk verdict'
+  );
+  assert.match(prompt, /evidence/i, 'the risk verdict requirement demands evidence');
+});
+
+test('00420 AC5: a judge prompt without mapped risks stays free of risk sections (additive contract)', () => {
+  const promptResult = scoreEvaluator.buildJudgePrompt({
+    slug: 'risk-judge-spec',
+    acs: RISK_JUDGE_ACS,
+    diff: { text: '+ // implemented change', bytes: 23, truncated: false, files: ['index.cjs'] },
+    criticity: 'strict',
+    skillsRoot: 'skills',
+    judge: { judgeMode: 'subagent', model: 'flash', effort: 'medium' }
+  });
+  assert.ok(!promptResult.prompt.includes('NS1'), 'a riskless judge prompt names no negative scenario');
+  assert.ok(!promptResult.prompt.includes('INV1'), 'a riskless judge prompt names no invariant');
+});
+
+test('00420 NS4/AC5: a verdict marking every AC verified but omitting a mapped risk fails closed', () => {
+  const verdict = {
+    score: 10,
+    verdicts: [
+      { id: 'AC1', verdict: 'verified', evidence: 'index.cjs:1' },
+      { id: 'AC2', verdict: 'verified', evidence: 'index.cjs:2' }
+    ]
+  };
+  const validation = scoreEvaluator.validateVerdict(verdict, { acs: RISK_JUDGE_ACS, risks: RISK_JUDGE_RISKS });
+  assert.equal(validation.valid, false, 'an omitted mapped risk verdict must fail validation, not score 10/10');
+  assert.equal(validation.data, null, 'the invalid verdict yields no appliable data');
+  assert.ok(
+    validation.errors.some((e) => e.includes('NS1')),
+    `the failure names the uncovered risk NS1; errors=${validation.errors.join('; ')}`
+  );
+  assert.ok(
+    validation.errors.some((e) => e.includes('INV1')),
+    `the failure names the uncovered risk INV1; errors=${validation.errors.join('; ')}`
+  );
+});
+
+test('00420 AC5: verdicts covering every acceptance criterion and every mapped risk validate with evidence', () => {
+  const verdict = {
+    score: 10,
+    verdicts: [
+      { id: 'AC1', verdict: 'verified', evidence: 'index.cjs:1' },
+      { id: 'AC2', verdict: 'verified', evidence: 'index.cjs:2' },
+      { id: 'NS1', verdict: 'verified', evidence: 'index.cjs:3 handles the missing state file' },
+      { id: 'INV1', verdict: 'verified', evidence: 'index.cjs:4 retries leave state intact' }
+    ]
+  };
+  const validation = scoreEvaluator.validateVerdict(verdict, { acs: RISK_JUDGE_ACS, risks: RISK_JUDGE_RISKS });
+  assert.equal(validation.valid, true, `a complete per-risk verdict validates; errors=${validation.errors.join('; ')}`);
+  assert.ok(validation.data.verdicts.some((v) => v.id === 'NS1' && v.evidence), 'the risk verdict carries its evidence');
+});
+
 

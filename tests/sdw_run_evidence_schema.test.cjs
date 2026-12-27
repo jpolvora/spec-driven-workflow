@@ -342,3 +342,205 @@ test('00190 AC5: prompt rendering is byte-identical within each dispatch mode an
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+// ---------------------------------------------------------------------------
+// 00420 AC4 / NS3: task finish must reject evidence that covers every AC but
+// leaves a mapped negative scenario or invariant without a resolvable
+// project-relative `riskEvidence` pointer, naming the uncovered risk ids. The
+// gate runs for full and turbo runs, before any checkpoint commit, and a
+// corrected retry with resolvable pointers succeeds deterministically.
+// Failing-first tests; no production code is modified here.
+// ---------------------------------------------------------------------------
+
+const dagPlannerEvidence = require('../skills/sdw-run/scripts/dag_planner.cjs');
+const stateManagerEvidence = require('../skills/sdw-run/scripts/state_manager.cjs');
+const sdwRunEvidence = require('../skills/sdw-run/scripts/sdw_run.cjs');
+
+const RISK_FIXTURE_TASK_ID = 'task-1-impl';
+const RISK_FIXTURE_RUN_ID = 'run-00420-risk-evidence';
+
+const RISK_FIXTURE_SPEC = `# Risk Fixture Spec
+
+## Acceptance Criteria
+- AC1: The system shall persist the record atomically.
+
+## Invariants & Edge Cases
+- **Producers & consumers:** the runner writes records and the finish gate reads them (scaffolding topic, not a testable risk).
+- INV1 (AC1): A record survives an interrupted retry unchanged.
+
+### Negative scenarios
+- NS1 (AC1): A duplicate record id written in one attempt must be rejected.
+- NS2 (AC1): Cleanup waivers are out of scope, waived because teardown owns cleanup.
+`;
+
+function makeRiskEvidenceRoot(mode) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00420-risk-evidence-'));
+  const specRel = '.sdw/specs/00420-risk-fixture.md';
+  fs.mkdirSync(path.join(root, '.sdw', 'specs'), { recursive: true });
+  fs.writeFileSync(path.join(root, specRel), RISK_FIXTURE_SPEC, 'utf8');
+  fs.mkdirSync(path.join(root, 'src'), { recursive: true });
+  fs.writeFileSync(path.join(root, 'src', 'impl.cjs'), 'module.exports = {};\n', 'utf8');
+  fs.mkdirSync(path.join(root, 'tests'), { recursive: true });
+  fs.writeFileSync(path.join(root, 'tests', 'fixture.test.cjs'), "const test = require('node:test');\ntest('fixture risk', () => {});\n", 'utf8');
+
+  // riskObligations mirror the persisted dagTasks snapshot a real run records:
+  // dag_planner attaches mapped risks to the task covering their cited ACs.
+  const riskObligations = dagPlannerEvidence.parseRiskObligations(RISK_FIXTURE_SPEC)
+    .filter((risk) => risk.acIds.includes('AC1'));
+  const task = {
+    id: RISK_FIXTURE_TASK_ID,
+    role: 'implementation',
+    title: 'Implement',
+    coveredAcs: ['AC1'],
+    targetFiles: ['src/impl.cjs'],
+    riskObligations
+  };
+  const pendingTask = { id: 'task-2-impl', role: 'implementation', title: 'Later', coveredAcs: [], targetFiles: [] };
+  const state = {
+    orchestrator: 'sdw-run',
+    runId: RISK_FIXTURE_RUN_ID,
+    specSlug: '00420-risk-fixture',
+    specPath: specRel,
+    status: 'running',
+    currentStep: 4,
+    totalSteps: 8,
+    ...(mode ? { mode } : {}),
+    steps: {
+      3: { name: 'dag', status: 'completed', output: { tasks: [task, pendingTask] } },
+      4: {
+        name: 'implementation',
+        status: 'awaiting_implementation',
+        tasks: {},
+        gates: {},
+        dispatch: {
+          activeTaskId: RISK_FIXTURE_TASK_ID,
+          sequence: 1,
+          dispatchedAt: '2026-01-01T00:00:00.000Z',
+          abandonments: []
+        }
+      }
+    },
+    dagTasks: [task, pendingTask]
+  };
+  stateManagerEvidence.saveRunState(root, state);
+  return root;
+}
+
+function writeRiskEvidence(root, extra, rel = '.sdw/state/risk-evidence.json') {
+  const abs = path.join(root, rel);
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  const evidence = {
+    taskId: RISK_FIXTURE_TASK_ID,
+    acIds: ['AC1'],
+    filesChanged: ['src/impl.cjs'],
+    status: 'success',
+    tests: [{ name: 'focused check', status: 'passed', command: 'node --check src/impl.cjs', result: 'exit 0' }],
+    summary: 'fixture risk evidence',
+    ...extra
+  };
+  fs.writeFileSync(abs, JSON.stringify(evidence, null, 2), 'utf8');
+  return rel;
+}
+
+function finishRiskTask(root, evidenceRel) {
+  const originalError = console.error;
+  const originalLog = console.log;
+  const originalWarn = console.warn;
+  const output = [];
+  const capture = (...args) => { output.push(args.map(String).join(' ')); };
+  console.error = capture;
+  console.log = capture;
+  console.warn = capture;
+  let code;
+  try {
+    code = sdwRunEvidence.cmdTaskFinish({
+      root,
+      runId: RISK_FIXTURE_RUN_ID,
+      taskId: RISK_FIXTURE_TASK_ID,
+      evidencePath: evidenceRel,
+      noWorktrees: true,
+      noTaskCheckpoint: true,
+      skipSecurity: true
+    });
+  } finally {
+    console.error = originalError;
+    console.log = originalLog;
+    console.warn = originalWarn;
+  }
+  return { code, output: output.join('\n') };
+}
+
+test('00420 AC4/NS3: full-run task finish rejects complete AC evidence with no riskEvidence, naming the mapped risk ids', () => {
+  const root = makeRiskEvidenceRoot();
+  try {
+    const evidenceRel = writeRiskEvidence(root, {});
+    const { code, output } = finishRiskTask(root, evidenceRel);
+
+    assert.notEqual(code, 0, 'evidence without riskEvidence must fail task finish');
+    assert.ok(output.includes('NS1'), `the rejection names uncovered negative scenario NS1; output=${output}`);
+    assert.ok(output.includes('INV1'), `the rejection names uncovered invariant INV1; output=${output}`);
+    assert.ok(!output.includes('NS2'), `the waived scenario NS2 is not an obligation; output=${output}`);
+
+    const after = stateManagerEvidence.loadRunState(root, RISK_FIXTURE_RUN_ID);
+    assert.equal(after.steps[4].dispatch.activeTaskId, RISK_FIXTURE_TASK_ID, 'the rejected task stays dispatched for a corrected retry');
+    assert.notEqual((after.steps[4].tasks || {})[RISK_FIXTURE_TASK_ID]?.status, 'completed', 'no checkpoint completion was recorded');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00420 AC4: supplying resolvable riskEvidence pointers accepts the same evidence and completes the retry', () => {
+  const root = makeRiskEvidenceRoot();
+  try {
+    const evidenceRel = writeRiskEvidence(root, {
+      riskEvidence: {
+        NS1: 'tests/fixture.test.cjs',
+        INV1: 'src/impl.cjs'
+      }
+    });
+    const { code, output } = finishRiskTask(root, evidenceRel);
+
+    assert.equal(code, 0, `resolvable risk pointers accept the evidence; output=${output}`);
+    const after = stateManagerEvidence.loadRunState(root, RISK_FIXTURE_RUN_ID);
+    assert.equal((after.steps[4].tasks || {})[RISK_FIXTURE_TASK_ID].status, 'completed', 'the corrected retry completes the task');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00420 AC4: an unresolvable riskEvidence pointer is rejected like a missing one', () => {
+  const root = makeRiskEvidenceRoot();
+  try {
+    const evidenceRel = writeRiskEvidence(root, {
+      riskEvidence: {
+        NS1: 'tests/does-not-exist.test.cjs',
+        INV1: 'src/impl.cjs'
+      }
+    });
+    const { code, output } = finishRiskTask(root, evidenceRel);
+
+    assert.notEqual(code, 0, 'a risk pointer to a nonexistent file must fail task finish');
+    assert.ok(output.includes('NS1'), `the rejection names the uncovered risk NS1; output=${output}`);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00420 AC4/NS3: turbo run rejects complete acEvidence with no riskEvidence before commit', () => {
+  const root = makeRiskEvidenceRoot('turbo');
+  try {
+    const evidenceRel = writeRiskEvidence(root, {
+      acEvidence: { AC1: 'src/impl.cjs' }
+    });
+    const { code, output } = finishRiskTask(root, evidenceRel);
+
+    assert.notEqual(code, 0, 'turbo evidence without riskEvidence must fail task finish');
+    assert.ok(output.includes('NS1'), `the turbo rejection names uncovered NS1; output=${output}`);
+    assert.ok(output.includes('INV1'), `the turbo rejection names uncovered INV1; output=${output}`);
+
+    const after = stateManagerEvidence.loadRunState(root, RISK_FIXTURE_RUN_ID);
+    assert.equal(after.steps[4].dispatch.activeTaskId, RISK_FIXTURE_TASK_ID, 'the rejected turbo task stays dispatched');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
