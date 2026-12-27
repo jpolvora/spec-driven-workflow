@@ -173,14 +173,14 @@
         "agent": "opencode"
       },
       "judge": {
-        "model": "gemini-helium-medium",
-        "effort": "medium",
-        "agent": "antigravity"
+        "model": "opencode-go/deepseek-v4.1-flash",
+        "effort": "max",
+        "agent": "opencode"
       },
       "reviewer": {
-        "model": "gemini-helium-medium",
-        "effort": "medium",
-        "agent": "antigravity"
+        "model": "opencode-go/beam-contributor",
+        "effort": "max",
+        "agent": "opencode"
       },
       "fixer": {
         "model": "opencode-go/muse-ember-1.1",
