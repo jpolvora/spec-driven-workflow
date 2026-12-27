@@ -4352,6 +4352,18 @@ test('00434 AC5/AC7: ship full-suite gate input matches the audit top-level file
     assert.ok(!conformance.isConformancePath(file.file), `audit must never inventory a conformance file: ${file.file}`);
     assert.ok(!file.unexplained, `${file.file} must be dispositioned before it enters the ship gate inventory`);
   }
+  // Spec 00448 AC1/AC2/AC4/NS1/NS2/NS4: the ship-gate inventory itself must
+  // meet both corpus ceilings with no retire-classified file remaining.
+  assert.ok(
+    report.summary.fileCount <= report.ceilings.files,
+    `ship-gate corpus files ${report.summary.fileCount} must not exceed ceiling ${report.ceilings.files}`
+  );
+  assert.ok(
+    report.summary.testCallCount <= report.ceilings.testCalls,
+    `ship-gate corpus test calls ${report.summary.testCallCount} must not exceed ceiling ${report.ceilings.testCalls}`
+  );
+  assert.deepStrictEqual(report.summary.exceedsCeiling, { files: false, testCalls: false });
+  assert.strictEqual(report.summary.decisionCounts.retire, 0, 'no retire-classified file may remain under tests/');
   assert.ok(!fs.existsSync(path.join(repoRoot, 'tests', 'conformance')), 'no undisposed conformance files may remain in the repository tree');
 });
 
