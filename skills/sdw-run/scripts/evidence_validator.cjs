@@ -454,7 +454,12 @@ function isResolvablePointer(root, raw) {
   const segments = file.split('/');
   if (segments.includes('..') || segments[0] === '.git') return false;
   try {
-    return fs.statSync(path.resolve(root, file)).isFile();
+    const resolved = path.resolve(root, file);
+    if (!fs.statSync(resolved).isFile()) return false;
+    const rootReal = resolveThroughSymlinks(root);
+    const targetReal = resolveThroughSymlinks(resolved);
+    const rel = path.relative(rootReal, targetReal);
+    return rel !== '' && isInsideRoot(rootReal, targetReal);
   } catch (e) {
     return false;
   }
@@ -516,14 +521,7 @@ function validateTurboEvidenceCompleteness(evidence, specAcs, projectRoot, riskO
       || /^[a-zA-Z]:/.test(file)
       || segments.includes('..')
       || segments[0] === '.git';
-    let resolves = false;
-    if (!invalid) {
-      try {
-        resolves = fs.statSync(path.resolve(root, file)).isFile();
-      } catch (e) {
-        resolves = false;
-      }
-    }
+    const resolves = !invalid && isResolvablePointer(root, raw);
     if (!resolves) {
       uncovered.push(id);
       continue;

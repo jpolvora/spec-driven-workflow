@@ -411,6 +411,15 @@ function parseAcceptanceCriteria(specContent) {
 // bullets are not obligations: authoring validation owns the fail-closed
 // gate for those.
 const RISK_TOPIC_BULLET_RE = /^(?:producers?(?:\s*(?:&|,|\band\b)\s*consumers?)?|consumers?|ordering\b|legacy\b|multi[-\s]attempt\b)/i;
+// Mirror validate_spec.cjs isPlaceholder so NS/INV indices stay aligned.
+const RISK_PLACEHOLDER_RE = /^(?:tbd|todo|placeholder|\?+|[-–—.]{1,3}|\.{3}|n\/?a)$/i;
+
+function isPlaceholderRiskBullet(bullet) {
+  const trimmed = String(bullet || '').trim();
+  if (!trimmed) return true;
+  if (/^n\/?a\s+because\b/i.test(trimmed)) return false;
+  return RISK_PLACEHOLDER_RE.test(trimmed);
+}
 
 function riskSectionBullets(specContent, isHeading) {
   const bullets = [];
@@ -449,9 +458,11 @@ function parseRiskObligations(specContent) {
   };
   const negatives = riskSectionBullets(source, (line) =>
     /^#{2,6}\s+Negative scenarios\s*$/i.test(line.trimEnd()))
+    .filter((bullet) => !isPlaceholderRiskBullet(bullet))
     .map((bullet, index) => build('negative', 'NS', index, bullet))
     .filter(Boolean);
   const invariants = riskSectionBullets(source, (line) => line.trimEnd() === '## Invariants & Edge Cases')
+    .filter((bullet) => !isPlaceholderRiskBullet(bullet))
     .filter((bullet) => !RISK_TOPIC_BULLET_RE.test(bullet.replace(/^\*+/, '')))
     .map((bullet, index) => build('invariant', 'INV', index, bullet))
     .filter(Boolean);

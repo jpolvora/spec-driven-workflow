@@ -7,7 +7,7 @@ const path = require('path');
 const os = require('os');
 
 const implementationRunner = require('../skills/sdw-run/scripts/implementation_runner.cjs');
-const { validateEvidence } = require('../skills/sdw-run/scripts/evidence_validator.cjs');
+const { validateEvidence, validateRiskEvidenceCompleteness, validateTurboEvidenceCompleteness } = require('../skills/sdw-run/scripts/evidence_validator.cjs');
 
 function withRenderedEvidenceSection(fn) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-evidence-schema-'));
@@ -605,4 +605,107 @@ test('00420 AC7: the same symlink fixture completes the retry once the riskEvide
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
+});
+
+// ---------------------------------------------------------------------------
+// Fix round 1 regressions (CR-001 / CR-002).
+// CR-001: a pointer whose symlink (file or directory) resolves outside the
+// project root is not resolvable, for both riskEvidence and acEvidence.
+// CR-002: placeholder bullets must not skew NS/INV indices between
+// dag_planner.parseRiskObligations and validate_spec.parseRiskBullets.
+// ---------------------------------------------------------------------------
+
+function makePointerSymlinkRoots() {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-cr001-root-'));
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-cr001-outside-'));
+  fs.writeFileSync(path.join(outside, 'secret.txt'), 'secret\n', 'utf8');
+  fs.writeFileSync(path.join(root, 'real.txt'), 'real\n', 'utf8');
+  fs.writeFileSync(path.join(root, '..hidden.txt'), 'hidden\n', 'utf8');
+  fs.mkdirSync(path.join(root, 'sub'), { recursive: true });
+  fs.writeFileSync(path.join(root, 'sub', 'nested.txt'), 'nested\n', 'utf8');
+  fs.symlinkSync(path.join(outside, 'secret.txt'), path.join(root, 'escape.txt'));
+  fs.symlinkSync(outside, path.join(root, 'escape-dir'));
+  fs.symlinkSync(path.join(root, 'real.txt'), path.join(root, 'inside-link.txt'));
+  fs.symlinkSync(path.join(root, 'sub'), path.join(root, 'inside-dir-link'));
+  fs.symlinkSync(path.join(outside, 'missing.txt'), path.join(root, 'broken.txt'));
+  return { root, outside };
+}
+
+test('CR-001: riskEvidence and acEvidence pointers escaping through symlinks are uncovered', () => {
+  const { root, outside } = makePointerSymlinkRoots();
+  try {
+    for (const pointer of ['escape.txt', 'escape-dir/secret.txt', 'broken.txt']) {
+      const risk = validateRiskEvidenceCompleteness({ riskEvidence: { NS1: pointer } }, ['NS1'], root);
+      assert.equal(risk.valid, false, `riskEvidence pointer "${pointer}" escaping the root must be rejected`);
+      assert.deepEqual(risk.uncovered, ['NS1'], `riskEvidence pointer "${pointer}" names NS1 uncovered`);
+      const turbo = validateTurboEvidenceCompleteness({ acEvidence: { AC1: pointer } }, ['AC1'], root, []);
+      assert.equal(turbo.valid, false, `acEvidence pointer "${pointer}" escaping the root must be rejected`);
+      assert.deepEqual(turbo.uncovered, ['AC1'], `acEvidence pointer "${pointer}" names AC1 uncovered`);
+    }
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+    fs.rmSync(outside, { recursive: true, force: true });
+  }
+});
+
+test('CR-001: pointers resolving inside the root through symlinks still resolve', () => {
+  const { root, outside } = makePointerSymlinkRoots();
+  try {
+    for (const pointer of ['real.txt', 'inside-link.txt', 'inside-dir-link/nested.txt', 'real.txt::some test', 'real.txt:12', '..hidden.txt']) {
+      const risk = validateRiskEvidenceCompleteness({ riskEvidence: { NS1: pointer } }, ['NS1'], root);
+      assert.equal(risk.valid, true, `riskEvidence pointer "${pointer}" inside the root must resolve: ${JSON.stringify(risk)}`);
+    }
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+    fs.rmSync(outside, { recursive: true, force: true });
+  }
+});
+
+const validateSpecRisk = require('../skills/sdw-spec/scripts/validate_spec.cjs');
+
+test('CR-002: placeholder bullets before a mapped risk do not skew NS/INV ids between parsers', () => {
+  const spec = [
+    '## Invariants & Edge Cases',
+    '',
+    '- TBD',
+    '- ...',
+    '- **Producers & consumers:** topic scaffolding precedes the testable bullets.',
+    '- INV (AC1): first real invariant risk holds.',
+    '- n/a because this placeholder exception bullet is waived with a reason.',
+    '- INV (AC1): second real invariant risk holds.',
+    '',
+    '### Negative scenarios',
+    '',
+    '- TBD',
+    '- todo',
+    '- placeholder',
+    '- ???',
+    '- NS (AC1): first real negative risk holds.',
+    '- an unmapped bullet with no citation consumes an index in both parsers.',
+    '- NS (AC1): second real negative risk holds.',
+    ''
+  ].join('\n');
+  const dagIds = dagPlannerEvidence.parseRiskObligations(spec).map((risk) => risk.id);
+  const authoringMappedIds = validateSpecRisk.parseRiskBullets(spec)
+    .filter((risk) => !risk.waived && risk.acIds.length > 0)
+    .map((risk) => risk.id);
+  assert.deepEqual(dagIds, ['NS1', 'NS3', 'INV1', 'INV3'], 'dag_planner ids skip placeholders but keep positions of unmapped/waived bullets');
+  assert.deepEqual(dagIds, authoringMappedIds, 'dag_planner and validate_spec assign identical NS/INV ids to mapped risks');
+
+  // Angle-bracket text is not a validate_spec placeholder, so both parsers
+  // treat it as a real bullet consuming NS1 and the mapped bullet is NS2.
+  const angleSpec = [
+    '### Negative scenarios',
+    '',
+    '- <fill in the scenario>',
+    '- NS (AC1): mapped negative risk after angle-bracket text.',
+    ''
+  ].join('\n');
+  assert.deepEqual(
+    dagPlannerEvidence.parseRiskObligations(angleSpec).map((risk) => risk.id),
+    validateSpecRisk.parseRiskBullets(angleSpec)
+      .filter((risk) => !risk.waived && risk.acIds.length > 0)
+      .map((risk) => risk.id),
+    'angle-bracket bullets consume the same index in both parsers'
+  );
 });
