@@ -2392,3 +2392,783 @@ test('watchdog NS2: malformed or empty JSON in --evidence is never harvested as 
   }
 });
 }
+
+// ---------------------------------------------------------------------------
+// Multi-agent runner watchdog termination, retry & recovery policy (AC4, AC5, AC6, NS1, NS3, NS4)
+// ---------------------------------------------------------------------------
+{
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { spawn } = require('node:child_process');
+
+const RUNNER_SCRIPT = path.resolve(__dirname, '..', 'skills', 'sdw-run', 'scripts', 'sdw_runner.cjs');
+const sdwRunner = require(RUNNER_SCRIPT);
+
+const VALID_EVIDENCE = {
+  taskId: 'task-2-impl',
+  status: 'success',
+  acIds: ['AC4'],
+  filesChanged: ['app.cjs'],
+  tests: [],
+  summary: 'completed task work'
+};
+
+function isPidAlive(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+  } catch (err) {
+    return err.code !== 'ESRCH';
+  }
+  if (process.platform === 'linux') {
+    try {
+      const stat = fs.readFileSync(`/proc/${pid}/stat`, 'utf8');
+      const closeParen = stat.lastIndexOf(')');
+      if (closeParen !== -1 && stat.slice(closeParen + 2, closeParen + 3) === 'Z') {
+        return false;
+      }
+    } catch (_) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function killQuiet(pid, signal = 'SIGKILL') {
+  if (!Number.isInteger(pid) || pid <= 0) return;
+  try {
+    process.kill(pid, signal);
+  } catch (_) {}
+}
+
+async function waitForExit(pid, timeoutMs = 1000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (!isPidAlive(pid)) return true;
+    await new Promise((r) => setTimeout(r, 25));
+  }
+  return !isPidAlive(pid);
+}
+
+function setupRecoveryFixture(runnerConfig, behavior) {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-runner-recovery-'));
+  const root = path.join(tmpDir, 'repo');
+  const cwd = path.join(root, 'work');
+  const binDir = path.join(tmpDir, 'bin');
+  const metaDir = path.join(tmpDir, 'meta');
+  const stateDir = path.join(tmpDir, 'state');
+  fs.mkdirSync(path.join(root, '.sdw'), { recursive: true });
+  fs.mkdirSync(cwd, { recursive: true });
+  fs.mkdirSync(binDir, { recursive: true });
+  fs.mkdirSync(metaDir, { recursive: true });
+  fs.mkdirSync(stateDir, { recursive: true });
+
+  const promptFile = path.join(metaDir, 'task.prompt.md');
+  const evidenceFile = path.join(metaDir, 'task.evidence.json');
+  const metaFile = path.join(metaDir, 'child-meta.json');
+  const childSigLog = path.join(metaDir, 'child-sig.log');
+  const grandchildSigLog = path.join(metaDir, 'grandchild-sig.log');
+  const counterFile = path.join(metaDir, 'attempt-counter.txt');
+  const attemptLogFile = path.join(metaDir, 'attempt-log.json');
+  fs.writeFileSync(promptFile, '# Task Prompt\nDo work.\n', 'utf8');
+  fs.writeFileSync(path.join(cwd, 'watched.txt'), 'baseline\n', 'utf8');
+
+  const configObj = {
+    specsDir: '.sdw/specs',
+    stateDir,
+    enableMultiAgent: true
+  };
+  if (runnerConfig !== undefined) configObj.runner = runnerConfig;
+  fs.writeFileSync(path.join(root, '.sdw', 'config.json'), JSON.stringify(configObj, null, 2), 'utf8');
+
+  const behaviorFile = path.join(binDir, 'behavior.json');
+  fs.writeFileSync(behaviorFile, JSON.stringify({
+    ...behavior,
+    metaFile,
+    evidenceFile,
+    childSigLog,
+    grandchildSigLog,
+    counterFile,
+    attemptLogFile,
+    cwd
+  }, null, 2), 'utf8');
+
+  const fakeCliPath = path.join(binDir, 'opencode');
+  const fakeCliScript = [
+    '#!/usr/bin/env node',
+    "'use strict';",
+    "const fs = require('fs');",
+    "const path = require('path');",
+    "const { spawn } = require('child_process');",
+    "const cfg = JSON.parse(fs.readFileSync(path.join(__dirname, 'behavior.json'), 'utf8'));",
+    'const readCount = () => {',
+    '  let n = 0;',
+    "  try { n = Number(fs.readFileSync(cfg.counterFile, 'utf8').trim()) || 0; } catch (_) {}",
+    '  n += 1;',
+    "  fs.writeFileSync(cfg.counterFile, String(n), 'utf8');",
+    '  return n;',
+    '};',
+    'const recordAttempt = (n) => {',
+    '  let arr = [];',
+    "  try { arr = JSON.parse(fs.readFileSync(cfg.attemptLogFile, 'utf8')); } catch (_) {}",
+    '  arr.push({ n, pid: process.pid, at: Date.now() });',
+    "  fs.writeFileSync(cfg.attemptLogFile, JSON.stringify(arr), 'utf8');",
+    '};',
+    'const writeMeta = (extra) => {',
+    "  fs.writeFileSync(cfg.metaFile, JSON.stringify({ childPid: process.pid, ...extra }), 'utf8');",
+    '};',
+    'const spawnIgnoringGrandchild = () => {',
+    '  const gcCode = [',
+    "    \"const fs = require('fs');\",",
+    "    \"process.on('SIGTERM', () => { fs.appendFileSync(process.argv[1], 'SIGTERM:' + Date.now() + '\\\\n'); });\",",
+    "    \"setInterval(() => {}, 1000);\"",
+    "  ].join(' ');",
+    "  return spawn(process.execPath, ['-e', gcCode, cfg.grandchildSigLog], { stdio: 'ignore' });",
+    '};',
+    'const ignoreSigtermAndLog = () => {',
+    "  process.on('SIGTERM', () => {",
+    "    fs.appendFileSync(cfg.childSigLog, 'SIGTERM:' + Date.now() + '\\n');",
+    '  });',
+    '};',
+    "if (cfg.mode === 'ignore_sigterm_silent') {",
+    '  ignoreSigtermAndLog();',
+    '  const gc = spawnIgnoringGrandchild();',
+    '  writeMeta({ grandchildPid: gc.pid });',
+    '  setInterval(() => {}, 1000);',
+    "} else if (cfg.mode === 'ignore_sigterm_wall_timeout') {",
+    '  ignoreSigtermAndLog();',
+    '  const gc = spawnIgnoringGrandchild();',
+    '  writeMeta({ grandchildPid: gc.pid });',
+    "  setInterval(() => { process.stdout.write('tick\\n'); }, Number(cfg.tickMs) || 80);",
+    "} else if (cfg.mode === 'ignore_sigterm_completed_unterminated') {",
+    '  ignoreSigtermAndLog();',
+    '  const gc = spawnIgnoringGrandchild();',
+    '  writeMeta({ grandchildPid: gc.pid });',
+    "  fs.writeFileSync(cfg.evidenceFile, JSON.stringify(cfg.payload, null, 2), 'utf8');",
+    '  setInterval(() => {}, 1000);',
+    "} else if (cfg.mode === 'stale_then_complete') {",
+    '  const n = readCount();',
+    '  recordAttempt(n);',
+    '  if (n === 1) {',
+    '    writeMeta({ attempt: n });',
+    '    setInterval(() => {}, 1000);',
+    '  } else {',
+    '    writeMeta({ attempt: n });',
+    "    fs.writeFileSync(cfg.evidenceFile, JSON.stringify(cfg.payload, null, 2), 'utf8');",
+    '    process.exit(0);',
+    '  }',
+    "} else if (cfg.mode === 'always_exit_error') {",
+    '  const n = readCount();',
+    '  recordAttempt(n);',
+    '  writeMeta({ attempt: n });',
+    "  if (cfg.stderrText) process.stderr.write(cfg.stderrText + '\\n');",
+    '  process.exit(Number.isInteger(cfg.exitCode) ? cfg.exitCode : 1);',
+    "} else if (cfg.mode === 'wall_timeout_no_progress') {",
+    '  const n = readCount();',
+    '  recordAttempt(n);',
+    '  writeMeta({ attempt: n });',
+    "  setInterval(() => { process.stdout.write('tick\\n'); }, Number(cfg.tickMs) || 80);",
+    "} else if (cfg.mode === 'wall_timeout_partial_progress') {",
+    '  const n = readCount();',
+    '  recordAttempt(n);',
+    '  writeMeta({ attempt: n });',
+    "  fs.writeFileSync(path.join(cfg.cwd, cfg.partialFile || 'partial-work.txt'), 'wip-' + n + '\\n', 'utf8');",
+    "  setInterval(() => { process.stdout.write('tick\\n'); }, Number(cfg.tickMs) || 80);",
+    "} else if (cfg.mode === 'write_then_exit_error_on_sigterm') {",
+    '  writeMeta({ stage: "written" });',
+    "  process.on('SIGTERM', () => {",
+    "    process.stderr.write('ERROR: teardown crashed\\n');",
+    '    process.exit(1);',
+    '  });',
+    "  fs.writeFileSync(cfg.evidenceFile, JSON.stringify(cfg.payload, null, 2), 'utf8');",
+    '  setInterval(() => {}, 1000);',
+    '} else {',
+    '  process.exit(2);',
+    '}'
+  ].join('\n') + '\n';
+  fs.writeFileSync(fakeCliPath, fakeCliScript, { mode: 0o755 });
+
+  return {
+    tmpDir,
+    root,
+    cwd,
+    binDir,
+    metaDir,
+    stateDir,
+    promptFile,
+    evidenceFile,
+    metaFile,
+    childSigLog,
+    grandchildSigLog,
+    counterFile,
+    attemptLogFile,
+    readMeta() {
+      try { return JSON.parse(fs.readFileSync(metaFile, 'utf8')); } catch (_) { return null; }
+    },
+    readAttempts() {
+      try { return JSON.parse(fs.readFileSync(attemptLogFile, 'utf8')); } catch (_) { return []; }
+    },
+    readSigTimestamps(file) {
+      try {
+        return fs.readFileSync(file, 'utf8')
+          .split('\n')
+          .filter((l) => l.startsWith('SIGTERM:'))
+          .map((l) => Number(l.slice('SIGTERM:'.length)))
+          .filter((n) => Number.isFinite(n));
+      } catch (_) {
+        return [];
+      }
+    },
+    cleanup() {
+      const meta = this.readMeta();
+      if (meta) {
+        killQuiet(meta.grandchildPid);
+        killQuiet(meta.childPid);
+      }
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  };
+}
+
+function runRecoveryRunner(args, fixture, opts = {}) {
+  return new Promise((resolve) => {
+    const env = { ...process.env };
+    env.PATH = opts.omitPath ? '' : `${fixture.binDir}${path.delimiter}${process.env.PATH || ''}`;
+    delete env.NODE_TEST_CONTEXT;
+    const startedAt = Date.now();
+    const child = spawn(process.execPath, [RUNNER_SCRIPT, ...args], {
+      cwd: fixture.root,
+      env,
+      stdio: ['ignore', 'pipe', 'pipe']
+    });
+    let stdout = '';
+    let stderr = '';
+    child.stdout.on('data', (chunk) => { stdout += chunk.toString('utf8'); });
+    child.stderr.on('data', (chunk) => { stderr += chunk.toString('utf8'); });
+    child.on('close', (code, signal) => {
+      const finishedAt = Date.now();
+      let json = null;
+      try { json = JSON.parse(stdout); } catch (_) {}
+      resolve({
+        code,
+        signal,
+        stdout,
+        stderr,
+        json,
+        startedAt,
+        finishedAt,
+        elapsedMs: finishedAt - startedAt
+      });
+    });
+  });
+}
+
+test('watchdog AC4/NS1: stale, wall-timeout, and completed-unterminated termination sends SIGTERM to process group, escalates to SIGKILL after killGraceMs, and leaves zero live grandchildren', async () => {
+  const cases = [
+    {
+      label: 'stale_no_activity',
+      runner: { pollIntervalMs: 40, idleTimeoutMs: 350, completionGraceMs: 200, killGraceMs: 250, maxRetries: 0 },
+      behavior: { mode: 'ignore_sigterm_silent' },
+      timeout: '6000',
+      expectedOk: false,
+      expectedFailureClass: 'stale_no_activity'
+    },
+    {
+      label: 'wall_timeout_no_progress',
+      runner: { pollIntervalMs: 40, idleTimeoutMs: 4000, completionGraceMs: 200, killGraceMs: 250, maxRetries: 0 },
+      behavior: { mode: 'ignore_sigterm_wall_timeout', tickMs: 80 },
+      timeout: '550',
+      expectedOk: false,
+      expectedFailureClass: 'wall_timeout_no_progress'
+    },
+    {
+      label: 'completed_unterminated',
+      runner: { pollIntervalMs: 40, idleTimeoutMs: 4000, completionGraceMs: 300, killGraceMs: 250, maxRetries: 0 },
+      behavior: { mode: 'ignore_sigterm_completed_unterminated', payload: VALID_EVIDENCE },
+      timeout: '6000',
+      expectedOk: true,
+      expectedFailureClass: 'completed_unterminated'
+    }
+  ];
+
+  for (const tc of cases) {
+    const fixture = setupRecoveryFixture(tc.runner, tc.behavior);
+    try {
+      const res = await runRecoveryRunner([
+        'dispatch',
+        '--role', 'implement',
+        '--agent', 'opencode',
+        '--model', 'test-model',
+        '--effort', 'low',
+        '--prompt', fixture.promptFile,
+        '--cwd', fixture.cwd,
+        '--root', fixture.root,
+        '--state-dir', fixture.stateDir,
+        '--evidence', fixture.evidenceFile,
+        '--timeout', tc.timeout,
+        '--json'
+      ], fixture);
+
+      assert.ok(res.json, `${tc.label}: expected JSON output, got stdout=${res.stdout} stderr=${res.stderr}`);
+      assert.equal(res.json.ok, tc.expectedOk, `${tc.label}: unexpected ok`);
+      assert.equal(res.json.failureClass, tc.expectedFailureClass, `${tc.label}: exact failureClass`);
+      if (tc.expectedOk) {
+        assert.equal(res.code, 0, `${tc.label}: harvested dispatch must exit 0`);
+      } else {
+        assert.notEqual(res.code, 0, `${tc.label}: non-harvested dispatch must exit non-zero`);
+      }
+      if (tc.label === 'stale_no_activity') {
+        assert.ok(res.elapsedMs < 3000, `NS1: stale dispatch must not wait for timeoutMs (elapsed ${res.elapsedMs}ms)`);
+      }
+
+      const meta = fixture.readMeta();
+      assert.ok(meta && meta.childPid && meta.grandchildPid, `${tc.label}: must record child and grandchild PIDs`);
+
+      if (process.platform !== 'win32') {
+        const childSigs = fixture.readSigTimestamps(fixture.childSigLog);
+        const gcSigs = fixture.readSigTimestamps(fixture.grandchildSigLog);
+        assert.ok(childSigs.length >= 1, `${tc.label}: child must receive SIGTERM before SIGKILL escalation`);
+        assert.ok(gcSigs.length >= 1, `${tc.label}: grandchild must receive SIGTERM via process-group signal`);
+        const escalationMs = res.finishedAt - childSigs[0];
+        assert.ok(
+          escalationMs >= tc.runner.killGraceMs - 40,
+          `${tc.label}: SIGKILL escalation must wait killGraceMs (${tc.runner.killGraceMs}ms), got ${escalationMs}ms`
+        );
+      }
+
+      assert.equal(await waitForExit(meta.childPid), true, `${tc.label}: child PID ${meta.childPid} must be terminated`);
+      assert.equal(await waitForExit(meta.grandchildPid), true, `${tc.label}: grandchild PID ${meta.grandchildPid} must be terminated`);
+    } finally {
+      fixture.cleanup();
+    }
+  }
+});
+
+test('watchdog AC5: stale and transient failures retry up to maxRetries, recover on subsequent attempt, and emit required fields', async () => {
+  // 1) Multi-attempt recovery: stale_no_activity on attempt 1, completed on attempt 2.
+  {
+    const fixture = setupRecoveryFixture(
+      { pollIntervalMs: 40, idleTimeoutMs: 280, completionGraceMs: 200, killGraceMs: 150, maxRetries: 1 },
+      { mode: 'stale_then_complete', payload: VALID_EVIDENCE }
+    );
+    try {
+      const res = await runRecoveryRunner([
+        'dispatch',
+        '--role', 'implement',
+        '--agent', 'opencode',
+        '--prompt', fixture.promptFile,
+        '--cwd', fixture.cwd,
+        '--root', fixture.root,
+        '--state-dir', fixture.stateDir,
+        '--evidence', fixture.evidenceFile,
+        '--timeout', '5000',
+        '--json'
+      ], fixture);
+
+      assert.equal(res.code, 0, `retry recovery should exit 0; stderr=${res.stderr}`);
+      assert.ok(res.json && res.json.ok === true, 'retry recovery must return ok:true');
+      assert.equal(res.json.status, 'completed');
+      assert.equal(res.json.attempt, 2);
+      assert.equal(res.json.maxRetries, 1);
+      assert.equal(res.json.attempts.length, 2);
+      assert.equal(res.json.attempts[0].attempt, 1);
+      assert.equal(res.json.attempts[0].failureClass, 'stale_no_activity');
+      assert.equal(res.json.attempts[0].recoveryAction, 'retry');
+      assert.equal(res.json.attempts[1].attempt, 2);
+      assert.equal(res.json.attempts[1].status, 'completed');
+      assert.equal(res.json.attempts[1].ok, true);
+      assert.ok(Date.parse(res.json.attempts[0].startedAt) <= Date.parse(res.json.attempts[1].startedAt), 'attempts must be monotonically ordered');
+      assert.ok(res.json.partialProgress && Array.isArray(res.json.partialProgress.changedPaths), 'partialProgress.changedPaths must be emitted');
+
+      const recordPath = path.join(fixture.stateDir, 'runner', `${res.json.dispatchId}.json`);
+      const persisted = JSON.parse(fs.readFileSync(recordPath, 'utf8'));
+      assert.equal(persisted.attempt, 2, 'persisted runner record must reflect final attempt');
+      assert.equal(persisted.status, 'completed');
+    } finally {
+      fixture.cleanup();
+    }
+  }
+
+  // 2) Bounded retries exhausted on unexpected_exit_transient.
+  {
+    const fixture = setupRecoveryFixture(
+      { pollIntervalMs: 40, idleTimeoutMs: 2000, completionGraceMs: 200, killGraceMs: 150, maxRetries: 1 },
+      { mode: 'always_exit_error', exitCode: 1, stderrText: 'HTTP 503 service unavailable' }
+    );
+    try {
+      const res = await runRecoveryRunner([
+        'dispatch',
+        '--role', 'implement',
+        '--agent', 'opencode',
+        '--prompt', fixture.promptFile,
+        '--cwd', fixture.cwd,
+        '--root', fixture.root,
+        '--state-dir', fixture.stateDir,
+        '--timeout', '5000',
+        '--json'
+      ], fixture);
+
+      assert.notEqual(res.code, 0);
+      assert.equal(res.json.ok, false);
+      assert.equal(res.json.status, 'failed');
+      assert.equal(res.json.failureClass, 'unexpected_exit_transient');
+      assert.equal(res.json.recoveryAction, 'stop');
+      assert.equal(res.json.attempt, 2);
+      assert.equal(res.json.maxRetries, 1);
+      assert.equal(res.json.attempts.length, 2);
+      assert.deepEqual(res.json.partialProgress, { changedPaths: [] });
+      assert.equal(fixture.readAttempts().length, 2);
+    } finally {
+      fixture.cleanup();
+    }
+  }
+
+  // 3) Bounded retries exhausted on wall_timeout_no_progress.
+  {
+    const fixture = setupRecoveryFixture(
+      { pollIntervalMs: 40, idleTimeoutMs: 3000, completionGraceMs: 200, killGraceMs: 150, maxRetries: 1 },
+      { mode: 'wall_timeout_no_progress', tickMs: 70 }
+    );
+    try {
+      const res = await runRecoveryRunner([
+        'dispatch',
+        '--role', 'implement',
+        '--agent', 'opencode',
+        '--prompt', fixture.promptFile,
+        '--cwd', fixture.cwd,
+        '--root', fixture.root,
+        '--state-dir', fixture.stateDir,
+        '--timeout', '400',
+        '--json'
+      ], fixture);
+
+      assert.notEqual(res.code, 0);
+      assert.equal(res.json.ok, false);
+      assert.equal(res.json.failureClass, 'wall_timeout_no_progress');
+      assert.equal(res.json.recoveryAction, 'stop');
+      assert.equal(res.json.attempt, 2);
+      assert.equal(res.json.maxRetries, 1);
+      assert.equal(res.json.attempts.length, 2);
+      assert.equal(res.json.attempts[0].failureClass, 'wall_timeout_no_progress');
+      assert.equal(res.json.attempts[0].recoveryAction, 'retry');
+      assert.deepEqual(res.json.partialProgress, { changedPaths: [] });
+    } finally {
+      fixture.cleanup();
+    }
+  }
+
+  // 4) CLI --max-retries 0 flag is honored (emitted by buildDispatchCommand).
+  {
+    const fixture = setupRecoveryFixture(
+      { pollIntervalMs: 40, idleTimeoutMs: 2000, completionGraceMs: 200, killGraceMs: 150, maxRetries: 3 },
+      { mode: 'always_exit_error', exitCode: 1, stderrText: 'transient network reset' }
+    );
+    try {
+      const res = await runRecoveryRunner([
+        'dispatch',
+        '--role', 'implement',
+        '--agent', 'opencode',
+        '--prompt', fixture.promptFile,
+        '--cwd', fixture.cwd,
+        '--root', fixture.root,
+        '--state-dir', fixture.stateDir,
+        '--max-retries', '0',
+        '--timeout', '5000',
+        '--json'
+      ], fixture);
+
+      assert.notEqual(res.code, 0);
+      assert.equal(res.json.maxRetries, 0, '--max-retries 0 CLI flag must override config maxRetries');
+      assert.equal(res.json.attempts.length, 1, '--max-retries 0 must allow zero retries');
+      assert.equal(fixture.readAttempts().length, 1);
+    } finally {
+      fixture.cleanup();
+    }
+  }
+});
+
+test('watchdog AC5: wall_timeout_partial_progress emits changedPaths and resolves to recontinue while retries remain, else stop', async () => {
+  // Retries remain (maxRetries: 1) -> recoveryAction must be "recontinue" with changedPaths.
+  {
+    const fixture = setupRecoveryFixture(
+      { pollIntervalMs: 40, idleTimeoutMs: 3000, completionGraceMs: 200, killGraceMs: 150, maxRetries: 1 },
+      { mode: 'wall_timeout_partial_progress', partialFile: 'partial-work.txt', tickMs: 70 }
+    );
+    try {
+      const res = await runRecoveryRunner([
+        'dispatch',
+        '--role', 'implement',
+        '--agent', 'opencode',
+        '--prompt', fixture.promptFile,
+        '--cwd', fixture.cwd,
+        '--root', fixture.root,
+        '--state-dir', fixture.stateDir,
+        '--timeout', '400',
+        '--json'
+      ], fixture);
+
+      assert.notEqual(res.code, 0);
+      assert.equal(res.json.ok, false);
+      assert.equal(res.json.failureClass, 'wall_timeout_partial_progress');
+      assert.equal(res.json.recoveryAction, 'recontinue', 'wall_timeout_partial_progress with retries remaining must emit recoveryAction "recontinue"');
+      assert.equal(res.json.attempt, 1);
+      assert.equal(res.json.maxRetries, 1);
+      assert.ok(Array.isArray(res.json.partialProgress.changedPaths));
+      assert.ok(
+        res.json.partialProgress.changedPaths.includes('partial-work.txt'),
+        `partialProgress.changedPaths must include partial-work.txt, got: ${JSON.stringify(res.json.partialProgress.changedPaths)}`
+      );
+    } finally {
+      fixture.cleanup();
+    }
+  }
+
+  // Retries exhausted (maxRetries: 0) -> must resolve to "stop" for BOTH mandatory and advisory roles.
+  for (const role of ['implement', 'retro']) {
+    const out = sdwRunner.classifyDispatchOutcome(
+      { kind: 'wall_timeout_partial_progress', failureClass: 'wall_timeout_partial_progress' },
+      { role, maxRetries: 0, attempt: 1, advisorySkipRoles: ['retro'] }
+    );
+    assert.equal(out.failureClass, 'wall_timeout_partial_progress');
+    assert.equal(out.recoveryAction, 'stop', `wall_timeout_partial_progress exhausted on role "${role}" must stop, never skip`);
+    assert.equal(out.ok, false);
+  }
+});
+
+test('watchdog AC5/NS4: fatal_non_retryable (missing binary, missing prompt, auth/quota error) executes zero retries and stops', async () => {
+  const cases = [
+    {
+      label: 'missing binary on PATH',
+      behavior: { mode: 'always_exit_error', exitCode: 1, stderrText: 'should never run' },
+      omitPath: true,
+      missingPrompt: false
+    },
+    {
+      label: 'missing prompt file',
+      behavior: { mode: 'always_exit_error', exitCode: 1, stderrText: 'should never run' },
+      omitPath: false,
+      missingPrompt: true
+    },
+    {
+      label: 'explicit auth error (401 Unauthorized)',
+      behavior: { mode: 'always_exit_error', exitCode: 1, stderrText: 'Error: 401 Unauthorized: invalid API key' },
+      omitPath: false,
+      missingPrompt: false
+    },
+    {
+      label: 'explicit quota error (insufficient_quota)',
+      behavior: { mode: 'always_exit_error', exitCode: 1, stderrText: 'Error: insufficient_quota - quota exceeded for account' },
+      omitPath: false,
+      missingPrompt: false
+    }
+  ];
+
+  for (const tc of cases) {
+    const fixture = setupRecoveryFixture(
+      { pollIntervalMs: 40, idleTimeoutMs: 2000, completionGraceMs: 200, killGraceMs: 150, maxRetries: 2 },
+      tc.behavior
+    );
+    try {
+      const promptPath = tc.missingPrompt ? path.join(fixture.metaDir, 'does-not-exist.prompt.md') : fixture.promptFile;
+      const res = await runRecoveryRunner([
+        'dispatch',
+        '--role', 'implement',
+        '--agent', 'opencode',
+        '--prompt', promptPath,
+        '--cwd', fixture.cwd,
+        '--root', fixture.root,
+        '--state-dir', fixture.stateDir,
+        '--timeout', '5000',
+        '--json'
+      ], fixture, { omitPath: tc.omitPath });
+
+      assert.notEqual(res.code, 0, `${tc.label}: must exit non-zero`);
+      assert.ok(res.json, `${tc.label}: expected JSON output, got stdout=${res.stdout} stderr=${res.stderr}`);
+      assert.equal(res.json.ok, false, `${tc.label}: must return ok:false`);
+      assert.equal(res.json.status, 'failed', `${tc.label}: exact status`);
+      assert.equal(res.json.failureClass, 'fatal_non_retryable', `${tc.label}: exact failureClass`);
+      assert.equal(res.json.recoveryAction, 'stop', `${tc.label}: exact recoveryAction`);
+      assert.equal(res.json.maxRetries, 2, `${tc.label}: reports configured maxRetries`);
+      assert.equal(res.json.attempt, 1, `${tc.label}: must stop on attempt 1`);
+      assert.equal(res.json.attempts.length, 1, `${tc.label}: NS4 requires zero retries (attempts.length <= 1)`);
+      assert.ok(res.json.partialProgress && Array.isArray(res.json.partialProgress.changedPaths));
+    } finally {
+      fixture.cleanup();
+    }
+  }
+});
+
+test('watchdog AC6/NS3: exhausted retries skip advisorySkipRoles with skipped_stale and fail closed on all mandatory pipeline roles', async () => {
+  const mandatoryRoles = ['implement', 'test', 'judge', 'reviewer', 'fixer', 'ship'];
+
+  // Default advisorySkipRoles (omitted -> ["retro"]): retro skips with exit 0 on exhausted stale retries.
+  {
+    const fixture = setupRecoveryFixture(
+      { pollIntervalMs: 40, idleTimeoutMs: 250, completionGraceMs: 200, killGraceMs: 150, maxRetries: 1 },
+      { mode: 'ignore_sigterm_silent' }
+    );
+    try {
+      const res = await runRecoveryRunner([
+        'dispatch',
+        '--role', 'retro',
+        '--agent', 'opencode',
+        '--prompt', fixture.promptFile,
+        '--cwd', fixture.cwd,
+        '--root', fixture.root,
+        '--state-dir', fixture.stateDir,
+        '--timeout', '5000',
+        '--json'
+      ], fixture);
+
+      assert.equal(res.code, 0, `retro exhausted must exit 0; stderr=${res.stderr}`);
+      assert.equal(res.json.ok, true);
+      assert.equal(res.json.status, 'skipped_stale');
+      assert.equal(res.json.failureClass, 'stale_no_activity');
+      assert.equal(res.json.recoveryAction, 'skip');
+      assert.equal(res.json.attempts.length, 2);
+    } finally {
+      fixture.cleanup();
+    }
+  }
+
+  // All six mandatory pipeline roles fail closed with recoveryAction "stop" and non-zero exit.
+  for (const role of mandatoryRoles) {
+    const fixture = setupRecoveryFixture(
+      { pollIntervalMs: 40, idleTimeoutMs: 2000, completionGraceMs: 200, killGraceMs: 150, maxRetries: 1 },
+      { mode: 'always_exit_error', exitCode: 1, stderrText: 'transient 502 bad gateway' }
+    );
+    try {
+      const res = await runRecoveryRunner([
+        'dispatch',
+        '--role', role,
+        '--agent', 'opencode',
+        '--prompt', fixture.promptFile,
+        '--cwd', fixture.cwd,
+        '--root', fixture.root,
+        '--state-dir', fixture.stateDir,
+        '--timeout', '5000',
+        '--json'
+      ], fixture);
+
+      assert.notEqual(res.code, 0, `NS3: mandatory role "${role}" must exit non-zero`);
+      assert.equal(res.json.ok, false, `NS3: mandatory role "${role}" must return ok:false`);
+      assert.equal(res.json.status, 'failed', `NS3: mandatory role "${role}" exact status`);
+      assert.equal(res.json.recoveryAction, 'stop', `NS3: mandatory role "${role}" must return recoveryAction "stop", never "skip"`);
+      assert.equal(res.json.attempts.length, 2, `NS3: mandatory role "${role}" should exhaust bounded retries`);
+    } finally {
+      fixture.cleanup();
+    }
+  }
+
+  // Custom advisorySkipRoles allows non-mandatory role (refine) to skip cleanly.
+  {
+    const fixture = setupRecoveryFixture(
+      { pollIntervalMs: 40, idleTimeoutMs: 2000, completionGraceMs: 200, killGraceMs: 150, maxRetries: 1, advisorySkipRoles: ['retro', 'refine'] },
+      { mode: 'always_exit_error', exitCode: 1, stderrText: 'transient error' }
+    );
+    try {
+      const res = await runRecoveryRunner([
+        'dispatch',
+        '--role', 'refine',
+        '--agent', 'opencode',
+        '--prompt', fixture.promptFile,
+        '--cwd', fixture.cwd,
+        '--root', fixture.root,
+        '--state-dir', fixture.stateDir,
+        '--timeout', '5000',
+        '--json'
+      ], fixture);
+
+      assert.equal(res.code, 0);
+      assert.equal(res.json.ok, true);
+      assert.equal(res.json.status, 'skipped_stale');
+      assert.equal(res.json.recoveryAction, 'skip');
+    } finally {
+      fixture.cleanup();
+    }
+  }
+
+  // NS3 defense-in-depth: mandatory roles must NEVER skip even if mistakenly listed in advisorySkipRoles.
+  for (const role of mandatoryRoles) {
+    const out = sdwRunner.classifyDispatchOutcome(
+      { kind: 'stale_no_activity', failureClass: 'stale_no_activity' },
+      { role, maxRetries: 1, attempt: 2, advisorySkipRoles: ['retro', ...mandatoryRoles] }
+    );
+    assert.equal(out.recoveryAction, 'stop', `NS3: mandatory role "${role}" must NEVER return "skip" even if listed in advisorySkipRoles`);
+    assert.equal(out.ok, false, `NS3: mandatory role "${role}" must NEVER resolve ok:true`);
+    assert.equal(out.status, 'failed', `NS3: mandatory role "${role}" must keep status "failed"`);
+  }
+});
+
+test('watchdog AC5/AC6: failure-after-completion stays completed_recovered and legacy config without runner block uses defaults', async () => {
+  // Failure-after-completion: child writes valid evidence, crashes with exit 1 on SIGTERM teardown -> must still harvest.
+  {
+    const fixture = setupRecoveryFixture(
+      { pollIntervalMs: 40, idleTimeoutMs: 3000, completionGraceMs: 200, killGraceMs: 200, maxRetries: 1 },
+      { mode: 'write_then_exit_error_on_sigterm', payload: VALID_EVIDENCE }
+    );
+    try {
+      const res = await runRecoveryRunner([
+        'dispatch',
+        '--role', 'implement',
+        '--agent', 'opencode',
+        '--prompt', fixture.promptFile,
+        '--cwd', fixture.cwd,
+        '--root', fixture.root,
+        '--state-dir', fixture.stateDir,
+        '--evidence', fixture.evidenceFile,
+        '--timeout', '5000',
+        '--json'
+      ], fixture);
+
+      assert.equal(res.code, 0, `failure-after-completion must still harvest and exit 0; stderr=${res.stderr}`);
+      assert.equal(res.json.ok, true);
+      assert.equal(res.json.status, 'completed_recovered');
+      assert.equal(res.json.failureClass, 'completed_unterminated');
+      assert.equal(res.json.recoveryAction, 'harvest_and_continue');
+      assert.equal(res.json.attempts.length, 1);
+    } finally {
+      fixture.cleanup();
+    }
+  }
+
+  // Legacy config omitting `runner` block loads cleanly with built-in defaults (maxRetries: 1, advisorySkipRoles: ["retro"]).
+  {
+    const fixture = setupRecoveryFixture(
+      undefined,
+      { mode: 'always_exit_error', exitCode: 1, stderrText: 'transient error' }
+    );
+    try {
+      const res = await runRecoveryRunner([
+        'dispatch',
+        '--role', 'retro',
+        '--agent', 'opencode',
+        '--prompt', fixture.promptFile,
+        '--cwd', fixture.cwd,
+        '--root', fixture.root,
+        '--state-dir', fixture.stateDir,
+        '--timeout', '5000',
+        '--json'
+      ], fixture);
+
+      assert.equal(res.code, 0, `legacy config default retro must skip cleanly on exhausted retries; stderr=${res.stderr}`);
+      assert.equal(res.json.ok, true);
+      assert.equal(res.json.status, 'skipped_stale');
+      assert.equal(res.json.recoveryAction, 'skip');
+      assert.equal(res.json.maxRetries, 1);
+      assert.equal(res.json.attempts.length, 2);
+      assert.equal(res.json.liveness.pollIntervalMs, 5000);
+      assert.equal(res.json.liveness.idleTimeoutMs, 300000);
+      assert.equal(res.json.liveness.completionGraceMs, 15000);
+      assert.equal(res.json.liveness.killGraceMs, 5000);
+    } finally {
+      fixture.cleanup();
+    }
+  }
+});
+}
