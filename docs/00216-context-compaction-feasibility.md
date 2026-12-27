@@ -61,7 +61,7 @@ Mechanism context: OpenCode documents both a session context-usage API and a ses
   1. `resume-entry` recorded `validation: "valid"`, `action: "compact_requested"`, `compactionRequested: true`, `contextPercent: 72`, `thresholdPercent: 50`, and `nativeCompactionCommand` from the host answer; the CLI printed the host compaction request and the resume-from-disk instruction.
   2. The workflow continued from the on-disk state; at `run-entry` on the same step, the re-check recorded `action: "proceed"`, `reason: "already-compacted-this-crossing"`, `compactionRequested: false` (at-most-once guard).
   3. The resumed run completed with exit code `0`; completed task evidence, score `9`, and delivery progress remained intact.
-- **Guardrail verification:** `tests/sdw_00216_context_compaction.test.cjs` exercises unknown, malformed, contradictory, above-threshold, below-threshold, duplicate-crossing, and disabled/absent cases for sdw-run and sdw-batch.
+- **Guardrail verification:** the 00464 context-compaction subtests in `tests/sdw_batch.test.cjs` exercise unknown, malformed, contradictory, above-threshold, below-threshold, duplicate-crossing, and disabled/absent cases for sdw-run and sdw-batch.
 
 ## 5. Go/No-Go Decision Package
 

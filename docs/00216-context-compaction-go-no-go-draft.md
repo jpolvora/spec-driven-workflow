@@ -39,7 +39,7 @@ Keep the deterministic CLI and on-disk run state authoritative. Ask the host onl
 5. **Validate the draft and guardrail suite.** Run the authoring validator and targeted tests before approval.
    Done when: `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring docs/00216-context-compaction-go-no-go-draft.md` exits `0`.
 
-Exact files and symbols: `skills/sdw-run/scripts/context_compaction.cjs` (`validateContextResponse`, `evaluateContextCheck`), `skills/sdw-run/scripts/sdw_run.cjs` (`runContextCompactionCheckpoint`), `skills/sdw-batch/scripts/batch_queue.cjs` (`executeQueue` item boundary), `skills/sdw-run/templates/context-response-contract.md`, `.sdw/config.schema.json`, `skills/sdw-config/references/config.schema.json`, `tests/sdw_00216_context_compaction.test.cjs`.
+Exact files and symbols: `skills/sdw-run/scripts/context_compaction.cjs` (`validateContextResponse`, `evaluateContextCheck`), `skills/sdw-run/scripts/sdw_run.cjs` (`runContextCompactionCheckpoint`), `skills/sdw-batch/scripts/batch_queue.cjs` (`executeQueue` item boundary), `skills/sdw-run/templates/context-response-contract.md`, `.sdw/config.schema.json`, `skills/sdw-config/references/config.schema.json`, `tests/sdw_batch.test.cjs` (00464 durable context-compaction subtests).
 
 ### Acceptance Criteria
 
@@ -71,7 +71,7 @@ Exact files and symbols: `skills/sdw-run/scripts/context_compaction.cjs` (`valid
 ### Validation commands
 
 - `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring docs/00216-context-compaction-go-no-go-draft.md`
-- `node --test tests/sdw_00216_context_compaction.test.cjs`
+- `node --test --test-name-pattern="00176 AC8|00464" tests/sdw_batch.test.cjs`
 - `node skills/sdw-rules/scripts/sdw_rules.cjs doctor`
 - `node skills/sdw-config/scripts/sdw_config.cjs check`
 

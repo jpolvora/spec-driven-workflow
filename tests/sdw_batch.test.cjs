@@ -6923,7 +6923,7 @@ test('00176 AC7: a raised target limit admits the over-limit spec under auto whi
   }
 });
 
-test('00176 AC8: a one-script-plus-one-test 6-AC spec with site-test validation commands stays turbo', () => {
+test('00176 AC8: a one-script-plus-one-test 6-AC spec with site-test validation commands stays turbo', async (t) => {
   const root = setupRoot();
   try {
     const spec = writeDeclaredTargetSpec(root, {
@@ -6949,5 +6949,131 @@ test('00176 AC8: a one-script-plus-one-test 6-AC spec with site-test validation 
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
+
+  // 00464: durable context-compaction regression subtests, folded here as
+  // subtests to stay within the 1938 corpus ceiling (no new top-level test).
+  const ctx = require('../skills/sdw-run/scripts/context_compaction.cjs');
+  const enabledCfg = { contextCompaction: { enabled: true, thresholdPercent: 50, mode: 'contract' } };
+  const validAbove = { contextPercent: 72, compactionAvailable: true, nativeCompactionCommand: 'host-compact-command', recommendation: 'compact_then_proceed' };
+  const validBelow = { contextPercent: 40, compactionAvailable: true, nativeCompactionCommand: 'host-compact-command', recommendation: 'proceed' };
+
+  await t.test('00464 AC1/AC2: missing answer records fail-open proceed in state.contextChecks', () => {
+    const state = {};
+    const res = ctx.runRunContextCheck({ state, config: enabledCfg, checkpoint: 'run-entry', step: 1, answer: null, missing: true, at: '2026-12-27T00:00:00.000Z' });
+    assert.equal(res.action, 'proceed');
+    assert.equal(res.entry.validation, 'missing');
+    assert.equal(res.entry.reason, 'missing-answer');
+    assert.equal(state.contextChecks.length, 1);
+    assert.equal(state.contextChecks[0].action, 'proceed');
+  });
+
+  await t.test('00464 AC1/NS1: malformed answer proceeds and never blocks advance', () => {
+    const state = {};
+    const badField = ctx.runRunContextCheck({ state, config: enabledCfg, checkpoint: 'run-entry', step: 1, answer: { contextPercent: 'high', compactionAvailable: true, nativeCompactionCommand: 'host-compact-command', recommendation: 'proceed', extra: 1 }, at: '2026-12-27T00:00:00.000Z' });
+    assert.equal(badField.action, 'proceed', 'malformed answer must fail open');
+    assert.equal(badField.entry.validation, 'malformed');
+    assert.equal(badField.entry.reason, 'malformed-answer');
+    const loaded = ctx.loadHostAnswer('{not-json', '.');
+    const badJson = ctx.runRunContextCheck({ state, config: enabledCfg, checkpoint: 'run-entry', step: 1, answer: loaded.raw, parseError: loaded.parseError, at: '2026-12-27T00:00:00.000Z' });
+    assert.equal(badJson.action, 'proceed');
+    assert.equal(badJson.entry.validation, 'malformed');
+    assert.equal(state.contextChecks.filter((c) => c.action !== 'proceed').length, 0);
+  });
+
+  await t.test('00464 AC1: contradictory and unknown answers proceed fail-open', () => {
+    const state = {};
+    const contra = ctx.runRunContextCheck({ state, config: enabledCfg, checkpoint: 'run-entry', step: 1, answer: { contextPercent: 72, compactionAvailable: false, nativeCompactionCommand: 'host-compact-command', recommendation: 'compact_then_proceed' }, at: '2026-12-27T00:00:00.000Z' });
+    assert.equal(contra.action, 'proceed');
+    assert.equal(contra.entry.validation, 'contradictory');
+    assert.equal(contra.entry.reason, 'contradictory-answer');
+    const unknown = ctx.runRunContextCheck({ state, config: enabledCfg, checkpoint: 'run-entry', step: 1, answer: { contextPercent: null, compactionAvailable: false, nativeCompactionCommand: null, recommendation: 'unknown' }, at: '2026-12-27T00:00:00.000Z' });
+    assert.equal(unknown.action, 'proceed');
+    assert.equal(unknown.entry.reason, 'unknown-context');
+  });
+
+  await t.test('00464 AC1/AC2: above-threshold valid answer requests compaction and records state', () => {
+    const state = {};
+    const res = ctx.runRunContextCheck({ state, config: enabledCfg, checkpoint: 'run-entry', step: 1, answer: validAbove, at: '2026-12-27T00:00:00.000Z' });
+    assert.equal(res.action, 'compact_requested');
+    assert.equal(res.compactionRequested, true);
+    assert.equal(state.contextChecks.length, 1);
+    assert.equal(state.contextChecks[0].compactionRequested, true);
+    assert.equal(state.contextChecks[0].nativeCompactionCommand, 'host-compact-command');
+  });
+
+  await t.test('00464 AC1: below-threshold valid answer proceeds without a request', () => {
+    const state = {};
+    const res = ctx.runRunContextCheck({ state, config: enabledCfg, checkpoint: 'run-entry', step: 1, answer: validBelow, at: '2026-12-27T00:00:00.000Z' });
+    assert.equal(res.action, 'proceed');
+    assert.equal(res.entry.reason, 'below-or-at-threshold');
+    assert.equal(res.compactionRequested, false);
+    assert.equal(state.contextChecks.length, 1);
+  });
+
+  await t.test('00464 AC1/AC2/NS3: duplicate crossing is suppressed once per crossing and re-arms after a drop', () => {
+    const state = {};
+    const first = ctx.runRunContextCheck({ state, config: enabledCfg, checkpoint: 'run-entry', step: 2, answer: validAbove, at: '2026-12-27T00:00:00.000Z' });
+    const dup = ctx.runRunContextCheck({ state, config: enabledCfg, checkpoint: 'run-entry', step: 2, answer: validAbove, at: '2026-12-27T00:00:01.000Z' });
+    assert.equal(first.compactionRequested, true);
+    assert.equal(dup.action, 'proceed');
+    assert.equal(dup.entry.reason, 'already-compacted-this-crossing');
+    assert.equal(dup.compactionRequested, false, 'a second request in the same crossing must fail');
+    assert.equal(state.contextChecks.filter((c) => c.compactionRequested === true).length, 1);
+    ctx.runRunContextCheck({ state, config: enabledCfg, checkpoint: 'run-entry', step: 2, answer: validBelow, at: '2026-12-27T00:00:02.000Z' });
+    const rearmed = ctx.runRunContextCheck({ state, config: enabledCfg, checkpoint: 'run-entry', step: 2, answer: validAbove, at: '2026-12-27T00:00:03.000Z' });
+    assert.equal(rearmed.compactionRequested, true, 'a drop to/below threshold re-arms a later crossing');
+  });
+
+  await t.test('00464 AC2: enabled batch check records manifest.contextChecks', () => {
+    const batchRoot = setupRoot();
+    try {
+      const spec = writeSpec(batchRoot, '00001-alpha.md', '00001-alpha', 1);
+      writeConfig(batchRoot, { contextCompaction: { enabled: true, thresholdPercent: 50, mode: 'contract' } });
+      const code = queue.runBatch([spec], {
+        root: batchRoot,
+        noSync: true,
+        contextAnswer: validAbove,
+        _invoke: ({ runId }) => { writeRunnerState(batchRoot, runId); return 0; }
+      });
+      assert.equal(code, 0);
+      const manifest = queue.loadManifest(queue.loadConfig(batchRoot));
+      assert.equal(Array.isArray(manifest.contextChecks), true, 'manifest records the enabled check');
+      assert.equal(manifest.contextChecks.length >= 1, true);
+      assert.equal(manifest.contextChecks[0].compactionRequested, true);
+    } finally {
+      fs.rmSync(batchRoot, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00464 AC1/AC2/NS2: disabled or absent config leaves state and manifest untouched', () => {
+    assert.equal(ctx.isEnabled({}), false);
+    assert.equal(ctx.isEnabled({ contextCompaction: { enabled: false, thresholdPercent: 50 } }), false);
+    assert.deepEqual(ctx.resolveConfig({}).enabled, false);
+    const batchRoot = setupRoot();
+    try {
+      const spec = writeSpec(batchRoot, '00001-alpha.md', '00001-alpha', 1);
+      const code = queue.runBatch([spec], {
+        root: batchRoot,
+        noSync: true,
+        contextAnswer: validAbove,
+        _invoke: ({ runId }) => { writeRunnerState(batchRoot, runId); return 0; }
+      });
+      assert.equal(code, 0);
+      const manifest = queue.loadManifest(queue.loadConfig(batchRoot));
+      assert.equal(manifest.contextChecks, undefined, 'absent/disabled config must not write contextChecks');
+    } finally {
+      fs.rmSync(batchRoot, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00464 AC3/NS4: 00216 study documents cite no retired test path', () => {
+    const stale = ['tests/', 'sdw_00216', '_context_compaction.test.cjs'].join('');
+    const repoRoot = path.join(__dirname, '..');
+    for (const rel of ['docs/00216-context-compaction-feasibility.md', 'docs/00216-context-compaction-go-no-go-draft.md']) {
+      const text = fs.readFileSync(path.join(repoRoot, rel), 'utf8');
+      assert.equal(text.includes(stale), false, `${rel} must not cite the retired test path`);
+    }
+    assert.equal(fs.existsSync(path.join(repoRoot, 'tests', 'sdw_batch.test.cjs')), true);
+  });
 });
 }

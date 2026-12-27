@@ -7,10 +7,9 @@ sourceIssue: 464
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/464
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-27
 ---
-
 # Restore durable context-compaction guardrail tests and remove stale references
 
 **Goal:** Add durable regression coverage for `skills/sdw-run/scripts/context_compaction.cjs` and its `sdw-run`/`sdw-batch` checkpoint recording, and update 00216 study documents to stop citing the retired `tests/sdw_00216_context_compaction.test.cjs`.

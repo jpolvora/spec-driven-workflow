@@ -271,7 +271,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00461 | 00461-us-461-fix-00216-feasibility-study-auth | Fix 00216 feasibility study authoring validation failure | pending | mid | github | 2026-12-27 | PASS | - |
 | 00462 | 00462-us-462-reconcile-go-no-go-draft-opencod | Reconcile go/no-go draft OpenCode probe path with contract-only validator | pending | mid | github | 2026-12-27 | PASS | - |
 | 00463 | 00463-us-463-preserve-reproducible-00216-spik | Preserve reproducible 00216 spike contextChecks evidence | pending | mid | github | 2026-12-27 | PASS | - |
-| 00464 | 00464-us-464-restore-durable-context-compacti | Restore durable context-compaction guardrail tests and remove stale references | pending | mid | github | 2026-12-27 | PASS | - |
+| 00464 | 00464-us-464-restore-durable-context-compacti | Restore durable context-compaction guardrail tests and remove stale references | completed | mid | github | 2026-12-27 | PASS | - |
 | 00465 | 00465-us-465-sync-area-general-constitution-m | Sync area-general constitution marker and prose so sdw_project check clears general drift | completed | mid | github | 2026-12-27 | PASS | - |
 | 00466 | 00466-us-466-fix-extracttestcases-regex-liter | Fix extractTestCases regex-literal and comment-trivia edge cases | completed | mid | github | 2026-12-27 | PASS | - |
 | 00467 | 00467-us-467-use-test-index-fallback-for-dyna | Use test#<index> fallback for dynamic template-literal test names | completed | mid | github | 2026-12-27 | PASS | - |
