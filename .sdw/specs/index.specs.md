@@ -282,6 +282,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00474 | 00474-us-474-propagate-evidence-artifact-path | Propagate evidence artifact paths through sdw_run multi-agent dispatch callers | completed | mid | github | 2026-12-27 | PASS | - |
 | 00475 | 00475-us-475-expose-watchdog-state-dir-eviden | Expose watchdog state-dir, evidence, and runner flags in the sdw-yolo plan CLI | completed | mid | github | 2026-12-27 | PASS | - |
 | 00483 | 00483-us-483-sync-area-general-constitution-m | Sync area-general constitution marker after 00453 fold reintroduces drift | pending | mid | github | 2026-12-27 | PASS | - |
+| 00488 | 00488-us-488-sync-area-sdw-batch-constitution | Sync area-sdw-batch constitution marker after 00440 fold reintroduces drift | pending | mid | github | 2026-12-27 | PASS | - |
 ## Lean-Core Cut (2026-10-25)
 
 The `develop` line was reset to `c7b56fa` (2026-10-22, PR #38). The specifications below are archived because their implementation is not part of the lean baseline; each document stays in the tree as a design record.
