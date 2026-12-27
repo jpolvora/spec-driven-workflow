@@ -7,10 +7,9 @@ sourceIssue: 459
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/459
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-27
 ---
-
 # Add optional four-level verification priority across sdw-spec, issue import, and verification skills
 
 **Goal:** Update the existing optional specification `priority` field to closed levels `low`, `mid`, `high`, and `urgent` with missing values remaining valid and normalized to `mid`, bridge an issue `**Priority:**` marker through `sdw-spec issue create` and `sdw-spec import`, and have `sdw-verify` and `sdw-watch-verify` set that field only when authoring follow-up issues or specifications.
