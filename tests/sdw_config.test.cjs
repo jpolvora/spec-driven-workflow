@@ -13,7 +13,7 @@ const sdwRun = require('../skills/sdw-run/scripts/sdw_run.cjs');
 // Spec 027: wire the deterministic judge stub for unattended runs past Step 4.
 require('./fixtures/judge_env.cjs').installJudgeEnv();
 
-test('sdw-config: loadConfig parses {projectRoot} tokens and provides defaults', () => {
+test('sdw-config: loadConfig parses {projectRoot} tokens and provides defaults', async (t) => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-cfg-test-'));
   try {
     const sdwDir = path.join(tmpDir, '.sdw');
@@ -36,6 +36,295 @@ test('sdw-config: loadConfig parses {projectRoot} tokens and provides defaults',
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+
+  // Spec 00471: sdw-verify history persistence. Regression tests live as
+  // subtests of this existing block (corpus ceiling: no new top-level test).
+  const verifyHistory = require('../skills/sdw-verify/scripts/verify_history.cjs');
+  const repoRoot00471 = path.resolve(__dirname, '..');
+  const tmpRoot00471 = () => fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-verify-00471-'));
+  const makeEntry00471 = (overrides = {}) => ({
+    specPath: '.sdw/specs/00471-us-471-persist-sdw-verify-plan-executio.md',
+    specSlug: '00471-us-471-persist-sdw-verify-plan-executio',
+    specContentHash: verifyHistory.hashSpecContent('spec body v1'),
+    branch: 'feature/00471-us-471-persist-sdw-verify-plan-executio',
+    headSha: 'abc123',
+    timestamp: '2026-12-27T00:00:00.000Z',
+    durationMs: 1234,
+    harness: 'opencode',
+    model: 'opencode-go/muse-ember-1.1',
+    verdict: 'pass',
+    status: 'completed',
+    plan: ['probe boundary inputs'],
+    probeResults: [{ name: 'boundary', status: 'passed' }],
+    findings: [{ ac: 'AC1', summary: 'none' }],
+    followUpReferences: ['https://github.com/jpolvora/spec-driven-workflow/issues/999'],
+    report: '# sdw-verify report\nConfirmed findings: none.',
+    ...overrides
+  });
+
+  await t.test('00471 AC5/NS4: verifyDir defaults to .sdw/verify everywhere and empty/non-string fails validation and check', () => {
+    const schemaCopies = [
+      sdwConfig.DEFAULT_SCHEMA,
+      JSON.parse(fs.readFileSync(path.join(repoRoot00471, '.sdw', 'config.schema.json'), 'utf8')),
+      JSON.parse(fs.readFileSync(path.join(repoRoot00471, 'skills', 'sdw-config', 'references', 'config.schema.json'), 'utf8'))
+    ];
+    for (const schema of schemaCopies) {
+      const prop = schema.properties && schema.properties.verifyDir;
+      assert.ok(prop, 'every schema copy declares verifyDir');
+      assert.equal(prop.type, 'string', 'verifyDir is a string property');
+      assert.equal(prop.default, '{projectRoot}/.sdw/verify', 'verifyDir schema default resolves to .sdw/verify');
+    }
+    assert.equal(
+      fs.readFileSync(path.join(repoRoot00471, '.sdw', 'config.schema.json'), 'utf8'),
+      fs.readFileSync(path.join(repoRoot00471, 'skills', 'sdw-config', 'references', 'config.schema.json'), 'utf8'),
+      'both published schema copies stay byte-identical');
+    assert.equal(sdwConfig.DEFAULT_CONFIG.verifyDir, '{projectRoot}/.sdw/verify', 'DEFAULT_CONFIG carries verifyDir');
+    const repoConfig = JSON.parse(fs.readFileSync(path.join(repoRoot00471, '.sdw', 'config.json'), 'utf8'));
+    assert.equal(repoConfig.verifyDir, '{projectRoot}/.sdw/verify', 'repo config.json sets verifyDir');
+    const configSpec = fs.readFileSync(path.join(repoRoot00471, 'skills', 'sdw-config', 'references', 'config_spec.md'), 'utf8');
+    assert.ok(configSpec.includes('verifyDir') && configSpec.includes('.sdw/verify'), 'config_spec.md documents verifyDir and its default');
+
+    assert.equal(sdwConfig.validateConfigSchema({ specsDir: 'x', verifyDir: '{projectRoot}/.sdw/verify' }).valid, true, 'valid verifyDir passes');
+    for (const bad of ['', '   ', 42, null]) {
+      const res = sdwConfig.validateConfigSchema({ specsDir: 'x', verifyDir: bad });
+      assert.equal(res.valid, false, `verifyDir ${JSON.stringify(bad)} is rejected`);
+      assert.ok(res.errors.some((e) => e.includes('verifyDir')), `error names verifyDir; got ${JSON.stringify(res.errors)}`);
+    }
+
+    const tmpDir = tmpRoot00471();
+    try {
+      const sdwDir = path.join(tmpDir, '.sdw');
+      fs.mkdirSync(path.join(sdwDir, 'specs'), { recursive: true });
+      fs.copyFileSync(path.join(repoRoot00471, '.sdw', 'config.schema.json'), path.join(sdwDir, 'config.schema.json'));
+      fs.writeFileSync(path.join(sdwDir, 'directory-structure.md'), '# Layout\n', 'utf8');
+      const writeCfg = (cfg) => fs.writeFileSync(path.join(sdwDir, 'config.json'), JSON.stringify(cfg, null, 2), 'utf8');
+
+      writeCfg({ specsDir: '{projectRoot}/.sdw/specs' });
+      assert.ok(sdwConfig.loadConfig(tmpDir).verifyDir.endsWith('/.sdw/verify'), 'absent verifyDir defaults to .sdw/verify');
+      writeCfg({ specsDir: '{projectRoot}/.sdw/specs', verifyDir: '{projectRoot}/custom-verify' });
+      assert.ok(sdwConfig.loadConfig(tmpDir).verifyDir.endsWith('/custom-verify'), 'custom verifyDir is honored');
+
+      const { spawnSync } = require('node:child_process');
+      const env = { ...process.env };
+      delete env.NODE_TEST_CONTEXT;
+      const check = (cfg) => {
+        writeCfg(cfg);
+        return spawnSync(process.execPath, [path.join(repoRoot00471, 'skills', 'sdw-config', 'scripts', 'sdw_config.cjs'), 'check', '--root', tmpDir, '--json'], { cwd: repoRoot00471, encoding: 'utf8', env });
+      };
+      assert.equal(check({ specsDir: '{projectRoot}/.sdw/specs', verifyDir: '{projectRoot}/.sdw/verify' }).status, 0, 'check passes with a valid verifyDir');
+      const badProc = check({ specsDir: '{projectRoot}/.sdw/specs', verifyDir: 42 });
+      assert.notEqual(badProc.status, 0, 'sdw_config check fails for a non-string verifyDir');
+      assert.ok(`${badProc.stdout}\n${badProc.stderr}`.includes('verifyDir'), 'check failure names verifyDir');
+      const emptyProc = check({ specsDir: '{projectRoot}/.sdw/specs', verifyDir: '' });
+      assert.notEqual(emptyProc.status, 0, 'sdw_config check fails for an empty verifyDir');
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00471 AC1: appendCompletedEntry appends plan, probes, report, duration, harness/model, findings, and follow-ups under verifyDir', () => {
+    const root = tmpRoot00471();
+    try {
+      const verifyDir = verifyHistory.resolveVerifyDir({}, root);
+      assert.ok(verifyDir.endsWith(path.join('.sdw', 'verify')), 'absent verifyDir resolves to .sdw/verify');
+      const entry = makeEntry00471();
+      const result = verifyHistory.appendCompletedEntry(verifyDir, entry, { planApproved: true, probesExecuted: true });
+      assert.equal(result.recorded, true, 'approved run with probes is recorded');
+      assert.equal(result.filePath, verifyHistory.historyFilePath(verifyDir, entry.specSlug), 'entry file lives under verifyDir');
+      assert.ok(fs.existsSync(result.filePath), 'history file was written');
+      const { entries, errors } = verifyHistory.loadHistory(verifyDir, entry.specSlug);
+      assert.deepEqual(errors, [], 'history loads without errors');
+      assert.equal(entries.length, 1, 'exactly one entry appended');
+      const saved = entries[0];
+      for (const key of ['specPath', 'specSlug', 'specContentHash', 'branch', 'headSha', 'timestamp', 'harness', 'model', 'verdict', 'status']) {
+        assert.equal(saved[key], entry[key], `saved entry carries ${key}`);
+      }
+      assert.equal(saved.durationMs, 1234, 'run duration is recorded');
+      assert.deepEqual(saved.plan, entry.plan, 'approved plan is recorded');
+      assert.deepEqual(saved.probeResults, entry.probeResults, 'probe results are recorded');
+      assert.deepEqual(saved.findings, entry.findings, 'findings are recorded');
+      assert.deepEqual(saved.followUpReferences, entry.followUpReferences, 'follow-up references are recorded');
+      assert.equal(saved.report, entry.report, 'final report is recorded');
+      const found = verifyHistory.findCompleted(verifyDir, entry.specSlug, { specContentHash: entry.specContentHash, headSha: entry.headSha });
+      assert.equal(found.found, true, 'completed entry is findable');
+      assert.equal(found.reportPath, result.filePath, 'report location is the history file');
+      assert.equal(found.timestamp, entry.timestamp, 'prior timestamp is surfaced');
+      assert.equal(found.verdict, entry.verdict, 'prior verdict is surfaced');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00471 AC2/NS1: matching spec hash and HEAD matches; explicit fresh verification bypasses the match', () => {
+    const root = tmpRoot00471();
+    try {
+      const verifyDir = verifyHistory.resolveVerifyDir({}, root);
+      const entry = makeEntry00471();
+      verifyHistory.appendEntry(verifyDir, entry);
+      const match = { specContentHash: entry.specContentHash, headSha: entry.headSha };
+      assert.equal(verifyHistory.findCompleted(verifyDir, entry.specSlug, match).found, true, 'matching completed entry is reported already verified');
+      assert.equal(verifyHistory.findCompleted(verifyDir, entry.specSlug, { ...match, fresh: true }).found, false, 'explicit fresh verification bypasses the duplicate match');
+      assert.equal(verifyHistory.findMatchingEntry([entry], { ...match, fresh: true }), null, 'fresh never matches at entry level');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00471 AC3/NS2: changed HEAD or spec content does not match and appends preserve prior entries', () => {
+    const root = tmpRoot00471();
+    try {
+      const verifyDir = verifyHistory.resolveVerifyDir({}, root);
+      const first = makeEntry00471();
+      const second = makeEntry00471({ headSha: 'def456', timestamp: '2026-12-27T01:00:00.000Z' });
+      const third = makeEntry00471({ specContentHash: verifyHistory.hashSpecContent('spec body v2'), timestamp: '2026-12-27T02:00:00.000Z' });
+      verifyHistory.appendCompletedEntry(verifyDir, first, { planApproved: true, probesExecuted: true });
+      verifyHistory.appendCompletedEntry(verifyDir, second, { planApproved: true, probesExecuted: true });
+      verifyHistory.appendCompletedEntry(verifyDir, third, { planApproved: true, probesExecuted: true });
+      const { entries } = verifyHistory.loadHistory(verifyDir, first.specSlug);
+      assert.equal(entries.length, 3, 'every run appends without overwriting prior entries');
+      assert.equal(entries[0].headSha, 'abc123', 'first entry stays first');
+      assert.equal(entries[0].specContentHash, first.specContentHash, 'first entry content is intact');
+      assert.equal(entries[1].headSha, 'def456', 'changed HEAD appended as a new entry');
+      assert.equal(entries[2].specContentHash, third.specContentHash, 'changed spec content appended as a new entry');
+      assert.equal(verifyHistory.findCompleted(verifyDir, first.specSlug, { specContentHash: first.specContentHash, headSha: 'def456' }).entry.timestamp, second.timestamp, 'lookup by new HEAD returns the new entry, not the older slug entry');
+      assert.equal(verifyHistory.findCompleted(verifyDir, first.specSlug, { specContentHash: first.specContentHash, headSha: 'abc123' }).entry.timestamp, first.timestamp, 'lookup by original hash+HEAD still returns the first entry');
+      assert.equal(verifyHistory.findCompleted(verifyDir, first.specSlug, { specContentHash: first.specContentHash, headSha: 'zzz999' }).found, false, 'unknown HEAD never matches');
+      assert.equal(verifyHistory.findCompleted(verifyDir, first.specSlug, { specContentHash: 'nope', headSha: 'abc123' }).found, false, 'unknown spec hash never matches');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00471 AC4/NS3: declined plan or no executed probes writes no completed entry', () => {
+    const root = tmpRoot00471();
+    try {
+      const verifyDir = verifyHistory.resolveVerifyDir({}, root);
+      const entry = makeEntry00471();
+      const declined = verifyHistory.appendCompletedEntry(verifyDir, entry, { planApproved: false, probesExecuted: true });
+      assert.deepEqual(declined, { recorded: false, reason: 'plan-not-approved' }, 'declined plan is not recorded');
+      const none = verifyHistory.appendCompletedEntry(verifyDir, entry, { planApproved: true, probesExecuted: [] });
+      assert.deepEqual(none, { recorded: false, reason: 'no-probes-executed' }, 'run without probes is not recorded');
+      const implicit = verifyHistory.appendCompletedEntry(verifyDir, { ...entry, planApproved: false, probesExecuted: true });
+      assert.equal(implicit.recorded, false, 'entry-level declined flags are not recorded');
+      assert.equal(fs.existsSync(verifyHistory.historyFilePath(verifyDir, entry.specSlug)), false, 'no history file was created');
+      assert.equal(verifyHistory.loadHistory(verifyDir, entry.specSlug).entries.length, 0, 'no completed entry exists to block a future run');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00471 AC6/NS5: history write failure throws without a persisted claim and saving leaves the inspected spec unchanged', () => {
+    const root = tmpRoot00471();
+    try {
+      const specFile = path.join(root, 'spec.md');
+      fs.writeFileSync(specFile, 'inspected spec bytes\n', 'utf8');
+      const verifyDir = verifyHistory.resolveVerifyDir({}, root);
+      verifyHistory.appendCompletedEntry(verifyDir, makeEntry00471(), { planApproved: true, probesExecuted: true });
+      assert.equal(fs.readFileSync(specFile, 'utf8'), 'inspected spec bytes\n', 'saving history leaves the inspected specification unchanged');
+
+      const blocker = path.join(root, 'blocker');
+      fs.writeFileSync(blocker, 'not a directory', 'utf8');
+      assert.throws(() => verifyHistory.appendEntry(path.join(blocker, 'verify'), makeEntry00471()), /ENOTDIR|EEXIST|not a directory/i, 'an unwritable verifyDir throws instead of silently succeeding');
+      assert.throws(() => verifyHistory.appendCompletedEntry(path.join(blocker, 'verify'), makeEntry00471(), { planApproved: true, probesExecuted: true }), /ENOTDIR|EEXIST|not a directory/i, 'completed-run append surfaces the save error');
+
+      const source = fs.readFileSync(path.join(repoRoot00471, 'skills', 'sdw-verify', 'scripts', 'verify_history.cjs'), 'utf8');
+      assert.ok(!/git\s+(commit|push|add)\b/.test(source), 'history helper never stages or commits');
+      assert.ok(!source.includes('child_process'), 'history helper runs no subprocesses');
+      assert.ok(source.includes('appendFileSync'), 'history helper only appends under verifyDir');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00471 AC7/NS6: follow-up references and explicit none are recorded; missing duration/harness/model/findings fail validation', () => {
+    const root = tmpRoot00471();
+    try {
+      const verifyDir = verifyHistory.resolveVerifyDir({}, root);
+      const base = makeEntry00471();
+      for (const key of ['durationMs', 'harness', 'model', 'findings']) {
+        const broken = { ...base };
+        delete broken[key];
+        const errors = verifyHistory.validateEntry(verifyHistory.normalizeEntry(broken));
+        assert.ok(errors.some((e) => e.includes(key)), `missing ${key} fails validation; got ${JSON.stringify(errors)}`);
+      }
+      const noModel = { ...base };
+      delete noModel.model;
+      assert.throws(() => verifyHistory.appendCompletedEntry(verifyDir, noModel, { planApproved: true, probesExecuted: true }), /Invalid verify history entry/, 'an entry missing the model is not persisted');
+
+      verifyHistory.appendCompletedEntry(verifyDir, makeEntry00471({ followUpReferences: [], timestamp: '2026-12-27T03:00:00.000Z' }), { planApproved: true, probesExecuted: true });
+      verifyHistory.appendCompletedEntry(verifyDir, makeEntry00471({ followUpReferences: 'none', timestamp: '2026-12-27T04:00:00.000Z' }), { planApproved: true, probesExecuted: true });
+      verifyHistory.appendCompletedEntry(verifyDir, makeEntry00471({ followUpReferences: ['00472-us-472-follow-up'], timestamp: '2026-12-27T05:00:00.000Z' }), { planApproved: true, probesExecuted: true });
+      const { entries } = verifyHistory.loadHistory(verifyDir, base.specSlug);
+      assert.equal(entries.length, 3, 'all three runs appended');
+      assert.ok(Object.prototype.hasOwnProperty.call(entries[0], 'followUpReferences'), 'explicit-none entry still records the field');
+      assert.deepEqual(entries[0].followUpReferences, [], 'empty references record explicit none');
+      assert.deepEqual(entries[1].followUpReferences, [], '"none" normalizes to explicit none');
+      assert.deepEqual(entries[2].followUpReferences, ['00472-us-472-follow-up'], 'authorized local spec id is recorded verbatim');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00471 corrupt history: malformed lines are reported and ignored as non-matching', () => {
+    const root = tmpRoot00471();
+    try {
+      const verifyDir = verifyHistory.resolveVerifyDir({}, root);
+      const entry = makeEntry00471();
+      verifyHistory.appendEntry(verifyDir, entry);
+      const filePath = verifyHistory.historyFilePath(verifyDir, entry.specSlug);
+      fs.appendFileSync(filePath, '{not json\n', 'utf8');
+      const loaded = verifyHistory.loadHistory(verifyDir, entry.specSlug);
+      assert.equal(loaded.entries.length, 1, 'the valid entry still loads');
+      assert.equal(loaded.errors.length, 1, 'the malformed line is reported');
+      assert.equal(loaded.errors[0].line, 2, 'the corrupt line number is reported');
+      assert.equal(verifyHistory.findCompleted(verifyDir, entry.specSlug, { specContentHash: entry.specContentHash, headSha: entry.headSha }).found, true, 'a corrupt sibling line does not hide the valid completed entry');
+
+      const corruptDir = verifyHistory.resolveVerifyDir({}, root);
+      fs.mkdirSync(corruptDir, { recursive: true });
+      fs.writeFileSync(verifyHistory.historyFilePath(corruptDir, 'other-spec'), '{bad json\n', 'utf8');
+      const corruptOnly = verifyHistory.findCompleted(corruptDir, 'other-spec', { specContentHash: 'x', headSha: 'y' });
+      assert.equal(corruptOnly.found, false, 'corrupt-only history never matches as verified');
+      assert.ok(corruptOnly.errors.length >= 1, 'corrupt-only history is reported');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00471 AC5 custom verifyDir: entries save and read under the configured path only', () => {
+    const root = tmpRoot00471();
+    try {
+      const customDir = verifyHistory.resolveVerifyDir({ verifyDir: '{projectRoot}/elsewhere/checks' }, root);
+      assert.ok(customDir.endsWith(path.join('elsewhere', 'checks')), 'custom verifyDir resolves under the project root');
+      const entry = makeEntry00471();
+      verifyHistory.appendCompletedEntry(customDir, entry, { planApproved: true, probesExecuted: true });
+      assert.ok(fs.existsSync(verifyHistory.historyFilePath(customDir, entry.specSlug)), 'entry saved under the custom verifyDir');
+      const defaultDir = verifyHistory.resolveVerifyDir({}, root);
+      assert.equal(fs.existsSync(verifyHistory.historyFilePath(defaultDir, entry.specSlug)), false, 'nothing was written under the default verifyDir');
+      assert.equal(verifyHistory.findCompleted(customDir, entry.specSlug, { specContentHash: entry.specContentHash, headSha: entry.headSha }).found, true, 'entry reads back from the custom verifyDir');
+      assert.throws(() => verifyHistory.resolveVerifyDir({ verifyDir: '' }, root), /verifyDir/, 'empty configured verifyDir is rejected by the helper');
+      assert.throws(() => verifyHistory.resolveVerifyDir({ verifyDir: 42 }, root), /verifyDir/, 'non-string configured verifyDir is rejected by the helper');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00471 docs: SKILL.md and verify_protocol.md require the history check, duplicate stop, persistence fields, and declined no-entry', () => {
+    const skill = fs.readFileSync(path.join(repoRoot00471, 'skills', 'sdw-verify', 'SKILL.md'), 'utf8');
+    const protocol = fs.readFileSync(path.join(repoRoot00471, 'skills', 'sdw-verify', 'references', 'verify_protocol.md'), 'utf8');
+    const both = `${skill}\n${protocol}`;
+    assert.ok(skill.split('\n').length <= 120, 'sdw-verify SKILL.md stays within the 120-line budget');
+    assert.match(both, /verifyDir/, 'docs name verifyDir');
+    assert.match(both, /already verified/, 'docs require reporting an already-verified match');
+    assert.match(both, /explicitly requests fresh verification|explicit fresh-verification/, 'docs name the fresh-verification bypass');
+    assert.match(both, /run duration/, 'docs require recording run duration');
+    assert.match(both, /harness\/LLM model/, 'docs require harness/LLM model identity');
+    assert.match(both, /explicit none/, 'docs require explicit-none follow-up recording');
+    assert.match(both, /no completed (history )?entry|writes no completed/, 'docs require declined/no-probe runs to write no completed entry');
+    assert.match(both, /save error/, 'docs require reporting history save errors');
+    assert.match(both, /never.*automatically/i, 'docs forbid automatic follow-up creation');
+    assert.match(skill, /Persist Verification History/, 'SKILL.md has the persist step');
+    assert.match(protocol, /Persisting verification history/, 'protocol has the persistence section');
+  });
 });
 
 test('00136 CR-003 regression: memory.backends constitution/history registered in schema copies, defaults, and validator', () => {

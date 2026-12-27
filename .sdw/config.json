@@ -47,6 +47,7 @@
   "stateDir": "{projectRoot}/.sdw/state",
   "includeStateArtifacts": false,
   "sandboxDir": "{projectRoot}/.sdw/sandbox",
+  "verifyDir": "{projectRoot}/.sdw/verify",
   "skillsRoot": "{projectRoot}/skills",
   "autoResolveGaps": true,
   "strictMode": false,
