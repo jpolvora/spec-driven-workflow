@@ -846,6 +846,13 @@ await parent.test('00500 AC5/NS4: README Quickstart and docs/index.html document
   assert.match(html, /per-agent/i, 'docs/index.html must note optional per-agent link folders');
   assert.ok(html.includes('.claude/skills'), 'docs/index.html must mention an example per-agent link folder (.claude/skills)');
 
+  // CR-003: the .agents/skills/... commands apply to project scope only; a
+  // global install must be given the $HOME/.agents/skills/ equivalents.
+  assert.ok(quickstart.includes('$HOME/.agents/skills/'), 'CR-003: README Quickstart must give the $HOME/.agents/skills/ equivalent for global scope');
+  assert.ok(quickstart.includes('node $HOME/.agents/skills/sdw-config/scripts/sdw_config.cjs init'), 'CR-003: README Quickstart must show the global sdw-config init equivalent');
+  assert.ok(html.includes('apply to project scope'), 'CR-003: docs/index.html must state the workspace commands apply to project scope');
+  assert.ok(html.includes('node $HOME/.agents/skills/sdw-config/scripts/sdw_config.cjs init'), 'CR-003: docs/index.html must show the global sdw-config init equivalent');
+
   // Reconciled skill counts across README.md and docs/index.html (no stale 18 or 20 sdw-* claims).
   const staleSdwCountRe = /(?:eighteen|\b18|\b20)\s+(?:[`*]*|<code>)?sdw-\*(?:[`*]*|<\/code>)?\s+skills?/i;
   assert.doesNotMatch(readme, staleSdwCountRe, 'README.md must not contain stale 18/20 sdw-* skill count claims');
@@ -897,6 +904,12 @@ await parent.test('00500 AC6/NS5: offline repo validators exit 0 and fail closed
   // Positive offline validation checks from AC6 (npm test, site tests, and host-auth-coupled
   // sdw_config check --root . execute externally in the verification gate to avoid recursion/auth coupling).
   const specRel = '.sdw/specs/00500-us-500-bug-consumer-install-quickstart.md';
+  // CR-001: an implemented spec must be folded into the constitution ledger
+  // in the same delivery; sdw_project check below is the authoritative gate.
+  const constitutionText = readRequired(path.join(repoRoot, '.sdw', 'specs', 'constitution.md'), 'constitution.md (CR-001 ledger)');
+  assert.match(constitutionText, /\|\s*247\s*\|\s*00500\s*\|\s*00500-us-500-bug-consumer-install-quickstart\s*\|/, 'CR-001: 00500 must carry ledger order 247 in constitution.md');
+  const areaGeneralText = readRequired(path.join(repoRoot, '.sdw', 'specs', 'constitution', 'area-general.md'), 'area-general.md (CR-001 synthesized-through)');
+  assert.ok(areaGeneralText.includes('<!-- synthesized-through: 247 -->'), 'CR-001: area-general synthesized-through must advance to 247');
   const passingChecks = [
     ['validate_spec authoring', [path.join(repoRoot, 'skills', 'sdw-spec', 'scripts', 'validate_spec.cjs'), '--mode=authoring', specRel]],
     ['sdw_doctor check', [path.join(repoRoot, 'skills', 'sdw-doctor', 'scripts', 'sdw_doctor.cjs'), 'check', '--root', repoRoot]],

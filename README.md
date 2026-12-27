@@ -29,10 +29,13 @@ Requires **Node.js 22.20 or later**. Run from your project root:
 # Project scope (recommended): installs 19 sdw-* skills + ws-memo into ./.agents/skills/
 npx skills add jpolvora/spec-driven-workflow --all
 
-# Global scope (user-level across all projects)
+# Global scope (user-level across all projects); use $HOME/.agents/skills/
+# for the commands below instead of .agents/skills/
 npx skills add jpolvora/spec-driven-workflow -g --all
 
-# Initialize the .sdw/ workspace
+# Initialize the .sdw/ workspace (project-scope commands; for a global
+# install use the $HOME/.agents/skills/ equivalents, e.g.
+# node $HOME/.agents/skills/sdw-config/scripts/sdw_config.cjs init)
 node .agents/skills/sdw-config/scripts/sdw_config.cjs init
 
 # Optional: route skills at session start (read-only plan; apply only after
@@ -43,7 +46,7 @@ node .agents/skills/sdw-config/scripts/sdw_config.cjs autoload-plan
 node .agents/skills/sdw-doctor/scripts/sdw_doctor.cjs check
 ```
 
-`sdw-config init` creates `.sdw/config.json` (persisting the detected `skillsRoot` for your install topology), `.sdw/config.schema.json`, and `.sdw/directory-structure.md`, and creates `.sdw/specs/index.specs.md` when it is absent; existing files are preserved unless `--force` is passed. The `--all` install adds the 19 `sdw-*` skills plus `ws-memo` (20 skills in total), and it may also create optional per-agent link folders such as `.claude/skills/` (or the equivalent folder for your agent) containing links to the installed skills; those per-agent links are optional, are not a second copy of the skills, and can be removed if your agent does not use them.
+`sdw-config init` creates `.sdw/config.json` (persisting the detected `skillsRoot` for project-local installs; global installs omit `skillsRoot` and auto-detect `$HOME/.agents/skills/` at runtime, so no absolute path is committed), `.sdw/config.schema.json`, and `.sdw/directory-structure.md`, and creates `.sdw/specs/index.specs.md` when it is absent; existing files are preserved unless `--force` is passed. The `--all` install adds the 19 `sdw-*` skills plus `ws-memo` (20 skills in total), and it may also create optional per-agent link folders such as `.claude/skills/` (or the equivalent folder for your agent) containing links to the installed skills; those per-agent links are optional, are not a second copy of the skills, and can be removed if your agent does not use them.
 
 If `npx skills add` stops on a skills.sh security audit block (the skills.sh audit gate reporting Snyk/Socket findings for this package), review the skills.sh findings and re-run the install with the supported escape hatch: `npx skills add jpolvora/spec-driven-workflow --all --yes --bypass-audit`. `--yes` confirms the install non-interactively and `--bypass-audit` bypasses the skills.sh audit block for that install only.
 

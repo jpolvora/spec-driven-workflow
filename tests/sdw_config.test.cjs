@@ -432,6 +432,39 @@ test('sdw-config: loadConfig parses {projectRoot} tokens and provides defaults',
       assert.equal(canonRes.status, 0, 'canonical init exits 0');
       assert.equal(JSON.parse(fs.readFileSync(path.join(canonicalRoot, '.sdw', 'config.json'), 'utf8')).skillsRoot, '{projectRoot}/skills', 'canonical init preserves {projectRoot}/skills');
       assert.equal(fs.existsSync(path.join(canonicalRoot, '.sdw', 'specs', 'index.specs.md')), true, 'canonical init creates index.specs.md');
+
+      // CR-002: global mode must never persist a machine-specific absolute
+      // skillsRoot. Init omits the key and runtime auto-detection resolves
+      // $HOME/.agents/skills, so sdw-config check still exits 0.
+      const globalConsumerRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00500-global-consumer-'));
+      const globalHome = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00500-global-home-'));
+      try {
+        const globalDest = copyConsumerSkills00500(globalHome, false);
+        const globalCfgScript = path.join(globalDest, 'sdw-config', 'scripts', 'sdw_config.cjs');
+        const globalEnv = cleanEnv00500(globalHome);
+        const globalInitRes = spawnSync00500(process.execPath, [globalCfgScript, 'init', '--json'], {
+          cwd: globalConsumerRoot,
+          encoding: 'utf8',
+          env: globalEnv
+        });
+        assert.equal(globalInitRes.status, 0, `global init exits 0; stderr=${globalInitRes.stderr}`);
+        assert.equal(JSON.parse(globalInitRes.stdout).skillsMode, 'global', 'global fixture detects global mode');
+        const globalConfigPath = path.join(globalConsumerRoot, '.sdw', 'config.json');
+        const globalRaw = fs.readFileSync(globalConfigPath, 'utf8');
+        const globalCfg = JSON.parse(globalRaw);
+        assert.equal(globalCfg.skillsRoot, undefined, 'CR-002: global init omits skillsRoot instead of persisting an absolute OS path');
+        assert.ok(!globalRaw.includes(globalHome), 'CR-002: persisted config must carry no absolute home path');
+        const globalCheckRes = spawnSync00500(process.execPath, [globalCfgScript, 'check', '--json'], {
+          cwd: globalConsumerRoot,
+          encoding: 'utf8',
+          env: globalEnv
+        });
+        assert.equal(globalCheckRes.status, 0, `CR-002: global sdw-config check exits 0; stdout=${globalCheckRes.stdout} stderr=${globalCheckRes.stderr}`);
+        assert.equal(JSON.parse(globalCheckRes.stdout).valid, true, 'CR-002: global config check valid=true with skillsRoot omitted');
+      } finally {
+        fs.rmSync(globalConsumerRoot, { recursive: true, force: true });
+        fs.rmSync(globalHome, { recursive: true, force: true });
+      }
     } finally {
       fs.rmSync(consumerRoot, { recursive: true, force: true });
       fs.rmSync(canonicalRoot, { recursive: true, force: true });

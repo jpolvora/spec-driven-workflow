@@ -2910,17 +2910,19 @@ function cmdAutoloadApply(options) {
   return 0;
 }
 
-// Spec 00500 AC1/NS1: fresh configs persist the detected skills root as a
-// {projectRoot} token when it lives inside the target (canonical
-// {projectRoot}/skills, consumer-local {projectRoot}/.agents/skills), keep
-// the absolute path for global installs, and otherwise keep the schema
-// default so unresolved/executing-script-only detection changes nothing.
+// Spec 00500 AC1/NS1 (CR-002): fresh configs persist the detected skills
+// root as a {projectRoot} token when it lives inside the target (canonical
+// {projectRoot}/skills, consumer-local {projectRoot}/.agents/skills).
+// Global installs return undefined so the caller omits skillsRoot from the
+// persisted config entirely: a machine-specific absolute path must never be
+// committed, and resolution auto-detects the global directory at runtime.
+// Otherwise keep the schema default so unresolved detection changes nothing.
 function detectedSkillsRootConfigValue(targetRoot, skillsInfo) {
   if (!skillsInfo || !skillsInfo.skillsRoot || skillsInfo.exists === false) return DEFAULT_CONFIG.skillsRoot;
   const rootNorm = normalizePath(path.resolve(targetRoot));
   const skillsNorm = normalizePath(skillsInfo.skillsRoot);
   if (skillsNorm.startsWith(`${rootNorm}/`)) return `{projectRoot}/${skillsNorm.slice(rootNorm.length + 1)}`;
-  if (skillsInfo.mode === 'global') return skillsNorm;
+  if (skillsInfo.mode === 'global') return undefined;
   return DEFAULT_CONFIG.skillsRoot;
 }
 
@@ -2971,7 +2973,9 @@ function cmdInit(options) {
       withoutSchemaDefaults(DEFAULT_CONFIG, DEFAULT_SCHEMA),
       DEFAULT_SCHEMA
     );
-    scaffold.skillsRoot = detectedSkillsRootConfigValue(targetRoot, skillsInfo);
+    const detectedSkillsRoot = detectedSkillsRootConfigValue(targetRoot, skillsInfo);
+    if (detectedSkillsRoot) scaffold.skillsRoot = detectedSkillsRoot;
+    else delete scaffold.skillsRoot;
     fs.writeFileSync(configFile, JSON.stringify(scaffold, null, 2) + '\n', 'utf8');
     created.push('.sdw/config.json');
   } else {
