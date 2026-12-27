@@ -595,15 +595,14 @@ function parseRiskBullets(text) {
 }
 
 // Applicability mirrors the existing authoring gates: tracker specs still
-// being authored (draft/awaiting-approval). The gate engages once a spec
-// adopts the NS<n>/INV<n> labeling scheme in either risk section; specs
-// that never label risks (including scaffold-generated bodies, whose
-// creator asserts authoring-clean output) stay valid, while a spec that
-// labels one risk must map every testable bullet.
+// being authored (draft/awaiting-approval). The gate engages whenever a
+// spec carries parsed risk bullets (negative scenarios or testable
+// invariants), whether or not any bullet carries an NS<n>/INV<n> label;
+// frozen implemented/ready-to-implement/abandoned specs stay outside.
 function riskTraceabilityApplicable(fm, risks) {
   if (!fm || !['github', 'azure-devops'].includes(fm.source)) return false;
   if (!['draft', 'awaiting-approval'].includes(fm.status)) return false;
-  return risks.some((risk) => /\b(?:NS|INV)\d+\b/.test(risk.bullet));
+  return risks.length > 0;
 }
 
 function riskTraceabilityFindings(text) {
@@ -857,8 +856,8 @@ function validate(text, options) {
       errors.push(...invariantsFindings(planText));
       warnings.push(...invariantsWarnings(planText));
     }
-    // Spec 00420 AC1/AC2: risk traceability for tracker drafts that adopt
-    // NS<n>/INV<n> labeling; frozen and unlabeled legacy specs stay valid.
+    // Spec 00420 AC1/AC2 + 00430: risk traceability for tracker drafts
+    // regardless of NS<n>/INV<n> labeling; frozen specs stay valid.
     if (mode === 'authoring') {
       const riskBullets = parseRiskBullets(normalizedText);
       if (riskTraceabilityApplicable(fm, riskBullets)) {

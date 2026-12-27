@@ -89,6 +89,8 @@ function planBody(content) {
 }
 
 function authoredIssueBody() {
+  // 00430: the fixture negative scenario carries an AC<n> reference so the
+  // draft tracker body stays authoring-clean under the risk gate.
   return canonicalSpec({
     id: '72',
     slug: '00172-scm-area-fixture',
@@ -99,7 +101,10 @@ function authoredIssueBody() {
       'The system shall render SCM issue bodies through the canonical scaffold.',
       'The system shall keep normative EARS criteria only in the Implementation Plan.',
     ],
-  });
+  }).replace(
+    '- A legacy specification fails validation.',
+    '- A legacy specification fails validation (AC1).'
+  );
 }
 
 function capturingProvider(calls) {
@@ -378,7 +383,7 @@ test('00172 AC1 remediation: complete structured input renders an authoring-vali
       'Legacy data: pre-change issues keep their import behavior.',
       'Multi-attempt and failure-after-success sequences: a refused create leaves no remote item.',
     ],
-    negativeScenarios: ['A body without EARS criteria is refused before createWorkItem runs.'],
+    negativeScenarios: ['A body without EARS criteria is refused before createWorkItem runs (AC2).'],
     validationCommands: ['`node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>`'],
     files: ['skills/sdw-spec/scripts/spec_creator.cjs `createRemoteIssue()`'],
     scmProvider: capturingProvider(calls),
@@ -402,6 +407,7 @@ test('00172 AC1 remediation: complete structured input renders an authoring-vali
     provider: 'github',
     steps: [{ text: 'Render the structured body.', doneWhen: 'authoring validation passes.' }],
     acceptanceCriteria: ['The system shall render structured bodies.'],
+    negativeScenarios: ['A structured body without EARS criteria is refused (AC1).'],
   });
   assert.equal(validateSpec.validate(direct, { mode: 'authoring' }).ok, true, 'synthesizeCanonicalSpec structured output must pass authoring validation');
 });
@@ -587,6 +593,78 @@ test('00420 legacy: a frozen ready-to-implement spec with unmapped risk bullets 
   assert.equal(res.ok, true, `frozen ready-to-implement specs stay outside the hard gate: ${JSON.stringify(res.errors)}`);
   assert.ok(!res.errors.some((e) => e.code === 'negative-unmapped'), 'no negative-unmapped for frozen specs');
   assert.ok(!res.errors.some((e) => e.code === 'invariant-unmapped'), 'no invariant-unmapped for frozen specs');
+});
+
+test('00430 AC1: an unlabelled negative scenario bullet fails authoring validation with negative-unmapped', () => {
+  const topicOnlyInvariants = mappedInvariantSection().replace(`- INV1 (AC2): ${RISK_INVARIANT_TEXT}`, '');
+  assert.ok(!/\b(?:NS|INV)\d+\b/.test(topicOnlyInvariants), 'fixture carries no NS/INV label in the invariants section');
+  for (const status of ['draft', 'awaiting-approval']) {
+    const body = riskTraceabilityFixture({
+      status,
+      negativeBullet: `- ${RISK_SYMLINK_SCENARIO}`,
+      invariantSection: topicOnlyInvariants
+    });
+    assert.ok(!/\b(?:NS|INV)\d+\b/.test(body), `fixture (${status}) carries no NS/INV label anywhere`);
+    const res = validate(body, { mode: 'authoring' });
+    assert.equal(res.ok, false, `an unlabelled unmapped negative scenario (${status}) must fail closed`);
+    assert.ok(
+      res.errors.some((e) => e.code === 'negative-unmapped' && e.message.includes('escaping the project root')),
+      `expected negative-unmapped naming the bullet (${status}), got: ${JSON.stringify(res.errors)}`
+    );
+    assert.ok(
+      !res.errors.some((e) => e.code === 'invariant-unmapped'),
+      `topic-only invariant bullets stay exempt (${status}), got: ${JSON.stringify(res.errors)}`
+    );
+  }
+});
+
+test('00430 AC2: an unlabelled testable invariant bullet fails authoring validation with invariant-unmapped', () => {
+  const body = riskTraceabilityFixture({
+    negativeBullet: `- ${RISK_SYMLINK_SCENARIO} (AC1)`,
+    invariantSection: mappedInvariantSection().replace(
+      `- INV1 (AC2): ${RISK_INVARIANT_TEXT}`,
+      `- ${RISK_INVARIANT_TEXT}`
+    )
+  });
+  assert.ok(!/\b(?:NS|INV)\d+\b/.test(body), 'fixture carries no NS/INV label anywhere');
+  const res = validate(body, { mode: 'authoring' });
+  assert.equal(res.ok, false, 'an unlabelled unmapped testable invariant must fail closed');
+  assert.ok(
+    res.errors.some((e) => e.code === 'invariant-unmapped' && e.message.includes('identical risk ids')),
+    `expected invariant-unmapped naming the bullet, got: ${JSON.stringify(res.errors)}`
+  );
+  assert.ok(
+    !res.errors.some((e) => e.code === 'negative-unmapped'),
+    `the AC-mapped negative scenario must not be flagged, got: ${JSON.stringify(res.errors)}`
+  );
+});
+
+test('00430 AC3: frozen specs and waived/n-a unlabelled bullets stay valid', () => {
+  for (const status of ['implemented', 'abandoned']) {
+    const body = riskTraceabilityFixture({
+      status,
+      negativeBullet: `- ${RISK_SYMLINK_SCENARIO}`,
+      invariantSection: mappedInvariantSection().replace(
+        `- INV1 (AC2): ${RISK_INVARIANT_TEXT}`,
+        `- ${RISK_INVARIANT_TEXT}`
+      )
+    });
+    assert.ok(!/\b(?:NS|INV)\d+\b/.test(body), `fixture (${status}) carries no NS/INV label anywhere`);
+    const res = validate(body, { mode: 'authoring' });
+    assert.equal(res.ok, true, `frozen ${status} specs stay outside the gate: ${JSON.stringify(res.errors)}`);
+    assert.ok(!res.errors.some((e) => e.code === 'negative-unmapped'), `no negative-unmapped for ${status} specs`);
+    assert.ok(!res.errors.some((e) => e.code === 'invariant-unmapped'), `no invariant-unmapped for ${status} specs`);
+  }
+
+  const waived = riskTraceabilityFixture({
+    negativeBullet: `- ${RISK_SYMLINK_SCENARIO} Waived because the scenario is covered by the manual audit cycle.`,
+    invariantSection: '## Invariants & Edge Cases\n\nn/a because this fixture carries no edge cases.'
+  });
+  assert.ok(!/\b(?:NS|INV)\d+\b/.test(waived), 'waived fixture carries no NS/INV label anywhere');
+  const waivedRes = validate(waived, { mode: 'authoring' });
+  assert.equal(waivedRes.ok, true, `waived and n/a because bullets stay valid: ${JSON.stringify(waivedRes.errors)}`);
+  assert.ok(!waivedRes.errors.some((e) => e.code === 'negative-unmapped'), 'no negative-unmapped for a waived bullet');
+  assert.ok(!waivedRes.errors.some((e) => e.code === 'invariant-unmapped'), 'no invariant-unmapped for an n/a because section');
 });
 
 test('00172 AC1: no new issue/spec template is introduced for SCM issues', () => {
