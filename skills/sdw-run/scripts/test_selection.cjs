@@ -72,6 +72,19 @@ function isTestFile(file, patterns) {
   return active.some(pattern => globToRegExp(pattern).test(rel));
 }
 
+// Spec 00407 AC1: tests/conformance/** is the change-scoped suite, excluded
+// from product discovery and affected selection. isTestFile still recognizes
+// conformance files as tests for implementation.testPatterns consumers.
+function isConformancePath(rel) {
+  const normalized = normalizeRel(rel);
+  const segments = normalized.split('/').filter(Boolean);
+  return segments[0] === 'tests' && segments[1] === 'conformance';
+}
+
+function isProductTestFile(file, patterns) {
+  return isTestFile(file, patterns) && !isConformancePath(file);
+}
+
 function isSharedInfrastructure(file) {
   const rel = normalizeRel(file);
   const base = rel.split('/').pop() || rel;
@@ -127,7 +140,7 @@ function walkFiles(root) {
 function discoverTestFiles(root, testPatterns) {
   const absRoot = path.resolve(String(root || process.cwd()));
   const patterns = Array.isArray(testPatterns) && testPatterns.length > 0 ? testPatterns : DEFAULT_TEST_PATTERNS;
-  return walkFiles(absRoot).filter(file => isTestFile(file, patterns));
+  return walkFiles(absRoot).filter(file => isProductTestFile(file, patterns));
 }
 
 function runGit(root, args) {
@@ -470,7 +483,7 @@ function selectAffectedTests(options) {
 
     const patterns = resolvePatterns(opts);
     const allFiles = walkFiles(root);
-    const testFiles = allFiles.filter(file => isTestFile(file, patterns));
+    const testFiles = allFiles.filter(file => isProductTestFile(file, patterns));
     total = testFiles.length;
     const testFileSet = new Set(testFiles);
 
@@ -592,6 +605,8 @@ module.exports = {
   getChangedFiles: computeChangedFiles,
   listChangedFiles: computeChangedFiles,
   isTestFile,
+  isConformancePath,
+  isProductTestFile,
   isSharedInfrastructure,
   resolveTestScope
 };

@@ -108,7 +108,7 @@ function syncIndex(options = {}) {
     const diskInfo = latest ? { file: latest.filename, fullPath: latest.fullPath } : null;
 
     // AC4: every registry row carries a priority; a legacy row without one
-    // reads as medium until the frontmatter is projected below.
+    // reads as mid until the frontmatter is projected below.
     entry.priority = normalizePriority(entry.priority);
 
     // Check disk existence (AC22)

@@ -1,7 +1,7 @@
 # Area — general
 <!-- sdw-constitution:managed area:general -->
 <!-- sdw-constitution:agent-state area:general -->
-<!-- synthesized-through: 133 -->
+<!-- synthesized-through: 246 -->
 ## Current state
 
 `general` collects cross-cutting execution controls that no single `sdw-*` skill token
@@ -38,9 +38,10 @@ dispatch, and model configuration.
   Antigravity, DeepSeek Harness (`dsh`, auto-detected via its `DSH_USER_AGENT_SUFFIX`
   `dsh-profile/` marker and dispatched as `dsh headless`), and plain terminal CLIs while
   core state stays in portable files. CLI dispatch uses each vendor's verified headless
-  shape: `opencode run` with `-m` and `--variant` for effort, `claude -p`, Cursor
-  `agent -p --trust --force`, and Antigravity `agy -p` with `--model` and `--effort`,
-  every command carrying the shared prompt instruction text with shell-escaped quotes.
+  shape: `opencode run -m <model>#<effort>` (with `--auto` for non-interactive runner
+  dispatch), `claude -p`, Cursor `agent -p --trust --force`, and Antigravity `agy -p`
+  with `--model` and `--effort`, every command carrying the shared prompt instruction
+  text with shell-escaped quotes.
 - `llmConfig` selects model, provider, and effort per agent role (orchestration,
   implementation, judging, review, fixing, shipping, retro, refinement, and test
   authoring), with canonical model validation through `sdw-config check` against the
@@ -294,7 +295,7 @@ dispatch, and model configuration.
 - AC7: The harness confirmation/prompt modality for `dsh` shall resolve to the same default as `generic`.
 - AC8: When `harness` is absent from `.sdw/config.json`, the system shall keep defaulting `adapter` to `auto` and `sdw-config check` shall pass the scaffolded default configuration.
 - AC9: The system shall enumerate `dsh`, with its `DSH_USER_AGENT_SUFFIX` detection marker and headless dispatch, in user-facing adapter listings (the `FEATURES.md` harness-adapters description and any config reference table that lists adapter values).
-- AC10: When dispatch formats an `opencode` or `antigravity` task, the system shall emit `opencode run` with `-m` omitted for `current`/absent model and `--variant` carrying a resolved valid effort, or `agy -p` with `--model` omitted for `current`/absent model and `--effort` carrying a resolved valid effort.
+- AC10: When dispatch formats an `opencode` or `antigravity` task, the system shall emit `opencode run` with `-m <model>#<effort>` (omitting `-m` for `current`/absent model), or `agy -p` with `--model` omitted for `current`/absent model and `--effort` carrying a resolved valid effort.
 - AC11: When dispatch formats a `claude-code` or `cursor` task, the system shall emit a `cli` envelope with `claude -p` or `agent -p --trust --force` respectively, omitting `--model` when the resolved model is `current` or absent.
 - AC12: When any `cli`-mode adapter dispatch carries a prompt file, the system shall embed the shared prompt instruction text (the `Read <promptFile>...` instruction) in the command instead of the bare prompt-file path, and shall shell-escape embedded double quotes in the prompt argument.
 - AC1: The system shall deliver requirements for remote work item #106: fix: ship convergence fails on older gh without `pr checks --json` support
@@ -621,6 +622,8 @@ dispatch, and model configuration.
 - Node.js >=22.20.0 with CommonJS `.cjs` modules and standard-library APIs only.
 - Zero runtime npm dependencies and portable paths inside the project root.
 
+Delivered batch (00414, 00415, 00418, 00420): conformance discovery (`conformance_tests.cjs`) fails closed on broken or escaping symlinks with exit 2 instead of silently skipping tests; `pinHarness` isolates marker-only test environments deterministically; risk traceability chains mapped `NS<n>`/`INV<n>` bullets through `riskEvidence` gates to per-risk judge and reviewer verdicts; the `opencode-agy` profile mixes OpenCode and Antigravity agents per role under `enableMultiAgent`.
+
 ## Vocabulary
 
 - **general**: product area documented in the Product Constitution.
@@ -669,6 +672,8 @@ dispatch, and model configuration.
 | 00135 | feat: experimental reverse-specs generated only from constitution |
 | 00137 | fix: PR-check wait job must terminate on empty/malformed check rollup, not loop unbounded |
 | 00140 | chore: verify and remove stale memo traps already fixed (batch, DAG, spec-index, gh, delivery) |
+| 00144 | docs(website): SDW text tutorial guide covering all features and workflows (video-ready) |
+| 00147 | feat: check, analyze and adapt project for Node 22, 24 and 26 compatibility (22+) |
 | 00152 | affected-file test selection foundation: config, selector module, and during-run gates (split 00151-a of issue 235) |
 | 00153 | affected-file test selection completion worker prompts full-tests flag and docs (split 00151-b of issue 235) |
 | 00155 | harness autoload refusals doctor warning snippet single-source and install docs (split 00145-b of issue 215) |
@@ -677,16 +682,50 @@ dispatch, and model configuration.
 | 00166 | Spec template: full title on top, human prose, and one Implementation Plan area; remove legacy format compatibility and make the constitution format-independent |
 | 00170 | configurable turbo guardrail limits: resolution, validation, and enforcement (split 00159-a of issue 232) |
 | 00171 | configurable turbo guardrail limits: manifest snapshot, run-state recording, docs and tests (split 00159-b of issue 232) |
-| 00144 | docs(website): SDW text tutorial guide covering all features and workflows (video-ready) |
 | 00198 | Website: add a left menu with topics to the constitution page |
 | 00199 | Evaluate Gemini Helium and Hydrogen models for SDW compatibility, improve agy CLI harness and auto-detection, and suggest low-cost high-benefit llmConfig profiles |
 | 00200 | Add named LLM configuration profiles (default, opencode, antigravity) and top-level activeProfile selector in config.json |
-| 00203 | bin/review-dry-run.cjs: sync local dry-run with agentic-code-reviewers PR review workflow |
 | 00201 | Add opencode-cheaper and opencode-max builtin LLM profiles (custom profiles resolve since 00200) |
-| 00147 | feat: check, analyze and adapt project for Node 22, 24 and 26 compatibility (22+) |
-| 00207 | enhance(docs): sticky constitution left menu and floating go-to-top button |
+| 00203 | bin/review-dry-run.cjs: sync local dry-run with agentic-code-reviewers PR review workflow |
 | 00205 | feat(sdw-monitor): add opt-in --capture-errors mode, fail-open emitter, and skill error hooks |
+| 00207 | enhance(docs): sticky constitution left menu and floating go-to-top button |
+| 00208 | chore(repo): track .sdw/state run artifacts in git and stop ignoring them |
 | 00222 | chore(specs): retire or migrate legacy spec-invalid and spec-unregistered doctor findings |
 | 00224 | feat(repo): add repository-local sdw-release skill for automated version releases |
 | 00378 | feat(sdw-verify): ad-hoc skill to adversarially verify a spec against the current branch and propose follow-up work |
+| 00399 | chore(skills): audit and simplify all skills for weaker-model adherence, source-of-truth reuse, and sdw-verify fidelity |
+| 00406 | Add 2-tier harness testing split with a central pinHarness helper |
+| 00407 | Segregate change-scoped spec conformance tests from the product validation suite |
+| 00410 | Remove orch role and add enableMultiAgent and per-role agent config |
+| 00414 | Fix pinHarness isConfigLike misclassifying marker-only env objects as config |
+| 00418 | Fix conformance_tests.cjs silently skipping symlinks instead of failing closed with exit 2 |
+| 00420 | Enforce spec invariants, negative scenarios, and reference sweeps in authoring and run gates |
+| 00421 | Fix opencode run command format in sdw_runner.cjs and harness_adapters.cjs (use -m model#variant instead of --variant) |
+| 00423 | Reject symlinked conformance root and spec directories that escape the project |
+| 00427 | Add a technical run datasheet section to generated pull-request bodies |
+| 00431 | Reject risk bullets that cite nonexistent acceptance-criteria ids |
+| 00433 | Remove stale opencode `--variant` docs and refresh constitution after the `model#effort` fix |
+| 00434 | Reduce overall test suite size to durable product-quality coverage and segregate legacy pre-00407 tests |
+| 00436 | Keep Run datasheet Step 8 status and total duration accurate across retries and PR reuse |
+| 00437 | Normalize Run datasheet duration rounding to avoid 1m 60s |
+| 00445 | Fix Run datasheet dispatch and step durations from persisted state timestamps |
+| 00446 | Retire 58 legacy test files flagged by conformance_tests audit (follow-up to #434) |
+| 00449 | Fix corpus audit test-case extraction counting regex .test() calls and string literals |
+| 00448 | Complete spec 00434 test-suite reduction and segregation so audit --check passes |
+| 00468 | Add multi-agent dispatch watchdog, stale-process detection, and recovery policy to sdw-runner |
+| 00470 | Bring full npm test under 00448 runtime ceiling and sync documented timing |
+| 00473 | Reject scalar JSON artifacts in sdw_runner completed_unterminated harvest |
+| 00474 | Propagate evidence artifact paths through sdw_run multi-agent dispatch callers |
+| 00475 | Expose watchdog state-dir, evidence, and runner flags in the sdw-yolo plan CLI |
+| 00465 | Sync area-general constitution marker and prose so sdw_project check clears general drift |
+| 00453 | Preserve Step 8 startedAt and final datasheet timing across persistShipState |
+| 00466 | Fix extractTestCases regex-literal and comment-trivia edge cases |
+| 00467 | Use test#<index> fallback for dynamic template-literal test names |
+| 00439 | Prevent --loop validation or commit failures from leaving orphan specs that are silently skipped on resume |
+| 00471 | Persist sdw-verify plan, execution history, and report under a configurable verifyDir |
+| 00464 | Restore durable context-compaction guardrail tests and remove stale references |
+| 00461 | Fix 00216 feasibility study authoring validation failure |
+| 00462 | Reconcile go/no-go draft OpenCode probe path with contract-only validator |
+| 00463 | Preserve reproducible 00216 spike contextChecks evidence |
+| 00456 | Promote sdw-watch-verify to a shipped product skill with router, docs, site, and constitution coverage |
 <!-- /sdw-constitution:managed -->

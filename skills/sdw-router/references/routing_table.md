@@ -98,6 +98,19 @@ When evaluating a user turn, the router applies four strict precedence tiers:
   - "Monitor active sdw-batch queues"
   - "Watch the active run and emit NDJSON lifecycle events"
 
+### Skill: `sdw-watch-verify`
+- **Skill Reference**: [`skills/sdw-watch-verify/SKILL.md`](../../sdw-watch-verify/SKILL.md)
+- **Domain**: Read-only parallel watcher for an active `sdw-batch` / `sdw-run` session: waits on `sdw-monitor` lifecycle events (`--until run_finished`, `batch_advanced`, `batch_finished`), runs isolated `/tmp` `git archive` adversarial `sdw-verify` probes on each merged PR with unconditional cleanup, and files validated follow-up GitHub issues (manual per-finding approval by default, or `--auto`). It is the companion feeding `sdw-batch --loop`.
+- **Explicit Invocations**: `/sdw-watch-verify`, `@sdw-watch-verify`, `sdw-watch-verify`
+- **Subcommands / Flags**: `[batchId]`, `--auto`
+- **Trigger Keywords**:
+  - `sdw-watch-verify`, `watch-verify`, `watch and verify`, `watch merged pr`, `watch merged prs`
+  - `parallel watcher`, `verify merged pr`, `verify each merged`, `adversarial probes on merged`, `watcher`
+- **Typical Prompts**:
+  - "/sdw-watch-verify"
+  - "sdw-watch-verify --auto on the active batch"
+  - "Watch and verify each merged PR while the batch runs"
+
 ### Skill: `sdw-spec`
 - **Skill Reference**: [`skills/sdw-spec/SKILL.md`](../../sdw-spec/SKILL.md)
 - **Domain**: Specification lifecycle, authoring, round-based grilling, EARS validation, header status, index synchronization, and archiving.

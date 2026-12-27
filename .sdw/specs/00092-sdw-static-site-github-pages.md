@@ -6,7 +6,7 @@ source: local
 type: feature
 status: implemented
 specDate: 2026-12-11
-priority: medium
+priority: mid
 ---
 # Specification — SDW static presentation site (GitHub Pages) mirroring workflow-skills
 

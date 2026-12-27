@@ -1,8 +1,24 @@
+---
+id: null
+slug: 00216-feasibility-native-context-compaction
+title: "Feasibility Study: Native Harness Context Compaction Between SDW Steps (Spec 00216)"
+source: local
+type: feature
+status: draft
+specDate: 2026-12-24
+---
 # Feasibility Study: Native Harness Context Compaction Between SDW Steps (Spec 00216)
 
 - **Specification:** `.sdw/specs/00216-us-342-feat-sdw-run-brainstorm-native-h.md`
 - **Date:** 2026-12-24
 - **Scope:** Feasibility evidence only. The production gate is disabled by default (`contextCompaction.enabled: false`); no workflow behavior, exit code, score, or delivery gate changes unless explicitly enabled for the spike.
+
+**Goal:** Make this feasibility study pass authoring validation while preserving its capability matrix, checkpoint map, response-contract summary, spike section, and go/no-go summary.
+**Why:** The companion go/no-go draft passes authoring validation, and maintainers need the feasibility evidence in the same dual-layer format for consistent review.
+**User-visible change:** The feasibility study validates cleanly and remains readable as evidence for the go/no-go decision.
+**Scope:** Frontmatter, `## Implementation Plan`, acceptance criteria, invariants, validation commands, and memory reconciliation added around the evidence sections below.
+**Out of scope:** Changing capability findings, validator code, or context-compaction product behavior.
+**Human-owned decisions:** None; add only the missing structure while preserving the feasibility content below.
 
 ## 1. Per-Harness Capability Matrix
 
@@ -52,7 +68,7 @@ Every sdw-run step advance and sdw-batch item boundary, mapped to its file/funct
 
 ## 4. One-Harness Spike (opencode on Development Host)
 
-Mechanism context: OpenCode documents both a session context-usage API and a session compaction API (see matrix). Because the SDW CLI is a separate process from the host agent session, the spike keeps the production gate disabled by default and drives the documented response contract with an OpenCode host self-report presented through `--context-answer`.
+Mechanism context: OpenCode documents both a session context-usage API and a session compaction API (see matrix). Those documented endpoints are capability evidence only. Because the SDW CLI is a separate process from the host agent session, the spike keeps the production gate disabled by default and drives the documented response contract with an OpenCode host self-report presented through `--context-answer`. No OpenCode documented-API probe path is implemented in the shipped spike: `skills/sdw-run/scripts/context_compaction.cjs` is contract-only (no harness detection, no OpenCode reference, no probe path), and implementing such a probe is deferred proposed future work, not shipped behavior.
 
 - **Harness:** `opencode` (development host harness).
 - **Threshold:** `contextCompaction.thresholdPercent = 50`; host reported `contextPercent: 72`.
@@ -61,8 +77,59 @@ Mechanism context: OpenCode documents both a session context-usage API and a ses
   1. `resume-entry` recorded `validation: "valid"`, `action: "compact_requested"`, `compactionRequested: true`, `contextPercent: 72`, `thresholdPercent: 50`, and `nativeCompactionCommand` from the host answer; the CLI printed the host compaction request and the resume-from-disk instruction.
   2. The workflow continued from the on-disk state; at `run-entry` on the same step, the re-check recorded `action: "proceed"`, `reason: "already-compacted-this-crossing"`, `compactionRequested: false` (at-most-once guard).
   3. The resumed run completed with exit code `0`; completed task evidence, score `9`, and delivery progress remained intact.
-- **Guardrail verification:** `tests/sdw_00216_context_compaction.test.cjs` exercises unknown, malformed, contradictory, above-threshold, below-threshold, duplicate-crossing, and disabled/absent cases for sdw-run and sdw-batch.
+- **Preserved spike evidence:** `docs/00216-spike-context-checks-evidence.json` is the committed, reproducible capture of this cycle. It records the `resume-entry` `compact_requested` entry (`contextPercent: 72`, `thresholdPercent: 50`, host-supplied `nativeCompactionCommand`, `compactionRequested: true`), the same-step `run-entry` recheck (`already-compacted-this-crossing`, `compactionRequested: false`), and the preserved completed task `task-1`, score `9`, and delivery progress (`spike-delivery-sha`) with no rewinding or re-dispatch. It was reproduced in an isolated temp workspace using the real `skills/sdw-run/scripts/context_compaction.cjs` module (`loadHostAnswer`, `runRunContextCheck`); the temp workspace is not referenced as evidence, and no production run state under `.sdw/state/` was mutated.
+- **Guardrail verification:** the 00464 context-compaction subtests in `tests/sdw_batch.test.cjs` exercise unknown, malformed, contradictory, above-threshold, below-threshold, duplicate-crossing, and disabled/absent cases for sdw-run and sdw-batch.
 
 ## 5. Go/No-Go Decision Package
 
-The draft go/no-go feature specification is at `docs/00216-context-compaction-go-no-go-draft.md`. It records the per-harness mechanism (documented-API probe vs response contract vs unsupported), the proposed config surface (`contextCompaction.enabled`, `thresholdPercent` default `50`, `mode`), and the fail-open rule. No production enablement is proposed until maintainer approval.
+The draft go/no-go feature specification is at `docs/00216-context-compaction-go-no-go-draft.md`. It records the per-harness mechanism as shipped versus proposed: the shipped spike is contract-only for every harness (including opencode, via `--context-answer`); a documented-API probe for opencode is deferred proposed future work only and is not claimed as shipped; explicit-unknown paths stay unsupported with no automated probe proposed. It also records the proposed config surface (`contextCompaction.enabled`, `thresholdPercent` default `50`, `mode`), and the fail-open rule. No production enablement is proposed until maintainer approval.
+
+## Implementation Plan
+
+### Prior Work Sweep
+
+Ran `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring docs/00216-context-compaction-feasibility.md` before this structure was added; it failed with missing YAML frontmatter, missing `## Implementation Plan`, and missing acceptance criteria. The companion `docs/00216-context-compaction-go-no-go-draft.md` passed authoring validation in the same dual-layer format this study now follows.
+
+### Design Intent
+
+Keep the five evidence sections above intact as the feasibility record. Add only the structural wrapper the authoring validator requires (frontmatter, human prose, plan area, invariants, validation commands, memory reconciliation) so the study and the go/no-go draft share one format.
+
+### Ordered Steps
+
+1. **Fill the structural wrapper.** Add frontmatter, `## Implementation Plan`, acceptance criteria, invariants, validation commands, and memory reconciliation around the preserved evidence sections in `docs/00216-context-compaction-feasibility.md`.
+   Done when: `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring docs/00216-context-compaction-feasibility.md` exits `0` with `PASS`, and the capability matrix, checkpoint map, response contract, spike section, and go/no-go summary remain present.
+2. **Confirm both artifacts pass authoring checks.** Run the feasibility and companion-draft commands from Validation commands and confirm each exits `0`.
+   Done when: `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring docs/00216-context-compaction-go-no-go-draft.md` continues to exit `0` with `PASS` and no capability-matrix rows were removed.
+
+Exact files and symbols: `docs/00216-context-compaction-feasibility.md` (frontmatter, plan, acceptance criteria, invariants, validation commands, memory reconciliation); companion `docs/00216-context-compaction-go-no-go-draft.md` (unchanged, validation only).
+
+### Acceptance Criteria
+
+- AC1: When `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring docs/00216-context-compaction-feasibility.md` runs, the system shall exit `0` with `PASS`.
+- AC2: When `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring docs/00216-context-compaction-go-no-go-draft.md` runs, the system shall continue to exit `0` with `PASS`.
+- AC3: When the feasibility document is read, the system shall retain the per-harness capability matrix, checkpoint map, response-contract summary, spike section, and go/no-go summary content.
+
+## Invariants & Edge Cases
+
+- **Producers & consumers:** Maintainers produce and read this study; the go/no-go draft references it, and the authoring validator parses its frontmatter and required headings.
+- **Ordering keys:** Required headings follow the dual-layer order: frontmatter, H1 title, human prose, `## Implementation Plan`, acceptance criteria, invariants, validation commands, and finally `## Memory Reconciliation`.
+- **Legacy data:** Existing evidence text and table rows remain intact; only missing structure is added around them.
+- **Multi-attempt/failure-after-success sequences:** Re-running validation after adding headings is idempotent and depends on no temporary files.
+
+### Negative scenarios
+
+- Missing YAML frontmatter must still fail authoring validation (AC1).
+- Missing `## Implementation Plan` or acceptance criteria must still fail authoring validation (AC1).
+- Removing capability-matrix rows to satisfy validation must fail review (AC3).
+
+### Validation commands
+
+- `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring docs/00216-context-compaction-feasibility.md`
+- `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring docs/00216-context-compaction-go-no-go-draft.md`
+- `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring .sdw/specs/00216-us-342-feat-sdw-run-brainstorm-native-h.md`
+
+## Memory Reconciliation
+
+- Consulted: the feasibility matrix, checkpoint map, response contract, and spike evidence above, plus the companion go/no-go draft in the same dual-layer format.
+- Fixed by this spec: the missing frontmatter, `## Implementation Plan`, acceptance criteria, invariants, validation commands, and memory reconciliation in this feasibility study.
+- Not fixed: capability findings, validator code, and context-compaction product behavior remain unchanged; production enablement still awaits the maintainer go/no-go decision.

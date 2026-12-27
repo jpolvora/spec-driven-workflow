@@ -45,6 +45,31 @@ try {
   }
 }
 
+// Spec 00407 AC6/AC7: shared conformance-suite module and product test
+// discovery from sdw-run, so the pre-PR conformance rows evaluate exactly
+// the suites Step 4 and the product test command use.
+let conformanceTests;
+try {
+  conformanceTests = require('../../sdw-run/scripts/conformance_tests.cjs');
+} catch (e) {
+  try {
+    conformanceTests = require(path.join(__dirname, '../../sdw-run/scripts/conformance_tests.cjs'));
+  } catch (err) {
+    conformanceTests = null;
+  }
+}
+
+let testSelection;
+try {
+  testSelection = require('../../sdw-run/scripts/test_selection.cjs');
+} catch (e) {
+  try {
+    testSelection = require(path.join(__dirname, '../../sdw-run/scripts/test_selection.cjs'));
+  } catch (err) {
+    testSelection = null;
+  }
+}
+
 // Constitution path resolution from sdw-project (spec 00089): one shared
 // token-expansion implementation, so ship-pr resolves constitution.file /
 // constitution.areasDir exactly as the writer does. Null only when the
@@ -576,7 +601,377 @@ function readRunTurboFlag(projectRoot, runId, specSlug, config) {
   }
 }
 
-function buildPrBody({ explicit, projectRoot, specSlug, specTitle, head, base, commits, files, config, issueLink, turbo }) {
+// Spec 00427: technical run datasheet. Informative only: rendered from run
+// state, batch manifests, and an explicit config allowlist, fail-open with
+// `n/a` when optional data is missing, and never consulted by any gate.
+const DATASHEET_STEP_NAMES = {
+  1: 'derivation', 2: 'refinement', 3: 'dag_generation', 4: 'implementation',
+  5: 'scoring', 6: 'delivery_commit', 7: 'code_review', 8: 'pr_preparation'
+};
+const DATASHEET_ROLES = ['implement', 'test', 'judge', 'reviewer', 'fixer', 'ship', 'retro', 'refine'];
+const DATASHEET_CONFIG_KEYS = [
+  'activeProfile', 'enableTestingFeatures', 'enableMultiAgent', 'scoreMin',
+  'automation.autoShip', 'automation.autoMerge', 'pushDelivery', 'securityChecksEnabled',
+  'useWorktrees', 'enableParallelDAG', 'parallelDagMinAcs', 'turboBatch',
+  'turboGuardrailMaxAcs', 'turboGuardrailMaxTargetFiles', 'strictMode', 'autoResolveGaps',
+  'prePrDiscovery', 'runAllTests', 'requiredBuild', 'implementation.mode',
+  'verification.testScope', 'dag.maxUnits', 'dag.maxAcsPerUnit', 'dag.maxFilesPerUnit',
+  'scmProvider', 'scmCodeReviewEnabled', 'constitution.enabled', 'changelogEnabled',
+  'harness.adapter'
+];
+
+function datasheetText(value, maxLength = 120) {
+  if (value === null || value === undefined) return null;
+  const text = String(value).replace(/\s+/g, ' ').replace(/\|/g, '/').replace(/`/g, '').trim();
+  if (!text) return null;
+  if (/[@]/.test(text) || /:\/\//.test(text) || /\/(home|Users)\//i.test(text)
+    || /[A-Za-z]:\\/.test(text) || /secret|password|passwd|credential|api[-_]?key|access[-_]?token|bearer\s/i.test(text)) return null;
+  return text.length > maxLength ? text.slice(0, maxLength).trimEnd() : text;
+}
+
+function datasheetToken(value) {
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value);
+  if (typeof value !== 'string') return null;
+  const text = datasheetText(value, 200);
+  if (!text || /\s/.test(text)) return null;
+  return /^[A-Za-z0-9][A-Za-z0-9._\-/#:+]*$/.test(text) ? text : null;
+}
+
+function datasheetConfigValue(config, dotted) {
+  let current = config;
+  for (const part of dotted.split('.')) {
+    if (!current || typeof current !== 'object') return undefined;
+    current = current[part];
+  }
+  return current;
+}
+
+function datasheetTime(value) {
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  if (typeof value !== 'string' || !value.trim()) return null;
+  const parsed = Date.parse(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function formatDatasheetDuration(ms) {
+  if (!Number.isFinite(ms) || ms < 0) return 'n/a';
+  if (ms < 1000) return `${Math.round(ms)}ms`;
+  if (ms < 60000) {
+    const seconds = (ms / 1000).toFixed(1).replace(/\.0$/, '');
+    return seconds === '60' ? '1m 0s' : `${seconds}s`;
+  }
+  let minutes = Math.floor(ms / 60000);
+  let seconds = Math.round((ms % 60000) / 1000);
+  if (seconds === 60) { minutes += 1; seconds = 0; }
+  return `${minutes}m ${seconds}s`;
+}
+
+function datasheetStep(state, step) {
+  if (!state || typeof state !== 'object') return null;
+  const steps = state.steps;
+  if (Array.isArray(steps)) {
+    return steps.find((s) => s && (s.step === step || s.number === step)) || steps[step - 1] || null;
+  }
+  if (steps && typeof steps === 'object') return steps[step] || steps[String(step)] || null;
+  return null;
+}
+
+function datasheetStepSkipReason(step) {
+  if (!step || typeof step !== 'object') return null;
+  const output = step.output && typeof step.output === 'object' ? step.output : {};
+  for (const candidate of [step.skipReason, step.reason, output.skipReason, output.reason]) {
+    const text = datasheetText(candidate, 80);
+    if (text) return text;
+  }
+  return null;
+}
+
+// 00445 AC3: derive a missing step start from persisted run-state
+// evidence in priority order: Step 4 task dispatchedAt (then gate
+// durationMs anchored at completion, then task completedAt), the
+// preceding step's completedAt, then the latest state-file or artifact
+// timestamp at or before this step's completion. Returns null when no
+// usable evidence exists, so the row renders `-`/`n/a` (AC4).
+function datasheetDerivedStepStartMs({ runState, stepNumber, step, completedMs, createdMs, updatedMs, stateFileMtimeMs, projectRoot }) {
+  const atOrBeforeCompletion = (ms) => ms !== null && (completedMs === null || ms <= completedMs);
+  if (stepNumber === 4 && step && typeof step === 'object') {
+    const taskValues = step.tasks && typeof step.tasks === 'object' && !Array.isArray(step.tasks)
+      ? Object.values(step.tasks).filter((task) => task && typeof task === 'object')
+      : [];
+    const dispatched = taskValues
+      .map((task) => datasheetTime(task.dispatchedAt))
+      .filter(atOrBeforeCompletion);
+    if (dispatched.length > 0) return Math.min(...dispatched);
+    if (completedMs !== null) {
+      const gateDurations = step.gates && typeof step.gates === 'object' && !Array.isArray(step.gates)
+        ? Object.values(step.gates)
+          .map((gate) => (gate && typeof gate.durationMs === 'number' && Number.isFinite(gate.durationMs) && gate.durationMs >= 0 ? gate.durationMs : null))
+          .filter((ms) => ms !== null)
+        : [];
+      if (gateDurations.length > 0) {
+        const gateDerivedStart = completedMs - Math.max(...gateDurations);
+        if (Number.isFinite(gateDerivedStart) && gateDerivedStart >= 0) return gateDerivedStart;
+      }
+      const taskCompleted = taskValues
+        .map((task) => datasheetTime(task.completedAt))
+        .filter(atOrBeforeCompletion);
+      if (taskCompleted.length > 0) return Math.min(...taskCompleted);
+    }
+  }
+  if (stepNumber > 1) {
+    const preceding = datasheetStep(runState, stepNumber - 1);
+    const precedingMs = datasheetTime(preceding && (preceding.completedAt || preceding.timestamp));
+    if (atOrBeforeCompletion(precedingMs)) return precedingMs;
+  }
+  if (completedMs === null) return createdMs;
+  const candidates = [createdMs, updatedMs, stateFileMtimeMs]
+    .filter((ms) => ms !== null && ms <= completedMs);
+  if (projectRoot && step && typeof step.artifact === 'string' && step.artifact.trim()) {
+    try {
+      const stat = fs.statSync(path.resolve(projectRoot, step.artifact));
+      for (const ms of [stat.mtimeMs, stat.birthtimeMs]) {
+        if (Number.isFinite(ms) && ms > 0 && ms <= completedMs) candidates.push(ms);
+      }
+    } catch (e) {}
+  }
+  return candidates.length > 0 ? Math.max(...candidates) : null;
+}
+
+function findDatasheetBatchOrigin(projectRoot, config, runId) {
+  if (!projectRoot || !runId) return null;
+  try {
+    const stateDir = resolveStateDir(projectRoot, config || {});
+    if (!fs.existsSync(stateDir)) return null;
+    const files = fs.readdirSync(stateDir)
+      .filter((name) => /^batch-.*\.json$/.test(name))
+      .sort();
+    for (const name of files) {
+      let manifest;
+      try { manifest = JSON.parse(fs.readFileSync(path.join(stateDir, name), 'utf8')); } catch (e) { continue; }
+      if (!manifest || typeof manifest !== 'object') continue;
+      const queue = Array.isArray(manifest.queue) ? manifest.queue
+        : (Array.isArray(manifest.items) ? manifest.items : []);
+      const foundIndex = queue.findIndex((item) => item && (item.runId === runId || item.stateRunId === runId));
+      if (foundIndex < 0) continue;
+      const item = queue[foundIndex];
+      const position = Number.isInteger(item.index) ? item.index + 1 : foundIndex + 1;
+      const total = queue.length || (Number.isInteger(manifest.total) ? manifest.total : position);
+      const batchId = datasheetToken(manifest.batchId) || datasheetToken(name.replace(/\.json$/, ''));
+      if (!batchId) continue;
+      return `${batchId} item ${position}/${total}`;
+    }
+  } catch (e) {}
+  return null;
+}
+
+function resolveDatasheetRole(config, role) {
+  const cfg = config && typeof config === 'object' ? config : {};
+  let resolved = null;
+  try {
+    if (sdwConfig && typeof sdwConfig.resolveLlmConfig === 'function') {
+      resolved = sdwConfig.resolveLlmConfig(cfg, role);
+    }
+  } catch (e) {}
+  let agent = resolved && datasheetToken(resolved.agent);
+  if (!agent) {
+    const profileName = datasheetToken(cfg.activeProfile);
+    const profileRole = profileName && cfg.profiles && typeof cfg.profiles === 'object'
+      ? cfg.profiles[profileName] && cfg.profiles[profileName][role]
+      : null;
+    const llmRole = cfg.llmConfig && typeof cfg.llmConfig === 'object' ? cfg.llmConfig[role] : null;
+    agent = datasheetToken(llmRole && typeof llmRole === 'object' ? llmRole.agent : null)
+      || datasheetToken(profileRole && typeof profileRole === 'object' ? profileRole.agent : null);
+  }
+  return {
+    agent: agent || 'n/a',
+    model: datasheetToken(resolved && resolved.model) || 'n/a',
+    effort: datasheetToken(resolved && resolved.effort) || 'n/a'
+  };
+}
+
+function buildRunDatasheetLines({ projectRoot, specSlug, runId, config, turbo, state: injectedState } = {}) {
+  const cfg = config && typeof config === 'object' ? config : {};
+  let runState = injectedState && typeof injectedState === 'object' ? injectedState : null;
+  let loadedStateFile = null;
+  if (!runState && runId && projectRoot) {
+    try {
+      const stateFile = locateStateFile(projectRoot, runId, specSlug, cfg);
+      if (stateFile) {
+        loadedStateFile = stateFile;
+        runState = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
+      }
+    } catch (e) { runState = null; }
+  }
+  const effectiveRunId = datasheetToken(runId) || datasheetToken(runState && runState.runId);
+  if (!effectiveRunId && !runState) return [];
+  const effectiveSpecSlug = datasheetToken(specSlug) || datasheetToken(runState && runState.specSlug);
+  let specFile = 'n/a';
+  const specPathBase = runState && typeof runState.specPath === 'string'
+    ? datasheetToken(path.basename(runState.specPath.replace(/\\/g, '/')))
+    : null;
+  if (specPathBase && specPathBase.endsWith('.md')) specFile = specPathBase;
+  else if (effectiveSpecSlug) specFile = `${effectiveSpecSlug}.md`;
+
+  const createdMs = datasheetTime(runState && runState.createdAt);
+  const updatedMs = datasheetTime(runState && runState.updatedAt);
+  // 00445 AC3 tier 3: state-file mtime is fallback evidence only; it is
+  // used when an injected state has no loaded file but the file exists.
+  let stateFileMtimeMs = null;
+  try {
+    const stateFileForMtime = loadedStateFile
+      || (projectRoot && (runId || effectiveRunId) ? locateStateFile(projectRoot, runId || effectiveRunId, effectiveSpecSlug, cfg) : null);
+    if (stateFileForMtime) {
+      const mtimeMs = fs.statSync(stateFileForMtime).mtimeMs;
+      if (Number.isFinite(mtimeMs)) stateFileMtimeMs = mtimeMs;
+    }
+  } catch (e) { stateFileMtimeMs = null; }
+  // Spec 00436 AC1: total duration ends at the latest known timestamp
+  // (`updatedAt`, step end timestamps, or step starts), so it is never
+  // shorter than the longest reported step span, and stays `n/a` when no
+  // usable timestamps exist.
+  const endCandidates = [];
+  if (updatedMs !== null) endCandidates.push(updatedMs);
+  const stamps = [];
+  if (runState) {
+    for (let n = 1; n <= 8; n++) {
+      const step = datasheetStep(runState, n);
+      const startedMs = datasheetTime(step && step.startedAt);
+      const completedMs = datasheetTime(step && (step.completedAt || step.timestamp));
+      for (const parsed of [startedMs, completedMs]) {
+        if (parsed !== null) { stamps.push(parsed); endCandidates.push(parsed); }
+      }
+    }
+  }
+  let totalMs = null;
+  if (createdMs !== null && endCandidates.length > 0) {
+    const endMs = Math.max(...endCandidates);
+    if (endMs >= createdMs) totalMs = endMs - createdMs;
+  }
+  if (totalMs === null && stamps.length >= 2) {
+    totalMs = Math.max(...stamps) - Math.min(...stamps);
+  }
+
+  const step3 = datasheetStep(runState, 3);
+  const guardrail = step3 && step3.output && typeof step3.output === 'object'
+    ? datasheetText(step3.output.guardrail, 40) : null;
+  const modeRaw = runState && typeof runState.mode === 'string' ? runState.mode.trim().toLowerCase() : null;
+  const isTurbo = modeRaw === 'turbo' || turbo === true || (runState && isTurboRunState(runState));
+  const modeDetails = [];
+  if (runState) {
+    if (runState.turboForced === true) modeDetails.push('forced');
+    if (runState.turboAuto === true) modeDetails.push('auto');
+    const fallback = datasheetText(runState.turboFallback, 60);
+    if (fallback) modeDetails.push(`fallback: ${fallback}`);
+  }
+  if (guardrail) modeDetails.push(`guardrail: ${guardrail}`);
+
+  const origins = [];
+  const batchOrigin = findDatasheetBatchOrigin(projectRoot, cfg, effectiveRunId);
+  if (batchOrigin) origins.push(batchOrigin);
+  if (runState && (runState.refineMode === true || runState.refineMode === 'second-pass' || runState.secondPass === true)) origins.push('second-pass');
+  const sandbox = runState && runState.sandbox;
+  if (runState && ((sandbox && sandbox !== false && !(typeof sandbox === 'object' && sandbox.enabled === false)) || runState.sandboxEnabled === true)) origins.push('sandbox');
+  if (origins.length === 0) origins.push('standalone sdw-run');
+
+  const tasks = [];
+  if (runState && Array.isArray(runState.dagTasks)) tasks.push(...runState.dagTasks);
+  if (step3 && step3.output && Array.isArray(step3.output.tasks)) tasks.push(...step3.output.tasks);
+  const worktrees = runState && Array.isArray(runState.worktrees) ? runState.worktrees : [];
+  const policyEffective = Boolean(runState && runState.worktreePolicy && runState.worktreePolicy.effective === true);
+  const parallelizable = tasks.some((task) => task && task.parallelizable === true);
+  const execModeRaw = runState && typeof runState.executionMode === 'string' ? runState.executionMode.trim().toLowerCase() : null;
+  let execution;
+  if (execModeRaw === 'parallel' || execModeRaw === 'parallel/worktree' || execModeRaw === 'worktree'
+    || worktrees.length > 0 || (policyEffective && parallelizable)) {
+    execution = worktrees.length > 0 ? `parallel/worktree (${worktrees.length} worktree(s))` : 'parallel/worktree';
+  } else {
+    execution = 'sequential';
+    const skipReason = datasheetText(runState && runState.worktreeSkipReason, 60);
+    if (skipReason) execution += ` (worktree skip reason: ${skipReason})`;
+  }
+
+  const profile = datasheetToken(cfg.activeProfile) || 'n/a';
+  const adapter = datasheetToken(cfg.harness && cfg.harness.adapter) || 'n/a';
+  const lines = [
+    '## Run datasheet',
+    '',
+    `- Spec file: ${specFile}`,
+    `- Spec slug: ${effectiveSpecSlug || 'n/a'}`,
+    `- Run id: ${effectiveRunId || 'n/a'}`,
+    `- Total duration: ${formatDatasheetDuration(totalMs)}`,
+    `- Mode: ${isTurbo ? 'turbo' : 'full'}${modeDetails.length ? ` (${modeDetails.join('; ')})` : ''}`,
+    `- Origin: ${origins.join('; ')}`,
+    `- Execution: ${execution}`,
+    `- Active profile: ${profile}`,
+    `- Harness adapter: ${adapter}`,
+    '',
+    '### Steps',
+    '',
+    '| Step | Name | Status | Duration | Started | Completed | Skip reason |',
+    '| --- | --- | --- | --- | --- | --- | --- |'
+  ];
+  const cell = (v) => String(v === undefined || v === null || v === '' ? '-' : v).replace(/\|/g, '\\|');
+  for (let n = 1; n <= 8; n++) {
+    const step = datasheetStep(runState, n);
+    const name = datasheetToken(step && step.name) || DATASHEET_STEP_NAMES[n];
+    const status = datasheetText(step && step.status, 40) || 'n/a';
+    let startedMs = datasheetTime(step && step.startedAt);
+    const completedMs = datasheetTime(step && (step.completedAt || step.timestamp));
+    let derivedStartMs = null;
+    if (startedMs === null && (status === 'completed' || status === 'skipped')) {
+      derivedStartMs = datasheetDerivedStepStartMs({
+        runState, stepNumber: n, step, completedMs, createdMs, updatedMs, stateFileMtimeMs, projectRoot
+      });
+      if (derivedStartMs !== null) startedMs = derivedStartMs;
+    }
+    const duration = (startedMs !== null && completedMs !== null && completedMs >= startedMs)
+      ? formatDatasheetDuration(completedMs - startedMs) : 'n/a';
+    const started = startedMs !== null
+      ? (derivedStartMs !== null ? new Date(derivedStartMs).toISOString() : datasheetText(step.startedAt, 40))
+      : '-';
+    const completed = completedMs !== null ? datasheetText(step.completedAt || step.timestamp, 40) : '-';
+    const skipReason = datasheetStepSkipReason(step) || '-';
+    lines.push(`| ${n} | \`${cell(name)}\` | \`${cell(status)}\` | ${cell(duration)} | ${cell(started)} | ${cell(completed)} | ${cell(skipReason)} |`);
+  }
+  lines.push(
+    '',
+    '### Roles',
+    '',
+    '| Role | Agent | Model | Effort |',
+    '| --- | --- | --- | --- |'
+  );
+  for (const role of DATASHEET_ROLES) {
+    const resolved = resolveDatasheetRole(cfg, role);
+    lines.push(`| \`${cell(role)}\` | \`${cell(resolved.agent)}\` | \`${cell(resolved.model)}\` | \`${cell(resolved.effort)}\` |`);
+  }
+  const configRows = [];
+  for (const key of DATASHEET_CONFIG_KEYS) {
+    const value = datasheetConfigValue(cfg, key);
+    if (value === undefined) continue;
+    let rendered;
+    if (typeof value === 'boolean' || (typeof value === 'number' && Number.isFinite(value))) rendered = String(value);
+    else if (typeof value === 'string') rendered = datasheetToken(value) || 'n/a';
+    else continue;
+    configRows.push(`| \`${cell(key)}\` | \`${cell(rendered)}\` |`);
+  }
+  if (configRows.length > 0) {
+    lines.push('', '### Config (allowlisted)', '', '| Key | Value |', '| --- | --- |', ...configRows);
+  }
+  return lines;
+}
+
+function stripRunDatasheetSections(text) {
+  const kept = [];
+  let skipping = false;
+  for (const line of String(text || '').split(/\r?\n/)) {
+    if (/^##\s+Run datasheet\s*$/.test(line)) { skipping = true; continue; }
+    if (skipping && /^##\s+/.test(line)) skipping = false;
+    if (!skipping) kept.push(line);
+  }
+  return kept.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+function buildPrBody({ explicit, projectRoot, specSlug, specTitle, head, base, commits, files, config, issueLink, turbo, runId, runState }) {
   const closingKeyword = issueLink && issueLink.present ? issueLink.keyword : null;
   // Spec 00080 AC7: an explicit body keeps its content and gains the resolved
   // closing reference, appended once.
@@ -607,6 +1002,14 @@ function buildPrBody({ explicit, projectRoot, specSlug, specTitle, head, base, c
     lines.push('## Delivery summary');
     lines.push('');
     lines.push(...deliveryLines);
+  }
+  const datasheetLines = buildRunDatasheetLines({
+    projectRoot, specSlug, runId, config, turbo,
+    state: runState && typeof runState === 'object' ? runState : undefined
+  });
+  if (datasheetLines.length > 0) {
+    lines.push('');
+    lines.push(...datasheetLines);
   }
   lines.push('');
   if (commits.length > 0) {
@@ -735,6 +1138,128 @@ function resolveShipPrLogPath(projectRoot, config = {}, identity = null) {
   const stateDir = resolveStateDir(projectRoot, config);
   const id = identity == null ? '' : String(identity).trim();
   return path.join(stateDir, `ship-pr-${id}.log`);
+}
+
+// Spec 00407 AC6/AC7: conformance disposition record at
+// {stateDir}/{specSlug}.conformance-disposition.json, resolved through the
+// configured state directory like every other ship state artifact.
+function conformanceDispositionPath(projectRoot, config, specSlug) {
+  return path.join(resolveStateDir(projectRoot, config || {}), `${specSlug}.conformance-disposition.json`);
+}
+
+function normalizeDispositionRel(value) {
+  const raw = String(value || '').trim().replace(/\\/g, '/').replace(/^\.\//, '');
+  if (!raw || path.posix.isAbsolute(raw) || /^[A-Za-z]:\//.test(raw)) return null;
+  const normalized = path.posix.normalize(raw);
+  if (normalized === '..' || normalized.startsWith('../') || normalized === '.') return null;
+  return normalized;
+}
+
+function dedupeRelList(list) {
+  const seen = new Set();
+  const out = [];
+  for (const item of list) {
+    if (!seen.has(item)) {
+      seen.add(item);
+      out.push(item);
+    }
+  }
+  return out;
+}
+
+// Evaluate the AC6/AC7 disposition for one spec: remaining conformance
+// files are undisposed; the record names promoted (product-suite) and
+// retired (removed) files, and every claimed promotion must be a file the
+// product suite can actually execute.
+function evaluateConformanceDisposition(projectRoot, config, specSlug) {
+  if (!conformanceTests || typeof conformanceTests.discoverConformanceTests !== 'function') {
+    throw new Error('conformance_tests.cjs is unavailable; cannot evaluate conformance disposition');
+  }
+  const root = path.resolve(String(projectRoot || process.cwd()));
+  const patterns = config && config.implementation && Array.isArray(config.implementation.testPatterns)
+    ? config.implementation.testPatterns
+    : undefined;
+  const undisposed = conformanceTests.discoverConformanceTests(root, specSlug, patterns);
+  const recordPath = conformanceDispositionPath(root, config || {}, specSlug);
+  const recordRel = normalizeRelPath(path.relative(root, recordPath)) || `${specSlug}.conformance-disposition.json`;
+  const errors = [];
+  let promoted = [];
+  let retired = [];
+  let record = null;
+
+  if (fs.existsSync(recordPath)) {
+    try {
+      record = JSON.parse(fs.readFileSync(recordPath, 'utf8'));
+    } catch (e) {
+      errors.push(`unreadable disposition record ${recordRel}: ${e.message}`);
+      record = null;
+    }
+  }
+  if (record !== null) {
+    if (!record || typeof record !== 'object' || Array.isArray(record)) {
+      errors.push(`malformed disposition record ${recordRel}: expected a JSON object`);
+      record = null;
+    } else {
+      if (typeof record.version !== 'number') {
+        errors.push(`disposition record ${recordRel} is not versioned (numeric "version" required)`);
+      }
+      if (record.specSlug !== specSlug) {
+        errors.push(`disposition record ${recordRel} is keyed to "${String(record.specSlug || '')}", not "${specSlug}"`);
+      }
+      for (const key of ['promoted', 'retired']) {
+        if (record[key] !== undefined && (!Array.isArray(record[key]) || record[key].some((v) => typeof v !== 'string'))) {
+          errors.push(`disposition record ${recordRel} field "${key}" must be an array of project-relative paths`);
+        }
+      }
+      if (errors.length === 0) {
+        promoted = dedupeRelList((record.promoted || []).map(normalizeDispositionRel).filter(Boolean));
+        retired = dedupeRelList((record.retired || []).map(normalizeDispositionRel).filter(Boolean));
+        for (const raw of [...(record.promoted || []), ...(record.retired || [])]) {
+          if (!normalizeDispositionRel(raw)) {
+            errors.push(`disposition record ${recordRel} names an invalid project-relative path: ${String(raw)}`);
+          }
+        }
+      }
+    }
+  }
+
+  const isProductFile = (rel) => {
+    if (testSelection && typeof testSelection.isProductTestFile === 'function') {
+      return testSelection.isProductTestFile(rel, patterns);
+    }
+    if (conformanceTests.isConformancePath && conformanceTests.isConformancePath(rel)) return false;
+    return rel.startsWith('tests/') && /\.(test|spec)\./.test(rel);
+  };
+  const existsInRoot = (rel) => fs.existsSync(path.join(root, ...rel.split('/')));
+
+  for (const rel of promoted) {
+    if (conformanceTests.isConformancePath && conformanceTests.isConformancePath(rel)) {
+      errors.push(`promoted file remains in the conformance suite: ${rel}`);
+    } else if (!isProductFile(rel)) {
+      errors.push(`promoted file is not executable by the product test suite: ${rel}`);
+    } else if (!existsInRoot(rel)) {
+      errors.push(`promoted file is missing from the product test suite: ${rel}`);
+    }
+    if (retired.includes(rel)) {
+      errors.push(`file is both promoted and retired: ${rel}`);
+    }
+  }
+  for (const rel of retired) {
+    if (existsInRoot(rel)) {
+      errors.push(`retired file still exists in the tree: ${rel}`);
+    }
+  }
+
+  return { undisposed, promoted, retired, errors, record, recordPath, recordRel };
+}
+
+function writeConformanceDispositionRecord(recordPath, specSlug, promoted, retired) {
+  const payload = { version: 1, specSlug, promoted, retired };
+  fs.mkdirSync(path.dirname(recordPath), { recursive: true });
+  const tmpPath = `${recordPath}.tmp-${process.pid}`;
+  fs.writeFileSync(tmpPath, `${JSON.stringify(payload, null, 2)}\n`, 'utf8');
+  fs.renameSync(tmpPath, recordPath);
+  return payload;
 }
 
 function listChangedPaths(executor, options = {}) {
@@ -1973,6 +2498,7 @@ async function runShipPr(options = {}, customExecutor = null) {
   const body = buildPrBody({
     explicit: options.body, projectRoot, specSlug, specTitle, head, base,
     commits: branchCommits, files: branchFiles, config, issueLink,
+    runId: options.runId,
     turbo: readRunTurboFlag(projectRoot, options.runId, specSlug, config)
   });
 
@@ -1998,6 +2524,7 @@ async function runShipPr(options = {}, customExecutor = null) {
     prepareAck: null,
     runStateGate: null,
     securityGate: null,
+    conformanceDisposition: null,
     closingReference: null,
     pullRequest: null,
     artifactCommit: null,
@@ -2091,6 +2618,10 @@ async function runShipPr(options = {}, customExecutor = null) {
             step: 8,
             name: 'pr_preparation',
             status: isStepCompleted ? 'completed' : 'failed',
+            // Spec 00453 AC1: preserve the Step 8 start recorded by sdw-run
+            // (in_progress) instead of dropping it so the datasheet row can
+            // render a real started time and duration after completion.
+            startedAt: existingStep8.startedAt !== undefined ? existingStep8.startedAt : null,
             timestamp: nowIso,
             completedAt: isStepCompleted ? nowIso : (existingStep8.completedAt || null),
             artifact: existingStep8.artifact !== undefined ? existingStep8.artifact : null,
@@ -2109,6 +2640,10 @@ async function runShipPr(options = {}, customExecutor = null) {
             }
           };
 
+          // Spec 00436 AC2: persisting the final Step 8 state advances
+          // `updatedAt` to the persisted completion time, so downstream
+          // readers never observe the stale failed-attempt timestamp.
+          stateData.updatedAt = nowIso;
           stateData.pullRequest = report.pullRequest;
           stateData.shipStatus = report.shipStatus;
           // Mirror steps[8].output.merge at top level (same `|| null` shape):
@@ -2169,6 +2704,72 @@ async function runShipPr(options = {}, customExecutor = null) {
           warn(`[sdw-ship-pr] Warning: Could not update state file: ${saveErr.message}`);
         }
       }
+    }
+  };
+
+  // Spec 00436 AC3: the body assembled at ship start can carry a superseded
+  // failed Step 8 datasheet (buildPrBody renders before persistShipState
+  // writes the final completion). After final persistence, replace the
+  // datasheet section in the existing PR body with the final-state one, so
+  // a retry renders completed Step 8 exactly once. Fail-open: a refresh
+  // failure warns and never changes the delivery result.
+  // Spec 00436 AC3: track the last body this run published (creation body,
+  // or the reuse update when it replaced rather than appended), so the
+  // refresh below can fall back to it when a body read-back returns a
+  // stale pre-ship body without the generated sections.
+  let lastPublishedBody = null;
+  let lastPublishedComplete = false;
+  const refreshRunDatasheetAfterPersist = async () => {
+    try {
+      if (!options.runId || dryRun || options.body) return;
+      if (scmProviderName === 'none' || !scmContract) return;
+      const prNumber = report.pullRequest && report.pullRequest.number;
+      if (prNumber === null || prNumber === undefined || String(prNumber).trim() === '') return;
+      const stateFilePath = locateStateFile(projectRoot, options.runId, specSlug, config);
+      if (!stateFilePath || !fs.existsSync(stateFilePath)) return;
+      const finalState = JSON.parse(fs.readFileSync(stateFilePath, 'utf8'));
+      const turboFlag = readRunTurboFlag(projectRoot, options.runId, specSlug, config);
+      const datasheetLines = buildRunDatasheetLines({
+        projectRoot, specSlug, runId: options.runId, config, turbo: turboFlag, state: finalState
+      });
+      if (datasheetLines.length === 0) return;
+      const provider = scmContract.createScmProvider(scmProviderName, { executor });
+      if (!provider || typeof provider.updatePullRequest !== 'function') return;
+      const datasheetText = datasheetLines.join('\n').trim();
+      const existingBody = readPullRequestBody(scmProviderName, prNumber, executor);
+      // A read-back without the generated sections is stale (this run's
+      // reuse update already merged the foreign content into the body it
+      // published); refresh from that published body instead of losing
+      // the generated sections.
+      let baseBody = existingBody;
+      if (lastPublishedComplete && lastPublishedBody && lastPublishedBody.includes('## Commits')
+        && (existingBody === null || !existingBody.includes('## Commits'))) {
+        baseBody = lastPublishedBody;
+      }
+      let refreshedBody;
+      if (baseBody !== null) {
+        const cleaned = stripClosingKeywordLines(stripRunDatasheetSections(baseBody));
+        const commitsHeading = cleaned.match(/\n## Commits\b/);
+        if (commitsHeading && typeof commitsHeading.index === 'number') {
+          refreshedBody = `${cleaned.slice(0, commitsHeading.index).trimEnd()}\n\n${datasheetText}\n\n${cleaned.slice(commitsHeading.index + 1)}`;
+        } else {
+          refreshedBody = cleaned ? `${cleaned}\n\n${datasheetText}` : datasheetText;
+        }
+        const closingKeyword = issueLink.present ? issueLink.keyword : null;
+        refreshedBody = appendClosingKeyword(refreshedBody, closingKeyword);
+      } else {
+        refreshedBody = buildPrBody({
+          projectRoot, specSlug, specTitle, head, base,
+          commits: branchCommits, files: branchFiles, config, issueLink,
+          runId: options.runId, turbo: turboFlag, runState: finalState
+        });
+      }
+      refreshedBody = redactSensitiveText(refreshedBody);
+      if (baseBody !== null && refreshedBody === baseBody) return;
+      await provider.updatePullRequest({ prNumber, body: refreshedBody, appendBody: false, dryRun });
+      log(`[sdw-ship-pr] Refreshed run datasheet on PR #${prNumber} with final Step 8 state.`);
+    } catch (refreshErr) {
+      warn(`[sdw-ship-pr] Warning: Could not refresh run datasheet on pull request: ${refreshErr.message}`);
     }
   };
 
@@ -2437,6 +3038,102 @@ async function runShipPr(options = {}, customExecutor = null) {
           boardRow('tests', 'pass', `${testCmd} exited 0`);
         } catch (testErr) {
           failGate('tests', `runAllTests failed: ${testErr.message}`);
+        }
+      }
+    }
+
+    // Spec 00407 AC6/AC7: beside the product test gate, run the active
+    // spec's conformance tests, then fail closed while any conformance file
+    // remains undisposed under tests/conformance/{specSlug}/. Rows are
+    // emitted only for a spec-scoped ship; dry-run reports both skipped.
+    if (specSlug) {
+      let confFiles = [];
+      if (dryRun) {
+        log('[sdw-ship-pr] (dry-run) conformance tests not executed.');
+        boardRow('conformance', 'skipped', 'dry-run: conformance tests were not executed');
+      } else if (config.enableTestingFeatures === false) {
+        boardRow('conformance', 'skipped', 'enableTestingFeatures is false');
+      } else if (!conformanceTests || typeof conformanceTests.discoverConformanceTests !== 'function') {
+        failGate('conformance', 'conformance tests failed: conformance_tests.cjs is unavailable');
+      } else {
+        try {
+          const patterns = config.implementation && Array.isArray(config.implementation.testPatterns)
+            ? config.implementation.testPatterns
+            : undefined;
+          confFiles = conformanceTests.discoverConformanceTests(projectRoot, specSlug, patterns);
+        } catch (confErr) {
+          failGate('conformance', `conformance tests failed: ${confErr.message}`);
+        }
+        if (confFiles.length === 0 && !gateFailures.some((m) => m.startsWith('conformance tests failed'))) {
+          boardRow('conformance', 'skipped', `no conformance tests under tests/conformance/${specSlug}/`);
+        } else if (confFiles.length > 0) {
+          let confCommand = '';
+          try {
+            confCommand = conformanceTests.resolveConformanceCommand(config.verification, confFiles);
+          } catch (confErr) {
+            failGate('conformance', `conformance tests failed: ${confErr.message}`);
+          }
+          if (confCommand) {
+            log(`[sdw-ship-pr] Running conformance tests for "${specSlug}" (${confCommand})...`);
+            const confEnv = { ...process.env };
+            delete confEnv.NODE_TEST_CONTEXT;
+            const confResult = spawnSync(confCommand, {
+              cwd: projectRoot,
+              env: confEnv,
+              shell: true,
+              encoding: 'utf8',
+              timeout: verificationTimeoutMs,
+              maxBuffer: 64 * 1024 * 1024
+            });
+            if (confResult.error) {
+              failGate('conformance', `conformance tests failed (${confFiles.join(', ')}): ${confResult.error.message}`);
+            } else if (confResult.status !== 0) {
+              failGate('conformance', `conformance tests failed with exit code ${confResult.status === null ? 'null' : confResult.status} (${confFiles.join(', ')})`);
+            } else {
+              boardRow('conformance', 'pass', `conformance tests passed (${confFiles.join(', ')})`);
+            }
+          }
+        }
+      }
+
+      if (dryRun) {
+        log('[sdw-ship-pr] (dry-run) conformance disposition not evaluated.');
+        boardRow('conformance-disposition', 'skipped', 'dry-run: conformance disposition was not evaluated');
+      } else {
+        try {
+          const disposition = evaluateConformanceDisposition(projectRoot, config, specSlug);
+          const problems = [
+            ...disposition.errors,
+            ...disposition.undisposed.map((file) => `undisposed conformance test remains: ${file}`)
+          ];
+          report.conformanceDisposition = {
+            specSlug,
+            promoted: disposition.promoted,
+            retired: disposition.retired,
+            undisposed: disposition.undisposed,
+            recordPath: disposition.recordRel
+          };
+          if (problems.length > 0) {
+            failGate('conformance-disposition', `conformance disposition incomplete: ${problems.join('; ')}`);
+          } else {
+            if (disposition.record !== null || disposition.promoted.length > 0 || disposition.retired.length > 0) {
+              writeConformanceDispositionRecord(
+                disposition.recordPath, specSlug, disposition.promoted, disposition.retired
+              );
+            }
+            const parts = [];
+            if (disposition.promoted.length > 0) parts.push(`promoted: ${disposition.promoted.join(', ')}`);
+            if (disposition.retired.length > 0) parts.push(`retired: ${disposition.retired.join(', ')}`);
+            boardRow(
+              'conformance-disposition',
+              'pass',
+              parts.length > 0
+                ? `all conformance tests dispositioned (${parts.join('; ')})`
+                : `no conformance tests remain under tests/conformance/${specSlug}/`
+            );
+          }
+        } catch (dispErr) {
+          failGate('conformance-disposition', `conformance disposition failed: ${dispErr.message}`);
         }
       }
     }
@@ -2794,6 +3491,8 @@ async function runShipPr(options = {}, customExecutor = null) {
       };
 
       log(`[sdw-ship-pr] Pull request ${prResult.reused ? 'reused' : 'created'}: ${prResult.url || '(dry-run simulated)'}`);
+      lastPublishedBody = body;
+      lastPublishedComplete = !prResult.reused;
 
       // When an active PR is reused, rebuild the body from the current head so
       // later pushes are reflected instead of leaving the creation-time prose
@@ -2826,7 +3525,7 @@ async function runShipPr(options = {}, customExecutor = null) {
           // separator delimits whole prior bodies.
           const preservedSegments = String(strippedExisting || '')
             .split('\n\n---\n\n')
-            .map((segment) => segment.trim())
+            .map((segment) => stripRunDatasheetSections(segment.trim()).trim())
             .filter((segment) => segment
               && segment !== currentBody.trim()
               && !segment.startsWith('## Summary')
@@ -2853,6 +3552,8 @@ async function runShipPr(options = {}, customExecutor = null) {
               appendBody,
               dryRun
             });
+            lastPublishedBody = newBodyContent;
+            lastPublishedComplete = !appendBody;
             log(`[sdw-ship-pr] Successfully updated PR description for PR #${prResult.number}.`);
           } catch (editErr) {
             warn(`[sdw-ship-pr] Warning: Could not update description for active PR #${prResult.number}: ${editErr.message}`);
@@ -3927,6 +4628,9 @@ async function runShipPr(options = {}, customExecutor = null) {
 
     // Step 5: State Persistence (never in dry-run: AC13 forbids writing run state).
     persistShipState();
+    // Spec 00436 AC3: refresh the PR datasheet from the final persisted
+    // state so a reused PR never keeps a superseded failed Step 8 row.
+    await refreshRunDatasheetAfterPersist();
 
     return report;
   } catch (err) {
@@ -4257,6 +4961,8 @@ module.exports = {
   appendClosingKeyword,
   buildPrTitle,
   buildPrBody,
+  buildRunDatasheetLines,
+  stripRunDatasheetSections,
   redactSensitiveText,
   resolveRepoVisibility,
   runShipSecurityGate,

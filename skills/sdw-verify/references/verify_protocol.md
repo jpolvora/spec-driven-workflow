@@ -5,7 +5,9 @@ LLM-driven and context-heavy: the agent reasons over the specification, the
 current branch, the code, tests, and commands, while keeping a human in control
 of the adversarial plan and every follow-up artifact. It introduces no
 mandatory deterministic probe scripts, rigid report schema, CLI exit-code
-contract, or network credential dependency.
+contract, or network credential dependency. The one deterministic helper is
+`scripts/verify_history.cjs`, which only reads and appends verification
+history entries under the configured `verifyDir`.
 
 ## 1. Inputs and failure handling
 
@@ -18,13 +20,18 @@ specification file, typically under `.sdw/specs/`).
   criteria, stop before inspecting or probing, report the clear error message,
   and execute no probes.
 - Do not substitute a guessed specification or infer one silently.
+- Record the run start time for the run duration, resolve `verifyDir` from
+  `.sdw/config.json` (absent defaults to `.sdw/verify`), compute the
+  specification content hash, and read the branch and HEAD SHA with
+  read-only git commands.
 
 ## 2. Read-only inspection
 
 Inspect the current branch read-only. Read the specification, code, tests, and
 commands without modifying the specification, branch, registry, or git history.
 The inspected branch, specification, registry, and git history must remain
-read-only and unchanged for the whole run.
+read-only and unchanged for the whole run. The single allowed write is the
+history append under `verifyDir` in section 9.
 
 Map every acceptance criterion, invariant, edge case, and out-of-scope boundary
 to the implementation and working behavior:
@@ -40,7 +47,23 @@ to the implementation and working behavior:
 - Preserve acceptance-criterion order in notes and report items for
   traceability.
 
-## 3. Fresh adversarial plan
+## 3. History check and duplicate-verification stop
+
+After resolving the specification and before generating or executing probes,
+look up completed history entries under `verifyDir` with
+`scripts/verify_history.cjs lookup` (or the exported `findCompleted`).
+
+- A completed entry whose specification content hash and HEAD SHA both match
+  the current workspace means the specification was already verified: report
+  the prior timestamp, verdict, and report location, and stop without
+  executing probes, unless the user explicitly requests fresh verification.
+- When the hash or HEAD differs, or the user explicitly requests fresh
+  verification, proceed normally; the new run appends a new entry and prior
+  entries are never overwritten or deleted.
+- Malformed or unreadable history entries are reported and ignored as
+  non-matching; they never mark a specification verified.
+
+## 4. Fresh adversarial plan
 
 Generate a fresh dynamic adversarial plan for each run from the specification and observed implementation. Do not reuse a previous run's plan.
 
@@ -54,7 +77,7 @@ The plan must name:
   failure/recovery paths, stateful or repeated sequences, compatibility,
   contract drift, and test adequacy.
 
-## 4. Approval gate
+## 5. Approval gate
 
 Present the plan to the user and wait for explicit approval before executing any probe. The user may approve, adjust, trim, or decline the plan.
 
@@ -64,9 +87,10 @@ Present the plan to the user and wait for explicit approval before executing any
 - If the user declines the plan, ignores the approval prompt, gives an
   ambiguous reply, or does not explicitly approve it, execute no probes and
   report that verification did not run. Stop the run; do not continue on a
-  presumed approval.
+  presumed approval. A declined or unapproved run writes no completed
+  history entry (section 9), so it cannot block or skip a future run.
 
-## 5. Approved probes and isolation
+## 6. Approved probes and isolation
 
 Execute only approved probes. Approved probes must leave the inspected branch,
 the specification, the registry, and git history unchanged.
@@ -79,8 +103,10 @@ the specification, the registry, and git history unchanged.
 - The inspected branch must never be mutated. Discard the isolated temporary
   copy or worktree when probing ends; it is disposable and never part of the
   deliverable.
+- A run with no executed probes writes no completed history entry
+  (section 9).
 
-## 6. Report
+## 7. Report
 
 Produce a report after approved probes complete, clearly separating
 evidence-backed findings from uncertainty. Include:
@@ -106,8 +132,12 @@ Rules for the report:
   new evidence.
 - Keep the report readable prose or Markdown; no rigid JSON report schema or
   exit-code contract is required.
+- Capture for the saved history entry (section 9): the run duration from the
+  recorded start time, the harness/LLM model identity, and the findings.
+  The final report text is saved in the entry and appears in the report
+  location returned by later history lookups.
 
-## 7. Interactive follow-up routing
+## 8. Interactive follow-up routing
 
 After the report completes, interactively ask the user which findings to
 convert. Require an explicit per-finding choice between an SCM issue and a
@@ -122,9 +152,50 @@ local specification authored through `sdw-spec`.
   configured SCM workflow after the explicit choice.
 - When the user chooses a local specification option, author it through
   `sdw-spec` only after the explicit choice.
+- Set the optional follow-up `priority` (`low`, `mid`, `high`, or `urgent`)
+  only when the user provides one: emit `**Priority:** <level>` in an SCM
+  issue body, or persist frontmatter `priority: <level>` on a local
+  specification authored through `sdw-spec` (for example
+  `sdw-spec new --priority <level>`). Omitting `priority` remains valid;
+  never invent a marker or frontmatter value when none is set.
 - If the user selects no findings or chooses to create nothing, create no SCM
   issue, no local specification, no commit, no push, and no pull request.
 - Never create SCM issues, local specifications, commits, pushes, or pull
   requests automatically.
 - If a follow-up handoff fails, report the failure; do not retry or create
   partial follow-up work automatically.
+- Record each resulting issue link/number or local specification id for the
+  saved history entry (section 9); when the user authorizes no follow-ups,
+  record explicit none. Recording a reference never creates follow-up work
+  by itself.
+
+## 9. Persisting verification history
+
+After the report and interactive routing, append one history entry with
+`scripts/verify_history.cjs append` (or `appendCompletedEntry`). This append
+under `verifyDir` is the single allowed write of the run; the inspected
+specification, registry, branch code, and git index/history remain
+unchanged, and nothing is staged or committed.
+
+Each entry contains: specification path and slug, specification content
+hash, branch, HEAD SHA, timestamp, run duration, harness/LLM model
+identity, verdict/status, the approved plan, probe execution results,
+findings, follow-up references (each user-authorized issue link/number or
+local specification id created in section 8, or explicit none when none
+were authorized), and the final report.
+
+- Append only when the plan was explicitly approved, probes executed, and a
+  final report exists. Declined plans and runs with no executed probes
+  write no completed entry.
+- Entries are append-only: a rerun after changed content or HEAD, or an
+  explicit fresh-verification request, appends a new entry without
+  overwriting or deleting prior entries.
+- A missing duration, harness/LLM model, findings field, or follow-up
+  reference record fails entry validation; do not present such a run as
+  persisted.
+- If writing history fails, report the save error and do not present the
+  run as persisted/verified.
+- Issue or specification creation happens only through the explicit
+  per-finding choices in section 8, never automatically. A later user
+  prompt may create follow-ups manually from the saved findings and
+  report without rerunning verification.

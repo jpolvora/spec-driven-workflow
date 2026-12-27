@@ -88,14 +88,14 @@ Exact files and symbols: skills/sdw-run/scripts/deferral.cjs (new: `DEFERRABLE_C
 
 ### Negative scenarios
 
-- If a code, test, schema, config, or skill-script path is classified deferrable, the classifier safety tests fail and delivery exclusion must not remove it from the primary run.
-- If deferrable targets remain in a task write set or worker prompt, the Step 3 interception tests fail.
-- If a worker changes a deferrable path and `task finish` checkpoints it into the task commit, the task-finish rejection test fails before any checkpoint is created.
-- If the generated spec fails authoring validation, is not registered as pending/PASS, or does not reference the source spec, spec-generation tests fail and nothing is silently dropped.
-- If generation fails and the run records no error or drops candidates, failure-surfacing tests fail.
-- If a generated deferred spec auto-runs, auto-enqueues into `sdw-batch`, or regenerates another deferred spec on its own run, separation and `deferredFrom` tests fail.
-- If the constitution hook runs or a deferrable dirty file enters the ship dirty commit while deferral is enabled, ship tests fail.
-- If disabled/absent config changes existing delivery, prompt, body, or config behavior, preservation tests fail.
+- NS1 (AC2): If a code, test, schema, config, or skill-script path is classified deferrable, the classifier safety tests fail and delivery exclusion must not remove it from the primary run.
+- NS2 (AC4): If deferrable targets remain in a task write set or worker prompt, the Step 3 interception tests fail.
+- NS3 (AC4): If a worker changes a deferrable path and `task finish` checkpoints it into the task commit, the task-finish rejection test fails before any checkpoint is created.
+- NS4 (AC3): If the generated spec fails authoring validation, is not registered as pending/PASS, or does not reference the source spec, spec-generation tests fail and nothing is silently dropped.
+- NS5 (AC8): If generation fails and the run records no error or drops candidates, failure-surfacing tests fail.
+- NS6 (AC6): If a generated deferred spec auto-runs, auto-enqueues into `sdw-batch`, or regenerates another deferred spec on its own run, separation and `deferredFrom` tests fail.
+- NS7 (AC4): If the constitution hook runs or a deferrable dirty file enters the ship dirty commit while deferral is enabled, ship tests fail.
+- NS8 (AC7): If disabled/absent config changes existing delivery, prompt, body, or config behavior, preservation tests fail.
 
 ### Validation commands
 

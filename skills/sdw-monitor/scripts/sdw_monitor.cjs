@@ -213,6 +213,51 @@ function collectState(stateDir, cache, warnings) {
   return { runs, batches };
 }
 
+function isPidAliveForMonitor(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (err) {
+    return err.code !== 'ESRCH';
+  }
+}
+
+function runnerRecordStaleForMonitor(record, nowMs = Date.now()) {
+  if (!record || (record.status !== 'running' && record.status !== 'terminating')) return false;
+  const pid = Number.isInteger(record.pid) ? record.pid : null;
+  const dead = pid !== null && pid > 0 && !isPidAliveForMonitor(pid);
+  const startedMs = Date.parse(record.startedAt || '');
+  const timeoutMs = Number(record.timeoutMs);
+  const expired = Number.isFinite(startedMs) && Number.isFinite(timeoutMs) && timeoutMs > 0 && nowMs - startedMs >= timeoutMs;
+  return dead || expired;
+}
+
+function collectRunners(stateDir, warnings) {
+  const runners = [];
+  const runnerDir = path.join(stateDir, 'runner');
+  if (!fs.existsSync(runnerDir)) return runners;
+  let names;
+  try {
+    names = fs.readdirSync(runnerDir).filter((name) => name.endsWith('.json')).sort();
+  } catch (err) {
+    warnings.push({ file: 'runner', message: `Unable to read runner directory: ${err.message}` });
+    return runners;
+  }
+  const nowMs = Date.now();
+  for (const name of names) {
+    const fullPath = path.join(runnerDir, name);
+    try {
+      const parsed = JSON.parse(fs.readFileSync(fullPath, 'utf8'));
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('runner record must be a JSON object');
+      runners.push({ ...parsed, stale: runnerRecordStaleForMonitor(parsed, nowMs), file: name });
+    } catch (err) {
+      warnings.push({ file: name, message: `Failed to parse ${name}: ${err.message}` });
+    }
+  }
+  return runners;
+}
+
 function collectSandboxes(sandboxDir, warnings) {
   const sandboxes = [];
   if (!fs.existsSync(sandboxDir)) return sandboxes;
@@ -366,6 +411,7 @@ function collectSnapshot(root, options = {}) {
   const warnings = [];
 
   const { runs, batches } = collectState(stateDir, cache, warnings);
+  const runners = collectRunners(stateDir, warnings);
   const sandboxes = collectSandboxes(sandboxDir, warnings);
   const git = options.skipGit
     ? { available: false, branch: null, dirtyFiles: [], checkpoints: [], worktrees: [] }
@@ -381,6 +427,7 @@ function collectSnapshot(root, options = {}) {
     sandboxDir,
     runs,
     batches,
+    runners,
     git,
     sandboxes,
     processes,
@@ -511,6 +558,15 @@ function formatTable(snapshot) {
     lines.push(`GIT: branch=${snapshot.git.branch || '-'} dirty=${snapshot.git.dirtyFiles.length} worktrees=${snapshot.git.worktrees.length}`);
   } else {
     lines.push('GIT: unavailable (not a git repository)');
+  }
+
+  const runners = snapshot.runners || [];
+  if (runners.length > 0) {
+    lines.push('RUNNERS:');
+    lines.push('Dispatch ID | Status | Role | Agent | Stale');
+    for (const r of runners) {
+      lines.push(`${r.dispatchId || r.file || '-'} | ${r.status || '-'} | ${r.role || '-'} | ${r.agent || '-'} | ${r.stale ? 'true' : 'false'}`);
+    }
   }
 
   if (snapshot.sandboxes.length > 0) {

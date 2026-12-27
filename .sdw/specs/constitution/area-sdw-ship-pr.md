@@ -1,7 +1,7 @@
 # Area — sdw-ship-pr
 <!-- sdw-constitution:managed area:sdw-ship-pr -->
 <!-- sdw-constitution:agent-state area:sdw-ship-pr -->
-<!-- synthesized-through: 155 -->
+<!-- synthesized-through: 174 -->
 ## Current state
 
 `sdw-ship-pr` owns the delivery tail: pre-PR verification gates, branch publishing,

@@ -11,7 +11,8 @@ Consumer projects following the Spec-Driven Workflow (SDW) standard store projec
     ├── config.schema.json       # JSON Schema definition for config.json validation
     ├── directory-structure.md   # Structural guidelines and layout rules
     ├── specs/                   # Target directory for canonical specifications
-    └── state/                   # Ephemeral execution run state files (*.state.json)
+    ├── state/                   # Ephemeral execution run state files (*.state.json)
+    └── verify/                  # sdw-verify history entries, one .ndjson file per specification slug
 ```
 
 ### 1.1 Components
@@ -21,6 +22,7 @@ Consumer projects following the Spec-Driven Workflow (SDW) standard store projec
 - **`.sdw/directory-structure.md`**: Textual specification and inventory of the directory hierarchy.
 - **`.sdw/specs/`**: Default repository for feature specifications formatted with YAML frontmatter, EARS acceptance criteria, and Definition of Ready.
 - **`.sdw/state/`**: Isolated session state files (`run-*.state.json`) recording execution progress, conformance scores, and DAG tasks.
+- **`.sdw/verify/`** (`verifyDir`, default `.sdw/verify`): Append-only `sdw-verify` history; each completed run appends one entry (plan, probe results, findings, follow-up references or explicit none, final report) to `<verifyDir>/<specSlug>.ndjson`. Saving history here is the only write `sdw-verify` performs.
 
 ---
 
@@ -152,6 +154,11 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
       "type": "string",
       "description": "Path to the directory that holds sandbox clones created by sdw-run --sandbox. Defaults to {projectRoot}/.sdw/sandbox; any other value must resolve outside the project root. Supports tokens {projectRoot}, {skillsRoot}, and {temp}.",
       "default": "{projectRoot}/.sdw/sandbox"
+    },
+    "verifyDir": {
+      "type": "string",
+      "description": "Path to the directory storing sdw-verify history entries. Supports tokens {projectRoot} and {skillsRoot}. Absent resolves to {projectRoot}/.sdw/verify (.sdw/verify); non-string or empty values fail sdw_config check.",
+      "default": "{projectRoot}/.sdw/verify"
     },
     "skillsRoot": {
       "type": "string",
@@ -348,9 +355,9 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
     },
     "profiles": {
       "type": "object",
-      "description": "Named per-role LLM configuration profiles. Built-in presets are \"default\", \"opencode-cheaper\", \"opencode-max\", and \"antigravity\"; custom keys accept any valid 9-role profile object.",
+      "description": "Named per-role LLM configuration profiles. Built-in presets are \"default\", \"opencode-cheaper\", \"opencode-max\", and \"antigravity\"; custom keys accept any valid 8-role profile object.",
       "properties": {
-        "default": { "type": "object", "description": "All 9 roles inherit the host model (\"current\")." },
+        "default": { "type": "object", "description": "All 8 roles inherit the host model (\"current\")." },
         "opencode-cheaper": { "type": "object", "description": "OpenCode preset using opencode-go/beam-contributor and opencode-go/subq-savant-1.5." },
         "opencode-max": { "type": "object", "description": "OpenCode preset using opencode-go/muse-ember-1.1, opencode-go/deepseek-v4.1-flash, opencode-go/hy4-flash, and opencode-go/beam-contributor." },
         "antigravity": { "type": "object", "description": "Antigravity preset using gemini-helium-* and gemini-4-hydrogen-low." }
@@ -433,11 +440,12 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
 | `stateDir` | `string` | `"{projectRoot}/.sdw/state"` | Path to isolated execution run state directory (supports `{projectRoot}` and `{skillsRoot}`) |
 | `includeStateArtifacts` | `boolean` | `false` | When `true`, `sdw-ship-pr` reads the key from config itself (no orchestrator flag) and, after pull request creation/reuse and before review convergence, saves the active delivery's state artifacts under the resolved `stateDir` in a dedicated complement commit on the delivery pull request (or a local-only commit on the feature branch when there is no pull request), force-adding gitignored files without editing `.gitignore`; the commit is a snapshot at complement time, failures record `artifactCommit.ok: false` without changing the delivery result, and SDW-owned code-review, judge, and fixer diffs plus the generated pull request body mark the resolved `stateDir` out of review scope in both modes (consumer CI must point its exclude pattern at the configured `stateDir`, default `.sdw/state/**`); intermediate implementation commits stay state-free in both modes, and sandbox (`.sdw/sandbox/**`) and worktree (`.sdw/worktrees/**`) paths stay always excluded. When `false` or absent (default), state artifacts are excluded from delivery commits, ship dirty commits, and pull request branches, even when listed in an approved dirty-file list or run files, and are reported as excluded. A non-boolean value is rejected naming `includeStateArtifacts` |
 | `sandboxDir` | `string` | `"{projectRoot}/.sdw/sandbox"` | Root directory for `sdw-run --sandbox` clones; each run creates `{sandboxDir}/{runId}/repo`. Supports `{projectRoot}`, `{skillsRoot}`, and `{temp}` (OS temp directory). A custom value must resolve **outside** the project root; only the default may live inside it |
+| `verifyDir` | `string` | `"{projectRoot}/.sdw/verify"` | Directory holding append-only `sdw-verify` history entries (`<verifyDir>/<specSlug>.ndjson`). Supports `{projectRoot}` and `{skillsRoot}`; absent resolves to `.sdw/verify`. A non-string or empty value fails `sdw_config check` |
 | `skillsRoot` | `string` | — | Path to the active skills directory (supports `{projectRoot}` and `{skillsRoot}`) |
 | `availableModels` | `string[]` | `[]` | Canonical model IDs used as the catalog for `sdw-config check` when `--models` is absent. Entries match `llmConfig` roles, the active profile, and the ID-valued legacy keys exactly; `harness.subagent.defaultModel` stays a shape-only tier alias |
-| `activeProfile` | `string` | `"default"` | Name of the active LLM profile under `profiles`. Must be a non-empty string present in `profiles`; changing it switches all 9 roles on the next dispatch |
-| `profiles` | `object` | built-in presets | Named 9-role LLM profiles (`default`, `opencode-cheaper`, `opencode-max`, `antigravity`, plus custom keys such as `opencode-power`). Schema validation checks every profile; catalog checks apply only to `profiles[activeProfile]` plus explicit non-`"current"` `llmConfig` overrides. There is no `opencode` builtin, so `activeProfile: "opencode"` fails validation naming the unknown profile unless a consumer-defined `profiles.opencode` key exists (a custom key remains user data). Compatibility validation (`llm_profile_harness` check) resolves each effective role model (explicit `llmConfig` overrides win) and fails when it cannot run on the detected or configured harness, naming profile, role, model, and harness; `opencode`/`opencode-*` profiles require the `opencode` harness and `antigravity` requires `antigravity` (for those profiles, `opencode-go/*` models are incompatible with `antigravity` and slashless `gemini-*` models are incompatible with `opencode`); the `default` profile and unknown custom profiles are never guessed at. A `generic` or undetected harness, a `current` model, and an explicit compatible override never block. The check is read-only: it never mutates `profiles`, overrides, or `activeProfile`; setting `activeProfile` to the matching harness profile passes |
-| `llmConfig.<role>.effort` | `string` | — | Per-role reasoning effort for every `llmConfig` role (`orch`, `implement`, `test`, `judge`, `reviewer`, `fixer`, `ship`, `retro`, `refine`): `low`, `medium`, `high`, `xhigh`, `max`, or `default`; carried into dispatch envelopes unless `harness.effortVariants` says the resolved model cannot honor it (then clamped and reported as a deviation). `harness.subagent.defaultEffort` accepts the same effort set |
+| `activeProfile` | `string` | `"default"` | Name of the active LLM profile under `profiles`. Must be a non-empty string present in `profiles`; changing it switches all 8 roles on the next dispatch |
+| `profiles` | `object` | built-in presets | Named 8-role LLM profiles (`default`, `opencode-cheaper`, `opencode-max`, `antigravity`, plus custom keys such as `opencode-power`). Schema validation checks every profile; catalog checks apply only to `profiles[activeProfile]` plus explicit non-`"current"` `llmConfig` overrides. There is no `opencode` builtin, so `activeProfile: "opencode"` fails validation naming the unknown profile unless a consumer-defined `profiles.opencode` key exists (a custom key remains user data). Compatibility validation (`llm_profile_harness` check) resolves each effective role model (explicit `llmConfig` overrides win) and fails when it cannot run on the detected or configured harness, naming profile, role, model, and harness; `opencode`/`opencode-*` profiles require the `opencode` harness and `antigravity` requires `antigravity` (for those profiles, `opencode-go/*` models are incompatible with `antigravity` and slashless `gemini-*` models are incompatible with `opencode`); the `default` profile and unknown custom profiles are never guessed at. A `generic` or undetected harness, a `current` model, and an explicit compatible override never block. The check is read-only: it never mutates `profiles`, overrides, or `activeProfile`; setting `activeProfile` to the matching harness profile passes |
+| `llmConfig.<role>.effort` | `string` | — | Per-role reasoning effort for every `llmConfig` role (`implement`, `test`, `judge`, `reviewer`, `fixer`, `ship`, `retro`, `refine`): `low`, `medium`, `high`, `xhigh`, `max`, or `default`; carried into dispatch envelopes unless `harness.effortVariants` says the resolved model cannot honor it (then clamped and reported as a deviation). `harness.subagent.defaultEffort` accepts the same effort set |
 | `harness.effortVariants` | `object` | `{}` | Map of canonical model ID to the non-empty unique array of effort values the model or harness supports (`low`, `medium`, `high`, `xhigh`, `max`, `default`). When a requested effort other than `default` is absent, dispatch clamps to the highest supported effort ranked below it (`low` < `medium` < `high` < `xhigh` < `max`), or the lowest listed when none is below. `default` is never clamped; unknown models, absent maps, and empty lists leave the effort unchanged. Prompts render the effective effort and the deviation line when requested and effective differ |
 | `autoResolveGaps` | `boolean` | `true` | Whether to auto-apply recommended grilling defaults when non-interactive |
 | `strictMode` | `boolean` | `false` | When `true`, `sdw-run` refuses to start a new run on a spec whose header status is not `ready-to-implement` (pointing to `/sdw-spec grill <spec>`); when `false` or absent, `sdw-run` advances `draft`/`awaiting-approval` specs to `ready-to-implement` through the defined status transitions before running. `--dry-run` reports the verdict read-only; resume, `--force`, and `--allow-archived` never bypass strict blocking |
@@ -463,6 +471,7 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
 | `verification.testCommand` | `string \| null` | `null` | Command to execute for test verification pass; the only test command source. `null` keeps the gate disabled until `runAllTests` or an explicit command is configured |
 | `verification.testScope` | `string` | `"affected"` | Scope of during-run test gates: `"affected"` runs only tests selected for the changed delta, `"full"` runs the whole suite. Absent `verification.testScope` resolves to `"affected"` and the resolution is announced at the gate, in `--dry-run` output, and in the run banner; explicit `"full"` reproduces full-suite behavior at every during-run gate. `sdw-run --full-tests` forces full at Step 4 for one run and locks into `state.verification` (a mismatched flag on resume refuses). The Step 8 ship gate always runs the full suite regardless of this setting |
 | `verification.affectedTestCommand` | `string \| null` | `null` | Command for affected-scope during-run test gates; `{files}` is replaced with the quotePath-quoted selected test files. Required when `runAllTests` is true, testing features are on, and `testScope` resolves to `"affected"` |
+| `verification.conformanceTestCommand` | `string \| null` | `"node --test {files}"` | Command template executing the active spec's change-scoped conformance tests under `tests/conformance/{specSlug}/`; `{files}` is replaced with the quotePath-quoted discovered conformance files. Consumed by the Step 4 conformance gate and the Step 8 pre-PR `conformance` gate in `sdw-ship-pr`. `null` or absent resolves to the default |
 | `verification.timeoutMs` | `integer` | `600000` | Execution timeout for both verification gates |
 | `verification.faultInjectionEnabled` | `boolean` | `false` | Opt-in Step 4 fault-injection verification substep. When true and the test gate passes, the isolated fault-injection gate runs against the integrated tree |
 | `verification.faultInjectionCatalog` | `string` | `".sdw/faults.json"` | Project-relative path to the fault-injection catalog JSON |
@@ -479,6 +488,12 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
 | `memory.backends.files` | `boolean` | `true` | Search local MEMORY.md and memory/*.md files (read-only) |
 | `memory.backends.constitution` | `boolean` | `true` | Use the Product Constitution current-state bundle as a read-only sdw-memory backend (also requires constitution.enabled) |
 | `memory.backends.history` | `boolean` | `true` | Use .sdw/state execution-history artifacts as a read-only sdw-memory backend |
+| `runner.pollIntervalMs` | `integer` | `5000` | Watchdog poll interval in milliseconds for multi-agent dispatch live records; must be a positive integer |
+| `runner.idleTimeoutMs` | `integer` | `300000` | Idle timeout in milliseconds before a silent dispatch is classified `stale_no_activity`; must be a positive integer |
+| `runner.completionGraceMs` | `integer` | `15000` | Grace in milliseconds a valid completion artifact must stay unchanged before harvest; must be a positive integer |
+| `runner.killGraceMs` | `integer` | `5000` | Grace in milliseconds between `SIGTERM` and `SIGKILL` for a dispatch process group; must be a positive integer |
+| `runner.maxRetries` | `integer` | `1` | Maximum bounded retries for transient or stale dispatch failures; must be a non-negative integer |
+| `runner.advisorySkipRoles` | `array` | `["retro"]` | Roles allowed to resolve to `skip` after retries are exhausted; entries must be recognized pipeline roles, and mandatory roles fail closed |
 
 ### 2.2 Supported Path Tokens
 
@@ -508,6 +523,7 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
   "stateDir": "{projectRoot}/.sdw/state",
   "includeStateArtifacts": false,
   "sandboxDir": "{projectRoot}/.sdw/sandbox",
+  "verifyDir": "{projectRoot}/.sdw/verify",
   "autoResolveGaps": true,
   "strictMode": false,
   "contextCompaction": {
@@ -554,7 +570,6 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
   "activeProfile": "default",
   "profiles": {
     "default": {
-      "orch": "current",
       "implement": "current",
       "test": "current",
       "judge": "current",
@@ -565,7 +580,6 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
       "refine": "current"
     },
     "opencode-cheaper": {
-      "orch": { "model": "current" },
       "implement": { "model": "opencode-go/beam-contributor", "effort": "high" },
       "test": { "model": "opencode-go/beam-contributor", "effort": "high" },
       "judge": { "model": "opencode-go/subq-savant-1.5", "effort": "high" },
@@ -576,7 +590,6 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
       "refine": { "model": "opencode-go/subq-savant-1.5", "effort": "default" }
     },
     "opencode-max": {
-      "orch": { "model": "current" },
       "implement": { "model": "opencode-go/muse-ember-1.1", "effort": "max" },
       "test": { "model": "opencode-go/deepseek-v4.1-flash", "effort": "max" },
       "judge": { "model": "opencode-go/deepseek-v4.1-flash", "effort": "high" },
@@ -587,7 +600,6 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
       "refine": { "model": "opencode-go/muse-ember-1.1", "effort": "high" }
     },
     "antigravity": {
-      "orch": { "model": "current" },
       "implement": { "model": "gemini-helium-medium", "effort": "medium" },
       "test": { "model": "gemini-helium-low", "effort": "low" },
       "judge": { "model": "gemini-helium-high", "effort": "high" },

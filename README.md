@@ -21,7 +21,7 @@ declared once in [package.json](package.json).
 
 | At a glance | |
 |---|---|
-| Skills | 18 `sdw-*` skills, installable with `npx skills` |
+| Skills | 19 `sdw-*` skills, installable with `npx skills` |
 | Pipeline | `sdw-run`: 8 steps from spec to converged PR (explicit `--turbo` short path for quick fixes; full path is the default) |
 | Quality gate | Conformance score per acceptance criterion; below the configured minimum (default 9/10) the work loops back for rework |
 | Runtime | Zero runtime dependencies; Node.js 22.20+ standard library only |
@@ -33,7 +33,7 @@ declared once in [package.json](package.json).
 Requires **Node.js 22.20 or later**. From your project root:
 
 ```bash
-# Install all partners (18 sdw-* skills + ws-memo) into ./.agents/skills/
+# Install all partners (19 sdw-* skills + ws-memo) into ./.agents/skills/
 npx skills add jpolvora/spec-driven-workflow --all
 
 # Initialize the .sdw/ workspace and verify the installation
@@ -58,14 +58,15 @@ per-agent targets, and subsets are covered in [§4](#4-installing-skills-with-np
 
 Those virtues come from named mechanisms. **Gates** (build, test, secret scan, evidence validation) must pass before a step advances. An LLM **judge** scores every acceptance criterion against the diff; below the configured minimum (default 9/10) the work **loops** back for rework. A fresh **review** worker inspects the diff and a separate **fixer** applies surgical remediation, so no worker approves its own change (separation of duties). Each gate **fails closed**: a missing or malformed verdict stops the pipeline instead of approving weak work. The result is an **auditable trail** from spec, through scored gates and resolved review threads, to a converged, merged pull request.
 
-The same guardrails cover the shipped surface: a generated, area-split constitution with an automatic delivery-time update hook, memory query-back, and fenced reverse-specs; one schema-validated `.sdw/config.json` for named LLM profiles (`activeProfile` selecting `default`, `opencode-cheaper`, `opencode-max`, or `antigravity`, plus custom profiles such as `opencode-power`), per-role models and efforts, judge thresholds, SCM provider, branching presets and lanes, execution modes, and feature toggles; an explicit turbo fast path with size limits, a retained evidence gate, and PR disclosure; memory backends, batch, sandbox, and second-pass modes; ship, converge, and retro with evidence-bound candidates; a front-door router with a clarification gate and pass-through; resumable run state with checkpoint commits and tags; DAG decomposition with test-before-implementation pairing and one checkpoint commit per accepted task; delegated review with a separate fixer; and configurable, context-fenced subagents. The platform is harness-agnostic and zero-dependency: Markdown skills plus Node.js 22.20+ standard-library scripts, with a fault-injection-proven native test suite behind every gate.
+The same guardrails cover the shipped surface: a generated, area-split constitution with an automatic delivery-time update hook, memory query-back, and fenced reverse-specs; one schema-validated `.sdw/config.json` for named LLM profiles (`activeProfile` selecting `default`, `opencode-cheaper`, `opencode-max`, or `antigravity`, plus custom profiles such as `opencode-power` and the multi-agent `opencode-agy` profile, which routes roles across OpenCode and Antigravity agents), per-role models, efforts, and optional per-role agents under top-level `enableMultiAgent` (default `false`; the orchestrator always runs as the current host agent and is not a configured role), judge thresholds, SCM provider, branching presets and lanes, execution modes, and feature toggles; an explicit turbo fast path with size limits, a retained evidence gate, and PR disclosure; memory backends, batch, sandbox, and second-pass modes; ship, converge, and retro with evidence-bound candidates; a front-door router with a clarification gate and pass-through; resumable run state with checkpoint commits and tags; DAG decomposition with test-before-implementation pairing and one checkpoint commit per accepted task; delegated review with a separate fixer; fail-closed conformance discovery that rejects broken or escaping symlinks instead of silently skipping tests; deterministic `pinHarness` test isolation for marker-only environment objects; and configurable, context-fenced subagents. The platform is harness-agnostic and zero-dependency: Markdown skills plus Node.js 22.20+ standard-library scripts, with a fault-injection-proven native test suite behind every gate. That suite is the durable product validation suite in top-level `tests/`; change-scoped spec conformance tests live separately under `tests/conformance/{specSlug}/` during a run and are promoted into the product suite or retired at delivery, so not every test authored for a delivered spec enters the permanent product suite.
 
 ### Highlights
 
 - **The spec is the contract.** Requirements become EARS acceptance criteria in a versioned spec file; implementation, scoring, and review all trace back to it. The central registry in `.sdw/specs/index.specs.md` tracks every spec's lifecycle.
 - **Gates fail closed.** Build/test verification, a per-criterion conformance score, a secrets leak scan, and review-thread convergence must pass before delivery; a missing or malformed verdict stops the pipeline instead of approving weak work.
-- **Evidence, not claims.** Each task finishes with schema-validated evidence corroborated against a hash baseline captured at dispatch, so inherited or unrelated edits never count as done.
-- **Lean context budget.** Tier 1 skill entrypoints stay at or under ~120 lines (`sdw-rules` at or under 80), using progressive disclosure instead of monolithic prompts.
+- **Evidence, not claims.** Each task finishes with schema-validated evidence corroborated against a hash baseline captured at dispatch, so inherited or unrelated edits never count as done. Mapped negative scenarios and invariants (`NS<n>`/`INV<n>`) add their own obligation: `task finish` (full and turbo) requires a resolvable project-relative pointer per mapped risk in `riskEvidence`, naming uncovered ids otherwise.
+- **Risk-traceable specs, checked twice.** Labeled `NS<n>`/`INV<n>` bullets must map to an acceptance criterion or be waived (authoring validation fails closed on unmapped bullets), and the mapped risks then gate delivery three times: the `riskEvidence` pointer at `task finish`, a per-risk verdict from the Step 5 judge, and a verified per-risk `riskChecks` entry in a passed Step 7 review report. A durable test also validates every fenced JSON example in the `sdw-config` references against the live role list and schema, so a retired role key in docs (such as `orch`) fails the suite instead of drifting.
+- **Lean context budget.** Tier 1 skill entrypoints stay at or under ~120 lines (`sdw-rules` at or under 80), using progressive disclosure instead of monolithic prompts. `node skills/sdw-rules/scripts/sdw_rules.cjs audit-skills` inventories every skill (SKILL.md, references, templates, scripts) with size/verbosity metrics, semantic-duplication findings (file:line, canonical-owner candidate, required action), and the explicit-step rubric (intent, ordered steps, Done-when gates, exact commands, prohibitions, negative scenarios); the source-of-truth map and allowlist rationale live in [`skills/sdw-rules/references/skill_source_of_truth.md`](skills/sdw-rules/references/skill_source_of_truth.md).
 - **Auditable runs.** Steps persist human-readable artifacts (refinement, DAG plan, scoring, review) under `.sdw/state/`, and an interrupted run can be inspected and resumed.
 - **Point it at a queue.** `sdw-batch` runs several specifications back to back, each as its own single-spec `sdw-run`; `sdw-retro` reports friction signals after a run without changing code.
 
@@ -143,18 +144,18 @@ flowchart TD
    - Persists the DAG plan artifact `{slug}-step-3.md`. Supports isolated git worktrees (`useWorktrees: true`) for multi-task plans. Every plan records resolved `execMode` (`sequential` or `parallel`), wave `levels`, and per-task `parallelizable` flags. `enableParallelDAG` (boolean, default `false`) opts into parallel Step 4 dispatch; absent or `false` preserves one-at-a-time sequential behavior byte-identically. `parallelDagMinAcs` (integer, default `6`) is the small-work threshold: below it the planner skips parallel calculation and records `execMode: sequential` with reason `small-work`. `sdw-config check` rejects a non-boolean `enableParallelDAG` and a non-integer or negative `parallelDagMinAcs`, naming the key. Co-dispatchable wave tasks must have pairwise disjoint `targetFiles` and `coveredAcs`, no dependency between them, no shared generated/index file (for example `.sdw/specs/index.specs.md`), and are never a test/implementation pair.
 
 4. **Subagent Dispatch & Evidence Gate**
-   - Dispatches exactly one DAG task at a time by default: `task next` emits a self-sufficient brief (verbatim criteria, scope fence, prohibitions, dependency context, honest evidence template, report contract) and the host agent runs one worker per envelope. With `enableParallelDAG: true` and worktrees effective, `task next` emits one envelope per co-dispatchable task in the ready wave, each working in its own worktree under `.sdw/worktrees/{runId}/{taskId}` on branch `task/{runId}/{taskId}`; the run state records the active-task set. `command` mode instead runs a configured subprocess per task with token substitution and environment sanitization.
+   - Dispatches exactly one DAG task at a time by default: `task next` emits a self-sufficient brief (verbatim criteria, mapped risk obligations from `### Negative scenarios` and testable `## Invariants & Edge Cases` bullets linked to the covered ACs, scope fence, prohibitions, dependency context, honest evidence template, report contract) and the host agent runs one worker per envelope. With `enableParallelDAG: true` and worktrees effective, `task next` emits one envelope per co-dispatchable task in the ready wave, each working in its own worktree under `.sdw/worktrees/{runId}/{taskId}` on branch `task/{runId}/{taskId}`; the run state records the active-task set. `command` mode instead runs a configured subprocess per task with token substitution and environment sanitization.
    - Enforces single-flight ordering: a second dispatch while a task or wave is in flight is rejected naming the active task(s), and only an active task may finish. `task abandon --reason` releases only the named task from the active set. Parallel wave integration is serialized as one cherry-pick per task in finish-invocation order (wave membership guarantees order independence); a conflict halts with exit 1, preserves the worktree, and writes no checkpoint. `resume` preserves the recorded parallel setting and re-emits every in-flight envelope, while `dag preview` (text and `--json`) and `status` report the resolved `execMode`, waves, and active task set.
    - Parallel dispatch falls back to sequential with a named reason (`small-work`, `sandbox`, `turbo`, `no-worktrees`, `no-git`, or dispatch-time `worktree-creation-failed`) surfaced on the run/dry-run console, `dag preview`, the Step 3 artifact, `status`, and the next dispatch output; partial worktree-creation failure cleans up worktrees and branches created earlier in the wave, and because preview/dry-run/Step 3 precede worktree creation, `worktree-creation-failed` is known at dispatch/status only. Sandbox and turbo runs always dispatch sequentially even with `enableParallelDAG: true`.
    - Corroborates each task against a baseline captured at dispatch (dirty paths plus content hashes), so edits inherited from an earlier task never satisfy the evidence gate. `command` mode isolates multi-task plans in sequential git worktrees branching from primary `HEAD`; parallel-DAG subagent mode isolates each wave task in its own worktree and never dispatches parallel tasks in the primary tree, while sequential subagent dispatch uses the primary tree.
-   - Requires task completion via `sdw-run task finish` with schema-validated evidence, including a required `status` where only `success` is accepted.
+   - Requires task completion via `sdw-run task finish` with schema-validated evidence, including a required `status` where only `success` is accepted; tasks with mapped risks also need a resolvable `riskEvidence` pointer per mapped risk id, and rejection leaves the task active with no checkpoint commit so adding the pointer and resubmitting succeeds deterministically.
    - Executes build and test verification gates (`verification.buildCommand`, `verification.testCommand`) once all tasks are accepted. Workers run focused checks for the files they touched only; during-run test gates select the affected tests for the changed delta under the resolved `verification.testScope` (absent `testScope` resolves to `affected` with an announcement), `sdw-run --full-tests` forces the full suite at Step 4 and locks into run state, and the Step 8 ship gate always runs the full suite. After the test gate passes, the opt-in fault-injection substep (`verification.faultInjectionEnabled`, default `false`; optional `verification.faultInjectionCatalog`, default `.sdw/faults.json`) runs the isolated gate against the integrated tree, exposes the project's `node_modules` read-only through a symlink/junction, records `gates.faultInjection` plus the `{slug}-step-4-fault-injection.json` artifact, and fails closed with `blockedGate: faultInjection` when any fault is undetected or the catalog/isolation is invalid.
    - Inlines a bounded, provenance-labeled `## Project context (sdw-memory)` section (up to 4000 chars) into implement and review-fix briefs, consulted from constitution and history through `sdw-memory`; the section is omitted when neither source yields hints.
 
 5. **LLM-Judge Conformance Scoring**
-   - Delegates scoring to an LLM judge fenced to the acceptance criteria plus the generated diff, excluding transcripts, evidence claims, and enriched `sdw-memory` context.
+   - Delegates scoring to an LLM judge fenced to the acceptance criteria, the specification's mapped invariants and negative scenarios, plus the generated diff, excluding transcripts, evidence claims, and enriched `sdw-memory` context.
    - Accepts a configured judge (`scoring.judgeCommand`, model/provider/effort/endpoint hints) or defaults to the current agent model, which submits its verdict through `score submit` after Step 5 pauses with exit code 5.
-   - Derives the score from per-criterion verdicts (`round(verified / total * 10)`), applies the configurable criticity rubric, and fails closed on zero criteria, an unavailable judge, or a malformed verdict.
+   - Derives the score from per-criterion verdicts (`round(verified / total * 10)`), applies the configurable criticity rubric, and fails closed on zero criteria, an unavailable judge, a malformed verdict, or a mapped risk without a per-risk verdict with evidence.
    - Persists the scoring artifact `{slug}-step-5.md` with per-criterion verdicts and evidence references.
    - If the score falls below the required threshold (default `< 9/10`), triggers a feedback re-implementation loop (code 2).
 
@@ -165,6 +166,7 @@ flowchart TD
 
 7. **Automated Code Review Loop (Delegated to `sdw-code-review`)**
    - Dispatches `sdw-code-review` to inspect working-tree and branch diffs against the configured integration lane (`branching.integrationBranch`) or an auto-detected base branch.
+   - The reviewer brief lists the specification's mapped invariants and negative scenarios beside the acceptance criteria and requires inspecting each against the implementation and tests, reporting any mismatch as a finding; a passed report needs a verified `riskChecks` entry per mapped risk, so an unhandled risk cannot be recorded as a clean review.
    - Injects active memory traps from `sdw-memory` into reviewer and fixer briefs; delegated `sdw-fixer` remediation consults constitution, history, and defect-class knowledge through `sdw-memory`.
    - Evaluates `sdw-rules` simplicity, surgical diff hygiene, and syntax invariants.
    - Generates an actionable Markdown fix plan (`{slug}-step-7.md`) and applies surgical fixes in an iterative loop.
@@ -178,7 +180,7 @@ flowchart TD
    - Optionally merges the converged pull request with `--merge` / `--allow-merge`: required checks are settled first (`--merge-settle-timeout`, default `30s`), GitHub auto-merge (`--auto`) is preferred, and success is recorded only after `MERGED` is observed. A refused, unsettled, or unobserved merge records `shipStatus: "awaiting_merge"` with `success: false` instead of an unqualified delivered verdict. After an observed merge, `branching.syncWorkBranchAfterMerge` fast-forwards the work lane to the integration lane and `branching.pushSyncedWorkBranch` pushes it; a dirty tree or a non-fast-forward leaves every local branch untouched and records `branchingSync.status: "blocked"`.
    - Updates the specification index to `completed` and records PR metadata, the resolved `branching` lanes, and the `branchingSync` outcome in the run state.
 
-**Turbo short path (`sdw-run --turbo`):** Steps 3, 5, and 7 are recorded skipped with reason `turbo` after a size guardrail (at most 15 acceptance criteria and 6 resolved target files) passes; one synthetic task implements the whole specification, Step 2 gaps auto-resolve unless `--interactive`, and task-finish evidence must map every criterion to an existing file pointer. Steps 4 gates, 6 security/delivery, and 8 (gates, PR, fix/converge loop) run verbatim; `sdw-ship-pr` accepts the recorded Step 5 skip as turbo-satisfied and the PR body discloses that review is delegated to CI. Mode locks at creation, and `sdw-batch` selects per item with `turboBatch: auto | on | off` plus a batch `--turbo` override.
+**Turbo short path (`sdw-run --turbo`):** Steps 3, 5, and 7 are recorded skipped with reason `turbo` after a size guardrail (at most 15 acceptance criteria and 6 resolved target files) passes; one synthetic task implements the whole specification, Step 2 gaps auto-resolve unless `--interactive`, and task-finish evidence must map every criterion to an existing file pointer and every mapped risk in `riskEvidence` to a resolvable pointer. Steps 4 gates, 6 security/delivery, and 8 (gates, PR, fix/converge loop) run verbatim; `sdw-ship-pr` accepts the recorded Step 5 skip as turbo-satisfied and the PR body discloses that review is delegated to CI. Mode locks at creation, and `sdw-batch` selects per item with `turboBatch: auto | on | off` plus a batch `--turbo` override.
 
 ---
 
@@ -229,8 +231,9 @@ spec-driven-workflow/
 │   ├── sdw-ship-pr/              # Standalone PR shipping & review convergence skill
 │   ├── sdw-spec/                 # Spec authoring, validation, sync, and index manager
 │   ├── sdw-verify/               # Manual ad-hoc adversarial verification of a spec against the current branch
+│   ├── sdw-watch-verify/         # Read-only parallel watcher/verifier feeding sdw-batch --loop
 │   └── sdw-yolo/                 # Opt-in workflow-skip fast path with confirmation gate
-├── tests/                        # Automated unit & integration test suites (tests/*.test.cjs)
+├── tests/                        # Product validation suite (tests/*.test.cjs); change-scoped suites under tests/conformance/{specSlug}/
 ├── AGENTS.md                     # Mandatory rules and protocols for AI agents
 ├── FEATURES.md                   # Feature showcase and architecture presentation
 └── README.md                     # Project documentation and architecture guide
@@ -254,7 +257,7 @@ Verify what is available before installing:
 npx skills add jpolvora/spec-driven-workflow --list
 ```
 
-Expected: `19` discoverable skills — the 18 `sdw-*` skills plus `ws-memo`:
+Expected: `20` discoverable skills — the 19 `sdw-*` skills plus `ws-memo`:
 
 | Skill | Purpose |
 |---|---|
@@ -276,11 +279,12 @@ Expected: `19` discoverable skills — the 18 `sdw-*` skills plus `ws-memo`:
 | `sdw-changelog` | Appends prompt/work/result delivery entries to the project changelog |
 | `sdw-project` | Maintains the optional Product Constitution: an agent-authored current-state rollup built only from implemented specifications, with script-owned ledger, layout, and agent-state block preservation (`bootstrap`, `update`, `check`) |
 | `sdw-verify` | Manual ad-hoc adversarial verification of a specification against the current branch with explicit plan approval and optional follow-up routing |
+| `sdw-watch-verify` | Read-only parallel watcher for an active batch: probes each merged PR in isolated `/tmp` and files validated issues feeding `sdw-batch --loop` (manual approval by default, or `--auto`) |
 
 ### Copy-paste: install all SDW skills (recommended)
 
 ```bash
-npx skills add jpolvora/spec-driven-workflow --skill sdw-router --skill sdw-config --skill sdw-doctor --skill sdw-spec --skill sdw-run --skill sdw-batch --skill sdw-retro --skill sdw-monitor --skill sdw-yolo --skill sdw-rules --skill sdw-security-checks --skill sdw-code-review --skill sdw-fixer --skill sdw-memory --skill sdw-ship-pr --skill sdw-changelog --skill sdw-project --skill sdw-verify -y
+npx skills add jpolvora/spec-driven-workflow --skill sdw-router --skill sdw-config --skill sdw-doctor --skill sdw-spec --skill sdw-run --skill sdw-batch --skill sdw-retro --skill sdw-monitor --skill sdw-yolo --skill sdw-rules --skill sdw-security-checks --skill sdw-code-review --skill sdw-fixer --skill sdw-memory --skill sdw-ship-pr --skill sdw-changelog --skill sdw-project --skill sdw-verify --skill sdw-watch-verify -y
 ```
 
 One-liner alternative (installs everything discoverable, including `ws-memo`):
@@ -300,7 +304,7 @@ npx skills add jpolvora/spec-driven-workflow
 ```bash
 # Project scope (default): installs to ./.agents/skills/, commit with your project
 # Global scope: available across all projects on the machine
-npx skills add jpolvora/spec-driven-workflow --skill sdw-router --skill sdw-config --skill sdw-doctor --skill sdw-spec --skill sdw-run --skill sdw-batch --skill sdw-retro --skill sdw-monitor --skill sdw-yolo --skill sdw-rules --skill sdw-security-checks --skill sdw-code-review --skill sdw-fixer --skill sdw-memory --skill sdw-ship-pr --skill sdw-changelog --skill sdw-project --skill sdw-verify -g -y
+npx skills add jpolvora/spec-driven-workflow --skill sdw-router --skill sdw-config --skill sdw-doctor --skill sdw-spec --skill sdw-run --skill sdw-batch --skill sdw-retro --skill sdw-monitor --skill sdw-yolo --skill sdw-rules --skill sdw-security-checks --skill sdw-code-review --skill sdw-fixer --skill sdw-memory --skill sdw-ship-pr --skill sdw-changelog --skill sdw-project --skill sdw-verify --skill sdw-watch-verify -g -y
 
 # Target specific agents (default is auto-detected agents; use '*' for all agents)
 npx skills add jpolvora/spec-driven-workflow --skill sdw-run -a opencode -y
@@ -440,7 +444,7 @@ node skills/sdw-spec/scripts/sdw_spec.cjs sync
 node skills/sdw-spec/scripts/sdw_spec.cjs list
 ```
 
-Grilling is the optional round-based interview that closes spec gaps before implementation; when a draft spans several domains, `sdw-spec` recommends splitting it by feature first. Protocol: `skills/sdw-spec/references/grilling.md`.
+Grilling is the optional round-based interview that closes spec gaps before implementation; when a draft spans several domains, `sdw-spec` recommends splitting it by feature first. Protocol: `skills/sdw-spec/references/grilling.md`. In authoring mode, once a tracker spec still being authored (`draft`/`awaiting-approval`) labels testable negative-scenario or invariant bullets (`NS<n>`/`INV<n>`), each such bullet must reference an `AC<n>` or carry `waived because <reason>`, otherwise validation fails closed with `negative-unmapped` / `invariant-unmapped` naming the bullet; specs that never label risks and frozen implemented history stay outside this gate.
 
 ### Using `sdw-run` (Workflow Orchestrator)
 
@@ -601,6 +605,17 @@ The `sdw-verify` skill is a manually invoked, LLM-driven verification path for a
 
 It inspects the branch read-only, maps acceptance criteria, invariants, and edge cases to code, tests, and command evidence, then presents a fresh adversarial verification plan and waits for explicit approval before any probe. Any mutating probe runs only in an isolated temporary copy or worktree, keeping the inspected branch, specification, registry, and git history unchanged. The report separates confirmed evidence-backed findings from unverified items, and follow-up routing interactively asks per finding whether to create an SCM issue or a local specification through `sdw-spec`; choosing none creates no issue, specification, commit, push, or pull request.
 
+### Using `sdw-watch-verify` (Parallel Watcher and Verifier)
+
+The `sdw-watch-verify` skill runs in a second agent session alongside an active `sdw-batch` or `sdw-run` session. It is the companion feeding `sdw-batch --loop`: confirmed defects it files as issues are picked up by a parallel `sdw-batch --loop` session at its next iteration boundary.
+
+```text
+/sdw-watch-verify [batchId]          # manual mode (default): per-finding approval before filing
+/sdw-watch-verify [batchId] --auto   # auto mode: validated issues filed automatically
+```
+
+It watches read-only through `sdw-monitor` lifecycle events (`--until run_finished`, `--until batch_advanced`, `--until batch_finished`), never touching the active checkout or `.git/worktrees`. For each merged PR it extracts the exact merge commit with `git archive` into an isolated `/tmp` directory, runs adversarial `sdw-verify` probes there, and always removes the directory on exit. In manual mode it presents numbered findings and files nothing without explicit per-finding approval; in `--auto` mode it files one validated issue per confirmed defect. Unverified and advisory-only observations are never filed.
+
 ### Using `sdw-memory` (Central Knowledge Wrapper)
 
 The `sdw-memory` skill is the single contract for product knowledge. It classifies entries as `trap`, `gap`, `pattern`, or `error`, queries every enabled backend, records verified learnings, and consolidates duplicates:
@@ -628,7 +643,13 @@ The suite runs on Node.js 22.20 or later, enforced by `engines` in `package.json
 ```bash
 nvm use          # selects the recommended Node 22 default from .nvmrc
 npm test         # node --test tests/*.test.cjs
+node skills/sdw-run/scripts/conformance_tests.cjs audit          # deterministic corpus classification report
+node skills/sdw-run/scripts/conformance_tests.cjs audit --check  # exit 1 on unexplained candidates or ceiling breach
 ```
+
+`npm test` runs only the product validation suite. SDW keeps two suites: durable regression tests that would still be valid after rewriting the implementation without changing the external contract live in top-level `tests/` forever, while change-scoped spec conformance tests live under `tests/conformance/{specSlug}/` during a spec run (executed by the Step 4 `gates.conformance` gate and the `sdw-ship-pr` pre-PR gates, never by `npm test` or CI). Before Step 8 passes, delivery dispositions every conformance file: promoted into top-level `tests/` or retired, with the promoted and retired files named in the delivery evidence. Not every test authored for a delivered spec enters the permanent product suite.
+
+The top-level corpus currently measures 86 files and 1,934 identified `test()` declarations under the audit count (the Node runner executes 2,146 tests including consolidated subtests), with 53 legacy candidates (explicit spec references predating the two-suite feature) dispositioned as 53 keep and 0 retire; the 58 retire-classified legacy files were removed under spec 00446, and under spec 00448 a further 30 duplicate-family files were deleted and 34 files consolidated into surviving area suites, with the sandbox, harness-adapter, and site-interaction suites grouping related cases as subtests. Each disposition carries its rationale and owning contract in the audit report, and per-file overrides may be recorded in `tests/test-corpus-classification.json`. The spec 00434 ceiling is at most 100 files and 1,938 `test()` calls (50% of the 206-file / 3,876-call baseline), and `audit --check` exits 0 while the ceiling is met; it fails while the ceiling is exceeded or any candidate lacks an explicit durable-contract keep rationale. The latest measured full `npm test` wall time is 112504 ms (about 112 seconds, Node 22; 2,145 passed, 1 skipped), 52% below the 234212 ms pre-classification ship-gate baseline.
 
 ### Local Agentic Code Review Dry Run
 
@@ -643,15 +664,15 @@ The helper uses the `OPENCODE_API_KEY` from the OS environment through the `open
 
 ## 6. Versioning & Releases
 
-- The packaging version is **0.24.0**, declared once in [`package.json`](package.json) and mirrored in [`package-lock.json`](package-lock.json).
+- The packaging version is **0.25.0**, declared once in [`package.json`](package.json) and mirrored in [`package-lock.json`](package-lock.json).
 - Delivery history is append-only in [CHANGELOG.md](CHANGELOG.md), written through `sdw-changelog`.
 - Release tags follow `vMAJOR.MINOR.PATCH`. Pushing a `v*.*.*` tag runs [`.github/workflows/release.yml`](.github/workflows/release.yml), which re-validates every specification, runs `npm test`, verifies packaging, and then publishes the GitHub Release with generated notes. No build artifacts are produced; skills are consumed from the repository sources.
 - Branches flow `feature/*` → `develop` → `master`. `master` accepts promotions from `develop` plus the explicit `release/*` and `hotfix/*` exceptions; branch protection is declared in [`.github/rulesets/`](.github/rulesets/).
 
 ```bash
 npm test                                   # verification before tagging
-git tag v0.24.0                            # tag the promoted master commit
-git push origin v0.24.0                    # triggers release.yml and publishes the release
+git tag v0.25.0                            # tag the promoted master commit
+git push origin v0.25.0                    # triggers release.yml and publishes the release
 ```
 
 ## 7. License & Contribution

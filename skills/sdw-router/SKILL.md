@@ -36,6 +36,7 @@ Always-autoloaded entrypoint and traffic controller routing agent tasks across a
 | Execution | Multiple specs, spec queue, sequential delivery, `batch` | [`sdw-batch`](../sdw-batch/SKILL.md) | Loops a spec queue through `sdw-run` |
 | Execution | Skip workflow, yolo mode, bypass SDW workflow | [`sdw-yolo`](../sdw-yolo/SKILL.md) | Opt-in workflow-skip fast path |
 | Execution | Monitor active runs/batches, watch run, `--once`, `--watch`, `--until` | [`sdw-monitor`](../sdw-monitor/SKILL.md) | Read-only session and queue monitoring |
+| Execution | Watch and verify merged PRs in parallel, watcher probes, `--auto` issue filing | [`sdw-watch-verify`](../sdw-watch-verify/SKILL.md) | Read-only watcher feeding `sdw-batch --loop` |
 | Quality & Delivery | Secret scanning, credentials leak check, pre-commit leak gate | [`sdw-security-checks`](../sdw-security-checks/SKILL.md) | Pre-commit secrets and PII scanner |
 | Quality & Delivery | Deep working-tree code review, fix planning, `code-review` | [`sdw-code-review`](../sdw-code-review/SKILL.md) | Standalone review and Step 7 delegation |
 | Quality & Delivery | Fix findings, apply-fix, defect siblings, remediation batch | [`sdw-fixer`](../sdw-fixer/SKILL.md) | Shared surgical remediation authority |

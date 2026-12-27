@@ -16,10 +16,12 @@ const implementationRunner = require('./implementation_runner.cjs');
 const evidenceValidator = require('./evidence_validator.cjs');
 const sandbox = require('./sandbox.cjs');
 const testSelection = require('./test_selection.cjs');
+const conformanceTests = require('./conformance_tests.cjs');
 const gateRecord = require('./gate_record.cjs');
 const reviewEvaluator = require('./review_evaluator.cjs');
 const harnessAdapters = require('./harness_adapters.cjs');
 const contextCompaction = require('./context_compaction.cjs');
+const sdwRunner = require('./sdw_runner.cjs');
 const { assertNodeVersion } = require('./node_version_check.cjs');
 
 function resolveSkillScript(targetRoot, skillName, scriptRelPath, options = {}) {
@@ -945,6 +947,46 @@ function recordBlockedGate(targetRoot, state, gate, detail) {
   return state;
 }
 
+// Spec 00453 AC3: persist state without advancing `updatedAt`. Used only
+// after sdw-ship-pr already persisted the completed Step 8 and refreshed the
+// PR datasheet from it, so later sdw-run finalization writes (status,
+// retroCommand, retro outcome) must not move the total the body renders.
+function saveRunStatePreservingUpdatedAt(targetRoot, state) {
+  const stateFilePath = stateManager.getStateFilePath(targetRoot, state.runId);
+  fs.writeFileSync(stateFilePath, JSON.stringify(stateManager.sanitizeForPersist(state, targetRoot), null, 2) + '\n', 'utf8');
+  return state;
+}
+
+// Spec 00453 AC3: when sdw-ship-pr already persisted a completed Step 8 (and
+// refreshed the PR datasheet from that persisted state), adopt it as the
+// final Step 8: merge the orchestrator prPayload into its output and mirror
+// the top-level delivery facts without rewriting `startedAt`, `completedAt`,
+// or `updatedAt`. Returns null when no completed Step 8 was persisted, so
+// callers keep the legacy updateStepState(..., 8, 'completed') path.
+function adoptShipPersistedStep8(targetRoot, state, prPayload) {
+  let persisted = null;
+  try {
+    persisted = stateManager.loadRunState(targetRoot, state.runId);
+  } catch (e) {
+    return null;
+  }
+  const step8 = persisted && persisted.steps ? persisted.steps[8] : null;
+  if (!step8 || step8.status !== 'completed') return null;
+  const output = { ...(step8.output && typeof step8.output === 'object' ? step8.output : {}) };
+  for (const [key, value] of Object.entries(prPayload || {})) {
+    if (value !== undefined) output[key] = value;
+  }
+  step8.output = output;
+  if (prPayload && prPayload.pullRequest) persisted.pullRequest = prPayload.pullRequest;
+  if (prPayload && prPayload.merge) persisted.merge = prPayload.merge;
+  if (prPayload && prPayload.reviewConvergence) persisted.reviewConvergence = prPayload.reviewConvergence;
+  if (prPayload && prPayload.branchingSync) persisted.branchingSync = prPayload.branchingSync;
+  if (prPayload && prPayload.shipStatus !== undefined) persisted.shipStatus = prPayload.shipStatus;
+  if (persisted.blockedGate !== undefined) delete persisted.blockedGate;
+  stateManager.reconcileCompletedState(persisted, targetRoot);
+  return saveRunStatePreservingUpdatedAt(targetRoot, persisted);
+}
+
 // Spec 00071 AC4: blockedGate describes the CURRENT run state, not its history.
 // A run that was blocked and later delivered must not keep reporting a blocking
 // gate, so the marker is cleared on the success path.
@@ -1579,6 +1621,117 @@ function runVerificationGates(targetRoot, config, options = {}) {
     }
   }
 
+  // Spec 00407 AC3: run the active spec's conformance tests beside the
+  // product gate (after any test-fix attempts) and record gates.conformance.
+  {
+    const confStart = Date.now();
+    if (!enableTestingFeatures) {
+      gates.conformance = { status: 'skipped', reason: 'enableTestingFeatures is false' };
+      console.log('[Step 4: Verification Gate] Conformance execution skipped (enableTestingFeatures: false).');
+    } else {
+      let confFiles = null;
+      let confError = null;
+      try {
+        confFiles = conformanceTests.discoverConformanceTests(
+          targetRoot,
+          specSlug,
+          config.implementation && config.implementation.testPatterns
+        );
+      } catch (e) {
+        confError = e && e.message ? e.message : String(e);
+      }
+      if (confError) {
+        gates.conformance = {
+          status: 'failed',
+          exitCode: 2,
+          command: '',
+          files: [],
+          durationMs: Date.now() - confStart,
+          error: confError,
+          treeFingerprint: computeTreeFingerprint(targetRoot)
+        };
+        console.error(`[Step 4: Verification Gate] Conformance gate failed: ${confError}`);
+        if (runId) {
+          stateManager.recordError(targetRoot, runId, 4, `Conformance verification failed: ${confError}`);
+        }
+        passed = false;
+      } else if (!confFiles || confFiles.length === 0) {
+        gates.conformance = { status: 'skipped', reason: 'no-conformance-tests' };
+        console.log('[Step 4: Verification Gate] Conformance execution skipped (no-conformance-tests).');
+      } else {
+        let confCommand = '';
+        try {
+          confCommand = conformanceTests.resolveConformanceCommand(verificationConfig, confFiles);
+        } catch (e) {
+          confError = e && e.message ? e.message : String(e);
+        }
+        if (confError) {
+          gates.conformance = {
+            status: 'failed',
+            exitCode: 2,
+            command: confCommand,
+            files: confFiles,
+            durationMs: Date.now() - confStart,
+            error: confError,
+            selected: confFiles.map((file) => ({ file })),
+            total: confFiles.length,
+            treeFingerprint: computeTreeFingerprint(targetRoot)
+          };
+          console.error(`[Step 4: Verification Gate] Conformance gate failed: ${confError}`);
+          if (runId) {
+            stateManager.recordError(targetRoot, runId, 4, `Conformance verification failed: ${confError}`);
+          }
+          passed = false;
+        } else {
+          console.log(`[Step 4: Verification Gate] Executing conformance command: "${confCommand}"...`);
+          const confEnv = { ...process.env };
+          delete confEnv.NODE_TEST_CONTEXT;
+          try {
+            execSync(confCommand, {
+              cwd: targetRoot,
+              stdio: ['ignore', 'pipe', 'pipe'],
+              encoding: 'utf8',
+              timeout: gateTimeoutMs,
+              maxBuffer: 64 * 1024 * 1024,
+              env: confEnv
+            });
+            const durationMs = Date.now() - confStart;
+            gates.conformance = {
+              status: 'passed',
+              exitCode: 0,
+              command: confCommand,
+              files: confFiles,
+              durationMs,
+              selected: confFiles.map((file) => ({ file })),
+              total: confFiles.length,
+              treeFingerprint: computeTreeFingerprint(targetRoot)
+            };
+            console.log(`[Step 4: Verification Gate] Conformance tests passed (${durationMs}ms).`);
+          } catch (err) {
+            const durationMs = Date.now() - confStart;
+            const errMsg = `Conformance verification failed: ${err.message}`;
+            gates.conformance = {
+              status: 'failed',
+              exitCode: err.status || 1,
+              command: confCommand,
+              files: confFiles,
+              durationMs,
+              error: errMsg,
+              selected: confFiles.map((file) => ({ file })),
+              total: confFiles.length,
+              treeFingerprint: computeTreeFingerprint(targetRoot)
+            };
+            console.error(`[Step 4: Verification Gate] ${errMsg}`);
+            if (runId) {
+              stateManager.recordError(targetRoot, runId, 4, errMsg);
+            }
+            passed = false;
+          }
+        }
+      }
+    }
+  }
+
   // Spec 00178 AC1/AC2: persist the final Step 4 test-gate outcome keyed by
   // the tree it finished on (after any fix attempts). `.sdw/state` is excluded
   // from the hash, so writing the record cannot invalidate itself.
@@ -1756,6 +1909,87 @@ function resolveHarnessForCompatibility(config, options = {}) {
       : null) || configured;
   }
   return typeof harnessAdapters.detectHarness === 'function' ? harnessAdapters.detectHarness(env) : null;
+}
+
+// Spec 00411: multi-agent pre-flight and dispatch-command helpers. When
+// enableMultiAgent is false (default) both are inert: no runner is invoked
+// and host-native subagent dispatch stays byte-compatible (AC2).
+function multiAgentPreflight(config, targetRoot, options = {}) {
+  if (!config || config.enableMultiAgent !== true) return { ok: true, skipped: true, failures: [], checked: [] };
+  try {
+    return sdwRunner.runPreflight({
+      config,
+      root: targetRoot,
+      env: (options && options.env && typeof options.env === 'object') ? options.env : process.env,
+      roles: options && Array.isArray(options.roles) ? options.roles : undefined
+    });
+  } catch (e) {
+    return { ok: false, skipped: false, failures: [{ role: 'unknown', agent: null, binary: null, reason: e.message }], checked: [] };
+  }
+}
+
+function formatMultiAgentPreflightFailures(result) {
+  return (result.failures || []).map((f) => sdwRunner.formatPreflightFailure(f)).join('\n');
+}
+
+function runnerScriptPathFor(targetRoot, options = {}) {
+  const resolved = resolveSkillScript(targetRoot, 'sdw-run', path.join('scripts', 'sdw_runner.cjs'), options);
+  return resolved || path.join(__dirname, 'sdw_runner.cjs');
+}
+
+function multiAgentDispatchForRole(opts = {}) {
+  const config = opts.config || {};
+  if (config.enableMultiAgent !== true) return null;
+  const llmRole = opts.llmRole
+    || (typeof sdwRunner.taskRoleToLlmRole === 'function' ? sdwRunner.taskRoleToLlmRole(opts.role) : null)
+    || opts.role || null;
+  let agent = opts.agent ? sdwRunner.normalizeAgent(opts.agent) : null;
+  let model = opts.model || null;
+  let effort = opts.effort || null;
+  try {
+    const llmMod = require('../../sdw-config/scripts/llm_config.cjs');
+    if (llmRole && llmMod && typeof llmMod.resolveRoleConfig === 'function') {
+      const resolved = llmMod.resolveRoleConfig(config, llmRole, { env: opts.env || process.env });
+      if (resolved) {
+        if (!agent) agent = sdwRunner.normalizeAgent(resolved.agent) || resolved.agent;
+        if (!model) model = resolved.model;
+        if (!effort) effort = resolved.effort;
+      }
+    }
+  } catch (e) {}
+  if (!agent && opts.harness) agent = sdwRunner.normalizeAgent(opts.harness);
+  const root = opts.targetRoot ? path.resolve(opts.targetRoot) : process.cwd();
+  const promptFile = opts.promptFile
+    ? (path.isAbsolute(String(opts.promptFile)) ? String(opts.promptFile) : path.resolve(root, String(opts.promptFile)))
+    : null;
+  const cwd = opts.cwd
+    ? (path.isAbsolute(String(opts.cwd)) ? String(opts.cwd) : path.resolve(root, String(opts.cwd)))
+    : root;
+  const timeoutMs = Number(opts.timeoutMs) > 0 ? Number(opts.timeoutMs)
+    : (config.implementation && Number(config.implementation.timeoutMs) > 0 ? Number(config.implementation.timeoutMs) : sdwRunner.DEFAULT_TIMEOUT_MS);
+  const runnerConfig = typeof sdwRunner.resolveRunnerConfig === 'function'
+    ? sdwRunner.resolveRunnerConfig(opts.runner && typeof opts.runner === 'object' ? { runner: opts.runner } : {}, config, root)
+    : {};
+  const resolveProjectPath = (raw) => {
+    if (!raw) return null;
+    const expanded = String(raw).replace(/\{projectRoot\}/g, root);
+    return path.isAbsolute(expanded) ? expanded : path.resolve(root, expanded);
+  };
+  const resolvedStateDir = resolveProjectPath(opts.stateDir || config.stateDir);
+  const resolvedEvidenceFile = resolveProjectPath(opts.evidenceFile || opts.evidence || opts.artifactFile || opts.artifact);
+  const command = sdwRunner.buildDispatchCommand({
+    scriptPath: runnerScriptPathFor(root, opts.options || {}),
+    role: llmRole || opts.role,
+    agent, model, effort, promptFile, cwd, timeoutMs,
+    stateDir: resolvedStateDir,
+    evidenceFile: resolvedEvidenceFile,
+    pollIntervalMs: runnerConfig.pollIntervalMs,
+    idleTimeoutMs: runnerConfig.idleTimeoutMs,
+    completionGraceMs: runnerConfig.completionGraceMs,
+    killGraceMs: runnerConfig.killGraceMs,
+    maxRetries: runnerConfig.maxRetries
+  });
+  return { agent, model, effort, role: llmRole || opts.role, cwd: normalizePath(cwd), promptFile: promptFile ? normalizePath(promptFile) : null, timeoutMs, command };
 }
 
 function profileHarnessMismatches(config, options = {}) {
@@ -2270,6 +2504,18 @@ function cmdRun(options) {
     console.error(`[sdw-run] Error: activeProfile model/harness mismatch:\n${message}`);
     options._runResult = { error: message };
     return 1;
+  }
+
+  // Spec 00411 AC3: with enableMultiAgent true, verify every required role
+  // CLI before any sandbox clone, branch, worktree, or run-state write.
+  {
+    const preflight = multiAgentPreflight(config, targetRoot, options);
+    if (!preflight.ok) {
+      const message = formatMultiAgentPreflightFailures(preflight);
+      console.error(`[sdw-run] Error: multi-agent pre-flight failed:\n${message}`);
+      options._runResult = { error: message };
+      return 1;
+    }
   }
 
   // Spec 00045 AC4: refuse to start a second run while another run for the same
@@ -3092,6 +3338,9 @@ function cmdRun(options) {
 
   // Step 4: Implementation execution (Spec 028 subagent dispatch / Spec 015 command mode)
   if (startStep <= 4 && state.steps[4].status !== 'completed') {
+    // 00445 AC1: persist Step 4 in_progress with startedAt before the
+    // first dispatch; updateStepState preserves an existing earliest start.
+    state = stateManager.updateStepState(targetRoot, state.runId, 4, 'in_progress');
     state.steps[4].tasks = state.steps[4].tasks || {};
     state.steps[4].gates = state.steps[4].gates || {};
 
@@ -3410,10 +3659,12 @@ function cmdRun(options) {
         const isStep4OverflowTask = task.overflowUnit === true || recordedStep4Task.overflowUnit === true
           || (step4AssignedAcIds.length === 0 && /exact files overflow/i.test(String(task.title || recordedStep4Task.title || '')));
         const step4ValidationRoot = (useWorktrees && wtInfo) ? wtInfo.worktreeAbs : targetRoot;
+        const step4RiskObligations = taskMappedRisks(task, effectiveSpecContent, step4AssignedAcIds);
         const evValidation = evidenceValidator.validateEvidenceFile(rendered.evidenceFileAbs, {
           expectedTaskId: task.id,
           specAcs,
           ...((hasStep4OrderedStep || isStep4OverflowTask) ? { assignedAcIds: step4AssignedAcIds } : {}),
+          ...(step4RiskObligations.length > 0 ? { riskObligations: step4RiskObligations } : {}),
           orderedStepNumber: hasStep4OrderedStep ? step4OrderedStepNumber : (isStep4OverflowTask ? 0 : undefined),
           projectRoot: step4ValidationRoot,
           taskRole: task.role || (task.id.endsWith('-impl') ? 'implementation' : (task.id.endsWith('-test') ? 'test_author' : undefined)),
@@ -3436,7 +3687,7 @@ function cmdRun(options) {
         const evidenceData = evValidation.data;
 
         if (turboMode) {
-          const turboGate = evidenceValidator.validateTurboEvidenceCompleteness(evidenceData, specAcs, step4ValidationRoot);
+          const turboGate = evidenceValidator.validateTurboEvidenceCompleteness(evidenceData, specAcs, step4ValidationRoot, step4RiskObligations);
           if (!turboGate.valid) {
             const errMsg = `Turbo evidence-completeness gate rejected task ${task.id}: no resolvable pointer for ${turboGate.uncovered.join(', ')}. Map every acceptance criterion in "acEvidence" to an existing project-relative file (optional ::test or :line suffix).`;
             console.error(`[Step 4: Implementation] ${errMsg}`);
@@ -3699,6 +3950,7 @@ function cmdRun(options) {
     state = stateManager.updateStepState(targetRoot, state.runId, 5, 'in_progress');
 
     const specAcs = dagPlanner.parseAcceptanceCriteria(effectiveSpecContent);
+    const specRisks = mappedSpecRisks(effectiveSpecContent);
     const judgeConfig = scoreEvaluator.resolveJudgeConfig({ ...judgeDispatchConfig, scoring: options.scoring || config.scoring, availableModels: options.availableModels || judgeDispatchConfig.availableModels });
     const judgePaths = scoreEvaluator.resolveJudgePaths({
       targetRoot,
@@ -3854,6 +4106,7 @@ function cmdRun(options) {
         slug: specSlug,
         gateReuse,
         acs: specAcs,
+        risks: specRisks,
         diff: judgeDiff,
         criticity: judgeConfig.criticity,
         judge: judgeConfig,
@@ -3971,6 +4224,7 @@ function cmdRun(options) {
           console.log(`\n[Step 5: Conformance Scoring] Dispatched fresh-context judge subagent [mode: subagent, criticity: ${judgeBundle.criticity}].`);
           console.log(`Judge envelope: ${JSON.stringify(envelope, null, 2)}`);
           const judgeModelEffort = formatModelEffortInstruction((envelope && envelope.model) || judgeMeta.model, (envelope && envelope.effort) || judgeMeta.effort, envelope && envelope.modelRef);
+          if (envelope && envelope.runnerCommand) console.log(`Multi-agent dispatch: ${envelope.runnerCommand}`);
           console.log(`Spawn one fresh-context subagent to evaluate conformance against ${judgePaths.promptFileRel}${judgeModelEffort ? ` ${judgeModelEffort}` : ''}`);
           console.log(`When the judge subagent completes, submit the verdict JSON with:`);
           console.log(`  node "${runCommandPath()}" score submit --run-id ${state.runId} --verdict ${judgePaths.verdictFileRel}${followUpRootFlag(targetRoot)}`);
@@ -3996,7 +4250,7 @@ function cmdRun(options) {
       }
     }
 
-    const verdictValidation = scoreEvaluator.validateVerdict(verdict, { acs: judgeCriteria });
+    const verdictValidation = scoreEvaluator.validateVerdict(verdict, { acs: judgeCriteria, risks: specRisks });
     if (!verdictValidation.valid) {
       return failClosedScoring(
         'Judge verdict is malformed or incomplete:\n  - ' + verdictValidation.errors.join('\n  - '),
@@ -4006,6 +4260,7 @@ function cmdRun(options) {
 
     scoreReport = scoreEvaluator.applyVerdict(verdictValidation.data, {
       acs: judgeCriteria,
+      risks: specRisks,
       minScore: effectiveMinScore,
       touchedFiles: scoringTouchedFiles,
       judge: { ...judgeMeta, mode: judgeResolution }
@@ -4418,6 +4673,7 @@ function cmdRun(options) {
       const reviewDiff = scoreEvaluator.collectDiff(targetRoot, state.baseCommit);
       const touchedFiles = scoreEvaluator.getTouchedFiles(state.baseCommit, targetRoot);
       const specAcs = dagPlanner.parseAcceptanceCriteria(effectiveSpecContent);
+      const specRisks = mappedSpecRisks(effectiveSpecContent);
       let instructions = '';
       try {
         instructions = typeof specGrilling.loadProjectInstructions === 'function'
@@ -4459,6 +4715,16 @@ function cmdRun(options) {
         availableModels: options.availableModels || reviewDispatchConfig.availableModels,
         ...sandboxFenceOptionsFor(targetRoot, options)
       });
+      {
+        const multi = multiAgentDispatchForRole({
+          config: reviewDispatchConfig, targetRoot, options, llmRole: 'reviewer',
+          agent: null, model: envelope.model, effort: envelope.effort,
+          promptFile: reviewPaths.promptFileAbs, cwd: targetRoot,
+          evidenceFile: reviewPaths.reportFileAbs,
+          timeoutMs: reviewDispatchConfig.implementation && reviewDispatchConfig.implementation.timeoutMs
+        });
+        if (multi) { envelope.agent = multi.agent; envelope.multiAgent = multi; envelope.runnerCommand = multi.command; }
+      }
 
       const promptText = reviewEvaluator.buildReviewerPrompt({
         slug: specSlug,
@@ -4467,6 +4733,7 @@ function cmdRun(options) {
         diff: reviewDiff,
         touchedFiles,
         acs: specAcs,
+        risks: specRisks,
         instructions,
         traps,
         iteration: currentRound,
@@ -4499,6 +4766,7 @@ function cmdRun(options) {
       console.log(`\n[Step 7: Delegated Review] Dispatched fresh-context reviewer subagent [round: ${currentRound}/${reviewConfig.maxIterations}, mode: subagent]`);
       console.log(`Reviewer envelope: ${JSON.stringify(envelope, null, 2)}`);
       const reviewerModelEffort = formatModelEffortInstruction(envelope && envelope.model, envelope && envelope.effort, envelope && envelope.modelRef);
+      if (envelope && envelope.runnerCommand) console.log(`Multi-agent dispatch: ${envelope.runnerCommand}`);
       console.log(`Spawn one fresh-context reviewer subagent to evaluate code changes against ${reviewPaths.promptFileRel}${reviewerModelEffort ? ` ${reviewerModelEffort}` : ''}`);
       console.log(`When review completes, submit report JSON with:`);
       console.log(`  node "${runCommandPath()}" review submit --run-id ${state.runId} --report ${reviewPaths.reportFileRel}${followUpRootFlag(targetRoot)}`);
@@ -4649,6 +4917,10 @@ function cmdRun(options) {
   const shipPrScript = resolvedShipPrScript || path.resolve(__dirname, '../../sdw-ship-pr/scripts/sdw_ship_pr.cjs');
   const hasShipPr = fs.existsSync(shipPrScript);
 
+  // Spec 00453 AC3: true when Step 8 finalization adopted the completed
+  // state sdw-ship-pr persisted (datasheet already refreshed from it), so
+  // the final status/retro writes below preserve its timestamps.
+  let shipStep8FinalPersisted = false;
   const refineSkipShip = refineMode && state.deliveryCommitCreated === false;
   // Spec 00120 (issue #171): resume on a completed review_pending /
   // awaiting_merge (or requested-but-unobserved merge) run re-drives Step 8
@@ -5015,18 +5287,27 @@ function cmdRun(options) {
       }
     }
 
-    state = stateManager.updateStepState(targetRoot, state.runId, 8, 'completed', prPayload);
-    // Spec 00095 AC6: updateStepState reloads run state from disk, discarding
-    // the in-memory Step 8 assignments above; re-apply the recorded facts at
-    // top level so they persist alongside steps[8].output.
-    if (prPayload.pullRequest) state.pullRequest = prPayload.pullRequest;
-    if (prPayload.merge) state.merge = prPayload.merge;
-    if (prPayload.reviewConvergence) state.reviewConvergence = prPayload.reviewConvergence;
-    if (prPayload.branchingSync) state.branchingSync = prPayload.branchingSync;
-    if (prPayload.shipStatus !== undefined) state.shipStatus = prPayload.shipStatus;
-    state = stateManager.saveRunState(targetRoot, state);
-    // Spec 00071 AC4: a delivered run must not keep a stale blockedGate marker.
-    state = clearBlockedGate(targetRoot, state);
+    // Spec 00453 AC3: sdw-ship-pr already persisted the completed Step 8 and
+    // refreshed the PR datasheet from it; adopting that persisted state keeps
+    // its startedAt/completedAt/updatedAt so the refreshed body stays final.
+    const adoptedStep8 = adoptShipPersistedStep8(targetRoot, state, prPayload);
+    if (adoptedStep8) {
+      state = adoptedStep8;
+      shipStep8FinalPersisted = true;
+    } else {
+      state = stateManager.updateStepState(targetRoot, state.runId, 8, 'completed', prPayload);
+      // Spec 00095 AC6: updateStepState reloads run state from disk, discarding
+      // the in-memory Step 8 assignments above; re-apply the recorded facts at
+      // top level so they persist alongside steps[8].output.
+      if (prPayload.pullRequest) state.pullRequest = prPayload.pullRequest;
+      if (prPayload.merge) state.merge = prPayload.merge;
+      if (prPayload.reviewConvergence) state.reviewConvergence = prPayload.reviewConvergence;
+      if (prPayload.branchingSync) state.branchingSync = prPayload.branchingSync;
+      if (prPayload.shipStatus !== undefined) state.shipStatus = prPayload.shipStatus;
+      state = stateManager.saveRunState(targetRoot, state);
+      // Spec 00071 AC4: a delivered run must not keep a stale blockedGate marker.
+      state = clearBlockedGate(targetRoot, state);
+    }
 
     // Mark spec as completed in index.specs.md after successful delivery (AC24)
     if (specIndex) {
@@ -5073,7 +5354,11 @@ function cmdRun(options) {
   state.status = 'completed';
   state.currentStep = 8;
   state.retroCommand = retroCommandFor(targetRoot, state.runId);
-  state = stateManager.saveRunState(targetRoot, state);
+  // Spec 00453 AC3: when the adopted ship-persisted Step 8 is final, this
+  // write must not advance updatedAt past the value the PR datasheet used.
+  state = shipStep8FinalPersisted
+    ? saveRunStatePreservingUpdatedAt(targetRoot, state)
+    : stateManager.saveRunState(targetRoot, state);
   console.log(`\n[sdw-run] Workflow completed successfully for run "${state.runId}".`);
   if (turboMode) {
     console.log('[sdw-run] Turbo delivery: judge scoring (Step 5) and local code review (Step 7) were skipped by explicit choice; review is delegated to CI.');
@@ -5084,7 +5369,9 @@ function cmdRun(options) {
   // when it fails. Otherwise keep the advisory print unchanged.
   if (config && config.retro && config.retro.enabled === true) {
     state.retro = runRetroForCompletedRun(targetRoot, state);
-    state = stateManager.saveRunState(targetRoot, state);
+    state = shipStep8FinalPersisted
+      ? saveRunStatePreservingUpdatedAt(targetRoot, state)
+      : stateManager.saveRunState(targetRoot, state);
     if (state.retro.status === 'passed') {
       console.log(`[sdw-retro] Retrospective report: ${state.retro.reportMd}`);
       console.log(`[sdw-retro] Retrospective data: ${state.retro.reportJson}`);
@@ -5946,7 +6233,7 @@ function dispatchNextTask(context) {
     };
     const dispatchRole = llmRoleByTaskRole[readyRole]
       || (harnessAdapters.taskRoleToLlmRole ? harnessAdapters.taskRoleToLlmRole(readyRole) : null)
-      || (['orch', 'implement', 'test', 'judge', 'reviewer', 'fixer', 'ship', 'retro', 'refine'].includes(readyRole) ? readyRole : null);
+      || (['implement', 'test', 'judge', 'reviewer', 'fixer', 'ship', 'retro', 'refine'].includes(readyRole) ? readyRole : null);
     if (dispatchRole) {
       const taskMismatches = profileHarnessMismatches(config, { ...(options || {}), roles: [dispatchRole] });
       if (taskMismatches.length > 0) {
@@ -6179,6 +6466,9 @@ function dispatchNextTask(context) {
     availableModels: (options && options.availableModels) || config.availableModels
   };
   const dispatchedAt = new Date().toISOString();
+  // 00445 AC1: direct dispatchNextTask callers (task next) also stamp the
+  // Step 4 start before the task is recorded as dispatched.
+  if (!step4.startedAt) step4.startedAt = dispatchedAt;
   const dispatchBaseline = rejoinCandidate && dispatch.baseline
     ? dispatch.baseline
     : implementationRunner.captureDispatchBaseline(targetRoot);
@@ -6327,6 +6617,25 @@ function dispatchNextTask(context) {
     envelope.worktreePolicy = (taskWorktreePolicy.effective === true && !wtInfo)
       ? { ...taskWorktreePolicy, effective: false, skipReason: 'no-worktree-lease' }
       : taskWorktreePolicy;
+    // Spec 00411 AC4: when multi-agent is enabled, emit the exact
+    // sdw_runner.cjs dispatch command for this role with its resolved
+    // (agent, model, effort) and target cwd (worktree or project root).
+    {
+      const multi = multiAgentDispatchForRole({
+        config, targetRoot, options,
+        role: taskRole || 'implementation', agent: null,
+        model: dispatchPayload.model, effort: dispatchPayload.effort,
+        promptFile: displayPrompt, cwd: displayWorkingDir,
+        evidenceFile: rendered.evidenceFileAbs,
+        timeoutMs: config.implementation && config.implementation.timeoutMs
+      });
+      if (multi) {
+        envelope.agent = multi.agent;
+        envelope.multiAgent = multi;
+        envelope.runnerCommand = multi.command;
+        envelope.subagentBrief += ` Multi-agent dispatch: run ${multi.command}`;
+      }
+    }
     if (parallelFallbackReason) {
       envelope.fallbackReason = parallelFallbackReason;
     }
@@ -6379,6 +6688,9 @@ function printDispatchEnvelope(envelope, state, options) {
     if (harnessCommand) {
       console.log(`  Harness command: ${harnessCommand}`);
     }
+  }
+  if (envelope.runnerCommand) {
+    console.log(`  Multi-agent dispatch: ${envelope.runnerCommand}`);
   }
   console.log(`\nSpawn one subagent for this task only:`);
   console.log(`  ${envelope.subagentBrief}`);
@@ -6653,6 +6965,30 @@ function branchExistsLocally(root, branch) {
   return proc.status === 0;
 }
 
+// Spec 00420: mapped risk obligations for a task come from the DAG
+// producer (`task.riskObligations`, attached by cited AC) or, for tasks
+// built elsewhere, from parsing the specification filtered to the
+// criteria the task covers. Whole-spec risks feed the Step 5 judge and
+// Step 7 reviewer prompts.
+function mappedSpecRisks(specContent) {
+  try {
+    return typeof dagPlanner.parseRiskObligations === 'function'
+      ? dagPlanner.parseRiskObligations(String(specContent || ''))
+      : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function taskMappedRisks(task, specContent, coveredAcIds) {
+  const direct = (Array.isArray(task && task.riskObligations) ? task.riskObligations : [])
+    .filter((risk) => risk && typeof risk.id === 'string' && risk.id.trim());
+  if (direct.length > 0) return direct;
+  const covered = new Set((Array.isArray(coveredAcIds) ? coveredAcIds : []).map((id) => String(id).trim()).filter(Boolean));
+  if (covered.size === 0) return [];
+  return mappedSpecRisks(specContent).filter((risk) => (risk.acIds || []).some((id) => covered.has(id)));
+}
+
 function cmdTaskFinish(options) {
   const targetRoot = options.root ? path.resolve(options.root) : process.cwd();
   let state = null;
@@ -6894,6 +7230,7 @@ function runTaskFinishUnlocked(options) {
     const peekedEvidence = JSON.parse(fs.readFileSync(evidenceFileAbs, 'utf8'));
     evidenceNoChange = Boolean(peekedEvidence && peekedEvidence.noChange === true);
   } catch (e) {}
+  const finishRiskObligations = taskMappedRisks(targetTask, specContent, assignedAcIds);
   const evValidation = evidenceValidator.validateEvidenceFile(evidenceFileAbs, {
     expectedTaskId: taskId,
     specAcs,
@@ -6904,6 +7241,7 @@ function runTaskFinishUnlocked(options) {
     taskRole,
     testPatterns,
     ...(declaredTestFiles.length > 0 ? { declaredTestFiles } : {}),
+    ...(finishRiskObligations.length > 0 ? { riskObligations: finishRiskObligations } : {}),
     ...sandboxFenceOptionsFor(targetRoot, options)
   });
 
@@ -6923,7 +7261,7 @@ function runTaskFinishUnlocked(options) {
   // a resolvable acEvidence pointer before any checkpoint commit; rejection
   // leaves the task dispatched for correction, mirroring the security gate.
   if (isTurboRun(state)) {
-    const turboGate = evidenceValidator.validateTurboEvidenceCompleteness(evidenceData, specAcs, validationRoot);
+    const turboGate = evidenceValidator.validateTurboEvidenceCompleteness(evidenceData, specAcs, validationRoot, finishRiskObligations);
     if (!turboGate.valid) {
       console.error(`Error: Turbo evidence-completeness gate rejected task "${taskId}": no resolvable pointer for ${turboGate.uncovered.join(', ')}. Map every acceptance criterion in "acEvidence" to an existing project-relative file (optional ::test or :line suffix) and resubmit; the task stays dispatched and no checkpoint commit was created.`);
       return 1;
@@ -7504,6 +7842,23 @@ function cmdResume(options) {
             envelope.worktreePolicy = (resumeWorktreePolicy.effective === true && !recordedWorktreeRel)
               ? { ...resumeWorktreePolicy, effective: false, skipReason: 'no-worktree-lease' }
               : resumeWorktreePolicy;
+            {
+              const multi = multiAgentDispatchForRole({
+                config: resumeConfig, targetRoot, options,
+                role: activeRecord.role || activeTask.role || inferTaskRoleFromId(activeTaskId) || 'implementation',
+                agent: null,
+                model: resumeDispatch.model, effort: resumeDispatch.effort,
+                promptFile: resumePromptFile, cwd: resumeWorkingDir,
+                evidenceFile: resumeEvidenceFile,
+                timeoutMs: resumeConfig.implementation && resumeConfig.implementation.timeoutMs
+              });
+              if (multi) {
+                envelope.agent = multi.agent;
+                envelope.multiAgent = multi;
+                envelope.runnerCommand = multi.command;
+                envelope.subagentBrief += ` Multi-agent dispatch: run ${multi.command}`;
+              }
+            }
             if (resumeSandboxed) {
               const fenceOpts = sandboxFenceOptionsFor(targetRoot, options);
               const fenceRootValue = fenceOpts.fenceRoot || resumeWorkingDir;
@@ -7980,7 +8335,8 @@ function cmdScoreSubmit(options) {
       })
     : specAcs;
 
-  const validation = scoreEvaluator.validateVerdict(verdictRead.verdict, { acs: judgeCriteria });
+  const specRisks = mappedSpecRisks(specContent);
+  const validation = scoreEvaluator.validateVerdict(verdictRead.verdict, { acs: judgeCriteria, risks: specRisks });
   if (!validation.valid) {
     console.error('Error: Judge verdict rejected:');
     validation.errors.forEach(item => console.error(`  - ${item}`));
@@ -7992,6 +8348,7 @@ function cmdScoreSubmit(options) {
     : (config.scoreMin !== undefined ? config.scoreMin : 9);
   const report = scoreEvaluator.applyVerdict(validation.data, {
     acs: judgeCriteria,
+    risks: specRisks,
     minScore,
     touchedFiles: scoreEvaluator.getTouchedFiles(state.baseCommit, targetRoot),
     judge: { ...judgeConfig, ...(priorOutput.judge || {}), mode: 'submitted' }
@@ -8071,7 +8428,19 @@ function cmdReviewSubmit(options) {
     return 1;
   }
 
-  const validation = reviewEvaluator.validateReviewReport(rawReport);
+  // Spec 00420 AC7: a passed report must verify every mapped risk with
+  // riskChecks evidence; risks come from the specification slated for
+  // this run, mirroring the Step 5 judge submit wiring. Unreadable
+  // specifications keep the legacy no-risk contract.
+  let reviewRisks = [];
+  if (state.specPath) {
+    try {
+      reviewRisks = mappedSpecRisks(fs.readFileSync(path.resolve(targetRoot, state.specPath), 'utf8'));
+    } catch (e) {
+      reviewRisks = [];
+    }
+  }
+  const validation = reviewEvaluator.validateReviewReport(rawReport, { risks: reviewRisks });
   if (!validation.valid) {
     console.error('Error: Review report rejected:');
     validation.errors.forEach(e => console.error(`  - ${e}`));
@@ -8192,6 +8561,16 @@ function cmdReviewSubmit(options) {
     availableModels: options.availableModels || config.availableModels,
     ...sandboxFenceOptionsFor(targetRoot, options)
   });
+  {
+    const multi = multiAgentDispatchForRole({
+      config, targetRoot, options, llmRole: 'fixer',
+      agent: null, model: fixerEnvelope.model, effort: fixerEnvelope.effort,
+      promptFile: paths.fixPromptFileAbs, cwd: targetRoot,
+      evidenceFile: paths.fixEvidenceFileAbs,
+      timeoutMs: config.implementation && config.implementation.timeoutMs
+    });
+    if (multi) { fixerEnvelope.agent = multi.agent; fixerEnvelope.multiAgent = multi; fixerEnvelope.runnerCommand = multi.command; }
+  }
 
   let instructions = '';
   try {
@@ -8258,6 +8637,7 @@ function cmdReviewSubmit(options) {
   console.log(`Initiating remediation round ${currentRound}/${maxIterations}.`);
   console.log(`Fixer envelope: ${JSON.stringify(fixerEnvelope, null, 2)}`);
   const fixerModelEffort = formatModelEffortInstruction(fixerEnvelope.model, fixerEnvelope.effort, fixerEnvelope.modelRef);
+  if (fixerEnvelope.runnerCommand) console.log(`Multi-agent dispatch: ${fixerEnvelope.runnerCommand}`);
   console.log(`Spawn fresh fixer subagent scoped to: ${fixerEnvelope.targetFiles.join(', ')}${fixerModelEffort ? ` ${fixerModelEffort}` : ''}`);
   console.log(`When fix is applied, submit fix evidence with:`);
   console.log(`  node "${runCommandPath()}" review fix-finish --run-id ${state.runId} --evidence ${paths.fixEvidenceFileRel}${followUpRootFlag(targetRoot)}`);
@@ -8565,9 +8945,11 @@ function cmdReviewFixFinish(options) {
   const reviewDiff = scoreEvaluator.collectDiff(targetRoot, state.baseCommit);
   const touchedFiles = scoreEvaluator.getTouchedFiles(state.baseCommit, targetRoot);
   let specAcs = [];
+  let specRisks = [];
   try {
     const specContent = fs.readFileSync(path.resolve(targetRoot, state.specPath), 'utf8');
     specAcs = dagPlanner.parseAcceptanceCriteria(specContent);
+    specRisks = mappedSpecRisks(specContent);
   } catch (e) {}
   let instructions = '';
   try {
@@ -8599,6 +8981,7 @@ function cmdReviewFixFinish(options) {
     diff: reviewDiff,
     touchedFiles,
     acs: specAcs,
+    risks: specRisks,
     instructions,
     traps,
     iteration: nextRound,
@@ -8988,6 +9371,9 @@ module.exports = {
   parseArgs,
   showHelp,
   loadProjectConfig,
+  multiAgentPreflight,
+  formatMultiAgentPreflightFailures,
+  multiAgentDispatchForRole,
   resolveDispatchConfig,
   profileHarnessMismatches,
   resolveHarnessForCompatibility,
@@ -8998,6 +9384,8 @@ module.exports = {
   failedDeliveryGates,
   recordBlockedGate,
   clearBlockedGate,
+  adoptShipPersistedStep8,
+  saveRunStatePreservingUpdatedAt,
   cleanupNoChangeTaskWorktree,
   resolveWorktreePolicy,
   resolveParallelWorktreeDecision,

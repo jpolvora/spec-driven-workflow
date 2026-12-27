@@ -1,7 +1,7 @@
 # Area — agent-entrypoints
 <!-- sdw-constitution:managed area:agent-entrypoints -->
 <!-- sdw-constitution:agent-state area:agent-entrypoints -->
-<!-- synthesized-through: 7 -->
+<!-- synthesized-through: 245 -->
 ## Current state
 
 `agent-entrypoints` is the always-loaded front door of SDW: `sdw-router` routes each
@@ -25,6 +25,12 @@ applies.
 - The router routing matrix and routing table carry the constitution intent for
   `sdw-project` alongside the other skill dispatch rows, so project-rollup requests
   reach the owning skill directly.
+- The shipped `sdw-watch-verify` skill is covered by the routing matrix, routing
+  table, keyword intent rules, and explicit invocations, while `sdw-monitor` keeps
+  session-monitoring prompts and `sdw-verify` keeps manual verification prompts.
+  It watches an active batch read-only in parallel, probes each merged PR in an
+  isolated `/tmp` extraction, and files validated issues as the companion feed
+  for `sdw-batch --loop`.
 
 ## Acceptance criteria
 

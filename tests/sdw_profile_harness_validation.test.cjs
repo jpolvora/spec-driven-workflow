@@ -13,6 +13,9 @@ const { spawnSync } = require('child_process');
 const llmConfig = require('../skills/sdw-config/scripts/llm_config.cjs');
 const scoreEvaluator = require('../skills/sdw-run/scripts/score_evaluator.cjs');
 const sdwRun = require('../skills/sdw-run/scripts/sdw_run.cjs');
+// Spec 00406: Tier 1 fixtures pin their harness through the shared helper
+// so ambient host markers cannot leak into check/run detection.
+const { pinHarness, cleanHarnessEnv } = require('./helpers/harness.cjs');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
 const SDW_CONFIG_SCRIPT = path.join(REPO_ROOT, 'skills', 'sdw-config', 'scripts', 'sdw_config.cjs');
@@ -161,12 +164,12 @@ function writeConfig(tmpDir, config) {
 }
 
 function cleanEnv(tmpDir, markers = {}) {
-  return {
-    PATH: process.env.PATH || '',
-    HOME: tmpDir,
-    USERPROFILE: tmpDir,
-    ...markers
-  };
+  // Tier 1 isolation (00406): PATH only from the host, HOME at the fixture
+  // project (no installed-CLI markers), then the fixture's own markers.
+  return cleanHarnessEnv(
+    { PATH: process.env.PATH || '' },
+    { home: tmpDir, markers }
+  );
 }
 
 function runConfigCheck(tmpDir, env) {
@@ -288,7 +291,7 @@ test('AC2/AC3: sdw-run profileHarnessMismatches honors configured harness.adapte
     configWith('opencode-cheaper'), { env });
   assert.ok(mismatched.length > 0, 'env-detected antigravity must mismatch opencode profile');
 
-  const configured = configWith('opencode-cheaper', { harness: { adapter: 'antigravity' } });
+  const configured = pinHarness(configWith('opencode-cheaper'), 'antigravity');
   assert.ok(
     sdwRun.profileHarnessMismatches(configured, { env: {} }).length > 0,
     'configured harness.adapter antigravity must mismatch even with empty env');
@@ -363,4 +366,130 @@ test('AC4: available judge model records fallback false', () => {
   assert.equal(envelope.requestedModel, 'avail-model');
   assert.equal(envelope.model, 'avail-model');
   assert.equal(envelope.fallback, false);
+});
+
+// ------------------------------------------------------------- 00406 ---
+// Tier 1 isolation (AC1/AC2): a pinned config decides the harness check
+// regardless of ambient host markers, and genuinely incompatible pinned
+// configs still fail llm_profile_harness (no false greens).
+
+test('00406 AC1/AC2: pinned opencode config passes under hostile ambient antigravity env; pinned antigravity config still fails genuinely', () => {
+  assert.throws(() => pinHarness(configWith('default'), 'not-a-harness'), /unknown harness adapter/);
+  const tmpDir = makeCheckableProject();
+  try {
+    // Pinned opencode + ambient antigravity/opencode session markers in the
+    // spawn env: the explicit adapter wins, so no host false failure.
+    writeConfig(tmpDir, pinHarness(configWith('opencode-cheaper'), 'opencode'));
+    const hostile = runConfigCheck(tmpDir, cleanEnv(tmpDir, {
+      ANTIGRAVITY_CONVERSATION_ID: 'ses-agy',
+      OPENCODE_SESSION_ID: 'ses-oc'
+    }));
+    assert.ok(hostile.data, `check --json must emit JSON, got: ${hostile.res.stdout}${hostile.res.stderr}`);
+    const hostileCheck = (hostile.data.checks || []).find((c) => c.name === 'llm_profile_harness');
+    assert.ok(hostileCheck, 'check output must include llm_profile_harness');
+    assert.equal(hostileCheck.passed, true,
+      `pinned opencode profile must pass under ambient antigravity markers: ${JSON.stringify(hostileCheck)}`);
+    assert.equal(hostile.res.status, 0,
+      `pinned config must pass check: ${(hostile.data.errors || []).join('; ')}`);
+
+    // Negative scenario: the same profile pinned to antigravity under a
+    // clean env must still fail, naming profile, role, model, and harness.
+    writeConfig(tmpDir, pinHarness(configWith('opencode-cheaper'), 'antigravity'));
+    const genuine = runConfigCheck(tmpDir, cleanEnv(tmpDir));
+    assert.ok(genuine.data, `check --json must emit JSON, got: ${genuine.res.stdout}${genuine.res.stderr}`);
+    assert.equal(genuine.res.status, 1, 'incompatible pinned harness must fail check');
+    const genuineCheck = (genuine.data.checks || []).find((c) => c.name === 'llm_profile_harness');
+    assert.equal(genuineCheck.passed, false, 'llm_profile_harness must fail for the pinned mismatch');
+    const joined = (genuine.data.errors || []).join('\n');
+    for (const token of ['opencode-cheaper', 'judge', 'opencode-go/subq-savant-1.5', 'antigravity']) {
+      assert.ok(joined.includes(token), `error output must name "${token}": ${joined}`);
+    }
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+// ------------------------------------------------------------- 00410 ---
+// enableMultiAgent: per-role agent validation in sdw-config check.
+
+function mixedAgentConfig() {
+  return configWith('default', {
+    enableMultiAgent: true,
+    llmConfig: {
+      implement: { agent: 'opencode', model: 'opencode-go/beam-contributor', effort: 'high' },
+      test: { agent: 'antigravity', model: 'gemini-helium-low', effort: 'low' }
+    }
+  });
+}
+
+test('00410 AC3: mixed-harness config passes check under either host harness', () => {
+  const tmpDir = makeCheckableProject();
+  try {
+    writeConfig(tmpDir, mixedAgentConfig());
+    for (const markers of [
+      { ANTIGRAVITY_CONVERSATION_ID: 'ses-agy' },
+      { OPENCODE_SESSION_ID: 'ses-oc' }
+    ]) {
+      const { res, data } = runConfigCheck(tmpDir, cleanEnv(tmpDir, markers));
+      assert.ok(data, `check --json must emit JSON, got: ${res.stdout}${res.stderr}`);
+      assert.equal(res.status, 0, `mixed config must pass: ${(data.errors || []).join('; ')}`);
+      const harnessCheck = (data.checks || []).find((c) => c.name === 'llm_profile_harness');
+      assert.equal(harnessCheck.passed, true, JSON.stringify(harnessCheck));
+      assert.ok(Array.isArray(harnessCheck.resolvedRoles), 'check must print resolved roles');
+      const implement = harnessCheck.resolvedRoles.find((r) => r.role === 'implement');
+      const testRole = harnessCheck.resolvedRoles.find((r) => r.role === 'test');
+      assert.equal(implement.agent, 'opencode');
+      assert.equal(implement.model, 'opencode-go/beam-contributor');
+      assert.equal(testRole.agent, 'antigravity');
+      assert.equal(testRole.model, 'gemini-helium-low');
+    }
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00410 AC4: incompatible model for own agent and unknown agent fail check exit 1 naming role and field', () => {
+  const tmpDir = makeCheckableProject();
+  try {
+    writeConfig(tmpDir, configWith('default', {
+      enableMultiAgent: true,
+      llmConfig: { implement: { agent: 'opencode', model: 'gemini-helium-medium', effort: 'medium' } }
+    }));
+    const incompatible = runConfigCheck(tmpDir, cleanEnv(tmpDir, { OPENCODE_SESSION_ID: 'ses-oc' }));
+    assert.ok(incompatible.data, `check --json must emit JSON, got: ${incompatible.res.stdout}${incompatible.res.stderr}`);
+    assert.equal(incompatible.res.status, 1, 'incompatible model/agent must fail check');
+    const joinedIncompatible = (incompatible.data.errors || []).join('\n');
+    assert.ok(joinedIncompatible.includes('implement'), joinedIncompatible);
+    assert.ok(joinedIncompatible.includes('implement.model') || joinedIncompatible.includes('implement.agent'), joinedIncompatible);
+    assert.ok(joinedIncompatible.includes('gemini-helium-medium'), joinedIncompatible);
+
+    writeConfig(tmpDir, configWith('default', {
+      enableMultiAgent: true,
+      llmConfig: { implement: { agent: 'unknown-cli', model: 'opencode-go/beam-contributor', effort: 'high' } }
+    }));
+    const unknown = runConfigCheck(tmpDir, cleanEnv(tmpDir, { OPENCODE_SESSION_ID: 'ses-oc' }));
+    assert.ok(unknown.data, `check --json must emit JSON, got: ${unknown.res.stdout}${unknown.res.stderr}`);
+    assert.equal(unknown.res.status, 1, 'unknown agent must fail check');
+    const joinedUnknown = (unknown.data.errors || []).join('\n');
+    assert.ok(joinedUnknown.includes('implement.agent'), joinedUnknown);
+    assert.ok(joinedUnknown.includes('unknown-cli'), joinedUnknown);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00410 AC4/AC5: omitted agent defaults to host harness in multi mode; single mode preserves host validation', () => {
+  const omitted = {
+    enableMultiAgent: true,
+    llmConfig: { implement: { model: 'opencode-go/beam-contributor', effort: 'high' } }
+  };
+  assert.deepEqual(
+    llmConfig.validateProfileHarnessCompatibility(omitted, 'opencode'), [],
+    'omitted agent with opencode model must pass on opencode host');
+  const mismatches = llmConfig.validateProfileHarnessCompatibility(omitted, 'antigravity');
+  assert.ok(mismatches.some((m) => m.role === 'implement' && m.agent === 'antigravity'),
+    'omitted agent must resolve to the antigravity host and fail there');
+  // AC5: enableMultiAgent false keeps single-harness profile validation.
+  const single = llmConfig.validateProfileHarnessCompatibility(configWith('opencode-cheaper'), 'antigravity');
+  assert.ok(single.length > 0, 'single mode must still mismatch opencode profile under antigravity');
 });

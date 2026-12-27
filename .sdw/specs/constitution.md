@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-26 · Specs folded: 201 · Areas: 16
+- Updated: 2026-12-27 · Specs folded: 246 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 201 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 246 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -15,22 +15,22 @@ The product is currently delivered by 201 implemented specification(s) across 16
 
 | Area | Summary | Specs | Details |
 |---|---|---|---|
-| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed | 61 | [area-sdw-run.md](constitution/area-sdw-run.md) |
-| sdw-spec | `sdw-spec` owns the specification lifecycle: authoring, validation, registry | 13 | [area-sdw-spec.md](constitution/area-sdw-spec.md) |
+| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed | 62 | [area-sdw-run.md](constitution/area-sdw-run.md) |
+| sdw-spec | `sdw-spec` owns the specification lifecycle: authoring, validation, registry | 14 | [area-sdw-spec.md](constitution/area-sdw-spec.md) |
 | agent-entrypoints | `agent-entrypoints` is the always-loaded front door of SDW: `sdw-router` routes each | 6 | [area-agent-entrypoints.md](constitution/area-agent-entrypoints.md) |
 | packaging | `packaging` keeps SDW distributable as plain Markdown and Node.js files, installable | 2 | [area-packaging.md](constitution/area-packaging.md) |
 | sdw-security-checks | `sdw-security-checks` is a deterministic, standard-library-only pre-commit scanner for | 2 | [area-sdw-security-checks.md](constitution/area-sdw-security-checks.md) |
-| scm | `scm` is the explicit source-control surface: one configured provider drives GitHub or | 7 | [area-scm.md](constitution/area-scm.md) |
+| scm | `scm` is the explicit source-control surface: one configured provider drives GitHub or | 8 | [area-scm.md](constitution/area-scm.md) |
 | sdw-ship-pr | `sdw-ship-pr` owns the delivery tail: pre-PR verification gates, branch publishing, | 14 | [area-sdw-ship-pr.md](constitution/area-sdw-ship-pr.md) |
 | review-quality | `review-quality` is `sdw-code-review`, the standalone deep reviewer for committed and | 1 | [area-review-quality.md](constitution/area-review-quality.md) |
-| general | `general` collects cross-cutting execution controls that no single `sdw-*` skill token | 58 | [area-general.md](constitution/area-general.md) |
+| general | `general` collects cross-cutting execution controls that no single `sdw-*` skill token | 94 | [area-general.md](constitution/area-general.md) |
 | sdw-fixer | `sdw-fixer` is the single remediation authority for review, verification, and ship | 2 | [area-sdw-fixer.md](constitution/area-sdw-fixer.md) |
 | sdw-memory | `sdw-memory` is the central product-knowledge wrapper: `query`, `record`, `consolidate`, | 3 | [area-sdw-memory.md](constitution/area-sdw-memory.md) |
 | sdw-changelog | `sdw-changelog` appends delivery records to the project changelog: one prompt, work, and | 1 | [area-sdw-changelog.md](constitution/area-sdw-changelog.md) |
-| sdw-batch | `sdw-batch` coordinates a queue of specifications by delegating each item to `sdw-run` | 8 | [area-sdw-batch.md](constitution/area-sdw-batch.md) |
+| sdw-batch | `sdw-batch` coordinates a queue of specifications by delegating each item to `sdw-run` | 13 | [area-sdw-batch.md](constitution/area-sdw-batch.md) |
 | sdw-retro | `sdw-retro` reviews one completed `sdw-run` run after delivery, reporting deterministic | 15 | [area-sdw-retro.md](constitution/area-sdw-retro.md) |
 | sdw-project | `sdw-project` maintains the optional Product Constitution: a mutable, always-current | 4 | [area-sdw-project.md](constitution/area-sdw-project.md) |
-| sdw-config | Publish `retro.candidateMode`, `retro.candidateModel`, and `retro.candidateEffort` in both shipped `config.schema.json` copies exactly as the embedded `DEFAU... | 4 | [area-sdw-config.md](constitution/area-sdw-config.md) |
+| sdw-config | Publish `retro.candidateMode`, `retro.candidateModel`, and `retro.candidateEffort` in both shipped `config.schema.json` copies exactly as the embedded `DEFAU... | 5 | [area-sdw-config.md](constitution/area-sdw-config.md) |
 
 ## Implemented specs
 
@@ -149,94 +149,139 @@ The product is currently delivered by 201 implemented specification(s) across 16
 | 111 | 00141 | 00141-v01-us-211-feat-sdw-spec-sdw-run-sdw-memory | feat(sdw-spec, sdw-run, sdw-memory): every spec ends with memory reconciliation; forget traps fixed by the spec | sdw-spec |
 | 112 | 00142 | 00142-feat-sdw-run-turbo-short-path-skips-dag- | feat(sdw-run): --turbo short path skips DAG, judge, and local code review; PR fix/converge loop retained; sdw-batch turboBatch auto/on/off | sdw-run |
 | 113 | 00143 | 00143-us-217-fix-sdw-batch-sdw-run-re-delegat | fix(sdw-batch, sdw-run): re-delegating a failed turbo run re-enters full DAG/judge path while mode stays locked turbo | sdw-batch |
-| 114 | 00146 | 00146-v01-us-220-feat-sdw-batch-status-auto-shows | feat(sdw-batch): status auto-shows a queue table with batch state (or clear no-batch/paused messaging) | sdw-batch |
-| 115 | 00148 | 00148-v01-us-223-feat-sdw-project-init-llm-guided | feat(sdw-project): init - LLM-guided new-project skeleton (config, skills, AGENTS.md, .sdw, constitution on, PROJECT.PRD draft, first specs) | sdw-project |
-| 116 | 00149 | 00149-us-225-feat-sdw-spec-sdw-run-sdw-projec | feat(sdw-spec, sdw-run, sdw-project): two-area spec, human prose on top and executor-grade agent instructions below, with enhanced constitution detailing | sdw-spec |
-| 117 | 00152 | 00152-affected-file-test-selection-foundation- | affected-file test selection foundation: config, selector module, and during-run gates (split 00151-a of issue 235) | general |
-| 118 | 00153 | 00153-affected-file-test-selection-completion- | affected-file test selection completion worker prompts full-tests flag and docs (split 00151-b of issue 235) | general |
-| 119 | 00155 | 00155-harness-autoload-refusals-doctor-warning | harness autoload refusals doctor warning snippet single-source and install docs (split 00145-b of issue 215) | general |
-| 120 | 00156 | 00156-sdw-config-init-optional-autoload-hint-p | sdw-config init hint and autoload-plan ranked placement with already-configured detection (split 00154-a of issue 215) | sdw-config |
-| 121 | 00157 | 00157-autoload-apply-insertion-idempotence-and | autoload apply insertion idempotence and already-configured guard (split 00154-b of issue 215) | general |
-| 122 | 00158 | 00158-us-228-docs-reposition-readme-website-a | docs: reposition README/website around SDD + TDD with professional guardrails; drop workflow-skills remake framing | general |
-| 123 | 00161 | 00161-us-234-feat-sdw-run-parallel-dag-dispat | feat(sdw-run): parallel DAG dispatch of independent tasks behind enableParallelDAG (default false) | sdw-run |
-| 124 | 00162 | 00162-us-237-feat-config-sdw-run-configurable | feat(config,sdw-run): configurable DAG decomposition thresholds (dag.maxUnits, dag.maxAcsPerUnit, dag.maxFilesPerUnit) | sdw-run |
-| 125 | 00163 | 00163-us-241-feat-sdw-batch-queue-table-shows | feat(sdw-batch): queue table shows start/end/elapsed timing per item and whole queue | sdw-batch |
-| 126 | 00164 | 00164-us-242-fix-sdw-run-test-selection-dynam | fix(sdw-run): test_selection dynamic-specifier check false-positives on string-embedded require(), forcing full suite for test-only changes | sdw-run |
-| 127 | 00165 | 00165-us-243-fix-sdw-config-publish-retro-can | fix(sdw-config): publish retro.candidateMode/Model/Effort in both config.schema.json copies to match DEFAULT_SCHEMA and sdw-retro consumer | sdw-config |
-| 128 | 00166 | 00166-us-246-spec-template-full-title-on-top | Spec template: full title on top, human prose, and one Implementation Plan area; remove legacy format compatibility and make the constitution format-independent | general |
-| 129 | 00167 | 00167-us-247-fix-sdw-run-sdw-rules-gate-revie | fix(sdw-run,sdw-rules): gate review-fix commits on verification; doctor must scan product-skill purity | sdw-run |
-| 130 | 00168 | 00168-us-251-feat-sdw-run-pre-flight-stalenes | feat(sdw-run): pre-flight staleness gate (block normal runs on registry-completed; Step 2 already-satisfied advisory) | sdw-run |
-| 131 | 00169 | 00169-us-254-fix-sdw-run-dag-task-fences-can | fix(sdw-run): DAG task fences can exclude spec-required files, caught only at Step 4 gate (config template sync) | sdw-run |
-| 132 | 00170 | 00170-turbo-guardrail-resolution-split-00159-a | configurable turbo guardrail limits: resolution, validation, and enforcement (split 00159-a of issue 232) | general |
-| 133 | 00171 | 00171-turbo-guardrail-snapshot-docs-split-00159-b | configurable turbo guardrail limits: manifest snapshot, run-state recording, docs and tests (split 00159-b of issue 232) | general |
-| 134 | 00172 | 00172-scm-issue-create-two-layer-active-routing-split-00160-a | SCM issue create, two-layer issue bodies, and active-run routing (split 00160-a of issue 233) | scm |
-| 135 | 00173 | 00173-scm-routing-fallback-tests-docs-split-00160-b | SCM routing fallback tests and documentation sync (split 00160-b of issue 233) | scm |
-| 136 | 00174 | 00174-us-263-feat-sdw-run-give-every-dispatch | feat(sdw-run): give every dispatched agent role a capability brief in its prompt | sdw-run |
-| 137 | 00175 | 00175-us-265-feat-sdw-ship-pr-include-a-spec | feat(sdw-ship-pr): include a spec delivery summary in generated PR bodies | sdw-ship-pr |
-| 138 | 00176 | 00176-us-266-perf-sdw-run-sdw-batch-map-order | perf(sdw-run,sdw-batch): map ordered-step deliverables into DAG tasks and stop non-target paths from inflating the turbo file count | sdw-run |
-| 139 | 00177 | 00177-us-272-perf-sdw-run-slim-judge-review-loop | perf(sdw-run): slim Step 5 judge (capped diff, no judge-internal full-suite rerun) and early-stop Step 7 review after clean round 1 | sdw-run |
-| 140 | 00178 | 00178-us-273-perf-sdw-run-ship-pr-dedupe-test-gates | perf(sdw-run,sdw-ship-pr): dedupe Step 4 and Step 8 test gates via tree-hash gate record | sdw-run |
-| 141 | 00179 | 00179-us-279-fix-sdw-ship-pr-stop-truncating | fix(sdw-ship-pr): stop truncating the PR delivery summary and regenerate the PR body on reuse/push | sdw-ship-pr |
-| 142 | 00180 | 00180-us-280-fix-sdw-ship-pr-observe-existing | fix(sdw-ship-pr): observe existing PR state before pre-PR gates so resume after merge exits cleanly | sdw-ship-pr |
-| 143 | 00181 | 00181-us-281-fix-sdw-spec-emit-the-invariants | fix(sdw-spec): emit the Invariants & Edge Cases scaffold exactly once on import | sdw-spec |
-| 144 | 00182 | 00182-us-282-fix-sdw-run-ordered-step-tasks-w | fix(sdw-run): ordered-step tasks with no ACs can finish evidence validation | sdw-run |
-| 145 | 00183 | 00183-us-287-fix-sdw-run-turbo-runs-persist-r | fix(sdw-run): turbo runs persist required regression tests instead of discarding them | sdw-run |
-| 146 | 00184 | 00184-us-288-fix-sdw-run-sdw-config-detect-ll | fix(sdw-run,sdw-config): resolve llmConfig at each dispatch so mid-session model changes apply to the next dispatch | sdw-run |
-| 147 | 00185 | 00185-us-289-fix-sdw-spec-issue-create-derive | fix(sdw-spec): issue create derives the remote title from the body H1 | sdw-spec |
-| 148 | 00186 | 00186-us-293-fix-sdw-run-turbo-target-file-re | fix(sdw-run): turbo target-file resolution counts Exact-files declarations so the task write set covers the specification files | sdw-run |
-| 149 | 00187 | 00187-us-294-fix-sdw-run-harness-detection-pr | fix(sdw-run): harness detection prefers the running session over installed-harness markers so subagents inherit the session harness | sdw-run |
-| 150 | 00188 | 00188-us-299-fix-sdw-project-reverse-specs-ge | fix(sdw-project): reverse-specs generation fails authoring validation on prohibition-bearing areas | sdw-project |
-| 151 | 00189 | 00189-us-300-fix-sdw-run-task-prompt-evidence | fix(sdw-run): task prompt evidence schema omits exactFileWaivers and other task-finish fields workers need | sdw-run |
-| 152 | 00190 | 00190-us-301-fix-sdw-run-generated-task-promp | fix(sdw-run): generated task prompts contradict subagent finish ownership (Finish Command tells worker to run task finish, host owns submission) | sdw-run |
-| 153 | 00191 | 00191-us-307-fix-sdw-run-command-mode-prompt | fix(sdw-run): command-mode prompt template rewrite can silently no-op when template wording changes | sdw-run |
-| 154 | 00192 | 00192-us-308-fix-sdw-run-stale-prompt-contrac | fix(sdw-run): stale prompt-contract assertions outside task fence surface only after worker runs full suite | sdw-run |
-| 155 | 00193 | 00193-us-312-fix-sdw-ship-pr-already-merged-o | fix(sdw-ship-pr): already-merged observation shadows an open PR on reused head branches | sdw-ship-pr |
-| 156 | 00195 | 00195-fix-sdw-spec-generator-generated-specs-m | fix(sdw-spec generator): generated specs must be right at generation, not fail validation later | sdw-spec |
-| 157 | 00194 | 00194-us-315-sdw-run-dag-planner-task-write-s | sdw-run dag_planner: task write-sets omit files the implementation actually needs | sdw-run |
-| 158 | 00144 | 00144-v01-us-214-docs-website-youtube-tutorial-sc | docs(website): SDW text tutorial guide covering all features and workflows (video-ready) | general |
-| 159 | 00196 | 00196-fix-sdw-run-enforce-spec-declared-test-o | fix(sdw-run): enforce spec-declared test obligations and exact-files list parsing | sdw-run |
-| 160 | 00197 | 00197-us-317-feat-sdw-ship-pr-surface-live-pr | feat(sdw-ship-pr): surface live progress while the code-review subagent runs (verbosity + pollable output) | sdw-ship-pr |
-| 161 | 00198 | 00198-website-add-a-left-menu-with-topics-to-t | Website: add a left menu with topics to the constitution page | general |
-| 162 | 00199 | 00199-evaluate-gemini-helium-and-hydrogen-mode | Evaluate Gemini Helium and Hydrogen models for SDW compatibility, improve agy CLI harness and auto-detection, and suggest low-cost high-benefit llmConfig profiles | general |
-| 163 | 00200 | 00200-add-named-llm-configuration-profiles-def | Add named LLM configuration profiles (default, opencode, antigravity) and top-level activeProfile selector in config.json | general |
-| 164 | 00202 | 00202-us-327-fix-sdw-run-dag-planner-extracts | fix(sdw-run): dag_planner extracts prose/code fragments and drops declared Exact files from task write sets | sdw-run |
-| 165 | 00203 | 00203-us-322-bin-review-dry-run-cjs-sync-loca | bin/review-dry-run.cjs: sync local dry-run with agentic-code-reviewers PR review workflow | general |
-| 166 | 00201 | 00201-opencode-cheaper-and-opencode-max-llm-profiles | Add opencode-cheaper and opencode-max builtin LLM profiles (custom profiles resolve since 00200) | general |
-| 167 | 00147 | 00147-v02-us-222-feat-check-analyze-and-adapt-pro | feat: check, analyze and adapt project for Node 22, 24 and 26 compatibility (22+) | general |
-| 168 | 00207 | 00207-us-333-enhance-docs-sticky-constitution | enhance(docs): sticky constitution left menu and floating go-to-top button | general |
-| 169 | 00204 | 00204-sdw-monitor-readonly-core-and-router | feat(sdw-monitor): add read-only monitoring skill core and sdw-router integration | agent-entrypoints |
-| 170 | 00205 | 00205-sdw-monitor-error-event-capture-hooks | feat(sdw-monitor): add opt-in --capture-errors mode, fail-open emitter, and skill error hooks | general |
-| 171 | 00206 | 00206-us-331-feat-sdw-monitor-add-read-only-r | feat(sdw-retro,sdw-config): ingest explicit --events and retro.events monitor logs (closes #331) | sdw-retro |
-| 172 | 00218 | 00218-feat-sdw-yolo-add-sdw-yolo-workflow-skip | feat(sdw-yolo): add sdw-yolo workflow-skip skill and sdw-router integration | agent-entrypoints |
-| 173 | 00213 | 00213-sdw-run-task-finish-error-surface | fix(sdw-run): surface git commit stderr in task finish checkpoint failures | sdw-run |
-| 174 | 00211 | 00211-sdw-spec-import-dedupe-prefix-race | fix(sdw-spec): refuse duplicate imports from unmerged deliveries and allocate prefixes atomically | sdw-spec |
-| 175 | 00214 | 00214-sdw-run-review-fix-dirty-baseline | fix(sdw-run): ignore pre-existing unowned dirt in review fix-finish fence | sdw-run |
+| 114 | 00144 | 00144-v01-us-214-docs-website-youtube-tutorial-sc | docs(website): SDW text tutorial guide covering all features and workflows (video-ready) | general |
+| 115 | 00146 | 00146-v01-us-220-feat-sdw-batch-status-auto-shows | feat(sdw-batch): status auto-shows a queue table with batch state (or clear no-batch/paused messaging) | sdw-batch |
+| 116 | 00147 | 00147-v02-us-222-feat-check-analyze-and-adapt-pro | feat: check, analyze and adapt project for Node 22, 24 and 26 compatibility (22+) | general |
+| 117 | 00148 | 00148-v01-us-223-feat-sdw-project-init-llm-guided | feat(sdw-project): init - LLM-guided new-project skeleton (config, skills, AGENTS.md, .sdw, constitution on, PROJECT.PRD draft, first specs) | sdw-project |
+| 118 | 00149 | 00149-us-225-feat-sdw-spec-sdw-run-sdw-projec | feat(sdw-spec, sdw-run, sdw-project): two-area spec, human prose on top and executor-grade agent instructions below, with enhanced constitution detailing | sdw-spec |
+| 119 | 00152 | 00152-affected-file-test-selection-foundation- | affected-file test selection foundation: config, selector module, and during-run gates (split 00151-a of issue 235) | general |
+| 120 | 00153 | 00153-affected-file-test-selection-completion- | affected-file test selection completion worker prompts full-tests flag and docs (split 00151-b of issue 235) | general |
+| 121 | 00155 | 00155-harness-autoload-refusals-doctor-warning | harness autoload refusals doctor warning snippet single-source and install docs (split 00145-b of issue 215) | general |
+| 122 | 00156 | 00156-sdw-config-init-optional-autoload-hint-p | sdw-config init hint and autoload-plan ranked placement with already-configured detection (split 00154-a of issue 215) | sdw-config |
+| 123 | 00157 | 00157-autoload-apply-insertion-idempotence-and | autoload apply insertion idempotence and already-configured guard (split 00154-b of issue 215) | general |
+| 124 | 00158 | 00158-us-228-docs-reposition-readme-website-a | docs: reposition README/website around SDD + TDD with professional guardrails; drop workflow-skills remake framing | general |
+| 125 | 00161 | 00161-us-234-feat-sdw-run-parallel-dag-dispat | feat(sdw-run): parallel DAG dispatch of independent tasks behind enableParallelDAG (default false) | sdw-run |
+| 126 | 00162 | 00162-us-237-feat-config-sdw-run-configurable | feat(config,sdw-run): configurable DAG decomposition thresholds (dag.maxUnits, dag.maxAcsPerUnit, dag.maxFilesPerUnit) | sdw-run |
+| 127 | 00163 | 00163-us-241-feat-sdw-batch-queue-table-shows | feat(sdw-batch): queue table shows start/end/elapsed timing per item and whole queue | sdw-batch |
+| 128 | 00164 | 00164-us-242-fix-sdw-run-test-selection-dynam | fix(sdw-run): test_selection dynamic-specifier check false-positives on string-embedded require(), forcing full suite for test-only changes | sdw-run |
+| 129 | 00165 | 00165-us-243-fix-sdw-config-publish-retro-can | fix(sdw-config): publish retro.candidateMode/Model/Effort in both config.schema.json copies to match DEFAULT_SCHEMA and sdw-retro consumer | sdw-config |
+| 130 | 00166 | 00166-us-246-spec-template-full-title-on-top | Spec template: full title on top, human prose, and one Implementation Plan area; remove legacy format compatibility and make the constitution format-independent | general |
+| 131 | 00167 | 00167-us-247-fix-sdw-run-sdw-rules-gate-revie | fix(sdw-run,sdw-rules): gate review-fix commits on verification; doctor must scan product-skill purity | sdw-run |
+| 132 | 00168 | 00168-us-251-feat-sdw-run-pre-flight-stalenes | feat(sdw-run): pre-flight staleness gate (block normal runs on registry-completed; Step 2 already-satisfied advisory) | sdw-run |
+| 133 | 00169 | 00169-us-254-fix-sdw-run-dag-task-fences-can | fix(sdw-run): DAG task fences can exclude spec-required files, caught only at Step 4 gate (config template sync) | sdw-run |
+| 134 | 00170 | 00170-turbo-guardrail-resolution-split-00159-a | configurable turbo guardrail limits: resolution, validation, and enforcement (split 00159-a of issue 232) | general |
+| 135 | 00171 | 00171-turbo-guardrail-snapshot-docs-split-00159-b | configurable turbo guardrail limits: manifest snapshot, run-state recording, docs and tests (split 00159-b of issue 232) | general |
+| 136 | 00172 | 00172-scm-issue-create-two-layer-active-routing-split-00160-a | SCM issue create, two-layer issue bodies, and active-run routing (split 00160-a of issue 233) | scm |
+| 137 | 00173 | 00173-scm-routing-fallback-tests-docs-split-00160-b | SCM routing fallback tests and documentation sync (split 00160-b of issue 233) | scm |
+| 138 | 00174 | 00174-us-263-feat-sdw-run-give-every-dispatch | feat(sdw-run): give every dispatched agent role a capability brief in its prompt | sdw-run |
+| 139 | 00175 | 00175-us-265-feat-sdw-ship-pr-include-a-spec | feat(sdw-ship-pr): include a spec delivery summary in generated PR bodies | sdw-ship-pr |
+| 140 | 00176 | 00176-us-266-perf-sdw-run-sdw-batch-map-order | perf(sdw-run,sdw-batch): map ordered-step deliverables into DAG tasks and stop non-target paths from inflating the turbo file count | sdw-run |
+| 141 | 00177 | 00177-us-272-perf-sdw-run-slim-judge-review-loop | perf(sdw-run): slim Step 5 judge (capped diff, no judge-internal full-suite rerun) and early-stop Step 7 review after clean round 1 | sdw-run |
+| 142 | 00178 | 00178-us-273-perf-sdw-run-ship-pr-dedupe-test-gates | perf(sdw-run,sdw-ship-pr): dedupe Step 4 and Step 8 test gates via tree-hash gate record | sdw-run |
+| 143 | 00179 | 00179-us-279-fix-sdw-ship-pr-stop-truncating | fix(sdw-ship-pr): stop truncating the PR delivery summary and regenerate the PR body on reuse/push | sdw-ship-pr |
+| 144 | 00180 | 00180-us-280-fix-sdw-ship-pr-observe-existing | fix(sdw-ship-pr): observe existing PR state before pre-PR gates so resume after merge exits cleanly | sdw-ship-pr |
+| 145 | 00181 | 00181-us-281-fix-sdw-spec-emit-the-invariants | fix(sdw-spec): emit the Invariants & Edge Cases scaffold exactly once on import | sdw-spec |
+| 146 | 00182 | 00182-us-282-fix-sdw-run-ordered-step-tasks-w | fix(sdw-run): ordered-step tasks with no ACs can finish evidence validation | sdw-run |
+| 147 | 00183 | 00183-us-287-fix-sdw-run-turbo-runs-persist-r | fix(sdw-run): turbo runs persist required regression tests instead of discarding them | sdw-run |
+| 148 | 00184 | 00184-us-288-fix-sdw-run-sdw-config-detect-ll | fix(sdw-run,sdw-config): resolve llmConfig at each dispatch so mid-session model changes apply to the next dispatch | sdw-run |
+| 149 | 00185 | 00185-us-289-fix-sdw-spec-issue-create-derive | fix(sdw-spec): issue create derives the remote title from the body H1 | sdw-spec |
+| 150 | 00186 | 00186-us-293-fix-sdw-run-turbo-target-file-re | fix(sdw-run): turbo target-file resolution counts Exact-files declarations so the task write set covers the specification files | sdw-run |
+| 151 | 00187 | 00187-us-294-fix-sdw-run-harness-detection-pr | fix(sdw-run): harness detection prefers the running session over installed-harness markers so subagents inherit the session harness | sdw-run |
+| 152 | 00188 | 00188-us-299-fix-sdw-project-reverse-specs-ge | fix(sdw-project): reverse-specs generation fails authoring validation on prohibition-bearing areas | sdw-project |
+| 153 | 00189 | 00189-us-300-fix-sdw-run-task-prompt-evidence | fix(sdw-run): task prompt evidence schema omits exactFileWaivers and other task-finish fields workers need | sdw-run |
+| 154 | 00190 | 00190-us-301-fix-sdw-run-generated-task-promp | fix(sdw-run): generated task prompts contradict subagent finish ownership (Finish Command tells worker to run task finish, host owns submission) | sdw-run |
+| 155 | 00191 | 00191-us-307-fix-sdw-run-command-mode-prompt | fix(sdw-run): command-mode prompt template rewrite can silently no-op when template wording changes | sdw-run |
+| 156 | 00192 | 00192-us-308-fix-sdw-run-stale-prompt-contrac | fix(sdw-run): stale prompt-contract assertions outside task fence surface only after worker runs full suite | sdw-run |
+| 157 | 00193 | 00193-us-312-fix-sdw-ship-pr-already-merged-o | fix(sdw-ship-pr): already-merged observation shadows an open PR on reused head branches | sdw-ship-pr |
+| 158 | 00194 | 00194-us-315-sdw-run-dag-planner-task-write-s | sdw-run dag_planner: task write-sets omit files the implementation actually needs | sdw-run |
+| 159 | 00195 | 00195-fix-sdw-spec-generator-generated-specs-m | fix(sdw-spec generator): generated specs must be right at generation, not fail validation later | sdw-spec |
+| 160 | 00196 | 00196-fix-sdw-run-enforce-spec-declared-test-o | fix(sdw-run): enforce spec-declared test obligations and exact-files list parsing | sdw-run |
+| 161 | 00197 | 00197-us-317-feat-sdw-ship-pr-surface-live-pr | feat(sdw-ship-pr): surface live progress while the code-review subagent runs (verbosity + pollable output) | sdw-ship-pr |
+| 162 | 00198 | 00198-website-add-a-left-menu-with-topics-to-t | Website: add a left menu with topics to the constitution page | general |
+| 163 | 00199 | 00199-evaluate-gemini-helium-and-hydrogen-mode | Evaluate Gemini Helium and Hydrogen models for SDW compatibility, improve agy CLI harness and auto-detection, and suggest low-cost high-benefit llmConfig profiles | general |
+| 164 | 00200 | 00200-add-named-llm-configuration-profiles-def | Add named LLM configuration profiles (default, opencode, antigravity) and top-level activeProfile selector in config.json | general |
+| 165 | 00201 | 00201-opencode-cheaper-and-opencode-max-llm-profiles | Add opencode-cheaper and opencode-max builtin LLM profiles (custom profiles resolve since 00200) | general |
+| 166 | 00202 | 00202-us-327-fix-sdw-run-dag-planner-extracts | fix(sdw-run): dag_planner extracts prose/code fragments and drops declared Exact files from task write sets | sdw-run |
+| 167 | 00203 | 00203-us-322-bin-review-dry-run-cjs-sync-loca | bin/review-dry-run.cjs: sync local dry-run with agentic-code-reviewers PR review workflow | general |
+| 168 | 00204 | 00204-sdw-monitor-readonly-core-and-router | feat(sdw-monitor): add read-only monitoring skill core and sdw-router integration | agent-entrypoints |
+| 169 | 00205 | 00205-sdw-monitor-error-event-capture-hooks | feat(sdw-monitor): add opt-in --capture-errors mode, fail-open emitter, and skill error hooks | general |
+| 170 | 00206 | 00206-us-331-feat-sdw-monitor-add-read-only-r | feat(sdw-retro,sdw-config): ingest explicit --events and retro.events monitor logs (closes #331) | sdw-retro |
+| 171 | 00207 | 00207-us-333-enhance-docs-sticky-constitution | enhance(docs): sticky constitution left menu and floating go-to-top button | general |
+| 172 | 00208 | 00208-us-334-chore-repo-track-sdw-state-run-a | chore(repo): track .sdw/state run artifacts in git and stop ignoring them | general |
+| 173 | 00209 | 00209-us-340-chore-memory-fix-occurrence-rank | chore(memory): fix occurrence-ranked unfixed spec-memo traps for spec-driven-workflow (2026-12-23 audit) | sdw-memory |
+| 174 | 00210 | 00210-sdw-ship-pr-help-unknown-flags | fix(sdw-ship-pr): add --help and reject unknown flags before shipping | sdw-ship-pr |
+| 175 | 00211 | 00211-sdw-spec-import-dedupe-prefix-race | fix(sdw-spec): refuse duplicate imports from unmerged deliveries and allocate prefixes atomically | sdw-spec |
 | 176 | 00212 | 00212-test-memo-vault-isolation | fix(tests): keep sdw-fixer memo tests from minting vault projects | sdw-fixer |
-| 177 | 00219 | 00219-us-350-fix-sdw-retro-aggregate-local-st | fix(sdw-retro): aggregate local Step 7 code-review rounds and findings | sdw-retro |
-| 178 | 00222 | 00222-us-353-chore-specs-retire-or-migrate-le | chore(specs): retire or migrate legacy spec-invalid and spec-unregistered doctor findings | general |
-| 179 | 00220 | 00220-us-351-fix-sdw-run-prevent-duplicate-st | fix(sdw-run): prevent duplicate Step 7 review round records and overwritten reports | sdw-run |
-| 180 | 00221 | 00221-us-352-fix-sdw-run-sdw-config-validate | fix(sdw-run,sdw-config): validate activeProfile models against executing harness and record model fallback | sdw-run |
-| 181 | 00215 | 00215-us-338-fix-sdw-run-infer-dispatch-ident | fix(sdw-run): infer dispatch identity provider for slashless model IDs (e.g., Google Gemini on antigravity) | sdw-run |
-| 182 | 00210 | 00210-sdw-ship-pr-help-unknown-flags | fix(sdw-ship-pr): add --help and reject unknown flags before shipping | sdw-ship-pr |
-| 183 | 00223 | 00223-us-359-feat-sdw-config-sdw-ship-pr-sdw | feat(sdw-config,sdw-ship-pr,sdw-run): add includeStateArtifacts config key for delivery commits and PRs | sdw-config |
-| 184 | 00225 | 00225-us-367-feat-sdw-config-sdw-run-sdw-spec | feat(sdw-config,sdw-run,sdw-spec): add strictMode spec-readiness guardrail and sdw-spec grill/refine interview mode | sdw-config |
-| 185 | 00224 | 00224-us-366-feat-repo-add-repository-local-s | feat(repo): add repository-local sdw-release skill for automated version releases | general |
-| 186 | 00217 | 00217-us-341-enhance-sdw-spec-collision-free | enhance(sdw-spec): collision-free spec prefixes for concurrent SCM imports across developers | sdw-spec |
-| 187 | 00216 | 00216-us-342-feat-sdw-run-brainstorm-native-h | feat(sdw-run): brainstorm native harness auto-compaction between workflow steps (agent-agnostic context check) | sdw-run |
-| 188 | 00226 | 00226-us-368-feat-sdw-run-honor-useworktrees | feat(sdw-run): honor useWorktrees in every run mode with safe per-task worktree isolation | sdw-run |
-| 189 | 00209 | 00209-us-340-chore-memory-fix-occurrence-rank | chore(memory): fix occurrence-ranked unfixed spec-memo traps for spec-driven-workflow (2026-12-23 audit) | sdw-memory |
-| 190 | 00377 | 00377-us-377-sdw-run-wire-fault-injection-ver | sdw-run: wire fault-injection verification as an opt-in Step 4 gate substep | sdw-run |
-| 191 | 00378 | 00378-us-378-feat-sdw-verify-ad-hoc-skill-to | feat(sdw-verify): ad-hoc skill to adversarially verify a spec against the current branch and propose follow-up work | general |
-| 192 | 00386 | 00386-us-386-fix-sdw-run-fail-closed-on-missi | fix(sdw-run): fail closed on missing or invalid task worktree in task finish | sdw-run |
-| 193 | 00387 | 00387-us-387-fix-sdw-run-preflight-every-comm | fix(sdw-run): preflight every command-mode worktree before executing any task | sdw-run |
-| 194 | 00388 | 00388-us-388-fix-sdw-run-accept-clean-no-chan | fix(sdw-run): accept clean no-change worktrees after parallel integration advances primary HEAD | sdw-run |
-| 195 | 00389 | 00389-us-389-fix-sdw-run-make-subagent-worktr | fix(sdw-run): make subagent worktree prompts anchor evidence paths to primary state | sdw-run |
-| 196 | 00390 | 00390-us-390-fix-sdw-run-reject-nested-non-gi | fix(sdw-run): reject nested non-git workspaces during worktree preflight | sdw-run |
-| 197 | 00391 | 00391-us-391-fix-sdw-run-preserve-the-shared | fix(sdw-run): preserve the shared wave base commit for parallel rejoin dispatch | sdw-run |
-| 198 | 00385 | 00385-us-385-feat-sdw-security-checks-sdw-shi | feat(sdw-security-checks,sdw-ship-pr,sdw-run): add privacy redaction and commit/push/PR leak gates | sdw-security-checks |
-| 199 | 00398 | 00398-us-398-enforce-configured-effort-varian | Enforce configured effort variants in sdw-run dispatch prompts and harness commands | sdw-run |
-| 200 | 00403 | 00403-us-403-audit-all-skills-and-sdw-router | Audit all skills and sdw-router routes to cover missing prompt intents | agent-entrypoints |
-| 201 | 00404 | 00404-us-404-strengthen-sdw-rules-interaction | Strengthen sdw-rules interaction_modes.md to prevent unconsented file edits | agent-entrypoints |
+| 177 | 00213 | 00213-sdw-run-task-finish-error-surface | fix(sdw-run): surface git commit stderr in task finish checkpoint failures | sdw-run |
+| 178 | 00214 | 00214-sdw-run-review-fix-dirty-baseline | fix(sdw-run): ignore pre-existing unowned dirt in review fix-finish fence | sdw-run |
+| 179 | 00215 | 00215-us-338-fix-sdw-run-infer-dispatch-ident | fix(sdw-run): infer dispatch identity provider for slashless model IDs (e.g., Google Gemini on antigravity) | sdw-run |
+| 180 | 00216 | 00216-us-342-feat-sdw-run-brainstorm-native-h | feat(sdw-run): brainstorm native harness auto-compaction between workflow steps (agent-agnostic context check) | sdw-run |
+| 181 | 00217 | 00217-us-341-enhance-sdw-spec-collision-free | enhance(sdw-spec): collision-free spec prefixes for concurrent SCM imports across developers | sdw-spec |
+| 182 | 00218 | 00218-feat-sdw-yolo-add-sdw-yolo-workflow-skip | feat(sdw-yolo): add sdw-yolo workflow-skip skill and sdw-router integration | agent-entrypoints |
+| 183 | 00219 | 00219-us-350-fix-sdw-retro-aggregate-local-st | fix(sdw-retro): aggregate local Step 7 code-review rounds and findings | sdw-retro |
+| 184 | 00220 | 00220-us-351-fix-sdw-run-prevent-duplicate-st | fix(sdw-run): prevent duplicate Step 7 review round records and overwritten reports | sdw-run |
+| 185 | 00221 | 00221-us-352-fix-sdw-run-sdw-config-validate | fix(sdw-run,sdw-config): validate activeProfile models against executing harness and record model fallback | sdw-run |
+| 186 | 00222 | 00222-us-353-chore-specs-retire-or-migrate-le | chore(specs): retire or migrate legacy spec-invalid and spec-unregistered doctor findings | general |
+| 187 | 00223 | 00223-us-359-feat-sdw-config-sdw-ship-pr-sdw | feat(sdw-config,sdw-ship-pr,sdw-run): add includeStateArtifacts config key for delivery commits and PRs | sdw-config |
+| 188 | 00224 | 00224-us-366-feat-repo-add-repository-local-s | feat(repo): add repository-local sdw-release skill for automated version releases | general |
+| 189 | 00225 | 00225-us-367-feat-sdw-config-sdw-run-sdw-spec | feat(sdw-config,sdw-run,sdw-spec): add strictMode spec-readiness guardrail and sdw-spec grill/refine interview mode | sdw-config |
+| 190 | 00226 | 00226-us-368-feat-sdw-run-honor-useworktrees | feat(sdw-run): honor useWorktrees in every run mode with safe per-task worktree isolation | sdw-run |
+| 191 | 00377 | 00377-us-377-sdw-run-wire-fault-injection-ver | sdw-run: wire fault-injection verification as an opt-in Step 4 gate substep | sdw-run |
+| 192 | 00378 | 00378-us-378-feat-sdw-verify-ad-hoc-skill-to | feat(sdw-verify): ad-hoc skill to adversarially verify a spec against the current branch and propose follow-up work | general |
+| 193 | 00385 | 00385-us-385-feat-sdw-security-checks-sdw-shi | feat(sdw-security-checks,sdw-ship-pr,sdw-run): add privacy redaction and commit/push/PR leak gates | sdw-security-checks |
+| 194 | 00386 | 00386-us-386-fix-sdw-run-fail-closed-on-missi | fix(sdw-run): fail closed on missing or invalid task worktree in task finish | sdw-run |
+| 195 | 00387 | 00387-us-387-fix-sdw-run-preflight-every-comm | fix(sdw-run): preflight every command-mode worktree before executing any task | sdw-run |
+| 196 | 00388 | 00388-us-388-fix-sdw-run-accept-clean-no-chan | fix(sdw-run): accept clean no-change worktrees after parallel integration advances primary HEAD | sdw-run |
+| 197 | 00389 | 00389-us-389-fix-sdw-run-make-subagent-worktr | fix(sdw-run): make subagent worktree prompts anchor evidence paths to primary state | sdw-run |
+| 198 | 00390 | 00390-us-390-fix-sdw-run-reject-nested-non-gi | fix(sdw-run): reject nested non-git workspaces during worktree preflight | sdw-run |
+| 199 | 00391 | 00391-us-391-fix-sdw-run-preserve-the-shared | fix(sdw-run): preserve the shared wave base commit for parallel rejoin dispatch | sdw-run |
+| 200 | 00398 | 00398-us-398-enforce-configured-effort-varian | Enforce configured effort variants in sdw-run dispatch prompts and harness commands | sdw-run |
+| 201 | 00399 | 00399-us-399-chore-skills-audit-and-simplify | chore(skills): audit and simplify all skills for weaker-model adherence, source-of-truth reuse, and sdw-verify fidelity | general |
+| 202 | 00403 | 00403-us-403-audit-all-skills-and-sdw-router | Audit all skills and sdw-router routes to cover missing prompt intents | agent-entrypoints |
+| 203 | 00404 | 00404-us-404-strengthen-sdw-rules-interaction | Strengthen sdw-rules interaction_modes.md to prevent unconsented file edits | agent-entrypoints |
+| 204 | 00406 | 00406-us-406-add-2-tier-harness-testing-split | Add 2-tier harness testing split with a central pinHarness helper | general |
+| 205 | 00407 | 00407-us-407-segregate-change-scoped-spec-con | Segregate change-scoped spec conformance tests from the product validation suite | general |
+| 206 | 00410 | 00410-us-410-remove-orch-role-and-add-enablem | Remove orch role and add enableMultiAgent and per-role agent config | general |
+| 207 | 00411 | 00411-us-411-add-sdw-runner-cjs-per-role-cli | Add sdw_runner.cjs per-role CLI dispatcher for sdw-run, sdw-batch, and sdw-yolo | sdw-run |
+| 208 | 00414 | 00414-us-414-fix-pinharness-isconfiglike-misc | Fix pinHarness isConfigLike misclassifying marker-only env objects as config | general |
+| 209 | 00415 | 00415-us-415-remove-stale-orch-role-examples | Remove stale orch role examples from sdw-config reference docs | sdw-config |
+| 210 | 00418 | 00418-us-418-fix-conformance-tests-cjs-silent | Fix conformance_tests.cjs silently skipping symlinks instead of failing closed with exit 2 | general |
+| 211 | 00420 | 00420-us-420-enforce-spec-invariants-negative | Enforce spec invariants, negative scenarios, and reference sweeps in authoring and run gates | general |
+| 212 | 00421 | 00421-us-421-fix-opencode-run-command-format | Fix opencode run command format in sdw_runner.cjs and harness_adapters.cjs (use -m model#variant instead of --variant) | general |
+| 213 | 00423 | 00423-us-423-reject-symlinked-conformance-roo | Reject symlinked conformance root and spec directories that escape the project | general |
+| 214 | 00427 | 00427-us-427-add-a-technical-run-datasheet-se | Add a technical run datasheet section to generated pull-request bodies | general |
+| 215 | 00430 | 00430-us-430-enforce-risk-traceability-valida | Enforce risk traceability validation on unlabelled tracker draft specs | scm |
+| 216 | 00431 | 00431-us-431-reject-risk-bullets-that-cite-no | Reject risk bullets that cite nonexistent acceptance-criteria ids | general |
+| 217 | 00432 | 00432-us-432-add-loop-flag-to-sdw-batch-for-c | Add --loop flag to sdw-batch for continuous SCM issue import and enqueue | sdw-batch |
+| 218 | 00433 | 00433-us-433-remove-stale-opencode-variant-do | Remove stale opencode `--variant` docs and refresh constitution after the `model#effort` fix | general |
+| 219 | 00434 | 00434-us-434-reduce-overall-test-suite-size-t | Reduce overall test suite size to durable product-quality coverage and segregate legacy pre-00407 tests | general |
+| 220 | 00424 | 00424-us-424-docs-only-launch-polish-highligh | Docs-only launch polish: highlight delivered batch features and add a top-10 home-page power list | sdw-batch |
+| 221 | 00436 | 00436-us-436-keep-run-datasheet-step-8-status | Keep Run datasheet Step 8 status and total duration accurate across retries and PR reuse | general |
+| 222 | 00437 | 00437-us-437-normalize-run-datasheet-duration | Normalize Run datasheet duration rounding to avoid 1m 60s | general |
+| 223 | 00445 | 00445-us-445-fix-run-datasheet-dispatch-and-s | Fix Run datasheet dispatch and step durations from persisted state timestamps | general |
+| 224 | 00446 | 00446-us-446-retire-58-legacy-test-files-flag | Retire 58 legacy test files flagged by conformance_tests audit (follow-up to #434) | general |
+| 225 | 00449 | 00449-us-449-fix-corpus-audit-test-case-extra | Fix corpus audit test-case extraction counting regex .test() calls and string literals | general |
+| 226 | 00448 | 00448-us-448-complete-spec-00434-test-suite-r | Complete spec 00434 test-suite reduction and segregation so audit --check passes | general |
+| 227 | 00468 | 00468-us-468-add-multi-agent-dispatch-watchdo | Add multi-agent dispatch watchdog, stale-process detection, and recovery policy to sdw-runner | general |
+| 228 | 00470 | 00470-us-470-bring-full-npm-test-under-00448 | Bring full npm test under 00448 runtime ceiling and sync documented timing | general |
+| 229 | 00473 | 00473-us-473-reject-scalar-json-artifacts-in | Reject scalar JSON artifacts in sdw_runner completed_unterminated harvest | general |
+| 230 | 00474 | 00474-us-474-propagate-evidence-artifact-path | Propagate evidence artifact paths through sdw_run multi-agent dispatch callers | general |
+| 231 | 00475 | 00475-us-475-expose-watchdog-state-dir-eviden | Expose watchdog state-dir, evidence, and runner flags in the sdw-yolo plan CLI | general |
+| 232 | 00451 | 00451-us-451-fix-stale-sdw-batch-constitution | Fix stale sdw-batch constitution marker so sdw_project check passes | sdw-batch |
+| 233 | 00465 | 00465-us-465-sync-area-general-constitution-m | Sync area-general constitution marker and prose so sdw_project check clears general drift | general |
+| 234 | 00453 | 00453-us-453-preserve-step-8-startedat-and-fi | Preserve Step 8 startedAt and final datasheet timing across persistShipState | general |
+| 235 | 00466 | 00466-us-466-fix-extracttestcases-regex-liter | Fix extractTestCases regex-literal and comment-trivia edge cases | general |
+| 236 | 00467 | 00467-us-467-use-test-index-fallback-for-dyna | Use test#<index> fallback for dynamic template-literal test names | general |
+| 237 | 00439 | 00439-us-439-prevent-loop-validation-or-commi | Prevent --loop validation or commit failures from leaving orphan specs that are silently skipped on resume | general |
+| 238 | 00440 | 00440-us-440-scope-sdw-batch-loop-import-comm | Scope sdw-batch --loop import commits to the imported spec and index only | sdw-batch |
+| 239 | 00459 | 00459-us-459-add-optional-four-level-verifica | Add optional four-level verification priority across sdw-spec, issue import, and verification skills | sdw-spec |
+| 240 | 00458 | 00458-us-458-reorder-pending-sdw-batch-loop-q | Reorder pending sdw-batch --loop queue items by verification priority | sdw-batch |
+| 241 | 00471 | 00471-us-471-persist-sdw-verify-plan-executio | Persist sdw-verify plan, execution history, and report under a configurable verifyDir | general |
+| 242 | 00464 | 00464-us-464-restore-durable-context-compacti | Restore durable context-compaction guardrail tests and remove stale references | general |
+| 243 | 00461 | 00461-us-461-fix-00216-feasibility-study-auth | Fix 00216 feasibility study authoring validation failure | general |
+| 244 | 00462 | 00462-us-462-reconcile-go-no-go-draft-opencod | Reconcile go/no-go draft OpenCode probe path with contract-only validator | general |
+| 245 | 00463 | 00463-us-463-preserve-reproducible-00216-spik | Preserve reproducible 00216 spike contextChecks evidence | general |
+| 246 | 00456 | 00456-us-456-promote-sdw-watch-verify-to-a-sh | Promote sdw-watch-verify to a shipped product skill with router, docs, site, and constitution coverage | general |
 
 ## Delivered features
 
@@ -355,7 +400,9 @@ The product is currently delivered by 201 implemented specification(s) across 16
 | 00141-v01-us-211-feat-sdw-spec-sdw-run-sdw-memory | 00141 | feat(sdw-spec, sdw-run, sdw-memory): every spec ends with memory reconciliation; forget traps fixed by the spec |
 | 00142-feat-sdw-run-turbo-short-path-skips-dag- | 00142 | feat(sdw-run): --turbo short path skips DAG, judge, and local code review; PR fix/converge loop retained; sdw-batch turboBatch auto/on/off |
 | 00143-us-217-fix-sdw-batch-sdw-run-re-delegat | 00143 | fix(sdw-batch, sdw-run): re-delegating a failed turbo run re-enters full DAG/judge path while mode stays locked turbo |
+| 00144-v01-us-214-docs-website-youtube-tutorial-sc | 00144 | docs(website): SDW text tutorial guide covering all features and workflows (video-ready) |
 | 00146-v01-us-220-feat-sdw-batch-status-auto-shows | 00146 | feat(sdw-batch): status auto-shows a queue table with batch state (or clear no-batch/paused messaging) |
+| 00147-v02-us-222-feat-check-analyze-and-adapt-pro | 00147 | feat: check, analyze and adapt project for Node 22, 24 and 26 compatibility (22+) |
 | 00148-v01-us-223-feat-sdw-project-init-llm-guided | 00148 | feat(sdw-project): init - LLM-guided new-project skeleton (config, skills, AGENTS.md, .sdw, constitution on, PROJECT.PRD draft, first specs) |
 | 00149-us-225-feat-sdw-spec-sdw-run-sdw-projec | 00149 | feat(sdw-spec, sdw-run, sdw-project): two-area spec, human prose on top and executor-grade agent instructions below, with enhanced constitution detailing |
 | 00152-affected-file-test-selection-foundation- | 00152 | affected-file test selection foundation: config, selector module, and during-run gates (split 00151-a of issue 235) |
@@ -397,50 +444,93 @@ The product is currently delivered by 201 implemented specification(s) across 16
 | 00191-us-307-fix-sdw-run-command-mode-prompt | 00191 | fix(sdw-run): command-mode prompt template rewrite can silently no-op when template wording changes |
 | 00192-us-308-fix-sdw-run-stale-prompt-contrac | 00192 | fix(sdw-run): stale prompt-contract assertions outside task fence surface only after worker runs full suite |
 | 00193-us-312-fix-sdw-ship-pr-already-merged-o | 00193 | fix(sdw-ship-pr): already-merged observation shadows an open PR on reused head branches |
-| 00195-fix-sdw-spec-generator-generated-specs-m | 00195 | fix(sdw-spec generator): generated specs must be right at generation, not fail validation later |
 | 00194-us-315-sdw-run-dag-planner-task-write-s | 00194 | sdw-run dag_planner: task write-sets omit files the implementation actually needs |
-| 00144-v01-us-214-docs-website-youtube-tutorial-sc | 00144 | docs(website): SDW text tutorial guide covering all features and workflows (video-ready) |
+| 00195-fix-sdw-spec-generator-generated-specs-m | 00195 | fix(sdw-spec generator): generated specs must be right at generation, not fail validation later |
 | 00196-fix-sdw-run-enforce-spec-declared-test-o | 00196 | fix(sdw-run): enforce spec-declared test obligations and exact-files list parsing |
 | 00197-us-317-feat-sdw-ship-pr-surface-live-pr | 00197 | feat(sdw-ship-pr): surface live progress while the code-review subagent runs (verbosity + pollable output) |
 | 00198-website-add-a-left-menu-with-topics-to-t | 00198 | Website: add a left menu with topics to the constitution page |
 | 00199-evaluate-gemini-helium-and-hydrogen-mode | 00199 | Evaluate Gemini Helium and Hydrogen models for SDW compatibility, improve agy CLI harness and auto-detection, and suggest low-cost high-benefit llmConfig profiles |
 | 00200-add-named-llm-configuration-profiles-def | 00200 | Add named LLM configuration profiles (default, opencode, antigravity) and top-level activeProfile selector in config.json |
+| 00201-opencode-cheaper-and-opencode-max-llm-profiles | 00201 | Add opencode-cheaper and opencode-max builtin LLM profiles (custom profiles resolve since 00200) |
 | 00202-us-327-fix-sdw-run-dag-planner-extracts | 00202 | fix(sdw-run): dag_planner extracts prose/code fragments and drops declared Exact files from task write sets |
 | 00203-us-322-bin-review-dry-run-cjs-sync-loca | 00203 | bin/review-dry-run.cjs: sync local dry-run with agentic-code-reviewers PR review workflow |
-| 00201-opencode-cheaper-and-opencode-max-llm-profiles | 00201 | Add opencode-cheaper and opencode-max builtin LLM profiles (custom profiles resolve since 00200) |
-| 00147-v02-us-222-feat-check-analyze-and-adapt-pro | 00147 | feat: check, analyze and adapt project for Node 22, 24 and 26 compatibility (22+) |
-| 00207-us-333-enhance-docs-sticky-constitution | 00207 | enhance(docs): sticky constitution left menu and floating go-to-top button |
 | 00204-sdw-monitor-readonly-core-and-router | 00204 | feat(sdw-monitor): add read-only monitoring skill core and sdw-router integration |
 | 00205-sdw-monitor-error-event-capture-hooks | 00205 | feat(sdw-monitor): add opt-in --capture-errors mode, fail-open emitter, and skill error hooks |
 | 00206-us-331-feat-sdw-monitor-add-read-only-r | 00206 | feat(sdw-retro,sdw-config): ingest explicit --events and retro.events monitor logs (closes #331) |
-| 00218-feat-sdw-yolo-add-sdw-yolo-workflow-skip | 00218 | feat(sdw-yolo): add sdw-yolo workflow-skip skill and sdw-router integration |
-| 00213-sdw-run-task-finish-error-surface | 00213 | fix(sdw-run): surface git commit stderr in task finish checkpoint failures |
+| 00207-us-333-enhance-docs-sticky-constitution | 00207 | enhance(docs): sticky constitution left menu and floating go-to-top button |
+| 00208-us-334-chore-repo-track-sdw-state-run-a | 00208 | chore(repo): track .sdw/state run artifacts in git and stop ignoring them |
+| 00209-us-340-chore-memory-fix-occurrence-rank | 00209 | chore(memory): fix occurrence-ranked unfixed spec-memo traps for spec-driven-workflow (2026-12-23 audit) |
+| 00210-sdw-ship-pr-help-unknown-flags | 00210 | fix(sdw-ship-pr): add --help and reject unknown flags before shipping |
 | 00211-sdw-spec-import-dedupe-prefix-race | 00211 | fix(sdw-spec): refuse duplicate imports from unmerged deliveries and allocate prefixes atomically |
-| 00214-sdw-run-review-fix-dirty-baseline | 00214 | fix(sdw-run): ignore pre-existing unowned dirt in review fix-finish fence |
 | 00212-test-memo-vault-isolation | 00212 | fix(tests): keep sdw-fixer memo tests from minting vault projects |
+| 00213-sdw-run-task-finish-error-surface | 00213 | fix(sdw-run): surface git commit stderr in task finish checkpoint failures |
+| 00214-sdw-run-review-fix-dirty-baseline | 00214 | fix(sdw-run): ignore pre-existing unowned dirt in review fix-finish fence |
+| 00215-us-338-fix-sdw-run-infer-dispatch-ident | 00215 | fix(sdw-run): infer dispatch identity provider for slashless model IDs (e.g., Google Gemini on antigravity) |
+| 00216-us-342-feat-sdw-run-brainstorm-native-h | 00216 | feat(sdw-run): brainstorm native harness auto-compaction between workflow steps (agent-agnostic context check) |
+| 00217-us-341-enhance-sdw-spec-collision-free | 00217 | enhance(sdw-spec): collision-free spec prefixes for concurrent SCM imports across developers |
+| 00218-feat-sdw-yolo-add-sdw-yolo-workflow-skip | 00218 | feat(sdw-yolo): add sdw-yolo workflow-skip skill and sdw-router integration |
 | 00219-us-350-fix-sdw-retro-aggregate-local-st | 00219 | fix(sdw-retro): aggregate local Step 7 code-review rounds and findings |
-| 00222-us-353-chore-specs-retire-or-migrate-le | 00222 | chore(specs): retire or migrate legacy spec-invalid and spec-unregistered doctor findings |
 | 00220-us-351-fix-sdw-run-prevent-duplicate-st | 00220 | fix(sdw-run): prevent duplicate Step 7 review round records and overwritten reports |
 | 00221-us-352-fix-sdw-run-sdw-config-validate | 00221 | fix(sdw-run,sdw-config): validate activeProfile models against executing harness and record model fallback |
-| 00215-us-338-fix-sdw-run-infer-dispatch-ident | 00215 | fix(sdw-run): infer dispatch identity provider for slashless model IDs (e.g., Google Gemini on antigravity) |
-| 00210-sdw-ship-pr-help-unknown-flags | 00210 | fix(sdw-ship-pr): add --help and reject unknown flags before shipping |
+| 00222-us-353-chore-specs-retire-or-migrate-le | 00222 | chore(specs): retire or migrate legacy spec-invalid and spec-unregistered doctor findings |
 | 00223-us-359-feat-sdw-config-sdw-ship-pr-sdw | 00223 | feat(sdw-config,sdw-ship-pr,sdw-run): add includeStateArtifacts config key for delivery commits and PRs |
-| 00225-us-367-feat-sdw-config-sdw-run-sdw-spec | 00225 | feat(sdw-config,sdw-run,sdw-spec): add strictMode spec-readiness guardrail and sdw-spec grill/refine interview mode |
 | 00224-us-366-feat-repo-add-repository-local-s | 00224 | feat(repo): add repository-local sdw-release skill for automated version releases |
-| 00217-us-341-enhance-sdw-spec-collision-free | 00217 | enhance(sdw-spec): collision-free spec prefixes for concurrent SCM imports across developers |
-| 00216-us-342-feat-sdw-run-brainstorm-native-h | 00216 | feat(sdw-run): brainstorm native harness auto-compaction between workflow steps (agent-agnostic context check) |
+| 00225-us-367-feat-sdw-config-sdw-run-sdw-spec | 00225 | feat(sdw-config,sdw-run,sdw-spec): add strictMode spec-readiness guardrail and sdw-spec grill/refine interview mode |
 | 00226-us-368-feat-sdw-run-honor-useworktrees | 00226 | feat(sdw-run): honor useWorktrees in every run mode with safe per-task worktree isolation |
-| 00209-us-340-chore-memory-fix-occurrence-rank | 00209 | chore(memory): fix occurrence-ranked unfixed spec-memo traps for spec-driven-workflow (2026-12-23 audit) |
 | 00377-us-377-sdw-run-wire-fault-injection-ver | 00377 | sdw-run: wire fault-injection verification as an opt-in Step 4 gate substep |
 | 00378-us-378-feat-sdw-verify-ad-hoc-skill-to | 00378 | feat(sdw-verify): ad-hoc skill to adversarially verify a spec against the current branch and propose follow-up work |
+| 00385-us-385-feat-sdw-security-checks-sdw-shi | 00385 | feat(sdw-security-checks,sdw-ship-pr,sdw-run): add privacy redaction and commit/push/PR leak gates |
 | 00386-us-386-fix-sdw-run-fail-closed-on-missi | 00386 | fix(sdw-run): fail closed on missing or invalid task worktree in task finish |
 | 00387-us-387-fix-sdw-run-preflight-every-comm | 00387 | fix(sdw-run): preflight every command-mode worktree before executing any task |
 | 00388-us-388-fix-sdw-run-accept-clean-no-chan | 00388 | fix(sdw-run): accept clean no-change worktrees after parallel integration advances primary HEAD |
 | 00389-us-389-fix-sdw-run-make-subagent-worktr | 00389 | fix(sdw-run): make subagent worktree prompts anchor evidence paths to primary state |
 | 00390-us-390-fix-sdw-run-reject-nested-non-gi | 00390 | fix(sdw-run): reject nested non-git workspaces during worktree preflight |
 | 00391-us-391-fix-sdw-run-preserve-the-shared | 00391 | fix(sdw-run): preserve the shared wave base commit for parallel rejoin dispatch |
-| 00385-us-385-feat-sdw-security-checks-sdw-shi | 00385 | feat(sdw-security-checks,sdw-ship-pr,sdw-run): add privacy redaction and commit/push/PR leak gates |
 | 00398-us-398-enforce-configured-effort-varian | 00398 | Enforce configured effort variants in sdw-run dispatch prompts and harness commands |
+| 00399-us-399-chore-skills-audit-and-simplify | 00399 | chore(skills): audit and simplify all skills for weaker-model adherence, source-of-truth reuse, and sdw-verify fidelity |
 | 00403-us-403-audit-all-skills-and-sdw-router | 00403 | Audit all skills and sdw-router routes to cover missing prompt intents |
 | 00404-us-404-strengthen-sdw-rules-interaction | 00404 | Strengthen sdw-rules interaction_modes.md to prevent unconsented file edits |
+| 00406-us-406-add-2-tier-harness-testing-split | 00406 | Add 2-tier harness testing split with a central pinHarness helper |
+| 00407-us-407-segregate-change-scoped-spec-con | 00407 | Segregate change-scoped spec conformance tests from the product validation suite |
+| 00410-us-410-remove-orch-role-and-add-enablem | 00410 | Remove orch role and add enableMultiAgent and per-role agent config |
+| 00411-us-411-add-sdw-runner-cjs-per-role-cli | 00411 | Add sdw_runner.cjs per-role CLI dispatcher for sdw-run, sdw-batch, and sdw-yolo |
+| 00414-us-414-fix-pinharness-isconfiglike-misc | 00414 | Fix pinHarness isConfigLike misclassifying marker-only env objects as config |
+| 00415-us-415-remove-stale-orch-role-examples | 00415 | Remove stale orch role examples from sdw-config reference docs |
+| 00418-us-418-fix-conformance-tests-cjs-silent | 00418 | Fix conformance_tests.cjs silently skipping symlinks instead of failing closed with exit 2 |
+| 00420-us-420-enforce-spec-invariants-negative | 00420 | Enforce spec invariants, negative scenarios, and reference sweeps in authoring and run gates |
+| 00421-us-421-fix-opencode-run-command-format | 00421 | Fix opencode run command format in sdw_runner.cjs and harness_adapters.cjs (use -m model#variant instead of --variant) |
+| 00423-us-423-reject-symlinked-conformance-roo | 00423 | Reject symlinked conformance root and spec directories that escape the project |
+| 00427-us-427-add-a-technical-run-datasheet-se | 00427 | Add a technical run datasheet section to generated pull-request bodies |
+| 00430-us-430-enforce-risk-traceability-valida | 00430 | Enforce risk traceability validation on unlabelled tracker draft specs |
+| 00431-us-431-reject-risk-bullets-that-cite-no | 00431 | Reject risk bullets that cite nonexistent acceptance-criteria ids |
+| 00432-us-432-add-loop-flag-to-sdw-batch-for-c | 00432 | Add --loop flag to sdw-batch for continuous SCM issue import and enqueue |
+| 00433-us-433-remove-stale-opencode-variant-do | 00433 | Remove stale opencode `--variant` docs and refresh constitution after the `model#effort` fix |
+| 00434-us-434-reduce-overall-test-suite-size-t | 00434 | Reduce overall test suite size to durable product-quality coverage and segregate legacy pre-00407 tests |
+| 00424-us-424-docs-only-launch-polish-highligh | 00424 | Docs-only launch polish: highlight delivered batch features and add a top-10 home-page power list |
+| 00436-us-436-keep-run-datasheet-step-8-status | 00436 | Keep Run datasheet Step 8 status and total duration accurate across retries and PR reuse |
+| 00437-us-437-normalize-run-datasheet-duration | 00437 | Normalize Run datasheet duration rounding to avoid 1m 60s |
+| 00445-us-445-fix-run-datasheet-dispatch-and-s | 00445 | Fix Run datasheet dispatch and step durations from persisted state timestamps |
+| 00446-us-446-retire-58-legacy-test-files-flag | 00446 | Retire 58 legacy test files flagged by conformance_tests audit (follow-up to #434) |
+| 00449-us-449-fix-corpus-audit-test-case-extra | 00449 | Fix corpus audit test-case extraction counting regex .test() calls and string literals |
+| 00448-us-448-complete-spec-00434-test-suite-r | 00448 | Complete spec 00434 test-suite reduction and segregation so audit --check passes |
+| 00468-us-468-add-multi-agent-dispatch-watchdo | 00468 | Add multi-agent dispatch watchdog, stale-process detection, and recovery policy to sdw-runner |
+| 00470-us-470-bring-full-npm-test-under-00448 | 00470 | Bring full npm test under 00448 runtime ceiling and sync documented timing |
+| 00473-us-473-reject-scalar-json-artifacts-in | 00473 | Reject scalar JSON artifacts in sdw_runner completed_unterminated harvest |
+| 00474-us-474-propagate-evidence-artifact-path | 00474 | Propagate evidence artifact paths through sdw_run multi-agent dispatch callers |
+| 00475-us-475-expose-watchdog-state-dir-eviden | 00475 | Expose watchdog state-dir, evidence, and runner flags in the sdw-yolo plan CLI |
+| 00451-us-451-fix-stale-sdw-batch-constitution | 00451 | Fix stale sdw-batch constitution marker so sdw_project check passes |
+| 00465-us-465-sync-area-general-constitution-m | 00465 | Sync area-general constitution marker and prose so sdw_project check clears general drift |
+| 00453-us-453-preserve-step-8-startedat-and-fi | 00453 | Preserve Step 8 startedAt and final datasheet timing across persistShipState |
+| 00466-us-466-fix-extracttestcases-regex-liter | 00466 | Fix extractTestCases regex-literal and comment-trivia edge cases |
+| 00467-us-467-use-test-index-fallback-for-dyna | 00467 | Use test#<index> fallback for dynamic template-literal test names |
+| 00439-us-439-prevent-loop-validation-or-commi | 00439 | Prevent --loop validation or commit failures from leaving orphan specs that are silently skipped on resume |
+| 00440-us-440-scope-sdw-batch-loop-import-comm | 00440 | Scope sdw-batch --loop import commits to the imported spec and index only |
+| 00459-us-459-add-optional-four-level-verifica | 00459 | Add optional four-level verification priority across sdw-spec, issue import, and verification skills |
+| 00458-us-458-reorder-pending-sdw-batch-loop-q | 00458 | Reorder pending sdw-batch --loop queue items by verification priority |
+| 00471-us-471-persist-sdw-verify-plan-executio | 00471 | Persist sdw-verify plan, execution history, and report under a configurable verifyDir |
+| 00464-us-464-restore-durable-context-compacti | 00464 | Restore durable context-compaction guardrail tests and remove stale references |
+| 00461-us-461-fix-00216-feasibility-study-auth | 00461 | Fix 00216 feasibility study authoring validation failure |
+| 00462-us-462-reconcile-go-no-go-draft-opencod | 00462 | Reconcile go/no-go draft OpenCode probe path with contract-only validator |
+| 00463-us-463-preserve-reproducible-00216-spik | 00463 | Preserve reproducible 00216 spike contextChecks evidence |
+| 00456-us-456-promote-sdw-watch-verify-to-a-sh | 00456 | Promote sdw-watch-verify to a shipped product skill with router, docs, site, and constitution coverage |
 <!-- /sdw-constitution:managed -->

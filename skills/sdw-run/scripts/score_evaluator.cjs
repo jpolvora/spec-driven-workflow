@@ -364,6 +364,43 @@ function buildJudgeEnvelope(options) {
     envelope.workingDir = fenceOpts.fenceRoot;
     envelope.sandboxFence = fenceOpts.fenceText;
   }
+  // Spec 00411 AC4: with enableMultiAgent, the judge envelope carries the
+  // resolved agent and the exact sdw_runner.cjs dispatch command.
+  if (merged.enableMultiAgent === true) {
+    try {
+      const runner = require('./sdw_runner.cjs');
+      const llmMod = require('../../sdw-config/scripts/llm_config.cjs');
+      const resolvedRole = llmMod && typeof llmMod.resolveRoleConfig === 'function'
+        ? llmMod.resolveRoleConfig(merged, 'judge', { env: (options && options.env) || process.env }) : null;
+      const agent = runner.normalizeAgent((resolvedRole && resolvedRole.agent) || (judge && judge.agent) || null);
+      const cwd = (fenceOpts && fenceOpts.fenceRoot) || targetRoot || process.cwd();
+      const judgeRoot = targetRoot ? path.resolve(targetRoot) : process.cwd();
+      const rawStateDir = stateDir || merged.stateDir;
+      const resolvedStateDir = rawStateDir
+        ? path.resolve(judgeRoot, String(rawStateDir).replace(/\{projectRoot\}/g, judgeRoot))
+        : path.join(judgeRoot, '.sdw', 'state');
+      const runnerConfig = typeof runner.resolveRunnerConfig === 'function'
+        ? runner.resolveRunnerConfig({}, merged, judgeRoot) : {};
+      const command = runner.buildDispatchCommand({
+        scriptPath: `${resolvedSkillsRoot}/sdw-run/scripts/sdw_runner.cjs`,
+        role: 'judge', agent,
+        model: resolvedModel && resolvedModel !== 'current' ? resolvedModel : null,
+        effort: effectiveEffort,
+        promptFile: paths.promptFileAbs, cwd,
+        timeoutMs: (judge && judge.timeoutMs) || (merged.implementation && merged.implementation.timeoutMs),
+        stateDir: resolvedStateDir,
+        evidenceFile: paths.verdictFileAbs,
+        pollIntervalMs: runnerConfig.pollIntervalMs,
+        idleTimeoutMs: runnerConfig.idleTimeoutMs,
+        completionGraceMs: runnerConfig.completionGraceMs,
+        killGraceMs: runnerConfig.killGraceMs,
+        maxRetries: runnerConfig.maxRetries
+      });
+      envelope.agent = agent;
+      envelope.multiAgent = { agent, model: resolvedModel, effort: effectiveEffort, role: 'judge', cwd, promptFile: paths.promptFileAbs };
+      envelope.runnerCommand = command;
+    } catch (_) {}
+  }
   // Forward the Step 4 gate-reuse descriptor to the fresh-context judge so it
   // receives the same gate summary (or fail-closed reason) as the prompt.
   if (options && options.gateReuse && typeof options.gateReuse === 'object') {
@@ -573,6 +610,31 @@ function criteriaBlock(acs) {
   return acs.map(ac => `- ${ac.id.trim()}: ${ac.text}`).join('\n');
 }
 
+// Mapped spec risks (spec 00420 AC5): negative scenarios and testable
+// invariants produced by dag_planner.parseRiskObligations. Entries are
+// normalized to {id, text}; anything unusable drops out.
+function normalizeRiskEntries(risks) {
+  if (!Array.isArray(risks)) return [];
+  const normalized = [];
+  for (const risk of risks) {
+    if (typeof risk === 'string' && risk.trim()) {
+      normalized.push({ id: risk.trim(), text: '' });
+    } else if (risk && typeof risk === 'object' && typeof risk.id === 'string' && risk.id.trim()) {
+      normalized.push({
+        id: risk.id.trim(),
+        text: String(risk.text || risk.bullet || '').trim().replace(/^(?:NS|INV)\d+\s*(?:\([^)]*\))?\s*:\s*/, '')
+      });
+    }
+  }
+  return normalized;
+}
+
+function risksBlock(risks) {
+  return normalizeRiskEntries(risks)
+    .map(risk => (risk.text ? `- ${risk.id}: ${risk.text}` : `- ${risk.id}`))
+    .join('\n');
+}
+
 const GATE_REUSE_REASONS = new Set(['missing-gate', 'gate-not-passed', 'missing-fingerprint', 'fingerprint-mismatch']);
 
 /**
@@ -641,6 +703,7 @@ function renderJudgeGateSection(raw) {
  */
 function buildJudgePrompt(options) {
   const { slug, acs, criticity, judge } = options;
+  const risks = normalizeRiskEntries(options.risks);
   const diff = capDiffInput(options.diff);
   const criticityLevel = CRITICITY_LEVELS.includes(criticity) ? criticity : DEFAULT_CRITICITY;
   const total = acs.length;
@@ -662,6 +725,13 @@ function buildJudgePrompt(options) {
   lines.push(`## Acceptance criteria (${total})`);
   lines.push(criteriaBlock(acs));
   lines.push('');
+  if (risks.length > 0) {
+    lines.push(`## Invariants & negative scenarios — mapped risks (${risks.length})`);
+    lines.push(risksBlock(risks));
+    lines.push('');
+    lines.push('Provide a per-risk verdict with evidence for every mapped risk above: include one verdict entry per risk id (for example `NS1`) with verdict "verified" or "failed" and its evidence. A verdict that omits any mapped risk fails closed.');
+    lines.push('');
+  }
   lines.push(`## Code diff (${diff.files.length} file(s), ${diff.bytes} byte(s)${diff.truncated ? ', TRUNCATED' : ''})`);
   if (diff.files && diff.files.length > 0) {
     lines.push('');
@@ -1034,8 +1104,10 @@ function sliceVerdictToIds(verdict, criterionIds) {
  */
 function validateVerdict(raw, options) {
   const acs = (options && options.acs) || [];
+  const risks = normalizeRiskEntries(options && options.risks);
   const errors = [];
   const knownIds = new Set(acs.map(ac => ac.id.trim()));
+  risks.forEach(risk => knownIds.add(risk.id));
 
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     return { valid: false, errors: ['Verdict must be a JSON object of the shape {"score": <0-10>, "verdicts": [...]}.'], data: null };
@@ -1083,6 +1155,13 @@ function validateVerdict(raw, options) {
       const id = ac.id.trim();
       if (!seen.has(id)) {
         errors.push(`Missing verdict for acceptance criterion ${id}.`);
+      }
+    }
+    // Spec 00420 AC5/NS4: a verdict omitting a mapped risk fails closed
+    // instead of scoring on acceptance criteria alone.
+    for (const risk of risks) {
+      if (!seen.has(risk.id)) {
+        errors.push(`Missing verdict for mapped risk ${risk.id}.`);
       }
     }
   }
@@ -1519,10 +1598,25 @@ function applyVerdict(verdict, options) {
     }
   }
 
+  // Spec 00420 AC5: a mapped risk judged failed (or left without a verified
+  // verdict) cannot record a passing score even when every criterion passes.
+  const risks = normalizeRiskEntries(options && options.risks);
+  const failingRisks = [];
+  for (const risk of risks) {
+    const entry = byId[risk.id];
+    if (!entry || entry.verdict !== 'verified') {
+      failingRisks.push({
+        id: risk.id,
+        text: risk.text,
+        reason: entry && entry.verdict === 'failed' ? entry.evidence : 'No verified verdict produced for this mapped risk.'
+      });
+    }
+  }
+
   const totalAcs = acs.length;
   const verifiedCount = verifiedAcs.length;
   const score = totalAcs === 0 ? 0 : Math.max(0, Math.min(10, Math.round((verifiedCount / totalAcs) * 10)));
-  const passed = totalAcs > 0 && score >= minScore;
+  const passed = totalAcs > 0 && score >= minScore && failingRisks.length === 0;
 
   let feedback;
   if (totalAcs === 0) {
@@ -1531,6 +1625,9 @@ function applyVerdict(verdict, options) {
     feedback = `Conformance score is ${score}/10 (minimum required: ${minScore}/10).\n` +
       `The following acceptance criteria were judged unmet:\n` +
       failingAcs.map(f => `- ${f.id}: ${f.text}\n  Reason: ${f.reason}`).join('\n') +
+      (failingRisks.length > 0
+        ? `\nThe following mapped risks were judged unmet:\n` + failingRisks.map(f => `- ${f.id}: ${f.text}\n  Reason: ${f.reason}`).join('\n')
+        : '') +
       `\nAddress the reasons above and re-run the workflow.`;
   } else {
     feedback = `Conformance score is ${score}/10 (meets or exceeds required threshold ${minScore}/10). ${verifiedCount}/${totalAcs} acceptance criteria judged verified against the diff.`;
@@ -1545,6 +1642,7 @@ function applyVerdict(verdict, options) {
     failingCount: failingAcs.length,
     verifiedAcs,
     failingAcs,
+    failingRisks,
     touchedFiles: options && Array.isArray(options.touchedFiles) ? options.touchedFiles : [],
     evidenceLinks: {},
     judge: {

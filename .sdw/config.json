@@ -2,6 +2,15 @@
   "$schema": "./config.schema.json",
   "specsDir": "{projectRoot}/.sdw/specs",
   "enableTestingFeatures": true,
+  "enableMultiAgent": true,
+  "runner": {
+    "pollIntervalMs": 5000,
+    "idleTimeoutMs": 300000,
+    "completionGraceMs": 15000,
+    "killGraceMs": 5000,
+    "maxRetries": 1,
+    "advisorySkipRoles": ["retro"]
+  },
   "scoreMin": 10,
   "scoring": {
     "judgeMode": "subagent",
@@ -38,6 +47,7 @@
   "stateDir": "{projectRoot}/.sdw/state",
   "includeStateArtifacts": false,
   "sandboxDir": "{projectRoot}/.sdw/sandbox",
+  "verifyDir": "{projectRoot}/.sdw/verify",
   "skillsRoot": "{projectRoot}/skills",
   "autoResolveGaps": true,
   "strictMode": false,
@@ -51,8 +61,8 @@
   "enableParallelDAG": true,
   "parallelDagMinAcs": 6,
   "turboBatch": "auto",
-  "turboGuardrailMaxAcs": 20,
-  "turboGuardrailMaxTargetFiles": 12,
+  "turboGuardrailMaxAcs": 15,
+  "turboGuardrailMaxTargetFiles": 6,
   "useFeatureBranches": true,
   "branching": {
     "strategy": "gitflow",
@@ -85,7 +95,7 @@
     ]
   },
   "dag": {
-    "maxUnits": 5,
+    "maxUnits": 7,
     "maxAcsPerUnit": 8,
     "maxFilesPerUnit": 5
   },
@@ -94,6 +104,7 @@
     "testCommand": "npm test",
     "testScope": "affected",
     "affectedTestCommand": "node --test {files}",
+    "conformanceTestCommand": "node --test {files}",
     "timeoutMs": 1200000,
     "faultInjectionEnabled": false,
     "faultInjectionCatalog": ".sdw/faults.json"
@@ -105,10 +116,9 @@
   "prePrDiscovery": "block",
   "reviewFixCommand": "",
   "maxPreemptions": 10,
-  "activeProfile": "opencode",
+  "activeProfile": "opencode-agy",
   "profiles": {
     "default": {
-      "orch": "current",
       "implement": "current",
       "test": "current",
       "judge": "current",
@@ -119,47 +129,90 @@
       "refine": "current"
     },
     "opencode": {
-      "orch": {
-        "model": "opencode-go/deepseek-v4.1-flash",
-        "effort": "max"
-      },
       "implement": {
         "model": "opencode-go/muse-ember-1.1",
-        "effort": "high"
+        "effort": "max",
+        "agent": "opencode"
       },
       "test": {
-        "model": "opencode-go/mimo-v2.6-flash",
-        "effort": "high"
+        "model": "opencode-go/glm-5.3-flash",
+        "effort": "high",
+        "agent": "opencode"
       },
       "judge": {
         "model": "opencode-go/longcat-2.5",
-        "effort": "high"
+        "effort": "high",
+        "agent": "opencode"
       },
       "reviewer": {
         "model": "opencode-go/beam-contributor",
-        "effort": "high"
+        "effort": "high",
+        "agent": "opencode"
       },
       "fixer": {
         "model": "opencode-go/muse-ember-1.1",
-        "effort": "max"
+        "effort": "max",
+        "agent": "opencode"
       },
       "ship": {
         "model": "opencode-go/hy4-flash",
-        "effort": "high"
+        "effort": "high",
+        "agent": "opencode"
       },
       "retro": {
         "model": "opencode-go/iceman-contributor-free",
-        "effort": "high"
+        "effort": "high",
+        "agent": "opencode"
       },
       "refine": {
         "model": "opencode-go/deepseek-v4.1-flash",
-        "effort": "max"
+        "effort": "max",
+        "agent": "opencode"
+      }
+    },
+    "opencode-agy": {
+      "implement": {
+        "model": "opencode-go/muse-ember-1.1",
+        "effort": "max",
+        "agent": "opencode"
+      },
+      "test": {
+        "model": "gemini-helium-high",
+        "effort": "high",
+        "agent": "antigravity"
+      },
+      "judge": {
+        "model": "opencode-go/deepseek-v4.1-flash",
+        "effort": "max",
+        "agent": "opencode"
+      },
+      "reviewer": {
+        "model": "opencode-go/beam-contributor",
+        "effort": "max",
+        "agent": "opencode"
+      },
+      "fixer": {
+        "model": "opencode-go/muse-ember-1.1",
+        "effort": "max",
+        "agent": "opencode"
+      },
+      "ship": {
+        "model": "gemini-helium-medium",
+        "effort": "medium",
+        "agent": "antigravity"
+      },
+      "retro": {
+        "model": "gemini-helium-medium",
+        "effort": "medium",
+        "agent": "antigravity"
+      },
+      "refine": {
+        "model": "gemini-helium-medium",
+        "effort": "medium",
+        "agent": "antigravity"
       }
     },
     "opencode-cheaper": {
-      "orch": {
-        "model": "current"
-      },
       "implement": {
         "model": "opencode-go/beam-contributor",
         "effort": "high"
@@ -194,9 +247,6 @@
       }
     },
     "opencode-max": {
-      "orch": {
-        "model": "current"
-      },
       "implement": {
         "model": "opencode-go/muse-ember-1.1",
         "effort": "max"
@@ -231,9 +281,6 @@
       }
     },
     "antigravity": {
-      "orch": {
-        "model": "current"
-      },
       "implement": {
         "model": "gemini-helium-medium",
         "effort": "medium"
@@ -269,13 +316,20 @@
     }
   },
   "llmConfig": {
-    "orch": "current",
     "implement": "current",
-    "test": "current",
+    "test": {
+      "model": "gemini-helium-high",
+      "effort": "high",
+      "agent": "antigravity"
+    },
     "judge": "current",
     "reviewer": "current",
     "fixer": "current",
-    "ship": "current",
+    "ship": {
+      "model": "gemini-helium-medium",
+      "effort": "medium",
+      "agent": "antigravity"
+    },
     "retro": "current",
     "refine": "current"
   },

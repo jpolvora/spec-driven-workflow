@@ -1,7 +1,7 @@
 # Area — scm
 <!-- sdw-constitution:managed area:scm -->
 <!-- sdw-constitution:agent-state area:scm -->
-<!-- synthesized-through: 135 -->
+<!-- synthesized-through: 215 -->
 ## Current state
 
 `scm` is the explicit source-control surface: one configured provider drives GitHub or
@@ -210,4 +210,5 @@ tracker items close through the delivering pull request.
 | 00092 | SDW static presentation site (GitHub Pages) mirroring workflow-skills |
 | 00172 | SCM issue create, two-layer issue bodies, and active-run routing (split 00160-a of issue 233) |
 | 00173 | SCM routing fallback tests and documentation sync (split 00160-b of issue 233) |
+| 00430 | Enforce risk traceability validation on unlabelled tracker draft specs |
 <!-- /sdw-constitution:managed -->

@@ -30,7 +30,11 @@ function staleReferences() {
   for (const file of trackedFiles()) {
     if (ALLOWED.some((pattern) => pattern.test(file))) continue;
     if (!TEXT_FILE.test(file)) continue;
-    const text = fs.readFileSync(path.join(REPO_ROOT, file), 'utf8');
+    // Tracked-but-deleted files (consolidated/retired under spec 00448) are
+    // not live files; only scan what exists in the working tree.
+    const absPath = path.join(REPO_ROOT, file);
+    if (!fs.existsSync(absPath)) continue;
+    const text = fs.readFileSync(absPath, 'utf8');
     text.split('\n').forEach((line, index) => {
       if (RETIRED_NAME.test(line)) hits.push(`${file}:${index + 1}`);
     });

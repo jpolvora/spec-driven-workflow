@@ -1,7 +1,7 @@
 # Area — sdw-batch
 <!-- sdw-constitution:managed area:sdw-batch -->
 <!-- sdw-constitution:agent-state area:sdw-batch -->
-<!-- synthesized-through: 125 -->
+<!-- synthesized-through: 240 -->
 ## Current state
 
 `sdw-batch` coordinates a queue of specifications by delegating each item to `sdw-run`
@@ -44,6 +44,17 @@ outcomes.
 - When a completed item changes harness files, the batch records a harness-change
   notice and reload record before delegating the next item, so the next run starts
   from the reloaded harness.
+- In `--loop` mode, after discovery imports new issues at an iteration boundary,
+  only the pending queue tail is stably reordered by specification `priority`
+  (`urgent` > `high` > `mid` > `low`, absent as `mid`, ties keep prior order);
+  completed, in-progress, failed, and other non-pending items stay in place,
+  item indexes and `manifest.currentIndex` are reset to the reordered pending
+  tail, and the manifest is checkpointed before the next delegation. The
+  orchestrator may override a pending item's judged priority through the loop
+  dependency seam, so urgent/high issues filed by the companion
+  `sdw-watch-verify` feed move ahead of pending `mid`/`low` items; a failed
+  discovery, import, validation, or commit pauses with `loopError` and leaves
+  the queue order unchanged.
 
 ## Requirements
 
@@ -200,4 +211,9 @@ outcomes.
 | 00143 | fix(sdw-batch, sdw-run): re-delegating a failed turbo run re-enters full DAG/judge path while mode stays locked turbo |
 | 00146 | feat(sdw-batch): status auto-shows a queue table with batch state (or clear no-batch/paused messaging) |
 | 00163 | feat(sdw-batch): queue table shows start/end/elapsed timing per item and whole queue |
+| 00432 | Add --loop flag to sdw-batch for continuous SCM issue import and enqueue |
+| 00424 | Docs-only launch polish: highlight delivered batch features and add a top-10 home-page power list |
+| 00451 | Fix stale sdw-batch constitution marker so sdw_project check passes |
+| 00440 | Scope sdw-batch --loop import commits to the imported spec and index only |
+| 00458 | Reorder pending sdw-batch --loop queue items by verification priority |
 <!-- /sdw-constitution:managed -->

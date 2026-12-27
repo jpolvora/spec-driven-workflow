@@ -8,10 +8,10 @@ const PLACEHOLDER = /^(?:tbd|todo|placeholder|\?+|[-–—.]{1,3}|\.{3}|n\/?a)$/
 
 const SPEC_STATUSES = ['draft', 'awaiting-approval', 'ready-to-implement', 'implemented', 'abandoned'];
 
-// Optional frontmatter ranking. Absent values read as `medium` so every
+// Optional frontmatter ranking. Absent values read as `mid` so every
 // specification authored before the field existed stays valid (AC1, AC2).
-const SPEC_PRIORITIES = ['high', 'medium', 'low'];
-const DEFAULT_PRIORITY = 'medium';
+const SPEC_PRIORITIES = ['low', 'mid', 'high', 'urgent'];
+const DEFAULT_PRIORITY = 'mid';
 
 // Optional frontmatter specification type. Absent values default to `feature`
 // (AC1..AC4 of 00077).
@@ -535,6 +535,108 @@ function invariantsFindings(text) {
   return errors;
 }
 
+// Spec 00420 AC1/AC2 + 00431: risk traceability. Bullets under
+// `### Negative scenarios` and testable bullets under
+// `## Invariants & Edge Cases` must reference a declared `AC<n>` id or carry a
+// `waived because <reason>` marker; citing an undeclared AC id fails closed
+// (`negative-unknown-ac` / `invariant-unknown-ac`). The structural topic bullets the
+// invariants coverage gate requires (producers, consumers, ordering keys,
+// legacy data, multi-attempt/failure-after-success sequences) are section
+// scaffolding, not testable risk bullets, so they stay exempt.
+const RISK_WAIVED_RE = /\bwaived because\s+\S/i;
+const RISK_NA_RE = /\bn\/?a because\s+\S/i;
+const INVARIANT_TOPIC_BULLET_RE = /^(?:producers?(?:\s*(?:&|,|\band\b)\s*consumers?)?|consumers?|ordering\b|legacy\b|multi[-\s]attempt\b)/i;
+
+function riskSectionBullets(text, isHeading) {
+  const bullets = [];
+  let inSection = false;
+  let fence = null;
+  for (const line of String(text || '').split('\n')) {
+    const marker = line.match(/^\s{0,3}(`{3,}|~{3,})/);
+    if (marker) {
+      if (!fence) fence = { char: marker[1][0], length: marker[1].length };
+      else if (marker[1][0] === fence.char && marker[1].length >= fence.length) fence = null;
+      continue;
+    }
+    if (fence) continue;
+    if (isHeading(line)) {
+      inSection = true;
+      continue;
+    }
+    if (inSection && /^#{1,6}\s+/.test(line)) {
+      inSection = false;
+      continue;
+    }
+    if (!inSection) continue;
+    const bullet = line.match(/^\s{0,3}[-*+]\s+(.*\S)\s*$/);
+    if (bullet) bullets.push(bullet[1].trim());
+  }
+  return bullets;
+}
+
+function parseRiskBullets(text) {
+  const source = String(text || '');
+  const record = (kind, prefix, index, bullet) => ({
+    id: `${prefix}${index + 1}`,
+    kind,
+    text: bullet,
+    bullet,
+    acIds: [...new Set(bullet.match(/\bAC\d+\b/g) || [])],
+    waived: RISK_WAIVED_RE.test(bullet) || RISK_NA_RE.test(bullet),
+  });
+  const negatives = riskSectionBullets(source, (line) =>
+    /^#{2,6}\s+Negative scenarios\s*$/i.test(line.trimEnd()))
+    .filter((bullet) => !isPlaceholder(bullet))
+    .map((bullet, index) => record('negative', 'NS', index, bullet));
+  const invariants = riskSectionBullets(source, (line) => line.trimEnd() === INVARIANTS_HEADING)
+    .filter((bullet) => !isPlaceholder(bullet))
+    .filter((bullet) => !INVARIANT_TOPIC_BULLET_RE.test(bullet.replace(/^\*+/, '')))
+    .map((bullet, index) => record('invariant', 'INV', index, bullet));
+  return [...negatives, ...invariants];
+}
+
+// Applicability mirrors the existing authoring gates: tracker specs still
+// being authored (draft/awaiting-approval). The gate engages whenever a
+// spec carries parsed risk bullets (negative scenarios or testable
+// invariants), whether or not any bullet carries an NS<n>/INV<n> label;
+// frozen implemented/ready-to-implement/abandoned specs stay outside.
+function riskTraceabilityApplicable(fm, risks) {
+  if (!fm || !['github', 'azure-devops'].includes(fm.source)) return false;
+  if (!['draft', 'awaiting-approval'].includes(fm.status)) return false;
+  return risks.length > 0;
+}
+
+function declaredAcIds(text) {
+  const normalized = String(text || '').replace(/\r\n?/g, '\n');
+  return new Set([...normalized.matchAll(/^- (AC[1-9][0-9]*):/gm)].map((row) => row[1]));
+}
+
+function riskTraceabilityFindings(text) {
+  const declared = declaredAcIds(text);
+  const findings = [];
+  for (const risk of parseRiskBullets(text)) {
+    if (risk.waived) continue;
+    const heading = risk.kind === 'negative' ? '### Negative scenarios' : INVARIANTS_HEADING;
+    if (risk.acIds.length === 0) {
+      const code = risk.kind === 'negative' ? 'negative-unmapped' : 'invariant-unmapped';
+      findings.push({
+        code,
+        message: `${code}: ${risk.id} bullet "${risk.bullet}" under ${heading} must reference at least one AC<n> id or carry a waived because <reason> marker.`,
+      });
+      continue;
+    }
+    const unknown = risk.acIds.filter((acId) => !declared.has(acId));
+    if (unknown.length) {
+      const code = risk.kind === 'negative' ? 'negative-unknown-ac' : 'invariant-unknown-ac';
+      findings.push({
+        code,
+        message: `${code}: ${risk.id} bullet "${risk.bullet}" under ${heading} references unknown AC id(s): ${unknown.join(', ')} (not declared in the specification acceptance criteria).`,
+      });
+    }
+  }
+  return findings;
+}
+
 function closureFindings(text) {
   const errors = [];
   const warnings = [];
@@ -582,6 +684,41 @@ function closureFindings(text) {
 }
 
 const GENERIC_DOCUMENT_TOKENS = new Set(['file', 'spec', 'specification', 'name']);
+const DESCRIPTIVE_HUMAN_LABELS = new Set(['goal', 'why', 'user-visible change', 'scope']);
+const ACTION_VERB_BASES = [
+  'add', 'allow', 'apply', 'audit', 'build', 'bump', 'change', 'check',
+  'clean', 'commit', 'configure', 'create', 'delete', 'disable', 'discover',
+  'document', 'drop', 'edit', 'emit', 'enable', 'enforce', 'ensure', 'exclude',
+  'execute', 'expose', 'fail', 'fix', 'generate', 'include', 'install',
+  'integrate', 'inspect', 'keep', 'load', 'make', 'mark', 'merge', 'migrate',
+  'modify', 'move', 'parse', 'pass', 'persist', 'publish', 'push', 'record',
+  'refactor', 'reject', 'release', 'remove', 'rename', 'render', 'replace',
+  'report', 'require', 'reset', 'restore', 'resume', 'return', 'review', 'run',
+  'save', 'search', 'select', 'set', 'ship', 'skip', 'sort', 'store',
+  'support', 'tag', 'test', 'update', 'use', 'validate', 'verify', 'wire',
+  'write', 'rewrite'
+];
+
+function actionVerbRoot(token) {
+  let t = String(token || '').toLowerCase();
+  if (t.length > 4 && (t.endsWith('ies') || t.endsWith('ied'))) t = `${t.slice(0, -3)}y`;
+  else if (t.length > 5 && t.endsWith('ing')) t = t.slice(0, -3);
+  else if (t.length > 4 && t.endsWith('ed')) t = t.slice(0, -2);
+  if (t.length > 3 && t.endsWith('s') && !t.endsWith('ss')) t = t.slice(0, -1);
+  if (t.length >= 3 && t.endsWith('e')) t = t.slice(0, -1);
+  if (t.length > 3 && t.endsWith('y')) t = `${t.slice(0, -1)}i`;
+  return t;
+}
+
+const ACTION_VERB_ROOTS = new Set(ACTION_VERB_BASES.map(actionVerbRoot));
+
+function isDescriptiveHumanLine(line) {
+  const trimmed = String(line || '').trim().replace(/^(?:[-*+]\s+)/, '');
+  const match = trimmed.match(/^([^:]{1,60}):/);
+  if (!match) return false;
+  const label = match[1].replace(/[*_`]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+  return DESCRIPTIVE_HUMAN_LABELS.has(label);
+}
 
 function conflictTokens(text) {
   const stop = new Set(['the', 'a', 'an', 'of', 'to', 'in', 'is', 'are', 'be', 'all', 'every', 'each', 'and', 'or', 'for', 'on', 'with', 'as', 'at', 'by', 'it', 'its', 'this', 'that']);
@@ -599,9 +736,14 @@ function conflictTokens(text) {
 // defect; Area 2 is normative on conflict, but the divergence itself fails
 // authoring validation instead of passing silently. A negated Area 2 step
 // restating the prohibition is compliance, not a conflict.
+// Descriptive human-area labels (Goal, Why, User-visible change, Scope)
+// describe intent and state, not prohibitions, and overlap must include a
+// shared action verb so incidental file-path/config vocabulary alone never
+// looks like a contradiction.
 function areaConflictFindings(body1, body2) {
   const errors = [];
   const prohibitionLines = String(body1 || '').split('\n')
+    .filter((line) => !isDescriptiveHumanLine(line))
     .filter((line) => /\b(?:out of scope|forbidden|must not|shall not|never|do not)\b/i.test(line));
   if (!prohibitionLines.length) return errors;
   const stepLines = [...String(body2 || '').matchAll(/^\s*\d+\.\s+(.+)$/gm)].map((m) => m[1]);
@@ -611,7 +753,8 @@ function areaConflictFindings(body1, body2) {
       if (/\b(?:do not|must not|shall not|never|not)\b/i.test(step)) continue;
       const stepTokens = conflictTokens(step);
       const overlap = [...prohibited].filter((token) => stepTokens.has(token));
-      if (overlap.length >= 3) {
+      const sharedAction = overlap.some((token) => ACTION_VERB_ROOTS.has(actionVerbRoot(token)));
+      if (overlap.length >= 3 && sharedAction) {
         errors.push({
           code: 'area-conflict',
           message: `Area 1/Area 2 conflict: Area 2 step "${step.trim()}" contradicts the Area 1 prohibition "${line.trim()}" (conflict). Area 2 is normative on conflict, and the conflict is a specification defect.`,
@@ -732,6 +875,14 @@ function validate(text, options) {
       errors.push(...invariantsFindings(planText));
       warnings.push(...invariantsWarnings(planText));
     }
+    // Spec 00420 AC1/AC2 + 00430: risk traceability for tracker drafts
+    // regardless of NS<n>/INV<n> labeling; frozen specs stay valid.
+    if (mode === 'authoring') {
+      const riskBullets = parseRiskBullets(normalizedText);
+      if (riskTraceabilityApplicable(fm, riskBullets)) {
+        errors.push(...riskTraceabilityFindings(normalizedText));
+      }
+    }
     // Spec 00080 AC11: the optional tracker coordinates are validated only when
     // present; absent keys stay valid for same-repository and local specs.
     if (fm.sourceIssue !== undefined && fm.sourceIssue !== '' && !/^[1-9][0-9]*$/.test(fm.sourceIssue)) {
@@ -740,7 +891,7 @@ function validate(text, options) {
     if (fm.sourceRepo !== undefined && fm.sourceRepo !== '' && !/^[^\s#/?]+\/[^\s#/?]+$/.test(fm.sourceRepo)) {
       errors.push({ code: 'sourceRepo', message: 'sourceRepo must be the owner/repo form.' });
     }
-    // AC3: an unknown priority is rejected; absent is valid and reads as medium.
+    // AC3: an unknown priority is rejected; absent is valid and reads as mid.
     if (fm.priority !== undefined && fm.priority !== '' && !SPEC_PRIORITIES.includes(fm.priority)) {
       errors.push({ code: 'priority', message: `priority must be one of: ${SPEC_PRIORITIES.join(', ')}.` });
     }
@@ -881,6 +1032,8 @@ module.exports = {
   parseSpecFilename,
   isSpecFilename,
   earsViolation,
+  parseRiskBullets,
+  riskTraceabilityFindings,
   validate,
   validateFile,
   parseArgs,

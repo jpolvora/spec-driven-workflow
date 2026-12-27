@@ -449,6 +449,11 @@ function updateStepState(targetRoot, runId, stepNum, status, outputData, error, 
   if (status === 'in_progress' && !stepObj.startedAt) {
     stepObj.startedAt = now;
   }
+  // 00445 AC2: a skip transition is the step's start when no earlier
+  // start was recorded, so skipped steps never render `-`/`n/a`.
+  if (status === 'skipped' && !stepObj.startedAt) {
+    stepObj.startedAt = now;
+  }
   if (status === 'completed' || status === 'skipped') {
     stepObj.completedAt = now;
   }

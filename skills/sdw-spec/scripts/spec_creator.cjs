@@ -19,7 +19,7 @@ const {
   DuplicatePrefixCollisionError
 } = require('./spec_index.cjs');
 const { createScmProvider, resolveScmProvider, checkScmCapability, extractAcceptanceCriteria } = require('./scm_provider_contract.cjs');
-const { validate, dualLayerFindings, validateFile, splitCanonical, SPEC_TYPES, DEFAULT_TYPE, normalizeType, PLAN_HEADING } = require('./validate_spec.cjs');
+const { validate, dualLayerFindings, validateFile, splitCanonical, SPEC_TYPES, DEFAULT_TYPE, normalizeType, PLAN_HEADING, SPEC_PRIORITIES } = require('./validate_spec.cjs');
 
 function incrementPrefix(prefix) {
   const digits = String(prefix == null ? '' : prefix).trim();
@@ -298,6 +298,40 @@ function assertAuthoringClean(content, { allowedCodes = [], allowedWarnings = []
   }
 }
 
+// Spec 00459 AC3: optional priority is a closed four-level scale. An absent
+// value stays absent (issue create) or reads as `mid` (spec validation);
+// any supplied unknown value fails before any provider call or write.
+function priorityError() {
+  return new Error(`priority must be one of: ${SPEC_PRIORITIES.join(', ')}.`);
+}
+
+function validPriorityOrNull(value) {
+  if (value === undefined || value === null) return null;
+  const trimmed = String(value).trim();
+  if (!trimmed) return null;
+  if (!SPEC_PRIORITIES.includes(trimmed)) throw priorityError();
+  return trimmed;
+}
+
+function priorityMarkerInArea1(text) {
+  const source = String(text || '');
+  let area1 = source;
+  try {
+    const split = splitCanonical(source);
+    if (split.h1 && split.planOffset >= split.h1.endOffset) {
+      area1 = source.slice(split.h1.endOffset, split.planOffset);
+    }
+  } catch (e) {}
+  const match = area1.match(/^\s*\*\*Priority:\*\*[ \t]*([^\s*]+)[ \t]*$/mi);
+  return match ? match[1] : null;
+}
+
+function assertValidPriorityMarker(text) {
+  const marker = priorityMarkerInArea1(text);
+  if (marker !== null && !SPEC_PRIORITIES.includes(marker)) throw priorityError();
+  return marker;
+}
+
 function synthesizeCanonicalSpec(options) {
   const {
     id = null,
@@ -389,8 +423,8 @@ function synthesizeCanonicalSpec(options) {
       ];
     const remoteNegativeItems = listSectionValue(options.negativeScenarios ?? options.negative)
       ?? [
-        'A malformed or partial two-layer body is refused with the existing dual-layer validation error before any remote call.',
-        'An incomplete structured input without EARS acceptance criteria is refused before the provider create call runs.',
+        'A malformed or partial two-layer body is refused with the existing dual-layer validation error before any remote call. (AC1)',
+        'An incomplete structured input without EARS acceptance criteria is refused before the provider create call runs. (AC1)',
       ];
     const remoteValidationItems = listSectionValue(options.validationCommands ?? options.validation)
       ?? ['`node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>`'];
@@ -409,6 +443,11 @@ function synthesizeCanonicalSpec(options) {
     if (sourceOrg) remoteSourceLines.push(`sourceOrg: ${sourceOrg}`);
     if (sourceProject) remoteSourceLines.push(`sourceProject: ${sourceProject}`);
     if (sourceUrl) remoteSourceLines.push(`sourceUrl: ${sourceUrl}`);
+    const remotePriority = validPriorityOrNull(options.priority);
+    if (remotePriority) remoteSourceLines.push(`priority: ${remotePriority}`);
+    const remoteArea1Rendered = remotePriority
+      ? remoteArea1Body
+      : remoteArea1Body.replace(/\*\*Priority:\*\*/gi, 'Priority:');
     const remoteInvariantsBody = bulletLines(remoteInvariantsItems).join('\n');
     const remoteNegativeBody = bulletLines(remoteNegativeItems).join('\n');
     const remoteOutOfScopeText = String(pickRemote(['outOfScope', 'out_of_scope'], `topics outside ${remoteSlug}`)).replace(/\|/g, '/');
@@ -425,7 +464,7 @@ specDate: ${specDate}
 
 # ${remoteTitle}
 
-${remoteArea1Body}
+${remoteArea1Rendered}${remotePriority ? `\n**Priority:** ${remotePriority}` : ''}
 
 ## Description
 
@@ -527,8 +566,8 @@ ${remoteNegativeBody}
   // Spec 00105 AC5: retro hints lift verbatim into the section, after the
   // per-topic prompts, so hint-free imports keep the AC1 template unchanged.
   const retroHintLines = [
-    ...hintLines(invariantsTouched, 'Invariants touched (retro hint)'),
-    ...hintLines(knownConsumers, 'Known consumers (retro hint)')
+    ...hintLines(invariantsTouched, 'Invariants touched (retro hint)').map((l) => `${l} (waived because retro hint lifted on import; map to AC during refinement)`),
+    ...hintLines(knownConsumers, 'Known consumers (retro hint)').map((l) => `${l} (waived because retro hint lifted on import; map to AC during refinement)`)
   ];
   const invariantsSection = isTracker
     ? `
@@ -557,6 +596,8 @@ ${retroHintLines.length > 0 ? retroHintLines.join('\n') + '\n' : ''}`
   if (sourceOrg) sourceLines.push(`sourceOrg: ${sourceOrg}`);
   if (sourceProject) sourceLines.push(`sourceProject: ${sourceProject}`);
   if (sourceUrl) sourceLines.push(`sourceUrl: ${sourceUrl}`);
+  const sketchPriority = validPriorityOrNull(options.priority);
+  if (sketchPriority) sourceLines.push(`priority: ${sketchPriority}`);
 
   const sketchBody = `---
 id: ${id !== null ? JSON.stringify(id) : 'null'}
@@ -679,6 +720,7 @@ function createNewSpec(inputText, options = {}) {
   if (options.type && !SPEC_TYPES.includes(specType)) {
     throw new Error(`Unrecognized specification type "${options.type}". Allowed types: ${SPEC_TYPES.join(', ')}.`);
   }
+  const specPriority = validPriorityOrNull(options.priority);
 
   const makeSpec = (prefix) => {
     const title = options.title || firstLine || `Feature ${prefix}`;
@@ -690,6 +732,7 @@ function createNewSpec(inputText, options = {}) {
       title,
       source: 'local',
       type: specType,
+      ...(specPriority ? { priority: specPriority } : {}),
       description: text,
       acceptanceCriteria: criteria,
       isTracker: false
@@ -1159,6 +1202,7 @@ function deriveTitleFromBody(body) {
 }
 
 async function createRemoteIssue(options = {}) {
+  const structuredPriority = validPriorityOrNull(options.priority);
   const explicitTitle = String(options.title || '').replace(/\s+/g, ' ').trim();
   const derivedTitle = explicitTitle || deriveTitleFromBody(options.body);
   const title = String(derivedTitle || 'SCM issue').replace(/\s+/g, ' ').trim() || 'SCM issue';
@@ -1169,6 +1213,17 @@ async function createRemoteIssue(options = {}) {
       remoteIssue: true,
       slug: options.slug || slugify(title),
     });
+  }
+
+  if (structuredPriority) {
+    const existingMarker = assertValidPriorityMarker(body);
+    if (!existingMarker) {
+      body = body.replace(/^#\s+.+$/m, (h1) => `${h1}\n\n**Priority:** ${structuredPriority}`);
+    } else if (existingMarker !== structuredPriority) {
+      body = body.replace(/^\s*\*\*Priority:\*\*[ \t]*[^\s*]+[ \t]*$/mi, `**Priority:** ${structuredPriority}`);
+    }
+  } else {
+    assertValidPriorityMarker(body);
   }
 
   // Fail closed before any remote call (AC2); validation is read-only.
@@ -1306,6 +1361,9 @@ function dualLayerImportContent(item, { slug, title, providerName, options = {} 
   if (item.org) sourceLines.push(`sourceOrg: ${item.org}`);
   if (item.project) sourceLines.push(`sourceProject: ${item.project}`);
   if (item.url) sourceLines.push(`sourceUrl: ${item.url}`);
+  const markerPriority = assertValidPriorityMarker(item.description || '');
+  const importedPriority = markerPriority ? validPriorityOrNull(markerPriority) : validPriorityOrNull(item.priority);
+  if (importedPriority) sourceLines.push(`priority: ${importedPriority}`);
   const envelope = `---\nid: ${JSON.stringify(String(item.id))}\nslug: ${slug}\ntitle: ${JSON.stringify(title)}\n${sourceLines.join('\n')}\ntype: ${options.type || 'feature'}\nstatus: draft\nspecDate: ${options.specDate || new Date().toISOString().slice(0, 10)}\n---\n`;
   const bodyText = stripLeadingFrontmatter(item.description || '').replace(/^\n+/, '');
   return `${envelope}\n${bodyText}${bodyText.endsWith('\n') ? '' : '\n'}`;
@@ -1434,6 +1492,8 @@ async function importRemoteSpec(options = {}) {
   // Spec 00172 AC3: an authored dual-layer body is preserved verbatim behind
   // the import envelope; every other body keeps the existing scaffold path.
   const preservedDualLayer = isPreservableDualLayerBody(item.description);
+  const importMarkerPriority = assertValidPriorityMarker(item.description || '');
+  const importedSpecPriority = importMarkerPriority ? validPriorityOrNull(importMarkerPriority) : validPriorityOrNull(item.priority);
 
   const buildSpec = (prefix, slugOverride = null) => {
     const slug = slugOverride || `${prefix}-us-${item.id}-${cleanTitleSlug}`.slice(0, 45).replace(/-+$/, '');
@@ -1449,6 +1509,7 @@ async function importRemoteSpec(options = {}) {
         sourceOrg: item.org || null,
         sourceProject: item.project || null,
         sourceUrl: item.url || null,
+        ...(importedSpecPriority ? { priority: importedSpecPriority } : {}),
         description: item.description || `Imported remote item #${item.id} from ${itemSource}.`,
         acceptanceCriteria,
         invariantsTouched,

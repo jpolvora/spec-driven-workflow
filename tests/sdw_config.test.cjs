@@ -13,7 +13,7 @@ const sdwRun = require('../skills/sdw-run/scripts/sdw_run.cjs');
 // Spec 027: wire the deterministic judge stub for unattended runs past Step 4.
 require('./fixtures/judge_env.cjs').installJudgeEnv();
 
-test('sdw-config: loadConfig parses {projectRoot} tokens and provides defaults', () => {
+test('sdw-config: loadConfig parses {projectRoot} tokens and provides defaults', async (t) => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-cfg-test-'));
   try {
     const sdwDir = path.join(tmpDir, '.sdw');
@@ -36,6 +36,295 @@ test('sdw-config: loadConfig parses {projectRoot} tokens and provides defaults',
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+
+  // Spec 00471: sdw-verify history persistence. Regression tests live as
+  // subtests of this existing block (corpus ceiling: no new top-level test).
+  const verifyHistory = require('../skills/sdw-verify/scripts/verify_history.cjs');
+  const repoRoot00471 = path.resolve(__dirname, '..');
+  const tmpRoot00471 = () => fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-verify-00471-'));
+  const makeEntry00471 = (overrides = {}) => ({
+    specPath: '.sdw/specs/00471-us-471-persist-sdw-verify-plan-executio.md',
+    specSlug: '00471-us-471-persist-sdw-verify-plan-executio',
+    specContentHash: verifyHistory.hashSpecContent('spec body v1'),
+    branch: 'feature/00471-us-471-persist-sdw-verify-plan-executio',
+    headSha: 'abc123',
+    timestamp: '2026-12-27T00:00:00.000Z',
+    durationMs: 1234,
+    harness: 'opencode',
+    model: 'opencode-go/muse-ember-1.1',
+    verdict: 'pass',
+    status: 'completed',
+    plan: ['probe boundary inputs'],
+    probeResults: [{ name: 'boundary', status: 'passed' }],
+    findings: [{ ac: 'AC1', summary: 'none' }],
+    followUpReferences: ['https://github.com/jpolvora/spec-driven-workflow/issues/999'],
+    report: '# sdw-verify report\nConfirmed findings: none.',
+    ...overrides
+  });
+
+  await t.test('00471 AC5/NS4: verifyDir defaults to .sdw/verify everywhere and empty/non-string fails validation and check', () => {
+    const schemaCopies = [
+      sdwConfig.DEFAULT_SCHEMA,
+      JSON.parse(fs.readFileSync(path.join(repoRoot00471, '.sdw', 'config.schema.json'), 'utf8')),
+      JSON.parse(fs.readFileSync(path.join(repoRoot00471, 'skills', 'sdw-config', 'references', 'config.schema.json'), 'utf8'))
+    ];
+    for (const schema of schemaCopies) {
+      const prop = schema.properties && schema.properties.verifyDir;
+      assert.ok(prop, 'every schema copy declares verifyDir');
+      assert.equal(prop.type, 'string', 'verifyDir is a string property');
+      assert.equal(prop.default, '{projectRoot}/.sdw/verify', 'verifyDir schema default resolves to .sdw/verify');
+    }
+    assert.equal(
+      fs.readFileSync(path.join(repoRoot00471, '.sdw', 'config.schema.json'), 'utf8'),
+      fs.readFileSync(path.join(repoRoot00471, 'skills', 'sdw-config', 'references', 'config.schema.json'), 'utf8'),
+      'both published schema copies stay byte-identical');
+    assert.equal(sdwConfig.DEFAULT_CONFIG.verifyDir, '{projectRoot}/.sdw/verify', 'DEFAULT_CONFIG carries verifyDir');
+    const repoConfig = JSON.parse(fs.readFileSync(path.join(repoRoot00471, '.sdw', 'config.json'), 'utf8'));
+    assert.equal(repoConfig.verifyDir, '{projectRoot}/.sdw/verify', 'repo config.json sets verifyDir');
+    const configSpec = fs.readFileSync(path.join(repoRoot00471, 'skills', 'sdw-config', 'references', 'config_spec.md'), 'utf8');
+    assert.ok(configSpec.includes('verifyDir') && configSpec.includes('.sdw/verify'), 'config_spec.md documents verifyDir and its default');
+
+    assert.equal(sdwConfig.validateConfigSchema({ specsDir: 'x', verifyDir: '{projectRoot}/.sdw/verify' }).valid, true, 'valid verifyDir passes');
+    for (const bad of ['', '   ', 42, null]) {
+      const res = sdwConfig.validateConfigSchema({ specsDir: 'x', verifyDir: bad });
+      assert.equal(res.valid, false, `verifyDir ${JSON.stringify(bad)} is rejected`);
+      assert.ok(res.errors.some((e) => e.includes('verifyDir')), `error names verifyDir; got ${JSON.stringify(res.errors)}`);
+    }
+
+    const tmpDir = tmpRoot00471();
+    try {
+      const sdwDir = path.join(tmpDir, '.sdw');
+      fs.mkdirSync(path.join(sdwDir, 'specs'), { recursive: true });
+      fs.copyFileSync(path.join(repoRoot00471, '.sdw', 'config.schema.json'), path.join(sdwDir, 'config.schema.json'));
+      fs.writeFileSync(path.join(sdwDir, 'directory-structure.md'), '# Layout\n', 'utf8');
+      const writeCfg = (cfg) => fs.writeFileSync(path.join(sdwDir, 'config.json'), JSON.stringify(cfg, null, 2), 'utf8');
+
+      writeCfg({ specsDir: '{projectRoot}/.sdw/specs' });
+      assert.ok(sdwConfig.loadConfig(tmpDir).verifyDir.endsWith('/.sdw/verify'), 'absent verifyDir defaults to .sdw/verify');
+      writeCfg({ specsDir: '{projectRoot}/.sdw/specs', verifyDir: '{projectRoot}/custom-verify' });
+      assert.ok(sdwConfig.loadConfig(tmpDir).verifyDir.endsWith('/custom-verify'), 'custom verifyDir is honored');
+
+      const { spawnSync } = require('node:child_process');
+      const env = { ...process.env };
+      delete env.NODE_TEST_CONTEXT;
+      const check = (cfg) => {
+        writeCfg(cfg);
+        return spawnSync(process.execPath, [path.join(repoRoot00471, 'skills', 'sdw-config', 'scripts', 'sdw_config.cjs'), 'check', '--root', tmpDir, '--json'], { cwd: repoRoot00471, encoding: 'utf8', env });
+      };
+      assert.equal(check({ specsDir: '{projectRoot}/.sdw/specs', verifyDir: '{projectRoot}/.sdw/verify' }).status, 0, 'check passes with a valid verifyDir');
+      const badProc = check({ specsDir: '{projectRoot}/.sdw/specs', verifyDir: 42 });
+      assert.notEqual(badProc.status, 0, 'sdw_config check fails for a non-string verifyDir');
+      assert.ok(`${badProc.stdout}\n${badProc.stderr}`.includes('verifyDir'), 'check failure names verifyDir');
+      const emptyProc = check({ specsDir: '{projectRoot}/.sdw/specs', verifyDir: '' });
+      assert.notEqual(emptyProc.status, 0, 'sdw_config check fails for an empty verifyDir');
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00471 AC1: appendCompletedEntry appends plan, probes, report, duration, harness/model, findings, and follow-ups under verifyDir', () => {
+    const root = tmpRoot00471();
+    try {
+      const verifyDir = verifyHistory.resolveVerifyDir({}, root);
+      assert.ok(verifyDir.endsWith(path.join('.sdw', 'verify')), 'absent verifyDir resolves to .sdw/verify');
+      const entry = makeEntry00471();
+      const result = verifyHistory.appendCompletedEntry(verifyDir, entry, { planApproved: true, probesExecuted: true });
+      assert.equal(result.recorded, true, 'approved run with probes is recorded');
+      assert.equal(result.filePath, verifyHistory.historyFilePath(verifyDir, entry.specSlug), 'entry file lives under verifyDir');
+      assert.ok(fs.existsSync(result.filePath), 'history file was written');
+      const { entries, errors } = verifyHistory.loadHistory(verifyDir, entry.specSlug);
+      assert.deepEqual(errors, [], 'history loads without errors');
+      assert.equal(entries.length, 1, 'exactly one entry appended');
+      const saved = entries[0];
+      for (const key of ['specPath', 'specSlug', 'specContentHash', 'branch', 'headSha', 'timestamp', 'harness', 'model', 'verdict', 'status']) {
+        assert.equal(saved[key], entry[key], `saved entry carries ${key}`);
+      }
+      assert.equal(saved.durationMs, 1234, 'run duration is recorded');
+      assert.deepEqual(saved.plan, entry.plan, 'approved plan is recorded');
+      assert.deepEqual(saved.probeResults, entry.probeResults, 'probe results are recorded');
+      assert.deepEqual(saved.findings, entry.findings, 'findings are recorded');
+      assert.deepEqual(saved.followUpReferences, entry.followUpReferences, 'follow-up references are recorded');
+      assert.equal(saved.report, entry.report, 'final report is recorded');
+      const found = verifyHistory.findCompleted(verifyDir, entry.specSlug, { specContentHash: entry.specContentHash, headSha: entry.headSha });
+      assert.equal(found.found, true, 'completed entry is findable');
+      assert.equal(found.reportPath, result.filePath, 'report location is the history file');
+      assert.equal(found.timestamp, entry.timestamp, 'prior timestamp is surfaced');
+      assert.equal(found.verdict, entry.verdict, 'prior verdict is surfaced');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00471 AC2/NS1: matching spec hash and HEAD matches; explicit fresh verification bypasses the match', () => {
+    const root = tmpRoot00471();
+    try {
+      const verifyDir = verifyHistory.resolveVerifyDir({}, root);
+      const entry = makeEntry00471();
+      verifyHistory.appendEntry(verifyDir, entry);
+      const match = { specContentHash: entry.specContentHash, headSha: entry.headSha };
+      assert.equal(verifyHistory.findCompleted(verifyDir, entry.specSlug, match).found, true, 'matching completed entry is reported already verified');
+      assert.equal(verifyHistory.findCompleted(verifyDir, entry.specSlug, { ...match, fresh: true }).found, false, 'explicit fresh verification bypasses the duplicate match');
+      assert.equal(verifyHistory.findMatchingEntry([entry], { ...match, fresh: true }), null, 'fresh never matches at entry level');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00471 AC3/NS2: changed HEAD or spec content does not match and appends preserve prior entries', () => {
+    const root = tmpRoot00471();
+    try {
+      const verifyDir = verifyHistory.resolveVerifyDir({}, root);
+      const first = makeEntry00471();
+      const second = makeEntry00471({ headSha: 'def456', timestamp: '2026-12-27T01:00:00.000Z' });
+      const third = makeEntry00471({ specContentHash: verifyHistory.hashSpecContent('spec body v2'), timestamp: '2026-12-27T02:00:00.000Z' });
+      verifyHistory.appendCompletedEntry(verifyDir, first, { planApproved: true, probesExecuted: true });
+      verifyHistory.appendCompletedEntry(verifyDir, second, { planApproved: true, probesExecuted: true });
+      verifyHistory.appendCompletedEntry(verifyDir, third, { planApproved: true, probesExecuted: true });
+      const { entries } = verifyHistory.loadHistory(verifyDir, first.specSlug);
+      assert.equal(entries.length, 3, 'every run appends without overwriting prior entries');
+      assert.equal(entries[0].headSha, 'abc123', 'first entry stays first');
+      assert.equal(entries[0].specContentHash, first.specContentHash, 'first entry content is intact');
+      assert.equal(entries[1].headSha, 'def456', 'changed HEAD appended as a new entry');
+      assert.equal(entries[2].specContentHash, third.specContentHash, 'changed spec content appended as a new entry');
+      assert.equal(verifyHistory.findCompleted(verifyDir, first.specSlug, { specContentHash: first.specContentHash, headSha: 'def456' }).entry.timestamp, second.timestamp, 'lookup by new HEAD returns the new entry, not the older slug entry');
+      assert.equal(verifyHistory.findCompleted(verifyDir, first.specSlug, { specContentHash: first.specContentHash, headSha: 'abc123' }).entry.timestamp, first.timestamp, 'lookup by original hash+HEAD still returns the first entry');
+      assert.equal(verifyHistory.findCompleted(verifyDir, first.specSlug, { specContentHash: first.specContentHash, headSha: 'zzz999' }).found, false, 'unknown HEAD never matches');
+      assert.equal(verifyHistory.findCompleted(verifyDir, first.specSlug, { specContentHash: 'nope', headSha: 'abc123' }).found, false, 'unknown spec hash never matches');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00471 AC4/NS3: declined plan or no executed probes writes no completed entry', () => {
+    const root = tmpRoot00471();
+    try {
+      const verifyDir = verifyHistory.resolveVerifyDir({}, root);
+      const entry = makeEntry00471();
+      const declined = verifyHistory.appendCompletedEntry(verifyDir, entry, { planApproved: false, probesExecuted: true });
+      assert.deepEqual(declined, { recorded: false, reason: 'plan-not-approved' }, 'declined plan is not recorded');
+      const none = verifyHistory.appendCompletedEntry(verifyDir, entry, { planApproved: true, probesExecuted: [] });
+      assert.deepEqual(none, { recorded: false, reason: 'no-probes-executed' }, 'run without probes is not recorded');
+      const implicit = verifyHistory.appendCompletedEntry(verifyDir, { ...entry, planApproved: false, probesExecuted: true });
+      assert.equal(implicit.recorded, false, 'entry-level declined flags are not recorded');
+      assert.equal(fs.existsSync(verifyHistory.historyFilePath(verifyDir, entry.specSlug)), false, 'no history file was created');
+      assert.equal(verifyHistory.loadHistory(verifyDir, entry.specSlug).entries.length, 0, 'no completed entry exists to block a future run');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00471 AC6/NS5: history write failure throws without a persisted claim and saving leaves the inspected spec unchanged', () => {
+    const root = tmpRoot00471();
+    try {
+      const specFile = path.join(root, 'spec.md');
+      fs.writeFileSync(specFile, 'inspected spec bytes\n', 'utf8');
+      const verifyDir = verifyHistory.resolveVerifyDir({}, root);
+      verifyHistory.appendCompletedEntry(verifyDir, makeEntry00471(), { planApproved: true, probesExecuted: true });
+      assert.equal(fs.readFileSync(specFile, 'utf8'), 'inspected spec bytes\n', 'saving history leaves the inspected specification unchanged');
+
+      const blocker = path.join(root, 'blocker');
+      fs.writeFileSync(blocker, 'not a directory', 'utf8');
+      assert.throws(() => verifyHistory.appendEntry(path.join(blocker, 'verify'), makeEntry00471()), /ENOTDIR|EEXIST|not a directory/i, 'an unwritable verifyDir throws instead of silently succeeding');
+      assert.throws(() => verifyHistory.appendCompletedEntry(path.join(blocker, 'verify'), makeEntry00471(), { planApproved: true, probesExecuted: true }), /ENOTDIR|EEXIST|not a directory/i, 'completed-run append surfaces the save error');
+
+      const source = fs.readFileSync(path.join(repoRoot00471, 'skills', 'sdw-verify', 'scripts', 'verify_history.cjs'), 'utf8');
+      assert.ok(!/git\s+(commit|push|add)\b/.test(source), 'history helper never stages or commits');
+      assert.ok(!source.includes('child_process'), 'history helper runs no subprocesses');
+      assert.ok(source.includes('appendFileSync'), 'history helper only appends under verifyDir');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00471 AC7/NS6: follow-up references and explicit none are recorded; missing duration/harness/model/findings fail validation', () => {
+    const root = tmpRoot00471();
+    try {
+      const verifyDir = verifyHistory.resolveVerifyDir({}, root);
+      const base = makeEntry00471();
+      for (const key of ['durationMs', 'harness', 'model', 'findings']) {
+        const broken = { ...base };
+        delete broken[key];
+        const errors = verifyHistory.validateEntry(verifyHistory.normalizeEntry(broken));
+        assert.ok(errors.some((e) => e.includes(key)), `missing ${key} fails validation; got ${JSON.stringify(errors)}`);
+      }
+      const noModel = { ...base };
+      delete noModel.model;
+      assert.throws(() => verifyHistory.appendCompletedEntry(verifyDir, noModel, { planApproved: true, probesExecuted: true }), /Invalid verify history entry/, 'an entry missing the model is not persisted');
+
+      verifyHistory.appendCompletedEntry(verifyDir, makeEntry00471({ followUpReferences: [], timestamp: '2026-12-27T03:00:00.000Z' }), { planApproved: true, probesExecuted: true });
+      verifyHistory.appendCompletedEntry(verifyDir, makeEntry00471({ followUpReferences: 'none', timestamp: '2026-12-27T04:00:00.000Z' }), { planApproved: true, probesExecuted: true });
+      verifyHistory.appendCompletedEntry(verifyDir, makeEntry00471({ followUpReferences: ['00472-us-472-follow-up'], timestamp: '2026-12-27T05:00:00.000Z' }), { planApproved: true, probesExecuted: true });
+      const { entries } = verifyHistory.loadHistory(verifyDir, base.specSlug);
+      assert.equal(entries.length, 3, 'all three runs appended');
+      assert.ok(Object.prototype.hasOwnProperty.call(entries[0], 'followUpReferences'), 'explicit-none entry still records the field');
+      assert.deepEqual(entries[0].followUpReferences, [], 'empty references record explicit none');
+      assert.deepEqual(entries[1].followUpReferences, [], '"none" normalizes to explicit none');
+      assert.deepEqual(entries[2].followUpReferences, ['00472-us-472-follow-up'], 'authorized local spec id is recorded verbatim');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00471 corrupt history: malformed lines are reported and ignored as non-matching', () => {
+    const root = tmpRoot00471();
+    try {
+      const verifyDir = verifyHistory.resolveVerifyDir({}, root);
+      const entry = makeEntry00471();
+      verifyHistory.appendEntry(verifyDir, entry);
+      const filePath = verifyHistory.historyFilePath(verifyDir, entry.specSlug);
+      fs.appendFileSync(filePath, '{not json\n', 'utf8');
+      const loaded = verifyHistory.loadHistory(verifyDir, entry.specSlug);
+      assert.equal(loaded.entries.length, 1, 'the valid entry still loads');
+      assert.equal(loaded.errors.length, 1, 'the malformed line is reported');
+      assert.equal(loaded.errors[0].line, 2, 'the corrupt line number is reported');
+      assert.equal(verifyHistory.findCompleted(verifyDir, entry.specSlug, { specContentHash: entry.specContentHash, headSha: entry.headSha }).found, true, 'a corrupt sibling line does not hide the valid completed entry');
+
+      const corruptDir = verifyHistory.resolveVerifyDir({}, root);
+      fs.mkdirSync(corruptDir, { recursive: true });
+      fs.writeFileSync(verifyHistory.historyFilePath(corruptDir, 'other-spec'), '{bad json\n', 'utf8');
+      const corruptOnly = verifyHistory.findCompleted(corruptDir, 'other-spec', { specContentHash: 'x', headSha: 'y' });
+      assert.equal(corruptOnly.found, false, 'corrupt-only history never matches as verified');
+      assert.ok(corruptOnly.errors.length >= 1, 'corrupt-only history is reported');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00471 AC5 custom verifyDir: entries save and read under the configured path only', () => {
+    const root = tmpRoot00471();
+    try {
+      const customDir = verifyHistory.resolveVerifyDir({ verifyDir: '{projectRoot}/elsewhere/checks' }, root);
+      assert.ok(customDir.endsWith(path.join('elsewhere', 'checks')), 'custom verifyDir resolves under the project root');
+      const entry = makeEntry00471();
+      verifyHistory.appendCompletedEntry(customDir, entry, { planApproved: true, probesExecuted: true });
+      assert.ok(fs.existsSync(verifyHistory.historyFilePath(customDir, entry.specSlug)), 'entry saved under the custom verifyDir');
+      const defaultDir = verifyHistory.resolveVerifyDir({}, root);
+      assert.equal(fs.existsSync(verifyHistory.historyFilePath(defaultDir, entry.specSlug)), false, 'nothing was written under the default verifyDir');
+      assert.equal(verifyHistory.findCompleted(customDir, entry.specSlug, { specContentHash: entry.specContentHash, headSha: entry.headSha }).found, true, 'entry reads back from the custom verifyDir');
+      assert.throws(() => verifyHistory.resolveVerifyDir({ verifyDir: '' }, root), /verifyDir/, 'empty configured verifyDir is rejected by the helper');
+      assert.throws(() => verifyHistory.resolveVerifyDir({ verifyDir: 42 }, root), /verifyDir/, 'non-string configured verifyDir is rejected by the helper');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00471 docs: SKILL.md and verify_protocol.md require the history check, duplicate stop, persistence fields, and declined no-entry', () => {
+    const skill = fs.readFileSync(path.join(repoRoot00471, 'skills', 'sdw-verify', 'SKILL.md'), 'utf8');
+    const protocol = fs.readFileSync(path.join(repoRoot00471, 'skills', 'sdw-verify', 'references', 'verify_protocol.md'), 'utf8');
+    const both = `${skill}\n${protocol}`;
+    assert.ok(skill.split('\n').length <= 120, 'sdw-verify SKILL.md stays within the 120-line budget');
+    assert.match(both, /verifyDir/, 'docs name verifyDir');
+    assert.match(both, /already verified/, 'docs require reporting an already-verified match');
+    assert.match(both, /explicitly requests fresh verification|explicit fresh-verification/, 'docs name the fresh-verification bypass');
+    assert.match(both, /run duration/, 'docs require recording run duration');
+    assert.match(both, /harness\/LLM model/, 'docs require harness/LLM model identity');
+    assert.match(both, /explicit none/, 'docs require explicit-none follow-up recording');
+    assert.match(both, /no completed (history )?entry|writes no completed/, 'docs require declined/no-probe runs to write no completed entry');
+    assert.match(both, /save error/, 'docs require reporting history save errors');
+    assert.match(both, /never.*automatically/i, 'docs forbid automatic follow-up creation');
+    assert.match(skill, /Persist Verification History/, 'SKILL.md has the persist step');
+    assert.match(protocol, /Persisting verification history/, 'protocol has the persistence section');
+  });
 });
 
 test('00136 CR-003 regression: memory.backends constitution/history registered in schema copies, defaults, and validator', () => {
@@ -2586,3 +2875,2551 @@ test('00225 AC2: cmdCheck rejects non-boolean strictMode naming the key and acce
 
 
 
+
+// ---------------------------------------------------------- Spec 00410 ---
+test('00410 AC1/AC2: enableMultiAgent schema/default/validator and retired orch role', () => {
+  const repoRoot = path.resolve(__dirname, '..');
+  const schemaCopies = [
+    sdwConfig.DEFAULT_SCHEMA,
+    JSON.parse(fs.readFileSync(path.join(repoRoot, '.sdw', 'config.schema.json'), 'utf8')),
+    JSON.parse(fs.readFileSync(path.join(repoRoot, 'skills', 'sdw-config', 'references', 'config.schema.json'), 'utf8'))
+  ];
+  for (const schema of schemaCopies) {
+    assert.strictEqual(schema.properties.enableMultiAgent.type, 'boolean');
+    assert.strictEqual(schema.properties.enableMultiAgent.default, false);
+    assert.ok(!('orch' in schema.properties.llmConfig.properties), 'llmConfig schema must not declare orch');
+    const roles = Object.keys(schema.properties.llmConfig.properties);
+    assert.deepEqual(roles, ['implement', 'test', 'judge', 'reviewer', 'fixer', 'ship', 'retro', 'refine']);
+    const implement = schema.properties.llmConfig.properties.implement.anyOf.find((s) => s.type === 'object');
+    assert.ok(implement.properties.agent.enum.includes('antigravity'));
+  }
+  assert.strictEqual(sdwConfig.DEFAULT_CONFIG.enableMultiAgent, false);
+  const ok = sdwConfig.validateConfigSchema({
+    specsDir: '.sdw/specs', enableMultiAgent: true,
+    llmConfig: { implement: { agent: 'antigravity', model: 'gemini-helium-low' } }
+  });
+  assert.equal(ok.valid, true, ok.errors.join('; '));
+  const badBool = sdwConfig.validateConfigSchema({ specsDir: '.sdw/specs', enableMultiAgent: 'yes' });
+  assert.equal(badBool.valid, false);
+  assert.ok(badBool.errors.join('\n').includes('enableMultiAgent'));
+  const badAgent = sdwConfig.validateConfigSchema({
+    specsDir: '.sdw/specs',
+    llmConfig: { implement: { agent: 'unknown-cli', model: 'x' } }
+  });
+  assert.equal(badAgent.valid, false);
+  assert.ok(badAgent.errors.join('\n').includes('llmConfig.implement.agent'));
+  const badOrch = sdwConfig.validateConfigSchema({
+    specsDir: '.sdw/specs', llmConfig: { orch: 'current' }
+  });
+  assert.equal(badOrch.valid, false);
+  assert.ok(badOrch.errors.join('\n').includes('llmConfig.orch'));
+});
+
+test('00410 AC2: cmdInit materializes enableMultiAgent false and cmdSync adds it when absent', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-410-init-'));
+  try {
+    assert.equal(sdwConfig.cmdInit({ root: tmpDir, json: true }), 0);
+    const configPath = path.join(tmpDir, '.sdw', 'config.json');
+    const scaffold = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+    assert.strictEqual(scaffold.enableMultiAgent, false, 'init must materialize enableMultiAgent: false');
+    assert.ok(!('orch' in (scaffold.llmConfig || {})));
+    delete scaffold.enableMultiAgent;
+    fs.writeFileSync(configPath, JSON.stringify(scaffold, null, 2) + '\n', 'utf8');
+    assert.equal(sdwConfig.cmdSync({ root: tmpDir, json: true }), 0);
+    const synced = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+    assert.strictEqual(synced.enableMultiAgent, false, 'sync must materialize enableMultiAgent: false when absent');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Spec 00407 AC2: verification.conformanceTestCommand config key.
+// The deterministic conformance command is configured with this template
+// (default "node --test {files}"); absent/null legacy configs resolve to the
+// default and a non-string/non-null value must be rejected naming the key.
+// TDD RED against baseline: the key is absent from DEFAULT_CONFIG,
+// DEFAULT_SCHEMA, both published schema copies, and validation.
+// ---------------------------------------------------------------------------
+
+test('00407 AC2: verification.conformanceTestCommand defaults to exactly "node --test {files}"', () => {
+  assert.strictEqual(
+    sdwConfig.DEFAULT_CONFIG.verification.conformanceTestCommand,
+    'node --test {files}',
+    'DEFAULT_CONFIG must define the conformance command default'
+  );
+  const schemaKey = sdwConfig.DEFAULT_SCHEMA.properties.verification.properties.conformanceTestCommand;
+  assert.ok(schemaKey, 'DEFAULT_SCHEMA must declare verification.conformanceTestCommand');
+  assert.deepStrictEqual(schemaKey.type, ['string', 'null']);
+  assert.strictEqual(schemaKey.default, 'node --test {files}');
+
+  // Both published schema copies must mirror the key (spec 00407 step 2).
+  const repoRoot = path.resolve(__dirname, '..');
+  for (const rel of ['.sdw/config.schema.json', 'skills/sdw-config/references/config.schema.json']) {
+    const published = JSON.parse(fs.readFileSync(path.join(repoRoot, rel), 'utf8'));
+    const key = published.properties.verification.properties.conformanceTestCommand;
+    assert.ok(key, `${rel} must declare verification.conformanceTestCommand`);
+    assert.deepStrictEqual(key.type, ['string', 'null'], `${rel} type must be string or null`);
+    assert.strictEqual(key.default, 'node --test {files}', `${rel} default must match DEFAULT_SCHEMA`);
+  }
+});
+
+test('00407 AC2: loadConfig resolves an absent verification.conformanceTestCommand to the default', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00407-cfg-'));
+  try {
+    const sdwDir = path.join(tmpDir, '.sdw');
+    fs.mkdirSync(sdwDir, { recursive: true });
+    const cfgPath = path.join(sdwDir, 'config.json');
+    // Legacy config without any conformance key (spec 00407 invariant: legacy
+    // configs without conformance fields read as the default).
+    fs.writeFileSync(cfgPath, JSON.stringify({ specsDir: '{projectRoot}/.sdw/specs' }, null, 2), 'utf8');
+    assert.strictEqual(
+      sdwConfig.loadConfig(tmpDir).verification.conformanceTestCommand,
+      'node --test {files}',
+      'an absent key must resolve to the default template'
+    );
+    fs.writeFileSync(cfgPath, JSON.stringify({
+      specsDir: '{projectRoot}/.sdw/specs',
+      verification: { conformanceTestCommand: 'custom-runner {files}' }
+    }, null, 2), 'utf8');
+    assert.strictEqual(
+      sdwConfig.loadConfig(tmpDir).verification.conformanceTestCommand,
+      'custom-runner {files}',
+      'an explicit value must be preserved'
+    );
+    fs.writeFileSync(cfgPath, JSON.stringify({
+      specsDir: '{projectRoot}/.sdw/specs',
+      verification: { conformanceTestCommand: null }
+    }, null, 2), 'utf8');
+    assert.strictEqual(
+      sdwConfig.loadConfig(tmpDir).verification.conformanceTestCommand,
+      'node --test {files}',
+      'an explicit null must fall back to the default template'
+    );
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00407 AC2: validateConfigSchema rejects a non-string conformanceTestCommand naming the key', () => {
+  const invalid = sdwConfig.validateConfigSchema({
+    specsDir: 'x',
+    verification: { conformanceTestCommand: 42 }
+  });
+  assert.strictEqual(invalid.valid, false, 'a number conformanceTestCommand must be rejected');
+  assert.ok(
+    invalid.errors.join('\n').includes('verification.conformanceTestCommand'),
+    `the error must name verification.conformanceTestCommand, got: ${JSON.stringify(invalid.errors)}`
+  );
+
+  const validString = sdwConfig.validateConfigSchema({
+    specsDir: 'x',
+    verification: { conformanceTestCommand: 'node --test {files}' }
+  });
+  assert.strictEqual(validString.valid, true, validString.errors.join('; '));
+
+  const validNull = sdwConfig.validateConfigSchema({
+    specsDir: 'x',
+    verification: { conformanceTestCommand: null }
+  });
+  assert.strictEqual(validNull.valid, true, validNull.errors.join('; '));
+});
+
+test('00407 AC2: sdw-config check rejects a number conformanceTestCommand naming the key and accepts the template', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00407-check-'));
+  try {
+    assert.equal(sdwConfig.cmdInit({ root: tmpDir }), 0, 'cmdInit succeeds');
+    const configPath = path.join(tmpDir, '.sdw', 'config.json');
+    const base = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+
+    fs.writeFileSync(configPath, JSON.stringify({
+      ...base,
+      verification: { ...(base.verification || {}), conformanceTestCommand: 42 }
+    }, null, 2) + '\n', 'utf8');
+    const bad = checkJson00165(tmpDir);
+    assert.notEqual(bad.code, 0, 'check must exit non-zero for a number conformanceTestCommand');
+    assert.match(
+      `${bad.stdout}${bad.stderr}`,
+      /verification\.conformanceTestCommand/,
+      `check output must name the key, got: ${bad.stdout}${bad.stderr}`
+    );
+
+    fs.writeFileSync(configPath, JSON.stringify({
+      ...base,
+      verification: { ...(base.verification || {}), conformanceTestCommand: 'node --test {files}' }
+    }, null, 2) + '\n', 'utf8');
+    assert.equal(checkJson00165(tmpDir).code, 0, 'check must accept the template value');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Spec 00434 AC1/AC2: the test-corpus classification audit must cover every
+// top-level product test file in this repository with a classified decision,
+// a rationale, and an owning contract, leaving zero unexplained legacy
+// candidates. Dispositions default in conformance_tests.cjs and may be
+// overridden per file by tests/test-corpus-classification.json.
+// ---------------------------------------------------------------------------
+
+test('00434 AC1/AC2: corpus classification audit covers every top-level test file with zero unexplained candidates', () => {
+  const repoRoot = path.resolve(__dirname, '..');
+  const conformance = require('../skills/sdw-run/scripts/conformance_tests.cjs');
+  const report = conformance.buildTestCorpusAudit(repoRoot);
+  const topLevel = fs.readdirSync(path.join(repoRoot, 'tests'))
+    .filter((name) => name.endsWith('.test.cjs'))
+    .sort((a, b) => a.localeCompare(b));
+  assert.deepStrictEqual(
+    report.files.map((f) => f.file),
+    topLevel.map((name) => `tests/${name}`),
+    'audit file list must equal the sorted top-level tests/*.test.cjs listing'
+  );
+  assert.ok(report.summary.candidateCount > 0, 'the repository corpus must still report legacy candidates for disposition');
+  assert.deepStrictEqual(
+    report.summary.unexplainedCandidates,
+    [],
+    'every legacy candidate must be dispositioned with a decision, rationale, and owner'
+  );
+  // Spec 00448 AC1/AC2/AC4/NS1/NS2/NS4: the live repository corpus must meet
+  // both ceilings with no retire-classified file remaining; exceeding either
+  // ceiling must fail here even though fixture audits elsewhere still pass.
+  assert.ok(
+    report.summary.fileCount <= report.ceilings.files,
+    `live corpus files ${report.summary.fileCount} must not exceed ceiling ${report.ceilings.files}`
+  );
+  assert.ok(
+    report.summary.testCallCount <= report.ceilings.testCalls,
+    `live corpus test calls ${report.summary.testCallCount} must not exceed ceiling ${report.ceilings.testCalls}`
+  );
+  assert.deepStrictEqual(report.summary.exceedsCeiling, { files: false, testCalls: false });
+  assert.strictEqual(report.summary.decisionCounts.retire, 0, 'no retire-classified file may remain under tests/');
+  for (const file of report.files) {
+    assert.ok(conformance.CLASSIFICATION_DECISIONS.includes(file.decision), `${file.file} must carry a classification decision`);
+    assert.ok(file.rationale.trim(), `${file.file} must carry a classification rationale`);
+    assert.ok(file.owner.trim(), `${file.file} must carry an owning contract`);
+    assert.strictEqual(file.testCount, file.tests.length, `${file.file} test count must match its classified cases`);
+  }
+  assert.strictEqual(
+    report.summary.testCallCount,
+    report.files.reduce((sum, f) => sum + f.testCount, 0),
+    'summary test-call count must equal the sum of classified cases'
+  );
+});
+
+// ---------------------------------------------------------------------------
+// Spec 00448 consolidation: tests from tests/sdw_config_defaults.test.cjs merged verbatim below
+// (block-scoped so its helpers cannot collide with this suite's helpers).
+// ---------------------------------------------------------------------------
+{
+'use strict';
+
+// Spec 00088 AC9-AC12: .sdw/config.schema.json is the single source of configuration defaults.
+// These tests pin the externally observable contract (init output, sync add-only behavior,
+// read-only check warning, and schema-driven derivation) without touching production code.
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+
+const CLI = path.resolve(__dirname, '../skills/sdw-config/scripts/sdw_config.cjs');
+const SKILLS_ROOT = path.resolve(__dirname, '../skills');
+const DEFAULTS_HELPER = path.resolve(__dirname, '../skills/sdw-config/scripts/config_defaults.cjs');
+
+function makeProject(t) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-defaults-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const proc = run(root, 'init');
+  assert.equal(proc.status, 0, `init must succeed, got ${proc.status}: ${output(proc)}`);
+  return root;
+}
+
+function run(root, subcommand, args = []) {
+  return spawnSync(process.execPath, [CLI, subcommand, '--root', root, ...args], {
+    encoding: 'utf8',
+    env: process.env
+  });
+}
+
+function runCheck(root, args = []) {
+  return run(root, 'check', ['--skills-root', SKILLS_ROOT, ...args]);
+}
+
+function output(proc) {
+  return `${proc.stdout || ''}${proc.stderr || ''}`;
+}
+
+function configPath(root) {
+  return path.join(root, '.sdw', 'config.json');
+}
+
+function schemaPath(root) {
+  return path.join(root, '.sdw', 'config.schema.json');
+}
+
+function readJson(file) {
+  return JSON.parse(fs.readFileSync(file, 'utf8'));
+}
+
+function writeJson(file, value) {
+  fs.writeFileSync(file, JSON.stringify(value, null, 2) + '\n', 'utf8');
+}
+
+// Independent walker: every property that declares `default`, at any depth.
+function collectDefaults(schema, prefix = '') {
+  const entries = [];
+  const properties = schema && typeof schema === 'object' ? schema.properties : null;
+  if (!properties || typeof properties !== 'object') return entries;
+  for (const [key, value] of Object.entries(properties)) {
+    const keyPath = prefix ? `${prefix}.${key}` : key;
+    if (value && typeof value === 'object' && Object.prototype.hasOwnProperty.call(value, 'default')) {
+      entries.push([keyPath, value.default]);
+    }
+    if (value && typeof value === 'object') entries.push(...collectDefaults(value, keyPath));
+  }
+  return entries;
+}
+
+function hasPath(object, dotted) {
+  return dotted.split('.').every((key) => {
+    if (object === null || typeof object !== 'object' || !Object.prototype.hasOwnProperty.call(object, key)) {
+      return false;
+    }
+    object = object[key];
+    return true;
+  });
+}
+
+function getPath(object, dotted) {
+  return dotted.split('.').reduce((acc, key) => (
+    acc !== null && typeof acc === 'object' && Object.prototype.hasOwnProperty.call(acc, key) ? acc[key] : undefined
+  ), object);
+}
+
+function absentDefaultedPaths(root) {
+  const schema = readJson(schemaPath(root));
+  const config = readJson(configPath(root));
+  return collectDefaults(schema).map(([keyPath]) => keyPath).filter((keyPath) => !hasPath(config, keyPath));
+}
+
+function assertDefaultedPathsPresent(root, label) {
+  const schema = readJson(schemaPath(root));
+  const config = readJson(configPath(root));
+  const defaults = collectDefaults(schema);
+  assert.ok(defaults.length > 0, 'the schema declares at least one default');
+
+  const missing = defaults.filter(([keyPath]) => !hasPath(config, keyPath)).map(([keyPath]) => keyPath);
+  assert.deepEqual(missing, [], `${label} must contain every schema-defaulted path; absent: ${missing.join(', ')}`);
+}
+
+function assertPopulatedDefaults(root, label) {
+  const schema = readJson(schemaPath(root));
+  const config = readJson(configPath(root));
+  const defaults = collectDefaults(schema);
+  assert.ok(defaults.length > 0, 'the schema declares at least one default');
+
+  const missing = defaults.filter(([keyPath]) => !hasPath(config, keyPath)).map(([keyPath]) => keyPath);
+  assert.deepEqual(missing, [], `${label} must populate every schema-defaulted property; absent: ${missing.join(', ')}`);
+
+  for (const [keyPath, defaultValue] of defaults) {
+    assert.deepEqual(
+      getPath(config, keyPath),
+      defaultValue,
+      `${label} must write the schema default for "${keyPath}"`
+    );
+  }
+}
+
+test('AC9: init populates every schema-defaulted property recursively', (t) => {
+  const root = makeProject(t);
+  assertPopulatedDefaults(root, 'init');
+});
+
+test('AC10: sync adds every absent defaulted property and preserves existing values', (t) => {
+  const root = makeProject(t);
+  const file = configPath(root);
+  const config = readJson(file);
+
+  // Deliberate operator values that sync must never overwrite.
+  config.scoreMin = 4;
+  config.changelogFile = '{projectRoot}/docs/CUSTOM-CHANGELOG.md';
+  config.llmConfig = config.llmConfig || {};
+  delete config.llmConfig.refine;
+
+  // A second absent defaulted key, so "every absent property" is exercised beyond one.
+  delete config.branching;
+  writeJson(file, config);
+
+  const before = absentDefaultedPaths(root);
+  assert.ok(before.includes('llmConfig.refine'), 'the fixture removes a defaulted key at depth');
+
+  const proc = run(root, 'sync');
+  assert.equal(proc.status, 0, `sync must succeed, got ${proc.status}: ${output(proc)}`);
+  assert.match(output(proc), /llmConfig\.refine/, 'sync reports the added key');
+
+  const synced = readJson(file);
+  assert.equal(synced.scoreMin, 4, 'sync preserves an existing non-default value');
+  assert.equal(synced.changelogFile, config.changelogFile, 'sync preserves an existing nested string value');
+  assertDefaultedPathsPresent(root, 'sync');
+
+  // Idempotent: a second sync changes nothing.
+  const afterFirst = fs.readFileSync(file, 'utf8');
+  const second = run(root, 'sync');
+  assert.equal(second.status, 0, `second sync must succeed, got ${second.status}: ${output(second)}`);
+  assert.equal(fs.readFileSync(file, 'utf8'), afterFirst, 'a second sync must not rewrite content that already has all defaults');
+});
+
+test('AC11: check warns about absent defaulted properties and never writes', (t) => {
+  const root = makeProject(t);
+  const file = configPath(root);
+  const config = readJson(file);
+  config.llmConfig = config.llmConfig || {};
+  delete config.llmConfig.refine;
+  writeJson(file, config);
+
+  const before = fs.readFileSync(file);
+  const proc = runCheck(root, ['--json']);
+  assert.equal(proc.status, 0, `absent defaults must be a warning, not a failure; got ${proc.status}: ${output(proc)}`);
+
+  const data = JSON.parse(proc.stdout);
+  const warnings = JSON.stringify(data.warnings || []);
+  assert.match(warnings, /config_defaults/, 'check reports the config_defaults warning');
+  assert.match(warnings, /\d+ absent key/i, 'the warning counts the absent defaulted keys');
+  assert.ok(
+    !(data.errors || []).some((entry) => /config_defaults/i.test(String(entry))),
+    'absent defaults are never reported as errors'
+  );
+
+  assert.equal(fs.readFileSync(file).toString(), before.toString(), 'check must leave the config file byte-identical');
+});
+
+test('AC12: collectDefaults and fillDefaults derive defaults from the schema', () => {
+  assert.ok(fs.existsSync(DEFAULTS_HELPER), 'skills/sdw-config/scripts/config_defaults.cjs must exist');
+  const { collectDefaults: collect, fillDefaults: fill } = require(DEFAULTS_HELPER);
+  assert.equal(typeof collect, 'function', 'collectDefaults is exported');
+  assert.equal(typeof fill, 'function', 'fillDefaults is exported');
+
+  const schema = {
+    $schema: 'http://json-schema.org/draft-07/schema#',
+    $id: 'synthetic',
+    title: 'Synthetic',
+    description: 'ignored metadata',
+    properties: {
+      plain: { type: 'string' },
+      top: { type: 'string', default: 'a' },
+      nested: {
+        type: 'object',
+        properties: {
+          inner: { type: 'number', default: 7 },
+          deep: {
+            type: 'object',
+            properties: {
+              leaf: { type: 'boolean', default: false }
+            }
+          }
+        }
+      }
+    }
+  };
+
+  const collected = collect(schema);
+  assert.deepEqual(
+    collected.map(([keyPath]) => keyPath).sort(),
+    ['nested.deep.leaf', 'nested.inner', 'top'],
+    'collectDefaults returns only properties that declare a default'
+  );
+  const collectedByPath = new Map(collected);
+  assert.equal(collectedByPath.get('top'), 'a');
+  assert.equal(collectedByPath.get('nested.inner'), 7);
+  assert.equal(collectedByPath.get('nested.deep.leaf'), false);
+
+  const config = {
+    top: 'custom',
+    nested: { inner: 0 },
+    preserveNull: null,
+    preserveEmpty: '',
+    preserveArray: []
+  };
+  const filled = fill(config, schema);
+  assert.equal(filled.top, 'custom', 'present values win');
+  assert.equal(filled.nested.inner, 0, 'present falsy values win');
+  assert.equal(filled.nested.deep.leaf, false, 'absent nested defaults are added');
+  assert.equal(filled.preserveNull, null);
+  assert.equal(filled.preserveEmpty, '');
+  assert.deepEqual(filled.preserveArray, []);
+  assert.equal(config.nested.deep, undefined, 'fillDefaults does not mutate its input');
+});
+
+test('AC12: sync derives a default from the project schema that no code table could know', (t) => {
+  const root = makeProject(t);
+  const schema = {
+    $schema: 'http://json-schema.org/draft-07/schema#',
+    type: 'object',
+    properties: {
+      specsDir: { type: 'string' },
+      spec00088Derived: { type: 'string', default: 'derived-from-schema' },
+      spec00088Group: {
+        type: 'object',
+        properties: {
+          nested: { type: 'string', default: 'nested-derived-from-schema' }
+        }
+      }
+    }
+  };
+  writeJson(schemaPath(root), schema);
+
+  const config = readJson(configPath(root));
+  delete config.spec00088Derived;
+  delete config.spec00088Group;
+  writeJson(configPath(root), config);
+
+  const proc = run(root, 'sync');
+  assert.equal(proc.status, 0, `sync must succeed against the project schema, got ${proc.status}: ${output(proc)}`);
+
+  const synced = readJson(configPath(root));
+  assert.equal(synced.spec00088Derived, 'derived-from-schema', 'sync materializes an unknown defaulted leaf from the schema');
+  assert.equal(synced.spec00088Group.nested, 'nested-derived-from-schema', 'sync materializes unknown nested defaults from the schema');
+});
+
+// ---------------------------------------------------------------------------
+// 00165-us-243: sync must materialize the three retro candidate keys from the
+// SHIPPED schema copy, not only from the embedded DEFAULT_SCHEMA. A workspace
+// whose schema copy is refreshed from the published .sdw/config.schema.json is
+// the exact scenario the fix targets. TDD-red today: that published copy omits
+// the keys, so sync adds nothing; GREEN once both published copies declare them.
+// ---------------------------------------------------------------------------
+
+const REPO_SCHEMA_00165 = path.resolve(__dirname, '..', '.sdw', 'config.schema.json');
+
+function usePublishedSchema00165(root) {
+  fs.copyFileSync(REPO_SCHEMA_00165, schemaPath(root));
+}
+
+test('00165 AC3: sync materializes the three retro candidate keys from the published schema and preserves configured values', (t) => {
+  const root = makeProject(t);
+  usePublishedSchema00165(root);
+  const file = configPath(root);
+  const config = readJson(file);
+  config.retro = config.retro || {};
+  delete config.retro.candidateMode;
+  delete config.retro.candidateModel;
+  delete config.retro.candidateEffort;
+  // Operator values that sync must never overwrite.
+  config.retro.enabled = true;
+  config.retro.followUp = 'record';
+  config.scoreMin = 4;
+  writeJson(file, config);
+
+  const proc = run(root, 'sync', ['--json']);
+  assert.equal(proc.status, 0, `sync must succeed, got ${proc.status}: ${output(proc)}`);
+
+  const synced = readJson(file);
+  assert.equal(synced.retro.candidateMode, 'none',
+    'sync must add an absent candidateMode with the exact schema default "none"');
+  assert.equal(synced.retro.candidateModel, null,
+    'sync must add an absent candidateModel with the exact schema default null');
+  assert.equal(synced.retro.candidateEffort, null,
+    'sync must add an absent candidateEffort with the exact schema default null');
+  assert.equal(synced.retro.enabled, true, 'sync preserves the configured retro.enabled');
+  assert.equal(synced.retro.followUp, 'record', 'sync preserves the configured retro.followUp');
+  assert.equal(synced.scoreMin, 4, 'sync preserves the configured scoreMin');
+
+  const added = JSON.parse(proc.stdout).added || [];
+  for (const keyPath of ['retro.candidateMode', 'retro.candidateModel', 'retro.candidateEffort']) {
+    assert.ok(added.includes(keyPath), `sync must report adding ${keyPath}`);
+  }
+
+  // Idempotent: a second sync changes nothing.
+  const afterFirst = fs.readFileSync(file, 'utf8');
+  const second = run(root, 'sync');
+  assert.equal(second.status, 0, `second sync must succeed, got ${second.status}: ${output(second)}`);
+  assert.equal(fs.readFileSync(file, 'utf8'), afterFirst,
+    'a second sync must not rewrite a config that already has all defaults');
+});
+
+test('00165 AC3: sync preserves an already-configured retro.candidateMode "command" across repeated attempts (legacy config)', (t) => {
+  const root = makeProject(t);
+  usePublishedSchema00165(root);
+  const file = configPath(root);
+  const config = readJson(file);
+  config.retro = config.retro || {};
+  config.retro.candidateMode = 'command'; // explicit value from a config that predates the fix
+  delete config.retro.candidateModel;
+  delete config.retro.candidateEffort;
+  writeJson(file, config);
+
+  for (const attempt of ['first', 'second']) {
+    const proc = run(root, 'sync');
+    assert.equal(proc.status, 0, `${attempt} sync must succeed: ${output(proc)}`);
+    const synced = readJson(file);
+    assert.equal(synced.retro.candidateMode, 'command',
+      `${attempt} sync must keep the explicit candidateMode "command", never overwrite with "none"`);
+    assert.equal(synced.retro.candidateModel, null,
+      `${attempt} sync must add the absent candidateModel with default null`);
+    assert.equal(synced.retro.candidateEffort, null,
+      `${attempt} sync must add the absent candidateEffort with default null`);
+  }
+});
+
+test('00165 AC3 negative: sync fails closed on an invalid published schema without touching the config', (t) => {
+  const root = makeProject(t);
+  fs.writeFileSync(schemaPath(root), '{ not valid JSON', 'utf8');
+  const before = fs.readFileSync(configPath(root));
+  const proc = run(root, 'sync');
+  assert.equal(proc.status, 1, `sync must exit 1 on invalid schema: ${output(proc)}`);
+  assert.match(output(proc), /Invalid JSON/i, 'the failure names invalid JSON');
+  assert.equal(fs.readFileSync(configPath(root)).toString(), before.toString(),
+    'config.json stays byte-identical after a failed sync');
+});
+
+// ---------------------------------------------------------------------------
+// 00170-turbo-guardrail-resolution-split-00159-a: AC1 pins the new guardrail
+// defaults across the embedded schema and both published schema copies, plus
+// init/sync materialization. TDD-red until those schema entries land.
+// ---------------------------------------------------------------------------
+
+test('00170 AC1: embedded and both published schemas declare guardrail defaults 15/6 as non-negative integers', () => {
+  const sdwConfig = require('../skills/sdw-config/scripts/sdw_config.cjs');
+  const repoRoot = path.resolve(__dirname, '..');
+  const copies = [
+    ['DEFAULT_SCHEMA', sdwConfig.DEFAULT_SCHEMA],
+    ['.sdw/config.schema.json', readJson(path.join(repoRoot, '.sdw', 'config.schema.json'))],
+    ['skills/sdw-config/references/config.schema.json',
+      readJson(path.join(repoRoot, 'skills', 'sdw-config', 'references', 'config.schema.json'))]
+  ];
+  const expected = [
+    ['turboGuardrailMaxAcs', 15],
+    ['turboGuardrailMaxTargetFiles', 6]
+  ];
+  for (const [label, schema] of copies) {
+    for (const [key, defaultValue] of expected) {
+      const prop = schema.properties[key];
+      assert.ok(prop, `${label} declares ${key}`);
+      assert.equal(prop.type, 'integer', `${label} declares ${key} as integer`);
+      assert.equal(prop.minimum, 0, `${label} keeps ${key} non-negative`);
+      assert.equal(prop.default, defaultValue, `${label} defaults ${key} to exactly ${defaultValue}`);
+    }
+  }
+});
+
+test('00170 AC1: init materializes guardrail defaults 15/6 from the schema', (t) => {
+  const root = makeProject(t);
+  const config = readJson(configPath(root));
+  assert.equal(config.turboGuardrailMaxAcs, 15, 'init adds turboGuardrailMaxAcs as exactly 15');
+  assert.equal(config.turboGuardrailMaxTargetFiles, 6, 'init adds turboGuardrailMaxTargetFiles as exactly 6');
+});
+
+// ---------------------------------------------------------------------------
+// 00223 AC1/AC2: includeStateArtifacts boolean seeded false + validated.
+// TDD-red until DEFAULT_CONFIG/DEFAULT_SCHEMA/validateConfigSchema land it.
+// ---------------------------------------------------------------------------
+
+test('00223 AC1: embedded and both published schemas declare includeStateArtifacts boolean default false; repo config disables it', () => {
+  const sdwConfig = require('../skills/sdw-config/scripts/sdw_config.cjs');
+  const repoRoot = path.resolve(__dirname, '..');
+  assert.equal(sdwConfig.DEFAULT_CONFIG.includeStateArtifacts, false,
+    'DEFAULT_CONFIG seeds includeStateArtifacts exactly false');
+  const copies = [
+    ['DEFAULT_SCHEMA', sdwConfig.DEFAULT_SCHEMA],
+    ['.sdw/config.schema.json', readJson(path.join(repoRoot, '.sdw', 'config.schema.json'))],
+    ['skills/sdw-config/references/config.schema.json',
+      readJson(path.join(repoRoot, 'skills', 'sdw-config', 'references', 'config.schema.json'))]
+  ];
+  for (const [label, schema] of copies) {
+    const prop = schema.properties.includeStateArtifacts;
+    assert.ok(prop, `${label} declares includeStateArtifacts`);
+    assert.equal(prop.type, 'boolean', `${label} declares includeStateArtifacts as boolean`);
+    assert.equal(prop.default, false, `${label} defaults includeStateArtifacts to exactly false`);
+  }
+  assert.equal(
+    fs.readFileSync(path.join(repoRoot, '.sdw', 'config.schema.json'), 'utf8'),
+    fs.readFileSync(path.join(repoRoot, 'skills', 'sdw-config', 'references', 'config.schema.json'), 'utf8'),
+    'both schema copies stay byte-identical');
+  assert.equal(readJson(path.join(repoRoot, '.sdw', 'config.json')).includeStateArtifacts, false,
+    'repo .sdw/config.json disables includeStateArtifacts (deliberate operator setting; default remains false in DEFAULT_CONFIG and both schemas)');
+});
+
+test('00223 AC1 sequence: init seeds false; sync adds absent as false and preserves configured true across repeated attempts', (t) => {
+  const root = makeProject(t);
+  const file = configPath(root);
+  assert.equal(readJson(file).includeStateArtifacts, false, 'init seeds includeStateArtifacts exactly false');
+
+  const cfg = readJson(file);
+  delete cfg.includeStateArtifacts;
+  writeJson(file, cfg);
+  assert.equal(run(root, 'sync').status, 0, 'sync succeeds');
+  assert.equal(readJson(file).includeStateArtifacts, false, 'sync adds absent key as exactly false');
+
+  const configured = readJson(file);
+  configured.includeStateArtifacts = true;
+  writeJson(file, configured);
+  for (const attempt of ['first', 'second']) {
+    assert.equal(run(root, 'sync').status, 0, `${attempt} sync succeeds`);
+    assert.equal(readJson(file).includeStateArtifacts, true,
+      `${attempt} sync preserves configured includeStateArtifacts true exactly`);
+  }
+});
+
+test('00223 AC2: validateConfigSchema rejects non-boolean includeStateArtifacts naming the key; absent loads as exactly false', (t) => {
+  const sdwConfig = require('../skills/sdw-config/scripts/sdw_config.cjs');
+  const base = { specsDir: '{projectRoot}/.sdw/specs' };
+  for (const bad of ['yes', 1, null, []]) {
+    const result = sdwConfig.validateConfigSchema({ ...base, includeStateArtifacts: bad }, path.resolve(__dirname, '..'));
+    assert.equal(result.valid, false, `includeStateArtifacts=${JSON.stringify(bad)} rejected`);
+    assert.ok((result.errors || []).some(e => String(e).includes('includeStateArtifacts')),
+      'error names includeStateArtifacts');
+  }
+  assert.equal(sdwConfig.validateConfigSchema({ ...base }, path.resolve(__dirname, '..')).valid, true,
+    'absent includeStateArtifacts validates');
+
+  const root = makeTempRoot(t);
+  const file = configPath(root);
+  const cfg = readJson(file);
+  delete cfg.includeStateArtifacts;
+  writeJson(file, cfg);
+  assert.equal(sdwConfig.loadConfig(root).includeStateArtifacts, false,
+    'absent includeStateArtifacts loads as exactly false');
+});
+
+function makeTempRoot(t) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00223-cfg-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  assert.equal(run(root, 'init').status, 0, 'init succeeds');
+  return root;
+}
+
+// ---------------------------------------------------------------------------
+// 00225 AC1/AC2: strictMode boolean seeded false + validated.
+// TDD-red until DEFAULT_CONFIG/DEFAULT_SCHEMA/validateConfigSchema land it.
+// ---------------------------------------------------------------------------
+
+test('00225 AC1: embedded and both published schemas declare strictMode boolean default false; repo config seeds false', () => {
+  const sdwConfig = require('../skills/sdw-config/scripts/sdw_config.cjs');
+  const repoRoot = path.resolve(__dirname, '..');
+  assert.equal(sdwConfig.DEFAULT_CONFIG.strictMode, false,
+    'DEFAULT_CONFIG seeds strictMode exactly false');
+  const copies = [
+    ['DEFAULT_SCHEMA', sdwConfig.DEFAULT_SCHEMA],
+    ['.sdw/config.schema.json', readJson(path.join(repoRoot, '.sdw', 'config.schema.json'))],
+    ['skills/sdw-config/references/config.schema.json',
+      readJson(path.join(repoRoot, 'skills', 'sdw-config', 'references', 'config.schema.json'))]
+  ];
+  for (const [label, schema] of copies) {
+    const prop = schema.properties.strictMode;
+    assert.ok(prop, `${label} declares strictMode`);
+    assert.equal(prop.type, 'boolean', `${label} declares strictMode as boolean`);
+    assert.equal(prop.default, false, `${label} defaults strictMode to exactly false`);
+  }
+  assert.equal(
+    fs.readFileSync(path.join(repoRoot, '.sdw', 'config.schema.json'), 'utf8'),
+    fs.readFileSync(path.join(repoRoot, 'skills', 'sdw-config', 'references', 'config.schema.json'), 'utf8'),
+    'both schema copies stay byte-identical');
+  assert.equal(readJson(path.join(repoRoot, '.sdw', 'config.json')).strictMode, false,
+    'repo .sdw/config.json seeds strictMode exactly false');
+});
+
+test('00225 AC1 sequence: init seeds false; sync adds absent as false and preserves configured true across repeated attempts', (t) => {
+  const root = makeProject(t);
+  const file = configPath(root);
+  assert.equal(readJson(file).strictMode, false, 'init seeds strictMode exactly false');
+
+  const cfg = readJson(file);
+  delete cfg.strictMode;
+  writeJson(file, cfg);
+  assert.equal(run(root, 'sync').status, 0, 'sync succeeds');
+  assert.equal(readJson(file).strictMode, false, 'sync adds absent key as exactly false');
+
+  const configured = readJson(file);
+  configured.strictMode = true;
+  writeJson(file, configured);
+  for (const attempt of ['first', 'second']) {
+    assert.equal(run(root, 'sync').status, 0, `${attempt} sync succeeds`);
+    assert.equal(readJson(file).strictMode, true,
+      `${attempt} sync preserves configured strictMode true exactly`);
+  }
+});
+
+test('00225 AC2: validateConfigSchema rejects non-boolean strictMode naming the key; absent loads as exactly false', (t) => {
+  const sdwConfig = require('../skills/sdw-config/scripts/sdw_config.cjs');
+  const base = { specsDir: '{projectRoot}/.sdw/specs' };
+  for (const bad of ['yes', 1, null, []]) {
+    const result = sdwConfig.validateConfigSchema({ ...base, strictMode: bad }, path.resolve(__dirname, '..'));
+    assert.equal(result.valid, false, `strictMode=${JSON.stringify(bad)} rejected`);
+    assert.ok((result.errors || []).some(e => String(e).includes('strictMode')),
+      'error names strictMode');
+  }
+  assert.equal(sdwConfig.validateConfigSchema({ ...base }, path.resolve(__dirname, '..')).valid, true,
+    'absent strictMode validates');
+
+  const root = makeTempRoot(t);
+  const file = configPath(root);
+  const cfg = readJson(file);
+  delete cfg.strictMode;
+  writeJson(file, cfg);
+  assert.equal(sdwConfig.loadConfig(root).strictMode, false,
+    'absent strictMode loads as exactly false (legacy config predating the key)');
+});
+
+test('00170 AC1 sequence: sync adds an absent guardrail default and preserves a configured one across repeated attempts', (t) => {
+  const root = makeProject(t);
+  const file = configPath(root);
+  const config = readJson(file);
+  delete config.turboGuardrailMaxAcs;
+  config.turboGuardrailMaxTargetFiles = 4; // legacy configured value
+  writeJson(file, config);
+
+  for (const attempt of ['first', 'second']) {
+    const proc = run(root, 'sync');
+    assert.equal(proc.status, 0, `${attempt} sync must succeed: ${output(proc)}`);
+    const synced = readJson(file);
+    assert.equal(synced.turboGuardrailMaxAcs, 15, `${attempt} sync adds the absent AC limit as exactly 15`);
+    assert.equal(synced.turboGuardrailMaxTargetFiles, 4, `${attempt} sync never overwrites the configured file limit 4`);
+  }
+});
+}
+
+// ---------------------------------------------------------------------------
+// Spec 00448 consolidation: tests from tests/sdw_config_models.test.cjs merged verbatim below
+// (block-scoped so its helpers cannot collide with this suite's helpers).
+// ---------------------------------------------------------------------------
+{
+'use strict';
+
+// Spec 00088 AC1-AC6: canonical model-name validation performed by `sdw-config check`.
+// These tests pin the externally observable contract (exit code, named role/value/source,
+// deterministic catalog injection) without touching production code.
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+
+const sdwConfig = require('../skills/sdw-config/scripts/sdw_config.cjs');
+
+const CLI = path.resolve(__dirname, '../skills/sdw-config/scripts/sdw_config.cjs');
+const SKILLS_ROOT = path.resolve(__dirname, '../skills');
+const MODELS_FIXTURE = path.resolve(__dirname, 'fixtures', 'models.txt');
+const ALL_ROLES = ['implement', 'test', 'judge', 'reviewer', 'fixer', 'ship', 'retro', 'refine'];
+
+function makeProject(t) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-models-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  sdwConfig.cmdInit({ root });
+  fs.mkdirSync(path.join(root, '.sdw', 'specs'), { recursive: true });
+  return root;
+}
+
+function writeConfig(root, overrides) {
+  const config = {
+    $schema: './config.schema.json',
+    specsDir: '{projectRoot}/.sdw/specs',
+    scoreMin: 8,
+    scmProvider: 'none',
+    ...overrides
+  };
+  fs.writeFileSync(path.join(root, '.sdw', 'config.json'), JSON.stringify(config, null, 2), 'utf8');
+}
+
+function runCheck(root, args = [], env = {}) {
+  return spawnSync(process.execPath, [CLI, 'check', '--root', root, '--skills-root', SKILLS_ROOT, ...args], {
+    encoding: 'utf8',
+    env: { ...process.env, ...env }
+  });
+}
+
+function output(proc) {
+  return `${proc.stdout || ''}${proc.stderr || ''}`;
+}
+
+test('AC1: rejects an llmConfig role whose model is not in the catalog', (t) => {
+  const root = makeProject(t);
+  writeConfig(root, { llmConfig: { test: 'deepseek 41' } });
+
+  const proc = runCheck(root, ['--models', MODELS_FIXTURE]);
+  const text = output(proc);
+
+  assert.equal(proc.status, 1, `expected non-zero exit, got ${proc.status}: ${text}`);
+  assert.match(text, /llmConfig\.test/, 'names the offending role');
+  assert.match(text, /deepseek 41/, 'names the offending model');
+  assert.match(text, /source/i, 'names the catalog source');
+  assert.match(text, /models\.txt/, 'names the catalog file that was resolved');
+});
+
+test('AC1: rejects an llmConfig role object whose model is not in the catalog', (t) => {
+  const root = makeProject(t);
+  writeConfig(root, { llmConfig: { judge: { model: 'deepseek 41', effort: 'high' } } });
+
+  const proc = runCheck(root, ['--models', MODELS_FIXTURE]);
+  const text = output(proc);
+
+  assert.equal(proc.status, 1, `expected non-zero exit, got ${proc.status}: ${text}`);
+  assert.match(text, /llmConfig\.judge/, 'names the offending role');
+  assert.match(text, /deepseek 41/, 'names the offending model');
+});
+
+test('AC1: JSON output carries the llm_models_canonical check with errors, source, and roles', (t) => {
+  const root = makeProject(t);
+  writeConfig(root, { llmConfig: { test: 'deepseek 41' } });
+
+  const proc = runCheck(root, ['--models', MODELS_FIXTURE, '--json']);
+  assert.equal(proc.status, 1, `expected non-zero exit, got ${proc.status}: ${output(proc)}`);
+
+  const data = JSON.parse(proc.stdout);
+  const check = (data.checks || []).find(entry => entry.id === 'llm_models_canonical');
+  assert.ok(check, 'JSON carries a check with id llm_models_canonical');
+  assert.ok('status' in check, 'the check carries a status');
+  assert.ok('source' in check, 'the check carries the catalog source');
+  assert.ok('roles' in check, 'the check carries the validated role count');
+  assert.ok(Array.isArray(check.errors) && check.errors.length > 0, 'the check carries at least one error');
+  assert.ok(
+    check.errors.some(err => err.includes('llmConfig.test') && err.includes('deepseek 41')),
+    'the error names the role and the offending model'
+  );
+});
+
+test('AC2: accepts current for every llmConfig role without treating it as a catalog entry', (t) => {
+  const root = makeProject(t);
+  const roles = {};
+  for (const role of ALL_ROLES) roles[role] = 'current';
+  writeConfig(root, { llmConfig: roles });
+
+  const proc = runCheck(root, ['--models', MODELS_FIXTURE]);
+  const text = output(proc);
+
+  assert.equal(proc.status, 0, `expected success, got ${proc.status}: ${text}`);
+  assert.match(text, /\[PASS\].*llm_models_canonical/, 'reports the canonical model check as passing');
+  assert.doesNotMatch(text, /is not in the catalog/, 'current is never looked up in the catalog');
+});
+
+test('AC2: accepts current with no catalog available', (t) => {
+  const root = makeProject(t);
+  const roles = {};
+  for (const role of ALL_ROLES) roles[role] = 'current';
+  writeConfig(root, { llmConfig: roles });
+
+  const proc = runCheck(root, [], { PATH: '' });
+  const text = output(proc);
+
+  assert.equal(proc.status, 0, `expected success, got ${proc.status}: ${text}`);
+  assert.match(text, /catalog check skipped|llm_models_canonical/, 'the check reports an accepted or skipped catalog');
+  assert.doesNotMatch(text, /is not in the catalog/, 'current is never looked up in the catalog');
+});
+
+test('AC4: --models reads the catalog file and never invokes the host command', (t) => {
+  const root = makeProject(t);
+
+  // Positive: an indented, blank-line-padded fixture entry is a valid catalog ID.
+  writeConfig(root, { llmConfig: { implement: 'opencode-go/gpt-5.2' } });
+  const ok = runCheck(root, ['--models', MODELS_FIXTURE], { PATH: '' });
+  assert.equal(ok.status, 0, `expected success from the file catalog, got ${ok.status}: ${output(ok)}`);
+  assert.match(output(ok), /\[PASS\].*llm_models_canonical/, 'reports the canonical model check as passing');
+
+  // Negative: an ID that appears only in a comment is still rejected.
+  writeConfig(root, { llmConfig: { implement: 'opencode-go/commented-out' } });
+  const bad = runCheck(root, ['--models', MODELS_FIXTURE], { PATH: '' });
+  assert.equal(bad.status, 1, `expected failure from the file catalog, got ${bad.status}: ${output(bad)}`);
+  assert.match(output(bad), /opencode-go\/commented-out/, 'names the offending model');
+  assert.match(output(bad), /models\.txt/, 'names the catalog file');
+});
+
+test('AC5: availableModels is used as the catalog when --models is absent', (t) => {
+  const root = makeProject(t);
+
+  writeConfig(root, {
+    availableModels: ['opencode-go/deepseek-v4.1-flash'],
+    llmConfig: { test: 'opencode-go/deepseek-v4.1-flash' }
+  });
+  const ok = runCheck(root, [], { PATH: '' });
+  assert.equal(ok.status, 0, `expected success from availableModels, got ${ok.status}: ${output(ok)}`);
+  assert.match(output(ok), /\[PASS\].*llm_models_canonical/, 'reports the canonical model check as passing');
+
+  writeConfig(root, {
+    availableModels: ['opencode-go/deepseek-v4.1-flash'],
+    llmConfig: { test: 'deepseek 41' }
+  });
+  const bad = runCheck(root, [], { PATH: '' });
+  const badText = output(bad);
+  assert.equal(bad.status, 1, `expected failure from availableModels, got ${bad.status}: ${badText}`);
+  assert.match(badText, /llmConfig\.test/, 'names the offending role');
+  assert.match(badText, /deepseek 41/, 'names the offending model');
+});
+
+test('AC3: legacy scoring.judgeModel gets the same canonical-name check', (t) => {
+  const root = makeProject(t);
+  writeConfig(root, { scoring: { judgeModel: 'gemini-4-argon' } });
+
+  const proc = runCheck(root, ['--models', MODELS_FIXTURE]);
+  const text = output(proc);
+
+  // The catalog holds only the provider-prefixed "opencode-go/gemini-4-argon", so the unprefixed legacy value is absent.
+  assert.equal(proc.status, 1, `expected non-zero exit, got ${proc.status}: ${text}`);
+  assert.match(text, /scoring\.judgeModel/, 'names the legacy key');
+  assert.match(text, /gemini-4-argon/, 'names the offending model');
+});
+
+test('AC3: codeReview.model is catalog-checked while harness.subagent.defaultModel stays shape-only', (t) => {
+  const root = makeProject(t);
+
+  // The catalog holds only the provider-prefixed "opencode-go/gemini-4-argon", so the unprefixed value is absent.
+  writeConfig(root, { codeReview: { model: 'gemini-4-argon' } });
+  const reviewer = runCheck(root, ['--models', MODELS_FIXTURE]);
+  assert.equal(reviewer.status, 1, `expected non-zero exit, got ${reviewer.status}: ${output(reviewer)}`);
+  assert.match(output(reviewer), /codeReview\.model/, 'names codeReview.model');
+  assert.match(output(reviewer), /gemini-4-argon/, 'names the offending model');
+
+  // harness.subagent.defaultModel is a harness tier alias, not a catalog ID: the scaffold default passes.
+  writeConfig(root, { harness: { subagent: { defaultModel: 'flash' } } });
+  const alias = runCheck(root, ['--models', MODELS_FIXTURE]);
+  assert.equal(alias.status, 0, `the scaffold tier alias must not be catalog-checked, got ${alias.status}: ${output(alias)}`);
+  assert.doesNotMatch(output(alias), /harness\.subagent\.defaultModel.*not in the catalog/, 'no catalog rejection for the tier alias');
+
+  // It is still shape-checked: a non-string value fails validation.
+  writeConfig(root, { harness: { subagent: { defaultModel: 42 } } });
+  const badShape = runCheck(root, ['--models', MODELS_FIXTURE]);
+  assert.equal(badShape.status, 1, `expected non-zero exit, got ${badShape.status}: ${output(badShape)}`);
+  assert.match(output(badShape), /harness\.subagent\.defaultModel/, 'names harness.subagent.defaultModel');
+  assert.match(output(badShape), /must be a string/, 'reports the shape violation');
+});
+
+test('AC7: sdw-config SKILL.md documents catalog sources, --models, and the current default', () => {
+  const skill = fs.readFileSync(path.resolve(SKILLS_ROOT, 'sdw-config', 'SKILL.md'), 'utf8');
+
+  assert.match(skill, /--models/, 'documents the --models option');
+  assert.match(skill, /availableModels/, 'documents the config.availableModels catalog source');
+  assert.match(skill, /opencode models/, 'documents the host catalog command');
+  assert.match(skill, /\bcurrent\b/, 'documents current as the default');
+});
+
+test('AC8: sdw-rules SKILL.md requires canonical validation through sdw-config and names current as the default', () => {
+  const skill = fs.readFileSync(path.resolve(SKILLS_ROOT, 'sdw-rules', 'SKILL.md'), 'utf8');
+  const directive = skill
+    .split(/\n\s*\n/)
+    .find((block) => /sdw-config/.test(block) && /llmConfig/.test(block));
+
+  assert.ok(directive, 'sdw-rules carries a directive that routes model changes through sdw-config');
+  assert.match(directive, /validat/i, 'states that canonical model names are validated');
+  assert.match(directive, /before/i, 'validates before applying the change');
+  assert.match(directive, /\bcurrent\b/, 'names current as the valid default');
+});
+
+test('AC6: a missing catalog warns and does not change the exit code', (t) => {
+  const root = makeProject(t);
+  writeConfig(root, { llmConfig: { test: 'deepseek 41' } });
+
+  const proc = runCheck(root, [], { PATH: '' });
+  const text = output(proc);
+
+  assert.equal(proc.status, 0, `a skipped catalog must not fail the command, got ${proc.status}: ${text}`);
+  assert.match(text, /catalog check skipped/, 'reports the skipped catalog check');
+  assert.match(text, /--models|availableModels/, 'names the remediation');
+  assert.doesNotMatch(text, /is not in the catalog/, 'no model is rejected without a catalog');
+});
+
+function makeCatalogBin(t, logFile, { agyStdout = 'gemini-helium-low\ngemini-helium-medium\n', opencodeStdout = 'opencode-go/gpt-5.2\n' } = {}) {
+  const binDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00199-bin-'));
+  t.after(() => fs.rmSync(binDir, { recursive: true, force: true }));
+  const writeShim = (name, out) => {
+    const file = path.join(binDir, name);
+    const lines = String(out).split(/\r?\n/).filter(Boolean)
+      .map((line) => `printf '%s\\n' '${line.replace(/'/g, "'\\''")}'`)
+      .join('\n');
+    const body = `#!/bin/sh\necho "${name} $@" >> "${logFile}"\n${lines}\n`;
+    fs.writeFileSync(file, body, { mode: 0o755 });
+  };
+  writeShim('agy', agyStdout);
+  writeShim('opencode', opencodeStdout);
+  return binDir;
+}
+
+test('00199 AC11: under active antigravity harness, resolveModelCatalog queries agy models before opencode models', (t) => {
+  const root = makeProject(t);
+  const logFile = path.join(root, 'cli-calls.log');
+  const binDir = makeCatalogBin(t, logFile);
+  writeConfig(root, { llmConfig: { test: 'gemini-helium-low' } });
+
+  const proc = runCheck(root, ['--json'], {
+    PATH: binDir,
+    ANTIGRAVITY_CONVERSATION_ID: 'conv-00199-ac11'
+  });
+  const text = output(proc);
+  assert.equal(proc.status, 0, `expected success with agy models catalog, got ${proc.status}: ${text}`);
+  const data = JSON.parse(proc.stdout);
+  const check = (data.checks || []).find(entry => entry.id === 'llm_models_canonical');
+  assert.ok(check, 'JSON carries llm_models_canonical check');
+  assert.equal(check.source, 'agy models', `expected catalog source "agy models", got ${check.source}`);
+  const calls = fs.existsSync(logFile) ? fs.readFileSync(logFile, 'utf8').trim().split('\n').filter(Boolean) : [];
+  assert.equal(calls[0], 'agy models', `expected first CLI call to be "agy models", got ${JSON.stringify(calls)}`);
+});
+
+test('00199 CR-002: harness.adapter alias "agy" resolves through resolveCanonicalAdapter to query agy models', (t) => {
+  const harnessAdapters = require('../skills/sdw-run/scripts/harness_adapters.cjs');
+  assert.equal(typeof harnessAdapters.resolveCanonicalAdapter, 'function', 'resolveCanonicalAdapter must be exported');
+  assert.equal(harnessAdapters.normalizeAdapter, undefined, 'legacy normalizeAdapter export must not exist');
+
+  const root = makeProject(t);
+  const logFile = path.join(root, 'cli-calls.log');
+  const binDir = makeCatalogBin(t, logFile);
+  writeConfig(root, {
+    harness: { adapter: 'agy' },
+    llmConfig: { test: 'gemini-helium-low' }
+  });
+
+  const proc = runCheck(root, ['--json'], { PATH: binDir });
+  const text = output(proc);
+  assert.equal(proc.status, 0, `expected success with harness.adapter=agy, got ${proc.status}: ${text}`);
+  const data = JSON.parse(proc.stdout);
+  const check = (data.checks || []).find(entry => entry.id === 'llm_models_canonical');
+  assert.ok(check, 'JSON carries llm_models_canonical check');
+  assert.equal(check.source, 'agy models', `expected catalog source "agy models", got ${check.source}`);
+});
+
+test('00199 AC12: --models and non-empty availableModels preserve precedence without invoking agy models', (t) => {
+  const root = makeProject(t);
+  const logFile = path.join(root, 'cli-calls.log');
+  const binDir = makeCatalogBin(t, logFile);
+
+  // Case 1: --models supplied
+  writeConfig(root, { llmConfig: { test: 'opencode-go/gpt-5.2' } });
+  const procFile = runCheck(root, ['--models', MODELS_FIXTURE, '--json'], {
+    PATH: binDir,
+    ANTIGRAVITY_CONVERSATION_ID: 'conv-00199-ac12-file'
+  });
+  assert.equal(procFile.status, 0, `expected success from --models: ${output(procFile)}`);
+  assert.equal(fs.existsSync(logFile), false, 'agy models must not be invoked when --models is supplied');
+
+  // Case 2: non-empty config.availableModels supplied
+  writeConfig(root, {
+    availableModels: ['gemini-helium-low'],
+    llmConfig: { test: 'gemini-helium-low' }
+  });
+  const procAvail = runCheck(root, ['--json'], {
+    PATH: binDir,
+    ANTIGRAVITY_CONVERSATION_ID: 'conv-00199-ac12-avail'
+  });
+  assert.equal(procAvail.status, 0, `expected success from availableModels: ${output(procAvail)}`);
+  assert.equal(fs.existsSync(logFile), false, 'agy models must not be invoked when availableModels is non-empty');
+});
+
+test('00199 AC14: llm_config_migration.md documents Profiles A, B, and C with verified agy models IDs', () => {
+  const refPath = path.resolve(SKILLS_ROOT, 'sdw-config', 'references', 'llm_config_migration.md');
+  const content = fs.readFileSync(refPath, 'utf8');
+  assert.match(content, /Profile A/i, 'documents Profile A');
+  assert.match(content, /Profile B/i, 'documents Profile B');
+  assert.match(content, /Profile C/i, 'documents Profile C');
+  assert.ok(content.includes('gemini-helium-low'), 'includes verified ID gemini-helium-low');
+  assert.ok(content.includes('gemini-helium-medium'), 'includes verified ID gemini-helium-medium');
+  assert.ok(content.includes('gemini-helium-high'), 'includes verified ID gemini-helium-high');
+  assert.ok(content.includes('gemini-4-hydrogen-'), 'includes verified Hydrogen model IDs');
+  assert.ok(content.includes('gemini-pro-orchestrator'), 'includes verified Orchestrator model ID');
+});
+}
+
+// ---------------------------------------------------------------------------
+// Spec 00448 consolidation: tests from tests/sdw_llm_config.test.cjs merged verbatim below
+// (block-scoped so its helpers cannot collide with this suite's helpers).
+// ---------------------------------------------------------------------------
+{
+'use strict';
+
+// Spec 00080 (issue #105): llmConfig per agent role — Test Authoring (Task 1, Core Logic).
+// Strictly asserts AC1-AC5 without touching production code. Every test below
+// FAILS against the current implementation (no llmConfig support) and must
+// PASS once the core-logic implementation lands.
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+
+const sdwConfig = require('../skills/sdw-config/scripts/sdw_config.cjs');
+const harnessAdapters = require('../skills/sdw-run/scripts/harness_adapters.cjs');
+const scoreEvaluator = require('../skills/sdw-run/scripts/score_evaluator.cjs');
+const reviewEvaluator = require('../skills/sdw-run/scripts/review_evaluator.cjs');
+const { runDoctor, EXPECTED_SKILLS } = require('../skills/sdw-doctor/scripts/sdw_doctor.cjs');
+
+const LLM_ROLES = ['implement', 'test', 'judge', 'reviewer', 'fixer', 'ship', 'retro', 'refine'];
+const VALID_EFFORTS = ['low', 'medium', 'high'];
+
+// The central resolver is new. Accept either home so the implementer can pick:
+// skills/sdw-config/scripts/llm_config.cjs (dedicated) or sdw_config.cjs export.
+function loadResolver() {
+  try {
+    const dedicated = require('../skills/sdw-config/scripts/llm_config.cjs');
+    if (dedicated && typeof dedicated.resolveLlmConfig === 'function') return dedicated.resolveLlmConfig;
+    if (typeof dedicated === 'function') return dedicated;
+  } catch (_) { /* dedicated module does not exist yet */ }
+  if (sdwConfig && typeof sdwConfig.resolveLlmConfig === 'function') return sdwConfig.resolveLlmConfig;
+  return null;
+}
+
+// Normalise resolver output: string model ID or { model, effort, source }.
+function resolveFor(config, role) {
+  const resolver = loadResolver();
+  assert.ok(resolver, 'resolveLlmConfig helper must exist (skills/sdw-config/scripts/llm_config.cjs or sdw_config.cjs export)');
+  let out;
+  let tried = [];
+  for (const args of [[config, role], [role, config]]) {
+    try {
+      out = resolver(...args);
+      if (out !== undefined) break;
+    } catch (e) {
+      tried.push(e.message);
+    }
+  }
+  assert.ok(out !== undefined, `resolveLlmConfig must resolve role "${role}" (tried both arg orders: ${tried.join(' | ')})`);
+  if (typeof out === 'string') return { model: out, effort: null, source: null };
+  assert.ok(out && typeof out === 'object', `resolveLlmConfig("${role}") must return a model ID string or { model, effort, source }`);
+  return { model: out.model, effort: out.effort ?? null, source: out.source ?? null };
+}
+
+function minimalConfig(overrides = {}) {
+  return { specsDir: '{projectRoot}/.sdw/specs', ...overrides };
+}
+
+// ---------------------------------------------------------------- AC1 ---
+
+test('AC1: llmConfig schema registered with the 8 role keys and current default', () => {
+  const schemaProps = sdwConfig.DEFAULT_SCHEMA && sdwConfig.DEFAULT_SCHEMA.properties;
+  assert.ok(schemaProps && schemaProps.llmConfig, 'DEFAULT_SCHEMA must define an llmConfig section');
+  const roleProps = (schemaProps.llmConfig && schemaProps.llmConfig.properties) || {};
+  for (const role of LLM_ROLES) {
+    assert.ok(roleProps[role], `DEFAULT_SCHEMA llmConfig must define key "${role}"`);
+  }
+  assert.equal(schemaProps.llmConfig.additionalProperties, false, 'llmConfig must reject unknown keys at schema level');
+
+  const onDisk = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '.sdw', 'config.schema.json'), 'utf8'));
+  assert.ok(onDisk.properties && onDisk.properties.llmConfig, '.sdw/config.schema.json must define llmConfig');
+  for (const role of LLM_ROLES) {
+    assert.ok(onDisk.properties.llmConfig.properties[role], `config.schema.json llmConfig must define key "${role}"`);
+  }
+
+  const valid = sdwConfig.validateConfigSchema(minimalConfig({
+    llmConfig: {
+      implement: 'current', test: 'current', judge: 'current',
+      reviewer: 'current', fixer: 'current', ship: 'current', retro: 'current', refine: 'current'
+    }
+  }));
+  assert.equal(valid.valid, true, `All-current llmConfig must validate: ${JSON.stringify(valid.errors)}`);
+});
+
+test('AC1: unknown llmConfig key fails validation', () => {
+  const typo = sdwConfig.validateConfigSchema(minimalConfig({ llmConfig: { reviewr: 'some-model' } }));
+  assert.equal(typo.valid, false, 'Unknown llmConfig key "reviewr" must fail validation');
+  assert.ok(typo.errors.some(e => e.includes('llmConfig') && e.includes('reviewr')), `Error must name the unknown key: ${JSON.stringify(typo.errors)}`);
+
+  const batch = sdwConfig.validateConfigSchema(minimalConfig({ llmConfig: { batch: 'some-model' } }));
+  assert.equal(batch.valid, false, '"batch" is not an llmConfig key and must fail validation');
+});
+
+test('AC1: empty model string and non-string values fail validation', () => {
+  const empty = sdwConfig.validateConfigSchema(minimalConfig({ llmConfig: { judge: '' } }));
+  assert.equal(empty.valid, false, 'Empty llmConfig model string must fail validation');
+  assert.ok(empty.errors.some(e => e.includes('llmConfig')), `Error must mention llmConfig: ${JSON.stringify(empty.errors)}`);
+
+  const blank = sdwConfig.validateConfigSchema(minimalConfig({ llmConfig: { judge: '   ' } }));
+  assert.equal(blank.valid, false, 'Blank llmConfig model string must fail validation');
+
+  const numeric = sdwConfig.validateConfigSchema(minimalConfig({ llmConfig: { judge: 42 } }));
+  assert.equal(numeric.valid, false, 'Non-string llmConfig value must fail validation');
+});
+
+test('AC1: invalid effort values fail validation; object shape carries model+effort', () => {
+  const badEffort = sdwConfig.validateConfigSchema(minimalConfig({
+    llmConfig: { judge: { model: 'judge-model', effort: 'ultra' } }
+  }));
+  assert.equal(badEffort.valid, false, 'Effort outside low/medium/high must fail validation');
+  assert.ok(badEffort.errors.some(e => e.includes('llmConfig')), `Error must mention llmConfig: ${JSON.stringify(badEffort.errors)}`);
+
+  const emptyObjModel = sdwConfig.validateConfigSchema(minimalConfig({
+    llmConfig: { judge: { model: '', effort: 'low' } }
+  }));
+  assert.equal(emptyObjModel.valid, false, 'Object shape with empty model must fail validation');
+
+  for (const effort of VALID_EFFORTS) {
+    const ok = sdwConfig.validateConfigSchema(minimalConfig({
+      llmConfig: { judge: { model: 'judge-model', effort } }
+    }));
+    assert.equal(ok.valid, true, `Effort "${effort}" must validate: ${JSON.stringify(ok.errors)}`);
+  }
+});
+
+test('AC1: absent, null, and "current" inherit the harness model', () => {
+  assert.equal(resolveFor({}, 'judge').model, 'current');
+  assert.equal(resolveFor({ llmConfig: {} }, 'judge').model, 'current');
+  assert.equal(resolveFor({ llmConfig: { judge: null } }, 'judge').model, 'current');
+  assert.equal(resolveFor({ llmConfig: { judge: 'current' } }, 'judge').model, 'current');
+  for (const role of LLM_ROLES) {
+    assert.equal(resolveFor({}, role).model, 'current', `Absent llmConfig.${role} must inherit ("current")`);
+  }
+});
+
+// ---------------------------------------------------------------- AC2 ---
+
+test('AC2: explicit llmConfig value wins over every legacy per-section knob', () => {
+  const config = {
+    llmConfig: {
+      judge: 'llm-judge-strong',
+      reviewer: 'llm-reviewer-cheap',
+      implement: 'llm-implement-pro'
+    },
+    scoring: { judgeModel: 'legacy-judge', judgeEffort: 'high' },
+    codeReview: { model: 'legacy-reviewer', effort: 'high' },
+    harness: { subagent: { defaultModel: 'legacy-default', defaultEffort: 'low' } }
+  };
+  assert.equal(resolveFor(config, 'judge').model, 'llm-judge-strong');
+  assert.equal(resolveFor(config, 'reviewer').model, 'llm-reviewer-cheap');
+  assert.equal(resolveFor(config, 'implement').model, 'llm-implement-pro');
+
+  const judgeRes = resolveFor(config, 'judge');
+  if (judgeRes.source) assert.equal(judgeRes.source, 'llmConfig');
+});
+
+test('AC2: legacy knob is the fallback when llmConfig is absent for the role', () => {
+  assert.equal(
+    resolveFor({ scoring: { judgeModel: 'legacy-judge' } }, 'judge').model,
+    'legacy-judge'
+  );
+  assert.equal(
+    resolveFor({ codeReview: { model: 'legacy-reviewer' } }, 'reviewer').model,
+    'legacy-reviewer'
+  );
+  assert.equal(
+    resolveFor({ harness: { subagent: { defaultModel: 'legacy-default' } } }, 'implement').model,
+    'legacy-default'
+  );
+  // test shares the implement default surface
+  assert.equal(
+    resolveFor({ harness: { subagent: { defaultModel: 'legacy-default' } } }, 'test').model,
+    'legacy-default'
+  );
+});
+
+test('AC2: ultimate fallback is "current" when neither llmConfig nor legacy knob is set', () => {
+  for (const role of LLM_ROLES) {
+    assert.equal(resolveFor({}, role).model, 'current', `Role "${role}" must fall back to "current"`);
+  }
+});
+
+// ---------------------------------------------------------------- AC3 ---
+
+test('AC3: judge envelope carries the resolved model and effort', () => {
+  const config = { llmConfig: { judge: { model: 'judge-model-xyz', effort: 'low' } } };
+  const expected = resolveFor(config, 'judge');
+  assert.equal(expected.model, 'judge-model-xyz');
+
+  const envelope = scoreEvaluator.buildJudgeEnvelope({
+    slug: 'spec', runId: 'run-1', targetRoot: process.cwd(),
+    acs: [], diff: '', judge: {}, config, llmConfig: config.llmConfig, skillsRoot: 'skills'
+  });
+  assert.equal(envelope.role, 'conformance_judge');
+  assert.equal(envelope.model, 'judge-model-xyz', 'Judge envelope must carry the llmConfig model');
+  assert.equal(envelope.effort, expected.effort || 'low', 'Judge envelope must carry the resolved effort');
+});
+
+test('AC3: reviewer and fixer envelopes carry the resolved model and effort', () => {
+  const config = {
+    llmConfig: {
+      reviewer: { model: 'reviewer-model-xyz', effort: 'low' },
+      fixer: { model: 'fixer-model-xyz', effort: 'medium' }
+    }
+  };
+  const reviewerEnvelope = reviewEvaluator.buildReviewerEnvelope({
+    slug: 'spec', runId: 'run-1', targetRoot: process.cwd(),
+    reviewConfig: {}, config, llmConfig: config.llmConfig, skillsRoot: 'skills'
+  });
+  assert.equal(reviewerEnvelope.role, 'code_reviewer');
+  assert.equal(reviewerEnvelope.model, 'reviewer-model-xyz', 'Reviewer envelope must carry the llmConfig model');
+  assert.equal(reviewerEnvelope.effort, 'low', 'Reviewer envelope must carry the resolved effort');
+
+  const fixerEnvelope = reviewEvaluator.buildFixerEnvelope({
+    slug: 'spec', runId: 'run-1', targetRoot: process.cwd(),
+    findings: [], config, llmConfig: config.llmConfig, skillsRoot: 'skills'
+  });
+  assert.equal(fixerEnvelope.role, 'review_fixer');
+  assert.equal(fixerEnvelope.model, 'fixer-model-xyz', 'Fixer envelope must carry the llmConfig model');
+  assert.equal(fixerEnvelope.effort, 'medium', 'Fixer envelope must carry the resolved effort');
+});
+
+test('AC3: every harness adapter dispatch carries the resolved model and effort', () => {
+  const roleToTaskRole = {
+    implement: 'implementation',
+    test: 'test_author',
+    judge: 'conformance_judge',
+    reviewer: 'code_reviewer',
+    fixer: 'review_fixer'
+  };
+  const config = {
+    llmConfig: {
+      implement: 'implement-model-a', test: 'test-model-b', judge: 'judge-model-c',
+      reviewer: 'reviewer-model-d', fixer: 'fixer-model-e'
+    }
+  };
+  for (const adapter of ['antigravity', 'opencode', 'claude-code', 'cursor', 'generic']) {
+    for (const [llmKey, taskRole] of Object.entries(roleToTaskRole)) {
+      const expectedModel = config.llmConfig[llmKey];
+      const dispatch = harnessAdapters.formatDispatch(
+        adapter,
+        { taskId: `task-${llmKey}`, title: llmKey, role: taskRole, promptFile: `.sdw/state/x/task-${llmKey}.prompt.md` },
+        { config }
+      );
+      const serialized = JSON.stringify(dispatch);
+      assert.ok(
+        serialized.includes(expectedModel),
+        `${adapter}/${llmKey}: dispatch must carry resolved model "${expectedModel}": ${serialized}`
+      );
+    }
+  }
+});
+
+// ---------------------------------------------------------------- AC4 ---
+
+test('AC4: command and host modes record the resolved model without changing dispatch behaviour', () => {
+  const cmdConfig = {
+    scoring: { judgeMode: 'command', judgeCommand: 'node judge.cjs' },
+    llmConfig: { judge: 'judge-model-xyz' }
+  };
+  const cmdJudge = scoreEvaluator.resolveJudgeConfig(cmdConfig);
+  assert.equal(cmdJudge.judgeMode, 'command', 'Command judge mode must be preserved');
+  assert.equal(cmdJudge.model, 'judge-model-xyz', 'Command-mode judge must record the llmConfig model key');
+
+  const hostConfig = { scoring: { judgeMode: 'host' }, llmConfig: { judge: 'judge-model-xyz' } };
+  const hostJudge = scoreEvaluator.resolveJudgeConfig(hostConfig);
+  assert.equal(hostJudge.judgeMode, 'host', 'Host judge mode must be preserved');
+  assert.equal(hostJudge.model, 'judge-model-xyz', 'Host-mode judge must record the llmConfig model key');
+
+  const reviewCmd = reviewEvaluator.resolveReviewConfig(
+    { codeReview: { mode: 'command', command: 'node review.cjs' }, llmConfig: { reviewer: 'reviewer-model-xyz' } }, {}
+  );
+  assert.equal(reviewCmd.mode, 'command', 'Command review mode must be preserved');
+  assert.equal(reviewCmd.model, 'reviewer-model-xyz', 'Command-mode reviewer must record the llmConfig model key');
+});
+
+// ---------------------------------------------------------------- AC5 ---
+
+function makeDoctorHome() {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-llm-doctor-root-'));
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-llm-doctor-home-'));
+  const skillsRoot = path.join(root, '.agents', 'skills');
+  fs.mkdirSync(skillsRoot, { recursive: true });
+  for (const name of EXPECTED_SKILLS) {
+    const dir = path.join(skillsRoot, name);
+    fs.mkdirSync(path.join(dir, 'scripts'), { recursive: true });
+    fs.mkdirSync(path.join(dir, 'references'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'references', 'notes.md'), '# Notes\n', 'utf8');
+    fs.writeFileSync(path.join(dir, 'scripts', 'tool.cjs'), "'use strict';\nconsole.log('ok');\n", 'utf8');
+    const rules = name === 'sdw-rules' ? '' : '\n> **Rules:** apply [`sdw-rules`](../sdw-rules/SKILL.md).\n';
+    fs.writeFileSync(path.join(dir, 'SKILL.md'),
+      `---\nname: ${name}\ndescription: Test skill ${name}.\nversion: 0.1.0\ninvocation_names:\n  - ${name}\n---\n# ${name}\n\n> When this skill is loaded, output "${name} loaded."\n${rules}See [notes](references/notes.md).\n`,
+      'utf8');
+  }
+  const specsDir = path.join(root, '.sdw', 'specs');
+  fs.mkdirSync(specsDir, { recursive: true });
+  fs.writeFileSync(path.join(root, '.sdw', 'config.schema.json'), '{}\n', 'utf8');
+  fs.writeFileSync(path.join(root, '.sdw', 'directory-structure.md'), '# Structure\n', 'utf8');
+  fs.writeFileSync(path.join(specsDir, 'index.specs.md'),
+    '# Specification Index\n\n| Prefix | Slug | Title | Status | Source | Spec Date | Validation | Archival Date |\n|---|---|---|---|---|---|---|---|\n| 00001 | 00001-demo | Demo | pending | local | 2026-10-21 | PASS | - |\n', 'utf8');
+  fs.writeFileSync(path.join(specsDir, '00001-demo.md'),
+    '---\nid: null\nslug: 00001-demo\ntitle: "Demo"\nsource: local\nstatus: draft\nspecDate: 2026-10-21\n---\n# Specification — Demo\n## Description\nDemo description.\n### Design Intent\nDemo intent.\n## Acceptance Criteria\n- AC1: The system shall demonstrate a doctor check.\n## Notes\nNone.\n## Out of Scope\n| Feature | Reason |\n|---|---|\n| Out | Scope |\n## Assumptions & Open Questions\n| Assumption | Chosen default | Rationale | Confirmed |\n|---|---|---|---|\n| A | B | C | y |\n## Definition of Ready (DoR)\n| Readiness Item | Requirement | Verification Method |\n|---|---|---|\n| R | V | M |\n## Validation & Observation Notes\n### Telemetry & Observable Signals\n- Signals\n### Negative & Failing Test Scenarios\n- Rejection of invalid input\n', 'utf8');
+  return { root, home };
+}
+
+test('AC5: sdw-doctor check fails on invalid llmConfig keys or values', () => {
+  const { root, home } = makeDoctorHome();
+  try {
+    fs.writeFileSync(path.join(root, '.sdw', 'config.json'), JSON.stringify({
+      specsDir: '{projectRoot}/.sdw/specs',
+      llmConfig: { reviewr: 'typo-model' }
+    }, null, 2), 'utf8');
+    const badKey = runDoctor({ root, homeDir: home });
+    assert.equal(badKey.ok, false, 'sdw-doctor must fail on an unknown llmConfig key');
+    const text = JSON.stringify(badKey.findings);
+    assert.ok(text.includes('llmConfig'), `Doctor findings must name llmConfig: ${text}`);
+
+    fs.writeFileSync(path.join(root, '.sdw', 'config.json'), JSON.stringify({
+      specsDir: '{projectRoot}/.sdw/specs',
+      llmConfig: { judge: '' }
+    }, null, 2), 'utf8');
+    const badValue = runDoctor({ root, homeDir: home });
+    assert.equal(badValue.ok, false, 'sdw-doctor must fail on an empty llmConfig value');
+    assert.ok(JSON.stringify(badValue.findings).includes('llmConfig'), 'Doctor findings must name llmConfig for bad values');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('AC5: sdw-config check reports the effective model, effort, and source per role', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-llm-cfgcheck-'));
+  try {
+    sdwConfig.cmdInit({ root: tmpDir });
+    fs.writeFileSync(path.join(tmpDir, '.sdw', 'config.json'), JSON.stringify({
+      specsDir: '{projectRoot}/.sdw/specs',
+      availableModels: ['judge-model-xyz', 'reviewer-model-xyz', 'legacy-judge-should-lose', 'legacy-reviewer-should-lose'],
+      llmConfig: { judge: { model: 'judge-model-xyz', effort: 'low' }, reviewer: 'reviewer-model-xyz' },
+      scoring: { judgeModel: 'legacy-judge-should-lose' },
+      codeReview: { model: 'legacy-reviewer-should-lose' }
+    }, null, 2), 'utf8');
+
+    const skillsFixture = path.resolve(__dirname, '../skills');
+    const lines = [];
+    const originalLog = console.log;
+    console.log = (...args) => lines.push(args.join(' '));
+    let code;
+    try {
+      code = sdwConfig.cmdCheck({ root: tmpDir, skillsRoot: skillsFixture });
+    } finally {
+      console.log = originalLog;
+    }
+    assert.equal(code, 0, 'A valid llmConfig must pass sdw-config check');
+    const output = lines.join('\n');
+    for (const role of LLM_ROLES) {
+      assert.ok(output.includes(role), `sdw-config check must report role "${role}":\n${output}`);
+    }
+    assert.ok(output.includes('judge-model-xyz'), `Check output must show the effective judge model:\n${output}`);
+    assert.ok(output.includes('reviewer-model-xyz'), `Check output must show the effective reviewer model:\n${output}`);
+    assert.ok(/llmConfig|legacy|current/.test(output), `Check output must show the per-role source:\n${output}`);
+    assert.ok(/low|medium|high/.test(output), `Check output must show the per-role effort:\n${output}`);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('Convergence: sdw-config check reports merged legacy defaults (implement=test=flash)', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-llm-cfgmerged-'));
+  try {
+    sdwConfig.cmdInit({ root: tmpDir });
+    fs.writeFileSync(path.join(tmpDir, '.sdw', 'config.json'), JSON.stringify({
+      specsDir: '{projectRoot}/.sdw/specs'
+    }, null, 2), 'utf8');
+
+    const skillsFixture = path.resolve(__dirname, '../skills');
+    const lines = [];
+    const originalLog = console.log;
+    console.log = (...args) => lines.push(args.join(' '));
+    let code;
+    try {
+      code = sdwConfig.cmdCheck({ root: tmpDir, skillsRoot: skillsFixture });
+    } finally {
+      console.log = originalLog;
+    }
+    assert.equal(code, 0, 'A minimal config must pass sdw-config check');
+    const output = lines.join('\n');
+    assert.ok(/implement: model=flash effort=\S+ source=legacy/.test(output), `check must report merged legacy default for implement:\n${output}`);
+    assert.ok(/test: model=flash effort=\S+ source=legacy/.test(output), `check must report merged legacy default for test:\n${output}`);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+}
+
+// ---------------------------------------------------------------------------
+// Spec 00448 consolidation: tests from tests/sdw_llm_config_workflows.test.cjs merged verbatim below
+// (block-scoped so its helpers cannot collide with this suite's helpers).
+// ---------------------------------------------------------------------------
+{
+'use strict';
+
+// Spec 00080 (issue #105): llmConfig per agent role — Test Authoring (Task 2, Workflows & Integration).
+// Strictly asserts AC6-AC9 without touching production code. AC6/AC8/AC9 tests
+// FAIL against the current implementation (no migration note, no unavailable-model
+// fallback, no cross-skill honor-model instruction) and must PASS once the
+// workflows-and-integration implementation lands. AC7 tests guard zero-break
+// compatibility and already hold via the Task-1 core resolver.
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+
+const sdwConfig = require('../skills/sdw-config/scripts/sdw_config.cjs');
+const harnessAdapters = require('../skills/sdw-run/scripts/harness_adapters.cjs');
+const scoreEvaluator = require('../skills/sdw-run/scripts/score_evaluator.cjs');
+const reviewEvaluator = require('../skills/sdw-run/scripts/review_evaluator.cjs');
+// Spec 00406: Tier 1 workflow fixtures pin "generic" explicitly so envelope
+// and dispatch resolution never depends on the ambient host harness.
+const { pinHarness } = require('./helpers/harness.cjs');
+
+const REPO_ROOT = path.resolve(__dirname, '..');
+const LLM_ROLES = ['implement', 'test', 'judge', 'reviewer', 'fixer', 'ship', 'retro', 'refine'];
+
+// The central resolver is new. Accept either home so the implementer can pick:
+// skills/sdw-config/scripts/llm_config.cjs (dedicated) or sdw_config.cjs export.
+function loadResolver() {
+  try {
+    const dedicated = require('../skills/sdw-config/scripts/llm_config.cjs');
+    if (dedicated && typeof dedicated.resolveLlmConfig === 'function') return dedicated.resolveLlmConfig;
+    if (typeof dedicated === 'function') return dedicated;
+  } catch (_) { /* dedicated module does not exist yet */ }
+  if (sdwConfig && typeof sdwConfig.resolveLlmConfig === 'function') return sdwConfig.resolveLlmConfig;
+  return null;
+}
+
+// Normalise resolver output: string model ID or { model, effort, source }.
+function resolveFor(config, role, extra) {
+  const resolver = loadResolver();
+  assert.ok(resolver, 'resolveLlmConfig helper must exist (skills/sdw-config/scripts/llm_config.cjs or sdw_config.cjs export)');
+  let out;
+  let tried = [];
+  const argSets = extra === undefined
+    ? [[config, role], [role, config]]
+    : [[config, role, extra], [role, config, extra]];
+  for (const args of argSets) {
+    try {
+      out = resolver(...args);
+      if (out !== undefined) break;
+    } catch (e) {
+      tried.push(e.message);
+    }
+  }
+  assert.ok(out !== undefined, `resolveLlmConfig must resolve role "${role}" (tried both arg orders: ${tried.join(' | ')})`);
+  if (typeof out === 'string') return { model: out, effort: null, source: null };
+  assert.ok(out && typeof out === 'object', `resolveLlmConfig("${role}") must return a model ID string or { model, effort, source }`);
+  return { model: out.model, effort: out.effort ?? null, source: out.source ?? null };
+}
+
+// Capture console.log/warn/error output while fn runs; always restores.
+function captureConsole(fn) {
+  const lines = [];
+  const orig = { log: console.log, warn: console.warn, error: console.error };
+  const sink = (...args) => lines.push(args.map(String).join(' '));
+  console.log = sink;
+  console.warn = sink;
+  console.error = sink;
+  try {
+    const result = fn();
+    return { result, output: lines.join('\n') };
+  } finally {
+    console.log = orig.log;
+    console.warn = orig.warn;
+    console.error = orig.error;
+  }
+}
+
+// ---------------------------------------------------------------- AC6 ---
+
+function readSkillDocs(skillName) {
+  const skillRoot = path.join(REPO_ROOT, 'skills', skillName);
+  const texts = [];
+  const files = [];
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) { walk(full); continue; }
+      if (entry.name.endsWith('.md')) {
+        files.push(path.relative(REPO_ROOT, full));
+        texts.push(fs.readFileSync(full, 'utf8'));
+      }
+    }
+  };
+  walk(skillRoot);
+  return { files, combined: texts.join('\n') };
+}
+
+test('AC6: a migration note maps scattered legacy knobs to the unified llmConfig table', () => {
+  const { files, combined } = readSkillDocs('sdw-config');
+  assert.ok(files.length > 0, 'sdw-config skill docs must exist');
+
+  for (const knob of ['judgeModel', 'codeReview', 'harness.subagent', 'defaultModel']) {
+    assert.ok(
+      combined.includes(knob),
+      `Migration note must name the legacy knob "${knob}" (searched: ${files.join(', ')})`
+    );
+  }
+  for (const role of ['implement', 'judge', 'reviewer']) {
+    assert.ok(
+      combined.includes(`"${role}"`) || combined.includes(`llmConfig.${role}`) || combined.includes(` ${role} `),
+      `Migration note must map a legacy knob to the llmConfig "${role}" role`
+    );
+  }
+  assert.ok(
+    /before/i.test(combined) && /after/i.test(combined),
+    'Migration note must show the before (scattered knobs) → after (one table) mapping'
+  );
+});
+
+test('AC6: migration note carries copy-paste recipes for strong implement and cheap judge/reviewer models', () => {
+  const { files, combined } = readSkillDocs('sdw-config');
+  const lowered = combined.toLowerCase();
+  assert.ok(lowered.includes('strong'), `Migration note must include a strong-implement recipe (searched: ${files.join(', ')})`);
+  assert.ok(lowered.includes('cheap'), `Migration note must include a cheap judge/reviewer recipe (searched: ${files.join(', ')})`);
+
+  const blocks = combined.match(/```json[\s\S]*?```/g) || [];
+  const recipeBlocks = blocks.filter((b) => b.includes('llmConfig'));
+  assert.ok(
+    recipeBlocks.length >= 2,
+    `Migration note must carry at least 2 copy-paste llmConfig recipe blocks (found ${recipeBlocks.length})`
+  );
+  const allRecipes = recipeBlocks.join('\n');
+  assert.ok(allRecipes.includes('"implement"'), 'A recipe block must set llmConfig.implement (strong model)');
+  assert.ok(
+    allRecipes.includes('"judge"') && allRecipes.includes('"reviewer"'),
+    'A recipe block must set llmConfig.judge and llmConfig.reviewer (cheap models)'
+  );
+});
+
+// ---------------------------------------------------------------- AC7 ---
+
+test('AC7: while llmConfig is absent, every role preserves existing resolution behaviour', () => {
+  const legacy = {
+    scoring: { judgeModel: 'legacy-judge', judgeEffort: 'high' },
+    codeReview: { model: 'legacy-reviewer', effort: 'medium' },
+    harness: { subagent: { defaultModel: 'legacy-default', defaultEffort: 'low' } }
+  };
+  assert.equal(resolveFor(legacy, 'judge').model, 'legacy-judge', 'judge must keep scoring.judgeModel');
+  assert.equal(resolveFor(legacy, 'reviewer').model, 'legacy-reviewer', 'reviewer must keep codeReview.model');
+  assert.equal(resolveFor(legacy, 'implement').model, 'legacy-default', 'implement must keep harness.subagent.defaultModel');
+  assert.equal(resolveFor(legacy, 'test').model, 'legacy-default', 'test must share the implement default surface');
+  for (const role of ['fixer', 'ship', 'retro', 'refine']) {
+    assert.equal(resolveFor(legacy, role).model, 'current', `Role "${role}" has no legacy knob and must inherit ("current")`);
+  }
+
+  const bare = {};
+  for (const role of LLM_ROLES) {
+    assert.equal(resolveFor(bare, role).model, 'current', `Bare config: role "${role}" must inherit ("current")`);
+  }
+});
+
+test('AC7: envelopes and adapter dispatches record the legacy/current model when llmConfig is absent', () => {
+  const config = pinHarness({
+    scoring: { judgeModel: 'legacy-judge' },
+    codeReview: { model: 'legacy-reviewer' },
+    harness: { subagent: { defaultModel: 'legacy-default' } }
+  }, 'generic');
+
+  const judgeEnvelope = scoreEvaluator.buildJudgeEnvelope({
+    slug: 'spec', runId: 'run-1', targetRoot: process.cwd(),
+    acs: [], diff: '', judge: {}, config, skillsRoot: 'skills'
+  });
+  assert.equal(judgeEnvelope.model, 'legacy-judge', 'Judge envelope must record scoring.judgeModel when llmConfig is absent');
+
+  const reviewerEnvelope = reviewEvaluator.buildReviewerEnvelope({
+    slug: 'spec', runId: 'run-1', targetRoot: process.cwd(),
+    reviewConfig: {}, config, skillsRoot: 'skills'
+  });
+  assert.equal(reviewerEnvelope.model, 'legacy-reviewer', 'Reviewer envelope must record codeReview.model when llmConfig is absent');
+
+  const dispatch = harnessAdapters.formatDispatch(
+    'generic',
+    { taskId: 'task-1', title: 't', role: 'implementation', promptFile: '.sdw/state/x/task-1.prompt.md' },
+    { config }
+  );
+  assert.ok(
+    JSON.stringify(dispatch).includes('legacy-default'),
+    `Implement dispatch must record harness.subagent.defaultModel when llmConfig is absent: ${JSON.stringify(dispatch)}`
+  );
+});
+
+// ---------------------------------------------------------------- AC8 ---
+
+test('AC8: a configured model unavailable in the active harness falls back to current with a role log', () => {
+  const requested = 'unavailable-model-xyz';
+  const config = pinHarness({ llmConfig: { implement: requested } }, 'generic');
+  const task = { taskId: 'task-x', title: 'x', role: 'implementation', promptFile: '.sdw/state/x/task-x.prompt.md' };
+
+  let dispatch;
+  const { output } = captureConsole(() => {
+    dispatch = harnessAdapters.formatDispatch('generic', task, { config, availableModels: ['some-other-model'] });
+  });
+
+  assert.equal(
+    dispatch.model, 'current',
+    `Unavailable model "${requested}" must fall back to "current" without failing the run (got "${dispatch.model}")`
+  );
+  assert.ok(output.includes('implement'), `Fallback log must name the role: ${output}`);
+  assert.ok(output.includes(requested), `Fallback log must name the requested model: ${output}`);
+  assert.ok(/fallback/i.test(output) && output.includes('current'), `Fallback log must name the fallback source: ${output}`);
+});
+
+test('AC8: judge path falls back to current and logs role, requested model, and source without failing', () => {
+  const requested = 'unavailable-judge-model-xyz';
+  const config = pinHarness({ llmConfig: { judge: requested } }, 'generic');
+
+  const { result, output } = captureConsole(() => scoreEvaluator.resolveJudgeConfig({
+    ...config, scoring: {},
+    availableModels: ['some-other-model']
+  }));
+  const envelopeOut = captureConsole(() => scoreEvaluator.buildJudgeEnvelope({
+    slug: 'spec', runId: 'run-1', targetRoot: process.cwd(),
+    acs: [], diff: '', judge: {}, config, skillsRoot: 'skills', availableModels: ['some-other-model']
+  }));
+
+  const models = [result && result.model, envelopeOut.result && envelopeOut.result.model];
+  assert.ok(
+    models.includes('current'),
+    `Judge path must fall back to "current" for an unavailable model (got ${JSON.stringify(models)})`
+  );
+  const logs = `${output}\n${envelopeOut.output}`;
+  assert.ok(logs.includes('judge'), `Judge fallback log must name the role: ${logs}`);
+  assert.ok(logs.includes(requested), `Judge fallback log must name the requested model: ${logs}`);
+  assert.ok(/fallback/i.test(logs), `Judge fallback log must name the fallback source: ${logs}`);
+});
+
+test('00221 AC4: judge fallback provenance is recorded on resolveJudgeConfig and buildJudgeEnvelope', () => {
+  const requested = 'unavailable-judge-model-xyz';
+  const config = pinHarness({ llmConfig: { judge: requested } }, 'generic');
+
+  const { result: fbConfig } = captureConsole(() => scoreEvaluator.resolveJudgeConfig({
+    ...config, scoring: {}, availableModels: ['some-other-model']
+  }));
+  assert.equal(fbConfig.requestedModel, requested);
+  assert.equal(fbConfig.model, 'current');
+  assert.equal(fbConfig.fallback, true);
+
+  const { result: fbEnvelope } = captureConsole(() => scoreEvaluator.buildJudgeEnvelope({
+    slug: 'spec', runId: 'run-1', targetRoot: process.cwd(),
+    acs: [], diff: '', judge: fbConfig, config, skillsRoot: 'skills',
+    availableModels: ['some-other-model']
+  }));
+  assert.equal(fbEnvelope.requestedModel, requested);
+  assert.equal(fbEnvelope.model, 'current');
+  assert.equal(fbEnvelope.fallback, true);
+
+  const okConfig = scoreEvaluator.resolveJudgeConfig({
+    llmConfig: { judge: 'available-judge-model' },
+    scoring: {}, availableModels: ['available-judge-model']
+  });
+  assert.equal(okConfig.requestedModel, 'available-judge-model');
+  assert.equal(okConfig.model, 'available-judge-model');
+  assert.equal(okConfig.fallback, false);
+});
+
+test('AC8: reviewer path falls back to current and logs role, requested model, and source without failing', () => {
+  const requested = 'unavailable-reviewer-model-xyz';
+  const config = pinHarness({ llmConfig: { reviewer: requested } }, 'generic');
+
+  const { result, output } = captureConsole(() => reviewEvaluator.buildReviewerEnvelope({
+    slug: 'spec', runId: 'run-1', targetRoot: process.cwd(),
+    reviewConfig: {}, config, skillsRoot: 'skills', availableModels: ['some-other-model']
+  }));
+
+  assert.equal(
+    result && result.model, 'current',
+    `Reviewer path must fall back to "current" for an unavailable model (got "${result && result.model}")`
+  );
+  assert.ok(output.includes('reviewer'), `Reviewer fallback log must name the role: ${output}`);
+  assert.ok(output.includes(requested), `Reviewer fallback log must name the requested model: ${output}`);
+  assert.ok(/fallback/i.test(output), `Reviewer fallback log must name the fallback source: ${output}`);
+});
+
+// ---------------------------------------------------------------- AC9 ---
+
+// skill → SKILL.md under test; refine is the second-pass section of sdw-run.
+const HONOR_MATRIX = [
+  ['sdw-run', 'skills/sdw-run/SKILL.md'],
+  ['sdw-batch', 'skills/sdw-batch/SKILL.md'],
+  ['ship', 'skills/sdw-ship-pr/SKILL.md'],
+  ['review', 'skills/sdw-code-review/SKILL.md'],
+  ['fixer', 'skills/sdw-fixer/SKILL.md'],
+  ['retro', 'skills/sdw-retro/SKILL.md']
+];
+
+function honorWindow(text) {
+  const idx = text.toLowerCase().indexOf('honor');
+  if (idx === -1) return null;
+  return text.slice(Math.max(0, idx - 400), idx + 800);
+}
+
+test('AC9: every skill dispatch prompt honors the envelope model or defaults to current, harness-agnostic', () => {
+  const missing = [];
+  for (const [skill, rel] of HONOR_MATRIX) {
+    const full = path.join(REPO_ROOT, rel);
+    assert.ok(fs.existsSync(full), `Skill doc must exist: ${rel}`);
+    const text = fs.readFileSync(full, 'utf8');
+    const window = honorWindow(text);
+    const ok = window
+      && /envelope/i.test(window)
+      && /current/.test(window)
+      && /harness/i.test(window)
+      && /model/i.test(window);
+    if (!ok) missing.push(skill);
+  }
+  assert.deepEqual(missing, [], `Skill dispatch prompts must instruct honoring the envelope model or defaulting to current in a harness-agnostic way; missing: ${missing.join(', ')}`);
+});
+
+test('AC9: the refine dispatch prompt honors the resolved model or defaults to current', () => {
+  const text = fs.readFileSync(path.join(REPO_ROOT, 'skills/sdw-run/SKILL.md'), 'utf8');
+  const marker = text.search(/second pass/i);
+  assert.ok(marker !== -1, 'sdw-run SKILL.md must document the second-pass (refine) flow');
+  const section = text.slice(marker, marker + 4000);
+  const window = honorWindow(section);
+  assert.ok(
+    window && /envelope/i.test(window) && /current/.test(window) && /model/i.test(window),
+    'The refine (second-pass) prompt must instruct honoring the resolved envelope model or defaulting to current'
+  );
+});
+
+// ------------------------------------------------------------- 00406 ---
+// Tier 1 isolation: a pinned-generic config resolves the same legacy model
+// on every host, regardless of ambient ANTIGRAVITY_*/OPENCODE_* markers.
+
+test('00406 AC2: pinned generic llmConfig dispatch stays deterministic under ambient host harness env', () => {
+  const config = pinHarness({
+    llmConfig: { implement: 'legacy-model-xyz' },
+    harness: { subagent: { defaultModel: 'legacy-default' } }
+  }, 'generic');
+  assert.equal(config.harness.adapter, 'generic');
+  const dispatch = harnessAdapters.formatDispatch(
+    config.harness.adapter,
+    { taskId: 'task-00406', title: 't', role: 'implementation', promptFile: '.sdw/state/x/task-00406.prompt.md' },
+    { config }
+  );
+  assert.equal(dispatch.harness, 'generic', 'pinned generic config must dispatch as generic on any host');
+  assert.ok(
+    JSON.stringify(dispatch).includes('legacy-model-xyz'),
+    `pinned llmConfig model must reach the dispatch: ${JSON.stringify(dispatch)}`
+  );
+  assert.throws(() => pinHarness(config, 'bogus-harness'), /unknown harness adapter/,
+    'unknown adapter names must fail rather than fall back to host detection');
+});
+}
+
+// ---------------------------------------------------------------------------
+// Spec 00448 consolidation: tests from tests/sdw_llm_config_production_wiring.test.cjs merged verbatim below
+// (block-scoped so its helpers cannot collide with this suite's helpers).
+// ---------------------------------------------------------------------------
+{
+'use strict';
+
+// Spec 00080 CR-001/CR-002 production-wiring regression guard.
+// Drives REAL sdw_run production call sites (not direct evaluator-only calls)
+// with a bad model and asserts fallback to "current".
+// Covers: judge resolve + envelope, reviewer/fixer envelopes, implement dispatch.
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+
+const sdwRun = require('../skills/sdw-run/scripts/sdw_run.cjs');
+const scoreEvaluator = require('../skills/sdw-run/scripts/score_evaluator.cjs');
+const reviewEvaluator = require('../skills/sdw-run/scripts/review_evaluator.cjs');
+
+function captureConsole(fn) {
+  const lines = [];
+  const orig = { log: console.log, warn: console.warn, error: console.error };
+  const sink = (...args) => lines.push(args.map(String).join(' '));
+  console.log = sink;
+  console.warn = sink;
+  console.error = sink;
+  try {
+    const result = fn();
+    return { result, output: lines.join('\n') };
+  } finally {
+    console.log = orig.log;
+    console.warn = orig.warn;
+    console.error = orig.error;
+  }
+}
+
+function setupWorkspace(configOverride = {}) {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-llm-prod-'));
+  const sdwDir = path.join(tmpDir, '.sdw');
+  fs.mkdirSync(sdwDir, { recursive: true });
+  const config = {
+    specsDir: '{projectRoot}/.sdw/specs',
+    stateDir: '{projectRoot}/.sdw/state',
+    ...configOverride
+  };
+  fs.writeFileSync(path.join(sdwDir, 'config.json'), JSON.stringify(config, null, 2), 'utf8');
+  return { tmpDir, sdwDir };
+}
+
+// CR-001: production judge resolve must see llmConfig (full config, not scoring slice).
+test('CR-001: production judge resolve threads full config so llmConfig.judge wins', () => {
+  const config = {
+    llmConfig: { judge: 'prod-judge-model-xyz' },
+    scoring: { judgeModel: 'legacy-judge-should-lose' }
+  };
+  const options = {};
+  // Exact production shape after fix (sdw_run.cjs cmdRun/cmdScoreSubmit).
+  const prodConfig = {
+    ...(config || {}),
+    scoring: options.scoring || config.scoring,
+    availableModels: options.availableModels || config.availableModels
+  };
+  const resolved = scoreEvaluator.resolveJudgeConfig(prodConfig);
+  assert.equal(resolved.model, 'prod-judge-model-xyz', 'Full-config resolve must carry llmConfig.judge');
+
+  // The old buggy shape dropped llmConfig and fell back to legacy.
+  const buggy = scoreEvaluator.resolveJudgeConfig({ scoring: config.scoring });
+  assert.equal(buggy.model, 'legacy-judge-should-lose', 'Scoring-slice resolve documents the dropped-llmConfig bug');
+});
+
+// CR-001: production judge envelope call site threads config/llmConfig/availableModels.
+test('CR-001: production judge envelope threads config and survives a stale judge param', () => {
+  const config = { llmConfig: { judge: 'prod-judge-model-xyz' } };
+  const envelope = scoreEvaluator.buildJudgeEnvelope({
+    slug: 'spec', runId: 'run-1', targetRoot: process.cwd(),
+    acs: [], diff: '',
+    judge: { model: 'stale-should-lose' },
+    skillsRoot: 'skills',
+    // Production shape after fix.
+    config,
+    llmConfig: config.llmConfig,
+    availableModels: undefined
+  });
+  assert.equal(envelope.model, 'prod-judge-model-xyz', 'Explicit llmConfig must win over a stale judge param at the production call site');
+});
+
+// CR-002: real sdw_run dispatchNextTask (implement) falls back with a bad model.
+test('CR-002: real dispatchNextTask falls back to current for an unavailable implement model', () => {
+  const requested = 'unavailable-implement-model-xyz';
+  const ws = setupWorkspace({
+    harness: { adapter: 'generic' },
+    llmConfig: { implement: requested }
+  });
+  const state = {
+    runId: 'run-prod-1',
+    specSlug: 'test-spec',
+    specPath: path.join(ws.tmpDir, '.sdw', 'specs', '00001-test.md'),
+    steps: { 4: { status: 'pending', tasks: {} } }
+  };
+  const dagPlan = {
+    tasks: [{ id: 'task-1-impl', role: 'implementation', title: 'Impl', coveredAcs: ['AC1'], dependencies: [] }]
+  };
+  let result;
+  const { output } = captureConsole(() => {
+    result = sdwRun.dispatchNextTask({
+      targetRoot: ws.tmpDir,
+      state,
+      dagPlan,
+      specAcs: [{ id: 'AC1', text: 'Test AC' }],
+      specSlug: 'test-spec',
+      specPath: state.specPath,
+      // Production threading: options.availableModels flows into formatDispatch.
+      options: { availableModels: ['some-other-model'] }
+    });
+  });
+  try {
+    assert.ok(result.ok, `Dispatch must succeed: ${result.reason || ''}`);
+    const payload = JSON.stringify(result.envelope.harness);
+    assert.ok(
+      payload.includes('"current"') || result.envelope.harness.model === 'current',
+      `Unavailable implement model must fall back to "current" via the real dispatchNextTask path: ${payload}`
+    );
+    assert.ok(output.includes('implement'), `Fallback log must name the role: ${output}`);
+    assert.ok(output.includes(requested), `Fallback log must name the requested model: ${output}`);
+    assert.ok(/fallback/i.test(output), `Fallback log must name the fallback source: ${output}`);
+  } finally {
+    fs.rmSync(ws.tmpDir, { recursive: true, force: true });
+  }
+});
+
+// CR-002: production-shaped reviewer/fixer envelopes fall back with a bad model.
+test('CR-002: production reviewer and fixer envelopes fall back to current for bad models', () => {
+  const badReviewer = 'unavailable-reviewer-model-xyz';
+  const badFixer = 'unavailable-fixer-model-xyz';
+  const reviewerConfig = { llmConfig: { reviewer: badReviewer } };
+  const fixerConfig = { llmConfig: { fixer: badFixer } };
+
+  const { result: reviewerEnvelope, output: reviewerLog } = captureConsole(() => reviewEvaluator.buildReviewerEnvelope({
+    slug: 'spec', runId: 'run-1', targetRoot: process.cwd(),
+    reviewConfig: {}, skillsRoot: 'skills',
+    // Production shape after fix (sdw_run.cjs Step 7 + fix-finish).
+    config: reviewerConfig,
+    llmConfig: reviewerConfig.llmConfig,
+    availableModels: ['some-other-model']
+  }));
+  assert.equal(reviewerEnvelope.model, 'current', 'Reviewer production envelope must fall back to current');
+  assert.ok(reviewerLog.includes('reviewer') && reviewerLog.includes(badReviewer) && /fallback/i.test(reviewerLog));
+
+  const { result: fixerEnvelope, output: fixerLog } = captureConsole(() => reviewEvaluator.buildFixerEnvelope({
+    slug: 'spec', runId: 'run-1', targetRoot: process.cwd(),
+    findings: [], skillsRoot: 'skills',
+    config: fixerConfig,
+    llmConfig: fixerConfig.llmConfig,
+    availableModels: ['some-other-model']
+  }));
+  assert.equal(fixerEnvelope.model, 'current', 'Fixer production envelope must fall back to current');
+  assert.ok(fixerLog.includes('fixer') && fixerLog.includes(badFixer) && /fallback/i.test(fixerLog));
+
+  const { result: judgeEnvelope, output: judgeLog } = captureConsole(() => scoreEvaluator.buildJudgeEnvelope({
+    slug: 'spec', runId: 'run-1', targetRoot: process.cwd(),
+    acs: [], diff: '', judge: {}, skillsRoot: 'skills',
+    config: { llmConfig: { judge: 'unavailable-judge-model-xyz' } },
+    llmConfig: { judge: 'unavailable-judge-model-xyz' },
+    availableModels: ['some-other-model']
+  }));
+  assert.equal(judgeEnvelope.model, 'current', 'Judge production envelope must fall back to current');
+  assert.ok(judgeLog.includes('judge') && judgeLog.includes('unavailable-judge-model-xyz') && /fallback/i.test(judgeLog));
+});
+
+// CR-001/CR-002: sdw_run production call sites thread config/availableModels (static guard).
+test('CR-001/CR-002: sdw_run production call sites thread config and availableModels', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'skills', 'sdw-run', 'scripts', 'sdw_run.cjs'), 'utf8');
+  assert.ok(
+    src.includes('resolveJudgeConfig({ ...(config'),
+    'sdw_run must resolve the judge with the full config spread (not the scoring slice)'
+  );
+  assert.ok(
+    src.includes('buildJudgeEnvelope({') && src.includes('availableModels: options.availableModels'),
+    'sdw_run judge envelope call site must thread availableModels'
+  );
+  assert.ok(
+    src.includes('buildFixerEnvelope({') && src.includes('llmConfig: config.llmConfig'),
+    'sdw_run fixer envelope call site must thread llmConfig'
+  );
+  assert.ok(
+    src.includes('buildReviewerEnvelope({') && src.includes('availableModels: options.availableModels'),
+    'sdw_run reviewer envelope call sites must thread availableModels'
+  );
+  assert.ok(
+    src.includes('formatDispatch(adapterName') && src.includes('availableModels'),
+    'sdw_run implement dispatch call site must thread availableModels into formatDispatch'
+  );
+});
+
+// Convergence: config-file availableModels is the production producer.
+// The operator inventory lives in top-level config.availableModels (no schema
+// change needed: top-level additionalProperties stay open and the validator
+// only checks known keys). This drives the REAL dispatchNextTask path with the
+// producer in the config file only (no options injection).
+test('Convergence: config-file availableModels drives fallback through real dispatch', () => {
+  const requested = 'unavailable-implement-model-xyz';
+  const ws = setupWorkspace({
+    harness: { adapter: 'generic' },
+    llmConfig: { implement: requested },
+    availableModels: ['some-other-model']
+  });
+  const state = {
+    runId: 'run-prod-cfg-1',
+    specSlug: 'test-spec',
+    specPath: path.join(ws.tmpDir, '.sdw', 'specs', '00001-test.md'),
+    steps: { 4: { status: 'pending', tasks: {} } }
+  };
+  const dagPlan = {
+    tasks: [{ id: 'task-1-impl', role: 'implementation', title: 'Impl', coveredAcs: ['AC1'], dependencies: [] }]
+  };
+  let result;
+  const { output } = captureConsole(() => {
+    result = sdwRun.dispatchNextTask({
+      targetRoot: ws.tmpDir,
+      state,
+      dagPlan,
+      specAcs: [{ id: 'AC1', text: 'Test AC' }],
+      specSlug: 'test-spec',
+      specPath: state.specPath,
+      options: {}
+    });
+  });
+  try {
+    assert.ok(result.ok, `Dispatch must succeed: ${result.reason || ''}`);
+    assert.equal(result.envelope.harness.model, 'current', 'Config-file inventory must fall back to "current"');
+    assert.ok(output.includes('implement') && output.includes(requested) && /fallback/i.test(output));
+  } finally {
+    fs.rmSync(ws.tmpDir, { recursive: true, force: true });
+  }
+});
+
+// Convergence: SDW_JUDGE_MODEL must never export the "current" sentinel (AC4).
+// Before llmConfig the default judge model was null and the variable stayed
+// unset; exporting "current" would break judge commands that forward it.
+test('Convergence: runJudgeCommand omits SDW_JUDGE_MODEL for the current sentinel', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-llm-judge-env-'));
+  try {
+    const outFile = path.join(tmpDir, 'env.txt');
+    const dumper = path.join(tmpDir, 'dump_env.cjs');
+    fs.writeFileSync(dumper, `require('fs').writeFileSync(${JSON.stringify(outFile)}, process.env.SDW_JUDGE_MODEL || 'UNSET');\n`, 'utf8');
+    const dump = `node ${dumper}`;
+    for (const f of ['prompt.md', 'diff.txt', 'criteria.txt']) fs.writeFileSync(path.join(tmpDir, f), 'x', 'utf8');
+    const base = {
+      targetRoot: tmpDir,
+      promptFileAbs: path.join(tmpDir, 'prompt.md'),
+      verdictFileAbs: path.join(tmpDir, 'verdict.json'),
+      diffFileAbs: path.join(tmpDir, 'diff.txt'),
+      criteriaFileAbs: path.join(tmpDir, 'criteria.txt'),
+      slug: 'sentinel-spec'
+    };
+    const def = scoreEvaluator.runJudgeCommand({ config: { scoring: { judgeCommand: dump } }, ...base });
+    assert.equal(def.success, true, `Default judge command must run: ${def.error || ''}`);
+    assert.equal(fs.readFileSync(outFile, 'utf8'), 'UNSET', 'Sentinel "current" must not leak into SDW_JUDGE_MODEL');
+    const concrete = scoreEvaluator.runJudgeCommand({
+      config: { scoring: { judgeCommand: dump }, llmConfig: { judge: 'judge-model-9' } },
+      ...base
+    });
+    assert.equal(concrete.success, true, `Concrete judge command must run: ${concrete.error || ''}`);
+    assert.equal(fs.readFileSync(outFile, 'utf8'), 'judge-model-9', 'Concrete model ids must still export');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+// Convergence (spec 00091 AC10): the antigravity `agy -p` cli envelope must
+// omit the "current" sentinel from --model, mirroring the opencode branch.
+test('Convergence: antigravity agy command omits --model for the current sentinel', () => {
+  const adapters = require('../skills/sdw-run/scripts/harness_adapters.cjs');
+  const base = { taskId: 't-1', role: 'implementation', promptFile: 'p.md', promptContent: '' };
+  const current = adapters.formatDispatch('antigravity', base, { config: {}, env: {} });
+  assert.equal(current.mode, 'cli', `Antigravity dispatches via the agy CLI: ${JSON.stringify(current)}`);
+  assert.ok(current.command.startsWith('agy -p '), `Command must be an agy headless run: ${current.command}`);
+  assert.ok(!current.command.includes('--model'), `Sentinel must be omitted: ${current.command}`);
+  const concrete = adapters.formatDispatch('antigravity', base, {
+    config: { llmConfig: { implement: 'impl-model-7' } }, env: {}
+  });
+  assert.equal(concrete.model, 'impl-model-7', 'Concrete model ids must still dispatch');
+  assert.ok(concrete.command.includes('--model impl-model-7'), `Concrete model must reach the command: ${concrete.command}`);
+});
+}
+
+// ---------------------------------------------------------------------------
+// Spec 00448 consolidation: tests from tests/sdw_node_version_check.test.cjs merged verbatim below
+// (block-scoped so its helpers cannot collide with this suite's helpers).
+// ---------------------------------------------------------------------------
+{
+'use strict';
+
+// Spec 00138 (issue #208): fail fast when the test suite or an sdw-run
+// verification gate starts under an unsupported Node version.
+// Spec 00147 v02 (issue #222) widens the supported range to `>=22.20.0` with
+// no upper bound across Node 22.x, 23.x, 24.x, and 26.x. The shared check is
+// skills/sdw-run/scripts/node_version_check.cjs, wired into the
+// package.json `pretest` lifecycle script (npm runs it before `test`, so
+// `node --test` never starts under an unsupported Node), the sdw_run.cjs
+// CLI entry, and runVerificationGates(). Version cases inject the version
+// (pure-function argument, or a --require preload that redefines
+// process.version in a child process), never the runner host Node.
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+const { spawnSync } = require('child_process');
+
+const {
+  FALLBACK_RANGE,
+  checkNodeVersion,
+  findDeclaredRange
+} = require('../skills/sdw-run/scripts/node_version_check.cjs');
+
+const REPO_ROOT = path.join(__dirname, '..');
+const HELPER_SCRIPT = path.join(REPO_ROOT, 'skills/sdw-run/scripts/node_version_check.cjs');
+const SDW_RUN_SCRIPT = path.join(REPO_ROOT, 'skills/sdw-run/scripts/sdw_run.cjs');
+const REQUIRED_RANGE = '>=22.20.0';
+
+function cleanEnv(extra = {}) {
+  const env = { ...process.env, ...extra };
+  delete env.NODE_TEST_CONTEXT;
+  return env;
+}
+
+function writeVersionMock(dir, version) {
+  const file = path.join(dir, `mock-node-${version.replace(/[^0-9.]/g, '')}.cjs`);
+  fs.writeFileSync(file, `Object.defineProperty(process, 'version', { value: ${JSON.stringify(version)} });\n`);
+  return file;
+}
+
+function assertActionableMessage(message, version, label) {
+  assert.equal(typeof message, 'string', `${label}: expected an error message`);
+  const lines = String(message || '').split('\n').filter((line) => line.trim().length > 0);
+  assert.equal(lines.length, 1, `${label}: expected exactly one error line, got: ${JSON.stringify(message)}`);
+  assert.match(lines[0], />=22\.20\.0/, `${label}: error must name the supported range`);
+  assert.doesNotMatch(lines[0], /<23/, `${label}: error must not keep the retired <23 ceiling`);
+  assert.match(lines[0], /supported range/i, `${label}: error must name the supported range wording`);
+  assert.doesNotMatch(lines[0], /pinned range/i, `${label}: error must not use the retired pinned range wording`);
+  assert.match(lines[0], /nvm use/, `${label}: error must name the nvm use fix`);
+  assert.ok(lines[0].includes(version), `${label}: error must name the actual version ${version}`);
+}
+
+function assertSingleActionableError(proc, label, version) {
+  assert.notEqual(proc.status, 0, `${label}: expected a non-zero exit, got ${proc.status}`);
+  const lines = String(proc.stderr || '').split('\n').filter((line) => line.trim().length > 0);
+  assert.equal(lines.length, 1, `${label}: expected exactly one error line, got: ${JSON.stringify(proc.stderr)}`);
+  assertActionableMessage(lines[0], version, label);
+}
+
+test('AC1: checkNodeVersion rejects below-floor versions with one actionable message', () => {
+  for (const version of ['v22.19.9', 'v22.0.0', 'v21.7.3', 'v20.20.2']) {
+    const error = checkNodeVersion(version);
+    assertActionableMessage(error, version, version);
+  }
+});
+
+test('AC1: checkNodeVersion accepts 22.20.0+ through 23.x, 24.x, and 26.x without depending on the host Node', () => {
+  for (const version of [
+    'v22.20.0', 'v22.23.5', 'v22.99.0',
+    'v23.0.0',
+    'v24.0.0', 'v24.23.0',
+    'v26.0.0', 'v26.14.0',
+    'v99.0.0'
+  ]) {
+    assert.equal(checkNodeVersion(version), null, `${version}: expected acceptance (no upper bound)`);
+  }
+});
+
+test('AC1: the declared range is read from package.json engines.node', () => {
+  assert.equal(findDeclaredRange(REPO_ROOT), REQUIRED_RANGE);
+  const pkg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8'));
+  assert.equal(pkg.engines.node, REQUIRED_RANGE, 'package.json engines.node must declare >=22.20.0');
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-node-range-'));
+  try {
+    const nested = path.join(tmpDir, 'a', 'b');
+    fs.mkdirSync(nested, { recursive: true });
+    fs.writeFileSync(
+      path.join(tmpDir, 'package.json'),
+      JSON.stringify({ engines: { node: '>=20.0.0 <21' } })
+    );
+    assert.equal(findDeclaredRange(nested), '>=20.0.0 <21');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('AC1: the fallback range is exactly >=22.20.0 with no upper bound', () => {
+  assert.equal(FALLBACK_RANGE, '>=22.20.0');
+  assert.equal(FALLBACK_RANGE, REQUIRED_RANGE);
+  for (const version of ['v22.20.0', 'v24.0.0', 'v26.14.0']) {
+    assert.equal(checkNodeVersion(version, FALLBACK_RANGE), null, `${version}: fallback range must accept it`);
+  }
+  const error = checkNodeVersion('v22.19.9', FALLBACK_RANGE);
+  assertActionableMessage(error, 'v22.19.9', 'fallback range');
+  assert.ok(error.includes(FALLBACK_RANGE), 'fallback error must name the exact declared fallback');
+});
+
+test('AC1: the package.json pretest gate fails with one actionable line and runs zero tests under a below-floor Node', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-node-ac1-'));
+  try {
+    const version = 'v22.19.9';
+    const mock = writeVersionMock(tmpDir, version);
+    const pkg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8'));
+    assert.equal(pkg.scripts.test, 'node --test tests/*.test.cjs',
+      'the test script stays the exact full-suite command');
+    assert.match(pkg.scripts.pretest || '', /node_version_check\.cjs/,
+      'npm lifecycle pretest must run the shared Node version check first');
+    // npm runs pretest before test and aborts on a non-zero pretest exit;
+    // compose that lifecycle order explicitly so the mock child fails
+    // before the suite starts (no nested npm run, no recursion).
+    const lifecycle = `${pkg.scripts.pretest} && ${pkg.scripts.test}`;
+    const proc = spawnSync('sh', ['-c', lifecycle], {
+      cwd: REPO_ROOT,
+      encoding: 'utf8',
+      timeout: 30000,
+      env: cleanEnv({ NODE_OPTIONS: `--require ${mock}` })
+    });
+    assertSingleActionableError(proc, 'npm test under Node 22.19.9', version);
+    const combined = `${proc.stdout || ''}\n${proc.stderr || ''}`;
+    assert.ok(!combined.includes('TAP version'), 'no test file may execute under a below-floor Node');
+    assert.ok(!/# pass \d+/.test(combined), 'no TAP summary may be produced under a below-floor Node');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('AC1: the shared helper exits quietly under mocked supported Node versions', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-node-ac1-ok-'));
+  try {
+    for (const version of ['v22.20.0', 'v22.23.5', 'v23.0.0', 'v24.0.0', 'v26.14.0']) {
+      const mock = writeVersionMock(tmpDir, version);
+      const proc = spawnSync(process.execPath, ['--require', mock, HELPER_SCRIPT], {
+        cwd: REPO_ROOT,
+        encoding: 'utf8',
+        timeout: 15000,
+        env: cleanEnv()
+      });
+      assert.equal(proc.status, 0, `${version}: expected exit 0, got ${proc.status}: ${proc.stderr}`);
+      assert.equal(proc.stdout, '', `${version}: passing check must print nothing to stdout`);
+      assert.equal(proc.stderr, '', `${version}: passing check must print nothing to stderr`);
+    }
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('AC2: runVerificationGates fails before any gate work under a mocked below-floor Node', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-node-ac2-'));
+  try {
+    const version = 'v22.19.9';
+    const mock = writeVersionMock(tmpDir, version);
+    const runner = path.join(tmpDir, 'run-gates.cjs');
+    fs.writeFileSync(runner, [
+      `const sdwRun = require(${JSON.stringify(SDW_RUN_SCRIPT)});`,
+      `const result = sdwRun.runVerificationGates(${JSON.stringify(REPO_ROOT)}, { enableTestingFeatures: true, verification: { testCommand: 'echo GATE-RAN' } }, { runAllTests: true });`,
+      `console.log('GATE-DONE passed=' + result.passed);`,
+      ''
+    ].join('\n'));
+    const proc = spawnSync(process.execPath, ['--require', mock, runner], {
+      cwd: REPO_ROOT,
+      encoding: 'utf8',
+      timeout: 15000,
+      env: cleanEnv()
+    });
+    assertSingleActionableError(proc, 'runVerificationGates under Node 22.19.9', version);
+    assert.ok(!(proc.stdout || '').includes('GATE-RAN'), 'gate test command must not run');
+    assert.ok(!(proc.stdout || '').includes('GATE-DONE'), 'gate must not complete');
+    assert.ok(!(proc.stdout || '').includes('Verification Gate'), 'no gate step may start');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('AC3: runVerificationGates runs normally under mocked supported Node versions', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-node-ac3-'));
+  try {
+    const runner = path.join(tmpDir, 'run-gates.cjs');
+    fs.writeFileSync(runner, [
+      `const sdwRun = require(${JSON.stringify(SDW_RUN_SCRIPT)});`,
+      `const result = sdwRun.runVerificationGates(${JSON.stringify(REPO_ROOT)}, { enableTestingFeatures: true, verification: { testCommand: 'echo GATE-RAN' } }, { runAllTests: true });`,
+      `console.log('GATE-DONE passed=' + result.passed);`,
+      ''
+    ].join('\n'));
+    for (const version of ['v22.23.5', 'v24.0.0', 'v26.14.0']) {
+      const mock = writeVersionMock(tmpDir, version);
+      const proc = spawnSync(process.execPath, ['--require', mock, runner], {
+        cwd: REPO_ROOT,
+        encoding: 'utf8',
+        timeout: 15000,
+        env: cleanEnv()
+      });
+      assert.equal(proc.status, 0, `${version}: expected exit 0, got ${proc.status}: ${proc.stderr}`);
+      assert.ok((proc.stdout || '').includes('GATE-DONE passed=true'), `${version}: gate must pass: ${proc.stdout}`);
+    }
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('AC2: the sdw_run CLI fails with one actionable line under a mocked below-floor Node', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-node-ac2-cli-'));
+  try {
+    const version = 'v22.19.9';
+    const mock = writeVersionMock(tmpDir, version);
+    const proc = spawnSync(process.execPath, ['--require', mock, SDW_RUN_SCRIPT, '--help'], {
+      cwd: REPO_ROOT,
+      encoding: 'utf8',
+      timeout: 15000,
+      env: cleanEnv()
+    });
+    assertSingleActionableError(proc, 'sdw_run CLI under Node 22.19.9', version);
+    assert.equal(proc.stdout, '', 'CLI must fail before printing help or starting any work');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('AC3: the sdw_run CLI works normally under mocked supported Node versions', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-node-ac3-cli-'));
+  try {
+    for (const version of ['v22.23.5', 'v24.0.0', 'v26.14.0']) {
+      const mock = writeVersionMock(tmpDir, version);
+      const proc = spawnSync(process.execPath, ['--require', mock, SDW_RUN_SCRIPT, '--help'], {
+        cwd: REPO_ROOT,
+        encoding: 'utf8',
+        timeout: 15000,
+        env: cleanEnv()
+      });
+      assert.equal(proc.status, 0, `${version}: expected exit 0, got ${proc.status}: ${proc.stderr}`);
+      assert.ok((proc.stdout || '').length > 0, `${version}: help output must print under a supported Node`);
+      assert.equal(proc.stderr, '', `${version}: passing check must print nothing to stderr`);
+    }
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+}
+
+test('watchdog AC8/NS6: runner watchdog keys have defaults, match across schema copies, and reject invalid values in validateConfigSchema and sdw_config check', () => {
+  const { spawnSync } = require('node:child_process');
+  const repoRoot = path.resolve(__dirname, '..');
+  const configScript = path.join(repoRoot, 'skills', 'sdw-config', 'scripts', 'sdw_config.cjs');
+  const expectedDefaults = {
+    pollIntervalMs: 5000,
+    idleTimeoutMs: 300000,
+    completionGraceMs: 15000,
+    killGraceMs: 5000,
+    maxRetries: 1,
+    advisorySkipRoles: ['retro']
+  };
+
+  // All 3 schema copies declare runner.* with matching types and defaults.
+  const schemaCopies = [
+    { name: 'DEFAULT_SCHEMA', schema: sdwConfig.DEFAULT_SCHEMA },
+    { name: '.sdw/config.schema.json', schema: JSON.parse(fs.readFileSync(path.join(repoRoot, '.sdw', 'config.schema.json'), 'utf8')) },
+    { name: 'skills/sdw-config/references/config.schema.json', schema: JSON.parse(fs.readFileSync(path.join(repoRoot, 'skills', 'sdw-config', 'references', 'config.schema.json'), 'utf8')) }
+  ];
+  for (const { name, schema } of schemaCopies) {
+    assert.ok(schema.properties && schema.properties.runner, `${name} must declare properties.runner`);
+    const runnerProps = schema.properties.runner.properties;
+    for (const [key, defaultVal] of Object.entries(expectedDefaults)) {
+      assert.ok(runnerProps[key], `${name} must declare runner.${key}`);
+      assert.deepEqual(runnerProps[key].default, defaultVal, `${name} runner.${key} default mismatch`);
+    }
+  }
+
+  // DEFAULT_CONFIG carries built-in runner defaults.
+  assert.deepEqual(sdwConfig.DEFAULT_CONFIG.runner, expectedDefaults, 'DEFAULT_CONFIG.runner must match built-in defaults');
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-cfg-runner-'));
+  try {
+    const sdwDir = path.join(tmpDir, '.sdw');
+    const specsDir = path.join(sdwDir, 'specs');
+    fs.mkdirSync(specsDir, { recursive: true });
+    fs.copyFileSync(path.join(repoRoot, '.sdw', 'config.schema.json'), path.join(sdwDir, 'config.schema.json'));
+    fs.writeFileSync(path.join(sdwDir, 'directory-structure.md'), '# Layout\n', 'utf8');
+
+    const runCheck = (cfg) => {
+      fs.writeFileSync(path.join(sdwDir, 'config.json'), JSON.stringify(cfg, null, 2), 'utf8');
+      const env = { ...process.env };
+      delete env.NODE_TEST_CONTEXT;
+      return spawnSync(process.execPath, [configScript, 'check', '--root', tmpDir, '--json'], {
+        cwd: repoRoot,
+        encoding: 'utf8',
+        env
+      });
+    };
+
+    // Legacy config omitting runner applies built-in defaults and passes validation.
+    const legacyCfg = { specsDir: '{projectRoot}/.sdw/specs' };
+    assert.equal(sdwConfig.validateConfigSchema(legacyCfg, tmpDir).valid, true);
+    const loadedLegacy = sdwConfig.loadConfig(tmpDir);
+    assert.deepEqual(loadedLegacy.runner, expectedDefaults, 'loadConfig must apply built-in runner defaults when absent');
+
+    // Valid custom runner config passes both validateConfigSchema and CLI check.
+    const validCfg = {
+      specsDir: '{projectRoot}/.sdw/specs',
+      runner: {
+        pollIntervalMs: 1000,
+        idleTimeoutMs: 60000,
+        completionGraceMs: 5000,
+        killGraceMs: 2000,
+        maxRetries: 0,
+        advisorySkipRoles: ['retro']
+      }
+    };
+    assert.equal(sdwConfig.validateConfigSchema(validCfg, tmpDir).valid, true);
+    const validProc = runCheck(validCfg);
+    assert.equal(validProc.status, 0, `valid runner config must pass check; stderr=${validProc.stderr} stdout=${validProc.stdout}`);
+
+    // NS6: invalid runner values must fail both validateConfigSchema and sdw_config.cjs check.
+    const invalidCases = [
+      { label: 'runner non-object', runner: 'bad' },
+      { label: 'runner array', runner: [] },
+      { label: 'pollIntervalMs zero', runner: { pollIntervalMs: 0 } },
+      { label: 'pollIntervalMs negative', runner: { pollIntervalMs: -5 } },
+      { label: 'idleTimeoutMs zero', runner: { idleTimeoutMs: 0 } },
+      { label: 'idleTimeoutMs non-integer', runner: { idleTimeoutMs: 100.5 } },
+      { label: 'completionGraceMs negative', runner: { completionGraceMs: -1 } },
+      { label: 'killGraceMs zero', runner: { killGraceMs: 0 } },
+      { label: 'maxRetries negative', runner: { maxRetries: -1 } },
+      { label: 'maxRetries non-integer', runner: { maxRetries: 1.5 } },
+      { label: 'maxRetries string', runner: { maxRetries: '1' } },
+      { label: 'advisorySkipRoles non-array', runner: { advisorySkipRoles: 'retro' } },
+      { label: 'advisorySkipRoles unknown role', runner: { advisorySkipRoles: ['not-a-role'] } }
+    ];
+    for (const tc of invalidCases) {
+      const cfg = { specsDir: '{projectRoot}/.sdw/specs', runner: tc.runner };
+      const schemaRes = sdwConfig.validateConfigSchema(cfg, tmpDir);
+      assert.equal(schemaRes.valid, false, `NS6: validateConfigSchema must reject ${tc.label}`);
+      assert.ok(schemaRes.errors.some((e) => /runner/i.test(e)), `NS6: error for ${tc.label} must name runner; got ${JSON.stringify(schemaRes.errors)}`);
+      const proc = runCheck(cfg);
+      assert.notEqual(proc.status, 0, `NS6: sdw_config check must fail for ${tc.label}`);
+    }
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

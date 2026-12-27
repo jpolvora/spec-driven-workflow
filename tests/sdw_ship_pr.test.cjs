@@ -234,6 +234,7 @@ test('sdw-ship-pr - AC16, AC17: Review convergence loop fixes issues, adds summa
       head: 'develop',
       base: 'master',
       maxIterations: 1,
+      pollIntervalMs: 0,
       threadFixer: async () => ({ fixed: true, summary: 'Added the missing null check and verified tests' })
     }, fakeExecutor);
 
@@ -1318,7 +1319,7 @@ test('sdw-ship-pr - native watch: the convergence loop blocks natively while che
       head: 'develop',
       base: 'master',
       maxIterations: 2,
-      pollIntervalMs: 10000
+      pollIntervalMs: 5
     }, fakeExecutor);
 
     assert.ok(calls.some(c => c.includes('gh run watch') && c.includes('--exit-status')), 'The native Actions run watch is consumed while checks are pending');
@@ -3105,6 +3106,7 @@ test('sdw-ship-pr - 00125 AC2: convergence attributes the footer through the shi
       head: 'develop',
       base: 'master',
       maxIterations: 1,
+      pollIntervalMs: 0,
       threadFixer: async () => ({ fixed: true, summary: 'Added the missing null check and verified tests' })
     }, createAttributionConvergenceExecutor(postedBodies));
 
@@ -3133,6 +3135,7 @@ test('sdw-ship-pr - 00125 AC3: convergence with unresolvable identity posts the 
       head: 'develop',
       base: 'master',
       maxIterations: 1,
+      pollIntervalMs: 0,
       threadFixer: async () => ({ fixed: true, summary: 'Added the missing null check and verified tests' })
     }, createAttributionConvergenceExecutor(postedBodies));
 
@@ -3791,6 +3794,580 @@ test('00385 AC6: buildPrBody redacts raw secrets, emails, and home paths from ge
     sdwShipPr.resolveRepoVisibility({ executor: () => JSON.stringify({ visibility: 'PUBLIC', isPrivate: false }), config: { scmProvider: 'github' } }),
     'public'
   );
+});
+
+// Spec 00427: a generated body for a run carries the datasheet between the
+// delivery summary slot and Commits, and the datasheet renders only
+// allowlisted config values.
+test('00427 AC1/AC5: buildPrBody with a run renders the datasheet before Commits without leaking non-allowlisted config', () => {
+  const body = sdwShipPr.buildPrBody({
+    projectRoot: process.cwd(),
+    specSlug: '00427-run-datasheet',
+    head: 'feature/datasheet',
+    base: 'master',
+    commits: [{ hash: 'a1b2c3d4e5f6', short: 'a1b2c3d', subject: 'feat(datasheet): add section', author: 'SDW Tester', date: '2026-01-01' }],
+    files: ['skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs'],
+    config: {
+      scmProvider: 'github',
+      scoreMin: 9,
+      activeProfile: 'opencode',
+      harness: { adapter: 'opencode' },
+      judgeCommand: 'SENTINEL_JUDGE_CMD',
+      apiKey: 'SENTINEL_API_KEY'
+    },
+    runId: 'run-00427-test',
+    runState: {
+      runId: 'run-00427-test',
+      specSlug: '00427-run-datasheet',
+      specPath: '.sdw/specs/00427-run-datasheet.md',
+      mode: 'full',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:01:00.000Z',
+      steps: { 4: { name: 'implementation', status: 'completed', startedAt: '2026-01-01T00:00:10.000Z', completedAt: '2026-01-01T00:00:40.000Z' } }
+    }
+  });
+  const start = body.indexOf('## Run datasheet');
+  const end = body.indexOf('## Commits');
+  assert.ok(start >= 0 && end > start, 'datasheet renders before the commits section');
+  const section = body.slice(start, end);
+  assert.match(section, /Run id: run-00427-test/, 'datasheet names the run');
+  assert.match(section, /Total duration: 1m 0s/, 'datasheet reports total duration');
+  assert.match(section, /\| 4 \| `implementation` \| `completed` \| 30s \|/, 'datasheet reports step timing');
+  assert.match(section, /\| `implement` \|/, 'datasheet reports resolved roles');
+  assert.ok(!section.includes('SENTINEL_JUDGE_CMD'), 'datasheet omits custom command text');
+  assert.ok(!section.includes('SENTINEL_API_KEY'), 'datasheet omits secrets');
+  assert.match(body, /## Verification/, 'existing sections are preserved');
+});
+
+// ---------------------------------------------------------------------------
+// Spec 00407 AC1 (ship surface): the review-fix verification uses product
+// affected-test selection, which must exclude tests/conformance/**. When the
+// review fix only touches a conformance file, no product test is selected and
+// the verification falls back to the full product command with the exact
+// fallbackReason "empty-selection"; the affected command must never receive
+// a conformance path.
+// TDD RED against baseline: the conformance file matches tests/** and is
+// selected as a product test ("changed-test-file").
+// ---------------------------------------------------------------------------
+
+function conf00407SetupShipRepo() {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00407-ship-'));
+  const gitEnv = {
+    ...process.env,
+    GIT_AUTHOR_NAME: 'SDW Tester',
+    GIT_AUTHOR_EMAIL: 'test@example.com',
+    GIT_COMMITTER_NAME: 'SDW Tester',
+    GIT_COMMITTER_EMAIL: 'test@example.com'
+  };
+  execSync('git init', { cwd: tmpDir, stdio: 'ignore' });
+  fs.mkdirSync(path.join(tmpDir, 'src'), { recursive: true });
+  fs.mkdirSync(path.join(tmpDir, 'tests'), { recursive: true });
+  fs.mkdirSync(path.join(tmpDir, 'tests', 'conformance', 'probe-spec'), { recursive: true });
+  fs.mkdirSync(path.join(tmpDir, '.sdw'), { recursive: true });
+  fs.writeFileSync(path.join(tmpDir, 'src', 'alpha.cjs'), 'module.exports = { alpha: () => 1 };\n', 'utf8');
+  fs.writeFileSync(path.join(tmpDir, 'tests', 'alpha.test.cjs'), "require('../src/alpha.cjs');\n", 'utf8');
+  fs.writeFileSync(path.join(tmpDir, 'tests', 'beta.test.cjs'), 'void 0;\n', 'utf8');
+  fs.writeFileSync(path.join(tmpDir, 'tests', 'conformance', 'probe-spec', 'conf.test.cjs'), 'void 0;\n', 'utf8');
+  execSync('git add -A', { cwd: tmpDir, stdio: 'ignore' });
+  execSync('git commit -m "baseline"', { cwd: tmpDir, stdio: 'ignore', env: gitEnv });
+  return tmpDir;
+}
+
+function conf00407Config() {
+  return {
+    scmProvider: 'github',
+    baseBranch: 'master',
+    pushDelivery: false,
+    scmCodeReviewEnabled: true,
+    requiredBuild: false,
+    runAllTests: true,
+    enableTestingFeatures: true,
+    securityChecksEnabled: false,
+    verification: {
+      testCommand: 'npm test',
+      testScope: 'affected',
+      affectedTestCommand: 'node affected_check.cjs {files}'
+    }
+  };
+}
+
+function conf00407Executor(executed, fixMarker) {
+  return (cmd) => {
+    executed.push(cmd);
+    if (cmd.includes('where gh') || cmd.includes('command -v gh')) return '/usr/bin/gh';
+    if (cmd.includes('gh auth status')) return 'Logged in';
+    if (cmd.includes('gh repo view')) return JSON.stringify({ owner: { login: 'fake-owner' }, name: 'fake-repo' });
+    if (cmd.includes('gh pr list')) {
+      return JSON.stringify([{ number: 42, url: 'https://github.com/fake-owner/fake-repo/pull/42', headRefName: 'develop', baseRefName: 'master' }]);
+    }
+    if (cmd.includes('pr checks')) return JSON.stringify([{ name: 'ci/test', state: 'fail', bucket: 'fail' }]);
+    if (cmd.includes('node fix_script.cjs')) {
+      fixMarker.applied = true;
+      return '';
+    }
+    // After the fix, the only dirty path is the conformance file.
+    if (cmd.includes('git status --porcelain')) return fixMarker.applied ? ' M tests/conformance/probe-spec/conf.test.cjs\0' : '';
+    if (cmd.includes('git diff --name-only')) return '';
+    return '';
+  };
+}
+
+test('00407 AC1: ship review-fix selection excludes tests/conformance/** and falls back to the full product command', async () => {
+  const tmpDir = conf00407SetupShipRepo();
+  const executed = [];
+  const fixMarker = { applied: false };
+  try {
+    const report = await sdwShipPr.runShipPr({
+      projectRoot: tmpDir,
+      config: conf00407Config(),
+      head: 'develop',
+      base: 'master',
+      maxIterations: 1,
+      pollIntervalMs: 0,
+      reviewFixCommand: 'node fix_script.cjs'
+    }, conf00407Executor(executed, fixMarker));
+
+    assert.strictEqual(fixMarker.applied, true, 'the review fix must have run to create the conformance-only delta');
+    const manifest = report.reviewConvergence && report.reviewConvergence.testSelection;
+    assert.ok(manifest, 'review-fix verification must record a selection manifest');
+
+    assert.deepStrictEqual(
+      manifest.selected.filter(s => String(s.file).includes('tests/conformance/')),
+      [],
+      `a conformance file must never be selected as an affected product test, got: ${JSON.stringify(manifest.selected)}`
+    );
+    assert.strictEqual(
+      manifest.fallbackReason,
+      'empty-selection',
+      `with only a conformance delta the exact fallback must be "empty-selection", got: ${JSON.stringify(manifest)}`
+    );
+
+    const affectedRuns = executed.filter(c => c.includes('affected_check.cjs'));
+    assert.deepStrictEqual(
+      affectedRuns.filter(c => c.includes('tests/conformance')),
+      [],
+      `the affected product command must never receive a conformance path, got: ${JSON.stringify(affectedRuns)}`
+    );
+    assert.ok(
+      executed.includes('npm test'),
+      `the full product test command must run as the fallback, got: ${JSON.stringify(executed)}`
+    );
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Spec 00407 AC6/AC7 (ship surface): sdw-ship-pr evaluates two pre-PR rows
+// beside the product test gate. `conformance` runs the active spec's
+// conformance tests via conformance_tests.cjs; `conformance-disposition` fails
+// closed and lists every file still undisposed under
+// tests/conformance/{specSlug}/. Both run before push or PR creation, and
+// dry-run reports them as skipped. Delivery evidence names promoted (moved
+// into top-level tests/, so the product test command executes it) and retired
+// (removed from the tree) files in the report and in the versioned
+// .sdw/state/{specSlug}.conformance-disposition.json record.
+// TDD RED against baseline: sdw_ship_pr.cjs emits no conformance rows and no
+// disposition enforcement yet.
+// ---------------------------------------------------------------------------
+
+const confAcTestSelection = require('../skills/sdw-run/scripts/test_selection.cjs');
+const confAcConformance = require('../skills/sdw-run/scripts/conformance_tests.cjs');
+
+function confAcSetup() {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00407-ac-'));
+  fs.mkdirSync(path.join(tmpDir, '.sdw', 'state'), { recursive: true });
+  fs.mkdirSync(path.join(tmpDir, 'tests'), { recursive: true });
+  return tmpDir;
+}
+
+function confAcConfig(overrides = {}) {
+  return {
+    scmProvider: 'github',
+    baseBranch: 'master',
+    pushDelivery: false,
+    scmCodeReviewEnabled: false,
+    requiredBuild: false,
+    runAllTests: false,
+    enableTestingFeatures: true,
+    securityChecksEnabled: false,
+    prePrDiscovery: 'off',
+    ...overrides
+  };
+}
+
+function confAcWriteConformanceTest(tmpDir, slug, name, source) {
+  const dir = path.join(tmpDir, 'tests', 'conformance', slug);
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, name), source, 'utf8');
+  return `tests/conformance/${slug}/${name}`;
+}
+
+function confAcWriteDispositionRecord(tmpDir, slug, record) {
+  const recordPath = path.join(tmpDir, '.sdw', 'state', `${slug}.conformance-disposition.json`);
+  fs.writeFileSync(recordPath, `${JSON.stringify(record, null, 2)}\n`, 'utf8');
+  return recordPath;
+}
+
+async function confAcRunShip(options, executor) {
+  try {
+    return { report: await sdwShipPr.runShipPr(options, executor), error: null };
+  } catch (e) {
+    return { report: (e && e.report) || null, error: e };
+  }
+}
+
+function confAcRow(report, check) {
+  return report && Array.isArray(report.prePrBoard) ? report.prePrBoard.find((row) => row.check === check) : null;
+}
+
+function confAcRowIndex(report, check) {
+  return report && Array.isArray(report.prePrBoard) ? report.prePrBoard.findIndex((row) => row.check === check) : -1;
+}
+
+function confAcRecorder(calls) {
+  return (cmd) => { calls.push(String(cmd)); return ''; };
+}
+
+function confAcGithubDryRunExecutor() {
+  return (cmd) => {
+    const command = String(cmd);
+    if (command.includes('where gh') || command.includes('command -v gh')) return '/usr/bin/gh';
+    if (command.includes('gh auth status')) return 'Logged in';
+    if (command.includes('gh pr list')) return '[]';
+    if (command.includes('gh repo view')) return JSON.stringify({ owner: { login: 'fake' }, name: 'repo' });
+    if (command.includes('pr checks')) return '[]';
+    if (command.startsWith('git remote')) return 'origin';
+    return '';
+  };
+}
+
+test('00407 AC6: an undisposed conformance file fails the conformance-disposition row before push or PR and names the file', async () => {
+  const tmpDir = confAcSetup();
+  const calls = [];
+  const executor = confAcRecorder(calls);
+  const leftover = confAcWriteConformanceTest(tmpDir, 'ac6-leftover', 'leftover.test.cjs', [
+    "require('node:fs').writeFileSync(require('node:path').join(__dirname, '..', '..', '..', 'ac6-conf-ran.marker'), 'ran');",
+    "const test = require('node:test');",
+    "const assert = require('node:assert');",
+    "test('ac6 leftover conformance passes', () => { assert.strictEqual(1, 1); });",
+    ''
+  ].join('\n'));
+  try {
+    const { report, error } = await confAcRunShip({
+      projectRoot: tmpDir, config: confAcConfig(), head: 'develop', base: 'master',
+      specSlug: 'ac6-leftover', push: true
+    }, executor);
+
+    assert.ok(error, 'the pre-PR gate must refuse while an undisposed conformance file remains');
+    assert.ok(report, 'the refusal must carry the pre-PR board report');
+
+    const confRow = confAcRow(report, 'conformance');
+    assert.ok(confRow, `the conformance row must be evaluated, board: ${JSON.stringify(report.prePrBoard)}`);
+    assert.strictEqual(confRow.status, 'pass', 'the active spec conformance test must run and pass');
+
+    const dispRow = confAcRow(report, 'conformance-disposition');
+    assert.ok(dispRow, `the conformance-disposition row must be evaluated, board: ${JSON.stringify(report.prePrBoard)}`);
+    assert.strictEqual(dispRow.status, 'fail', 'a leftover undisposed conformance file must fail the disposition row');
+    assert.ok(
+      dispRow.evidence.includes(leftover),
+      `the disposition evidence must list the offending file ${leftover}, got: ${dispRow.evidence}`
+    );
+
+    assert.match(error.message, /Pre-PR enforcement refused/, `unexpected refusal: ${error.message}`);
+    assert.ok(
+      error.message.includes(leftover),
+      `the refusal message must list the offending file ${leftover}, got: ${error.message}`
+    );
+
+    assert.ok(
+      confAcRowIndex(report, 'conformance') >= 0
+        && confAcRowIndex(report, 'conformance-disposition') > confAcRowIndex(report, 'conformance'),
+      'the conformance gate must run before the disposition check'
+    );
+
+    assert.ok(
+      fs.existsSync(path.join(tmpDir, 'ac6-conf-ran.marker')),
+      'the active spec conformance test must actually execute at the pre-PR gate'
+    );
+    assert.strictEqual(calls.some(c => c.startsWith('git push')), false, 'no push before the disposition gate passes');
+    assert.strictEqual(calls.some(c => c.includes('gh pr create')), false, 'no PR before the disposition gate passes');
+    assert.ok(
+      fs.existsSync(path.join(tmpDir, ...leftover.split('/'))),
+      'a failed disposition gate leaves the conformance files in place for retry'
+    );
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00407 AC6: a failing conformance test fails the conformance row before the disposition check', async () => {
+  const tmpDir = confAcSetup();
+  const calls = [];
+  const executor = confAcRecorder(calls);
+  const failing = confAcWriteConformanceTest(tmpDir, 'ac6-failing', 'conf.test.cjs',
+    "const test = require('node:test');\ntest('ac6 failing conformance', () => { throw new Error('conf-explosion'); });\n");
+  try {
+    const { report, error } = await confAcRunShip({
+      projectRoot: tmpDir, config: confAcConfig(), head: 'develop', base: 'master',
+      specSlug: 'ac6-failing', push: true
+    }, executor);
+
+    assert.ok(error, 'a failing conformance test must refuse the ship');
+    assert.ok(report, 'the refusal must carry the pre-PR board report');
+
+    const confRow = confAcRow(report, 'conformance');
+    assert.ok(confRow, `the conformance row must be evaluated, board: ${JSON.stringify(report.prePrBoard)}`);
+    assert.strictEqual(confRow.status, 'fail', 'a failing conformance test must fail the conformance row');
+
+    const dispRow = confAcRow(report, 'conformance-disposition');
+    assert.ok(dispRow, `the conformance-disposition row must be evaluated, board: ${JSON.stringify(report.prePrBoard)}`);
+    assert.strictEqual(dispRow.status, 'fail', 'the failing file also remains undisposed');
+    assert.ok(
+      dispRow.evidence.includes(failing),
+      `the disposition evidence must list ${failing}, got: ${dispRow.evidence}`
+    );
+
+    assert.match(error.message, /Pre-PR enforcement refused/, `unexpected refusal: ${error.message}`);
+    assert.ok(
+      confAcRowIndex(report, 'conformance') >= 0
+        && confAcRowIndex(report, 'conformance-disposition') > confAcRowIndex(report, 'conformance'),
+      'the conformance gate must run before the disposition check'
+    );
+    assert.strictEqual(calls.some(c => c.startsWith('git push')), false, 'no push before the gates pass');
+    assert.strictEqual(calls.some(c => c.includes('gh pr create')), false, 'no PR before the gates pass');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00407 AC6: dry-run reports both conformance rows as skipped without evaluating them', async () => {
+  const tmpDir = confAcSetup();
+  confAcWriteConformanceTest(tmpDir, 'ac6-dry', 'leftover.test.cjs',
+    "const test = require('node:test');\ntest('ac6 dry conformance', () => {});\n");
+  try {
+    const { report, error } = await confAcRunShip({
+      projectRoot: tmpDir, config: confAcConfig(), head: 'develop', base: 'master',
+      specSlug: 'ac6-dry', push: true, dryRun: true
+    }, confAcGithubDryRunExecutor());
+
+    assert.strictEqual(error, null, `dry-run must not refuse on an undisposed file: ${error && error.message}`);
+    assert.strictEqual(report.success, true, 'dry-run must complete and report the board');
+
+    for (const check of ['conformance', 'conformance-disposition']) {
+      const row = confAcRow(report, check);
+      assert.ok(row, `the ${check} row must be reported in dry-run, board: ${JSON.stringify(report.prePrBoard)}`);
+      assert.strictEqual(row.status, 'skipped', `${check} must be skipped in dry-run`);
+      assert.match(row.evidence, /dry-run/, `${check} evidence must name dry-run, got: ${row.evidence}`);
+    }
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00407 AC6: a disposition record claiming a promotion the product suite cannot execute fails closed naming the file', async () => {
+  const tmpDir = confAcSetup();
+  const calls = [];
+  const executor = confAcRecorder(calls);
+  const slug = 'ac6-ghost';
+  confAcWriteDispositionRecord(tmpDir, slug, {
+    version: 1,
+    specSlug: slug,
+    promoted: ['tests/ghost_promoted.test.cjs'],
+    retired: []
+  });
+  try {
+    const { report, error } = await confAcRunShip({
+      projectRoot: tmpDir, config: confAcConfig(), head: 'develop', base: 'master',
+      specSlug: slug, push: true
+    }, executor);
+
+    assert.ok(error, 'a claimed promotion the product suite cannot execute must fail closed');
+    assert.ok(report, 'the refusal must carry the pre-PR board report');
+
+    const dispRow = confAcRow(report, 'conformance-disposition');
+    assert.ok(dispRow, `the conformance-disposition row must be evaluated, board: ${JSON.stringify(report.prePrBoard)}`);
+    assert.strictEqual(dispRow.status, 'fail', 'the ghost promotion must fail the disposition row');
+    assert.ok(
+      dispRow.evidence.includes('tests/ghost_promoted.test.cjs'),
+      `the disposition evidence must name the claimed file exactly, got: ${dispRow.evidence}`
+    );
+
+    const confRow = confAcRow(report, 'conformance');
+    assert.ok(confRow, `the conformance row must be evaluated, board: ${JSON.stringify(report.prePrBoard)}`);
+    assert.notStrictEqual(confRow.status, 'fail', 'no conformance files remain, so the conformance run must not fail');
+
+    assert.match(error.message, /Pre-PR enforcement refused/, `unexpected refusal: ${error.message}`);
+    assert.strictEqual(calls.some(c => c.startsWith('git push')), false, 'no push before the gates pass');
+    assert.strictEqual(calls.some(c => c.includes('gh pr create')), false, 'no PR before the gates pass');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00407 AC7: a promoted conformance test executes in the product suite and delivery evidence names promoted and retired files', async () => {
+  const tmpDir = confAcSetup();
+  const slug = 'ac7-happy';
+  confAcWriteConformanceTest(tmpDir, slug, 'durable.test.cjs',
+    "const test = require('node:test');\nconst assert = require('node:assert');\ntest('ac7 durable promotion', () => { assert.strictEqual(1, 1); });\n");
+  const retiredRel = confAcWriteConformanceTest(tmpDir, slug, 'legacy.test.cjs',
+    "const test = require('node:test');\ntest('ac7 legacy retirement', () => {});\n");
+  const promotedRel = 'tests/ac7_durable.test.cjs';
+
+  // The agent dispositions the conformance files before shipping: promote by
+  // moving into the top-level product suite, retire by removing from the tree.
+  fs.renameSync(
+    path.join(tmpDir, 'tests', 'conformance', slug, 'durable.test.cjs'),
+    path.join(tmpDir, 'tests', 'ac7_durable.test.cjs')
+  );
+  fs.rmSync(path.join(tmpDir, 'tests', 'conformance', slug, 'legacy.test.cjs'));
+  const recordPath = confAcWriteDispositionRecord(tmpDir, slug, {
+    version: 1,
+    specSlug: slug,
+    promoted: [promotedRel],
+    retired: [retiredRel]
+  });
+
+  const env = { ...process.env };
+  delete env.NODE_TEST_CONTEXT;
+
+  try {
+    // AC7 promotion: the promoted file is a product test the product command executes.
+    const productFiles = confAcTestSelection.discoverTestFiles(tmpDir, ['tests/**']);
+    assert.deepStrictEqual(
+      productFiles.filter(f => String(f).includes('tests/conformance/')),
+      [],
+      'product discovery must stay free of conformance paths'
+    );
+    assert.ok(
+      productFiles.includes(promotedRel),
+      `the promoted file must join the product suite, got: ${JSON.stringify(productFiles)}`
+    );
+    assert.deepStrictEqual(
+      confAcConformance.discoverConformanceTests(tmpDir, slug),
+      [],
+      'the promoted file must leave the conformance suite'
+    );
+
+    const productRun = spawnSync(process.execPath, ['--test', ...productFiles], {
+      cwd: tmpDir, encoding: 'utf8', timeout: 60000, env
+    });
+    assert.strictEqual(
+      productRun.status, 0,
+      `the product test command must execute the promoted test, output: ${productRun.stdout} ${productRun.stderr}`
+    );
+    assert.ok(
+      String(productRun.stdout).includes('ac7 durable promotion'),
+      'the promoted test must actually run under the product command'
+    );
+
+    // AC7 retirement + evidence: ship passes and both dispositions are named.
+    const shipOptions = {
+      projectRoot: tmpDir, config: confAcConfig({ scmProvider: 'none' }),
+      head: 'develop', base: 'master', specSlug: slug
+    };
+    const first = await confAcRunShip(shipOptions, () => '');
+    assert.strictEqual(first.error, null, `a fully dispositioned spec must ship: ${first.error && first.error.message}`);
+    assert.strictEqual(first.report.success, true, 'the ship must succeed');
+
+    const dispRow = confAcRow(first.report, 'conformance-disposition');
+    assert.ok(dispRow, `the conformance-disposition row must be evaluated, board: ${JSON.stringify(first.report.prePrBoard)}`);
+    assert.strictEqual(dispRow.status, 'pass', 'a fully promoted or retired spec must pass the disposition row');
+
+    const confRow = confAcRow(first.report, 'conformance');
+    assert.ok(confRow, `the conformance row must be evaluated, board: ${JSON.stringify(first.report.prePrBoard)}`);
+    assert.notStrictEqual(confRow.status, 'fail', 'no conformance files remain, so the conformance run must not fail');
+    assert.ok(
+      confAcRowIndex(first.report, 'conformance') >= 0
+        && confAcRowIndex(first.report, 'conformance-disposition') > confAcRowIndex(first.report, 'conformance'),
+      'the conformance gate must run before the disposition check'
+    );
+
+    const reportDump = JSON.stringify(first.report);
+    assert.ok(reportDump.includes(promotedRel), 'the delivery report must name the promoted file');
+    assert.ok(reportDump.includes(retiredRel), 'the delivery report must name the retired file');
+
+    assert.ok(fs.existsSync(recordPath), `the versioned disposition record must exist at ${recordPath}`);
+    const record = JSON.parse(fs.readFileSync(recordPath, 'utf8'));
+    assert.strictEqual(typeof record.version, 'number', 'the disposition record must be versioned plain JSON');
+    assert.strictEqual(record.specSlug, slug, 'the disposition record must be keyed by spec slug');
+    assert.deepStrictEqual(record.promoted, [promotedRel], 'the record must name the promoted file');
+    assert.deepStrictEqual(record.retired, [retiredRel], 'the record must name the retirement');
+
+    // Repeated ships with an already-complete disposition stay idempotent.
+    const second = await confAcRunShip(shipOptions, () => '');
+    assert.strictEqual(second.error, null, `a repeated ship must stay idempotent: ${second.error && second.error.message}`);
+    assert.strictEqual(second.report.success, true, 'the repeated ship must succeed');
+    const secondDisp = confAcRow(second.report, 'conformance-disposition');
+    assert.ok(secondDisp && secondDisp.status === 'pass', 'the repeated disposition row must still pass');
+    const secondRecord = JSON.parse(fs.readFileSync(recordPath, 'utf8'));
+    assert.deepStrictEqual(secondRecord.retired, [retiredRel], 'the repeated ship must keep naming the retirement');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00407 AC6: a legacy spec without a conformance directory or disposition record ships with non-failing conformance rows', async () => {
+  const tmpDir = confAcSetup();
+  try {
+    const { report, error } = await confAcRunShip({
+      projectRoot: tmpDir, config: confAcConfig({ scmProvider: 'none' }),
+      head: 'develop', base: 'master', specSlug: 'ac6-legacy'
+    }, () => '');
+
+    assert.strictEqual(error, null, `a legacy spec must ship cleanly: ${error && error.message}`);
+    assert.strictEqual(report.success, true, 'the ship must succeed');
+
+    const confRow = confAcRow(report, 'conformance');
+    assert.ok(confRow, `the conformance row must be reported, board: ${JSON.stringify(report.prePrBoard)}`);
+    assert.notStrictEqual(confRow.status, 'fail', 'specs without a conformance directory must skip cleanly');
+
+    const dispRow = confAcRow(report, 'conformance-disposition');
+    assert.ok(dispRow, `the conformance-disposition row must be reported, board: ${JSON.stringify(report.prePrBoard)}`);
+    assert.notStrictEqual(dispRow.status, 'fail', 'specs without a disposition record must skip cleanly');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Spec 00434 AC5/AC7: the ship full-suite gate runs the top-level product
+// suite only. The corpus audit's file list is the deterministic input
+// inventory for that gate: it must match the sorted top-level
+// tests/*.test.cjs listing and never name a conformance file.
+// ---------------------------------------------------------------------------
+
+test('00434 AC5/AC7: ship full-suite gate input matches the audit top-level file list with no conformance files', () => {
+  const repoRoot = path.resolve(__dirname, '..');
+  const conformance = require('../skills/sdw-run/scripts/conformance_tests.cjs');
+  const pkg = JSON.parse(fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf8'));
+  assert.strictEqual(pkg.scripts.test, 'node --test tests/*.test.cjs', 'the product test command must stay top-level only');
+  const report = conformance.buildTestCorpusAudit(repoRoot);
+  const topLevel = fs.readdirSync(path.join(repoRoot, 'tests'))
+    .filter((name) => name.endsWith('.test.cjs'))
+    .sort((a, b) => a.localeCompare(b));
+  assert.deepStrictEqual(
+    report.files.map((f) => f.file),
+    topLevel.map((name) => `tests/${name}`),
+    'audit inventory must equal the files the ship full-suite gate executes'
+  );
+  for (const file of report.files) {
+    assert.ok(!conformance.isConformancePath(file.file), `audit must never inventory a conformance file: ${file.file}`);
+    assert.ok(!file.unexplained, `${file.file} must be dispositioned before it enters the ship gate inventory`);
+  }
+  // Spec 00448 AC1/AC2/AC4/NS1/NS2/NS4: the ship-gate inventory itself must
+  // meet both corpus ceilings with no retire-classified file remaining.
+  assert.ok(
+    report.summary.fileCount <= report.ceilings.files,
+    `ship-gate corpus files ${report.summary.fileCount} must not exceed ceiling ${report.ceilings.files}`
+  );
+  assert.ok(
+    report.summary.testCallCount <= report.ceilings.testCalls,
+    `ship-gate corpus test calls ${report.summary.testCallCount} must not exceed ceiling ${report.ceilings.testCalls}`
+  );
+  assert.deepStrictEqual(report.summary.exceedsCeiling, { files: false, testCalls: false });
+  assert.strictEqual(report.summary.decisionCounts.retire, 0, 'no retire-classified file may remain under tests/');
+  assert.ok(!fs.existsSync(path.join(repoRoot, 'tests', 'conformance')), 'no undisposed conformance files may remain in the repository tree');
 });
 
 
