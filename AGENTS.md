@@ -115,8 +115,8 @@ Instructions and skills specific to this development environment come from [`.ag
    - When executing instructions on the **opencode** harness, automatically set `activeProfile` in `.sdw/config.json` to `"opencode"` (leaving `llmConfig` role entries as `"current"` unless explicitly overridden) so all 9 roles bind to the matching OpenCode models.
    - Validate `.sdw/config.json` with `node skills/sdw-config/scripts/sdw_config.cjs check` after changing `activeProfile`, and preserve existing entries under `profiles`.
 
-7. **Autoload release skill (`@.agents/skills/sdw-release/SKILL.md`):**
-   - When `/sdw-release` is invoked, load `@.agents/skills/sdw-release/SKILL.md` and treat that invocation as explicit authorization to run the full release sequence without per-step confirmation, stopping on any failed gate or unresolved thread.
+7. **Autoload release skill (`@.sdw/harness/sdw-release/SKILL.md`):**
+   - When `/sdw-release` is invoked, load `@.sdw/harness/sdw-release/SKILL.md` and treat that invocation as explicit authorization to run the full release sequence without per-step confirmation, stopping on any failed gate or unresolved thread.
 
 ---
 
@@ -129,7 +129,7 @@ At session start, or when receiving task instructions, inspect and apply [`skill
 - Spec implementation, orchestration, delivery → `sdw-run`, only on an explicit implementation order (see `sdw-rules`). `sdw-run` executes exactly one specification.
 - Multiple specifications / a spec queue → `sdw-batch`, which loops single `sdw-run` runs.
 - Manual ad-hoc verification of a specification against the current branch → `sdw-verify` (not a pipeline step; reads the specification and branch read-only and waits for explicit plan approval before probes).
-- Release invocation → `sdw-release` (`@.agents/skills/sdw-release/SKILL.md`). Invoking `/sdw-release` is explicit authorization to run the documented release workflow end to end without per-step confirmation; it stops on any failed gate or unresolved thread.
+- Release invocation → `sdw-release` (`@.sdw/harness/sdw-release/SKILL.md`). Invoking `/sdw-release` is explicit authorization to run the documented release workflow end to end without per-step confirmation; it stops on any failed gate or unresolved thread.
 - General conversational or non-SDW coding → pass through without interception.
 
 ---
