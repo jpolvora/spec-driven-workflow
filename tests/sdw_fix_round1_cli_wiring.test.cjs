@@ -197,7 +197,7 @@ Cover invariants and negative scenarios in this plan.
 
 ### Negative scenarios
 
-- Rejection of invalid input.
+- Rejection of invalid input. (AC1)
 
 ### Validation commands
 
@@ -294,7 +294,7 @@ Cover invariants and negative scenarios in this plan.
 
 ### Negative scenarios
 
-- Rejection of invalid input.
+- Rejection of invalid input. (AC1)
 
 ### Validation commands
 
