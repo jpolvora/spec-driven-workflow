@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-27 · Specs folded: 236 · Areas: 16
+- Updated: 2026-12-27 · Specs folded: 237 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 236 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 237 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -23,7 +23,7 @@ The product is currently delivered by 236 implemented specification(s) across 16
 | scm | `scm` is the explicit source-control surface: one configured provider drives GitHub or | 8 | [area-scm.md](constitution/area-scm.md) |
 | sdw-ship-pr | `sdw-ship-pr` owns the delivery tail: pre-PR verification gates, branch publishing, | 14 | [area-sdw-ship-pr.md](constitution/area-sdw-ship-pr.md) |
 | review-quality | `review-quality` is `sdw-code-review`, the standalone deep reviewer for committed and | 1 | [area-review-quality.md](constitution/area-review-quality.md) |
-| general | `general` collects cross-cutting execution controls that no single `sdw-*` skill token | 87 | [area-general.md](constitution/area-general.md) |
+| general | `general` collects cross-cutting execution controls that no single `sdw-*` skill token | 88 | [area-general.md](constitution/area-general.md) |
 | sdw-fixer | `sdw-fixer` is the single remediation authority for review, verification, and ship | 2 | [area-sdw-fixer.md](constitution/area-sdw-fixer.md) |
 | sdw-memory | `sdw-memory` is the central product-knowledge wrapper: `query`, `record`, `consolidate`, | 3 | [area-sdw-memory.md](constitution/area-sdw-memory.md) |
 | sdw-changelog | `sdw-changelog` appends delivery records to the project changelog: one prompt, work, and | 1 | [area-sdw-changelog.md](constitution/area-sdw-changelog.md) |
@@ -272,6 +272,7 @@ The product is currently delivered by 236 implemented specification(s) across 16
 | 234 | 00453 | 00453-us-453-preserve-step-8-startedat-and-fi | Preserve Step 8 startedAt and final datasheet timing across persistShipState | general |
 | 235 | 00466 | 00466-us-466-fix-extracttestcases-regex-liter | Fix extractTestCases regex-literal and comment-trivia edge cases | general |
 | 236 | 00467 | 00467-us-467-use-test-index-fallback-for-dyna | Use test#<index> fallback for dynamic template-literal test names | general |
+| 237 | 00439 | 00439-us-439-prevent-loop-validation-or-commi | Prevent --loop validation or commit failures from leaving orphan specs that are silently skipped on resume | general |
 
 ## Delivered features
 
@@ -513,4 +514,5 @@ The product is currently delivered by 236 implemented specification(s) across 16
 | 00453-us-453-preserve-step-8-startedat-and-fi | 00453 | Preserve Step 8 startedAt and final datasheet timing across persistShipState |
 | 00466-us-466-fix-extracttestcases-regex-liter | 00466 | Fix extractTestCases regex-literal and comment-trivia edge cases |
 | 00467-us-467-use-test-index-fallback-for-dyna | 00467 | Use test#<index> fallback for dynamic template-literal test names |
+| 00439-us-439-prevent-loop-validation-or-commi | 00439 | Prevent --loop validation or commit failures from leaving orphan specs that are silently skipped on resume |
 <!-- /sdw-constitution:managed -->

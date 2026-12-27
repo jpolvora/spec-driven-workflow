@@ -721,4 +721,5 @@ Delivered batch (00414, 00415, 00418, 00420): conformance discovery (`conformanc
 | 00453 | Preserve Step 8 startedAt and final datasheet timing across persistShipState |
 | 00466 | Fix extractTestCases regex-literal and comment-trivia edge cases |
 | 00467 | Use test#<index> fallback for dynamic template-literal test names |
+| 00439 | Prevent --loop validation or commit failures from leaving orphan specs that are silently skipped on resume |
 <!-- /sdw-constitution:managed -->
