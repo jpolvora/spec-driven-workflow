@@ -75,10 +75,10 @@ Inspected `docs/index.html` (hero, 7-card `#features` grid, `#how-it-works`, nav
 
 ### Negative scenarios
 
-- A `power-features` section with more than 10 list items or without the exact `and more!` text must fail review or validation.
-- A hand-edited `skills-data` island, catalog, footer version, or `docs/constitution.html` must fail the site freshness tests after `scripts/build-site.cjs` is run.
-- A marketing claim with no shipped mechanism must be rewritten or removed instead of accepted as copy.
-- Any change outside documentation, constitution, and site assets violates the docs-only scope.
+- NS1 (AC1): A `power-features` section with more than 10 list items or without the exact `and more!` text must fail review or validation.
+- NS2 (AC4): A hand-edited `skills-data` island, catalog, footer version, or `docs/constitution.html` must fail the site freshness tests after `scripts/build-site.cjs` is run.
+- NS3 (AC3): A marketing claim with no shipped mechanism must be rewritten or removed instead of accepted as copy.
+- NS4 (AC7): Any change outside documentation, constitution, and site assets violates the docs-only scope.
 
 ### Validation commands
 

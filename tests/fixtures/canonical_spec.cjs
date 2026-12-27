@@ -73,7 +73,7 @@ ${acLines}
 
 ### Negative scenarios
 
-- A legacy specification fails validation.
+- A legacy specification fails validation. (waived because fixture baseline carries no mapped risk tests)
 ${extraPlan ? `\n${extraPlan}\n` : ''}
 ### Validation commands
 

@@ -841,7 +841,7 @@ n/a because coordinate shapes are validated from frontmatter alone and touch no 
 
 ### Negative scenarios
 
-- A non-numeric sourceIssue is rejected with an error naming the key.
+- A non-numeric sourceIssue is rejected with an error naming the key. (AC1)
 
 ### Validation commands
 

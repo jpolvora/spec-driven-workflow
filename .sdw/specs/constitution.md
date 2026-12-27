@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-27 · Specs folded: 214 · Areas: 16
+- Updated: 2026-12-27 · Specs folded: 215 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 214 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 215 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -20,7 +20,7 @@ The product is currently delivered by 214 implemented specification(s) across 16
 | agent-entrypoints | `agent-entrypoints` is the always-loaded front door of SDW: `sdw-router` routes each | 6 | [area-agent-entrypoints.md](constitution/area-agent-entrypoints.md) |
 | packaging | `packaging` keeps SDW distributable as plain Markdown and Node.js files, installable | 2 | [area-packaging.md](constitution/area-packaging.md) |
 | sdw-security-checks | `sdw-security-checks` is a deterministic, standard-library-only pre-commit scanner for | 2 | [area-sdw-security-checks.md](constitution/area-sdw-security-checks.md) |
-| scm | `scm` is the explicit source-control surface: one configured provider drives GitHub or | 7 | [area-scm.md](constitution/area-scm.md) |
+| scm | `scm` is the explicit source-control surface: one configured provider drives GitHub or | 8 | [area-scm.md](constitution/area-scm.md) |
 | sdw-ship-pr | `sdw-ship-pr` owns the delivery tail: pre-PR verification gates, branch publishing, | 14 | [area-sdw-ship-pr.md](constitution/area-sdw-ship-pr.md) |
 | review-quality | `review-quality` is `sdw-code-review`, the standalone deep reviewer for committed and | 1 | [area-review-quality.md](constitution/area-review-quality.md) |
 | general | `general` collects cross-cutting execution controls that no single `sdw-*` skill token | 68 | [area-general.md](constitution/area-general.md) |
@@ -250,6 +250,7 @@ The product is currently delivered by 214 implemented specification(s) across 16
 | 212 | 00427 | 00427-us-427-add-a-technical-run-datasheet-se | Add a technical run datasheet section to generated pull-request bodies | general |
 | 213 | 00432 | 00432-us-432-add-loop-flag-to-sdw-batch-for-c | Add --loop flag to sdw-batch for continuous SCM issue import and enqueue | sdw-batch |
 | 214 | 00423 | 00423-us-423-reject-symlinked-conformance-roo | Reject symlinked conformance root and spec directories that escape the project | general |
+| 215 | 00430 | 00430-us-430-enforce-risk-traceability-valida | Enforce risk traceability validation on unlabelled tracker draft specs | scm |
 
 ## Delivered features
 
@@ -469,4 +470,5 @@ The product is currently delivered by 214 implemented specification(s) across 16
 | 00427-us-427-add-a-technical-run-datasheet-se | 00427 | Add a technical run datasheet section to generated pull-request bodies |
 | 00432-us-432-add-loop-flag-to-sdw-batch-for-c | 00432 | Add --loop flag to sdw-batch for continuous SCM issue import and enqueue |
 | 00423-us-423-reject-symlinked-conformance-roo | 00423 | Reject symlinked conformance root and spec directories that escape the project |
+| 00430-us-430-enforce-risk-traceability-valida | 00430 | Enforce risk traceability validation on unlabelled tracker draft specs |
 <!-- /sdw-constitution:managed -->

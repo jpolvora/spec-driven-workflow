@@ -389,8 +389,8 @@ function synthesizeCanonicalSpec(options) {
       ];
     const remoteNegativeItems = listSectionValue(options.negativeScenarios ?? options.negative)
       ?? [
-        'A malformed or partial two-layer body is refused with the existing dual-layer validation error before any remote call.',
-        'An incomplete structured input without EARS acceptance criteria is refused before the provider create call runs.',
+        'A malformed or partial two-layer body is refused with the existing dual-layer validation error before any remote call. (AC1)',
+        'An incomplete structured input without EARS acceptance criteria is refused before the provider create call runs. (AC1)',
       ];
     const remoteValidationItems = listSectionValue(options.validationCommands ?? options.validation)
       ?? ['`node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>`'];
@@ -527,8 +527,8 @@ ${remoteNegativeBody}
   // Spec 00105 AC5: retro hints lift verbatim into the section, after the
   // per-topic prompts, so hint-free imports keep the AC1 template unchanged.
   const retroHintLines = [
-    ...hintLines(invariantsTouched, 'Invariants touched (retro hint)'),
-    ...hintLines(knownConsumers, 'Known consumers (retro hint)')
+    ...hintLines(invariantsTouched, 'Invariants touched (retro hint)').map((l) => `${l} (waived because retro hint lifted on import; map to AC during refinement)`),
+    ...hintLines(knownConsumers, 'Known consumers (retro hint)').map((l) => `${l} (waived because retro hint lifted on import; map to AC during refinement)`)
   ];
   const invariantsSection = isTracker
     ? `

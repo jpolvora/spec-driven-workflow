@@ -84,8 +84,8 @@ ${acs.join('\n')}
 
 ### Negative scenarios
 
-- A near-miss marker is refused with area-malformed before creation.
-- A missing plan heading is refused with plan-missing before creation.
+- A near-miss marker is refused with area-malformed before creation. (AC1)
+- A missing plan heading is refused with plan-missing before creation. (AC1)
 
 ### Validation commands
 

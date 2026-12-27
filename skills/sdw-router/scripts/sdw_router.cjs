@@ -1414,8 +1414,8 @@ function remoteIssueInputFromPrompt(prompt, title) {
       `Multi-attempt and failure-after-success sequences: a refused or failed remote create for "${anchor}" leaves no local spec, registry row, or run state and can be retried.`,
     ],
     negativeScenarios: [
-      `If the delivered change does not satisfy "${anchor}", it is incomplete and must not be reported as done.`,
-      `If the remote create for "${anchor}" is refused or fails, no local specification, registry row, or run state is written.`,
+      `If the delivered change does not satisfy "${anchor}", it is incomplete and must not be reported as done. (AC1)`,
+      `If the remote create for "${anchor}" is refused or fails, no local specification, registry row, or run state is written. (AC1)`,
     ],
     validationCommands: ['`node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>`'],
     files: mentionedFiles.length > 0
