@@ -7,10 +7,9 @@ sourceIssue: 466
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/466
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-27
 ---
-
 # Fix extractTestCases regex-literal and comment-trivia edge cases
 
 **Goal:** Harden `extractTestCases` in `skills/sdw-run/scripts/conformance_tests.cjs` so valid JavaScript regex literals after `)` or `}` do not produce phantom test cases and a genuine `test` call with a comment between the callee and `(` is still extracted.
