@@ -7,10 +7,9 @@ sourceIssue: 456
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/456
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-27
 ---
-
 # Promote sdw-watch-verify to a shipped product skill with router, docs, site, and constitution coverage
 
 **Goal:** Promote the repository-local `sdw-watch-verify` utility under `.agents/skills/` into a canonical shipped product skill at `skills/sdw-watch-verify/`, register it in `sdw-router`, packaging, docs, website catalog, and constitution, and improve its instructions to state that it is the companion feeding `sdw-batch --loop`.
