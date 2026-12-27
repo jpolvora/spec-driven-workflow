@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-27 · Specs folded: 213 · Areas: 16
+- Updated: 2026-12-27 · Specs folded: 214 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 213 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 214 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -23,7 +23,7 @@ The product is currently delivered by 213 implemented specification(s) across 16
 | scm | `scm` is the explicit source-control surface: one configured provider drives GitHub or | 7 | [area-scm.md](constitution/area-scm.md) |
 | sdw-ship-pr | `sdw-ship-pr` owns the delivery tail: pre-PR verification gates, branch publishing, | 14 | [area-sdw-ship-pr.md](constitution/area-sdw-ship-pr.md) |
 | review-quality | `review-quality` is `sdw-code-review`, the standalone deep reviewer for committed and | 1 | [area-review-quality.md](constitution/area-review-quality.md) |
-| general | `general` collects cross-cutting execution controls that no single `sdw-*` skill token | 67 | [area-general.md](constitution/area-general.md) |
+| general | `general` collects cross-cutting execution controls that no single `sdw-*` skill token | 68 | [area-general.md](constitution/area-general.md) |
 | sdw-fixer | `sdw-fixer` is the single remediation authority for review, verification, and ship | 2 | [area-sdw-fixer.md](constitution/area-sdw-fixer.md) |
 | sdw-memory | `sdw-memory` is the central product-knowledge wrapper: `query`, `record`, `consolidate`, | 3 | [area-sdw-memory.md](constitution/area-sdw-memory.md) |
 | sdw-changelog | `sdw-changelog` appends delivery records to the project changelog: one prompt, work, and | 1 | [area-sdw-changelog.md](constitution/area-sdw-changelog.md) |
@@ -249,6 +249,7 @@ The product is currently delivered by 213 implemented specification(s) across 16
 | 211 | 00421 | 00421-us-421-fix-opencode-run-command-format | Fix opencode run command format in sdw_runner.cjs and harness_adapters.cjs (use -m model#variant instead of --variant) | general |
 | 212 | 00427 | 00427-us-427-add-a-technical-run-datasheet-se | Add a technical run datasheet section to generated pull-request bodies | general |
 | 213 | 00432 | 00432-us-432-add-loop-flag-to-sdw-batch-for-c | Add --loop flag to sdw-batch for continuous SCM issue import and enqueue | sdw-batch |
+| 214 | 00423 | 00423-us-423-reject-symlinked-conformance-roo | Reject symlinked conformance root and spec directories that escape the project | general |
 
 ## Delivered features
 
@@ -467,4 +468,5 @@ The product is currently delivered by 213 implemented specification(s) across 16
 | 00421-us-421-fix-opencode-run-command-format | 00421 | Fix opencode run command format in sdw_runner.cjs and harness_adapters.cjs (use -m model#variant instead of --variant) |
 | 00427-us-427-add-a-technical-run-datasheet-se | 00427 | Add a technical run datasheet section to generated pull-request bodies |
 | 00432-us-432-add-loop-flag-to-sdw-batch-for-c | 00432 | Add --loop flag to sdw-batch for continuous SCM issue import and enqueue |
+| 00423-us-423-reject-symlinked-conformance-roo | 00423 | Reject symlinked conformance root and spec directories that escape the project |
 <!-- /sdw-constitution:managed -->
