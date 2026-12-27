@@ -341,12 +341,12 @@ test('00403 AC1: verify spec / verify specification routes to sdw-verify (not sd
   assert.equal(routeData.targetSkill, 'sdw-verify');
 });
 
-test('00403 AC2: All 18 shippable skills are covered in SKILL.md, routing_table.md, and sdw_router.cjs', () => {
+test('00403 AC2: All 19 shippable skills are covered in SKILL.md, routing_table.md, and sdw_router.cjs', async (t) => {
   const skillsDir = path.resolve(__dirname, '../skills');
   const shippableSkills = fs.readdirSync(skillsDir)
     .filter(name => name !== '.gitkeep' && fs.statSync(path.join(skillsDir, name)).isDirectory())
     .sort();
-  assert.equal(shippableSkills.length, 18, `Expected 18 shippable skills, found ${shippableSkills.length}`);
+  assert.equal(shippableSkills.length, 19, `Expected 19 shippable skills, found ${shippableSkills.length}`);
 
   const skillMd = fs.readFileSync(path.resolve(__dirname, '../skills/sdw-router/SKILL.md'), 'utf8');
   const routingTable = fs.readFileSync(path.resolve(__dirname, '../skills/sdw-router/references/routing_table.md'), 'utf8');
@@ -369,7 +369,7 @@ test('00403 AC2: All 18 shippable skills are covered in SKILL.md, routing_table.
   // Newly added knownExplicitSkills report missing directory error when absent
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-router-explicit-'));
   try {
-    for (const s of ['sdw-batch', 'sdw-changelog', 'sdw-memory', 'sdw-project', 'sdw-retro']) {
+    for (const s of ['sdw-batch', 'sdw-changelog', 'sdw-memory', 'sdw-project', 'sdw-retro', 'sdw-watch-verify']) {
       const res = sdwRouter.routePrompt(s, { root: tmpDir, homeDir: null });
       assert.equal(res.matched, true, `Expected explicit match for "${s}"`);
       assert.equal(res.targetSkill, s);
@@ -378,6 +378,92 @@ test('00403 AC2: All 18 shippable skills are covered in SKILL.md, routing_table.
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+
+  await t.test('00456 AC3: sdw-router covers sdw-watch-verify across scan, matrix, table, intent rules, and explicit skills', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+    const pkg = JSON.parse(fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf8'));
+    const scanned = sdwRouter.scanSkills({ root: repoRoot, homeDir: null });
+    const watchSkill = scanned.find(skill => skill.name === 'sdw-watch-verify');
+    assert.ok(watchSkill, 'scanSkills must discover sdw-watch-verify');
+    assert.equal(watchSkill.locationType, 'canonical');
+    assert.equal(watchSkill.hasSkillMd, true);
+    assert.equal(watchSkill.readable, true);
+    assert.equal(watchSkill.version, pkg.version);
+
+    const watchRule = sdwRouter.INTENT_RULES['sdw-watch-verify'];
+    assert.ok(watchRule, 'INTENT_RULES must define sdw-watch-verify');
+    assert.ok(Array.isArray(watchRule.primaryKeywords) && watchRule.primaryKeywords.includes('sdw-watch-verify'));
+    assert.ok(Array.isArray(watchRule.secondaryKeywords) && watchRule.secondaryKeywords.length > 0);
+
+    for (const prompt of ['/sdw-watch-verify', '@sdw-watch-verify', 'sdw-watch-verify', 'sdw-watch-verify --auto on the active batch']) {
+      const res = sdwRouter.routePrompt(prompt, { root: repoRoot, homeDir: null });
+      assert.equal(res.matched, true, `Expected explicit match for "${prompt}"`);
+      assert.equal(res.targetSkill, 'sdw-watch-verify', `Expected sdw-watch-verify for "${prompt}"`);
+      assert.equal(res.confidence, 1.0);
+      assert.equal(res.reason, 'explicit_invocation');
+      assert.equal(res.isAmbiguous, false);
+    }
+
+    for (const prompt of [
+      'watch and verify merged PRs',
+      'Watch and verify each merged PR while the batch runs',
+      'run parallel watcher to verify merged PRs'
+    ]) {
+      const res = sdwRouter.routePrompt(prompt, { root: repoRoot, homeDir: null });
+      assert.equal(res.matched, true, `Expected intent match for "${prompt}"`);
+      assert.equal(res.targetSkill, 'sdw-watch-verify', `Expected sdw-watch-verify for "${prompt}"`);
+      assert.equal(res.reason, 'intent_match');
+      assert.equal(res.isAmbiguous, false);
+    }
+
+    const cliScript = path.join(repoRoot, 'skills', 'sdw-router', 'scripts', 'sdw_router.cjs');
+    const routeOut = execSync(`node "${cliScript}" route "watch and verify merged PRs" --json`, { encoding: 'utf8' });
+    const routeData = JSON.parse(routeOut);
+    assert.equal(routeData.matched, true);
+    assert.equal(routeData.targetSkill, 'sdw-watch-verify');
+    assert.equal(routeData.isAmbiguous, false);
+  });
+
+  await t.test('00456 NS3: monitor active batch routes to sdw-monitor and verify spec 00389 routes to sdw-verify', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+    for (const prompt of ['monitor active batch', 'monitor batch', 'monitor active sdw-batch']) {
+      const res = sdwRouter.routePrompt(prompt, { root: repoRoot, homeDir: null });
+      assert.equal(res.matched, true, `Expected match for "${prompt}"`);
+      assert.equal(res.isAmbiguous, false, `Expected unambiguous route for "${prompt}", got candidates: ${JSON.stringify(res.candidates)}`);
+      assert.equal(res.targetSkill, 'sdw-monitor', `Expected sdw-monitor for "${prompt}"`);
+    }
+
+    for (const prompt of ['verify spec 00389', 'verify specification 00389']) {
+      const res = sdwRouter.routePrompt(prompt, { root: repoRoot, homeDir: null });
+      assert.equal(res.matched, true, `Expected match for "${prompt}"`);
+      assert.equal(res.isAmbiguous, false, `Expected unambiguous route for "${prompt}"`);
+      assert.equal(res.targetSkill, 'sdw-verify', `Expected sdw-verify for "${prompt}"`);
+    }
+  });
+
+  await t.test('00456 AC4: verify_skills and sdw_doctor report 19 shipped sdw-* skills with valid evals and zero errors', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+    const verifyScript = path.join(repoRoot, 'scripts', 'verify_skills.cjs');
+    const doctorScript = path.join(repoRoot, 'skills', 'sdw-doctor', 'scripts', 'sdw_doctor.cjs');
+
+    const verifyOut = execSync(`node "${verifyScript}" verify`, { cwd: repoRoot, encoding: 'utf8' });
+    assert.match(verifyOut, /Audited 19 skill\(s\) under skills\/:/, 'verify_skills must audit 19 shipped skills');
+    assert.match(verifyOut, /eval validation: 19 eval files across 19 skills/, 'verify_skills must validate 19 eval files across 19 skills');
+    assert.match(verifyOut, /\[verify_skills\] PASS:/, 'verify_skills must pass with zero errors');
+    assert.doesNotMatch(verifyOut, /Audited 18 skill\(s\)|18 eval files/, 'verify_skills must not report a stale 18-skill count');
+
+    const doctorJsonOut = execSync(`node "${doctorScript}" check --json`, { cwd: repoRoot, encoding: 'utf8' });
+    const doctorData = JSON.parse(doctorJsonOut);
+    assert.equal(doctorData.errors, 0, 'sdw-doctor must report zero skill errors');
+    assert.equal(doctorData.expectedSkills.length, 19, `sdw-doctor expectedSkills must list 19 skills, got ${doctorData.expectedSkills.length}`);
+    assert.ok(doctorData.expectedSkills.includes('sdw-watch-verify'), 'sdw-doctor expectedSkills must include sdw-watch-verify');
+    assert.equal(doctorData.presentSkills.length, 19, `sdw-doctor presentSkills must list 19 skills, got ${doctorData.presentSkills.length}`);
+    assert.ok(doctorData.presentSkills.includes('sdw-watch-verify'), 'sdw-doctor presentSkills must include sdw-watch-verify');
+
+    const doctorTextOut = execSync(`node "${doctorScript}" check`, { cwd: repoRoot, encoding: 'utf8' });
+    assert.match(doctorTextOut, /Skills:\s+19\/19 present/, 'sdw-doctor text report must show 19/19 present');
+    assert.doesNotMatch(doctorTextOut, /Skills:\s+1[89]\/18 present/, 'sdw-doctor must not report a stale 18-skill denominator');
+  });
 });
 
 test('00403 AC3 & AC4: Competing intents, negative cases, and new trigger phrases', () => {
