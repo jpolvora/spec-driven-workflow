@@ -2591,7 +2591,7 @@ function setupRecoveryFixture(runnerConfig, behavior) {
     '  const n = readCount();',
     '  recordAttempt(n);',
     '  writeMeta({ attempt: n });',
-    "  fs.writeFileSync(cfg.evidenceFile, JSON.stringify(cfg.payload, null, 2), 'utf8');",
+    "  if (cfg.evidenceFile) fs.writeFileSync(cfg.evidenceFile, JSON.stringify(cfg.payload || { taskId: 'task-1', status: 'success' }, null, 2), 'utf8');",
     '  process.exit(0);',
     '} else {',
     '  process.exit(2);',
