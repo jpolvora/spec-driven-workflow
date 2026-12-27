@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-27 · Specs folded: 233 · Areas: 16
+- Updated: 2026-12-27 · Specs folded: 234 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 233 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 234 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -23,7 +23,7 @@ The product is currently delivered by 233 implemented specification(s) across 16
 | scm | `scm` is the explicit source-control surface: one configured provider drives GitHub or | 8 | [area-scm.md](constitution/area-scm.md) |
 | sdw-ship-pr | `sdw-ship-pr` owns the delivery tail: pre-PR verification gates, branch publishing, | 14 | [area-sdw-ship-pr.md](constitution/area-sdw-ship-pr.md) |
 | review-quality | `review-quality` is `sdw-code-review`, the standalone deep reviewer for committed and | 1 | [area-review-quality.md](constitution/area-review-quality.md) |
-| general | `general` collects cross-cutting execution controls that no single `sdw-*` skill token | 84 | [area-general.md](constitution/area-general.md) |
+| general | `general` collects cross-cutting execution controls that no single `sdw-*` skill token | 85 | [area-general.md](constitution/area-general.md) |
 | sdw-fixer | `sdw-fixer` is the single remediation authority for review, verification, and ship | 2 | [area-sdw-fixer.md](constitution/area-sdw-fixer.md) |
 | sdw-memory | `sdw-memory` is the central product-knowledge wrapper: `query`, `record`, `consolidate`, | 3 | [area-sdw-memory.md](constitution/area-sdw-memory.md) |
 | sdw-changelog | `sdw-changelog` appends delivery records to the project changelog: one prompt, work, and | 1 | [area-sdw-changelog.md](constitution/area-sdw-changelog.md) |
@@ -269,6 +269,7 @@ The product is currently delivered by 233 implemented specification(s) across 16
 | 231 | 00475 | 00475-us-475-expose-watchdog-state-dir-eviden | Expose watchdog state-dir, evidence, and runner flags in the sdw-yolo plan CLI | general |
 | 232 | 00451 | 00451-us-451-fix-stale-sdw-batch-constitution | Fix stale sdw-batch constitution marker so sdw_project check passes | sdw-batch |
 | 233 | 00465 | 00465-us-465-sync-area-general-constitution-m | Sync area-general constitution marker and prose so sdw_project check clears general drift | general |
+| 234 | 00453 | 00453-us-453-preserve-step-8-startedat-and-fi | Preserve Step 8 startedAt and final datasheet timing across persistShipState | general |
 
 ## Delivered features
 
@@ -507,4 +508,5 @@ The product is currently delivered by 233 implemented specification(s) across 16
 | 00475-us-475-expose-watchdog-state-dir-eviden | 00475 | Expose watchdog state-dir, evidence, and runner flags in the sdw-yolo plan CLI |
 | 00451-us-451-fix-stale-sdw-batch-constitution | 00451 | Fix stale sdw-batch constitution marker so sdw_project check passes |
 | 00465-us-465-sync-area-general-constitution-m | 00465 | Sync area-general constitution marker and prose so sdw_project check clears general drift |
+| 00453-us-453-preserve-step-8-startedat-and-fi | 00453 | Preserve Step 8 startedAt and final datasheet timing across persistShipState |
 <!-- /sdw-constitution:managed -->
