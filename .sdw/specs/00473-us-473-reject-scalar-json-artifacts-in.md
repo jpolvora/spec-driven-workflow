@@ -7,10 +7,9 @@ sourceIssue: 473
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/473
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-27
 ---
-
 # Reject scalar JSON artifacts in sdw_runner completed_unterminated harvest
 
 **Goal:** Make the multi-agent dispatch watchdog harvest only real contract output: `skills/sdw-run/scripts/sdw_runner.cjs` must not classify a dispatch as `completed_unterminated` / `completed_recovered` when the `--evidence` or `--artifact` file contains a scalar JSON value such as `null`, `false`, `0`, or `"x"`.

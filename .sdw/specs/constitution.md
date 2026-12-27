@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-27 · Specs folded: 228 · Areas: 16
+- Updated: 2026-12-27 · Specs folded: 229 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 228 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 229 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -23,7 +23,7 @@ The product is currently delivered by 228 implemented specification(s) across 16
 | scm | `scm` is the explicit source-control surface: one configured provider drives GitHub or | 8 | [area-scm.md](constitution/area-scm.md) |
 | sdw-ship-pr | `sdw-ship-pr` owns the delivery tail: pre-PR verification gates, branch publishing, | 14 | [area-sdw-ship-pr.md](constitution/area-sdw-ship-pr.md) |
 | review-quality | `review-quality` is `sdw-code-review`, the standalone deep reviewer for committed and | 1 | [area-review-quality.md](constitution/area-review-quality.md) |
-| general | `general` collects cross-cutting execution controls that no single `sdw-*` skill token | 80 | [area-general.md](constitution/area-general.md) |
+| general | `general` collects cross-cutting execution controls that no single `sdw-*` skill token | 81 | [area-general.md](constitution/area-general.md) |
 | sdw-fixer | `sdw-fixer` is the single remediation authority for review, verification, and ship | 2 | [area-sdw-fixer.md](constitution/area-sdw-fixer.md) |
 | sdw-memory | `sdw-memory` is the central product-knowledge wrapper: `query`, `record`, `consolidate`, | 3 | [area-sdw-memory.md](constitution/area-sdw-memory.md) |
 | sdw-changelog | `sdw-changelog` appends delivery records to the project changelog: one prompt, work, and | 1 | [area-sdw-changelog.md](constitution/area-sdw-changelog.md) |
@@ -264,6 +264,7 @@ The product is currently delivered by 228 implemented specification(s) across 16
 | 226 | 00448 | 00448-us-448-complete-spec-00434-test-suite-r | Complete spec 00434 test-suite reduction and segregation so audit --check passes | general |
 | 227 | 00468 | 00468-us-468-add-multi-agent-dispatch-watchdo | Add multi-agent dispatch watchdog, stale-process detection, and recovery policy to sdw-runner | general |
 | 228 | 00470 | 00470-us-470-bring-full-npm-test-under-00448 | Bring full npm test under 00448 runtime ceiling and sync documented timing | general |
+| 229 | 00473 | 00473-us-473-reject-scalar-json-artifacts-in | Reject scalar JSON artifacts in sdw_runner completed_unterminated harvest | general |
 
 ## Delivered features
 
@@ -497,4 +498,5 @@ The product is currently delivered by 228 implemented specification(s) across 16
 | 00448-us-448-complete-spec-00434-test-suite-r | 00448 | Complete spec 00434 test-suite reduction and segregation so audit --check passes |
 | 00468-us-468-add-multi-agent-dispatch-watchdo | 00468 | Add multi-agent dispatch watchdog, stale-process detection, and recovery policy to sdw-runner |
 | 00470-us-470-bring-full-npm-test-under-00448 | 00470 | Bring full npm test under 00448 runtime ceiling and sync documented timing |
+| 00473-us-473-reject-scalar-json-artifacts-in | 00473 | Reject scalar JSON artifacts in sdw_runner completed_unterminated harvest |
 <!-- /sdw-constitution:managed -->

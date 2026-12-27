@@ -714,4 +714,5 @@ Delivered batch (00414, 00415, 00418, 00420): conformance discovery (`conformanc
 | 00448 | Complete spec 00434 test-suite reduction and segregation so audit --check passes |
 | 00468 | Add multi-agent dispatch watchdog, stale-process detection, and recovery policy to sdw-runner |
 | 00470 | Bring full npm test under 00448 runtime ceiling and sync documented timing |
+| 00473 | Reject scalar JSON artifacts in sdw_runner completed_unterminated harvest |
 <!-- /sdw-constitution:managed -->
