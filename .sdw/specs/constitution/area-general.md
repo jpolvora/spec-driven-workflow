@@ -695,4 +695,5 @@ dispatch, and model configuration.
 | 00399 | chore(skills): audit and simplify all skills for weaker-model adherence, source-of-truth reuse, and sdw-verify fidelity |
 | 00418 | Fix conformance_tests.cjs silently skipping symlinks instead of failing closed with exit 2 |
 | 00414 | Fix pinHarness isConfigLike misclassifying marker-only env objects as config |
+| 00420 | Enforce spec invariants, negative scenarios, and reference sweeps in authoring and run gates |
 <!-- /sdw-constitution:managed -->
