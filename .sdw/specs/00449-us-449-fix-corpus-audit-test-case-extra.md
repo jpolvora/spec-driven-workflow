@@ -7,10 +7,9 @@ sourceIssue: 449
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/449
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-27
 ---
-
 # Fix corpus audit test-case extraction counting regex .test() calls and string literals
 
 **Goal:** Make `extractTestCases` in `skills/sdw-run/scripts/conformance_tests.cjs` identify actual test declarations and calls only, ignoring regex `.test(...)` method calls and `test(...)` text inside strings or comments, so the corpus audit reports accurate test-case names and counts.
