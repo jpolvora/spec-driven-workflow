@@ -3702,6 +3702,220 @@ test('watchdog AC8/NS6: enableMultiAgent true propagates watchdog flags and arti
     assert.equal(yoloDisabledPlan.runnerCommand, undefined, 'NS6: disabled sdw_yolo plan must omit runnerCommand');
     assert.equal(yoloDisabledPlan.multiAgent, undefined, 'NS6: disabled sdw_yolo plan must omit multiAgent');
 
+    // 6. Production task-next and resume paths (spec 00474 AC1/AC3):
+    // pauseAtDispatch drives the Step 4 dispatch, cmdResume re-emits the
+    // in-flight envelope, and abandon + cmdTaskNext drives task next again.
+    // Each printed runner command must carry --evidence naming the task
+    // evidence file; with enableMultiAgent: false none may be printed.
+    const captureConsole = (fn) => {
+      const lines = [];
+      const orig = { log: console.log, warn: console.warn, error: console.error };
+      const sink = (...args) => lines.push(args.map(String).join(' '));
+      console.log = sink;
+      console.warn = sink;
+      console.error = sink;
+      try {
+        return { result: fn(), output: lines.join('\n') };
+      } finally {
+        console.log = orig.log;
+        console.warn = orig.warn;
+        console.error = orig.error;
+      }
+    };
+    const runnerLine = (output, label) => {
+      const line = output.split(/\r?\n/).find((l) => l.includes('Multi-agent dispatch:'));
+      assert.ok(line, `${label}: output must print a Multi-agent dispatch line:\n${output}`);
+      return line.slice(line.indexOf('Multi-agent dispatch:') + 'Multi-agent dispatch:'.length).trim();
+    };
+
+    const prodTaskRoot = setupRepo();
+    try {
+      fs.writeFileSync(path.join(prodTaskRoot, '.sdw', 'config.json'), JSON.stringify({
+        specsDir: '{projectRoot}/.sdw/specs',
+        stateDir: '{projectRoot}/.sdw/state',
+        enableMultiAgent: true,
+        runner: { ...customRunner },
+        harness: { adapter: 'generic' },
+        llmConfig: { implement: { model: 'opencode-go/test', effort: 'high', agent: 'generic' } }
+      }, null, 2), 'utf8');
+      const paused = captureConsole(() => pauseAtDispatch(prodTaskRoot));
+      assert.equal(paused.result, 4, `production dispatch must pause at Step 4:\n${paused.output}`);
+      const prodState = stateManager.findLatestRunState(prodTaskRoot);
+      const activeId = prodState.steps[4].dispatch.activeTaskId;
+      assert.ok(activeId, 'production dispatch must name an active task');
+      const evidenceAbs = path.resolve(prodTaskRoot, prodState.steps[4].tasks[activeId].evidencePath);
+      const pausedCmd = runnerLine(paused.output, 'production task dispatch');
+      assertWatchdogFlags(pausedCmd, 'production task dispatch');
+      assert.ok(pausedCmd.includes(`--evidence "${evidenceAbs}"`), `production task dispatch must name the task evidence file: ${pausedCmd}`);
+
+      const resumed = captureConsole(() => sdwRun.cmdResume({ root: prodTaskRoot, runId: prodState.runId, skipReview: true, skipPr: true }));
+      assert.equal(resumed.result, 4, `production resume must pause with the task in flight:\n${resumed.output}`);
+      const resumedCmd = runnerLine(resumed.output, 'production resume re-emit');
+      assertWatchdogFlags(resumedCmd, 'production resume re-emit');
+      assert.ok(resumedCmd.includes(`--evidence "${evidenceAbs}"`), `production resume re-emit must name the task evidence file: ${resumedCmd}`);
+
+      const abandoned = captureConsole(() => sdwRun.cmdTaskAbandon({ root: prodTaskRoot, runId: prodState.runId, taskId: activeId, reason: '00474 production-path test' }));
+      assert.equal(abandoned.result, 0, `production abandon must succeed:\n${abandoned.output}`);
+      const nexted = captureConsole(() => sdwRun.cmdTaskNext({ root: prodTaskRoot, runId: prodState.runId }));
+      assert.equal(nexted.result, 0, `production task next must dispatch:\n${nexted.output}`);
+      const afterNext = stateManager.loadRunState(prodTaskRoot, prodState.runId);
+      const nextEvidenceAbs = path.resolve(prodTaskRoot, afterNext.steps[4].tasks[activeId].evidencePath);
+      const nextedCmd = runnerLine(nexted.output, 'production task next');
+      assertWatchdogFlags(nextedCmd, 'production task next');
+      assert.ok(nextedCmd.includes(`--evidence "${nextEvidenceAbs}"`), `production task next must name the task evidence file: ${nextedCmd}`);
+    } finally {
+      fs.rmSync(prodTaskRoot, { recursive: true, force: true });
+    }
+
+    const disabledTaskRoot = setupRepo();
+    try {
+      fs.writeFileSync(path.join(disabledTaskRoot, '.sdw', 'config.json'), JSON.stringify({
+        specsDir: '{projectRoot}/.sdw/specs',
+        stateDir: '{projectRoot}/.sdw/state',
+        enableMultiAgent: false,
+        runner: { ...customRunner },
+        harness: { adapter: 'generic' },
+        llmConfig: { implement: { model: 'opencode-go/test', effort: 'high', agent: 'generic' } }
+      }, null, 2), 'utf8');
+      const pausedDisabled = captureConsole(() => pauseAtDispatch(disabledTaskRoot));
+      assert.equal(pausedDisabled.result, 4, `disabled production dispatch must pause at Step 4:\n${pausedDisabled.output}`);
+      assert.ok(!pausedDisabled.output.includes('Multi-agent dispatch:'), 'NS2/AC3: disabled production dispatch must print no runner command');
+      const disabledState = stateManager.findLatestRunState(disabledTaskRoot);
+      const resumedDisabled = captureConsole(() => sdwRun.cmdResume({ root: disabledTaskRoot, runId: disabledState.runId, skipReview: true, skipPr: true }));
+      assert.equal(resumedDisabled.result, 4, `disabled production resume must pause with the task in flight:\n${resumedDisabled.output}`);
+      assert.ok(!resumedDisabled.output.includes('Multi-agent dispatch:'), 'NS2/AC3: disabled resume must print no runner command');
+      assert.equal(fs.existsSync(path.join(disabledTaskRoot, '.sdw', 'state', 'runner')), false, 'NS2/AC3: disabled production dispatch must create no stateDir/runner/');
+    } finally {
+      fs.rmSync(disabledTaskRoot, { recursive: true, force: true });
+    }
+
+    // 7. Production reviewer path (spec 00474 AC1): a command-mode run
+    // pauses at Step 7 with a fresh reviewer envelope whose runnerCommand
+    // must carry --evidence naming the reviewer report file its
+    // submitCommand already names.
+    const reviewerRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-474-reviewer-'));
+    try {
+      fs.mkdirSync(path.join(reviewerRoot, '.sdw', 'specs'), { recursive: true });
+      fs.writeFileSync(path.join(reviewerRoot, '.sdw', 'specs', 'dispatch-demo.md'), [
+        '---',
+        'slug: dispatch-demo',
+        '---',
+        '# Dispatch Demo',
+        '',
+        '## Implementation Plan',
+        '',
+        '## Acceptance Criteria',
+        '- AC1: The system shall record a run state file.',
+        '- AC2: The system shall resume from that file.',
+        ''
+      ].join('\n'), 'utf8');
+      execSync('git init -q', { cwd: reviewerRoot, stdio: 'ignore' });
+      require('child_process').execFileSync('git', ['config', 'user.email', 'test@example.com'], { cwd: reviewerRoot, stdio: 'ignore' });
+      require('child_process').execFileSync('git', ['config', 'user.name', 'SDW Test'], { cwd: reviewerRoot, stdio: 'ignore' });
+      fs.writeFileSync(path.join(reviewerRoot, 'app.cjs'), '// baseline\n');
+      execSync('git add .sdw app.cjs', { cwd: reviewerRoot, stdio: 'ignore' });
+      execSync('git commit -qm "baseline"', { cwd: reviewerRoot, stdio: 'ignore' });
+      fs.writeFileSync(path.join(reviewerRoot, '.sdw', 'config.json'), JSON.stringify({
+        specsDir: '{projectRoot}/.sdw/specs',
+        stateDir: '{projectRoot}/.sdw/state',
+        enableMultiAgent: true,
+        runner: { ...customRunner },
+        harness: { adapter: 'generic' },
+        llmConfig: {
+          implement: { model: 'opencode-go/test', effort: 'high', agent: 'generic' },
+          judge: { model: 'opencode-go/test', effort: 'high', agent: 'generic' },
+          reviewer: { model: 'opencode-go/test', effort: 'high', agent: 'generic' }
+        }
+      }, null, 2), 'utf8');
+      const implScript = [
+        "const fs = require('fs');",
+        "fs.appendFileSync('app.cjs', '// implemented\\n');",
+        'fs.writeFileSync(process.env.SDW_EVIDENCE_FILE, JSON.stringify({',
+        "  taskId: process.env.SDW_TASK_ID, status: 'success',",
+        "  acIds: ['AC1', 'AC2'], filesChanged: ['app.cjs'], tests: [], summary: 'implemented app.cjs'",
+        '}));'
+      ].join(' ');
+      const reviewRun = captureConsole(() => sdwRun.cmdRun({
+        root: reviewerRoot,
+        specPath: '.sdw/specs/dispatch-demo.md',
+        skipReview: false,
+        skipPr: true,
+        implementation: { mode: 'command', segregateTests: false, command: `node -e "${implScript.replace(/"/g, '\\"')}"` }
+      }));
+      assert.equal(reviewRun.result, 5, `production run must pause awaiting review:\n${reviewRun.output}`);
+      const revState = stateManager.findLatestRunState(reviewerRoot);
+      const revEnvelope = revState.steps[7].output && revState.steps[7].output.envelope;
+      assert.ok(revEnvelope, 'production reviewer envelope must be persisted in run state');
+      assertWatchdogFlags(revEnvelope.runnerCommand, 'production reviewer envelope');
+      const reportAbs = path.resolve(reviewerRoot, revEnvelope.reportFile);
+      assert.ok(revEnvelope.runnerCommand.includes(`--evidence "${reportAbs}"`), `production reviewer runnerCommand must name the report file: ${revEnvelope.runnerCommand}`);
+      assert.ok(revEnvelope.submitCommand.includes(revEnvelope.reportFile), 'production reviewer submitCommand must name the same report file');
+    } finally {
+      fs.rmSync(reviewerRoot, { recursive: true, force: true });
+    }
+
+    // 8. Production fixer path (spec 00474 AC1): a blocking review submit
+    // dispatches the fixer; the persisted fixer envelope runnerCommand
+    // must carry --evidence naming the fix evidence file its
+    // finishCommand already names.
+    const fixerRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-474-fixer-'));
+    try {
+      fs.mkdirSync(path.join(fixerRoot, '.sdw', 'state'), { recursive: true });
+      fs.mkdirSync(path.join(fixerRoot, '.sdw', 'specs'), { recursive: true });
+      fs.writeFileSync(path.join(fixerRoot, '.sdw', 'specs', 'fixer-spec.md'), '# Fixer Demo\n\n## Acceptance Criteria\n- AC1: fixture\n', 'utf8');
+      fs.writeFileSync(path.join(fixerRoot, '.sdw', 'config.json'), JSON.stringify({
+        specsDir: '{projectRoot}/.sdw/specs',
+        stateDir: '{projectRoot}/.sdw/state',
+        enableMultiAgent: true,
+        runner: { ...customRunner },
+        harness: { adapter: 'generic' },
+        llmConfig: { fixer: { model: 'opencode-go/test', effort: 'high', agent: 'generic' } }
+      }, null, 2), 'utf8');
+      fs.writeFileSync(path.join(fixerRoot, 'app.cjs'), '// baseline\n');
+      const fixerRunId = 'run-474-fixer';
+      const fixerStatePath = path.join(fixerRoot, '.sdw', 'state', `${fixerRunId}.state.json`);
+      fs.writeFileSync(fixerStatePath, JSON.stringify({
+        runId: fixerRunId,
+        specSlug: 'fixer-spec',
+        specPath: '.sdw/specs/fixer-spec.md',
+        status: 'paused',
+        steps: {
+          7: {
+            name: 'code_review',
+            status: 'awaiting_review',
+            output: {
+              codeReview: { mode: 'subagent', round: 1, maxIterations: 5, status: 'awaiting_review', rounds: [] }
+            }
+          }
+        }
+      }, null, 2), 'utf8');
+      const fixerReportPath = path.join(fixerRoot, 'report.json');
+      fs.writeFileSync(fixerReportPath, JSON.stringify({
+        passed: false,
+        blockingCount: 1,
+        findings: [{
+          id: 'CR-001',
+          defectClass: 'bug',
+          file: 'app.cjs',
+          line: 1,
+          evidence: 'broken behaviour',
+          otherLocations: [],
+          severity: 'critical'
+        }]
+      }, null, 2), 'utf8');
+      const submitted = captureConsole(() => sdwRun.cmdReviewSubmit({ root: fixerRoot, runId: fixerRunId, reportPath: fixerReportPath }));
+      assert.equal(submitted.result, 0, `blocking review submit must dispatch the fixer:\n${submitted.output}`);
+      const fixerState = JSON.parse(fs.readFileSync(fixerStatePath, 'utf8'));
+      const fixerEnvelope = fixerState.steps[7].output && fixerState.steps[7].output.fixerEnvelope;
+      assert.ok(fixerEnvelope, 'production fixer envelope must be persisted in run state');
+      assertWatchdogFlags(fixerEnvelope.runnerCommand, 'production fixer envelope');
+      const fixEvidenceAbs = path.resolve(fixerRoot, fixerEnvelope.evidenceFile);
+      assert.ok(fixerEnvelope.runnerCommand.includes(`--evidence "${fixEvidenceAbs}"`), `production fixer runnerCommand must name the fix evidence file: ${fixerEnvelope.runnerCommand}`);
+      assert.ok(fixerEnvelope.finishCommand.includes(fixerEnvelope.evidenceFile), 'production fixer finishCommand must name the same evidence file');
+    } finally {
+      fs.rmSync(fixerRoot, { recursive: true, force: true });
+    }
+
     // NS6: None of the disabled paths created stateDir/runner/.
     assert.equal(fs.existsSync(path.join(stateDir, 'runner')), false, 'NS6: enableMultiAgent: false must never create stateDir/runner/');
   } finally {

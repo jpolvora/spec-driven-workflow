@@ -4680,6 +4680,7 @@ function cmdRun(options) {
           config: reviewDispatchConfig, targetRoot, options, llmRole: 'reviewer',
           agent: null, model: envelope.model, effort: envelope.effort,
           promptFile: reviewPaths.promptFileAbs, cwd: targetRoot,
+          evidenceFile: reviewPaths.reportFileAbs,
           timeoutMs: reviewDispatchConfig.implementation && reviewDispatchConfig.implementation.timeoutMs
         });
         if (multi) { envelope.agent = multi.agent; envelope.multiAgent = multi; envelope.runnerCommand = multi.command; }
@@ -6566,6 +6567,7 @@ function dispatchNextTask(context) {
         role: taskRole || 'implementation', agent: null,
         model: dispatchPayload.model, effort: dispatchPayload.effort,
         promptFile: displayPrompt, cwd: displayWorkingDir,
+        evidenceFile: rendered.evidenceFileAbs,
         timeoutMs: config.implementation && config.implementation.timeoutMs
       });
       if (multi) {
@@ -7788,6 +7790,7 @@ function cmdResume(options) {
                 agent: null,
                 model: resumeDispatch.model, effort: resumeDispatch.effort,
                 promptFile: resumePromptFile, cwd: resumeWorkingDir,
+                evidenceFile: resumeEvidenceFile,
                 timeoutMs: resumeConfig.implementation && resumeConfig.implementation.timeoutMs
               });
               if (multi) {
@@ -8504,6 +8507,7 @@ function cmdReviewSubmit(options) {
       config, targetRoot, options, llmRole: 'fixer',
       agent: null, model: fixerEnvelope.model, effort: fixerEnvelope.effort,
       promptFile: paths.fixPromptFileAbs, cwd: targetRoot,
+      evidenceFile: paths.fixEvidenceFileAbs,
       timeoutMs: config.implementation && config.implementation.timeoutMs
     });
     if (multi) { fixerEnvelope.agent = multi.agent; fixerEnvelope.multiAgent = multi; fixerEnvelope.runnerCommand = multi.command; }
