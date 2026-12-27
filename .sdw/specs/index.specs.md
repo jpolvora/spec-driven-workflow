@@ -270,7 +270,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00459 | 00459-us-459-add-optional-four-level-verifica | Add optional four-level verification priority across sdw-spec, issue import, and verification skills | completed | mid | github | 2026-12-27 | PASS | - |
 | 00461 | 00461-us-461-fix-00216-feasibility-study-auth | Fix 00216 feasibility study authoring validation failure | completed | mid | github | 2026-12-27 | PASS | - |
 | 00462 | 00462-us-462-reconcile-go-no-go-draft-opencod | Reconcile go/no-go draft OpenCode probe path with contract-only validator | completed | mid | github | 2026-12-27 | PASS | - |
-| 00463 | 00463-us-463-preserve-reproducible-00216-spik | Preserve reproducible 00216 spike contextChecks evidence | pending | mid | github | 2026-12-27 | PASS | - |
+| 00463 | 00463-us-463-preserve-reproducible-00216-spik | Preserve reproducible 00216 spike contextChecks evidence | completed | mid | github | 2026-12-27 | PASS | - |
 | 00464 | 00464-us-464-restore-durable-context-compacti | Restore durable context-compaction guardrail tests and remove stale references | completed | mid | github | 2026-12-27 | PASS | - |
 | 00465 | 00465-us-465-sync-area-general-constitution-m | Sync area-general constitution marker and prose so sdw_project check clears general drift | completed | mid | github | 2026-12-27 | PASS | - |
 | 00466 | 00466-us-466-fix-extracttestcases-regex-liter | Fix extractTestCases regex-literal and comment-trivia edge cases | completed | mid | github | 2026-12-27 | PASS | - |

@@ -7,10 +7,9 @@ sourceIssue: 463
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/463
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-27
 ---
-
 # Preserve reproducible 00216 spike contextChecks evidence
 
 **Goal:** Make the one-harness spike evidence claimed by `docs/00216-context-compaction-feasibility.md` auditable from committed artifacts by preserving or reproducing the recorded `contextChecks` entries that show the check, compaction request, resume, and at-most-once recheck.
