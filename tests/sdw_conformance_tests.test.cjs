@@ -570,6 +570,18 @@ test('00449 AC1/NS1: regex .test() method calls add no test case', () => {
     mod.extractTestCases("try {} catch {} /test('fake')/.test(x);"),
     []
   );
+  assert.deepStrictEqual(
+    mod.extractTestCases("class Foo {} /test('fake')/.test(x);"),
+    []
+  );
+  assert.deepStrictEqual(
+    mod.extractTestCases("class Foo extends Bar { static {} /test('fake')/.test(x); } /test('fake2')/.test(x);"),
+    []
+  );
+  assert.deepStrictEqual(
+    mod.extractTestCases("label: {} /test('fake')/.test(x);"),
+    []
+  );
 });
 
 test('00449 AC1/NS2: test() text in strings and comments adds no test case', () => {

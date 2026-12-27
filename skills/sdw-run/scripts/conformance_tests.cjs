@@ -355,6 +355,7 @@ function extractTestCases(content) {
   const parenKinds = [];
   const braceKinds = [];
   let pendingControlParen = false;
+  let pendingClass = false;
   let afterArrow = false;
 
   const isIdentStart = (ch) => ch !== undefined && /[A-Za-z_$]/.test(ch);
@@ -510,6 +511,11 @@ function extractTestCases(content) {
         if (!(word === 'await' && prevWord === 'for' && pendingControlParen && beforeWordChar !== '.')) {
           pendingControlParen = CONTROL_PAREN_KEYWORDS.has(word) && beforeWordChar !== '.';
         }
+        if (word === 'class' && beforeWordChar !== '.'
+          && (beforeWordChar === '' || beforeWordChar === ';' || beforeWordChar === '{' || beforeWordChar === '}'
+            || prevWord === 'export' || prevWord === 'default')) {
+          pendingClass = true;
+        }
         afterArrow = false;
         if (word === 'test' && prevChar !== '.') {
           const k = skipTrivia(j);
@@ -555,12 +561,17 @@ function extractTestCases(content) {
           continue;
         }
         if (!inExpression && ch === '{') {
+          const inObject = braceKinds.length > 0 && braceKinds[braceKinds.length - 1] === 'object';
           const kind = (afterArrow
+            || pendingClass
+            || prevWord === 'static'
             || prevWord === 'else' || prevWord === 'do' || prevWord === 'try' || prevWord === 'finally' || prevWord === 'catch'
+            || (prevChar === ':' && parenKinds.length === 0 && !inObject)
             || prevChar === '' || prevChar === ';' || prevChar === '{' || prevChar === '}' || prevChar === ')')
             ? 'block' : 'object';
           braceKinds.push(kind);
           pendingControlParen = false;
+          pendingClass = false;
           afterArrow = false;
           prevChar = '{';
           prevWord = '';
@@ -571,6 +582,7 @@ function extractTestCases(content) {
         if (!inExpression && ch === '}') {
           const kind = braceKinds.pop();
           pendingControlParen = false;
+          pendingClass = false;
           afterArrow = false;
           prevChar = '}';
           prevWord = '';
@@ -580,6 +592,7 @@ function extractTestCases(content) {
         }
         afterArrow = ch === '>' && i > 0 && text[i - 1] === '=';
         pendingControlParen = false;
+        if (ch === ';' || ch === '(' || ch === ')' || ch === '=') pendingClass = false;
         prevChar = ch;
         prevWord = '';
         prevValue = /[0-9)\]}'"`]/.test(ch);
