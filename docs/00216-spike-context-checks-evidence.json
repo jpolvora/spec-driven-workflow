@@ -1,0 +1,110 @@
+{
+  "artifact": "00216-spike-context-checks-evidence",
+  "spec": "00463-us-463-preserve-reproducible-00216-spik",
+  "sourceSpec": "00216-us-342-feat-sdw-run-brainstorm-native-h",
+  "feasibilityStudy": "docs/00216-context-compaction-feasibility.md",
+  "harness": "opencode",
+  "thresholdPercent": 50,
+  "hostAnswer": {
+    "contextPercent": 72,
+    "compactionAvailable": true,
+    "nativeCompactionCommand": "host-compact-command",
+    "recommendation": "compact_then_proceed"
+  },
+  "config": {
+    "contextCompaction": {
+      "enabled": true,
+      "thresholdPercent": 50,
+      "mode": "contract"
+    }
+  },
+  "reproduction": {
+    "module": "skills/sdw-run/scripts/context_compaction.cjs",
+    "functions": [
+      "loadHostAnswer",
+      "runRunContextCheck"
+    ],
+    "workspace": "isolated temp workspace; production .sdw/state run states were not mutated",
+    "note": "This committed artifact is the capture of the temp-workspace spike; the temp workspace itself is not referenced as evidence."
+  },
+  "initialState": {
+    "status": "paused",
+    "currentStep": 8,
+    "completedTasks": [
+      "task-1"
+    ],
+    "tasks": [
+      {
+        "id": "task-1",
+        "status": "completed"
+      }
+    ],
+    "score": 9,
+    "deliveryCommit": "spike-delivery-sha",
+    "delivery": {
+      "commit": "spike-delivery-sha",
+      "progress": "complete"
+    },
+    "contextChecks": null
+  },
+  "contextChecks": [
+    {
+      "at": "2026-12-27T00:00:00.000Z",
+      "checkpoint": "resume-entry",
+      "step": 8,
+      "contextPercent": 72,
+      "compactionAvailable": true,
+      "nativeCompactionCommand": "host-compact-command",
+      "recommendation": "compact_then_proceed",
+      "validation": "valid",
+      "issues": [],
+      "thresholdPercent": 50,
+      "action": "compact_requested",
+      "reason": "threshold-crossed",
+      "compactionRequested": true
+    },
+    {
+      "at": "2026-12-27T00:00:01.000Z",
+      "checkpoint": "run-entry",
+      "step": 8,
+      "contextPercent": 72,
+      "compactionAvailable": true,
+      "nativeCompactionCommand": "host-compact-command",
+      "recommendation": "compact_then_proceed",
+      "validation": "valid",
+      "issues": [],
+      "thresholdPercent": 50,
+      "action": "proceed",
+      "reason": "already-compacted-this-crossing",
+      "compactionRequested": false
+    }
+  ],
+  "finalState": {
+    "status": "completed",
+    "currentStep": 8,
+    "completedTasks": [
+      "task-1"
+    ],
+    "tasks": [
+      {
+        "id": "task-1",
+        "status": "completed"
+      }
+    ],
+    "score": 9,
+    "deliveryCommit": "spike-delivery-sha",
+    "delivery": {
+      "commit": "spike-delivery-sha",
+      "progress": "complete"
+    },
+    "resumedExitCode": 0,
+    "rewound": false,
+    "redispatchedCompletedWork": false
+  },
+  "verification": {
+    "NS1": "contextChecks[0] is the recorded threshold-crossing check (compact_requested at 72% over 50% threshold); omitting it fails AC1/AC4.",
+    "NS2": "exactly one entry has compactionRequested:true; contextChecks[1] has compactionRequested:false with already-compacted-this-crossing.",
+    "NS3": "finalState preserves completedTasks [task-1], score 9, and deliveryCommit spike-delivery-sha at currentStep 8 with no re-dispatch.",
+    "NS4": "feasibility study section 4 references this committed artifact docs/00216-spike-context-checks-evidence.json, not a temp file."
+  }
+}
