@@ -535,10 +535,11 @@ function invariantsFindings(text) {
   return errors;
 }
 
-// Spec 00420 AC1/AC2: risk traceability. Bullets under
+// Spec 00420 AC1/AC2 + 00431: risk traceability. Bullets under
 // `### Negative scenarios` and testable bullets under
-// `## Invariants & Edge Cases` must reference an `AC<n>` id or carry a
-// `waived because <reason>` marker. The structural topic bullets the
+// `## Invariants & Edge Cases` must reference a declared `AC<n>` id or carry a
+// `waived because <reason>` marker; citing an undeclared AC id fails closed
+// (`negative-unknown-ac` / `invariant-unknown-ac`). The structural topic bullets the
 // invariants coverage gate requires (producers, consumers, ordering keys,
 // legacy data, multi-attempt/failure-after-success sequences) are section
 // scaffolding, not testable risk bullets, so they stay exempt.
@@ -605,17 +606,35 @@ function riskTraceabilityApplicable(fm, risks) {
   return risks.length > 0;
 }
 
+function declaredAcIds(text) {
+  const normalized = String(text || '').replace(/\r\n?/g, '\n');
+  return new Set([...normalized.matchAll(/^- (AC[1-9][0-9]*):/gm)].map((row) => row[1]));
+}
+
 function riskTraceabilityFindings(text) {
-  return parseRiskBullets(text)
-    .filter((risk) => !risk.waived && risk.acIds.length === 0)
-    .map((risk) => {
+  const declared = declaredAcIds(text);
+  const findings = [];
+  for (const risk of parseRiskBullets(text)) {
+    if (risk.waived) continue;
+    const heading = risk.kind === 'negative' ? '### Negative scenarios' : INVARIANTS_HEADING;
+    if (risk.acIds.length === 0) {
       const code = risk.kind === 'negative' ? 'negative-unmapped' : 'invariant-unmapped';
-      const heading = risk.kind === 'negative' ? '### Negative scenarios' : INVARIANTS_HEADING;
-      return {
+      findings.push({
         code,
         message: `${code}: ${risk.id} bullet "${risk.bullet}" under ${heading} must reference at least one AC<n> id or carry a waived because <reason> marker.`,
-      };
-    });
+      });
+      continue;
+    }
+    const unknown = risk.acIds.filter((acId) => !declared.has(acId));
+    if (unknown.length) {
+      const code = risk.kind === 'negative' ? 'negative-unknown-ac' : 'invariant-unknown-ac';
+      findings.push({
+        code,
+        message: `${code}: ${risk.id} bullet "${risk.bullet}" under ${heading} references unknown AC id(s): ${unknown.join(', ')} (not declared in the specification acceptance criteria).`,
+      });
+    }
+  }
+  return findings;
 }
 
 function closureFindings(text) {
