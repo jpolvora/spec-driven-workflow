@@ -713,4 +713,5 @@ Delivered batch (00414, 00415, 00418, 00420): conformance discovery (`conformanc
 | 00449 | Fix corpus audit test-case extraction counting regex .test() calls and string literals |
 | 00448 | Complete spec 00434 test-suite reduction and segregation so audit --check passes |
 | 00468 | Add multi-agent dispatch watchdog, stale-process detection, and recovery policy to sdw-runner |
+| 00470 | Bring full npm test under 00448 runtime ceiling and sync documented timing |
 <!-- /sdw-constitution:managed -->
