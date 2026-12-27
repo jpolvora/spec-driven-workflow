@@ -239,7 +239,7 @@
       <li><strong><code>opencode-agy</code> multi-agent profile.</strong> A named profile routes roles across OpenCode and Antigravity agents under per-role <code>agent</code> routing (<code>enableMultiAgent</code>), mixing harnesses per role without forking the pipeline.</li>
       <li><strong>Fail-closed delivery gates.</strong> Build/test verification, a per-criterion conformance score (default 9/10), a secrets scan, and review-thread convergence must pass before delivery; a missing or malformed verdict stops the pipeline instead of approving weak work.</li>
       <li><strong>Spec-to-PR traceability.</strong> Steps persist artifacts under <code>.sdw/state/</code>, accepted tasks land as checkpoint commits, and an interrupted run can be inspected and resumed from its recorded state.</li>
-      <li><strong>Zero runtime dependencies.</strong> Eighteen <code>sdw-*</code> skills install with <code>npx skills</code> and run on Node.js 22.20+ standard library only; no dependency tree stands between a spec and a verified PR.</li>
+      <li><strong>Zero runtime dependencies.</strong> Nineteen <code>sdw-*</code> skills install with <code>npx skills</code> and run on Node.js 22.20+ standard library only; no dependency tree stands between a spec and a verified PR.</li>
     </ol>
     <p class="power-features-more">and more!</p>
   </section>
@@ -742,7 +742,7 @@
         <button type="button" class="copy-btn" data-copy data-copy-text="node .agents/skills/sdw-doctor/scripts/sdw_doctor.cjs check" aria-label="Copy installation check command">Copy</button>
       </div>
     </div>
-    <p class="section-note">Project scope installs into <code>./.agents/skills/</code> and is committed with your project; global scope installs into <code>$HOME/.agents/skills/</code> and is available across all projects. The one-liner installs everything discoverable, including <code>ws-memo</code>.</p>
+    <p class="section-note">Project scope installs into <code>./.agents/skills/</code> and is committed with your project; global scope installs into <code>$HOME/.agents/skills/</code> and is available across all projects. The one-liner installs everything discoverable (the 19 <code>sdw-*</code> skills plus <code>ws-memo</code>), and it may also create optional per-agent link folders such as <code>.claude/skills/</code> containing links to the installed skills; those per-agent links are optional and are not a second copy of the skills. If <code>npx skills add</code> stops on a skills.sh security audit block, review the skills.sh findings and re-run the install with the supported escape hatch <code>npx skills add jpolvora/spec-driven-workflow --all --yes --bypass-audit</code>: <code>--yes</code> confirms non-interactively and <code>--bypass-audit</code> bypasses the skills.sh audit block for that install only.</p>
   </section>
 
   <section id="faq" class="section faq-section" aria-labelledby="faq-title">
