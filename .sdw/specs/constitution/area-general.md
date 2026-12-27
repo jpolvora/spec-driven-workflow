@@ -726,4 +726,5 @@ Delivered batch (00414, 00415, 00418, 00420): conformance discovery (`conformanc
 | 00464 | Restore durable context-compaction guardrail tests and remove stale references |
 | 00461 | Fix 00216 feasibility study authoring validation failure |
 | 00462 | Reconcile go/no-go draft OpenCode probe path with contract-only validator |
+| 00463 | Preserve reproducible 00216 spike contextChecks evidence |
 <!-- /sdw-constitution:managed -->
