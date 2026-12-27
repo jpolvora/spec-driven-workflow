@@ -203,4 +203,5 @@ outcomes.
 | 00432 | Add --loop flag to sdw-batch for continuous SCM issue import and enqueue |
 | 00424 | Docs-only launch polish: highlight delivered batch features and add a top-10 home-page power list |
 | 00451 | Fix stale sdw-batch constitution marker so sdw_project check passes |
+| 00440 | Scope sdw-batch --loop import commits to the imported spec and index only |
 <!-- /sdw-constitution:managed -->
