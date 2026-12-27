@@ -505,7 +505,11 @@ function extractTestCases(content) {
         let j = i + 1;
         while (j < n && isIdentChar(text[j])) j += 1;
         const word = text.slice(i, j);
-        pendingControlParen = CONTROL_PAREN_KEYWORDS.has(word) && beforeWordChar !== '.';
+        // Compound headers: `for await (...)` keeps the control-paren flag
+        // across `await` (including whitespace/comment trivia after `for`).
+        if (!(word === 'await' && prevWord === 'for' && pendingControlParen && beforeWordChar !== '.')) {
+          pendingControlParen = CONTROL_PAREN_KEYWORDS.has(word) && beforeWordChar !== '.';
+        }
         afterArrow = false;
         if (word === 'test' && prevChar !== '.') {
           const k = skipTrivia(j);
@@ -552,7 +556,7 @@ function extractTestCases(content) {
         }
         if (!inExpression && ch === '{') {
           const kind = (afterArrow
-            || prevWord === 'else' || prevWord === 'do' || prevWord === 'try' || prevWord === 'finally'
+            || prevWord === 'else' || prevWord === 'do' || prevWord === 'try' || prevWord === 'finally' || prevWord === 'catch'
             || prevChar === '' || prevChar === ';' || prevChar === '{' || prevChar === '}' || prevChar === ')')
             ? 'block' : 'object';
           braceKinds.push(kind);

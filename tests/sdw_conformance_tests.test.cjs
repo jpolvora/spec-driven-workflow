@@ -558,6 +558,18 @@ test('00449 AC1/NS1: regex .test() method calls add no test case', () => {
     mod.extractTestCases("function f(){} /test('fake')/.test(x);"),
     []
   );
+  assert.deepStrictEqual(
+    mod.extractTestCases("for await (const x of y) /test('fake')/.test(x);"),
+    []
+  );
+  assert.deepStrictEqual(
+    mod.extractTestCases("for /* c */ await (const x of y) /test('fake')/.test(x);"),
+    []
+  );
+  assert.deepStrictEqual(
+    mod.extractTestCases("try {} catch {} /test('fake')/.test(x);"),
+    []
+  );
 });
 
 test('00449 AC1/NS2: test() text in strings and comments adds no test case', () => {
