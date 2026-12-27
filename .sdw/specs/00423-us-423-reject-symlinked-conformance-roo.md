@@ -7,10 +7,9 @@ sourceIssue: 423
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/423
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-27
 ---
-
 # Reject symlinked conformance root and spec directories that escape the project
 
 **Goal:** Update `discoverConformanceTests` in `skills/sdw-run/scripts/conformance_tests.cjs` so a `tests/conformance` or `tests/conformance/{specSlug}` directory symlink that resolves outside the project root or conformance root fails closed with exit code `2` and executes zero files.
