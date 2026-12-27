@@ -3194,6 +3194,16 @@ test('AC4/NS4: authoring validation failure halts the loop and never delegates t
         options: { _loopDeps: { listOpenIssues: () => [], priorityForItem: item => (item.slug === '00023-low458' ? 'urgent' : undefined) } }
       });
       assert.deepEqual(manifest.queue.map(item => item.slug), ['00020-done458', '00023-low458', '00021-high458', '00022-mid458'], 'priorityForItem override also drives the pending tail');
+      queue.discoverAndEnqueueOpenIssues({
+        config: queue.loadConfig(r), manifest,
+        options: {
+          _loopDeps: {
+            listOpenIssues: () => [],
+            judgePriority: ({ item }) => (item.slug === '00021-high458' ? 'garbage' : (item.slug === '00023-low458' ? 'URGENT' : undefined))
+          }
+        }
+      });
+      assert.deepEqual(manifest.queue.map(item => item.slug), ['00020-done458', '00021-high458', '00022-mid458', '00023-low458'], 'unrecognized or wrong-case judge priorities are ignored and fall back to frontmatter');
     } finally {
       fs.rmSync(r, { recursive: true, force: true });
     }

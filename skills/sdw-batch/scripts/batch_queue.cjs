@@ -814,8 +814,9 @@ function recognizedLoopPriority(value) {
     value = value.priority;
   }
   if (typeof value !== 'string') return null;
-  const normalized = normalizePriority(value);
-  return LOOP_PRIORITY_RANK[normalized] !== undefined && value.trim() !== '' ? normalized : null;
+  const trimmed = value.trim();
+  if (!trimmed || !Object.prototype.hasOwnProperty.call(LOOP_PRIORITY_RANK, trimmed)) return null;
+  return trimmed;
 }
 
 function loopPriorityOverride(loopDeps, context) {
