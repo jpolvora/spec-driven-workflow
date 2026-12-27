@@ -1413,7 +1413,10 @@ test('00201 AC8: repository .sdw/config.json carries pinned opencode-cheaper and
       Object.prototype.hasOwnProperty.call(config.profiles, name),
       `repository .sdw/config.json must carry profiles.${name}`
     );
-    const withProfile = { ...config, activeProfile: name, llmConfig: {} };
+    // Profile model/effort pinning is independent of multi-agent routing: keep
+    // the legacy resolveLlmConfig shape even when the repository enables
+    // enableMultiAgent for live dispatch.
+    const withProfile = { ...config, enableMultiAgent: false, activeProfile: name, llmConfig: {} };
     for (const role of LLM_ROLES) {
       assert.deepEqual(
         llmConfig.resolveLlmConfig(withProfile, role),
