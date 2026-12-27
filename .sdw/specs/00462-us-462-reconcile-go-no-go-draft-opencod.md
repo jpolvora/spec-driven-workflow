@@ -7,10 +7,9 @@ sourceIssue: 462
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/462
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-27
 ---
-
 # Reconcile go/no-go draft OpenCode probe path with contract-only validator
 
 **Goal:** Reconcile `docs/00216-context-compaction-go-no-go-draft.md` with the shipped context-compaction spike so spec AC6's requirement that the contract, template, validator, config docs, and disabled repository key match the draft is satisfied, either by implementing/demonstrating the documented OpenCode probe path or by revising the draft to describe the probe as deferred future work.
